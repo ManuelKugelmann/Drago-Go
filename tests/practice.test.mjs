@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LESSONS } from '../src/data/lessons.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
-import { createPractice, weakOf } from '../src/tasks/practice.js';
+import { FITTING_STEPS } from '../src/data/tasks/tips.js';
+import { MATHS_GENERATORS } from '../src/tasks/maths.js';
+import { createPractice, fittingStep, weakOf } from '../src/tasks/practice.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
@@ -67,4 +69,16 @@ test('it is got over with right answers at the first try, the last one on anothe
 test('nonsense in the storage is left out', () => {
     assert.deepEqual(weakOf({ a: { left: 2, day: 5 }, b: { left: 9, day: 5 }, c: null, d: { left: 1 } }), { a: { left: 2, day: 5 } });
     assert.deepEqual([weakOf(null), weakOf(undefined), weakOf('x')], [{}, {}, {}]);
+});
+
+test('the step that is told fits the question', () => {
+    const practice = createPractice(), told = (question) => practice.missed('math:neighbours', DAY, question);
+    told('Die Zahl nach 17');
+    assert.equal(told('Die Zahl nach 2'), LESSONS.neighbours[0]);
+    assert.equal(told('Der Zehner vor 61'), LESSONS.neighbours[1]);
+    assert.equal(told('Die Zahl vor 8'), LESSONS.neighbours[0]);
+    for (const [kind, lines] of Object.entries(FITTING_STEPS)) {
+        const random = seeded(17), met = new Set(Array.from({ length: 600 }, (_, n) => fittingStep(kind, MATHS_GENERATORS[kind](random, { from: n % 3 ? 9 : 2, max: n % 2 ? 1000 : 20 }).question)));
+        for (const [says, step] of lines) assert.ok(step < LESSONS[kind].length && (met.has(step) || String(says) === '/^/'), `${kind}: ${says} is never asked`);
+    }
 });

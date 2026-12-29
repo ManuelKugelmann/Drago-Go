@@ -4,7 +4,7 @@
 import { KNOWN, STORIES } from '../data/tasks/maths-1-4.js';
 import { tapped } from './answers.js';
 import { integer, pick } from './chance.js';
-import { divideFigure, hoursFigure, rowsFigure, sharedFigure, signsFigure, spanFigure, takenFigure, togetherFigure } from './figures.js';
+import { divideFigure, hoursFigure, paidFigure, rowsFigure, sharedFigure, signsFigure, spanFigure, takenFigure, togetherFigure } from './figures.js';
 import { MINUS, whole } from './notation.js';
 import { measureFigure } from './shape-figures.js';
 import { missingWhy, togetherWhy } from './why.js';
@@ -49,7 +49,7 @@ export function money(random, { from }) {
         const paid = [0, 1, 2].map(() => pick(random, pieces)), sum = paid.reduce((all, piece) => all + piece, 0);
         const off = unit === '€' ? 1 : 5;
         return tapped(random, `${paid.map((piece) => of(piece, unit)).join(' + ')} = ?`, of(sum, unit), positive([sum + off, sum - paid[2], sum + 10]).map((number) => of(number, unit)),
-            `Eins nach dem anderen: ${paid[0]} + ${paid[1]} = ${paid[0] + paid[1]}. ${paid[0] + paid[1]} + ${paid[2]} = ${sum}.`);
+            `Eins nach dem anderen: ${paid[0]} + ${paid[1]} = ${paid[0] + paid[1]}. ${paid[0] + paid[1]} + ${paid[2]} = ${sum}.`, paidFigure(paid));
     }
     if (way === 1) { // 3 € 5 ct = 3,05 €
         const whole = integer(random, 1, 9), cents = integer(random, 0, 1) ? integer(random, 1, 9) : integer(random, 2, 19) * 5, digits = String(cents);

@@ -4,6 +4,7 @@
 import { tapped, typed } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
 import { MINUS, whole } from './notation.js';
+import { orderFigure, stepsFigure } from './written-figures.js';
 import { boxFigure, circleFigure, cornersFigure, crossFigure, flatFigure, pieFigure, thalesFigure } from './shape-figures.js';
 
 const GAP = '\u00a0';
@@ -19,19 +20,22 @@ const number = (random, question, right, wrong, why) => tapped(random, question,
 const amount = (random, question, unit, right, wrong, why, figure) => tapped(random, question, of(right, unit), positive(wrong).map((one) => of(one, unit)), why, figure);
 
 // Brackets first, then times and divided, then plus and minus.
+const POINT = 'Punkt vor Strich', BRACKET = 'Erst die Klammer', same = (words) => words;
+/** text: the sum, first: what of it is reckoned first ([words, value]; `is` in text marks it), then: what is left with these values */
 const TERMS = [
-    { draw: (random) => [integer(random, 2, 30), integer(random, 3, 9), integer(random, 3, 9)], text: ([a, b, c]) => `${a} + ${b} · ${c}`, right: ([a, b, c]) => a + b * c, wrong: ([a, b, c]) => [(a + b) * c, a + b + c], why: ([a, b, c]) => `Punkt vor Strich: ${b} · ${c} = ${b * c}. ${a} + ${b * c} = ${a + b * c}.` },
-    { draw(random) { const b = integer(random, 3, 9), c = integer(random, 3, 9); return [b * c + integer(random, 2, 40), b, c]; }, text: ([a, b, c]) => `${a} ${MINUS} ${b} · ${c}`, right: ([a, b, c]) => a - b * c, wrong: ([a, b, c]) => [(a - b) * c, a - b - c], why: ([a, b, c]) => `Punkt vor Strich: ${b} · ${c} = ${b * c}. ${a} ${MINUS} ${b * c} = ${a - b * c}.` },
-    { draw: (random) => [integer(random, 2, 9), integer(random, 2, 9), integer(random, 3, 9)], text: ([a, b, c]) => `(${a} + ${b}) · ${c}`, right: ([a, b, c]) => (a + b) * c, wrong: ([a, b, c]) => [a + b * c, a * c + b], why: ([a, b, c]) => `Erst die Klammer: ${a} + ${b} = ${a + b}. ${a + b} · ${c} = ${(a + b) * c}.` },
-    { draw(random) { const rest = integer(random, 3, 9), b = integer(random, 3, 25); return [integer(random, 3, 9), rest + b, b]; }, text: ([a, b, c]) => `${a} · (${b} ${MINUS} ${c})`, right: ([a, b, c]) => a * (b - c), wrong: ([a, b, c]) => [a * b - c, a * (b + c)], why: ([a, b, c]) => `Erst die Klammer: ${b} ${MINUS} ${c} = ${b - c}. ${a} · ${b - c} = ${a * (b - c)}.` },
-    { draw: (random) => [integer(random, 3, 9), integer(random, 3, 9), integer(random, 3, 9), integer(random, 2, 9)], text: ([a, b, c, d]) => `${a} · ${b} + ${c} · ${d}`, right: ([a, b, c, d]) => a * b + c * d, wrong: ([a, b, c, d]) => [(a * b + c) * d, a * (b + c) * d], why: ([a, b, c, d]) => `Punkt vor Strich: ${a} · ${b} = ${a * b} und ${c} · ${d} = ${c * d}. ${a * b} + ${c * d} = ${a * b + c * d}.` },
-    { draw(random) { const by = integer(random, 3, 9), times = integer(random, 3, 9), a = integer(random, 2, by * times - 2); return [a, by * times - a, by]; }, text: ([a, b, c]) => `(${a} + ${b}) : ${c}`, right: ([a, b, c]) => (a + b) / c, wrong: ([a, b, c]) => [(a + b) / c + 1, (a + b) / c - 1], why: ([a, b, c]) => `Erst die Klammer: ${a} + ${b} = ${a + b}. ${a + b} : ${c} = ${(a + b) / c}.` },
-    { draw(random) { const c = integer(random, 3, 9), times = integer(random, 3, 9); return [integer(random, times + 2, 50), c * times, c]; }, text: ([a, b, c]) => `${a} ${MINUS} ${b} : ${c}`, right: ([a, b, c]) => a - b / c, wrong: ([a, b, c]) => [a + b / c, a - b / c + 10], why: ([a, b, c]) => `Punkt vor Strich: ${b} : ${c} = ${b / c}. ${a} ${MINUS} ${b / c} = ${a - b / c}.` },
-    { draw(random) { const c = integer(random, 5, 20), b = c + integer(random, 5, 20); return [b + integer(random, 5, 40), b, c]; }, text: ([a, b, c]) => `${a} ${MINUS} (${b} ${MINUS} ${c})`, right: ([a, b, c]) => a - (b - c), wrong: ([a, b, c]) => [a - b - c, a - b + c + 10], why: ([a, b, c]) => `Erst die Klammer: ${b} ${MINUS} ${c} = ${b - c}. ${a} ${MINUS} ${b - c} = ${a - b + c}.` },
+    { draw: (random) => [integer(random, 2, 30), integer(random, 3, 9), integer(random, 3, 9)], text: ([a, b, c], is = same) => `${a} + ${is(`${b} · ${c}`)}`, right: ([a, b, c]) => a + b * c, wrong: ([a, b, c]) => [(a + b) * c, a + b + c], rule: POINT, first: ([, b, c]) => [[`${b} · ${c}`, b * c]], then: ([a]) => (is) => `${a} + ${is}` },
+    { draw(random) { const b = integer(random, 3, 9), c = integer(random, 3, 9); return [b * c + integer(random, 2, 40), b, c]; }, text: ([a, b, c], is = same) => `${a} ${MINUS} ${is(`${b} · ${c}`)}`, right: ([a, b, c]) => a - b * c, wrong: ([a, b, c]) => [(a - b) * c, a - b - c], rule: POINT, first: ([, b, c]) => [[`${b} · ${c}`, b * c]], then: ([a]) => (is) => `${a} ${MINUS} ${is}` },
+    { draw: (random) => [integer(random, 2, 9), integer(random, 2, 9), integer(random, 3, 9)], text: ([a, b, c], is = same) => `(${is(`${a} + ${b}`)}) · ${c}`, right: ([a, b, c]) => (a + b) * c, wrong: ([a, b, c]) => [a + b * c, a * c + b], rule: BRACKET, first: ([a, b]) => [[`${a} + ${b}`, a + b]], then: ([, , c]) => (is) => `${is} · ${c}` },
+    { draw(random) { const rest = integer(random, 3, 9), b = integer(random, 3, 25); return [integer(random, 3, 9), rest + b, b]; }, text: ([a, b, c], is = same) => `${a} · (${is(`${b} ${MINUS} ${c}`)})`, right: ([a, b, c]) => a * (b - c), wrong: ([a, b, c]) => [a * b - c, a * (b + c)], rule: BRACKET, first: ([, b, c]) => [[`${b} ${MINUS} ${c}`, b - c]], then: ([a]) => (is) => `${a} · ${is}` },
+    { draw: (random) => [integer(random, 3, 9), integer(random, 3, 9), integer(random, 3, 9), integer(random, 2, 9)], text: ([a, b, c, d], is = same) => `${is(`${a} · ${b}`)} + ${is(`${c} · ${d}`)}`, right: ([a, b, c, d]) => a * b + c * d, wrong: ([a, b, c, d]) => [(a * b + c) * d, a * (b + c) * d], rule: POINT, first: ([a, b, c, d]) => [[`${a} · ${b}`, a * b], [`${c} · ${d}`, c * d]], then: () => (is, other) => `${is} + ${other}` },
+    { draw(random) { const by = integer(random, 3, 9), times = integer(random, 3, 9), a = integer(random, 2, by * times - 2); return [a, by * times - a, by]; }, text: ([a, b, c], is = same) => `(${is(`${a} + ${b}`)}) : ${c}`, right: ([a, b, c]) => (a + b) / c, wrong: ([a, b, c]) => [(a + b) / c + 1, (a + b) / c - 1], rule: BRACKET, first: ([a, b]) => [[`${a} + ${b}`, a + b]], then: ([, , c]) => (is) => `${is} : ${c}` },
+    { draw(random) { const c = integer(random, 3, 9), times = integer(random, 3, 9); return [integer(random, times + 2, 50), c * times, c]; }, text: ([a, b, c], is = same) => `${a} ${MINUS} ${is(`${b} : ${c}`)}`, right: ([a, b, c]) => a - b / c, wrong: ([a, b, c]) => [a + b / c, a - b / c + 10], rule: POINT, first: ([, b, c]) => [[`${b} : ${c}`, b / c]], then: ([a]) => (is) => `${a} ${MINUS} ${is}` },
+    { draw(random) { const c = integer(random, 5, 20), b = c + integer(random, 5, 20); return [b + integer(random, 5, 40), b, c]; }, text: ([a, b, c], is = same) => `${a} ${MINUS} (${is(`${b} ${MINUS} ${c}`)})`, right: ([a, b, c]) => a - (b - c), wrong: ([a, b, c]) => [a - b - c, a - b + c + 10], rule: BRACKET, first: ([, b, c]) => [[`${b} ${MINUS} ${c}`, b - c]], then: ([a]) => (is) => `${a} ${MINUS} ${is}` },
 ];
 export function terms(random) {
-    const { draw, text, right, wrong, why } = pick(random, TERMS), drawn = draw(random), answer = right(drawn);
-    return tapped(random, `${text(drawn)} = ?`, whole(answer), [...positive(wrong(drawn)), answer + 10, answer + 1].map(whole), why(drawn));
+    const { draw, text, right, wrong, rule, first, then } = pick(random, TERMS), drawn = draw(random), answer = right(drawn), done = first(drawn), values = done.map(([, value]) => value), left = then(drawn);
+    return tapped(random, `${text(drawn)} = ?`, whole(answer), [...positive(wrong(drawn)), answer + 10, answer + 1].map(whole),
+        `${rule}: ${done.map((one) => one.join(' = ')).join(' und ')}. ${left(...values)} = ${answer}.`, orderFigure(text(drawn, (part) => `{${part}}`), left, values, answer));
 }
 
 const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97], FACTORS = [2, 2, 2, 3, 3, 5, 5, 7, 11], LARGEST = 330;
@@ -167,8 +171,8 @@ export function equationPair(random) {
     const x = integer(random, 2, 12), y = integer(random, 1, 9);
     if (integer(random, 0, 1)) {
         const big = Math.max(x, y + 1), sum = big + y, off = big - y;
-        return typed(`x + y = ${sum} und x ${MINUS} y = ${off};  x`, big, `Beide Gleichungen zusammen: 2x = ${sum} + ${off} = ${sum + off}. Also x = ${big}.`);
+        return typed(`x + y = ${sum} und x ${MINUS} y = ${off};  x`, big, `Beide Gleichungen zusammen: 2x = ${sum} + ${off} = ${sum + off}. Also x = ${big}.`, stepsFigure([['x + y', sum], [`x ${MINUS} y`, off, 'zusammen'], ['2x', sum + off, ': 2'], ['x', big]]));
     }
     const times = integer(random, 2, 5), sum = times * x + x;
-    return typed(`y = ${times}x und x + y = ${sum};  x`, x, `Setz ${times}x für y ein: x + ${times}x = ${times + 1}x = ${sum}. ${sum} : ${times + 1} = ${x}.`);
+    return typed(`y = ${times}x und x + y = ${sum};  x`, x, `Setz ${times}x für y ein: x + ${times}x = ${times + 1}x = ${sum}. ${sum} : ${times + 1} = ${x}.`, stepsFigure([['x + y', sum, `y = ${times}x`], [`x + ${times}x`, sum], [`${times + 1}x`, sum, `: ${times + 1}`], ['x', x]]));
 }

@@ -1,0 +1,62 @@
+// Which step of its lesson (data/lessons.js) helps with a missed maths task, by what its question says: the first line that fits. A kind that is not here, or a question
+// that fits none of its lines, is told the steps in turn (tasks/practice.js).
+const ELSE = /^/;
+export const FITTING_STEPS = {
+    // classes 1 to 4
+    numberPairs: [[/100/, 1], [ELSE, 0]],
+    overTen: [[/−/, 2], [ELSE, 0]],
+    neighbours: [[/Zehner|Hunderter/, 1], [ELSE, 0]],
+    placeValue: [[/Hunderter|Tausender/, 1], [ELSE, 0]],
+    doubling: [[/Hälfte/, 1], [ELSE, 0]],
+    evenOdd: [[/ungerade/, 1], [ELSE, 0]],
+    riddle: [[/dann/, 1], [ELSE, 0]],
+    chance: [[/Möglichkeiten/, 1], [ELSE, 0]],
+    squares: [[/Umfang/, 1], [ELSE, 0]],
+    lengths: [[/längsten/, 1], [ELSE, 0]],
+    everydayFractions: [[/\bm?l\b/, 1], [ELSE, 0]],
+    // 5 to 7
+    primes: [[/durch 3/, 2], [/durch/, 1], [ELSE, 0]],
+    unitsComma: [[/\b(h|min)\b/, 2], [ELSE, 0]],
+    rectangles: [[/² = /, 1], [ELSE, 0]],
+    counting: [[/doppelt|Platz|jeder/, 1], [ELSE, 0]],
+    ruleOfThree: [[/decken|füllen|reicht|graben/, 1], [ELSE, 0]],
+    fractionSums: [[ELSE, 0]], // the fractions of these tasks have the same denominator
+    areas: [[/Parallelogramm/, 1], [/Trapez/, 2], [ELSE, 0]],
+    volumes: [[/^[\d,]+\s\S+ = /, 2], [/Oberfläche/, 1], [ELSE, 0]],
+    mean: [[/Prozent/, 1], [ELSE, 0]],
+    percentTurned: [[/Rabatt|Zins/, 1], [/Anteil/, 2], [ELSE, 0]],
+    powerBelow: [[/⁻/, 1], [ELSE, 0]],
+    charts: [[/steht für/, 1], [/Kreisdiagramm: Ein Teil/, 0]],
+    angles: [[/Parallelen/, 2], [/Geraden/, 1], [ELSE, 0]],
+    dataValues: [[/Spannweite/, 1], [ELSE, 0]],
+    percentPoints: [[/wie viel Prozent/, 1], [ELSE, 0]],
+    expand: [[/· \(/, 1], [/− \(/, 2], [ELSE, 0]],
+    quartiles: [[/Boxplot/, 1], [ELSE, 0]],
+    congruent: [[/so ein Dreieck/, 1], [/Satz|satz/, 0]],
+    // 8 to 10
+    circles: [[/Zylinder/, 1], [ELSE, 0]],
+    binomial: [[/\) · \(/, 1], [ELSE, 0]],
+    lineCross: [[/Schnittpunkt/, 1], [ELSE, 0]],
+    equationPair: [[/x − y/, 1], [ELSE, 2]],
+    inequality: [[/−\d*x/, 1], [ELSE, 0]],
+    fractionEquation: [[/einsetzen/, 2], [ELSE, 0]],
+    fourField: [[/Mindestens|Keines/, 1], [ELSE, 0]],
+    similar: [[/Stab/, 1], [/Alle/, 2], [ELSE, 0]],
+    vertex: [[/\(x \+/, 1], [ELSE, 0]],
+    pythagoras: [[/; {2}b/, 1], [ELSE, 0]],
+    triangleRules: [[/γ = 90/, 2], [/sin/, 0], [/γ =/, 1]],
+    stages: [[/Zurücklegen/, 1], [ELSE, 0]],
+    radians: [[/in Grad/, 1], [ELSE, 0]],
+    solids: [[/Kugel/, 1], [ELSE, 0]],
+    manyZeros: [[/Grad/, 2], [/x² −/, 1], [ELSE, 0]],
+    waves: [[/Periode/, 1], [ELSE, 0]],
+    // 11 to 13
+    asymptotes: [[/waagrechte/, 1], [ELSE, 0]],
+    tangent: [[/^Tangente/, 1], [ELSE, 0]],
+    independent: [[/^Sind/, 1], [ELSE, 0]],
+    logRules: [[/ln e|\d · ln/, 1], [/^ln/, 0]],
+    chains: [[/e[²³⁴⁵]ˣ/, 2], [/· eˣ/, 1], [ELSE, 0]],
+    integralRules: [[/f [+−]|· f/, 1], [ELSE, 0]],
+    crossProduct: [[/Koordinate/, 1], [ELSE, 0]],
+    spread: [[/Varianz/, 0], [ELSE, 1]]
+};

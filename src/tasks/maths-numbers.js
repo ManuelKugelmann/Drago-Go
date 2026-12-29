@@ -5,7 +5,7 @@ import { CHOICES, COLOURS, EVENTS, SURE } from '../data/tasks/maths-chance.js';
 import { tapped, typed } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
 import { MINUS, whole } from './notation.js';
-import { divideFigure, rowsFigure, seriesFigure, signsFigure, takenFigure, timesFigure, togetherFigure, twiceFigure } from './figures.js';
+import { divideFigure, rowsFigure, seriesFigure, signsFigure, takenFigure, tensFigure, timesFigure, togetherFigure, twiceFigure } from './figures.js';
 import { divideWhy, timesWhy } from './why.js';
 
 const large = (max) => max > 100, small = (max) => max <= 20;
@@ -30,10 +30,10 @@ export function placeValue(random, { max, from }) {
     }
     if (!large(max) && integer(random, 0, 1)) {
         const at = integer(random, 0, 1);
-        return typed(`${digits[0]}${digits[1]} hat ? ${places[at][1]}`, digits[at], `${digits[0]}${digits[1]} = ${digits[0] * 10} + ${digits[1]}: vorn die Zehner, hinten die Einer.`);
+        return typed(`${digits[0]}${digits[1]} hat ? ${places[at][1]}`, digits[at], `${digits[0]}${digits[1]} = ${digits[0] * 10} + ${digits[1]}: vorn die Zehner, hinten die Einer.`, tensFigure(digits[0], digits[1], at));
     }
     const used = places.map(([value, name], i) => [value * digits[i], `${digits[i]} ${name}`]).filter((_, i) => i !== gone), sum = used.reduce((all, [value]) => all + value, 0), names = used.map(([, name]) => name);
-    return typed(`${names.slice(0, -1).join(', ')} und ${names.at(-1)}`, sum, `${used.map(([value]) => whole(value)).join(' + ')} = ${whole(sum)}.${gone < places.length ? ` Ohne ${places[gone][1]} steht dort eine 0.` : ''}`);
+    return typed(`${names.slice(0, -1).join(', ')} und ${names.at(-1)}`, sum, `${used.map(([value]) => whole(value)).join(' + ')} = ${whole(sum)}.${gone < places.length ? ` Ohne ${places[gone][1]} steht dort eine 0.` : ''}`, large(max) ? null : tensFigure(...digits));
 }
 
 export function largerSmaller(random, { max, from }) {

@@ -38,6 +38,8 @@ export function measureFigure([first, of], name, value, wholes, whole) {
     const before = Array.from({ length: wholes }, () => ({ of: 1, first: 1, says: whole })), part = { of, first };
     return { kind: 'parts', rows: [...before, { ...part, says: `${name} = ${value}` }], hint: { rows: [...before, { ...part, says: `${name} = ?` }] } };
 }
+/** So many of all, as one strip. */
+export const sharePartFigure = (some, all, says) => ({ kind: 'parts', rows: [{ of: all, first: some, says }], hint: { rows: [{ of: all, first: some, says: '?' }] } });
 /** null: more than a whole one has no place in the field. */
 export function partOfPartFigure(a, b, c, d) {
     if (a > b || c > d) return null;

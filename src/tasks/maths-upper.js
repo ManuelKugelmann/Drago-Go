@@ -4,7 +4,8 @@ import { integer, pick } from './chance.js';
 import { typed, tapped } from './answers.js';
 import { whole, decimal } from './notation.js';
 import { areaFigure, slopeFigure, squareFigure, turnFigure, valueFigure } from './graph-figures.js';
-import { sidesFigure } from './shape-figures.js';
+import { sharePartFigure, sidesFigure } from './shape-figures.js';
+import { stepsFigure } from './written-figures.js';
 import { DIE_EVENTS, URN_COLOURS, ANGLE_VALUES, ROOT_POWERS, TRIPLES } from '../data/maths-upper.js';
 
 const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴'];
@@ -30,7 +31,7 @@ export function laplace(random) {
         const { text, faces } = pick(random, DIE_EVENTS);
         const hits = faces.length;
         return tapped(random, `Du würfelst einmal.  P(${text}) = ?`, fraction(hits, 6), [fraction(6 - hits, 6), fraction(hits, 12), fraction(hits + 1, 6)],
-            `Es passen ${hits} von 6 Seiten (${faces.join(', ')}): ${share(hits, 6)}.`);
+            `Es passen ${hits} von 6 Seiten (${faces.join(', ')}): ${share(hits, 6)}.`, sharePartFigure(hits, 6, share(hits, 6)));
     }
     const first = integer(random, 0, URN_COLOURS.length - 1);
     const [wanted, other] = [URN_COLOURS[first], URN_COLOURS[(first + integer(random, 1, URN_COLOURS.length - 1)) % URN_COLOURS.length]];
@@ -38,7 +39,7 @@ export function laplace(random) {
     const rest = hits + integer(random, 1, 5);
     const all = hits + rest;
     return tapped(random, `Beutel: ${hits} ${wanted.many}, ${rest} ${other.many} Kugeln. Du ziehst eine.  P(${wanted.one}) = ?`, fraction(hits, all), [fraction(rest, all), fraction(hits, rest)],
-        `Es sind ${hits} von ${hits} + ${rest} = ${all} Kugeln: ${share(hits, all)}.`);
+        `Es sind ${hits} von ${hits} + ${rest} = ${all} Kugeln: ${share(hits, all)}.`, sharePartFigure(hits, all, share(hits, all)));
 }
 
 export function squareRoot(random) {
@@ -48,7 +49,7 @@ export function squareRoot(random) {
 
 export function squareEquation(random) {
     const x = integer(random, 2, 15);
-    return typed(`x² = ${x * x};  x > 0;  x`, x, `Zieh die Wurzel: ${x} · ${x} = ${x * x}, also x = ${x}.`);
+    return typed(`x² = ${x * x};  x > 0;  x`, x, `Zieh die Wurzel: ${x} · ${x} = ${x * x}, also x = ${x}.`, stepsFigure([['x²', x * x, '√'], ['x', x]]));
 }
 
 // A right triangle with whole sides: the hypotenuse or one of the legs is asked.

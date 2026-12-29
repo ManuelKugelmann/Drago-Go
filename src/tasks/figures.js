@@ -71,6 +71,15 @@ export function sharedFigure(all, rows) {
     const of = all / rows;
     return of > 10 || rows > 10 ? null : { kind: 'rows', of, groups: [rows], says: [`${all} : ${rows} = ${of}`], hint: { says: [`${all} : ${rows} = ?`] } };
 }
+/** One after the other: 1 + 2 + 5 */
+export const paidFigure = ([first, ...others]) => line(first, others, 'end');
+/** 70 · 5 with the noughts left out: every dot is a ten, or a hundred. */
+export const roundFigure = (rows, of, name) => ({ kind: 'rows', of, groups: [rows], says: [`${rows * of} ${name}`], hint: { says: [`? ${name}`] } });
+/** 64: a row for every ten. asked: 0 the tens, 1 the ones, null the number itself */
+export function tensFigure(tens, ones, asked = null) {
+    const says = [`${tens} Zehner`, `${ones} Einer`];
+    return { kind: 'rows', of: 10, groups: [tens], rest: ones, says, hint: { says: asked === null ? says : ['Zehner', 'Einer'].map((name, n) => (n === asked ? `? ${name}` : name)) } };
+}
 /** all : by */
 export function divideFigure(all, by) {
     const rows = all / by;

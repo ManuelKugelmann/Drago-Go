@@ -1,13 +1,15 @@
 // The drawings beside an explanation: each shows the numbers of its task, in the same steps as the words, and stands within its paper.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { drawnFigure } from '../src/tasks/figure-drawing.js';
+import { drawnFigure as drawn } from '../src/tasks/figure-drawing.js';
 import { divideFigure, hintOf, minusFigure, pairFigure, plusFigure, restFigure, signsFigure, stopsOf, timesFigure } from '../src/tasks/figures.js';
 import { MATHS_GENERATORS } from '../src/tasks/maths.js';
 import { cornersOf } from '../src/tasks/shape-figures.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
+/** The drawing with its words as they are read: without marks inside of them, and '<' as one letter. */
+const drawnFigure = (figure) => drawn(figure).replace(/<\/?tspan[^>]*>/g, '').replace(/&[lg]t;/g, '≶');
 const total = (list) => list.reduce((sum, one) => sum + one, 0);
 const numbersIn = (text) => [...text.replaceAll('−', '-').matchAll(/(?<![\d)] )-?\d+|\d+/g)].map(([number]) => Number(number));
 
@@ -70,7 +72,7 @@ test('in the tasks: every number of the figure stands in the sum or in its expla
             const { figure } = task, said = numbersIn(`${task.question} | ${task.answer} | ${task.why}`.replaceAll('\u00a0', ' ').replace(/(\d) (?=\d{3})/g, '$1').replaceAll('.', ' ')), name = `${task.question} ${task.why}`;
             seen.add(figure.kind);
             if (figure.kind === 'line') for (const stop of stopsOf(figure)) assert.ok(figure.clock ? stop % 60 === 0 || (said.includes(stop % 60) && said.includes(Math.floor(stop / 60))) : said.includes(stop) || said.includes(-stop) || task.question.includes('Uhr'), `${stop} in ${name}`);
-            if (figure.kind === 'rows') assert.ok(said.includes(figure.of), `${figure.of} in ${said}: ${name}`);
+            if (figure.kind === 'rows' && !figure.says[0].includes('Zehner')) assert.ok(said.includes(figure.of), `${figure.of} in ${said}: ${name}`);
             onPaper(figure, name);
 
         }
@@ -85,10 +87,10 @@ test('shapes, angles and per cent: every number written at them stands in the ta
         if (!task.figure || ['field', 'line', 'rows'].includes(task.figure.kind)) continue;
         const said = numbersIn(`${task.question} | ${task.answer} | ${task.why}`.replace(/(\d) (?=\d{3})/g, '$1')), name = `${kind}: ${task.question} ${task.why}`, svg = drawnFigure(task.figure);
         seen.add(task.figure.kind);
-        for (const [, words] of svg.matchAll(/<text[^>]*>([^<]+)</g)) for (const number of numbersIn(words)) assert.ok(said.includes(number) || number === 100, `${words} in ${name}`);
+        for (const [, words] of svg.matchAll(/<text[^>]*>([^<]+)</g)) for (const number of numbersIn(words)) assert.ok(said.includes(number) || number === 100 || (number === 1 && words === '1'), `${words} in ${name}`);
         onPaper(task.figure, name);
     }
-    assert.deepEqual([...seen].sort(), ['box', 'circle', 'corners', 'cross', 'flat', 'graph', 'parts', 'pie', 'sides', 'square', 'strip', 'thales', 'turn', 'twice']);
+    assert.deepEqual([...seen].sort(), ['box', 'circle', 'column', 'corners', 'cross', 'flat', 'graph', 'parts', 'pie', 'sides', 'square', 'steps', 'strip', 'thales', 'turn', 'twice']);
 });
 
 test('a shape has the angles that are written into it', () => {
@@ -122,12 +124,29 @@ test('fractions and graphs show what the task says', () => {
 test('as a help before the answer is known the drawing does not say it', () => {
     const random = seeded(5), seen = new Set();
     for (const [kind, draw] of Object.entries(MATHS_GENERATORS)) for (let n = 0; n < 400; n++) {
-        const task = draw(random, { from: 9, max: 1000 });
+        const task = draw(random, n % 2 && ['placeValue', 'money', 'stories', 'riddle', 'neighbours'].includes(kind) ? { from: 2, max: 20 } : { from: 9, max: 1000 });
         if (!task.figure) continue;
         const svg = drawnFigure(hintOf(task.figure)), words = [...svg.matchAll(/<text[^>]*>([^<]+)</g)].map(([, one]) => one), known = numbersIn(task.question.replace(/[⁰¹²³⁴]/g, (small) => ` ${'⁰¹²³⁴'.indexOf(small)}`)), name = `${kind}: ${task.question} ${words.join(' / ')}`;
-        for (const number of numbersIn(task.answer)) if (!known.includes(number)) assert.ok(!words.some((one) => one !== '100\u00a0%' && numbersIn(one).includes(number)), `${number} in ${name}`);
+        for (const number of numbersIn(task.answer)) if (!known.includes(number)) assert.ok(!words.some((one) => one !== '100\u00a0%' && !/^(1|\d+x|: \d+)$/.test(one) && numbersIn(one).includes(number)), `${number} in ${name}`);
         if (words.some((one) => one.includes('?'))) seen.add(kind);
         onPaper(hintOf(task.figure), name);
     }
-    for (const kind of ['plus', 'minus', 'numberPairs', 'times', 'divide', 'remainder', 'negativeSums', 'rectangles', 'areas', 'volumes', 'angles', 'mean', 'percent', 'percentTurned', 'pythagoras', 'everydayFractions', 'fractionSums', 'fractionTimes', 'shortenFraction', 'functionValue', 'quadraticValue', 'lineCross', 'slope', 'vertex', 'series', 'manyZeros', 'turning', 'integral', 'binomial', 'angleValue', 'stories', 'riddle', 'neighbours']) assert.ok(seen.has(kind), `${kind} leaves nothing open`);
+    for (const kind of ['plus', 'minus', 'numberPairs', 'times', 'divide', 'remainder', 'negativeSums', 'rectangles', 'areas', 'volumes', 'angles', 'mean', 'percent', 'percentTurned', 'pythagoras', 'everydayFractions', 'fractionSums', 'fractionTimes', 'shortenFraction', 'functionValue', 'quadraticValue', 'lineCross', 'slope', 'vertex', 'series', 'manyZeros', 'turning', 'integral', 'binomial', 'angleValue', 'stories', 'riddle', 'neighbours', 'equation', 'equationWithSigns', 'equationPair', 'fractionEquation', 'squareEquation', 'inequality', 'terms', 'ruleOfThree', 'decimalSums', 'decimalTimes', 'largeNumbers', 'timesTens', 'placeValue', 'money', 'laplace']) assert.ok(seen.has(kind), `${kind} leaves nothing open`);
+});
+
+test('written down line by line: every line is true for the answer', () => {
+    const random = seeded(31), number = (text) => Number(String(text).replaceAll('−', '-').replaceAll('\u00a0', '').replace(',', '.'));
+    const value = (words, x) => Function('x', `return ${String(words).replace(/[{}]/g, '').replaceAll('−', '-').replaceAll('·', '*').replaceAll(':', '/').replace('²', '**2').replace(/(\d)x/g, '$1*x')}`)(x); // our own sums only
+    for (const kind of ['equation', 'equationWithSigns', 'fractionEquation', 'squareEquation']) for (let n = 0; n < 200; n++) {
+        const { question, answer, figure } = MATHS_GENERATORS[kind](random);
+        for (const [left, right] of figure?.rows ?? []) assert.ok(Math.abs(value(left, number(answer)) - value(right, number(answer))) < 1e-9, `${left} = ${right} in ${question}`);
+    }
+    for (let n = 0; n < 300; n++) {
+        const order = MATHS_GENERATORS.terms(random);
+        for (const [, words] of order.figure.rows) assert.equal(value(words), number(order.answer), `${words} in ${order.question}`);
+        const { figure: { numbers: [top, bottom], sign, result }, question } = MATHS_GENERATORS[n % 2 ? 'decimalSums' : 'largeNumbers'](random);
+        assert.ok(Math.abs(number(top) + (sign === '+' ? 1 : -1) * number(bottom) - number(result)) < 1e-9 && new Set([top, bottom, result].map((one) => one.split(',')[1]?.length)).size === 1, question);
+        const { figure: { rows }, answer } = MATHS_GENERATORS.ruleOfThree(random, { from: n % 2 ? 5 : 8 });
+        assert.ok(rows[2][1] === answer && [rows[0][0], rows[2][0]].every((many) => many > 1), answer);
+    }
 });

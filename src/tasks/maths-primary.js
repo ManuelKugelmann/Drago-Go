@@ -3,7 +3,8 @@
 import { integer, pick } from './chance.js';
 import { typed, tapped } from './answers.js';
 import { whole } from './notation.js';
-import { divideFigure, minusFigure, pairFigure, plusFigure, restFigure, timesFigure } from './figures.js';
+import { divideFigure, minusFigure, pairFigure, plusFigure, restFigure, roundFigure, timesFigure } from './figures.js';
+import { belowFigure } from './written-figures.js';
 import { divideWhy, minusWhy, pairWhy, plusWhy, restWhy, tensWhy, thousandsWhy, timesWhy } from './why.js';
 
 const LARGEST_FACTOR = 10;
@@ -81,7 +82,7 @@ export function remainder(random) {
 export function timesTens(random, { tensTimesTens }) {
     const a = integer(random, 2, 9) * 10;
     const b = integer(random, 2, 9) * (tensTimesTens && integer(random, 0, 1) ? 10 : 1);
-    return typed(`${a} · ${b}`, a * b, tensWhy(a, b));
+    return typed(`${a} · ${b}`, a * b, tensWhy(a, b), b % 10 ? roundFigure(b, a / 10, 'Zehner') : roundFigure(b / 10, a / 10, 'Hunderter'));
 }
 
 // Round numbers up to a million – too long for the pad, so the answer is tapped.
@@ -93,5 +94,5 @@ export function largeNumbers(random) {
     const answer = adding ? sum : b;
     const question = adding ? `${whole(a)} + ${whole(b)}` : `${whole(sum)} − ${whole(a)}`;
     const wrong = [answer + TEN_THOUSAND, answer - TEN_THOUSAND, answer + 10 * TEN_THOUSAND].filter((each) => each > 0);
-    return tapped(random, `${question} = ?`, whole(answer), wrong.map(whole), thousandsWhy(adding ? a : sum, adding ? b : a, adding));
+    return tapped(random, `${question} = ?`, whole(answer), wrong.map(whole), thousandsWhy(adding ? a : sum, adding ? b : a, adding), belowFigure(whole(adding ? a : sum), whole(adding ? b : a), whole(answer), adding));
 }

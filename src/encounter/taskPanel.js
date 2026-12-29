@@ -127,7 +127,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
         explain(next) {
             locked = true;
             this.showRight();
-            const tip = practice.missed(task.chapter, dayOf(Date.now())), why = document.createElement('span'), on = $('.encounter-on'), free = task.entry ? $('.encounter-pad') : [...$('.encounter-choices').children].findLast((button) => button.textContent !== task.answer);
+            const tip = practice.missed(task.chapter, dayOf(Date.now()), task.question), why = document.createElement('span'), on = $('.encounter-on'), free = task.entry ? $('.encounter-pad') : [...$('.encounter-choices').children].findLast((button) => button.textContent !== task.answer);
             why.className = 'encounter-why';
             why.textContent = whyText(task);
             question.textContent = answeredText(task);

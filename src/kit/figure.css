@@ -24,7 +24,10 @@
 .figure .jump-name { fill: #a34a33; }
 .figure .side { font-size: 13px; text-anchor: start; }
 .figure .end { font-size: 13px; text-anchor: end; }
-.figure text.found { fill: #a34a33; }
+.figure .found { fill: #a34a33; }
+.figure .sign { font-size: 13px; }
+.figure .next { fill: #47788f; }
+.figure .wide { letter-spacing: 2.5px; }
 .figure .step { animation: figure-step 0.35s ease-out calc(var(--step) * 0.45s) backwards; }
 @keyframes figure-step { from { opacity: 0; } }
 @media (min-width: 700px) and (min-height: 700px) { .figure { --scale: 1.33px; } }

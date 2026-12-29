@@ -7,6 +7,7 @@ import { signsFigure } from './figures.js';
 import { valueFigure } from './graph-figures.js';
 import { partOfPartFigure, sameBottomFigure, shortenedFigure, stripFigure } from './shape-figures.js';
 import { signedTimesWhy, signsWhy } from './why.js';
+import { belowFigure, solvedFigure, tenthsFigure } from './written-figures.js';
 
 const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶'];
 const PRIME_DENOMINATORS = [5, 7, 11, 13]; // sums of such fractions never need shortening
@@ -93,7 +94,7 @@ export function decimalSums(random) {
     const answer = adding ? a + b : a - b;
     const misaligned = adding ? a / 10 + b : Math.abs(a / 10 - b);
     return tapped(random, `${decimal(a)} ${adding ? '+' : '−'} ${decimal(b)} = ?`, decimal(answer), [misaligned, answer + 10, answer - 10, answer + 100].map(decimal),
-        `Schreib Komma unter Komma: ${padded(a)} ${adding ? '+' : MINUS} ${padded(b)} = ${padded(answer)}.`);
+        `Schreib Komma unter Komma: ${padded(a)} ${adding ? '+' : MINUS} ${padded(b)} = ${padded(answer)}.`, belowFigure(padded(a), padded(b), padded(answer), adding));
 }
 
 const tenths = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i).filter((each) => each % 10); // without the whole numbers among them
@@ -108,7 +109,7 @@ export function decimalTimes(random) {
     const a = pick(random, tenths(2, 12));
     const b = integer(random, 2, 9);
     return tapped(random, `${decimal(a * 10)} · ${decimal(b * 10)} = ?`, decimal(a * b), [a * b * 10, (a + b) * 10, a * b + 1].map(decimal),
-        `Erst ohne Komma: ${a} · ${b} = ${a * b}. Zusammen zwei Stellen hinter dem Komma: ${padded(a * b)}.`);
+        `Erst ohne Komma: ${a} · ${b} = ${a * b}. Zusammen zwei Stellen hinter dem Komma: ${padded(a * b)}.`, tenthsFigure(a, b));
 }
 
 // A decimal by a whole number: 3,6 : 4 = 0,9; now and then a whole one, too: 4 : 8 = 0,5.
@@ -131,7 +132,7 @@ export function equation(random) {
     const a = integer(random, 2, 9);
     const x = integer(random, 1, 12);
     const b = integer(random, 1, 20);
-    return typed(`${a} · x + ${b} = ${a * x + b};  x`, x, `Erst minus ${b}: ${a} · x = ${a * x}. Dann durch ${a}: x = ${x}.`);
+    return typed(`${a} · x + ${b} = ${a * x + b};  x`, x, `Erst minus ${b}: ${a} · x = ${a * x}. Dann durch ${a}: x = ${x}.`, solvedFigure(a, b, a * x + b, a * x, x));
 }
 
 // The same with negative numbers in it; the solution may be negative, so it is tapped.
@@ -139,7 +140,7 @@ export function equationWithSigns(random) {
     const a = integer(random, 2, 9);
     const x = nonZero(random, 9);
     const b = integer(random, 1, 20);
-    return tapped(random, `${a} · x − ${b} = ${whole(a * x - b)};  x = ?`, whole(x), [-x, x + 1, x - 1].map(whole), `Erst plus ${b}: ${a} · x = ${whole(a * x)}. Dann durch ${a}: x = ${whole(x)}.`);
+    return tapped(random, `${a} · x − ${b} = ${whole(a * x - b)};  x = ?`, whole(x), [-x, x + 1, x - 1].map(whole), `Erst plus ${b}: ${a} · x = ${whole(a * x)}. Dann durch ${a}: x = ${whole(x)}.`, solvedFigure(a, -b, whole(a * x - b), whole(a * x), whole(x)));
 }
 
 export function functionValue(random) {

@@ -4,6 +4,7 @@ import { CHARTS, TRIANGLE_RULES } from '../data/tasks/maths-forms.js';
 import { known, tapped, typed } from './answers.js';
 import { integer, pick } from './chance.js';
 import { decimal, MINUS } from './notation.js';
+import { stepsFigure } from './written-figures.js';
 
 const WHO = ['Kinder', 'Drachen', 'Bücher', 'Bäume', 'Räder', 'Äpfel'];
 export function charts(random) {
@@ -17,11 +18,11 @@ export function charts(random) {
 }
 
 export function fractionEquation(random) {
-    const way = integer(random, 0, 4), x = integer(random, 2, 12), by = integer(random, 2, 9), add = integer(random, 1, 9), top = x * by;
-    if (way === 0) return typed(`${top}/x = ${by};  x`, x, `Mal x: ${top} = ${by}x. Dann durch ${by}: x = ${x}.`);
-    if (way === 1) { const below = by * (x + add); return typed(`${below}/(x + ${add}) = ${by};  x`, x, `${below} : ${by} = ${x + add}, so viel ist die Klammer. x = ${x + add} ${MINUS} ${add} = ${x}.`); }
-    if (way === 2) { const over = by * x; return typed(`(x + ${over})/x = ${by + 1};  x`, x, `Mal x: x + ${over} = ${by + 1}x. Minus x: ${over} = ${by}x. Dann durch ${by}: x = ${x}.`); }
-    if (way === 3) return typed(`${top}/x + ${add} = ${by + add};  x`, x, `Zuerst minus ${add}: ${top}/x = ${by}. Mal x und durch ${by}: x = ${x}.`);
+    const way = integer(random, 0, 4), x = integer(random, 2, 12), by = integer(random, 2, 9), add = integer(random, 1, 9), top = x * by, first = [`${top}/x + ${add}`, by + add, `${MINUS} ${add}`];
+    if (way === 0) return typed(`${top}/x = ${by};  x`, x, `Mal x: ${top} = ${by}x. Dann durch ${by}: x = ${x}.`, stepsFigure([[`${top}/x`, by, '· x'], [top, `${by}x`, `: ${by}`], ['x', x]]));
+    if (way === 1) { const below = by * (x + add); return typed(`${below}/(x + ${add}) = ${by};  x`, x, `${below} : ${by} = ${x + add}, so viel ist die Klammer. x = ${x + add} ${MINUS} ${add} = ${x}.`, stepsFigure([[`${below}/(x + ${add})`, by], [`x + ${add}`, x + add, `${MINUS} ${add}`], ['x', x]])); }
+    if (way === 2) { const over = by * x; return typed(`(x + ${over})/x = ${by + 1};  x`, x, `Mal x: x + ${over} = ${by + 1}x. Minus x: ${over} = ${by}x. Dann durch ${by}: x = ${x}.`, stepsFigure([[`(x + ${over})/x`, by + 1, '· x'], [`x + ${over}`, `${by + 1}x`, `${MINUS} x`], [over, `${by}x`, `: ${by}`], ['x', x]])); }
+    if (way === 3) return typed(`${top}/x + ${add} = ${by + add};  x`, x, `Zuerst minus ${add}: ${top}/x = ${by}. Mal x und durch ${by}: x = ${x}.`, stepsFigure([first, [`${top}/x`, by, '· x'], [top, `${by}x`, `: ${by}`], ['x', x]], [first, [`${top}/x`, '?']]));
     return typed(`${top}/(x ${MINUS} ${x}): Welche Zahl darf man für x nicht einsetzen?`, x, `Durch 0 kann man nicht teilen. x ${MINUS} ${x} ist genau dann 0, wenn x = ${x} ist.`);
 }
 

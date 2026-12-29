@@ -4,6 +4,7 @@ import { tapped, typed } from './answers.js';
 import { integer, pick } from './chance.js';
 import { meetingFigure, vertexFigure } from './graph-figures.js';
 import { MINUS } from './notation.js';
+import { stepsFigure } from './written-figures.js';
 
 const GAP = '\u00a0', RAISED = '⁰¹²³⁴';
 export function powerBelow(random) {
@@ -58,14 +59,16 @@ export function similar(random) {
     return tapped(random, `Alle ${flat ? 'Seiten' : 'Kanten'} werden ${many}-mal so lang. Wie groß wird ${flat ? 'die Fläche' : 'das Volumen'}?`, says(right), [many, many * (flat ? 2 : 3), many ** (flat ? 3 : 2), right + 1].map(says), flat ? `Länge und Breite wachsen beide: ${many} · ${many} = ${right}.` : `Länge, Breite und Höhe wachsen: ${many} · ${many} · ${many} = ${right}.`);
 }
 
+/** As a help neither the number nor the sign stands there. */
+const turnedFigure = (first, x, sign, between = []) => stepsFigure([first, ...between, ['x', x, '', sign]], [first, ...between, ['x', '', '', '?']]);
 export function inequality(random) {
     const steep = integer(random, 2, 9), x = integer(random, 2, 9), below = integer(random, 0, 1), turned = integer(random, 0, 2) === 0, add = integer(random, 1, 9), [sign, other] = below ? ['<', '>'] : ['>', '<'];
     if (turned) { // −3x < 12: the sign turns round
         const right = -steep * x;
-        return tapped(random, `Was gilt für x?  ${term(-steep)} ${sign} ${MINUS}${steep * x}`, `x ${other} ${x}`, [`x ${sign} ${x}`, `x ${other} ${MINUS}${x}`, `x ${sign} ${MINUS}${x}`], `Geteilt durch ${MINUS}${steep}: ${MINUS}${-right} : (${MINUS}${steep}) = ${x}. Beim Teilen durch Minus dreht sich das Zeichen um.`);
+        return tapped(random, `Was gilt für x?  ${term(-steep)} ${sign} ${MINUS}${steep * x}`, `x ${other} ${x}`, [`x ${sign} ${x}`, `x ${other} ${MINUS}${x}`, `x ${sign} ${MINUS}${x}`], `Geteilt durch ${MINUS}${steep}: ${MINUS}${-right} : (${MINUS}${steep}) = ${x}. Beim Teilen durch Minus dreht sich das Zeichen um.`, turnedFigure([term(-steep), `${MINUS}${steep * x}`, `: (${MINUS}${steep})`, sign], x, other));
     }
     const all = steep * x + add;
-    return tapped(random, `Was gilt für x?  ${term(steep, add)} ${sign} ${all}`, `x ${sign} ${x}`, [`x ${other} ${x}`, `x ${sign} ${x + add}`, `x ${sign} ${x + 1}`], `Zuerst ${MINUS} ${add}: ${term(steep)} ${sign} ${steep * x}. Dann durch ${steep}: x ${sign} ${x}.`);
+    return tapped(random, `Was gilt für x?  ${term(steep, add)} ${sign} ${all}`, `x ${sign} ${x}`, [`x ${other} ${x}`, `x ${sign} ${x + add}`, `x ${sign} ${x + 1}`], `Zuerst ${MINUS} ${add}: ${term(steep)} ${sign} ${steep * x}. Dann durch ${steep}: x ${sign} ${x}.`, turnedFigure([term(steep, add), all, `${MINUS} ${add}`, sign], x, sign, [[term(steep), steep * x, `: ${steep}`, sign]]));
 }
 
 export function vertex(random) {
