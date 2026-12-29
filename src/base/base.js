@@ -109,11 +109,12 @@ function thingButton(id, label, state) {
  * berry: the child comes from the basket on the map: the way leads straight to the dragon that wants a berry most.
  */
 export async function openBase({ berry = false, to = null } = {}) {
+    loadThings(); // nobody waits for them: what comes later is painted in its place then (late.js)
     const keeper = await createKeeper({ load, update, earnStars, emit });
     // who has come up from an adventure through a cave has found the way to it (older games kept that cave by itself)
     const wayFound = () => update('base', null, (stored) => found(validBase(stored), 'sea'));
     if (await load('cave', null)) { await wayFound(); await save('cave', null); }
-    const [earnedAtOpen, gardenAtOpen, homeAtOpen, adventureAtOpen, keptAtOpen, cavesAtOpen, knowsWay] = await Promise.all([earnedStars(), load('garden', null), load('base', null), load('adventure', null), load('keepsakes', null), load('caves', []), load('homeShown', {}), loadThings()]);
+    const [earnedAtOpen, gardenAtOpen, homeAtOpen, adventureAtOpen, keptAtOpen, cavesAtOpen, knowsWay] = await Promise.all([earnedStars(), load('garden', null), load('base', null), load('adventure', null), load('keepsakes', null), load('caves', []), load('homeShown', {})]);
     const [rubble, hatchery] = await Promise.all([createRubbleBook({ load, update, today }), createHatchery({ load, update })]);
 
     return new Promise((done) => {

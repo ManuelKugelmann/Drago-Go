@@ -31,7 +31,7 @@ const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x
 /** friends: all that live here, each with its `growth`; friend: who came along; stock: what is in the basket. -> the place, see its end */
 async function createPantry({ friends, friend, grade, stock, name = ERRAND.name }) {
     const learned = await createLearner(friend), names = Object.fromEntries(friends.map(({ id, name }) => [id, name]));
-    await loadThings();
+    loadThings(); // painted in their places as they come
     const screen = element('div', 'market errand'), room = element('div', 'errand-room'), painting = Object.assign(element('img', ''), { alt: '' }), basket = element('div', 'errand-basket'), has = element('div', 'errand-has'), sheet = createSheet();
     const header = element('header', 'market-header top-signs'), title = element('h2', 'hanging-sign', name), back = Object.assign(element('button', 'market-close secondary', 'Zurück'), { type: 'button' }), says = element('p', 'world-bubble market-says');
     screen.setAttribute('role', 'dialog');
