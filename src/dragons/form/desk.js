@@ -5,6 +5,7 @@ import { littleRoom } from '../painted/sheets.js';
 import { loadForm } from './form.js';
 
 const PAINTING = { fine: 1024, plain: 512 }; // px of the painting of a form (with its smaller copies 5.6 MB and 1.4 MB): plain where there is little room, unless the device shows all there is
+const RIM = 2; // px around a picture that are cleared with it: a copy that falls between two pixels takes some of its neighbours along, and there may still lie a larger dragon
 const IDLE_MS = 4000, FIRST = 512, STEP = 256; // it goes when nothing was asked of it for so long; px its canvas has when something is drawn for the first time, and by which it grows: every time that holds up the page
 
 /** Whether this device shows all there is: the finer net (finer.js). */
@@ -26,7 +27,7 @@ export function deskOf(pixels) {
     const { renderer } = desk;
     if (Math.min(renderer.domElement.width, renderer.domElement.height) < pixels) { const side = Math.max(FIRST, Math.ceil(pixels / STEP) * STEP); renderer.setSize(side, side, false); }
     renderer.setViewport(0, 0, pixels, pixels);
-    renderer.setScissor(0, 0, pixels, pixels);
+    renderer.setScissor(0, 0, pixels + RIM, pixels + RIM);
     return desk;
 }
 
