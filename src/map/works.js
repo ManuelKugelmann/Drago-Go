@@ -28,6 +28,13 @@ export function answered(book, id) {
     return { ...book, [id]: solved + 1 < WORK_TASKS.all ? { steps, solved: solved + 1 } : { steps: steps + 1, solved: 0 } };
 }
 
+/** What is seen of a thing after so many steps: { stands: its parts, planned: what is seen faintly, under: that lies behind what stands, else on it } */
+export function partsOf({ ground, steps }, many) {
+    const there = steps.slice(0, many), last = there.at(-1), under = Boolean(steps[0].instead);
+    return under ? { stands: last?.part ?? ground, planned: many < steps.length ? steps.at(-1).part : [], under }
+        : { stands: [...ground, ...there.flatMap(({ part }) => part)], planned: steps[many]?.part ?? [], under };
+}
+
 /** What the purse lacks for a price: { wood: 4 }, or null when it holds all of it. */
 export function missingOf(purse, price) {
     const have = validMaterials(purse), least = MATERIALS.filter((kind) => (price[kind] ?? 0) > have[kind]).map((kind) => [kind, price[kind] - have[kind]]);

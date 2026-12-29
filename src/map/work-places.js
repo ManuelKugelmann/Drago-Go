@@ -8,7 +8,7 @@ import { closed } from '../storage/learned.js';
 import { load, update } from '../storage/storage.js';
 import { createWorkSums } from '../tasks/workSums.js';
 import { distanceMeters } from './geo.js';
-import { answered, missingOf, missingText, placeOf, stateOf, worksAround } from './works.js';
+import { answered, missingOf, missingText, partsOf, placeOf, stateOf, worksAround } from './works.js';
 
 const PX = 640; // points of its picture
 const PLANNED = 0.34; // so faint is what is to be built next
@@ -54,8 +54,10 @@ export async function createWorks({ toast, reach, walkTo, askAt, grade }) {
     /** Draws it as it is now: what stands, faintly what comes next, and the board with what that takes. */
     async function draw(canvas, place) {
         const { steps, next } = stateAt(place), work = WORKS[place.id], fresh = Object.assign(document.createElement('canvas'), { width: PX, height: PX }), pen = fresh.getContext('2d');
-        for (const part of [...work.ground, ...work.steps.slice(0, steps).flatMap((step) => step.part)]) await put(pen, part);
-        for (const part of next?.part ?? []) await put(pen, part, PLANNED);
+        const { stands, planned, under } = partsOf(work, steps);
+        if (under) for (const part of planned) await put(pen, part, PLANNED);
+        for (const part of stands) await put(pen, part);
+        if (!under) for (const part of planned) await put(pen, part, PLANNED);
         if (next) await sign(pen, next.price);
         if (steps !== stateAt(place).steps) return; // meanwhile it was drawn anew
         const whole = canvas.getContext('2d');
