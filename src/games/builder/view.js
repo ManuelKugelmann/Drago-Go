@@ -5,6 +5,7 @@ const BANKS = [68, 44]; // px of ground beside the gap at the least, left and ri
 const BANKS_FULL = 360, BANKS_LEAST = 0.66; // … from this width on; a narrower window has less, down to this share
 const LARGEST = 36; // px of a cell on wide screens
 const ABOVE = 4.1, BELOW = 5.4; // cells kept free above the deck (knots, the wagon) and below it (rocks, water)
+const ABOVE_SHARE = 0.55; // of the room that is left over, this share lies above the site
 const BELOW_LOW = 3.9; // on a low window the shore lies over the water: only the rocks have to show
 const TILE_WIDE = 48, BUTTON_LEAST = 60; // px: a plank of the pile wants this width, and the button gives up to this for it
 const SMALLEST = 8; // px of a cell at the least: in a window that is far too small things lie on each other, but nothing breaks
@@ -23,14 +24,17 @@ const SIGN = { high: 38, low: 32, post: 8 };
  * panel.button: px of width of "Los!"; panel.small: how much smaller than usual the struts beside the pile are drawn.
  * panel.top: where the foot begins, with the board of the question; panel.pile: where the planks lie; panel.sign: the room of that board.
  */
-export function createView({ width, height, top, bottom, left, right, low = false, short = low }, gap) {
-    const { rows, columns } = low ? PILE_LOW : PILE, cells = ABOVE + (short ? BELOW_LOW : BELOW);
+// under: px wanted free between the deck and the board of the question, for a bubble that stands under the dragon's feet (a train's weight, a bill): the site lies
+// higher by what is missing, as far as there is spare room above it.
+export function createView({ width, height, top, bottom, left, right, low = false, short = low, under = 0 }, gap) {
+    const { rows, columns } = low ? PILE_LOW : PILE, below = short ? BELOW_LOW : BELOW, cells = ABOVE + below;
     const banks = BANKS.map((bank) => bank * Math.max(BANKS_LEAST, Math.min(1, width / BANKS_FULL)));
     const pile = bottom - rows * PANEL.tile - (rows - 1) * PANEL.gap, high = low ? SIGN.low : SIGN.high;
     const panelTop = pile - high - SIGN.post;
     const room = panelTop - 12 - top;
     const cell = Math.max(SMALLEST, Math.min(LARGEST, (width - banks[0] - banks[1]) / gap, room / cells));
-    const spare = Math.max(0, room - cell * cells);
+    const spare = Math.max(0, room - cell * cells), above = spare * ABOVE_SHARE;
+    const lift = Math.max(0, Math.min(above, under - (panelTop - top - ABOVE * cell - above)));
     // on a narrow window the button gives room to the planks, so they stay wide enough for a finger
     const wanted = columns * TILE_WIDE + (columns - 1) * PANEL.gap + 10;
     const button = low ? PANEL.side : Math.max(BUTTON_LEAST, Math.min(PANEL.side, right - left - wanted));
@@ -39,7 +43,7 @@ export function createView({ width, height, top, bottom, left, right, low = fals
     return {
         width, height, cell, gap, top, // top: px under which the site begins
         x0: banks[0] + (width - banks[0] - banks[1] - gap * cell) / 2,
-        y0: top + ABOVE * cell + spare * 0.55,
+        y0: top + ABOVE * cell + above - lift,
         panel: {
             left, right, top: panelTop, pile, bottom, tile, side, columns, button, small: button / PANEL.side,
             sign: { x: left, y: panelTop, w: (low ? side - 10 : right) - left, h: high, post: SIGN.post }, // over the planks; upright over the button too

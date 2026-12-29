@@ -45,6 +45,7 @@ const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have hard
 const CARTED_KEY = 'builderCarted'; // a cart was pulled over a bridge on a way once: how it is loaded is not shown again
 const WEIGHT = 'weight'; // the one question of clear/ask.js here
 const SHORT = 480; // px of height: a phone held sideways, or a small one with its writing set large
+const ASKED = 264; // px a question's bubble takes under the dragon's feet with a line of help: words in two lines, that line, the board and two rows of pebbles
 
 export function start(stage, context) {
     const root = document.createElement('div');
@@ -133,7 +134,9 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         const box = boxOf(canvas), free = boxOf(root), low = liesSideways(root);
         const top = (bubble ? boxOf(bubble).bottom + TAIL : box.top) - box.top + 6;
         signs = top + canvas.offsetTop;
-        view = createView({ width: box.width, height: box.height, top, bottom: free.bottom - box.top, left: free.left - box.left, right: free.right - box.left, low, short: root.closest('.game').clientHeight <= SHORT }, model.site.level.gap);
+        const under = low || !(model.weight || model.bill) ? 0 : ASKED; // a round with a question under the dragon's feet
+        canvas.dataset.under = under; // for the robots, as the level
+        view = createView({ width: box.width, height: box.height, top, bottom: free.bottom - box.top, left: free.left - box.left, right: free.right - box.left, low, short: root.closest('.game').clientHeight <= SHORT, under }, model.site.level.gap);
         model.board = fitSign(ctx, view.panel.sign, sums, low);
         go.style.width = `${view.panel.button}px`;
         go.classList.toggle('builder-slim', view.panel.small < 0.85);
