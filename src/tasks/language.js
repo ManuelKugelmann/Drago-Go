@@ -5,7 +5,7 @@
 // Where a kind has further wrong answers, the task names up to two of them in `more`: for games that offer four or five (src/games/how-many.js).
 import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 import { CLOSED, MORE } from '../data/tasks/more.js';
-import { HINTS } from '../data/tasks/hints.js';
+import { HINTS, RULE_HINTS } from '../data/tasks/hints.js';
 import { RULES } from '../data/tasks/rules.js';
 import { MEANS, WHY } from '../data/tasks/why.js';
 import { pick, shuffled, weighted } from './chance.js';
@@ -77,7 +77,7 @@ export function names(line, answer) {
 /** How to find the answer, for whoever has missed the task once (task.hint), or null. */
 export function hinted(kind, item, answer) {
     const facts = factsOf(kind, item, answer), given = item.word ?? item.text ?? '';
-    for (const line of hintsOf.get(kind) ?? []) {
+    for (const line of [...(hintsOf.get(kind) ?? []), ...(RULE_HINTS[item.rule] ? [RULE_HINTS[item.rule]] : [])]) {
         const hint = filled(line, facts).trim();
         if (hint && (kind.groups || !names(hint.replaceAll(`„${given}“`, ''), answer))) return endings(hint);
     }

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HINTS } from '../src/data/tasks/hints.js';
+import { HINTS, RULE_HINTS } from '../src/data/tasks/hints.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
+import { RULES } from '../src/data/tasks/rules.js';
 import { hinted, names } from '../src/tasks/language.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
@@ -22,6 +23,14 @@ test('what helps after the first miss never names the answer', () => {
             assert.ok(hint.length <= LONGEST && !/undefined|[{}]/.test(hint), hint);
             if (!kind.groups) assert.ok(!names(hint.replaceAll(`„${item.word ?? item.text}“`, ''), answer), `${answer}: ${hint}`);
         }
+    }
+});
+
+test('a hint by rule belongs to a rule there is, and is told for some task', () => {
+    const rules = Object.assign({}, ...Object.values(RULES)), told = new Set(Object.values(LANGUAGE_KINDS).flatMap((kind) => (kind.items ?? []).filter((item) => item.rule).map((item) => hinted(kind, item, item.forms[0]))));
+    for (const [rule, line] of Object.entries(RULE_HINTS)) {
+        assert.ok(rules[rule], rule);
+        assert.ok(told.has(line.replaceAll('-s', '\u2011s')) || told.has(line), `${rule}: ${line}`);
     }
 });
 
