@@ -45,7 +45,9 @@ export function prepareGate(land, pixelsWide, count) {
     return [make(pixelsWide, 0), make(Math.max(96, pixelsWide * 0.32), 0.16), make(72, 0.4)];
 }
 
-const LIGHTER = 18, LEAST = 12; // px: smaller letters are less bold, for the heaviest are too wide for long words
+// px: smaller letters are less bold, for the heaviest are too wide for long words. LEAST is only met in a very narrow window, where a
+// long word ("understanded") would else run over its board: rather small than over the edge
+const LIGHTER = 18, LEAST = 9;
 const fontOf = (size) => `${size < LIGHTER ? 700 : 800} ${size}px ${FONT}`;
 let probe = null;
 
@@ -60,7 +62,7 @@ function sizeOf(lines, most, room) {
 export function prepareBoards(gate, wide, tall, ratio) {
     const lines = gate.choices.map(boardLines), PAD = 5;
     // the same size of letters on all of them, so none looks special
-    const size = sizeOf(lines.flat(), lines.some((each) => each.length > 1) ? 19 : 30, wide - 13);
+    const size = sizeOf(lines.flat(), lines.some((each) => each.length > 1) ? 19 : 30, wide - 18); // the plank's rim stays free of letters
     return gate.choices.map((text, lane) => {
         const canvas = sheet((wide + 2 * PAD) * ratio, (tall + 2 * PAD + 6) * ratio), ctx = canvas.getContext('2d');
         ctx.scale(ratio, ratio);

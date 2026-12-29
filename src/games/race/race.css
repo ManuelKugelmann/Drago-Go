@@ -27,7 +27,9 @@
     text-align: right;
     white-space: nowrap;
 }
-@container game (max-width: 300px) { .race-place { font-size: 13px; } }
+/* ten lamps and the place share the bubble's lower edge: the lamps are as large as the room beside the place lets them be */
+.game .game-count .lights.race-gates { --lamp: clamp(9px, 8.4 * var(--vw) - 15.5px, 16px); }
+@container game (max-width: 300px) { .race-place { font-size: 12px; } }
 
 /* The question: as large as its words need, and moved by the game to stand right over the boards (race.js). */
 .race-question {
