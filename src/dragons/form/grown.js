@@ -61,12 +61,13 @@ function ribbon(ends, nth, lean, cell, tone) {
     return { at, out, tone: tones, corners: [0, 1, 2, 1, 3, 2], grain, places };
 }
 
+const SLOPES = 0.45; // so far its rims come down at the tip, or a deep ear would look cut off from the side
 /** An ear: a hollow leaf that grows out of the side of its head. */
 function ear({ cell, long, wide, up, face, bend, cup, falls = 0 }, spot, tone, small) {
     const steps = 4, way = unit([-up[0], up[1], up[2]]), looks = beside(face, way), across = unit(cross(way, looks)), rows = [], size = long * small;
     for (let j = 0; j <= steps; j++) {
         const t = j / steps, root = j ? 0 : SUNK * 1.6, middle = add(add(add(spot.at, way, size * t - root), looks, -bend * long * t * t), [0, -1, 0], falls * size * t * t);
-        rows.push([middle, across.map((value) => (value * wide * small) / 2), looks.map((value) => value * cup * wide * (0.5 + 0.5 * t))]);
+        rows.push([middle, across.map((value) => (value * wide * small) / 2), looks.map((value, i) => value * cup * wide * (0.5 + 0.5 * t) - way[i] * size * cup * SLOPES * t ** 3)]);
     }
     return net(rows, 3, cell, tone, spot, unit(add(spot.out, looks, 0.7)));
 }
