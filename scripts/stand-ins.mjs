@@ -9,17 +9,17 @@ import { join } from 'node:path';
 import { KIND_FORMS } from '../src/data/dragonForms.js';
 import { wayOf } from '../src/dragons/painted/stand-in.js';
 
-const PORT = 9797, QUALITY = 0.82, OUT = new URL('../public/art/dragons/', import.meta.url), WAYS = { stand: { mood: 'happy' }, sit: { mood: 'happy', pose: 'sit' }, sleep: { mood: 'sleepy' } };
+const PORT = 9797, QUALITY = 0.82, OUT = new URL('../public/art/dragons/', import.meta.url), CELLS = ['stand', 'sit', 'sleep'];
 const CHROME = process.env.CHROME ?? { win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe', darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' }[process.platform] ?? 'google-chrome';
 const [server = 'http://localhost:8080', ...named] = process.argv.slice(2), kinds = named.length ? named : Object.keys(KIND_FORMS);
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
 /** Runs in the page: one kind as the bytes of its picture, in base64. */
-async function drawn(species, look, share, quality) {
-    const [{ figuresOf }, { KIND_FORMS }, { DRAWN }, { MOODS }, { stillFrame }, { tallOf }, { HOME }] = await Promise.all(['form/figure.js', '../data/dragonForms.js', 'painted/stand-in.js', '../data/dragonMoods.js', 'painted/motion.js', 'painted/body.js', 'form/neck.js'].map((file) => import(new URL(`/src/dragons/${file}`, location.origin).href)));
+async function drawn(species, cell, share, quality) {
+    const [{ figuresOf }, { KIND_FORMS }, { DRAWN, restingFrame }] = await Promise.all(['form/figure.js', '../data/dragonForms.js', 'painted/stand-in.js'].map((file) => import(new URL(`/src/dragons/${file}`, location.origin).href)));
     const { floor, height, growth } = DRAWN, wide = DRAWN.wide * share, high = DRAWN.high * share, canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high });
     const figures = await figuresOf({ species, seed: 1, look: {} }, KIND_FORMS[species], { growth });
-    figures.make({ height: high * height, growth })(canvas.getContext('2d'), { ...stillFrame(look), mood: { ...MOODS[look.mood], blush: 0 }, ahead: look.mood !== 'sleepy', ...(look.mood === 'sleepy' ? {} : { gaze: { eye: [HOME, 0], head: [HOME, 0] } }), sign: null }, wide / 2, high * floor, { ground: true, shadowed: false });
+    figures.make({ height: high * height, growth })(canvas.getContext('2d'), restingFrame(cell), wide / 2, high * floor, { ground: true, shadowed: false });
     const blob = await new Promise((done) => { canvas.toBlob(done, 'image/webp', quality); }), bytes = new Uint8Array(await blob.arrayBuffer());
     figures.drop();
     return btoa(Array.from(bytes, (one) => String.fromCharCode(one)).join(''));
@@ -35,8 +35,8 @@ try {
     const send = (method, params) => new Promise((done) => { const id = answers.size + 1; answers.set(id, done); socket.send(JSON.stringify({ id, method, params })); });
     await send('Page.navigate', { url: `${server}/manifest.json` });
     await wait(1000);
-    for (const kind of kinds) for (const [cell, look] of Object.entries(WAYS)) {
-        const to = new URL(`${wayOf(cell).in}/${kind}.webp`, OUT),  { result, exceptionDetails } = await send('Runtime.evaluate', { expression: `(${drawn})(${JSON.stringify(kind)}, ${JSON.stringify(look)}, ${wayOf(cell).share}, ${QUALITY})`, awaitPromise: true, returnByValue: true });
+    for (const kind of kinds) for (const cell of CELLS) {
+        const to = new URL(`${wayOf(cell).in}/${kind}.webp`, OUT),  { result, exceptionDetails } = await send('Runtime.evaluate', { expression: `(${drawn})(${JSON.stringify(kind)}, ${JSON.stringify(cell)}, ${wayOf(cell).share}, ${QUALITY})`, awaitPromise: true, returnByValue: true });
         if (exceptionDetails) throw new Error(`${kind}: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
         const bytes = Buffer.from(result.value, 'base64');
         mkdirSync(new URL('.', to), { recursive: true });
