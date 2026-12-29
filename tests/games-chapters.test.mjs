@@ -16,7 +16,7 @@ import { unitsOf } from '../src/tasks/units.js';
 const GRADES = Array.from({ length: 13 }, (_, i) => i + 1);
 
 test('Zahlenweg: a way counts for the chapter of its kind of board', () => {
-    const first = { sum: 2, multiples: 3, signed: 4 }; // the grade a kind of board comes in (data/curriculum.js)
+    const first = { sum: 2, multiples: 3, signed: 4, below: 5, large: 5, squares: 5 }; // the grade a kind of board comes in (data/curriculum.js); primes have no chapter
     for (const [mode, grade] of Object.entries(first)) assert.ok(chapterOf(CHAPTER_OF[mode], grade), mode);
     for (const grade of GRADES) for (const board of pathRound({ grade, random: seeded(grade) })) assert.equal(board.chapter, CHAPTER_OF[board.mode], `grade ${grade}`);
     assert.ok(COUNTED >= 1 && COUNTED < TRIES); // not the way that is found at the last go

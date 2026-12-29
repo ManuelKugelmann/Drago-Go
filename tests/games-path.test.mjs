@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOARDS, GOAL_LINE, NEEDED, POND_OF, STEP_KINDS, TRIES, drawnOut, isNextTo, isRight, isWay, fitsOn, isWon, lostLine, newRound, ponds, step, takenBack, tooMuchLine, totalOf, triesLine, whyWrong } from '../src/games/path/rules.js';
+import { BOARDS, GOAL_LINE, NEEDED, POND_OF, STEP_KINDS, TRIES, drawnOut, isNextTo, isRight, isWay, fitsOn, isWon, kindOf, lostLine, newRound, ponds, step, takenBack, tooMuchLine, totalOf, triesLine, whyWrong } from '../src/games/path/rules.js';
 import { NEAR, neighboursOf, waysThrough } from '../src/games/path/pond.js';
 import { seeded } from './seeded.mjs';
 
@@ -56,7 +56,7 @@ test('every board can be solved, by its own way and by few others', () => {
                 assert.ok(board.prompt.length > 0);
                 right[kind] += ways.filter((way) => isRight(board, way)).length;
                 all[kind] += ways.length;
-                for (const way of ways) assert.ok(totalOf(board, way) >= 0);
+                if (board.mode !== 'below') for (const way of ways) assert.ok(totalOf(board, way) >= 0);
                 for (const cell of board.cells) assert.ok(cell.text.length <= 3, cell.text);
             }
         }
@@ -69,7 +69,7 @@ test('boards fit the grade', () => {
     const modes = (grade) => new Set(rounds(grade).flat().map((board) => board.mode));
     assert.deepEqual([...modes(2)], ['sum']);
     assert.deepEqual([...modes(3)].sort(), ['multiples', 'sum']);
-    assert.deepEqual([...modes(5)].sort(), ['multiples', 'signed', 'sum']);
+    assert.deepEqual([...modes(4)].sort(), ['multiples', 'signed', 'sum']);
     for (const board of rounds(2).flat()) {
         assert.ok(board.cells.every((cell) => cell.value >= 1 && cell.value <= 9));
         assert.ok(board.target <= 81);
@@ -107,7 +107,7 @@ test('drawing: a neighbour is added, a cell on the way takes it back, anything e
 function reckoning(board, random) {
     let steps = 0;
     const fits = (way, cell) => {
-        if (board.mode === 'multiples') return board.cells[cell].value % board.factor === 0;
+        if (kindOf(board)) return kindOf(board).has(board.cells[cell].value);
         const total = totalOf(board, [...way, cell]);
         if (cell === board.goal) return total === board.target;
         return board.mode !== 'sum' || total + board.cells[board.goal].value <= board.target;
@@ -126,9 +126,44 @@ function reckoning(board, random) {
     return steps;
 }
 
+test('from class 5 on: ways below 0, rows of 11 to 19, square numbers and primes; a topic the class has not had is left out', () => {
+    const boards = (grade, closed) => { const random = seeded(grade * 23); return Array.from({ length: 60 }, () => newRound({ grade, random, closed })).flat(); };
+    for (const grade of [5, 8, 10, 13]) {
+        const all = boards(grade), modes = (list) => [...new Set(list.map((board) => board.mode))].sort();
+        assert.deepEqual(modes(all), ['below', 'large', 'primes', 'signed', 'squares']);
+        assert.deepEqual(modes(boards(grade, ['math:negativeSums'])), ['large', 'primes', 'signed', 'squares']);
+        assert.deepEqual(modes(boards(grade, ['math:power'])), ['below', 'large', 'primes', 'signed']);
+        assert.deepEqual(modes(boards(grade, ['math:negativeSums', 'math:power', 'math:percent'])), ['large', 'primes', 'signed']);
+        const squares = new Set([...Array(20)].map((_, n) => (n + 1) ** 2)), prime = (n) => n > 1 && [...Array(n)].every((_, by) => by < 2 || n % by);
+        for (const board of all) {
+            const onWay = board.solution.map((cell) => board.cells[cell].value), values = board.cells.map((cell) => cell.value);
+            assert.ok(isRight(board, board.solution), board.mode);
+            if (board.mode === 'below') {
+                assert.ok(board.target < 0 && board.target >= -99, `arrives at ${board.target}`);
+                assert.match(board.prompt, /bei −\d+ ankommt!$/);
+                assert.ok(board.cells.slice(1).every((cell) => /^[+−][1-9]$/.test(cell.text)) && /^(−\d{1,2}|\d)$/.test(board.cells[0].text), board.cells[0].text);
+            } else if (board.mode === 'large') {
+                assert.ok(board.factor >= 11 && board.factor <= 19 && onWay.every((value) => value % board.factor === 0) && values.every((value) => value >= 1 && value <= 190));
+                assert.equal(board.prompt, `Geh nur über Zahlen aus der ${board.factor}er-Reihe!`);
+            } else if (board.mode === 'squares') {
+                assert.ok(onWay.every((value) => squares.has(value)) && values.some((value) => !squares.has(value)) && values.every((value) => value >= 1 && value < 420));
+                assert.equal(board.prompt, 'Geh nur über Quadratzahlen!');
+            } else if (board.mode === 'primes') {
+                assert.ok(onWay.every(prime) && values.some((value) => !prime(value)) && values.every((value) => value >= 1 && value < 100));
+                assert.ok(values.filter((value) => !prime(value)).every((value) => value % 2 === 1), 'no even number gives itself away');
+                assert.equal(board.prompt, 'Geh nur über Primzahlen!');
+            }
+        }
+    }
+    const square = { mode: 'squares', cells: [{ value: 49, text: '49' }, { value: 50, text: '50' }] }, primes = { mode: 'primes', cells: [{ value: 7, text: '7' }, { value: 91, text: '91' }] };
+    assert.deepEqual(whyWrong(square, [0, 1]), { line: '50 ist keine Quadratzahl.', cell: 1 });
+    assert.deepEqual(whyWrong(primes, [0, 1]), { line: '91 ist keine Primzahl.', cell: 1 });
+    assert.equal(whyWrong({ mode: 'below', target: -7, cells: [{ value: 2 }, { value: -5 }] }, [0, 1]).line, 'Du kommst bei −3 an, nicht bei −7.');
+});
+
 test('four of five boards win; who reckons finds every way in a short round, who draws any way does not win', () => {
     assert.ok(isWon(NEEDED) && !isWon(NEEDED - 1));
-    for (const grade of [2, 3, 5]) {
+    for (const grade of [2, 3, 4, 5, 10]) {
         const random = seeded(grade + 40);
         let won = 0;
         const steps = [];
@@ -150,7 +185,7 @@ test('four of five boards win; who reckons finds every way in a short round, who
 
 test('a wrong way: the line names the real reason, on every kind of board', () => {
     const seen = new Set();
-    for (const board of rounds(5, 12).flat()) {
+    for (const board of rounds(4, 12).flat()) {
         for (const way of board.pond.ways.filter((each) => !isRight(board, each))) {
             const { line, cell } = whyWrong(board, way);
             seen.add(board.mode);
