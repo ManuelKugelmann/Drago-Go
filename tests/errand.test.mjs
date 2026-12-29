@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { APPETITE } from '../src/data/errand.js';
 import { CATEGORIES } from '../src/data/dragons.js';
+import { STALLS } from '../src/data/market.js';
 import { AT_TABLE, bought, cargoOf, dinnerOf, dishOf, haveOf, isFruity, missing, planOf, purseFor, questionsOf, runsShort, shareOf, validList } from '../src/errand/list.js';
 import { fits } from '../src/tasks/entry.js';
 import { seeded } from './seeded.mjs';
@@ -50,6 +51,15 @@ test('every row has a question whose answer is right, and its words fit', () => 
         }
     }
 }));
+
+test('at the table class 5 reckons how heavy the share is, younger ones share pieces out', () => {
+    for (const good of STALLS.fruit.goods) for (const many of [2, 3, 4]) for (const each of [2, 3]) {
+        const row = { good, eaters: Array(many).fill('a'), each }, young = shareOf(row, { grade: 4 }), older = shareOf(row, { grade: 5 });
+        assert.equal(Number(young.entry.numbers[0]), each);
+        assert.ok(older.entry.between[1].endsWith('g') && Number(older.entry.numbers[0]) % each === 0 && Number(older.entry.numbers[0]) > each, older.text);
+        assert.ok(older.text.length <= 100, `${older.text.length} ${older.text}`);
+    }
+});
 
 test('a list is kept until all of it is had, and money and cart are filled for it', () => {
     const rows = planOf(seeded(3), { eaters: herd(seeded(2), 12), stock: { food: 0, treats: {} }, grade: 3 }), now = 1e12, list = validList({ at: now - 1000, rows }, now), prices = Object.fromEntries(rows.map(({ good }) => [good, { asks: 90 }]));

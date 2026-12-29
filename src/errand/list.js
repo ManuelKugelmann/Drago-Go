@@ -4,7 +4,7 @@
 import { FULL, LOW } from '../care/care.js';
 import { MAX_FOOD } from '../care/food.js';
 import { MOST_TREATS, favouriteOf, treatsOf } from '../care/treats.js';
-import { APPETITE, FRUITS } from '../data/errand.js';
+import { APPETITE, FRUITS, PIECE_GRAMS, WEIGHED_FROM } from '../data/errand.js';
 import { GOODS, STALLS } from '../data/market.js';
 import { counted } from '../market/deals.js';
 import { pick } from '../tasks/chance.js';
@@ -46,7 +46,7 @@ export function planOf(random, { eaters, stock, grade, closed = [] }) {
     }).filter(Boolean).slice(0, rows);
 }
 
-const written = (number) => ({ between: ['', ''], numbers: [String(number)], signs: [] });
+const written = (number, unit = '') => ({ between: ['', unit && `\u00a0${unit}`], numbers: [String(number)], signs: [] });
 /** What is asked about a row, one after the other. names: { [id]: name }; grade: the child's; closed: topics its class has not had yet. hides: how much one eats is not said, so it must not lie there either */
 export function questionsOf(row, names, { grade, closed = [] }) {
     const { good, eaters, each, days, more, have, need, buy } = row, many = eaters.length, name = names[eaters[0]], open = rowsIn(grade, closed), asked = [];
@@ -73,6 +73,10 @@ export function questionsOf(row, names, { grade, closed = [] }) {
 export function shareOf({ good, eaters, each }, { grade, closed = [] }) {
     const many = eaters.length, all = many * each;
     if (many < 2 || each < 2 || !sharesIn(grade, closed)) return null;
+    if (grade >= WEIGHED_FROM) {
+        const grams = PIECE_GRAMS[good], one = grams[(many + each) % grams.length], gets = each * one;
+        return { text: `Es gibt ${counted(good, all)} für ${many} Drachen. ${counted(good, 1)} wiegt ${one}\u00a0g. Wie viel Gramm bekommt jeder?`, entry: written(gets, 'g'), shown: `${all} : ${many} · ${one} = ${gets}`, how: `Jeder bekommt ${all} : ${many} = ${each}. ${each} · ${one}\u00a0g = ${gets}\u00a0g.`, key: `share:${good}`, chapter: DIVIDE };
+    }
     return { text: `Heute gibt es ${counted(good, all)}. Alle bekommen gleich viel. Wie viel bekommt jeder?`, entry: written(each), shown: `${all} : ${many} = ${each}`, how: divideWhy(all, many), key: `share:${good}`, chapter: DIVIDE };
 }
 

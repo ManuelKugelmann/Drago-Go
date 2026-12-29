@@ -7,6 +7,10 @@ export const APPETITE = [
     { from: 5, each: [1, 2, 3], days: [2, 3], rows: 3, buy: 9 },
 ];
 
+/** From this class on it is said at the table how heavy a piece is, and asked how much everybody gets of that: to share out a handful is no sum there. What one piece may weigh, gram. */
+export const WEIGHED_FROM = 5;
+export const PIECE_GRAMS = { berry: [12, 15, 18], nut: [3, 4], fig: [90, 110, 120], chili: [15, 25], cress: [40, 45, 60] };
+
 /** Of these a meal can be a fruit salad as well as a soup, cut in the game Obstsalat. */
 export const FRUITS = ['berry', 'fig', 'nut'];
 
