@@ -199,6 +199,7 @@ uniform float thrown; // how much of that, 0: nothing
 varying vec2 vUv;
 varying vec3 vN, vAt, vP;
 varying float vRough;
+float lightOf(vec3 c) { return dot(c, vec3(.30, .59, .11)); }
 ${COLOURED}${LIPS}${EYE}${TOOTHED}
 #ifdef LAID
 ${LAID.known}${DABBED}

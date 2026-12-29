@@ -20,7 +20,6 @@ uniform vec3 dabHow; // how much of its colour comes from strokes, how unlike th
 uniform float hideBack; // how much of the first there is where a wing grows out of it
 uniform vec4 backTone, endTone; // what the middle of its back and the ends of its limbs and its tail are painted over with, and how much
 vec4 dab; // the stroke that is seen here, as dabs.js says
-float lightOf(vec3 c) { return dot(c, vec3(.30, .59, .11)); }
 vec3 backed(vec3 c, float much) { return mix(c, backTone.rgb * lightOf(c) / max(lightOf(backTone.rgb), .05) * .80, backTone.a * much); }
 // The tones of a body: deep along the back, another one towards the ends.
 vec3 toned(vec3 c) {
