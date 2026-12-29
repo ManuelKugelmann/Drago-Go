@@ -8,7 +8,7 @@ import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { bedsFirst } from '../src/base/world/room.js';
 import { heapInside, vistaBehind } from '../src/base/hollow/relief.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
-import { doorAt, firstLook, hollowOn, isCut, placeBefore } from '../src/base/hollow/window.js';
+import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isCut, lookFor, placeBefore } from '../src/base/hollow/window.js';
 import { SPILLS } from '../src/data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
 import { farAt, knotAt, netMesh, placeOf, unpackFar } from '../src/kit/net.js';
@@ -73,6 +73,21 @@ test('however the child pans and zooms, the picture never ends in the window, an
         assert.deepEqual(within(seen, first, width, height), first);
         const cut = Object.keys(HOLLOW.doors).filter((id) => isCut(id, first, seen, width, height));
         if (height >= 400) assert.deepEqual(cut, [], `${width}x${height}: boards behind the signs at the upper edge`);
+    }
+});
+
+test('who comes in sees a dragon: wherever the only one stands, it is in the window, and the view stays where it was if one is there already', () => {
+    for (const [width, height] of WINDOWS) {
+        const seen = hollowOn(width, height), start = firstLook(seen, width, height), ids = Object.keys(HOLLOW.doors);
+        const isSeen = (id, look) => { const [left, top, right, bottom] = dragonSeen(id, look, seen, width, height); return left >= 0 && right <= width && top >= Math.min(SIGNS_END, height - seen.front - (bottom - top)) - 1 && bottom <= height; };
+        assert.deepEqual(lookFor([], seen, width, height), start);
+        for (const id of ids) {
+            const look = lookFor([id], seen, width, height);
+            assert.deepEqual(within(seen, look, width, height), look);
+            assert.ok(isSeen(id, look), `${width}x${height} ${id}: ${dragonSeen(id, look, seen, width, height).map(Math.round)}`);
+        }
+        const there = ids.find((id) => lookFor([id], seen, width, height).x === start.x && lookFor([id], seen, width, height).y === start.y);
+        if (there) assert.deepEqual(lookFor([ids.find((id) => id !== there), there], seen, width, height), start);
     }
 });
 

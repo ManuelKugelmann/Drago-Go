@@ -24,7 +24,7 @@ import { createHollowScene } from './scene.js';
 import { boardBox } from './signs.js';
 import { createTravellers } from './travellers.js';
 import { vistaOf } from './vista.js';
-import { SIGNS_END, doorAt, firstLook, hollowOn } from './window.js';
+import { SIGNS_END, doorAt, hollowOn, lookFor } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
 const BESIDE_EACH = [0, -0.75, 0.75]; // where they stand on a flat painting, in shares of their size
@@ -50,6 +50,8 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     node.append(canvas, signs);
     const doors = new Map(), stands = new Map(); // room id -> { button, need, sign, drawn, needs, room }; friend id -> { node (where it is seen), look, picture, room, place }
     const lean = createLean(), pacer = createPacer(), travellers = createTravellers();
+    /** The caverns with dragons at home when one came in, the neediest first; null: nobody has told yet. */
+    let homes = null;
     let now = null, scene = null, camera = null, look = null, held = 0, resting = false, gone = false, time = 'day', shown = '', turn = 0, away = new Map(); // camera: in flight; look: where the child has it
     const size = () => [node.clientWidth, node.clientHeight];
 
@@ -225,7 +227,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         measure(width, height) {
             const before = now && look ? [(look.x - now.middle[0]) / now.unit, (look.y - now.middle[1]) / now.unit] : null;
             now = hollowOn(width, height);
-            look = before ? within(now, { x: now.middle[0] + before[0] * now.unit, y: now.middle[1] + before[1] * now.unit, zoom: look.zoom }, width, height) : firstLook(now, width, height);
+            look = before ? within(now, { x: now.middle[0] + before[0] * now.unit, y: now.middle[1] + before[1] * now.unit, zoom: look.zoom }, width, height) : lookFor(homes ?? [], now, width, height);
             follow();
             if (doors.size) place();
             if (isFlat()) flat();
@@ -260,6 +262,10 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
                 }
             }
             for (const [id, one] of stands) if (!here.has(id)) { one.node.remove(); stands.delete(id); }
+            if (!homes) {
+                homes = [...doors].filter(([, { room }]) => room.friends.some((id) => !facts.friendOf(id).gone)).sort(([, a], [, b]) => Boolean(b.asks) - Boolean(a.asks)).map(([id]) => id);
+                if (now) { look = lookFor(homes, now, ...size()); follow(); }
+            }
             place();
             fill();
         },

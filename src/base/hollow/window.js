@@ -76,6 +76,21 @@ export function isCut(id, camera, seen, width, height) {
     });
     return bottom > 0 && top < SIGNS_END && right > 0 && (left < WAY_OUT || (left < width / 2 + NAME && right > width / 2 - NAME));
 }
+const AIR = 16; // px: beside a dragon that shall be seen
+/** Where the first dragon before an opening is seen: [left, top, right, bottom] px of the window. */
+export function dragonSeen(id, camera, seen, width, height) {
+    const { foot, tall } = seen.doors[id], x = (px) => (px - camera.x) * camera.zoom + width / 2, y = (px) => (px - camera.y) * camera.zoom + height / 2;
+    return [x(foot.x - tall / 2), y(foot.y - tall), x(foot.x + tall / 2), y(foot.y)];
+}
+/** So far a stretch must be moved until it lies between two edges; is it longer than that, its end counts. */
+const into = (from, to, first, last) => (to > last ? last - to : Math.min(last - to, Math.max(0, first - from)));
+const awayFrom = (id, camera, seen, width, height) => { const [left, top, right, bottom] = dragonSeen(id, camera, seen, width, height); return [into(left, right, AIR, width - AIR), into(top, bottom, SIGNS_END + AIR, height - seen.front - AIR)]; };
+/** Where one comes in when dragons stand before these openings, the one that needs the child most first: if none of them would be seen, the view goes as far aside and up as it takes to see that one. */
+export function lookFor(ids, seen, width, height) {
+    const start = firstLook(seen, width, height), ways = ids.map((id) => awayFrom(id, start, seen, width, height));
+    if (!ids.length || ways.some(([x, y]) => !x && !y)) return start;
+    return within(seen, { ...start, x: start.x - ways[0][0] / start.zoom, y: start.y - ways[0][1] / start.zoom }, width, height);
+}
 /** Where one comes in: at its foot, a little higher or lower if a board would hang behind the signs there. */
 export function firstLook(seen, width, height) {
     const foot = within(seen, { x: seen.middle[0] + (START[0] - 0.5) * HOLLOW.unit[0] * seen.unit, y: seen.middle[1] + (START[1] - 0.5) * HOLLOW.unit[1] * seen.unit, zoom: seen.first }, width, height);

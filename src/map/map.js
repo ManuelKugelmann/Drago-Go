@@ -242,7 +242,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     });
     // A finished daily goal may pay berries: show the new count and cheer.
     on('quest:done', async () => {
-        const count = await load('food', 0);
+        const count = await load('food', START_FOOD);
         showFood(count);
     });
     /** Has a goal come nearer, one of the dragons says so as soon as nothing lies on top of the map. */
