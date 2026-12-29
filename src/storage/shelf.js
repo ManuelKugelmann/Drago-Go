@@ -7,7 +7,7 @@ import { onShelf } from './players-value.js';
 
 const PX = 150; // a dragon is painted that large, the shelf shows it smaller
 
-/** data: what the button carries as data attributes; id: whose dragons stand there, left out: an empty nest, for somebody new. */
+/** data: what the button carries as data attributes; id: whose dragons stand there, left out: somebody new. An empty nest stands for whoever has no dragon yet. */
 export function playerShelf(text, data, id = null) {
     const shelf = Object.assign(document.createElement('button'), { type: 'button', className: 'name-shelf' }), stands = document.createElement('span'), ledge = document.createElement('span'), sign = document.createElement('span');
     stands.className = 'shelf-stands';
@@ -18,9 +18,11 @@ export function playerShelf(text, data, id = null) {
     stands.ariaHidden = ledge.ariaHidden = 'true';
     Object.assign(shelf.dataset, data);
     shelf.append(stands, ledge, sign);
-    if (!id) stands.append(Object.assign(document.createElement('img'), { src: artPath('things/nest'), alt: '', className: 'shelf-nest' }));
+    const nest = () => stands.append(Object.assign(document.createElement('img'), { src: artPath('things/nest'), alt: '', className: 'shelf-nest' }));
+    if (!id) nest();
     else peek(id, ['friends', 'growth']).then(([friends, book]) => {
         const sizes = Object.fromEntries((friends ?? []).map((friend) => [friend.id, growthOf(book?.[friend.id]).growth]));
+        if (!friends?.length) nest();
         for (const friend of onShelf(friends ?? [], sizes)) {
             const picture = dragonImage(friend, PX, { mood: 'happy', growth: sizes[friend.id], compact: true });
             picture.style.cssText = ''; // as large as the shelf allows, not as it was asked for
