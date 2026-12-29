@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { camera, drape, groundAt, project, rayThrough, unitsPerScreen } from '../src/scene3d/maths.js';
+import { camera, drape, groundAt, levelRight, project, rayThrough, sheetAcross, unitsPerScreen } from '../src/scene3d/maths.js';
 
 const near = (a, b, slack = 1e-6) => Math.abs(a - b) < slack;
 const view = camera({ eye: [0.4, 1.5, 7], target: [0, -1.6, -3], fovY: (40 * Math.PI) / 180, aspect: 360 / 640 });
@@ -55,4 +55,17 @@ test('the ground under a point of the screen, seen through a window', async () =
         at.forEach((one, i) => assert.ok(Math.abs(one - found[i]) < 1e-6));
     }
     assert.equal(groundAt(view, 0, 1), null);
+});
+
+test('an upright picture keeps the facing of the camera at rest, unless it turns or stands like a wall', () => {
+    const look = (eye) => camera({ eye, target: [0, 1, 0], fovY: 1, aspect: 1 });
+    const rest = levelRight(look([0, 1.7, 8])), now = levelRight(look([3, 2.5, 8]));
+    const close = (a, b) => a.forEach((value, i) => assert.ok(Math.abs(value - b[i]) < 1e-9, `${a} is not ${b}`));
+    close(rest, [1, 0, 0]); // looking along -z a picture lies along x
+    assert.ok(Math.abs(Math.hypot(...now) - 1) < 1e-9 && now[1] === 0 && now[2] < -0.3, 'for an eye that has gone to the right its right end lies farther back, level with the ground');
+    assert.equal(sheetAcross({}, now, null), now, 'no rest known: it faces the camera');
+    assert.equal(sheetAcross({}, now, rest), rest, 'it keeps the facing of the rest');
+    assert.equal(sheetAcross({ turns: true }, now, rest), now, 'a picture that turns goes on facing the camera');
+    const wall = [0, 0, -1];
+    assert.equal(sheetAcross({ across: wall, turns: true }, now, rest), wall, 'a wall stands as it was put');
 });
