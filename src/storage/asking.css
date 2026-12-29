@@ -28,7 +28,6 @@
     display: grid;
     align-content: center;
     gap: 0.2em;
-    --full: 7;
     padding: 7px 14px;
     font: 600 clamp(15px, min(4.4cqw, 2.8cqh), 26px)/1.18 var(--lettering);
     text-align: center;

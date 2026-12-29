@@ -1,6 +1,6 @@
 // Lays an inked balloon (balloon.js) behind the words of a box and keeps it there when their number, or the place of whoever speaks, changes.
 import './speaks.css';
-import { balloon } from './balloon.js';
+import { around, balloon } from './balloon.js';
 
 const AWAY = 62; // px from the edge to the mouth, where only the side is known and the box does not say it (--mouth-far)
 
@@ -16,23 +16,44 @@ function tailOf(node, wide, high) {
     return sides.sort((a, b) => a[0] - b[0])[0][1];
 }
 
+const THINGS = 'svg, img, canvas, button, input'; // what stands between words
+
+/** Every line of the words in the box, and every thing among them, [left, top, right, bottom], px from its upper left corner; also while it pops up and is smaller than it will be. */
+function linesOf(node, wide) {
+    const box = node.getBoundingClientRect(), scale = box.width / wide || 1, lines = [], range = document.createRange();
+    const add = ({ left, top, right, bottom }) => { if (right > left && bottom > top) lines.push([left - box.left, top - box.top, right - box.left, bottom - box.top].map((v) => v / scale)); };
+    const walk = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (one) => {
+        if (one.nodeType === Node.TEXT_NODE) return one.data.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        return one.matches('.balloon') ? NodeFilter.FILTER_REJECT : one.matches(THINGS) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+    });
+    while (walk.nextNode()) {
+        if (walk.currentNode.nodeType === Node.ELEMENT_NODE) { add(walk.currentNode.getBoundingClientRect()); continue; }
+        range.selectNodeContents(walk.currentNode);
+        for (const line of range.getClientRects()) add(line);
+    }
+    return lines;
+}
+
 /** node: a placed box with its words in a child. mouthOf(): where the mouth is, [x, y] px from the box's upper left corner; without it the tail goes where the style sheet has one.
- * The style sheet may say --mouth-far, and --full: a box filled with words to its corners has a balloon with more of a corner (balloon.js). -> { again(): look anew, stop(): for a box that goes on without it; one that is taken away needs nothing } */
+ * The balloon is drawn round the words themselves, so they stand in its middle, however large the box is (balloon.js, around). The style sheet may say --mouth-far. -> { again(): look anew, stop(): for a box that goes on without it; one that is taken away needs nothing } */
 export function speaks(node, mouthOf = null) {
     let drawn = '';
     const draw = () => {
         const wide = node.offsetWidth, high = node.offsetHeight;
         if (!wide || !high) return;
         if (!node.textContent) { node.querySelector(':scope > .balloon')?.remove(); return; } // nothing is said
-        const mouth = (mouthOf ? mouthOf() : tailOf(node, wide, high))?.map(Math.round) ?? null, key = `${wide} ${high} ${mouth}`, old = node.querySelector(':scope > .balloon');
+        const mouth = (mouthOf ? mouthOf() : tailOf(node, wide, high))?.map(Math.round) ?? null, { x, y, full, ...size } = around(linesOf(node, wide), wide, high);
+        const [left, top, broad, tall] = [x, y, size.wide, size.high].map(Math.round), key = [left, top, broad, tall, full, mouth].join(' '), old = node.querySelector(':scope > .balloon');
         if (old && key === drawn) return; // a screen that sets new words may have taken it away
         drawn = key;
         old?.remove();
-        node.insertAdjacentHTML('beforeend', balloon(wide, high, { mouth, full: told(node, '--full') }));
+        node.insertAdjacentHTML('beforeend', balloon(broad, tall, { mouth: mouth && [mouth[0] - left, mouth[1] - top], full }));
+        Object.assign(node.lastElementChild.style, { left: `${left - node.clientLeft}px`, top: `${top - node.clientTop}px` }); // the box may have an edge, though it is not seen
     };
-    const size = new ResizeObserver(draw), moved = new MutationObserver(draw);
+    const size = new ResizeObserver(draw), moved = new MutationObserver(draw), said = new MutationObserver(draw);
     node.classList.add('speaks');
     size.observe(node, { box: 'border-box' });
-    moved.observe(node, { childList: true, attributes: true, attributeFilter: ['style', 'class'] });
-    return { again: draw, stop() { size.disconnect(); moved.disconnect(); } };
+    moved.observe(node, { attributes: true, attributeFilter: ['style', 'class', 'data-narrow'] });
+    said.observe(node, { childList: true, characterData: true, subtree: true });
+    return { again: draw, stop() { size.disconnect(); moved.disconnect(); said.disconnect(); } };
 }
