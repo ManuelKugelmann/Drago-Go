@@ -108,6 +108,7 @@ export const PATH_BY_GRADE = [
     { from: 3, max: 9, modes: { sum: 2, multiples: 2 } },
     { from: 4, max: 20, modes: { sum: 1, multiples: 1, signed: 2 } },
     { from: 5, max: 20, modes: { signed: 1, below: 2, large: 2, squares: 1.5, primes: 1.5 }, needs: { below: 'math:negativeSums', squares: 'math:power' } },
+    { from: 7, max: 20, modes: { below: 3, large: 1, squares: 2, primes: 2 }, needs: { below: 'math:negativeSums', squares: 'math:power' } }, // not the boards of last year: below 0 more often, no way that stays above it
 ];
 
 // "Drachensteine" (src/games/gems): which numbers lie on the stones and how they may be written.
