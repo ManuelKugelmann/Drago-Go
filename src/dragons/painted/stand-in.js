@@ -1,16 +1,24 @@
 // In a new browser it takes seconds until a dragon can be drawn from its 3D form (form/figure.js). Until then a still picture of that form
 // stands in its place and breathes: one for each kind and way to rest, made by scripts/stand-ins.mjs. Its painting would look like another dragon,
-// so the still pictures stay where a form cannot be made at all.
+// so the still pictures stay where a form cannot be made at all. Of a dragon that lives with the child there may be some of its own (own-stills.js).
 import { artPath } from '../../art.js';
+import { MOODS } from '../../data/dragonMoods.js';
 import { unpacked } from '../../unpacked.js';
+import { HOME } from '../form/neck.js';
 import { shadeOn } from './berry.js';
 import { tallOf } from './body.js';
+import { stillFrame } from './motion.js';
 
 /** How it is drawn in the picture: px (those of resting ones are smaller: `share`), shares of its height, how much it has grown. */
 export const DRAWN = { wide: 960, high: 640, floor: 0.91, height: 0.85, growth: 0.35 };
-/** cell (motion.js) -> where its pictures are, where its head is, from its feet, and how wide its shadow: shares of its height */
-const WAYS = { stand: { in: 'standing', share: 1, head: [0.13, 0.74], wide: 0.3 }, sit: { in: 'sitting', share: 0.75, head: [0.13, 0.6], wide: 0.32 }, sleep: { in: 'lying', share: 0.75, head: [0.4, 0.12], wide: 0.5 } };
+/** cell (motion.js) -> where its pictures are, how it looks there, where its head is, from its feet, and how wide its shadow: shares of its height */
+const WAYS = { stand: { in: 'standing', look: { mood: 'happy' }, share: 1, head: [0.13, 0.74], wide: 0.3 }, sit: { in: 'sitting', look: { mood: 'happy', pose: 'sit' }, share: 0.75, head: [0.13, 0.6], wide: 0.32 }, sleep: { in: 'lying', look: { mood: 'sleepy' }, share: 0.75, head: [0.4, 0.12], wide: 0.5 } };
 export const wayOf = (cell) => WAYS[{ blink: 'stand', hungry: 'sit' }[cell] ?? cell];
+/** The moment that is drawn for such a picture: it rests, and looks at the child if it is awake. */
+export function restingFrame(cell) {
+    const { look } = wayOf(cell), awake = look.mood !== 'sleepy';
+    return { ...stillFrame(look), mood: { ...MOODS[look.mood], blush: 0 }, ahead: awake, ...(awake && { gaze: { eye: [HOME, 0], head: [HOME, 0] } }), sign: null };
+}
 const HEAD = 0.3, BREATHES = 0.012, SHADE = { high: 0.05, much: 0.5 }, FILLS = 0.86; // how much smaller it is where a picture has little room beside it
 
 /** cells: of motion.js -> a promise of the pictures of its kind for them, { standing, sitting, lying }, or null: there is none for the first */
@@ -21,9 +29,9 @@ export async function standInsOf({ species }, ...cells) {
 /** The way it rests that is shown for this cell: one there is a picture of. */
 const shownFor = (pictures, cell) => (pictures[wayOf(cell).in] ? wayOf(cell) : Object.values(WAYS).find((way) => pictures[way.in]));
 
-/** A figure like that of createFigure (figure.js), which can only breathe, and bob where that hops: its legs do not bend, in the air it would float. pictures: of standInsOf() */
+/** A figure like that of createFigure (figure.js), which can only breathe, and bob where that hops: its legs do not bend, in the air it would float. pictures: of standInsOf() or ownStill() */
 export function createStandIn(pictures, { height, growth, fills = false }) {
-    const tall = height * tallOf(growth) * (fills ? FILLS : 1), high = tall / (DRAWN.height * tallOf(DRAWN.growth)), wide = (high * DRAWN.wide) / DRAWN.high;
+    const tall = height * tallOf(growth) * (fills ? FILLS : 1), high = tall / (DRAWN.height * tallOf(pictures.growth ?? DRAWN.growth)), wide = (high * DRAWN.wide) / DRAWN.high;
     draw.reaches = [];
     draw.glows = [];
     draw.head = { x: 0, y: 0, size: HEAD * tall };
