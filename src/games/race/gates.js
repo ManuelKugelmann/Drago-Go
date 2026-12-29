@@ -1,7 +1,7 @@
 // The gates over the way, one arch for each answer (two to five share the way's width), and the boards with the answers.
 // The boards hang over their gate like kites on strings (scene.js), so they can be read from the moment the question is asked.
 import { fittingSize } from '../../letters.js';
-import { picture, sheet } from './art.js';
+import { arriving, sheet } from './art.js';
 import { boardOver } from '../builder/art.js';
 import { boardLines } from './rules.js';
 import { HALF, laneX } from './track.js';
@@ -9,7 +9,7 @@ import { banner, trunk, withy } from './withy.js';
 import { LANE_COLORS } from '../../data/raceLands.js';
 
 let plank = null; // the painted board of the kit; until it is there, and without it, a board drawn of wood
-picture('kit/board').then((image) => { plank = image; });
+arriving('kit/board').then((image) => { plank = image; }); // asked once for all flights: no time limit, or a slow first visit would keep drawn boards for good
 export const ARCH = 6.1;            // metres from the ground to the top of the tallest arch
 /** Metres from the ground to the top of an arch where `count` of them share the way: narrow arches are lower, so they keep their shape. */
 export const archTall = (count) => (count >= 5 ? 4.6 : count === 4 ? 5.3 : ARCH);

@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image
 
 from joinery import ART, noise
-from leaf_crowns import WHOLE, WIDE, hung
+from leaf_crowns import WHOLE, WIDE, hung, lab, rgb
 from snow_faces import faces
 
 WAS = 2048  # px, the painting before it is carried on
@@ -108,12 +108,19 @@ def shaped():
     return faces(np.asarray(Image.open(ART / 'deep/meadow-wide-behind.webp').convert('RGB')), (1472, 672), crowns())
 
 
+def other(strip, red, yellow):
+    """A strip of ground with its flowers in other colours. red, yellow: (hue in degrees, how much of their colour stays, how much lighter) for the two kinds."""
+    values = lab(strip); L, a, b = np.moveaxis(values, 2, 0); much, hue = np.hypot(a, b), np.degrees(np.arctan2(b, a)); petal = cv2.GaussianBlur(np.clip((a + 3) / 7, 0, 1) * np.clip((much - 9) / 9, 0, 1), (0, 0), 0.7); kind = np.clip((hue - 48) / 14, 0, 1)
+    new = sum(np.dstack([np.minimum(L + more, 94), much * stays * np.cos(np.radians(at)), much * stays * np.sin(np.radians(at))]) * share[..., None] for (at, stays, more), share in ((red, 1 - kind), (yellow, kind)))
+    return rgb(values * (1 - petal[..., None]) + new * petal[..., None])
+
+
 def meadow():
     """The meadow with its grass: strips of its own ground from elsewhere in the same rows, bushes where the fence would go on."""
     base = np.asarray(painted()).astype(np.float32); h, w = base.shape[:2]; out = longer(base); y = np.arange(h)[:, None, None]
     clean = cv2.resize(base[618:694, 404:560], (SIDE - 90, 76), interpolation=cv2.INTER_CUBIC); a = np.clip(np.arange(76) / 8, 0, 1)[:, None, None] * np.clip((SIDE - 90 - np.arange(SIDE - 90)) / 40, 0, 1)[None, :, None]; out[618:694, :SIDE - 90] = out[618:694, :SIDE - 90] * (1 - a) + clean * a
-    for start, upper, lower in ((0, 1250, 1250), (SIDE + w, 1250, 330)):  # behind: a strip without the near fence; in front: one from the other half
-        soft = 90; low = np.clip((y - 800) / 60, 0, 1); strip = base[:, upper:upper + SIDE + soft] * (1 - low) + base[:, lower:lower + SIDE + soft] * low; a = np.ones((h, SIDE + soft, 1), np.float32); ramp = np.linspace(0, 1, soft)[None, :, None]
+    for start, upper, lower, *colours in ((0, 1250, 1250, (-52, 0.62, 4), (92, 0.22, 10)), (SIDE + w, 1250, 330, (82, 1.1, 14), (-62, 0.6, -2))):  # behind: a strip without the near fence; in front: one from the other half, its flowers in other colours
+        soft = 90; low = np.clip((y - 800) / 60, 0, 1); strip = base[:, upper:upper + SIDE + soft] * (1 - low) + other(base[:, lower:lower + SIDE + soft], *colours) * low; a = np.ones((h, SIDE + soft, 1), np.float32); ramp = np.linspace(0, 1, soft)[None, :, None]
         if start: x0 = start - soft; a[:, :soft] = ramp
         else: x0 = 0; a[:, -soft:] = ramp[:, ::-1]
         a = a * np.clip((y - (646 if start else 678)) / 10, 0, 1); part = out[:, x0:x0 + SIDE + soft]; out[:, x0:x0 + SIDE + soft] = part * (1 - a) + strip * a
