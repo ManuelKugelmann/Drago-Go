@@ -5,7 +5,7 @@ import { coinThing } from '../coins.js';
 
 const KIND = { pieces: 'sack', g: 'weight', ml: 'cup', min: 'glass', h: 'glass' };
 const COIN_WIDE = 134; // px the largest coin takes among the others
-const NOTE = 1.35; // a note is larger beside the coins than in one's hand, so its number can be read (as at the market's till)
+const NOTE = 1.15; // a note is larger beside the coins than in one's hand, so its number can be read; four of them fit side by side
 /** Width and height of the painted ones, true to scale within each kind. */
 const SIZES = {
     sack: [[96, 69], [98, 122], [93, 168], [173, 192]],

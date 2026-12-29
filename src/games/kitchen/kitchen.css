@@ -71,7 +71,7 @@
 .kitchen-laid .kitchen-thing { flex: none; isolation: isolate; margin-inline: calc(var(--px) * -22); }
 /* the money lies in two rows of four, the later ones on the first; many hourglasses move together, --room is what they have beside the first */
 .kitchen[data-step='buy'] .kitchen-laid { --px: min(0.075cqw, 0.17cqh); right: calc(2% - var(--px) * 40); bottom: 17%; display: grid; grid-template-columns: repeat(4, calc(var(--px) * 82)); justify-items: center; }
-.kitchen[data-step='buy'] .kitchen-laid .note { scale: 0.74; transform-origin: 50% 100%; } /* as small as they are beside the coins, or they would hide each other */
+.kitchen[data-step='buy'] .kitchen-laid .note { scale: 0.87; transform-origin: 50% 100%; } /* as small as they are beside the coins, or they would hide each other */
 .kitchen[data-step='buy'] .kitchen-laid :nth-child(-n + 4 of .kitchen-thing) { grid-row: 2; }
 .kitchen[data-step='buy'] .kitchen-laid :nth-child(n + 5 of .kitchen-thing) { grid-row: 1; margin-bottom: calc(var(--px) * -44); }
 .kitchen[data-step='cook'] .kitchen-laid { --px: min(0.1cqw, 0.225cqh); --room: 400; right: 74%; bottom: -3%; width: 60%; }
