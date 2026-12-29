@@ -31,7 +31,7 @@ import { appear, drawn } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { groundSigns } from '../kit/grounded.js';
 import { lights } from '../kit/lights.js';
-import { asSignpost } from '../signpost.js';
+import { asSignpost, signLine } from '../signpost.js';
 import { likes } from '../storage/learned.js';
 import { sayTo } from '../storage/players.js';
 import { load, update } from '../storage/storage.js';
@@ -112,7 +112,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         panel.question.hidden = true;
 
         $('h2').textContent = dragon.name;
-        $('.encounter-category').textContent = `${CATEGORIES[dragon.category]?.one ?? ''}\u00a0· ${returning ? EXPLORE_TEXT.awayShort : likes(dragon.subject)}`;
+        $('.encounter-category').textContent = signLine(CATEGORIES[dragon.category]?.one ?? '', returning ? EXPLORE_TEXT.awayShort : likes(dragon.subject));
 
         // ---------- where everything is ----------
 

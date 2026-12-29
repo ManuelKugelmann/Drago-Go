@@ -17,7 +17,7 @@ import { buildScene, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
 import { lights } from '../kit/lights.js';
 import { goalNews } from '../quests/telling-now.js';
-import { asSignpost, lightSigns } from '../signpost.js';
+import { asSignpost, lightSigns, signLine } from '../signpost.js';
 import { likes } from '../storage/learned.js';
 import { inTurn } from '../tasks/chance.js';
 
@@ -69,7 +69,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         lightSigns(sheet, time);
         $('.encounter-close').addEventListener('click', () => close());
         $('h2').textContent = friend.name;
-        $('.encounter-category').textContent = `${CATEGORIES[friend.category]?.one ?? ''}\u00a0· ${likes(friend.subject)}`;
+        $('.encounter-category').textContent = signLine(CATEGORIES[friend.category]?.one ?? '', likes(friend.subject));
 
         const lamps = content || many > 1 ? lights(content ? CONTENT_LAMPS : many) : null;
         if (lamps) $('.encounter-stars').append(lamps.node); else $('.encounter-stars').remove();
