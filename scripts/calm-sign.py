@@ -1,16 +1,15 @@
-"""The painted signs (public/art/kit/sign*.webp) are stretched to the width of the words on it (`--frame-label` in src/style.css): a crack that runs far into the
+"""The painted sign (public/art/kit/sign.webp) is stretched to the width of the words on it (`--frame-label` in src/style.css): a crack that runs far into the
 wood becomes a line through every word. The cracks end near the two ends of the board, where they are not stretched; between them only a trace of the grain is left.
 
-    python scripts/calm-sign.py [names]     (once, for newly painted ones)
+    python scripts/calm-sign.py     (once, for a newly painted one)
 """
-import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
 from PIL import Image
 
-KIT = Path(__file__).resolve().parent.parent / 'public/art/kit'
+SIGN = Path(__file__).resolve().parent.parent / 'public/art/kit/sign.webp'
 LEFT, RIGHT, TOP, FOOT = 60, 288, 34, 112  # px: what is stretched (the slices of --frame-label), and the rows words lie on
 RUNS_OUT = 16  # px in which a crack ends
 DARKER = 5  # than the wood around it: a line
@@ -34,8 +33,6 @@ def calmed(picture):
 
 
 if __name__ == '__main__':
-    for name in sys.argv[1:] or ('sign', 'sign-good', 'sign-dim'):
-        path = KIT / f'{name}.webp'
-        sign = np.array(Image.open(path).convert('RGBA'))
-        Image.fromarray(calmed(sign)).save(path, quality=92, method=6)
-        print(name, path.stat().st_size, 'bytes')
+    sign = np.array(Image.open(SIGN).convert('RGBA'))
+    Image.fromarray(calmed(sign)).save(SIGN, quality=92, method=6)
+    print(SIGN.name, SIGN.stat().st_size, 'bytes')

@@ -264,14 +264,13 @@
     background: var(--under-key-pick) padding-box;
 }
 
-/* words that stand in the picture on something of their own: a slip of paper */
+/* words that stand in the picture on something of their own: a box of paper */
 .game-slip {
     box-sizing: border-box;
     padding: 6px 14px;
-    border: 0 solid transparent;
-    border-image: var(--frame-paper);
-    border-radius: 18px;
-    background: var(--under-paper) padding-box;
+    border-radius: 3px;
+    background: var(--paper);
+    box-shadow: var(--boxed);
     color: var(--ink);
 }
 

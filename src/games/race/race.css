@@ -49,10 +49,9 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 3px solid #7a4f34;
-    border-image: var(--frame-paper);
-    border-radius: 18px;
-    background: var(--under-paper) padding-box;
+    border-radius: 3px;
+    background: var(--paper);
+    box-shadow: var(--boxed);
     color: var(--ink);
     font-size: 34px;
     font-weight: 800;
@@ -62,8 +61,8 @@
     white-space: pre-line; /* what is asked and the sentence it is about: a line each (rules.js signText) */
 }
 
-.race-question.right { background: var(--under-key-pick) padding-box; border-image: var(--frame-key-pick); }
-.race-question.wrong { background: var(--under-key-blue) padding-box; border-image: var(--frame-key-blue); }
+.race-question.right { background: var(--under-key-pick); }
+.race-question.wrong { background: var(--under-key-blue); }
 
 /* A low, wide window (a phone held sideways), during the flight: the picture is the whole window. In one row on the sky
    stand the way out (in the window's corner, as everywhere: shell.css) and what the dragon says, with the gates and the place at its right end. */

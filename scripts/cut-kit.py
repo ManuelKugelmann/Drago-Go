@@ -328,7 +328,6 @@ if __name__ == '__main__':
     paint_heart()
     paint_lamps()
     paint_dial()
-    painted('paper', 3, (250, 240, 216), (238, 221, 186), 20, line=2.6, wobble=3.2, patches=0.05, old=True)
     painted('board', 21, (212, 174, 118), (182, 140, 90), 17, line=4, wobble=2.4, lip=(11, (118, 80, 48)), patches=0.12, wood=1)
     # what is tapped is wood, too: honey-coloured where it goes on, weathered and pale beside it
     painted('main', 5, (240, 200, 128), (216, 164, 92), 24, wobble=2.4, lip=(15, (142, 92, 48)), patches=0.09, wood=0.7)
@@ -338,7 +337,7 @@ if __name__ == '__main__':
     for name, light, dark, foot in (('key', (246, 233, 204), (226, 206, 168), (164, 132, 92)), ('key-pick', (248, 214, 140), (230, 178, 98), (154, 104, 52)), ('key-good', (204, 212, 148), (168, 182, 112), (104, 120, 62)),
                                     ('key-dim', (202, 191, 174), (178, 165, 147), (124, 108, 92)), ('key-blue', (206, 219, 216), (170, 191, 194), (104, 126, 134)), ('back', (110, 152, 150), (74, 114, 120), (44, 74, 82))):
         painted(name, 11, light, dark, 30, wobble=2, lip=(14, foot), patches=0.07, wood=0.32)
-    for name, bright, warmth in (('sign', 0.73, (0.9, 0.87, 0.66)), ('sign-good', 0.76, (0.78, 1.0, 0.56)), ('sign-dim', 0.68, (0.92, 0.9, 0.88))):
+    for name, bright, warmth in (('sign', 0.73, (0.9, 0.87, 0.66)),):
         cut(name, 'sign',
             [(15, 24), (27, 15.5), (150, 15.5), (237, 16.5), (240.5, 20), (242.5, 55), (238.5, 59.5), (242.5, 63), (245.5, 102), (241, 107.5), (100, 114.5), (29, 117.5), (25.5, 114)],
             1.4, bright, warmth, 0.8, away=((131.5, 34), (133.5, 93)))  # the nails: words stand there

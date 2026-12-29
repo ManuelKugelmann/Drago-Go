@@ -59,7 +59,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
             if (run.index) nextBowl(scene);
             say(run.orders[run.index].ask);
             teach.steps(() => [
-                { on: sign, line: ['Auf dem Schild steht, welches Obst in die Schale soll.', 'Das Schild sagt, was in die Schale soll.'] },
+                { on: sign, line: ['Hier steht, welches Obst in die Schale soll.', 'Hier steht, was in die Schale soll.'] },
                 { line: 'Wisch mit dem Finger durch das richtige Obst.', way: goOver(canvas, [[0.2, 0.66], [0.5, 0.52], [0.82, 0.44]]) },
             ]);
         }

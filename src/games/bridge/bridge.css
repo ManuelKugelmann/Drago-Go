@@ -1,5 +1,5 @@
 /* "Buchstaben-Brücke": a gorge with a lake (public/art/bridge/, measures in src/data/gorge.js). The far land fills the window, whatever
-   its shape; the two rocks stand at its sides, the rope bridge hangs between them, the riddle hangs on a sign from above and the loose
+   its shape; the two rocks stand at its sides, the rope bridge hangs between them, the riddle stands in a box of paper over it and the loose
    letters float on the lake. */
 .bridge {
     flex: 1;
@@ -20,7 +20,7 @@
     --reach: min(14.5 * var(--vw), var(--left-end) * var(--px));
     --span: calc(100 * var(--vw) - 2 * var(--reach));
     --rock-top: calc(var(--deck) - var(--deck-at) * var(--px));
-    --bw: min(300px, 80 * var(--vw)); /* the sign: how wide, how far down it hangs, where its middle is */
+    --bw: min(300px, 80 * var(--vw)); /* the box with the riddle: how wide, how far down, where its middle is */
     --sign-top: 112px;
     --sign-x: 50%;
     --lit: brightness(calc(0.2 + 0.8 * var(--light, 1))); /* wood and dragon in the light of the hour, as the signs of every screen */
@@ -97,7 +97,7 @@
 .bridge-ropes .thin { stroke-width: 1.9px; }
 .bridge-ropes .bridge-rim.thin { stroke-width: 3.2px; }
 
-/* The riddle on a sign that hangs from above on two ropes. */
+/* The riddle, in a box of paper as the captions in a graphic novel. */
 .bridge-clue {
     position: absolute;
     left: var(--sign-x);
@@ -107,29 +107,19 @@
     width: var(--bw);
     aspect-ratio: 620 / 200;
     margin: 0;
-    padding: calc(var(--bw) * 0.03) calc(var(--bw) * 0.06) calc(var(--bw) * 0.04); /* of the sign's own width: a percentage would count the window's */
+    padding: calc(var(--bw) * 0.03) calc(var(--bw) * 0.06) calc(var(--bw) * 0.04); /* of the box's own width: a percentage would count the window's */
     display: grid;
     place-items: center;
     text-align: center;
-    background: var(--sign) center / 100% 100% no-repeat, linear-gradient(#d2a56c, #b4854e) center / calc(100% - 10px) calc(100% - 10px) no-repeat;
+    border-radius: 3px;
+    background: var(--paper);
+    box-shadow: var(--boxed);
     color: var(--ink);
     font: 700 calc(var(--bw) * 0.073) / 1.25 system-ui, sans-serif;
-    filter: var(--lit);
 }
-.bridge-clue::before, .bridge-clue::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    left: 8%;
-    bottom: calc(100% - 8px);
-    width: 5px;
-    height: calc(var(--sign-top) + 16px);
-    background: var(--rope-long);
-}
-.bridge-clue::after { left: auto; right: 8%; }
-/* a painted thing in place of the words (classes 1 and 2): as high as the sign's face, which keeps its size */
+/* a painted thing in place of the words (classes 1 and 2): the box keeps its size */
 .bridge .bridge-clue > .task-picture { width: 100%; height: calc(var(--bw) * 0.25); margin: 0; }
-.bridge-clue.solved { filter: var(--lit) var(--good-rim); } /* a green rim of light says it; the letters stay dark, they are what is read */
+.bridge-clue.solved { filter: var(--good-rim); } /* a green rim of light says it; the letters stay dark, they are what is read */
 @container game (max-aspect-ratio: 1 / 1) and (min-height: 600px) {
     .bridge-gorge { --sign-top: 132px; }
 }
@@ -222,7 +212,7 @@
 @media (prefers-reduced-motion: reduce) { .bridge-dragon { --goes: 0s; } }
 
 /* A window wider than high: the rocks are shown larger, the bridge hangs higher. The dragon's words and the lamps keep to the upper
-   left, the sign hangs beside them; the letters lie in one row, or in two when there are more than eight. */
+   left, the riddle stands beside them; the letters lie in one row, or in two when there are more than eight. */
 @container game (min-aspect-ratio: 1 / 1) {
     .game:has(.bridge) > .game-head { align-self: flex-start; max-width: min(340px, 48 * var(--vw)); padding-right: 0; }
     .game:has(.bridge) > .game-stage { max-width: none; }

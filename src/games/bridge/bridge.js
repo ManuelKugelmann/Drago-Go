@@ -1,5 +1,5 @@
 // "Buchstaben-Brücke" screen: a gorge with a rope bridge (public/art/bridge/, src/data/gorge.js). The planks of the bridge are the letters
-// of the word that the sign above asks for; some of them are missing. The letters float on the lake below as pieces of wood: tap them
+// of the word that the box above asks for; some of them are missing. The letters float on the lake below as pieces of wood: tap them
 // for the missing planks, in the word's order. When the word is whole the dragon runs across, and a lamp is lit; a wrong piece wobbles
 // and stays where it is.
 import './bridge.css';
@@ -20,7 +20,7 @@ const PAUSE = 1300; // ms to read the finished word before the next one; the dra
 const COUNTED = 12; // wobbles up to which the end names the number; more than that is not counted out to the child
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const TURNS = [4, -3, 2, -5, 3, -2]; // degrees by which the pieces of wood lie askew in the water
-const PICTURES = { far: 'bridge/far', 'rock-left': 'bridge/left', 'rock-right': 'bridge/right', plank: 'bridge/plank', drift: 'bridge/drift', water: 'bridge/water', sign: 'bridge/sign' };
+const PICTURES = { far: 'bridge/far', 'rock-left': 'bridge/left', 'rock-right': 'bridge/right', plank: 'bridge/plank', drift: 'bridge/drift', water: 'bridge/water' };
 
 // The ropes, on a deck of 100 by 100 whatever its size (bridge.css: 46 px high, hanging through by 23 px): hand rope and foot rope
 // behind the planks, with the cords between them, and one rope before them. A curve from side to side that hangs through by `dip`.
@@ -116,7 +116,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         teach.steps(() => {
             const stone = game.round.words[game.current] && nextStone(); // between two words nothing is asked
             return stone ? [
-                { on: clue, line: 'Das Schild zeigt, welches Wort die Brücke braucht.' }, // in words, or as a painted thing
+                { on: clue, line: 'Hier steht, welches Wort die Brücke braucht.' }, // in words, or as a painted thing
                 { on: planks, line: 'Wo ein Brett fehlt, fehlt ein Buchstabe.' },
                 { on: stone, line: 'Tippe die Steine an, einen nach dem anderen.', way: tapOn(stone) },
             ] : [];
@@ -195,5 +195,5 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     sizes.observe(spot);
     sizes.observe(deck);
     show();
-    return pictures([...Object.values(PICTURES), ...game.round.words.flatMap((word) => word.picture ?? [])]).then(drawn); // the gorge is there with its bridge when the game comes into sight, and what its signs show
+    return pictures([...Object.values(PICTURES), ...game.round.words.flatMap((word) => word.picture ?? [])]).then(drawn); // the gorge is there with its bridge when the game comes into sight, and what its riddles show
 }
