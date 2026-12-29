@@ -75,13 +75,12 @@ export async function openLessons({ friend, grade, practise }) {
             line.setAttribute('aria-label', `${large(name)}, ${SAYS[state]}, ${lit} von ${LAMPS} Lampen`);
             return line;
         }
-        function head(part = '') {
-            title.replaceChildren(chapter ? large(chapter.name) : nameOf(subject) + part);
+        function head() {
+            title.replaceChildren(chapter ? large(chapter.name) : `${nameOf(subject)}, ${grade}. Klasse`);
             if (chapter) title.append(lamps(lines.find((line) => line.chapter.id === chapter.id).lamps));
         }
         function write() {
-            const part = pages.length > 1 ? ` ${at + 1}` : '';
-            head(part);
+            head();
             text.classList.toggle('list', !chapter);
             text.style.gridTemplateRows = chapter ? '' : `repeat(${room}, 1fr)`;
             text.replaceChildren(...(chapter ? pieces.slice(...pages[at]) : pages[at].items.map(row)));

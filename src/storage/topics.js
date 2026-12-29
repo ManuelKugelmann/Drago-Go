@@ -65,8 +65,8 @@ export async function askTopics(grade, subjects, scene) {
     const isLast = () => at === pages.length - 1;
 
     function write() {
-        const { group, items, part, of } = pages[at];
-        page.querySelector('h3').textContent = SUBJECTS[bySubject[group][0].subject].name + (of > 1 ? ` ${part + 1}` : '');
+        const { group, items } = pages[at];
+        page.querySelector('h3').textContent = SUBJECTS[bySubject[group][0].subject].name;
         page.querySelector('.page-number').textContent = pages.length > 1 ? `Seite ${at + 1} von ${pages.length}` : '';
         lines.style.gridTemplate = `repeat(${rows}, minmax(0, 1fr)) / repeat(${columns}, minmax(0, 1fr))`; // equal shares, whatever is written in them
         lines.innerHTML = items.map(({ id, name }) => `<button type="button" class="topic-line" data-topic="${id}" aria-pressed="${PRESSED[stages[id]]}"><span class="topic-box">${kitMark('tick', '✓')}</span><span>${upper(name)}<small><i>${sampleOf(id, grade)}</i><b>${SAYS[stages[id]]}</b></small></span></button>`).join('');
