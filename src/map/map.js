@@ -5,7 +5,7 @@ import { dragonImage, dragonStripSteps, natureOf } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { campCount, createCamp } from './camp.js';
 import { createCover } from './cover.js';
-import { arrivalsAt, isDue, rarest } from './arrivals.js';
+import { BAITED, FIRST, USUAL, arrivalsAt, isDue, rarest } from './arrivals.js';
 import { ashore } from './ashore.js';
 import { besideWay, crowded, openPlace, standingPlace } from './standing.js';
 import { NOTICES_M, stepNearer } from './curious.js';
@@ -725,11 +725,13 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
 
     /** A dragon that comes along because few are left around the child (arrivals.js): the one of those that found a place whose kind it knows least. */
-    let cameLast = Date.now();
+    let cameLast = 0;
     function nextArrival(now) {
         const away = [...shown.values()].map(({ stood }) => distanceMeters(me, stood.place()));
-        if (allSleep() || !isDue(away, now, cameLast, baits.all.length > 0)) return null;
-        const homes = arrivalsAt(me, now).filter((spawn) => !wasMet(spawn.id)).map((spawn) => ({ spawn, ...resolve(spawn) })).filter(({ species }) => species);
+        const first = !friends.length && isDue(away, now, cameLast, FIRST);
+        if (allSleep() || !(first || isDue(away, now, cameLast, baits.all.length ? BAITED : USUAL))) return null;
+        const homesOf = (spawns) => spawns.filter((spawn) => !wasMet(spawn.id)).map((spawn) => ({ spawn, ...resolve(spawn) })).filter(({ species }) => species);
+        const near = first ? homesOf(arrivalsAt(me, now, FIRST.from)) : [], homes = near.length ? near : homesOf(arrivalsAt(me, now)); // close by there may be nothing but gardens
         const next = rarest(homes, [...friends.map(({ species }) => species), ...kindsHere()]);
         if (next) cameLast = now;
         // what one kind likes best lies there: it is one of them that comes, most of the time
@@ -763,7 +765,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const there = [...shown.values()].map(({ dragon, stood }) => ({ dragon, away: distanceMeters(me, stood.place()) })), crowd = there.filter(({ away }) => away <= NOTICES_M).length;
         for (const { dragon, away } of there) if ((dragon.until > now ? away <= VIEW_RADIUS_M : away <= NOTICES_M && crowd <= CROWD) && !spawns.some(({ id }) => id === dragon.id)) spawns.push(dragon);
         const arrival = nextArrival(now);
-        if (arrival) spawns.push(arrival);
+        if (arrival) spawns.unshift(arrival);
         for (const spawn of spawns) {
             if (wasMet(spawn.id)) continue;
             let entry = shown.get(spawn.id);

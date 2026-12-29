@@ -49,6 +49,7 @@ test('the first look goes to the nearest dragon, unless one is there to be seen'
     const left = { x: 0, y: 50 }, farther = { x: 0, y: 90 }, right = { x: -5, y: -60 }, seen = { x: 3, y: 10, seen: true };
     assert.equal(firstLook(v, [farther, left, seen]), null);
     assert.ok([left, right].includes(firstLook(v, [farther, left, right])));
+    assert.equal(firstLook(v, [left, { x: 250, y: 0, seen: true }]), left, 'one that is only a dot in the distance does not count');
     assert.equal(firstLook(v, []), null);
 });
 

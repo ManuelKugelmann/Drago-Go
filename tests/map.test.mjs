@@ -506,7 +506,12 @@ test('encounter scene: a place like the surroundings on the map, never a fantast
     assert.equal(sceneOf(wood, [river]), 'forest');
     assert.equal(sceneOf(grass, [homes, river]), 'water', 'on the bank');
     assert.equal(sceneOf(grass, [homes, homes]), 'meadow');
-    assert.equal(sceneOf([], [grass, homes, homes]), 'town', 'a road: what most of its surroundings are');
+    const house = [{ layer: 'building' }, ...homes], pitch = [{ layer: 'landuse', class: 'pitch' }, ...homes];
+    assert.equal(sceneOf([], [grass, homes, house]), 'town', 'a road: what most of its surroundings are');
+    assert.equal(sceneOf(homes, [homes, homes]), 'meadow', 'built-up land with no house near');
+    assert.equal(sceneOf(homes, [homes, house]), 'town');
+    assert.equal(sceneOf(pitch, [house, house]), 'meadow', 'a sports ground beside houses');
+    assert.equal(sceneOf([...grass, ...homes], [house, homes]), 'meadow', 'a lawn in town');
     assert.equal(sceneOf(null, [null]), 'meadow', 'nothing known');
     assert.equal(sceneAt({ under: (lat) => (lat > 48.0001 ? river : grass) }, 48, 11), 'water');
     for (const [id, scene] of Object.entries(SCENES)) {
@@ -522,6 +527,7 @@ test('public land: no dragon in a garden or on a house; a way through private la
     assert.equal(isPrivateGround([{ layer: 'building' }]), true);
     assert.equal(isPrivateGround([{ layer: 'transportation', class: 'path' }, { layer: 'building' }]), true, 'a house stays a house');
     assert.equal(isPrivateGround([{ layer: 'landuse', class: 'residential' }]), true, 'gardens and yards');
+    assert.equal(isPrivateGround([{ layer: 'transportation', class: 'path' }, { layer: 'landuse', class: 'cemetery' }]), true, 'no games among graves, not even on the way');
     assert.equal(isPrivateGround([{ layer: 'transportation', class: 'minor' }, { layer: 'landuse', class: 'residential' }]), false, 'the street in the village');
     assert.equal(isPrivateGround([{ layer: 'park' }, { layer: 'landuse', class: 'residential' }]), false, 'the park in town');
     assert.equal(isPrivateGround([{ layer: 'transportation', class: 'motorway' }, { layer: 'landuse', class: 'industrial' }]), true, 'a motorway is no place to wait');

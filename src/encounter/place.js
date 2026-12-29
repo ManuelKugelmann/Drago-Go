@@ -8,6 +8,8 @@ const OPEN = { grass: 'meadow', farmland: 'field' };
 const LIKE = { forest: 'forest', water: 'water', mountain: 'mountain', ice: 'mountain' }; // a glacier lies in the mountains; sand is a pit or a playground here
 const LIKE_BELOW = { ...LIKE, ice: 'ice', desert: 'desert', fire: 'fire' };
 const BELOW = 'hollow-'; // before the scene of a meeting in the hollow world, where its painting shows a sky
+/** Land in a town that is a lawn, not houses. */
+const LAWNS = new Set(['pitch', 'track', 'playground', 'zoo', 'theme_park']);
 const RUNNING = new Set(['river', 'stream', 'canal', 'ditch', 'drain']); // classes of the layer water; the layer waterway runs always
 const WET = ['river', 'water'];
 const NEAR_M = 25, ROUND = 8; // so far around the dragon, at so many spots
@@ -19,7 +21,7 @@ function waterOf(pile) {
 
 /**
  * -> scene id from the map, or null when the map says nothing useful there (a road, nothing loaded).
- * A house wins, then wood, park, water and rock anywhere in the pile (they lie under their own grass), then built-up land, then what lies on top of the open land: grass or a field.
+ * A house wins, then wood, park, water and rock anywhere in the pile (they lie under their own grass), then what lies on top of the open land: grass, a field or a lawn, then built-up land.
  * below: in the hollow world.
  */
 export function sceneFromTerrain(features, below = false) {
@@ -27,14 +29,15 @@ export function sceneFromTerrain(features, below = false) {
     if (pile.some((feature) => feature.layer === 'building')) return 'town';
     const wild = (below ? LIKE_BELOW : LIKE)[categoryFromTerrain(pile)];
     if (wild) return wild === 'water' ? waterOf(pile) : wild;
-    if (pile.some((feature) => feature.layer === 'landuse')) return 'town';
-    const land = pile.find((feature) => feature.layer === 'landcover' && OPEN[feature.class]);
-    return land ? OPEN[land.class] : null;
+    const land = pile.find((feature) => feature.layer === 'landcover' && OPEN[feature.class]), used = pile.filter((feature) => feature.layer === 'landuse');
+    if (land || !used.length) return land ? OPEN[land.class] : null;
+    return used.some((feature) => LAWNS.has(feature.class)) ? 'meadow' : 'town';
 }
 
-/** here: what lies under the dragon; near: what lies at a few spots around it. On open land the water close by is what a child sees. */
+/** here: what lies under the dragon; near: what lies at a few spots around it. On open land the water close by is what a child sees, and a town is only there where a house is near. */
 export function sceneOf(here, near = [], below = false) {
-    const own = sceneFromTerrain(here, below), around = near.map((pile) => sceneFromTerrain(pile, below)).filter(Boolean);
+    const houses = [here, ...near].some((pile) => pile?.some((feature) => feature.layer === 'building')), read = (pile) => { const scene = sceneFromTerrain(pile, below); return scene === 'town' && !houses ? 'meadow' : scene; };
+    const own = read(here), around = near.map(read).filter(Boolean);
     if (own && !Object.values(OPEN).includes(own)) return own;
     const often = (scene) => around.filter((one) => one === scene).length, wet = WET.filter(often).sort((a, b) => often(b) - often(a));
     if (wet.length) return wet[0];

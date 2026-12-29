@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BAITED, COMPANY, COMPANY_M, EVERY_MS, STAYS_MS, arrivalsAt, isDue, rarest } from '../src/map/arrivals.js';
+import { BAITED, FIRST, STAYS_MS, USUAL, arrivalsAt, isDue, rarest } from '../src/map/arrivals.js';
 import { distanceMeters } from '../src/map/geo.js';
 
+const { company: COMPANY, metres: COMPANY_M, every: EVERY_MS } = USUAL;
 const HERE = { lat: 10, lon: 20 }, NOW = 1_000_000 * EVERY_MS;
 
 test('one is due when few are near and the last one came a while ago', () => {
@@ -13,9 +14,9 @@ test('one is due when few are near and the last one came a while ago', () => {
 });
 
 test('with a berry on the ground they come sooner, and more of them', () => {
-    assert.equal(isDue(Array(COMPANY).fill(50), NOW, NOW - BAITED.every, true), true);
-    assert.equal(isDue([], NOW, NOW - BAITED.every, false), false);
-    assert.equal(isDue(Array(BAITED.company).fill(50), NOW, 0, true), false);
+    assert.equal(isDue(Array(COMPANY).fill(50), NOW, NOW - BAITED.every, BAITED), true);
+    assert.equal(isDue([], NOW, NOW - BAITED.every), false);
+    assert.equal(isDue(Array(BAITED.company).fill(50), NOW, 0, BAITED), false);
     assert.equal(arrivalsAt(HERE, NOW).some(({ id }) => arrivalsAt(HERE, NOW + BAITED.every).some((one) => one.id === id)), false);
 });
 
@@ -30,6 +31,15 @@ test('those that could come are the same for the same time and place, come from 
         assert.ok(one.roll >= 0 && one.roll < 1 && one.until === NOW + STAYS_MS && Number.isInteger(one.seed));
     }
     assert.ok(all.some((one) => one.lat > HERE.lat) && all.some((one) => one.lat < HERE.lat) && all.some((one) => one.lon > HERE.lon) && all.some((one) => one.lon < HERE.lon));
+});
+
+test('a child without a dragon has one close by from the start, near enough to be found at once', () => {
+    assert.equal(isDue([120, 150, 150, 170], NOW, 0, FIRST), true, 'those that are there are far away');
+    assert.equal(isDue([FIRST.metres], NOW, 0, FIRST), false);
+    for (let slot = 0; slot < 50; slot++) for (const one of arrivalsAt(HERE, NOW + slot * 10_000, FIRST.from)) {
+        const away = distanceMeters(HERE, one);
+        assert.ok(away > FIRST.from[0] - 1 && away < FIRST.from[1] + 1 && away < FIRST.metres, String(away));
+    }
 });
 
 test('the kind the child knows least comes', () => {
