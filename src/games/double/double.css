@@ -83,8 +83,8 @@
 .double.keys .double-field:focus-visible .double-board { outline: 3px solid var(--ring); outline-offset: 2px; }
 /* the first-play ring: the field does not grow over the glass. The ring is a thing of its own whose opacity moves, which is the
    graphics card's work; the colour of an outline would be painted anew by the page with every picture. */
-.game .double-board.game-point { outline: none; animation: none; }
-.double-board.game-point::after { content: ''; position: absolute; inset: 0; border: 4px solid var(--ring); border-radius: 9%; pointer-events: none; animation: double-open 1.1s ease-in-out infinite alternate; }
+.game .double-board.game-point { outline: none; box-shadow: none; animation: none; }
+.double-board.game-point::after { content: ''; position: absolute; inset: 0; border: 3px solid #fff4dc; border-radius: 9%; box-shadow: 0 0 0 1.5px #26150c, inset 0 0 0 1.5px #26150c; pointer-events: none; animation: double-open 1.1s ease-in-out infinite alternate; }
 .double-balls { --out: calc(-1 * (var(--rim) + var(--gap) / 2)); position: absolute; inset: calc(var(--rim) + var(--gap) / 2); transform-style: preserve-3d; pointer-events: none; }
 /* the hour's colour on the field, in the painted field's own outline */
 .double-balls::before { content: ''; position: absolute; inset: var(--out); background: var(--dusk); -webkit-mask: url(/art/boards/snow-field.webp) center / 100% 100% no-repeat; mask: url(/art/boards/snow-field.webp) center / 100% 100% no-repeat; }

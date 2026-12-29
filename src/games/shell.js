@@ -35,11 +35,12 @@ import { hourOf, hourOnDragon, lightGame, placeOfGame } from './hour.js';
 import { snowLies } from './in-snow.js';
 import { hangPainting } from './place.js';
 import { appear, drawn, pictures } from '../kit/appear.js';
+import { speaks } from '../kit/speaks.js';
 import { asSignpost } from '../signpost.js';
 import './shell.css';
 import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
-import { fitWords } from '../fit-words.js';
+import { fitWords, writingIn } from '../fit-words.js';
 import { arrive, gather, ring, unring } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
 import { createCompany } from './company.js';
@@ -108,10 +109,9 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         };
         /** Whether what stands in the bubble lies within its edge in readable writing. Measured is the writing itself: the bubble's tip hangs out of it. */
         const reads = () => {
-            const ink = document.createRange(), style = getComputedStyle(words), seen = words.getBoundingClientRect().height / (words.offsetHeight || 1);
-            ink.selectNodeContents(words);
+            const style = getComputedStyle(words), seen = words.getBoundingClientRect().height / (words.offsetHeight || 1);
             const room = words.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-            return ink.getBoundingClientRect().height <= room * seen + 0.5 && parseFloat(style.fontSize) >= READABLE - 0.05;
+            return writingIn(words).getBoundingClientRect().height <= room * seen + 0.5 && parseFloat(style.fontSize) >= READABLE - 0.05;
         };
         const show = (wordings) => {
             const before = words.textContent, tries = [wordings].flat();
@@ -122,6 +122,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         // its width changes with the window, with the game that moves in, and at the end of a round
         const refit = new ResizeObserver(() => fitWords(words));
         refit.observe(words);
+        const balloon = speaks(words);
         const say = (text) => { said = text; if (!asking && !explaining) show(text); };
         const count = (...things) => { $('.game-count').replaceChildren(...things); overlay.classList.toggle('game-counts', things.length > 0); fitWords(words); };
         const hand = createHand(frame);
@@ -212,6 +213,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             stopGrowing();
             painting.stop();
             refit.disconnect();
+            balloon.stop();
             company.go();
             calmDown();
             frame.remove();

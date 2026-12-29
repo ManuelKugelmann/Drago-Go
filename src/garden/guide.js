@@ -2,6 +2,7 @@
 // over its head.
 import { mountDragon } from '../dragons/canvas.js';
 import { SCENE } from '../data/garden.js';
+import { speaks } from '../kit/speaks.js';
 import { bubbleLeft } from './view.js';
 
 /** How high the dragon is and how wide its picture, in scene units; the bubble keeps so far from the edges, px. */
@@ -16,6 +17,7 @@ export function createGuide({ scene, viewport, unit }, friend, below, thrown, ot
     const node = make('div', 'garden-guide garden-dragon'), bubble = make('div', 'garden-bubble'), words = make('p', ''), skin = make('div', 'garden-skin');
     words.setAttribute('role', 'status');
     bubble.append(words);
+    const balloon = speaks(bubble);
     node.style.width = `calc(var(--unit) * ${WIDE})`;
     scene.append(node, bubble);
     scene.querySelector('.garden-things')?.before(skin); // what can be chosen in the garden lies over it
@@ -68,6 +70,6 @@ export function createGuide({ scene, viewport, unit }, friend, below, thrown, ot
         cheer: () => live?.action('happy'),
         think: () => live?.action('think'),
         place,
-        stop() { clearTimeout(walking); live?.destroy(); },
+        stop() { clearTimeout(walking); balloon.stop(); live?.destroy(); },
     };
 }
