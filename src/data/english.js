@@ -806,7 +806,7 @@ export const GRAMMAR_GAPS = [
     { from: 6, text: 'I have never ___ in a tent.', forms: ['slept', 'sleep', 'sleeping'], rule: 'participle' },
     { from: 6, text: 'We have just ___ lunch.', forms: ['had', 'have', 'having'], rule: 'participle' },
     { from: 6, text: 'He has ___ his leg.', forms: ['broken', 'broke', 'break'], rule: 'participle' },
-    { from: 6, text: 'Who has ___ my pen?', forms: ['taken', 'took', 'take'], rule: 'participle' },
+    { from: 6, text: 'Dad has just ___ the car.', forms: ['washed', 'wash', 'washing'], rule: 'participle' },
     { from: 6, text: 'My parents ___ never been to Italy.', forms: ['have', 'has', 'are'], rule: 'haveHas' },
     { from: 6, text: '___ your brother finished his homework?', forms: ['Has', 'Have', 'Did'], rule: 'haveHas' },
     { from: 6, text: 'It ___ stopped raining.', forms: ['has', 'have', 'did'], rule: 'haveHas' },

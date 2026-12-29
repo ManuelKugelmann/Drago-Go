@@ -16,7 +16,7 @@ test('who answers most tasks rightly wins nearly always, in one to a little over
     const all = [];
     for (const subject of ['math', 'german', 'english', 'italian']) {
         for (const grade of GRADES.filter((each) => each >= (['math', 'german'].includes(subject) ? 1 : 3))) {
-            const results = many('knows', 12, { subject, grade, skill: 0.88 }), label = `${subject} ${grade}`, seconds = middle(results.map((each) => each.t));
+            const results = many('knows', 24, { subject, grade, skill: 0.88 }), label = `${subject} ${grade}`, seconds = middle(results.map((each) => each.t));
             all.push(...results);
             assert.ok(share(results, (each) => each.won) >= 0.75, `${label}: ${share(results, (each) => each.won)}`);
             assert.ok(seconds >= 55 && seconds <= 130, `${label}: ${seconds} s`); // long questions take their time to read
