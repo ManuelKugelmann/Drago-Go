@@ -33,7 +33,7 @@ const far = (random, most) => integer(random, 1, most) * (integer(random, 0, 1) 
 const apart = (x, y) => (Math.abs(x) === Math.abs(y) ? [x + Math.sign(x), y] : [x, y]); // so that swapped is always wrong
 export function gridPoint(random) {
     const [x, y] = apart(far(random, 5), far(random, 3)), side = `${Math.abs(x)} nach ${x > 0 ? 'rechts' : 'links'}`, high = `${Math.abs(y)} nach ${y > 0 ? 'oben' : 'unten'}`;
-    return showing(tapped(random, 'Wo liegt der Punkt P?', point(x, y), [point(y, x), point(-x, y), point(x, -y)], `Geh vom Ursprung aus: ${side}, dann ${high}. Zuerst kommt immer der x-Wert: P${point(x, y)}.`), { kind: 'plane', x, y, mirror: null, to: null });
+    return showing(tapped(random, 'Wo liegt der Punkt P?', point(x, y), [point(y, x), pick(random, [point(-x, y), point(x, -y)])], `Geh vom Ursprung aus: ${side}, dann ${high}. Zuerst kommt immer der x-Wert: P${point(x, y)}.`), { kind: 'plane', x, y, mirror: null, to: null });
 }
 const MIRRORS = {
     x: ['an der x-Achse', [1, -1], 'An der x-Achse bleibt der x-Wert, und der y-Wert wechselt das Vorzeichen'], y: ['an der y-Achse', [-1, 1], 'An der y-Achse bleibt der y-Wert, und der x-Wert wechselt das Vorzeichen'],
