@@ -1,6 +1,6 @@
 // Works out the tasks of src/tasks/maths-middle.js, maths-shares.js, maths-algebra.js, maths-10-11.js, maths-12-13.js, maths-10-13.js, maths-data.js and maths-numbers.js (classes 1 to 4) on its own, without looking at how they are made.
 import { EVENTS } from '../src/data/tasks/maths-chance.js';
-import { CONGRUENT, QUADRILATERALS } from '../src/data/tasks/maths-forms.js';
+import { CHARTS, CONGRUENT, QUADRILATERALS, TRIANGLE_RULES } from '../src/data/tasks/maths-forms.js';
 import { SIGNIFICANCE } from '../src/data/tasks/maths-significance.js';
 import assert from 'node:assert/strict';
 
@@ -84,6 +84,17 @@ const WAYS = [
     [/^(\d+) Drachen, jeder spielt einmal gegen jeden\. {2}Spiele(?: = \?)?$/, (m) => { let games = 0; for (let a = 0; a < +m[1]; a++) for (let b = 0; b < a; b++) games++; return games; }],
     [/^(Zwei|Drei)stellige Zahlen aus den Ziffern 1 bis (\d), keine doppelt\. {2}Anzahl(?: = \?)?$/, (m) => { let found = 0; for (let n = m[1] === 'Zwei' ? 10 : 100; n < (m[1] === 'Zwei' ? 100 : 1000); n++) { const d = [...String(n)]; if (new Set(d).size === d.length && d.every((one) => one >= '1' && one <= m[2])) found++; } return found; }],
     [/^(\d+) Drachen fliegen ein Rennen\. Platz 1 bis (\d): {2}Möglichkeiten(?: = \?)?$/, (m) => (m[2] === '2' ? m[1] * (m[1] - 1) : m[1] * (m[1] - 1) * (m[1] - 2))],
+    [/^Kreisdiagramm: Ein Teil ist (\d+) % groß\. Wie viel Grad hat er\?$/, (m) => (360 * m[1]) / 100],
+    [/^Kreisdiagramm: Ein Teil hat (\d+)°\. Wie viel Prozent sind das\?$/, (m) => (m[1] * 100) / 360],
+    [/^Säulendiagramm: 1 cm steht für (\d+) \S+\. Wie viele sind ([\d.]+) cm\?$/, (m) => m[1] * m[2]],
+    [/^Säulendiagramm: 1 cm steht für (\d+) \S+\. Wie viele cm für (\d+)\?$/, (m) => m[2] / m[1]],
+    [/^(\d+)\/x(?: \+ (\d+))? = (\d+); {2}x$/, (m) => m[1] / (m[3] - (m[2] ?? 0))],
+    [/^(\d+)\/\(x \+ (\d+)\) = (\d+); {2}x$/, (m) => m[1] / m[3] - m[2]],
+    [/^\(x \+ (\d+)\)\/x = (\d+); {2}x$/, (m) => m[1] / (m[2] - 1)],
+    [/^\d+\/\(x - (\d+)\): Welche Zahl darf man für x nicht einsetzen\?$/, (m) => +m[1]],
+    [/^Dreieck: a = (\d+) cm, sin α = ([\d.]+), sin β = ([\d.]+)\. {2}b in cm$/, (m) => Math.round((m[1] * m[3]) / m[2] * 1e6) / 1e6],
+    [/^Dreieck: a = (\d+) cm, b = (\d+) cm, γ = (\d+)°\. {2}c in cm$/, (m) => Math.round(Math.sqrt(m[1] ** 2 + m[2] ** 2 - 2 * m[1] * m[2] * Math.cos((m[3] * Math.PI) / 180)) * 1e6) / 1e6],
+    [/^Dreieck: a = (\d+) cm, b = (\d+) cm, c = (\d+) cm\. {2}γ = \?$/, (m) => [Math.round((Math.acos((m[1] ** 2 + m[2] ** 2 - m[3] ** 2) / (2 * m[1] * m[2])) * 180) / Math.PI), '°']],
     [/^Ein Anteil (?:fällt|steigt) von (\d+) % auf (\d+) %\. Um wie (viele Prozentpunkte|viel Prozent)\?$/, (m) => { const off = Math.abs(m[2] - m[1]); return m[3] === 'viel Prozent' ? (off / m[1]) * 100 : off; }],
     [/^Geordnet: ([\d, ]+)\. {2}(Quartilsabstand|Oberes Quartil|Unteres Quartil)(?: = \?)?$/, (m) => { const row = m[1].split(', ').map(Number); assert.deepEqual(row, [...row].sort((a, b) => a - b)); const low = row[Math.ceil(row.length * 0.25) - 1], high = row[Math.ceil(row.length * 0.75) - 1]; return { Q: high - low, O: high, U: low }[m[2][0]]; }],
     [/^Boxplot mit \d+, (\d+), \d+, (\d+), \d+\. Wie lang ist die Box\?$/, (m) => m[2] - m[1]],
@@ -143,7 +154,7 @@ const WAYS = [
 ];
 
 function rightOf(question) {
-    const known = [...QUADRILATERALS, ...CONGRUENT, ...SIGNIFICANCE].find(({ text }) => text === question);
+    const known = [...QUADRILATERALS, ...CHARTS, ...CONGRUENT, ...TRIANGLE_RULES, ...SIGNIFICANCE].find(({ text }) => text === question);
     if (known) return { word: known.forms[0] };
     const text = plain(question);
     for (const [pattern, work] of WAYS) { const found = pattern.exec(text); if (found) return work(found); }

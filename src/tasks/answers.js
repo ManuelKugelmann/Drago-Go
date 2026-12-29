@@ -1,5 +1,5 @@
 // The two ways a maths task is answered: typed on the number pad, or tapped from three choices.
-import { shuffled } from './chance.js';
+import { pick, shuffled } from './chance.js';
 
 // The pads take digits only, so typed answers are whole numbers from 0 up.
 // The screens add " = ?" to a typed question themselves, unless it has its question mark inside (asked() in question.js).
@@ -14,4 +14,10 @@ export function typed(question, answer, why) {
 export function tapped(random, question, answer, wrong, why) {
     const others = [...new Set(wrong)].filter((each) => each !== answer).slice(0, 2);
     return { question, answer, input: 'choice', choices: shuffled(random, [answer, ...others]), why };
+}
+
+/** One out of rows that are written down: { text, forms: [right, wrong, wrong], why }. */
+export function known(random, rows) {
+    const { text, forms: [right, ...wrong], why } = pick(random, rows);
+    return tapped(random, text, right, wrong, why);
 }

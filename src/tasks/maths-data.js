@@ -1,11 +1,10 @@
 // Counting without counting (class 5), names of quadrilaterals (5), points of a percentage (6), quartiles (7), triangles that match (7), two traits at once (9).
 // Placed after LehrplanPLUS Gymnasium Mathematik: 5, 2 and 5; 6, 3; 7, 2 and 4; 9, 3.
 import { CONGRUENT, QUADRILATERALS } from '../data/tasks/maths-forms.js';
-import { tapped, typed } from './answers.js';
+import { known, tapped, typed } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
 import { MINUS } from './notation.js';
 
-const known = (random, rows) => { const { text, forms: [right, ...wrong], why } = pick(random, rows); return tapped(random, text, right, wrong, why); };
 const times = (numbers) => numbers.reduce((all, one) => all * one, 1);
 
 export function counting(random) {

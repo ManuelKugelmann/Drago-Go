@@ -1,4 +1,5 @@
-// Quadrilaterals (class 5) and triangles that match (7), as data; src/tasks/maths-data.js asks them. LehrplanPLUS Gymnasium Mathematik 5, 2 and 7, 2.
+// Quadrilaterals (class 5), diagrams (6), triangles that match (7), sine and cosine rule (9), as data; src/tasks/maths-data.js and maths-figures.js ask them.
+// LehrplanPLUS Gymnasium Mathematik 5, 2; 6, 3; 7, 2; 9.
 // forms: [right, wrong, wrong], at most 15 letters. A question stays under 70.
 
 export const QUADRILATERALS = [
@@ -30,4 +31,22 @@ export const CONGRUENT = [
     { text: 'Was heißt kongruent?', forms: ['deckungsgleich', 'gleich schwer', 'parallel'], why: 'Kongruente Figuren passen genau aufeinander.' },
     { text: 'Was kann sich beim Spiegeln ändern?', forms: ['die Lage', 'die Längen', 'die Winkel'], why: 'Beim Spiegeln bleiben Längen und Winkel gleich, die Figur liegt nur woanders.' },
     { text: 'Welche Seite liegt dem größten Winkel im Dreieck gegenüber?', forms: ['die längste', 'die kürzeste', 'die mittlere'], why: 'Je weiter der Winkel aufgeht, desto länger ist die Seite gegenüber.' },
+];
+
+export const CHARTS = [
+    { text: 'Wie warm war es an jedem Tag der Woche? Welches Diagramm passt?', forms: ['Liniendiagramm', 'Kreisdiagramm', 'Baumdiagramm'], why: 'Eine Linie zeigt, wie etwas mit der Zeit steigt und fällt.' },
+    { text: 'Welcher Anteil der Klasse mag Mathe? Welches Diagramm passt?', forms: ['Kreisdiagramm', 'Liniendiagramm', 'Baumdiagramm'], why: 'Der Kreis ist das Ganze, jedes Stück davon ein Anteil.' },
+    { text: 'Wie viele Kinder haben welches Haustier? Welches Diagramm passt?', forms: ['Säulendiagramm', 'Liniendiagramm', 'Baumdiagramm'], why: 'Säulen vergleichen Anzahlen. Eine Linie passt nicht: Zwischen Hund und Katze liegt nichts.' },
+    { text: 'Die Säulen beginnen bei 90 statt bei 0. Wie wirken Unterschiede?', forms: ['zu groß', 'zu klein', 'genau richtig'], why: 'Von den Säulen fehlt unten ein Stück. Deshalb sieht 100 doppelt so hoch aus wie 95.' },
+    { text: 'Wie viel Prozent ergeben alle Teile eines Kreisdiagramms?', forms: ['100\u00a0%', '360\u00a0%', '50\u00a0%'], why: 'Der ganze Kreis ist das Ganze, also 100 %.' },
+    { text: 'Im Kreisdiagramm ist ein Teil genau ein Viertel. Wie viel Prozent?', forms: ['25\u00a0%', '40\u00a0%', '90\u00a0%'], why: '100 : 4 = 25. Der Winkel dazu hat 90°.' },
+];
+
+export const TRIANGLE_RULES = [
+    { text: 'Zwei Seiten und der Winkel dazwischen sind bekannt. Was hilft?', forms: ['Kosinussatz', 'Sinussatz', 'Satz des Thales'], why: 'Der Kosinussatz macht aus zwei Seiten und dem Winkel dazwischen die dritte Seite.' },
+    { text: 'Drei Seiten sind bekannt, aber kein Winkel. Was hilft?', forms: ['Kosinussatz', 'Sinussatz', 'Satz des Thales'], why: 'Der Sinussatz braucht mindestens einen Winkel. Der Kosinussatz kommt mit drei Seiten aus.' },
+    { text: 'Zwei Winkel und eine Seite sind bekannt. Was hilft?', forms: ['Sinussatz', 'Kosinussatz', 'Satz des Thales'], why: 'Im Sinussatz gehört zu jeder Seite der Winkel gegenüber.' },
+    { text: 'Zwei Seiten und ein Winkel gegenüber sind bekannt. Was hilft?', forms: ['Sinussatz', 'Kosinussatz', 'Satz des Thales'], why: 'Seite und Winkel gegenüber bilden ein Paar: Damit beginnt der Sinussatz.' },
+    { text: 'Im Kosinussatz ist γ = 90°. Welcher Satz wird daraus?', forms: ['Pythagoras', 'Sinussatz', 'Satz des Thales'], why: 'cos 90° ist 0. Übrig bleibt c² = a² + b².' },
+    { text: 'Welche Seite liegt dem größten Winkel gegenüber?', forms: ['die längste', 'die kürzeste', 'die mittlere'], why: 'Je weiter der Winkel aufgeht, desto länger wird die Seite gegenüber.' },
 ];
