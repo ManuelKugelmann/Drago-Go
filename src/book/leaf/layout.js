@@ -1,20 +1,25 @@
 // Where everything lies on an illuminated page: the picture of the land in its frame, the dragons in it, the writing, the ways, the vines. Pure.
 import { SPECIES } from '../../data/dragons.js';
-import { landLayout } from '../land.js';
+import { waysOf } from '../land.js';
 
-const FOOT = 72, HEAD = 64, WAY_OUT = { right: 62, bottom: 66 }; // px: of the ways at the lower edge, of the vines at the upper one
+const FOOT = 72, WAY_OUT = { right: 62, bottom: 66 }; // px: of the ways at the lower edge
 const UPRIGHT = 768 / 1344, LARGEST = 300, WRITTEN = { plain: 146, large: 190 }; // px; the last: what the words take of a wide window at the most
-const SMALL = { side: 17, column: 200, text: 118, tag: 20, title: 22 }, FULL = { side: 27, column: 250, text: 146, tag: 26, title: 30 }; // tag: height of a name
+const SMALL = { side: 17, column: 200, text: 114, tag: 20, title: 22, head: 60, low: 0 }, FULL = { side: 27, column: 250, text: 158, tag: 26, title: 30, head: 64, low: 16 }; // tag: height of a name; head: of the vines at the upper edge; low: under the ways, for the number of the page and the corner that turns it
 const LETTER = 0.64; // of the size of the writing: how wide a bold letter is
 const halfNames = (lives, size) => lives.map(({ id }) => SPECIES.find((one) => one.id === id).name.length * size * LETTER / 2 + 4); // a little free of the frame
 
-/** Like landLayout, with the dragons inside the frame (one lies on its edge), and: box: of the frame, arch: how far its upper edge is a bow, words: { left, top, width, height }, plan: for borderOf (vines.js), foot: the room for what grows under the words, or null, small: in a tiny window. */
+/**
+ * land: one of BOOK_LANDS, count: how many lands there are; width and height of the screen, px.
+ * -> { picture: { left, top, width, height, across: whether it is the painting for wide windows }, ways (land.js), line: y where the ground begins, sign: of its name,
+ *      places: [{ x (middle), ground (where one stands), y (its feet: higher for one that flies), size (height of a grown dragon), hidden: where one not met yet stands }] in the order of land.lives; one lies on the frame,
+ *      box: of the frame, arch: how far its upper edge is a bow, words: { left, top, width, height }, plan: for borderOf (vines.js), foot: the room for what grows under the words, or null, small: in a tiny window, sheet: height of the page without the strip under the ways }
+ */
 export function leafLayout(land, count, width, height) {
-    const wide = width >= height, small = Math.min(width, height) < 330, { side, column, text, tag, title } = small ? SMALL : FULL, names = halfNames(land.lives, width <= 300 ? 12 : Math.min(width, height) >= 700 ? 18 : 14), { ways } = landLayout(land, count, width, height);
+    const wide = width >= height, small = Math.min(width, height) < 330, { side, column, text, tag, title, head, low } = small ? SMALL : FULL, names = halfNames(land.lives, width <= 300 ? 12 : Math.min(width, height) >= 700 ? 18 : 14), sheet = height - low, ways = waysOf(count, width, sheet);
     const beside = small ? column : Math.max(column, Math.min(480, width * 0.37));
-    const box = wide ? { left: width < 900 ? 72 : 88, top: 16, right: width - beside - side, bottom: height - FOOT - tag } : { left: side + 6, top: HEAD, right: width - side - 6, bottom: height - FOOT - text };
+    const box = wide ? { left: width < 900 ? 72 : 88, top: 16, right: width - beside - side, bottom: sheet - FOOT - tag } : { left: side + 6, top: head, right: width - side - 6, bottom: sheet - FOOT - text };
     const broad = box.right - box.left, high = box.bottom - box.top;
-    const words = wide ? { left: box.right + 22, top: 64, width: width - side - box.right - 32, height: height - FOOT - 72 } : { left: box.left + 2, top: box.bottom + tag + 6, width: broad - 4, height: text - tag - 10 };
+    const words = wide ? { left: box.right + 22, top: 64, width: width - side - box.right - 32, height: sheet - FOOT - 72 } : { left: box.left + 2, top: box.bottom + tag + 6, width: broad - 4, height: text - tag - 10 };
     const written = words.width > 300 ? WRITTEN.large : WRITTEN.plain, left = words.height - written, foot = wide && left > 70 ? { left: words.left, bottom: words.top + words.height, width: words.width, height: Math.min(250, left - 10) } : null;
     if (foot) words.height = written;
     const { largest, feet } = (wide ? besides : rows)(land.lives, broad, high, tag, names);
@@ -24,15 +29,15 @@ export function leafLayout(land, count, width, height) {
     });
     // the painting fills the frame, and its ground begins behind the one furthest back
     const across = wide && !!land.across, { ground, aspect = UPRIGHT } = across ? land.across : land;
-    const line = Math.min(...feet.map((one) => one.ground)) - largest * 0.12, tall = Math.max(high, broad / aspect, line / ground, (high - line) / (1 - ground));
-    const picture = { left: box.left + (broad - tall * aspect) / 2, top: box.top + line - ground * tall, width: tall * aspect, height: tall, across };
-    const low = ways[0].y, edge = { swing: 4, beat: 27, long: side * 0.62 }, upright = (x, from) => ({ from: [x, from], to: [x, height - 66], ...edge });
+    const begins = Math.min(...feet.map((one) => one.ground)) - largest * 0.12, tall = Math.max(high, broad / aspect, begins / ground, (high - begins) / (1 - ground));
+    const picture = { left: box.left + (broad - tall * aspect) / 2, top: box.top + begins - ground * tall, width: tall * aspect, height: tall, across };
+    const line = ways[0].y, edge = { swing: 4, beat: 27, long: side * 0.62 }, upright = (x, from) => ({ from: [x, from], to: [x, sheet - 66], ...edge });
     const plan = {
-        chains: [wide ? { from: [box.right + 14, 31], to: [width - 4, 31], half: 26 } : { from: [66, 31], to: [width - 3, 31], half: 28 }],
-        waves: [upright(width - side / 2 - 1, 64), ...(wide ? [] : [upright(side / 2 + 1, 76)]), { from: [6, low], to: [width - 6, low], swing: 9, beat: 29, long: 17, blossom: 99 }],
+        chains: [wide ? { from: [box.right + 14, 31], to: [width - 10, 31], half: 26 } : { from: [66, 31], to: [width - 10, 31], half: small ? 25 : 28 }],
+        waves: [upright(width - side / 2 - 5, 64), ...(wide ? [] : [upright(side / 2 + 1, 76)]), { from: [12, line], to: [width - 12, line], swing: 9, beat: 29, long: 17, blossom: 99 }],
         keep: [{ left: 0, top: 0, ...WAY_OUT }, { left: box.left - 6, top: box.top - 6, right: box.right + 6, bottom: box.bottom + tag }, { left: words.left - 4, top: words.top - 4, right: words.left + words.width + 4, bottom: words.top + words.height }],
     };
-    return { box, arch: wide ? 0 : Math.min(60, high * 0.14), words, sign: { middle: words.left, top: words.top, width: words.width, height: title }, places, picture, ways, plan, foot, small, line: box.top + line };
+    return { box, arch: Math.min(broad * 0.25, high * 0.2), words, sign: { left: words.left, top: words.top, width: words.width, height: title }, places, picture, ways, plan, foot, small, sheet, line: box.top + begins };
 }
 
 const ON_EDGE = 5; // px: the one that lies does so on the frame

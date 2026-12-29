@@ -1,13 +1,17 @@
-// The dragon book as an illuminated manuscript (src/book/leaf/, ?book=leaf).
+// How the pages of the dragon book lie: those of the lands and those of single dragons (src/book/leaf/).
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { leafLayout } from '../src/book/leaf/layout.js';
+import { edgeOf } from '../src/book/leaf/letter.js';
+import { nearLayout } from '../src/book/leaf/near-layout.js';
 import { borderOf } from '../src/book/leaf/vines.js';
 import { STONE } from '../src/book/land.js';
 import { BOOK_LANDS } from '../src/data/bookLands.js';
 import { BOOK_LEAVES } from '../src/data/bookLeaves.js';
-import { SPECIES } from '../src/data/dragons.js';
+import { BOOK_LETTERS } from '../src/data/bookLetters.js';
+import { BOOK_NATURE } from '../src/data/bookNature.js';
+import { CATEGORIES, SPECIES } from '../src/data/dragons.js';
 
 const SCREENS = [[246, 437], [320, 568], [360, 640], [360, 740], [412, 915], [568, 320], [780, 360], [844, 390], [768, 1024], [1024, 768], [1180, 800], [1920, 1080]];
 const box = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
@@ -73,5 +77,31 @@ test('leaves, flowers and gold keep off the picture, the words and the way out; 
         assert.deepEqual(borderOf(width, height, plan, 3), border);
         for (const { x, y } of [...border.drops, ...border.blooms]) assert.ok(!plan.keep.some((k) => x > k.left && x < k.right && y > k.top && y < k.bottom), `${width}x${height}`);
         assert.ok(border.shoots.length >= 3 && border.leaves.length > 20 && border.drops.length > 4, `${width}x${height}: ${border.shoots.length} circles, ${border.leaves.length} leaves, ${border.drops.length} drops`);
+    }
+});
+
+test('on the page of a dragon nothing covers anything else, and the dragon stands inside its frame', () => {
+    for (const [width, height] of SCREENS) {
+        const { box: frame, dragon, name, words, crystals, things, small } = nearLayout(width, height), where = `${width}x${height}`;
+        const all = { frame: { ...frame, left: frame.left - 6, right: frame.right + 6 }, wayOut: box(0, 0, 62, 60), ...Object.fromEntries(Object.entries({ name, words, crystals, things }).map(([key, one]) => [key, box(one.left, one.top, one.width, one.height)])) }, names = Object.keys(all);
+        names.forEach((a, i) => names.slice(i + 1).forEach((b) => assert.ok(apart(all[a], all[b]), `${where}: ${a} ${JSON.stringify(all[a])} and ${b} ${JSON.stringify(all[b])}`)));
+        for (const each of names) assert.ok(inside(all[each], box(0, 0, width, height)), `${where}: ${each} on the screen`);
+        assert.ok(inside(box(dragon.x - dragon.size / 2, dragon.floor - dragon.size, dragon.size, dragon.size), frame), `${where}: in its frame`);
+        assert.ok(dragon.size >= (small ? 90 : 130), `${where}: a dragon of ${dragon.size} px`);
+        assert.ok(words.width >= 180 && things.height >= 48, `${where}: words ${words.width} px wide, things ${things.height} px high`);
+    }
+});
+
+test('the book has something to tell about every dragon, and a drawn first letter for all it writes', () => {
+    assert.deepEqual(Object.keys(BOOK_NATURE).sort(), SPECIES.map(({ id }) => id).sort());
+    assert.equal(new Set(Object.values(BOOK_NATURE)).size, SPECIES.length);
+    for (const { name } of [...SPECIES, ...Object.values(CATEGORIES)]) assert.ok(BOOK_LETTERS[name[0]], name);
+});
+
+test('the strokes of the large letters stay in their field and are closed lines round what they draw', () => {
+    for (const [letter, strokes] of Object.entries(BOOK_LETTERS)) for (const points of strokes) {
+        const edge = edgeOf(points);
+        assert.equal(edge.length % 2, 0);
+        for (const [x, y] of edge) assert.ok(x > -4 && x < 104 && y > -4 && y < 104, `${letter}: ${x}, ${y}`);
     }
 });

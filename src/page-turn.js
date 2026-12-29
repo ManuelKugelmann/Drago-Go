@@ -28,6 +28,13 @@ export function runOn(heights, room, heads = []) {
     return pages;
 }
 
+const FLAT = { transform: 'perspective(900px) rotateY(0)' }, OVER = { transform: 'perspective(900px) rotateY(-96deg)' };
+/** The motion of a page that is turned. forward: it goes over to the left, else it comes back from there. -> a promise: it lies */
+export function flip(page, forward) {
+    page.classList.add('page-turning');
+    return page.animate(forward ? [FLAT, OVER] : [OVER, FLAT], { duration: TURN_MS, easing: forward ? 'ease-in' : 'ease-out' }).finished.catch(() => {}).then(() => page.classList.remove('page-turning'));
+}
+
 /** Turns a page: change() writes the next one on it. forward: the old one goes over to the left; else the one before comes back from there. */
 export function turnPage(page, forward, change) {
     if (calm()) return change();
@@ -36,9 +43,7 @@ export function turnPage(page, forward, change) {
     old.setAttribute('aria-hidden', 'true');
     if (forward) page.after(old); else page.before(old);
     change();
-    const flat = { transform: 'perspective(900px) rotateY(0)', opacity: 1 }, over = { transform: 'perspective(900px) rotateY(-96deg)', opacity: 0.85 };
-    flying.classList.add('page-turning');
-    flying.animate(forward ? [flat, over] : [over, flat], { duration: TURN_MS, easing: forward ? 'ease-in' : 'ease-out' }).finished.catch(() => {}).then(() => { flying.classList.remove('page-turning'); old.remove(); });
+    flip(flying, forward).then(() => old.remove());
 }
 
 /** The lower corners of a page, folded over where there is one more: they turn it, turn(forward). page: what they lie in, it is `position: relative` or absolute. -> show(at, of): which page of how many is open */
