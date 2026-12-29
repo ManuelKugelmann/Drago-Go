@@ -12,6 +12,7 @@ import { pretend } from '../storage/storage.js';
 import { paceOf, placeLine } from './pace-note.js';
 
 const SETTLE_MS = 1500, MEASURE_MS = 4000, MOST_MS = 20000, LOOK_MS = 100; // a place that needs longer than MOST_MS is measured as it is then
+const STORED_MS = 240000; // so long it waits for a new version to be on the device: what is fetched meanwhile would be measured, too
 const kind = SPECIES.find(({ id }) => id === 'frostling');
 const FRIEND = { id: 'tempo', species: kind.id, name: kind.name, category: kind.category, subject: kind.subject, seed: 20261229, growth: 0.5 }, GRADE = 3;
 const game = (id) => async () => (await import('../games/games.js')).playGame(id, { friend: FRIEND, grade: GRADE });
@@ -47,6 +48,18 @@ function gapsFor(ms) {
     });
 }
 
+/** A new version is on the device; until then the sign counts what has come of it. */
+async function stored(sign) {
+    let there = false;
+    Promise.race([navigator.serviceWorker.ready, wait(STORED_MS)]).then(() => { there = true; });
+    await wait(LOOK_MS);
+    while (!there) {
+        const files = await Promise.all((await caches.keys()).map(async (name) => (await (await caches.open(name)).keys()).length)).catch(() => []);
+        sign.textContent = `Das Spiel wird erst ganz geladen, am besten im WLAN. Schon da: ${files.reduce((sum, many) => sum + many, 0)} Dateien.`;
+        await wait(1000);
+    }
+}
+
 /** Everything that was opened is left again by its own way out; a game asks once more. */
 async function leaveAll() {
     for (let i = 0; i < 8 && topScreen(); i++) {
@@ -63,6 +76,7 @@ export async function openTempo() {
     document.body.append(shield);
     const awake = await navigator.wakeLock?.request('screen').catch(() => null); // or the screen goes dark meanwhile
     const lines = [];
+    if (navigator.serviceWorker && !import.meta.env.DEV) await stored(sign);
     for (const [i, [name, part, open]] of PLACES.entries()) {
         sign.textContent = `Misst ${i + 1} von ${PLACES.length}: ${name}. Bitte nicht berühren.`;
         const from = performance.now(), map = part === 'map';
