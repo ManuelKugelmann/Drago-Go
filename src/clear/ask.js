@@ -8,6 +8,7 @@ import { emit } from '../events.js';
 import { element } from '../base/dom.js';
 import { drawWritten, showSigns, writing } from '../encounter/written.js';
 import { howMany } from '../games/how-many.js';
+import { figureOf } from '../kit/figure.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
 import { READ_MISSED, pause, toRead } from '../pause.js';
 import { dayOf } from '../quests/rules.js';
@@ -15,7 +16,7 @@ import { asked, closed, practice } from '../storage/learned.js';
 import { afterPress, blank, entryOf, fits, keyOf } from '../tasks/entry.js';
 import { drawQuestion } from './question.js';
 
-const RIGHT_SHOWN = 650, EDGE = 8, NARROW = 220, TAIL = 12, ROUND = 12, KEPT = 24; // ms; px, the third: the least width of a question; questions for which the numbers of answers are mixed; keys that are remembered
+const RIGHT_SHOWN = 650, EDGE = 8, NARROW = 220, TAIL = 12, ROUND = 12, KEPT = 24, LOOKED = 1500; // ms; px, the third: the least width of a question; questions for which the numbers of answers are mixed; keys that are remembered; ms for a drawing
 const LONG = 16; // letters
 let recent = []; // the last questions at any piece, so none comes twice in a row
 let counts = [];
@@ -133,8 +134,19 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         if (button) shake(button);
         hop(shown);
         if (one.entry) { node.style.minHeight = `${node.offsetHeight}px`; write.classList.add('answered'); } // how it is worked out takes the place of the digits
-        if (one.how) { question.replaceChildren(element('span', 'after why', [one.shown, one.how].filter(Boolean).join('\n'))); question.classList.add('answered'); place(); }
-        pause(host, one.how || one.why ? toRead(one.how ?? one.why) : READ_MISSED, () => { if (at === id && node.isConnected) show(id); });
+        const drawn = one.how && explain([one.shown, one.how].filter(Boolean).join('\n'), one.task?.figure);
+        pause(host, one.how || one.why ? toRead(one.how ?? one.why) + (drawn ? LOOKED : 0) : READ_MISSED, () => { if (at === id && node.isConnected) show(id); });
+    }
+    /** How it is worked out; with its drawing (tasks/figures.js) where there is room for it over the dragon, or in the place of the pebbles. -> is it drawn */
+    function explain(words, figure) {
+        const why = element('span', 'after why', words);
+        question.replaceChildren(why);
+        question.classList.add('answered');
+        const high = node.offsetHeight;
+        if (figure) why.append(figureOf(figure));
+        place();
+        if (node.offsetHeight > high && node.classList.contains('beside')) { why.lastElementChild?.remove(); place(); }
+        return why.childElementCount > 0;
     }
     /** Over the dragon's head; where there is no room, beside it. next.keep: [left, right] px of a thing that stays in sight beside it. */
     function place(next = spot, top = spot?.top ?? 0) {
