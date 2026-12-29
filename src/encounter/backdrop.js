@@ -52,10 +52,11 @@ function deepFit({ numbers }, sees) {
     const { least, edges } = leastOf(numbers, sees), { grows, covers, lean } = covered([{ least, edges }], sees);
     return { hung: grows > 1 ? hungAt(numbers, sees, least.high * grows) : least, sides: covers ? 0 : (sees.wide / (least.wide * grows) - 1) / 2 + SPARE, lean: covers ? lean : leanOf(sees, true) };
 }
+const lampsOf = ({ name }, lamps) => (name.endsWith('-wide') ? lamps.wide : lamps.upright); // what shines on this painting of the place
 // moves: the small things that move in it, each at its own depth; in the flat painting below, too
 function hangDeep(stage, { name, numbers, pictures, moves }, lamps, { hung, sides, lean }) {
     let floor = null;
-    const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides, lamps: name.endsWith('-wide') ? lamps.wide : lamps.upright, front: true, under: (positions) => { floor = positions; } });
+    const things = hangBody(stage, numbers, pictures, { hung, eye: STAGE.eye, sides, lamps: lampsOf({ name }, lamps), front: true, under: (positions) => { floor = positions; } });
     const spots = reliefSpots(numbers, [numbers.behind, numbers.near].filter(Boolean).map(unpackLayer), hung, STAGE.eye);
     return { wide: hung.wide, things, floor, lean, moving: hangInDepth(stage, moves, { ...spots, across: hung.wide / STAGE.eye[2] }) };
 }
@@ -154,7 +155,7 @@ export async function loadBackdrop(id, art, sees, relit = false, vaulted = false
             again = () => (body ? hangDeep(stage, body, lamps, fit) : hangFlat(stage, flat, floor, lamps.upright, fit));
             takeOver = (next) => {
                 moving?.(null); // its small things go with it
-                unhangBody(stage, body.pictures);
+                unhangBody(stage, { ...body.pictures, lamps: lampsOf(body, lamps) });
                 body = next;
                 points = null;
                 fit = fitFor(hungFor);
