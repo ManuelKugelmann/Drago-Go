@@ -100,7 +100,7 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     const [levels, grown, trees] = await coming, painting = await far, land = { ...home, haze: await light };
     await breather();
     const haze = hexInHour(land.haze, hour), plants = lightPlants(grown, hour); // haze: what the far ground fades into in every picture
-    const surface = createSurface(lightGround(levels, hour), haze, home.sheets && quality > SMOOTH ? prepareDapples(DAPPLED[time] ?? 1) : null);
+    const surface = createSurface(lightGround(levels, hour), haze, home.leafy && home.sheets && quality > SMOOTH ? prepareDapples(DAPPLED[time] ?? 1) : null);
     if (surface) for (const { canvas } of levels) canvas.width = 0; // the graphics card has them now: 11 MB
     await breather();
     const dragonLight = time === 'day' ? {} : { own: lightOf(place, time).things, others: lightOf(place, time).mates };
