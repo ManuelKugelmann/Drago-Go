@@ -97,7 +97,7 @@ src/events.js           tiny event bus between modules
 src/fidelity.js         how much this device can show, in four steps; map, scenes and every game find their own
 src/loop.js             a loop of pictures that sleeps while another screen covers it: every requestAnimationFrame costs the whole page, even if nothing is drawn
 src/device.js           screen and graphics chip in two lines, for an adult who passes on how smoothly the game runs
-src/data/               game content as data (categories, species, curriculum, words, levels, story, goals); sizes.js: how large every thing is beside a young dragon (1 metre), for all scenes
+src/data/               game content as data (categories, species, curriculum, words, levels, story, goals); sizes.js: how large every thing is beside a young dragon (1 metre), for all scenes; tasks/: what language and maths tasks are made of (rules.js: the rule behind a gap, said after a miss)
 src/map/                map, location, dragon spawning, painted look, camp, places, walking reward,
                         tags for storage (tag.js), Bavaria outline (bavaria.js)
 src/map/lands.js        the two lands on the map: outside, and the hollow world: eight valleys, one for every kind of dragon and one with a lake for all, joined by ways through the rock (data/hollowWorld.js, rims.js, valleys.js;
@@ -107,6 +107,7 @@ src/map/view/           what draws the map: solid.js + solid/ (three.js, one 3D 
 src/map/tiles/          map pieces: out of the map that comes with the game (area.js) or fetched, decode to metres, what lies under a point
 src/map/three/          the 3D map as numbers: ground, heights, light on the hills, houses, plants, the eye (pure, no three.js in here)
 src/map/three/lanterns.js  the lamps of the streets, with a cone of light, stronger in fog (view/solid/lanterns.js draws them)
+src/map/arrivals.js     a steady flow of dragons around the child: where few are left, the next one comes along after a while
 src/map/doors.js        magic portals at some places of both lands: which game or place of the adventure waits there today (data in src/data/doors.js, views by scripts/cut-behind.py);
                         enter-doors.js goes in and comes back
 src/map/finds.js        stone, crystal, wood and grass to be found in the valleys of the hollow world, one piece for every right answer (find-places.js: as things on the map; which where: src/data/finds.js);
@@ -125,8 +126,9 @@ src/tasks/              task engine (by subject and grade); maths-*.js: every fu
                         reach.js: how far class 1 reckons just now, for sums drawn outside the engine (market, scales, building in the valleys, some games);
                         practice.js: the next task is then one of the same kind, the second time a tip out of its lesson comes with it, and that kind is asked more often until it works on another day
 src/storage/            on-device storage; the questions before the map opens: name, age, class, languages, how far the class has come in each topic (asking.js: a dragon asks, things in the meadow are the answers;
-                        meadow.js: the meadow in real depth, data in src/data/schoolway.js)
-src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules)
+                        meadow.js: the meadow in real depth, data in src/data/schoolway.js);
+                        shelf.js: the wall "Wer spielt?", a shelf with their dragons for every player on this device
+src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules); naming.js: composed names ("Blaufrostling"), off until the owner has chosen (NAMING.shown)
 src/home/               entry to the home (openHome), keeper and task sheet (task.js: a run of tasks with a dragon, wherever one is asked; its words in src/data/taskWords.js)
 src/clear/              clearing up: what lies about, how many right answers a piece takes, its question, what comes away (pure rules), the bubble and the purse; data in src/data/rubble.js; settle.js: a sum whose answer is laid down piece by piece (well, cooking)
 src/base/               the home: hollow/ is the overview, one hollow world with an opening for every cavern (made by scripts/build-hollow.py, its wings to the left and right by scripts/build-wings.py, its slopes for the light of the lanterns by scripts/shape-hollow.py,
