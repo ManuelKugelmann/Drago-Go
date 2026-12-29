@@ -20,20 +20,12 @@ import { createOrders, ordersFor } from '../games/slice/rules.js';
 import { whole } from '../tasks/notation.js';
 import { questionText } from '../tasks/question.js';
 import { MATHS_GENERATORS, mathsLevel } from '../tasks/maths.js';
+import { CHORES } from './question-chores.js';
 import { GRADES } from './question-lists.js';
+import { joined, samples as game } from './sample-lists.js';
 
 const DRAWS = 700; // so many tasks are drawn to meet every way a kind asks
 const LEAST = 2, ABOUT = 12; // of each way at least, of a kind with few ways about
-
-/** Equal questions of several classes become one. */
-function joined(rows) {
-    const all = new Map();
-    for (const row of rows) {
-        const key = `${row.question}|${row.right}`, known = all.get(key);
-        if (known) known.grades = [...new Set([...known.grades, ...row.grades])]; else all.set(key, row);
-    }
-    return [...all.values()];
-}
 
 // ---- the tasks of maths ----
 
@@ -65,16 +57,6 @@ const mathsLists = Object.keys(MATHS_GENERATORS).map((kind) => ({ kind, grades: 
 }));
 
 // ---- games with questions of their own ----
-
-const ROUNDS = 2; // of each class
-/** made: (grade, random) -> rows without grades, for every class in which the game is played */
-const game = (id, subject, name, note, from, made) => ({
-    id: `game-${id}`, subject, whole: false, name, note, grades: GRADES.filter((grade) => grade >= from),
-    rows: (seed) => joined(GRADES.filter((grade) => grade >= from).flatMap((grade) => {
-        const random = seeded(seed ^ hashText(`${id}${grade}`));
-        return Array.from({ length: ROUNDS }, () => made(grade, random)).flat().map((row) => ({ wrong: [], also: [], ...row, ref: `${id}/${row.question}`, grades: [grade] }));
-    })),
-});
 
 const other = { left: 'right', right: 'left' };
 const NAMES = new Map(DIG_FINDS.map(({ id, name }) => [id, name]));
@@ -132,7 +114,7 @@ const gameLists = [
 ];
 
 /** Every list of samples. seed: other samples. */
-export const SAMPLES = [...mathsLists, ...gameLists];
+export const SAMPLES = [...mathsLists, ...CHORES, ...gameLists];
 
 /** Games whose boards are numbers without a question in words: what is right there, in one line each. */
 export const BOARDS = [
