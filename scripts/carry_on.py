@@ -11,15 +11,21 @@ import numpy as np
 from PIL import Image
 
 from joinery import ART, noise
-from leaf_crowns import WIDE as TREES, hung
+from leaf_crowns import WHOLE, WIDE, hung
 from snow_faces import faces
 
-WIDE = 2048  # px, the painting before it is carried on
+WAS = 2048  # px, the painting before it is carried on
 BEFORE = '760645c85'
 SIDE = 448  # px the wide painting goes on to each side: a window twice as wide as high does not see past it
-# the hills there (px from the old edge, height), the clouds (left edge, top, size, the other way round), the pale trees (left edge) and the large one over the seam (middle, foot, height)
-LEFT = dict(hill=((0, 232), (90, 208), (210, 214), (330, 262), (448, 300)), clouds=((-425, 60, 0.95, 1),), pale=(-455, -345, -235, -140), tree=(-86, 672, 440), bush=(8, 700, 190))
-RIGHT = dict(hill=((0, 287), (110, 330), (230, 338), (340, 306), (448, 262)), clouds=((130, 118, 0.8, 0),), pale=(-30, 70, 175, 285), tree=(112, 690, 470), bush=(-4, 704, 196))
+# what stands there, px from the old edge. hill: (across, height). clouds: (picture, left, top, how high, turned round), behind the hills. pale: the trees far off (which, left, how large, turned round).
+# trees: (picture, middle, foot, height, turned round). bush: (middle, foot, height, turned round). lawn: the row it begins in at the old edge. No two sides alike, and nothing twice in one window.
+LEFT = dict(lawn=612, hill=((0, 232), (90, 208), (210, 214), (330, 262), (448, 300)), clouds=(('adventure/island-cloud-b', -462, 84, 176, True),), pale=(('two', -470, 0.9, True), ('round', -345, 1.08, True), ('two', -262, 0.8, False), ('round', -140, 1, True)),
+            trees=(('sprites/tree-linden', -86, 672, 440, False),), bush=(8, 700, 190, False))
+RIGHT = dict(lawn=600, hill=((0, 287), (110, 330), (230, 338), (340, 306), (448, 262)), clouds=(('encounter/cloud-wide', 150, 96, 104, False),), pale=(('two', -10, 0.86, True), ('round', 120, 0.82, False), ('two', 215, 1.05, False), ('round', 330, 0.95, True)),
+             trees=(('sprites/tree-beech', 240, 668, 330, True), ('sprites/tree-poplar', 312, 676, 470, False)), bush=(36, 700, 132, True))
+ROUND = {**{key: value for key, value in WIDE[-1].items() if key not in ('front', 'pale')}, 'edge': (*WHOLE[:6], (2510, 300), (2552, 338), (2560, 384), (2590, 420), (2594, 478), (2572, 520), (2560, 566), (2510, 596), (2440, 590), *WHOLE[-4:])}  # the last flat crown, where nothing stands in front of it
+TREES = (*WIDE[:-1], ROUND)
+PALE = dict(round=(392, 430, 180, 192), two=(1502, 414, 222, 216))  # the two pale trees of the painting: left, top, wide, high
 
 
 def calm(name, tall):
@@ -29,27 +35,47 @@ def calm(name, tall):
     return Image.fromarray(data.clip(0, 255).astype(np.uint8))
 
 
+def laid(out, thing, left, top, turned=False):
+    """A cut-out (rgba, 0 to 255) laid on the painting; what reaches past its edge falls away."""
+    thing = np.float32(thing[:, ::-1] if turned else thing); h, w = thing.shape[:2]; l, t, r, u = max(0, left), max(0, top), min(out.shape[1], left + w), min(out.shape[0], top + h)
+    thing = thing[t - top:u - top, l - left:r - left]; a = thing[..., 3:].clip(0, 255) / 255; out[t:u, l:r] = out[t:u, l:r] * (1 - a) + thing[..., :3] * a; return out
+
+
+def puff(name, tall):
+    """A cloud of ours in the white and the pale blue of the painting's own."""
+    thing = np.asarray(Image.open(ART / f'{name}.webp').convert('RGBA')).astype(np.float32); thing = cv2.resize(thing, (round(tall * thing.shape[1] / thing.shape[0]), tall), interpolation=cv2.INTER_AREA)
+    thing[..., 3] = cv2.erode(thing[..., 3], np.ones((5, 5), np.uint8)); light = np.clip((thing[..., :3].mean(-1, keepdims=True) - 178) / 66, 0, 1); down = np.linspace(0, 1, tall)[:, None, None]
+    return np.dstack([np.array((198, 226, 236)) * (1 - light) + np.array((238, 240, 236)) * light, cv2.GaussianBlur(thing[..., 3], (0, 0), 1.2) * (0.96 - 0.3 * down[..., 0] ** 2)])
+
+
+def whole(out, start):
+    """The last flat crown ends at the old edge: its green goes on to its new outline (ROUND), for the leaves to be hung on."""
+    m = np.zeros(out.shape[:2], np.float32); cv2.fillPoly(m, [np.int32(ROUND['edge'])], 1); m = cv2.erode(m, np.ones((31, 31), np.uint8)); m[:, :start] = 0; own = np.median(out[:, start - 26:start - 2], 1); own = np.where((own.mean(-1, keepdims=True) > 140), np.array((66, 112, 70)), own)
+    return out * (1 - m[..., None]) + own[:, None] * m[..., None]
+
+
 def longer(base):
-    """The wide meadow painting carried on to both sides: sky and grass as at its edge, new hills, its own clouds and pale trees, and a tree over each seam;
+    """The wide meadow painting carried on to both sides: sky and grass as at its edge, new hills, clouds behind them, its own pale trees, other trees on each side;
     its flat crowns with the leaves of the map's trees."""
     h, w = base.shape[:2]; out = np.pad(base, ((0, 0), (SIDE, SIDE), (0, 0)), mode='edge'); rng = np.random.default_rng(9)
-    cloud = base[32:178, 612:975]; sky = np.median(base[32:178, 1010:1050], 1)[:, None]; cover = np.clip((cloud[..., :1] - sky[..., :1] - 6) / 62, 0, 1); foot = 136 + 5 * np.sin(np.arange(cloud.shape[1]) / 17)[None, :, None] + 3 * np.sin(np.arange(cloud.shape[1]) / 6.5)[None, :, None]; cover = cover * np.clip((foot - np.arange(cloud.shape[0])[:, None, None]) / 5, 0, 1); cover[np.indices(cover.shape[:2])[0] > 94 + 0.8 * np.arange(cover.shape[1])[None]] = 0; cloud = np.dstack([np.clip((cloud - sky * (1 - cover)) / np.maximum(cover, 0.08), 0, 255), cover * 255])
-    pale = base[430:622, 392:572]; soft = np.clip(np.minimum.reduce(np.broadcast_arrays(np.arange(180)[None], np.arange(180)[None, ::-1], np.arange(192)[:, None])) / 26, 0, 1); pale = np.dstack([pale, soft * 255])
     for side, plan in ((-1, LEFT), (1, RIGHT)):
         cols = np.arange(SIDE); x = SIDE - 1 - cols if side < 0 else SIDE + w + cols; edge = np.median(base[:, :14] if side < 0 else base[:, -14:], 1)
         top = plan['hill'][0][1]; heaven = np.median(base[:, 1010:1050], 1); high = edge.copy(); high[top - 12:] = edge[top - 13] + (heaven[top - 12:] - heaven[top - 13]) * 0.5; out[:640, x] = high[:640, None]
+        for name, left, down, tall, turned in plan['clouds']: out = laid(out, puff(name, tall), (SIDE if side < 0 else SIDE + w) + left, down, turned)
         knots = np.array(plan['hill'], float); line_ = np.interp(cols, knots[:, 0], knots[:, 1]); line_ = cv2.GaussianBlur(np.pad(line_, 60, mode='reflect', reflect_type='odd')[None].astype(np.float32), (0, 0), 22)[0, 60:-60] + 1.2 * noise(rng, 2, SIDE, 1, 9)[0]
         body = np.array([np.median(base[a:a + 6, b:b + 40], (0, 1)) for a, b in ((250, 40), (300, 10), (345, 8), (390, 60))]); y = np.arange(640)[:, None]; t = np.clip((y - line_[None]) / 260, 0, 1); green = np.stack([np.interp(t, (0, 0.3, 0.6, 1), body[:, k]) for k in range(3)], -1)
         green *= 1 + (0.045 * np.tanh(3 * noise(rng, 640, SIDE, 70, 120)))[..., None]; a = np.clip(y - line_[None], 0, 1)[..., None]; part = out[:640, x]; part = part * (1 - a) + green * a
         ink = (np.exp(-((y - line_[None] - 1) / 1.1) ** 2) * (0.55 + 0.25 * noise(rng, 640, SIDE, 640, 24)))[..., None].clip(0, 1); out[:640, x] = part + (np.array((74, 104, 70)) - part) * ink
-        grass = np.median(base[628:660, 420:560], (0, 1)); m = np.clip((np.arange(640) - 612) / 6, 0, 1)[:, None, None]; out[:640, x] = out[:640, x] * (1 - m) + grass * m
-    im = Image.fromarray(out.clip(0, 255).astype(np.uint8)).convert('RGBA'); picture = lambda data: Image.fromarray(data.clip(0, 255).astype(np.uint8))
+        go = np.clip(cols / 200, 0, 1)[None, :, None]; grass = np.median(base[628:660, 420:560], (0, 1)); near = np.median(base[plan['lawn'] + 8:640, -14:], (0, 1)) if side > 0 else grass
+        m = np.clip((y - (plan['lawn'] + (612 - plan['lawn']) * go[..., 0])) / 6, 0, 1)[..., None]; out[:640, x] = out[:640, x] * (1 - m) + (near * (1 - go) + grass * go) * m
     for start, plan in ((SIDE, LEFT), (SIDE + w, RIGHT)):
-        for x, y, size, turned in plan['clouds']: p = picture(cloud); p = p.resize((round(p.width * size), round(p.height * size)), Image.LANCZOS); im.alpha_composite(p.transpose(Image.FLIP_LEFT_RIGHT) if turned else p, (start + x, y))
-        for k, x in enumerate(plan['pale']): p = picture(pale); im.alpha_composite(p.transpose(Image.FLIP_LEFT_RIGHT) if k % 2 else p, (start + x, 432 + (0, 9, 4, 12)[k]))
-        for name, (x, foot, tall) in (('sprites/tree-linden', plan['tree']), ('encounter/bush', plan['bush'])):
-            thing = calm(name, tall); im.alpha_composite(thing, (start + x - thing.width // 2, foot - tall))
-    return hung(np.asarray(im.convert('RGB')))
+        for which, left, size, turned in plan['pale']:
+            x, y, wide, high = PALE[which]; soft = np.clip(np.minimum.reduce(np.broadcast_arrays(np.arange(wide)[None], np.arange(wide)[None, ::-1], np.arange(high)[:, None])) / 26, 0, 1); tree = np.dstack([base[y:y + high, x:x + wide], soft * 255])
+            tree = cv2.resize(tree, None, fx=size, fy=size, interpolation=cv2.INTER_CUBIC); out = laid(out, tree, start + left, y + high - len(tree) + 4, turned)
+        if start > SIDE: out = whole(out, start)
+        for name, x, foot, tall, turned in plan['trees']: thing = np.asarray(calm(name, tall)); out = laid(out, thing, start + x - thing.shape[1] // 2, foot - tall, turned)
+        x, foot, tall, turned = plan['bush']; thing = np.asarray(calm('encounter/bush', tall)); out = laid(out, thing, start + x - thing.shape[1] // 2, foot - tall, turned)
+    return hung(out.clip(0, 255).astype(np.uint8), TREES)
 
 
 def first(name):
@@ -63,13 +89,23 @@ def painted():
 
 def grown():
     """Its numbers for the longer state: what lies at its edges goes on. -> the numbers, how near everything is"""
-    numbers = json.loads(first('.json')); columns, rows = numbers['columns'], numbers['rows']; near = np.frombuffer(base64.b64decode(numbers['behind']), np.uint8).reshape(rows + 1, columns + 1); more = SIDE * columns // WIDE
+    numbers = json.loads(first('.json')); columns, rows = numbers['columns'], numbers['rows']; near = np.frombuffer(base64.b64decode(numbers['behind']), np.uint8).reshape(rows + 1, columns + 1); more = SIDE * columns // WAS
     return {**numbers, 'columns': columns + 2 * more}, np.pad(near, ((0, 0), (more, more)), mode='edge')
+
+
+def crowns():
+    """The outlines of all crowns in the finished wide meadow: the flat ones, and the trees and bushes beside them. Snow lies on those only where light falls."""
+    out = list(TREES)
+    for start, plan in ((SIDE, LEFT), (SIDE + WAS, RIGHT)):
+        for name, x, foot, tall, turned in (*plan['trees'], ('encounter/bush', *plan['bush'])):
+            thing = np.asarray(calm(name, tall)); thing = thing[:, ::-1] if turned else thing; lines = cv2.findContours((thing[..., 3] > 128).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)[0]
+            out.append(dict(edge=max(lines, key=cv2.contourArea)[:, 0] + (start + x - thing.shape[1] // 2, foot - tall)))
+    return out
 
 
 def shaped():
     """Which way everything in the finished wide meadow faces."""
-    return faces(np.asarray(Image.open(ART / 'deep/meadow-wide-behind.webp').convert('RGB')), (1472, 672), TREES)
+    return faces(np.asarray(Image.open(ART / 'deep/meadow-wide-behind.webp').convert('RGB')), (1472, 672), crowns())
 
 
 def meadow():
@@ -82,10 +118,10 @@ def meadow():
         else: x0 = 0; a[:, -soft:] = ramp[:, ::-1]
         a = a * np.clip((y - (646 if start else 678)) / 10, 0, 1); part = out[:, x0:x0 + SIDE + soft]; out[:, x0:x0 + SIDE + soft] = part * (1 - a) + strip * a
     for start, plan in ((SIDE, LEFT), (SIDE + w, RIGHT)):  # the bush once more, over the new ground, its shade, and grass at its foot
-        x, foot, tall = plan['bush']; thing = np.asarray(calm('encounter/bush', tall)).astype(np.float32); wide = thing.shape[1]; m = np.zeros(out.shape[:2], np.float32); rng = np.random.default_rng(3)
+        x, foot, tall, turned = plan['bush']; thing = np.asarray(calm('encounter/bush', tall)).astype(np.float32); wide = thing.shape[1]; m = np.zeros(out.shape[:2], np.float32); rng = np.random.default_rng(3)
         for k in range(26): cv2.ellipse(m, (round(start + x + 30 + wide * 0.46 * np.cos(k)), round(foot - 6 + 9 * np.sin(k * 2.4))), (round(rng.uniform(26, 52)), round(rng.uniform(5, 9))), 0, 0, 360, 1, -1)
         cv2.ellipse(m, (start + x + 30, foot - 6), (round(wide * 0.46), 15), 0, 0, 360, 1, -1); m = cv2.GaussianBlur(m, (0, 0), 1.6)[..., None] * 0.78; out = out * (1 - m) + np.array((113, 150, 88), np.float32) * m
-        cut = np.s_[foot - tall:foot, start + x - wide // 2:start + x - wide // 2 + wide]; a = thing[..., 3:] / 255; out[cut] = out[cut] * (1 - a) + thing[..., :3] * a; out = np.ascontiguousarray(out)
+        out = np.ascontiguousarray(laid(out, thing, start + x - wide // 2, foot - tall, turned))
         for at in np.linspace(-0.36, 0.36, 84):  # blades, a little up and down, two greens of the shade
             bx, by = start + x + wide * at + rng.uniform(-3, 3), foot + rng.uniform(-5, 4) - 34 * at * at; tip = bx + rng.uniform(-6, 6), by - rng.uniform(7, 17)
             cv2.line(out, (round(bx * 8), round(by * 8)), (round(tip[0] * 8), round(tip[1] * 8)), [float(c) for c in ((96, 134, 78), (124, 160, 90))[rng.integers(2)]], 2, cv2.LINE_AA, 3)

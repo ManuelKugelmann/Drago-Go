@@ -53,7 +53,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - what the wagon carries, `public/art/things/supply-*.webp`: `scripts/join-supplies.py`, by code; sack, the colours of the hay and the apples (`scripts/draw-fruit.py`) from our own pictures listed here
 - the market table of "Was ist mehr?" and the goods on it, `public/art/things/stall-*.webp`: `scripts/join-stall.py`, by code out of our own painted board and the supplies above
 - hill with the river bed and wooden sluice of Funkenfluss, `public/art/ember/`: `scripts/build-river-hill.py`, out of our own title image, painted layers of the ground, rocks and grass listed here
-- the wide meadow, `public/art/deep/meadow-wide*`, carried on to both sides: `scripts/carry_on.py`, out of that painting itself and our own tree, bush and grass pictures
+- the wide meadow, `public/art/deep/meadow-wide*`, carried on to both sides: `scripts/carry_on.py`, out of that painting itself and our own tree, bush, grass and cloud pictures
 - the leaves on the flat trees of the meadow, the field, the river bank and the forking way: `scripts/leaf_crowns.py`, out of the cards of leaves of the map's own trees listed here
 - where snow lies on the meadow, the mountain and in the forest, `public/art/deep/{meadow,mountain,forest}*-shape.webp`: `scripts/snow_faces.py`, out of those paintings
 - the berry tub of the town in snow, `public/art/encounter/berry-tub-snow.webp`: `scripts/snow-bush.py tub`, the painted tub of that place with the snow bush in it
