@@ -11,8 +11,8 @@ import { grow } from './grow.js';
 import { growsOn, headOf, TURNED } from './place.js';
 
 // cell: px of a side of the painting, ink: px of its outline, sharp: px of these pictures per px of it
-const PAINTED = { side: { cell: 448, ink: 2.15, sharp: 1.5 }, view: { cell: 320, ink: 1.8, sharp: 1.5 }, quarter: { cell: 448, ink: 5.2, sharp: 0.8 } };
-export const paintedIn = (picture) => (picture === 'quarter' ? PAINTED.quarter : TURNED.includes(picture) ? PAINTED.view : PAINTED.side);
+const PAINTED = { side: { cell: 448, ink: 2.15, sharp: 1.5 }, view: { cell: 320, ink: 1.8, sharp: 1.5 } };
+export const paintedIn = (picture) => (TURNED.includes(picture) ? PAINTED.view : PAINTED.side);
 const ROOM = { left: 0.95, right: 0.75, up: 0.95, down: 0.4, nape: 0.85 }; // round the line of the skull, chords; nape: down, from behind
 const AGES = 4; // so many steps from young to grown
 const YOUNG = 0.3;
@@ -45,7 +45,7 @@ function layerOf(dragon, name, picture, behind, age) {
     const grown = GROWN[name], key = [dragon.species, name, dragon.look.element, dragon.look.style, picture, behind, age].join(' ');
     return pictures.get(key, () => {
         const head = headOf(dragon.species, picture), xs = head.line.map(([x]) => x), ys = head.line.map(([, y]) => y), { wide } = head, { ink, sharp } = paintedIn(picture);
-        const left = Math.min(...xs) - ROOM.left * wide, top = Math.max(picture === 'quarter' ? -Infinity : 0, Math.min(...ys) - ROOM.up * wide), right = Math.max(...xs) + ROOM.right * wide, bottom = Math.max(...ys) + (picture === 'back' || picture === 'halfBack' ? ROOM.nape : ROOM.down) * wide;
+        const left = Math.min(...xs) - ROOM.left * wide, top = Math.max(0, Math.min(...ys) - ROOM.up * wide), right = Math.max(...xs) + ROOM.right * wide, bottom = Math.max(...ys) + (picture === 'back' || picture === 'halfBack' ? ROOM.nape : ROOM.down) * wide;
         const canvas = document.createElement('canvas');
         canvas.width = Math.ceil((right - left) * sharp);
         canvas.height = Math.ceil((bottom - top) * sharp);
@@ -58,7 +58,7 @@ function layerOf(dragon, name, picture, behind, age) {
 
 /** How a head carries a small picture drawn for it. box: where that lies, px of the painting. -> { uv, triangles, points: shares of the picture }. Sitting or lying it is the head it has when it stands, only turned: what was drawn for 'stand' goes along. */
 export function carriedBy(species, picture, box) {
-    const [left, top, right, bottom] = box, { shares, triangles } = netOver(box), own = picture === 'quarter' || TURNED.includes(picture) || !SKULLS[species][picture], fit = own ? (at) => at : fitOf(headOf(species, 'stand').line, headOf(species, picture).line), side = paintedIn(picture).cell;
+    const [left, top, right, bottom] = box, { shares, triangles } = netOver(box), own = TURNED.includes(picture) || !SKULLS[species][picture], fit = own ? (at) => at : fitOf(headOf(species, 'stand').line, headOf(species, picture).line), side = paintedIn(picture).cell;
     return { uv: Float32Array.from(shares.flat()), triangles, points: shares.map(([u, v]) => fit([left + u * (right - left), top + v * (bottom - top)]).map((at) => at / side)) };
 }
 
@@ -66,7 +66,7 @@ export function carriedBy(species, picture, box) {
 export function layersOn(dragon, growth = YOUNG) {
     const name = grownOn(dragon), age = Math.round(Math.max(0, (growth - YOUNG) / (1 - YOUNG)) * AGES) / AGES;
     return [true, false].map((behind) => ({ behind, grows: false, on(picture) {
-        const layer = layerOf(dragon, name, picture === 'quarter' || TURNED.includes(picture) ? picture : 'stand', behind, age);
+        const layer = layerOf(dragon, name, TURNED.includes(picture) ? picture : 'stand', behind, age);
         return layer && { image: layer.image, ...carriedBy(dragon.species, picture, layer.box) };
     } }));
 }

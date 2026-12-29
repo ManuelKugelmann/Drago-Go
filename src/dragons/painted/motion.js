@@ -44,8 +44,7 @@ const NOD_SECONDS = 0.95, NOD = 0.75; // two dips of its head, the second one sm
 const NOD_DUCK = 0.045; // so much lower the whole dragon gets with it, a share of its height
 const MOUTH_IN = 0.09; // seconds from shut to wide open
 const CHILD = { side: { x: -0.5, y: -0.12 }, front: { x: 0, y: -0.05 } }; // where the child is, seen from its eyes (x to its front): before the picture
-const AHEAD_SECONDS = 0.34; // from the side to its face out of the picture, in the middle of it a blink
-const TILT = 0.085, TILTS = 0.6; // radians a painted one holds its head askew now and then while it looks at the child, and how often: rounds per breath of its body
+const AHEAD_SECONDS = 0.34; // from the side to its face out of the picture
 const BEHIND = 0.75; // something so far to the other side makes it turn round
 const LOOKS_UP = 1.3, LIFTS = 0.12; // so many seconds, before it glances elsewhere, a shy one looks up at the child; so fast its eyes go up
 const AHEAD = { eye: [0, 0], head: [0, 0] };
@@ -123,7 +122,7 @@ export function letTurn(motion) {
     motion.views = true;
 }
 
-/** Its head that looks out of the picture is there (ahead.js). */
+/** It is a 3D form, or a still picture of one: its head looks out of the picture. */
 export function letLookAhead(motion) {
     motion.heads = true;
 }
@@ -204,7 +203,7 @@ export function setLook(motion, changes) {
 // Where it looks now: at the thing the scene names, else where a finger is, else at the child if it is to, else around by itself.
 function stepLook(motion, dt) {
     const { look, sights } = motion.look, thing = look && look !== 'child' ? look : motion.target;
-    stepGaze(motion.gaze, dt, thing && { x: thing.x * motion.side, y: thing.y }, look === 'child' ? CHILD[motion.ahead > 0.5 && !motion.puffs ? 'front' : motion.view] ?? null : null, sights?.map(({ x, y }) => ({ x: x * motion.side, y })), motion.puffs && motion.spared && motion.view !== 'side' ? GLANCES_SPARED : 1);
+    stepGaze(motion.gaze, dt, thing && { x: thing.x * motion.side, y: thing.y }, look === 'child' ? CHILD[motion.view] ?? null : null, sights?.map(({ x, y }) => ({ x: x * motion.side, y })), motion.puffs && motion.spared && motion.view !== 'side' ? GLANCES_SPARED : 1);
     motion.averted = towards(motion.averted, motion.gaze.homely && !motion.gaze.aside && motion.gaze.rest < LOOKS_UP ? 0 : 1, dt / LIFTS);
 }
 
@@ -374,15 +373,6 @@ export function step(motion, dt) {
     if (motion.swap >= 0.5) motion.cell = motion.next;
 }
 
-// at: 0..1 on the way from the side to the front. The head goes as far as its painting bears, shuts its eyes, and opens them as the other one.
-function lookOut(frame, at, sway) {
-    const { eye, head } = frame.gaze, ahead = at > 0.5, share = smooth(ahead ? 2 - 2 * at : 2 * at); // how far it still is, or already
-    if (at < 1) frame.lid = Math.max(frame.lid, smooth(Math.min(1, 1.5 - 3 * Math.abs(at - 0.5))));
-    frame.ahead = ahead;
-    frame.tilt = ahead ? TILT * (1 - share) * Math.sin(TILTS * sway) ** 3 : 0;
-    frame.gaze = { eye, head: ahead ? [0.5 * head[0] + share, head[1]] : [head[0] - (1 + head[0]) * share, head[1]] };
-}
-
 // at: 0..1 through the nod. The eyes stay on what they look at while the head goes down.
 function nodInto(frame, at) {
     const down = NOD * (at < 0.55 ? Math.sin((Math.PI * at) / 0.55) ** 2 : 0.55 * Math.sin((Math.PI * (at - 0.55)) / 0.45) ** 2), { eye, head } = frame.gaze;
@@ -464,7 +454,7 @@ function playTurn(frame, turn, at) {
  * joy (0..1: arms and wings up), walk and stride (0..1 how much it walks, rounds of its steps), wave and waved (one arm up, phase), bow and nod (0..1), draws and puff (0..1: a deep breath, and how hard it lets it out), lid (1: eyes shut), mouth (0..1 open), speaks (0..1 it opens for words, not for a yawn or a bite), lick (0..1 through that, undefined: it does not lick its lips), gaze (rig/gaze.js), averted (0..1: 0 while a shy one looks up), squash (0..1 lower, below 0 stretched),
  * turned (radians, seen from the side: how far to the child, turned.js),
  * morph (null or on the way between two poses: { from, to, t }, morph.js), hop (share of its height above the ground), flip (1 looks right, -1 left, between: turning), view ('side' or one of views.js),
- * ahead (whether its face looks out of the picture; of a 3D form 0..1, how far) and tilt (radians its head is askew then),
+ * ahead (of a 3D form: 0..1, how far its face looks out of the picture) and tilt (radians its head is askew then),
  * of a 3D form (form/alive.js): heading (radians, where it stands), carry (so much its head still turns to its left from before), over and to (0..1 how far it looks round over its shoulder, and which one), small (what it does by itself: { name, at, much, to }),
  * sign (0..1 round: signs.js, what floats about a dragon of an element), meal (while it eats: what eatingAt() of eating.js says, and food: 'berry' or an id of data/foods.js) }
  */
@@ -501,7 +491,6 @@ export function frameOf(motion) {
     if (motion.turn === 'puff') frame.puff = puffOf(motion);
     if (motion.turn && motion.cell === 'stand') playTurn(frame, motion.turn, 1 - motion.turnLeft / TURNS[motion.turn]);
     if (motion.alive) frame.ahead = smooth(motion.ahead); // a body turns its head there by itself
-    else if (motion.ahead > 0) lookOut(frame, motion.ahead, motion.sway);
     if (frame.small) { const { lids, mouth } = faceOf(frame.small); frame.lid = Math.max(frame.lid, lids); frame.mouth = Math.max(frame.mouth, mouth); }
     if (motion.nod > 0) nodInto(frame, 1 - motion.nod / NOD_SECONDS);
     feltInto(frame, motion.felt, motion.quiet);

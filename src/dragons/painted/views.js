@@ -1,9 +1,9 @@
 // How a dragon moves when it is seen from the front, from half behind or from behind (public/art/dragons/turns/):
 // the picture is bent, there are no bones. Pure. Places: x from the middle, y up from the feet, shares of its height.
-import { pawAt } from '../puppet/gaits.js';
 import { swell } from './body.js';
 import { headSize } from './headSize.js';
 import { levelled, trails } from './level.js';
+import { pawAt } from './paw.js';
 import { CELL } from './shape.js';
 import { wingShift } from './wings.js';
 

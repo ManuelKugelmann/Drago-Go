@@ -9,15 +9,9 @@ const pictures = new Map();
 
 const ellipse = (ctx, x, y, rx, ry, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.ellipse(x * R, y * R, rx * R, ry * R, 0, 0, Math.PI * 2); ctx.fill(); };
 
-/** rays: how far it is seen on so many rays, clockwise from the right, where the snout lies over it */
-function paint(colour, pupil, rays) {
+function paint(colour, pupil) {
     const { low, high } = IRIS_COLOURS[colour], canvas = Object.assign(document.createElement('canvas'), { width: SIDE, height: SIDE }), ctx = canvas.getContext('2d');
     ctx.translate(SIDE / 2, SIDE / 2);
-    if (rays) {
-        ctx.beginPath();
-        rays.forEach((far, k) => { const turn = (k / rays.length) * Math.PI * 2, r = (far < 1 ? far : EDGE) * R; ctx.lineTo(Math.cos(turn) * r, Math.sin(turn) * r); });
-        ctx.clip();
-    }
     ellipse(ctx, 0, 0, 1, 1, DARK);
     const light = ctx.createLinearGradient(0, -0.8 * R, 0, 0.85 * R);
     light.addColorStop(0, DARK); // the shade of the lid
@@ -41,11 +35,11 @@ function paint(colour, pupil, rays) {
     return canvas;
 }
 
-function pictureOf(colour, at, mood) {
-    const pupil = pupilIn(mood), rays = at?.[4], key = `${colour} ${pupil} ${rays ?? ''}`;
-    if (!pictures.has(key)) pictures.set(key, paint(colour, pupil, rays));
+function pictureOf(colour, mood) {
+    const pupil = pupilIn(mood), key = `${colour} ${pupil}`;
+    if (!pictures.has(key)) pictures.set(key, paint(colour, pupil));
     return pictures.get(key);
 }
 
 /** Lays it over a painted eye. at: where the iris lies (data/dragonIrises.js), mood: of data/dragonMoods.js, seen: which places of the cell the net shows, or uv: those in the picture of the iris (place.js), tint: that of the dragon, whose light falls on the eye too, but not the colours of its skin; net: as for paintNet */
-export const paintIris = (tool, { colour }, at, mood, { seen, uv = inIris(seen, at), tint, ...net }) => paintNet(tool, pictureOf(colour, at, mood), { ...net, uv, tint: { matrix: tint.matrix }, small: true, eye: true });
+export const paintIris = (tool, { colour }, at, mood, { seen, uv = inIris(seen, at), tint, ...net }) => paintNet(tool, pictureOf(colour, mood), { ...net, uv, tint: { matrix: tint.matrix }, small: true, eye: true });

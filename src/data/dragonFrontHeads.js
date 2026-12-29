@@ -1,5 +1,5 @@
-// The heads that look at the child (public/art/dragons/heads/). Written by scripts/cut-heads.py, not by hand. Shares of the front cell of the turned views.
-// piece: left, top and side of the square the picture shows. skull: its middle, crown and chin, and how wide it is.
+// Where the face is in the painted view from the front (public/art/dragons/turns/), shares of its cell. Kept by hand: the scripts that measured it are in the history of this repository (scripts/cut-heads.py).
+// piece: left, top and side of a square round it. skull: its middle, crown and chin, and how wide it is.
 // mouth, in shares of the piece: its left and right end, the line y = a + b t + c t^2 + d t^3 between them, just under the painted one, and how deep the chin lies below its middle.
 export const FRONT_HEADS = {
     blattwedel: { piece: [0.3552, 0.1092, 0.2913], skull: [0.5015, 0.1746, 0.3853, 0.1756], mouth: [0.3468, 0.6896, 0.7392, 0.4667, -0.5133, 0.0308, 0.0996] },

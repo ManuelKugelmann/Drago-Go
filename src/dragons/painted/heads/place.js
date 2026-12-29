@@ -1,6 +1,5 @@
 // Turns the sockets of a head (data/dragonHeads.js) into places in one painting. Pure. Places in px, directions in degrees: 0 to the right, 90 up.
 import { GROWN, MISSING, SOCKETS } from '../../../data/dragonHeads.js';
-import { QUARTER_HEADS } from '../../../data/dragonQuarterHeads.js';
 import { SKULLS } from '../../../data/dragonSkulls.js';
 
 const SOCKETS_OF = { pair: ['near', 'far'], one: ['brow'], shield: ['shield'], cap: ['cap'], fringe: ['fringe'] };
@@ -29,9 +28,9 @@ export function lineThrough(points) {
     });
 }
 
-/** A head in one painting: a cell, a turned view, or 'quarter', the head that looks at the child half from the side. -> { line, wide: its chord, turned: seen from the front or from behind, sockets, spot(along, deep): { at, out } with deep in chords and out the direction straight outwards }, null: nothing can grow here */
+/** A head in one painting: a cell or a turned view. -> { line, wide: its chord, turned: seen from the front or from behind, sockets, spot(along, deep): { at, out } with deep in chords and out the direction straight outwards }, null: nothing can grow here */
 export function headOf(species, picture) {
-    const points = picture === 'quarter' ? QUARTER_HEADS[species]?.line : SKULLS[species]?.[picture];
+    const points = SKULLS[species]?.[picture];
     if (!points) return null;
     const line = lineThrough(points), last = line.length - 1, wide = Math.hypot(line[last][0] - line[0][0], line[last][1] - line[0][1]);
     const spot = (along, deep = 0) => {

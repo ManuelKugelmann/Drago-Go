@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { swell } from '../src/dragons/painted/body.js';
 import { bendOf } from '../src/dragons/painted/rig/pose.js';
-import { followRow, layOf, moveRow, slideRow, swellRow, wingRow } from '../src/dragons/painted/rig/rows.js';
+import { followRow, layOf, moveRow, swellRow, wingRow } from '../src/dragons/painted/rig/rows.js';
 import { around, moved, STILL } from '../src/dragons/painted/rig/skin.js';
 import { sparing } from '../src/dragons/painted/rig/sparing.js';
 
@@ -29,8 +29,6 @@ test('a wing bends more towards its tip and stays at its root', () => {
     assert.ok(near(row.slice(0, 2), [[109, 100]]));
     assert.ok(Math.abs(row[5] - 100) > 2 * Math.abs(row[3] - 100) && Math.abs(row[3] - 100) > 5);
 });
-
-test('a row is taken back as much as each point says', () => assert.ok(near(slideRow(new Float32Array([1, 1, 2, 2]), [0, 0.5], [2, 4], new Float32Array(4)), [[1, 1], [1, 0]])));
 
 test('the graphics card is only told what is new, and a picture always goes to the unit it is meant for', () => {
     const calls = [], gl = { TEXTURE0: 0 };
