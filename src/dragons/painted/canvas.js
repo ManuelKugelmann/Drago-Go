@@ -254,7 +254,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
             work = null;
             const all = Boolean(made.figures); // a form can do all of it
             letMorph(motion, all || canMorph(dragon.species, made.parts));
-            letPose(motion, all || Boolean(made.poses || made.still?.lying && made.still.standing));
+            letPose(motion, all || Boolean(made.poses || made.still?.[wayOf(cellFor(current)).in])); // asleep in its picture, its form is asleep, too
             if (all) letPuff(motion);
             if (all || made.turns) letTurn(motion);
             if (all || made.ahead || made.still) letLookAhead(motion); // in a still picture it does so already: its form goes on from there
