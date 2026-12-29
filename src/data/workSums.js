@@ -1,9 +1,9 @@
 // What is reckoned while something is built in a valley (data/works.js): short stories whose answer is one number, by grade. Rules: src/tasks/workSums.js.
 // from: the first grade of a row; the row with the highest one that a child has reached is asked. draw: ranges [least, most, step], or lists of what belongs together; text, right, how: out of the drawn numbers;
 // fits: only such numbers; chapter: of data/topics.js, only asked when that is open for the child.
-const range = (least, most, step = 1) => ({ least, most, step });
-/** Sides of right-angled triangles in metres: the long one, and the two others. */
-const RIGHT_ANGLED = [[5, 3, 4], [5, 4, 3], [10, 6, 8], [13, 5, 12], [2.5, 0.7, 2.4], [6.5, 2.5, 6], [7.5, 4.5, 6]];
+import { RIGHT_ANGLED, range } from './workRanges.js';
+import { STONE_SUMS } from './workSumsStone.js';
+import { WIND_SUMS } from './workSumsWind.js';
 
 export const WORK_SUMS = {
     ladder: [
@@ -52,4 +52,6 @@ export const WORK_SUMS = {
         { from: 9, chapter: 'math:pythagoras', draw: { all: RIGHT_ANGLED }, text: ({ all: [, b, a] }, say) => `Der Mast ist ${say(a)} m hoch. Ein Seil geht von der Spitze zum Boden, ${say(b)} m neben dem Mast. Wie viele Meter lang ist es?`, right: ({ all: [c] }) => c, how: ({ all: [, b, a] }, say) => `√(${say(a)}² + ${say(b)}²)` },
         { from: 9, chapter: 'math:percent', draw: { a: range(120, 400, 40), b: [5, 10, 15, 25] }, text: ({ a, b }) => `Die Lampe hat Kraft für ${a} Stunden. ${b}\u00a0% sind schon verbraucht. Wie viele Stunden leuchtet sie noch?`, fits: ({ a, b }) => (a * b) % 100 === 0, right: ({ a, b }) => a - (a * b) / 100, how: ({ a, b }) => `${a} : 100 · ${100 - b}` },
     ],
+    ...STONE_SUMS,
+    ...WIND_SUMS,
 };
