@@ -60,16 +60,23 @@ test('every language kind has its line, for every group', () => {
     for (const id of Object.keys(WHY)) assert.ok(LANGUAGE_KINDS[id], id);
 });
 
-const RULED = { german: ['comparison', 'caseGap', 'comma', 'passive'], english: ['grammar'], italian: ['italianGrammar'] };
+const RULED = { german: ['spelling', 'comparison', 'caseGap', 'comma', 'passive'], english: ['grammar'], italian: ['italianGrammar'] };
 
 test('every gap of the grammar names its rule, no rule is left over, none has two meanings', () => {
     for (const [subject, ids] of Object.entries(RULED)) {
-        const used = new Set(ids.flatMap((id) => LANGUAGE_KINDS[id].items.map((item) => { assert.ok(RULES[subject][item.rule], `${item.text}: ${item.rule}`); return item.rule; })));
+        const used = new Set(ids.flatMap((id) => LANGUAGE_KINDS[id].items.map((item) => { assert.ok(RULES[subject][item.rule], `${item.text ?? item.forms[0]}: ${item.rule}`); return item.rule; })));
         assert.deepEqual(Object.keys(RULES[subject]).filter((rule) => !used.has(rule)), []);
         for (const line of Object.values(RULES[subject])) assert.ok(line.length <= 62 && /[.!?]$/.test(line), line);
     }
     const names = Object.values(RULES).flatMap(Object.keys);
     assert.equal(new Set(names).size, names.length);
+});
+
+test('the part of a word a spelling points at is in the word, and one of the mistakes is made just there', () => {
+    for (const { forms: [right, ...wrong], rule, root } of LANGUAGE_KINDS.spelling.items) {
+        assert.equal(Boolean(root), RULES.german[rule].includes('{root}'), right);
+        if (rule === 'spSpot') assert.ok(right.includes(root) && !wrong.every((word) => word.includes(root)), `${right}: ${root}`);
+    }
 });
 
 test('a language task says why, filled in to the end and short enough to read', () => {

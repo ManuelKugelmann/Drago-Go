@@ -16,7 +16,7 @@ export const WHY = {
         Verb: '„{text}“ ist ein Verb: Es sagt, was jemand tut oder was geschieht.',
         Adjektiv: '„{text}“ ist ein Adjektiv: Es sagt, wie etwas ist.'
     },
-    spelling: 'So schreibt man es: „{answer}“. Schau es dir an, mach die Augen zu und buchstabiere.',
+    spelling: 'So schreibt man es: „{answer}“. {rule}',
     opposite: '„{word}“ und „{answer}“ sind Gegenteile. Mehr Gegenteil geht nicht!',
     compound: 'Beim Zusammensetzen kommt manchmal ein Buchstabe dazu oder fällt weg: „{answer}“.',
     personForm: '„{full}“ Das Verb richtet sich danach, wer etwas tut.',

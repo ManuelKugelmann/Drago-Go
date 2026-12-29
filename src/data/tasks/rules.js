@@ -1,5 +1,5 @@
 // The rules behind the gaps of the grammar tasks, one short line each: said after a miss, behind the whole sentence (why.js, src/tasks/language.js).
-// By subject, then by the `rule` of a row in data/{german,german-secondary,english,italian}.js. At most 62 letters, so that sentence and rule stay together in the dragon's bubble.
+// {root}: the word or the part of it that helps, named by the row. By subject, then by the `rule` of a row in data/{german,german-secondary,english,italian}.js. At most 62 letters, so that sentence and rule stay together in the dragon's bubble.
 export const RULES = {
     german: {
         wen: 'Frag: Wen oder was? Das ist der Akkusativ.',
@@ -33,6 +33,27 @@ export const RULES = {
         whoClause: 'Auch ein Nebensatz mit wer, was oder ob bekommt ein Komma.',
         pairs: 'Zwischen je … desto und teils … teils steht ein Komma.',
         pointer: 'Steht vorher „es“, „daran“ oder „darauf“, kommt ein Komma.',
+        spDouble: 'Nach einem kurzen Selbstlaut steht der Mitlaut doppelt.',
+        spCkTz: 'Nach einem kurzen Selbstlaut: ck statt kk, tz statt zz.',
+        spIe: 'Ein langes i schreibt man meistens ie.',
+        spSt: 'Du hörst am Anfang scht oder schp und schreibst st oder sp.',
+        spLonger: 'Mach das Wort länger: „{root}“. Dann hörst du es.',
+        spFamily: 'Es kommt von „{root}“. Das hilft beim Schreiben.',
+        spUmlaut: 'Es kommt von „{root}“, darum schreibt man ä.',
+        spSilentH: 'Das h hört man nicht. Es steht nach einem langen Selbstlaut.',
+        spNoH: 'Der Selbstlaut ist lang, aber hier steht kein stummes h.',
+        spV: 'Hier klingt das V wie ein F. Merk dir das Wort mit V.',
+        spPrefix: 'Die Vorsilben ver- und vor- schreibt man immer mit v.',
+        spEnt: 'Die Vorsilbe ent- schreibt man mit t.',
+        spNis: 'Die Nachsilbe -nis schreibt man mit nur einem s.',
+        spSch: 'Den Laut am Ende schreibt man mit drei Buchstaben: sch.',
+        spEe: 'Das lange e schreibt man hier mit zwei e.',
+        spSz: 'Nach einem langen Selbstlaut steht ß, nach einem kurzen ss.',
+        spQu: 'Was wie kw klingt, schreibt man im Deutschen qu.',
+        spX: 'Was wie ks klingt, schreibt man hier mit x.',
+        spSyllables: 'Sprich langsam in Silben: {root}.',
+        spWider: '„wider“ heißt gegen, „wieder“ heißt noch einmal.',
+        spSpot: 'Merk dir bei diesem Wort die Stelle „{root}“.',
     },
     english: {
         thirdS: 'Bei he, she und it bekommt das Verb ein -s.',

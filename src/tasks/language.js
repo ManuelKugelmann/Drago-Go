@@ -33,7 +33,7 @@ export function explained(kind, item, answer) {
         ...item, answer, means: meansOf.get(kind)?.get(text),
         get full() { return text.replace('___', answer).replace(/ \([^)]*\)$/, ''); },
         get capital() { return text.replace(answer, large(answer)); },
-        get rule() { return rules[item.rule]; },
+        get rule() { return filled(rules[item.rule], item); },
         get comma() { return text.replace(answer.replaceAll(',', ''), answer); }
     });
 }

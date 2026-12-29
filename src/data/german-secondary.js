@@ -269,20 +269,42 @@ export const FIGURES = [
 ];
 
 // More spelling for grades 5 to 8 (same shape as SPELLINGS in german.js).
-const spelt = (from, rows) => rows.map((forms) => ({ from, forms }));
+// 'right/wrong/wrong rule root': the rule and the word or part that helps (data/tasks/rules.js)
+const spelt = (from, rows) => rows.map((row) => { const [forms, rule, ...root] = row.split(' '); return { from, forms: forms.split('/'), rule, ...(root.length ? { root: root.join(' ') } : {}) }; });
 export const SPELLINGS_MORE = [
-    ...spelt(5, [['widersprechen', 'wiedersprechen', 'wiedersprächen'], ['wiederholen', 'widerholen', 'wiederhohlen'], ['endgültig', 'entgültig', 'endgültich'],
-        ['eigentlich', 'eigendlich', 'eigentlig'], ['Verwandte', 'Verwante', 'Ferwandte'], ['ähnlich', 'änlich', 'ehnlich'], ['allmählich', 'allmälich', 'almählich'],
-        ['Zeugnis', 'Zeugniss', 'Zeuknis'], ['Ereignis', 'Ereigniss', 'Ereiknis'], ['tatsächlich', 'tatsechlich', 'tatsächlig'], ['schließlich', 'schlieslich', 'schließlig'],
-        ['Vergnügen', 'Fergnügen', 'Vergnügn'], ['während', 'wärend', 'währent'], ['Verständnis', 'Verständniss', 'Verstendnis'], ['unterschiedlich', 'unterschidlich', 'unterschiedlig'], ['ausführlich', 'ausfürlich', 'ausführlig']]),
-    ...spelt(6, [['Atmosphäre', 'Atmosfäre', 'Athmosphäre'], ['Katastrophe', 'Katastrofe', 'Katasstrophe'], ['Apotheke', 'Apoteke', 'Appotheke'], ['Physik', 'Phisik', 'Fysik'],
-        ['Gymnasium', 'Gimnasium', 'Gymnasjum'], ['Symbol', 'Simbol', 'Symbohl'], ['System', 'Sistem', 'Systehm'], ['interessant', 'interresant', 'intressant'],
-        ['Adresse', 'Addresse', 'Adrese'], ['Reparatur', 'Reperatur', 'Repparatur'], ['Standard', 'Standart', 'Standardt'], ['Temperatur', 'Temparatur', 'Temperatuhr']]),
-    ...spelt(7, [['Konkurrenz', 'Konkurenz', 'Konkurrents'], ['parallel', 'paralell', 'parralel'], ['Kommission', 'Komission', 'Kommision'], ['Karussell', 'Karusell', 'Karrussell'],
-        ['Satellit', 'Satelit', 'Sattelit'], ['Terrasse', 'Terasse', 'Terrase'], ['Zylinder', 'Zilinder', 'Zylynder'], ['Hypothese', 'Hypotese', 'Hipothese'],
-        ['Sympathie', 'Sympatie', 'Simpathie']]),
-    ...spelt(8, [['Rezension', 'Rezenssion', 'Rezesion'], ['Rhetorik', 'Retorik', 'Rethorik'], ['Enzyklopädie', 'Enziklopädie', 'Enzyklopedie'], ['Philosophie', 'Filosophie', 'Philosofie'],
-        ['Souvenir', 'Suvenir', 'Souvenier'], ['Ingenieur', 'Ingeneur', 'Inginieur'], ['Niveau', 'Nivo', 'Niveu'], ['Chance', 'Schance', 'Chanse']]),
+    ...spelt(5, [
+        'widersprechen/wiedersprechen/wiedersprächen spWider', 'wiederholen/widerholen/wiederhohlen spWider', 'endgültig/entgültig/endgültich spFamily Ende',
+        'eigentlich/eigendlich/eigentlig spSpot entlich', 'Verwandte/Verwante/Ferwandte spSpot ndt', 'ähnlich/änlich/ehnlich spSilentH',
+        'allmählich/allmälich/almählich spSilentH', 'Zeugnis/Zeugniss/Zeuknis spNis', 'Ereignis/Ereigniss/Ereiknis spNis',
+        'tatsächlich/tatsechlich/tatsächlig spUmlaut Tat', 'schließlich/schlieslich/schließlig spSz', 'Vergnügen/Fergnügen/Vergnügn spPrefix',
+        'während/wärend/währent spSilentH', 'Verständnis/Verständniss/Verstendnis spNis', 'unterschiedlich/unterschidlich/unterschiedlig spIe',
+        'ausführlich/ausfürlich/ausführlig spFamily führen', 'Voraussetzung/Vorraussetzung/Foraussetzung spSpot Vorau', 'Thermometer/Termometer/Thermometa spSpot Th',
+        'Quittung/Quitung/Kwittung spQu', 'Skizze/Skitze/Skize spSpot zz', 'Silvester/Sylvester/Silwester spSpot Silv', 'Widerstand/Wiederstand/Widerstant spWider',
+        'Schifffahrt/Schiffahrt/Schiffart spSyllables Schiff - fahrt', 'Akkusativ/Akusativ/Akkussativ spSpot Akk',
+    ]),
+    ...spelt(6, [
+        'Atmosphäre/Atmosfäre/Athmosphäre spSpot Atmosph', 'Katastrophe/Katastrofe/Katasstrophe spSpot astroph', 'Apotheke/Apoteke/Appotheke spSpot Apoth',
+        'Physik/Phisik/Fysik spSpot Phy', 'Gymnasium/Gimnasium/Gymnasjum spSpot Gym', 'Symbol/Simbol/Symbohl spSpot Sym', 'System/Sistem/Systehm spSpot Sys',
+        'interessant/interresant/intressant spSpot teress', 'Adresse/Addresse/Adrese spSpot Adress', 'Reparatur/Reperatur/Repparatur spSpot Repara',
+        'Standard/Standart/Standardt spSpot dard', 'Temperatur/Temparatur/Temperatuhr spSpot pera', 'Diskussion/Diskusion/Disskussion spSpot Diskuss',
+        'Grammatik/Gramatik/Grammattik spSpot Gramm', 'Strophe/Strofe/Stroffe spSpot ph', 'Kompromiss/Kompromis/Kommpromiss spSpot miss',
+        'Rückgrat/Rückgrad/Rükgrat spSpot grat', 'Medaille/Medallie/Medaile spSpot aille', 'Galerie/Gallerie/Galeri spSpot Gale', 'Triumph/Triumpf/Triump spSpot umph',
+    ]),
+    ...spelt(7, [
+        'Konkurrenz/Konkurenz/Konkurrents spSpot kurr', 'parallel/paralell/parralel spSpot rall', 'Kommission/Komission/Kommision spSpot mmiss',
+        'Karussell/Karusell/Karrussell spSpot Karuss', 'Satellit/Satelit/Sattelit spSpot tell', 'Terrasse/Terasse/Terrase spSpot rrass',
+        'Zylinder/Zilinder/Zylynder spSpot Zylin', 'Hypothese/Hypotese/Hipothese spSpot Hypoth', 'Sympathie/Sympatie/Simpathie spSpot Sympath',
+        'Fassade/Fasade/Fassarde spSpot ssade', 'Etikett/Etiket/Ettikett spSpot kett', 'Millionär/Milionär/Millionähr spSpot Mill', 'Orchidee/Orchide/Orchedee spEe',
+    ]),
+    ...spelt(8, [
+        'Rezension/Rezenssion/Rezesion spSpot zensi', 'Rhetorik/Retorik/Rethorik spSpot Rhet', 'Enzyklopädie/Enziklopädie/Enzyklopedie spSpot zyk',
+        'Philosophie/Filosophie/Philosofie spSpot Philosoph', 'Souvenir/Suvenir/Souvenier spSpot Sou', 'Ingenieur/Ingeneur/Inginieur spSpot genieur',
+        'Niveau/Nivo/Niveu spSpot eau', 'Chance/Schance/Chanse spSpot Ch', 'aggressiv/agressiv/aggresiv spSpot aggress', 'brillant/brilliant/brillannt spSpot llant',
+        'Stegreif/Stehgreif/Stegreiff spSpot Steg', 'Rhabarber/Rabarber/Rhababer spSpot Rhabar', 'Komitee/Kommitee/Komite spSpot Komit',
+        'separat/seperat/separrat spSpot para', 'Symmetrie/Symetrie/Simmetrie spSpot Symm', 'Recherche/Recherge/Reschersche spSpot cherch',
+        'Ressource/Resource/Ressurce spSpot ssou', 'Engagement/Engagment/Angagement spSpot Engage', 'dilettantisch/dilletantisch/diletantisch spSpot lett',
+        'Karosserie/Karrosserie/Karoserie spSpot Kaross', 'Kapazität/Kappazität/Kapazietät spSpot Kapa',
+    ]),
 ];
 
 // Terms from grades 9 to 11: the description is asked, the term is the answer.
