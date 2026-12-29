@@ -31,33 +31,33 @@ function drawFlat({ form, says, round, ...sizes }) {
 
 const wedge = ([x, y], from, to, r) => `M${at(x)} ${at(y)}L${at(x + r * Math.cos(from * RAD))} ${at(y - r * Math.sin(from * RAD))}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 0 ${at(x + r * Math.cos(to * RAD))} ${at(y - r * Math.sin(to * RAD))}Z`;
 
-function drawCorners({ angles, found }) {
+function drawCorners({ angles, found, open }) {
     const points = cornersOf(angles);
     const left = 34, top = 18, { place, wide, high } = fitted(points, left, top, { wide: 150, high: 62 }), on = points.map(place), many = on.length, middle = [0, 1].map((n) => on.reduce((sum, one) => sum + one[n], 0) / many);
     const drawn = on.map((corner, index) => {
         const headings = [on[(index + 1) % many], on[(index + many - 1) % many]].map(([x, y]) => (Math.atan2(corner[1] - y, x - corner[0]) / RAD + 360) % 360), from = headings[0], to = headings[1] < from ? headings[1] + 360 : headings[1];
-        const off = [corner[0] - middle[0], corner[1] - middle[1]], long = Math.hypot(...off), says = `${angles[index]}°`, name = index === found ? 'found' : '';
-        return step(path(wedge(corner, from, to, 13), `wedge ${name}`.trim()) + text(corner[0] + (off[0] / long) * (says.length > 3 ? 21 : 17), corner[1] + (off[1] / long) * 12 + 5, says, name), index === found ? 1 : 0);
+        const off = [corner[0] - middle[0], corner[1] - middle[1]], long = Math.hypot(...off), says = open && found.includes(index) ? '?' : `${angles[index]}°`, name = found.includes(index) ? 'found' : '';
+        return step(path(wedge(corner, from, to, 13), `wedge ${name}`.trim()) + text(corner[0] + (off[0] / long) * (says.length > 3 ? 21 : 17), corner[1] + (off[1] / long) * 12 + 5, says, name), found.includes(index) ? 1 : 0);
     });
     return svg(2 * left + wide, top + high + 18, step(path(outline(on), 'shape'), 0) + drawn.join(''));
 }
 
 const CROSSINGS = { neighbour: [[0, 0, 0]], Stufenwinkel: [[0, 0, 0], [1, 0, 0]], Wechselwinkel: [[0, 0, 0], [1, 180, 0]], Scheitelwinkel: [[0, 0, 0], [0, 180, 0]] };
-function drawCross({ one, way }) {
+function drawCross({ one, way, open }) {
     const alone = way === 'neighbour' || way === 'Scheitelwinkel', below = way !== 'neighbour', first = 38, gap = alone ? 0 : 34, wide = 210, slope = 1 / Math.tan(one * RAD), high = first + gap + (below ? 38 : 14), xAt = (y) => wide / 2 + (first + gap / 2 - y) * slope;
     const reach = (y) => Math.min(Math.max(xAt(y), 6), wide - 6), yAt = (x) => first + gap / 2 - (x - wide / 2) / slope, end = (y) => { const x = reach(y); return [x, x === xAt(y) || one === 90 ? y : yAt(x)]; };
     const spots = [[xAt(first), first], [xAt(first + gap), first + gap]];
     const angle = ([x, y], from, to, says, name) => { const half = ((from + to) / 2) * RAD, far = Math.min(58, Math.max(27, 13 / Math.sin(((to - from) / 2) * RAD))); return path(wedge([x, y], from, to, 14), `wedge ${name}`.trim()) + text(x + far * Math.cos(half) * 1.1, y - far * Math.sin(half) + 5, says, name); };
     const lines = path(line(end(4), end(high - 4))) + [...new Set([first, first + gap])].map((y) => path(line([6, y], [wide - 6, y]))).join('');
-    const marks = CROSSINGS[way].map(([at, turn], index) => step(angle(spots[at], turn, turn + one, `${one}°`, index ? 'found' : ''), index));
-    return svg(wide, high, step(lines, 0) + marks.join('') + (way === 'neighbour' ? step(angle(spots[0], one, 180, `${180 - one}°`, 'found'), 1) : ''));
+    const marks = CROSSINGS[way].map(([at, turn], index) => step(angle(spots[at], turn, turn + one, open && index ? '?' : `${one}°`, index ? 'found' : ''), index));
+    return svg(wide, high, step(lines, 0) + marks.join('') + (way === 'neighbour' ? step(angle(spots[0], one, 180, open ? '?' : `${180 - one}°`, 'found'), 1) : ''));
 }
 
-function drawThales({ one }) {
+function drawThales({ one, open }) {
     const r = 60, middle = 86, ground = r + 18, a = [middle - r, ground], b = [middle + r, ground], c = [middle + r * Math.cos(2 * one * RAD), ground - r * Math.sin(2 * one * RAD)], dir = (from, to, long) => { const d = Math.hypot(to[0] - from[0], to[1] - from[1]); return [((to[0] - from[0]) / d) * long, ((to[1] - from[1]) / d) * long]; };
     const [p, q] = [dir(c, a, 9), dir(c, b, 9)], corner = `M${at(c[0] + p[0])} ${at(c[1] + p[1])}l${at(q[0])} ${at(q[1])}l${at(-p[0])} ${at(-p[1])}`;
     return svg(2 * middle, ground + 18, step(path(`M${a[0]} ${ground}A${r} ${r} 0 0 1 ${b[0]} ${ground}`, 'ghost') + path(outline([a, b, c]), 'shape') + path(corner) + path(wedge(a, 0, one, 18), 'wedge') + text(a[0], ground + 15, `A: ${one}°`) + text(c[0] + 17 * Math.cos(2 * one * RAD), c[1] - 9 * Math.sin(2 * one * RAD) + 1, '90°'), 0)
-        + step(path(wedge(b, 90 + one, 180, 18), 'wedge found') + text(b[0], ground + 15, `B: ${90 - one}°`, 'found'), 1));
+        + step(path(wedge(b, 90 + one, 180, 18), 'wedge found') + text(b[0], ground + 15, open ? 'B: ?' : `B: ${90 - one}°`, 'found'), 1));
 }
 
 function drawCircle({ says, across, round }) {
@@ -85,11 +85,11 @@ function drawSides({ legs: [ground, other], says }) {
 }
 
 const BAR = 164, STEPS = [50, 25, 20, 10, 5];
-function drawStrip({ part, says, found }) {
-    const top = 18, high = 20, filled = (BAR * part) / 100, middle = Math.max(filled / 2, 14) + EDGE, each = STEPS.find((one) => part % one === 0), name = (one) => (found === one ? 'found' : ''), side = EDGE + BAR + 7;
+function drawStrip({ part, says, found, open }) {
+    const top = 18, high = 20, filled = (BAR * part) / 100, middle = Math.max(filled / 2, 14) + EDGE, each = STEPS.find((one) => part % one === 0), name = (one) => (found === one ? 'found' : ''), told = (one, words) => (open && found === one ? '?' : words), side = EDGE + BAR + 7;
     const marks = each ? Array.from({ length: 100 / each - 1 }, (_, n) => path(`M${at(EDGE + (BAR * each * (n + 1)) / 100)} ${top}v${high}`, 'mark')).join('') : '';
     return svg(side + Math.max(5, says.whole.length) * LETTER, top + high + 18, path(`M${EDGE} ${top}h${BAR}v${high}h${-BAR}Z`, 'pie') + step(path(`M${EDGE} ${top}h${at(filled)}v${high}h${at(-filled)}Z`, 'wedge found'), 0) + marks
-        + text(middle, 13, `${part}\u00a0%`, name('percent')) + text(middle + (says.part.length > 4 ? Math.max(0, says.part.length * LETTER * 0.5 - middle) : 0), top + high + 15, says.part, name('part')) + text(side, 13, '100\u00a0%', 'side') + text(side, top + high + 15, says.whole, `side ${name('whole')}`.trim()));
+        + text(middle, 13, told('percent', `${part}\u00a0%`), name('percent')) + text(middle + (says.part.length > 4 ? Math.max(0, says.part.length * LETTER * 0.5 - middle) : 0), top + high + 15, told('part', says.part), name('part')) + text(side, 13, '100\u00a0%', 'side') + text(side, top + high + 15, told('whole', says.whole), `side ${name('whole')}`.trim()));
 }
 
 export const SHAPES = { flat: drawFlat, corners: drawCorners, cross: drawCross, thales: drawThales, circle: drawCircle, pie: drawPie, box: drawBox, sides: drawSides, strip: drawStrip };

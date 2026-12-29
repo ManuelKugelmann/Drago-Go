@@ -4,6 +4,7 @@
 import './lineup.css';
 import './questions.css';
 import { SUBJECTS } from '../data/dragons.js';
+import { figureOf } from '../kit/figure.js';
 import { load, save } from '../storage/storage.js';
 import { GRADES, LISTS } from './question-lists.js';
 import { BOARDS, SAMPLES } from './question-samples.js';
@@ -69,6 +70,7 @@ export async function openQuestions() {
         if (row.also.length) about.append(make('p', 'questions-right', `auch richtig: ${row.also.join(' | ')}`));
         if (row.wrong.length) about.append(make('p', 'questions-wrong', row.wrong.join(' | ')));
         if (row.why) about.append(make('p', 'questions-why', row.why));
+        if (row.figure) about.append(figureOf(row.figure));
         about.append(make('small', '', `Klasse ${spans(row.grades)}`));
         item.append(about, note);
         return item;

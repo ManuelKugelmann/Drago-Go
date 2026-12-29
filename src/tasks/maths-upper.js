@@ -54,8 +54,8 @@ export function squareEquation(random) {
 export function pythagoras(random) {
     const [a, b, c] = pick(random, TRIPLES);
     return integer(random, 0, 1)
-        ? typed(`Rechtwinkliges Dreieck: a = ${a}, b = ${b};  c`, c, `c² = a² + b² = ${a * a} + ${b * b} = ${c * c}. Die Wurzel davon ist ${c}.`, sidesFigure([b, a], `b = ${b}`, `a = ${a}`, `c = ${c}`))
-        : typed(`Rechtwinkliges Dreieck: c = ${c}, a = ${a};  b`, b, `b² = c² − a² = ${c * c} − ${a * a} = ${b * b}. Die Wurzel davon ist ${b}.`, sidesFigure([b, a], `b = ${b}`, `a = ${a}`, `c = ${c}`));
+        ? typed(`Rechtwinkliges Dreieck: a = ${a}, b = ${b};  c`, c, `c² = a² + b² = ${a * a} + ${b * b} = ${c * c}. Die Wurzel davon ist ${c}.`, sidesFigure([b, a], [`b = ${b}`, `a = ${a}`, `c = ${c}`], 2))
+        : typed(`Rechtwinkliges Dreieck: c = ${c}, a = ${a};  b`, b, `b² = c² − a² = ${c * c} − ${a * a} = ${b * b}. Die Wurzel davon ist ${b}.`, sidesFigure([b, a], [`b = ${b}`, `a = ${a}`, `c = ${c}`], 0));
 }
 
 /** So many x, as one writes it: x, 2x, 3x. */
@@ -76,7 +76,7 @@ export function rightTriangleRatio(random) {
     const [opposite, adjacent] = integer(random, 0, 1) ? [a, b] : [b, a];
     const ratios = { sin: `${opposite}/${hypotenuse}`, cos: `${adjacent}/${hypotenuse}`, tan: `${opposite}/${adjacent}` };
     const name = pick(random, Object.keys(ratios));
-    return tapped(random, `Gegenkathete ${opposite}, Ankathete ${adjacent}, Hypotenuse ${hypotenuse}.  ${name} α = ?`, ratios[name], Object.values(ratios), `${{ sin: 'sin = Gegenkathete : Hypotenuse', cos: 'cos = Ankathete : Hypotenuse', tan: 'tan = Gegenkathete : Ankathete' }[name]}, also ${ratios[name]}.`, sidesFigure([adjacent, opposite], adjacent, opposite, hypotenuse, 'α'));
+    return tapped(random, `Gegenkathete ${opposite}, Ankathete ${adjacent}, Hypotenuse ${hypotenuse}.  ${name} α = ?`, ratios[name], Object.values(ratios), `${{ sin: 'sin = Gegenkathete : Hypotenuse', cos: 'cos = Ankathete : Hypotenuse', tan: 'tan = Gegenkathete : Ankathete' }[name]}, also ${ratios[name]}.`, sidesFigure([adjacent, opposite], [`${adjacent}`, `${opposite}`, `${hypotenuse}`, 'α']));
 }
 
 // 16 hoch ½, 27 hoch ⅓: a root written as a power.

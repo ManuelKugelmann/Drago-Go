@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { drawnFigure } from '../src/tasks/figure-drawing.js';
-import { divideFigure, minusFigure, pairFigure, plusFigure, restFigure, signsFigure, stopsOf, timesFigure } from '../src/tasks/figures.js';
+import { divideFigure, hintOf, minusFigure, pairFigure, plusFigure, restFigure, signsFigure, stopsOf, timesFigure } from '../src/tasks/figures.js';
 import { MATHS_GENERATORS } from '../src/tasks/maths.js';
 import { cornersOf } from '../src/tasks/shape-figures.js';
 import { newTask } from '../src/tasks/tasks.js';
@@ -103,4 +103,17 @@ test('a shape has the angles that are written into it', () => {
         });
     }
     assert.ok(seen[1] > seen[0] * 9, `${seen[0]} of ${seen[0] + seen[1]} cannot be drawn`);
+});
+
+test('as a help before the answer is known the drawing does not say it', () => {
+    const random = seeded(5), seen = new Set();
+    for (const [kind, draw] of Object.entries(MATHS_GENERATORS)) for (let n = 0; n < 400; n++) {
+        const task = draw(random, { from: 9, max: 1000 });
+        if (!task.figure) continue;
+        const svg = drawnFigure(hintOf(task.figure)), words = [...svg.matchAll(/<text[^>]*>([^<]+)</g)].map(([, one]) => one), known = numbersIn(task.question), name = `${kind}: ${task.question} ${words.join(' / ')}`;
+        for (const number of numbersIn(task.answer)) if (!known.includes(number)) assert.ok(!words.some((one) => one !== '100\u00a0%' && numbersIn(one).includes(number)), `${number} in ${name}`);
+        if (words.some((one) => one.includes('?'))) seen.add(kind);
+        onPaper(hintOf(task.figure), name);
+    }
+    for (const kind of ['plus', 'minus', 'numberPairs', 'times', 'divide', 'remainder', 'negativeSums', 'rectangles', 'areas', 'volumes', 'angles', 'mean', 'percent', 'percentTurned', 'pythagoras']) assert.ok(seen.has(kind), `${kind} leaves nothing open`);
 });

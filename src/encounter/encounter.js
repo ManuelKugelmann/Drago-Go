@@ -287,6 +287,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             } else {
                 panel.again(input);
                 say('Fast! Versuch es nochmal.');
+                measure();
             }
         }
 

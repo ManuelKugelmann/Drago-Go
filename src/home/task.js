@@ -118,6 +118,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             if (misses < TRIES_PER_TASK) {
                 panel.again(input);
                 say(TASK_TEXT.again);
+                measure();
                 return;
             }
             say(TASK_TEXT.shown);
