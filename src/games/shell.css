@@ -75,6 +75,7 @@
 
 /* the dragon in the game's picture, where company.js puts it: over the painting, under what is played */
 .game-dragon { position: absolute; pointer-events: none; }
+:is(.game-dragon, .game-cheer) > canvas { filter: var(--light-dragon, none); } /* the light of the hour (shell.js) */
 
 .game-say {
     position: relative;

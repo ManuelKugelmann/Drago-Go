@@ -16,12 +16,13 @@ export function hourOf({ art, inside, sky, white }, time) {
     return place ? lightOf(place, time).place : LIGHTS[time].place;
 }
 
-/** The light on a dragon that stands in that picture: [r, g, b] or [r, g, b, faded], brighter than the place, as at a meeting; null wherever the picture stays as painted. */
+const EASED = 0.5; // so much of the night is taken off a dragon in a game: it is small there, and a dark one has to be found, and its face read
+
+/** The light on a dragon that stands in that picture: [r, g, b] or [r, g, b, faded], by night brighter than at a meeting; null wherever the picture stays as painted. */
 export function hourOnDragon(game, time) {
     if (!hourOf(game, time)) return null;
-    if (game.white) return winterLight(time).dragon;
-    const place = game.art.match(/^encounter-(\w+)$/)?.[1];
-    return (place ? lightOf(place, time) : LIGHTS[time]).dragon;
+    const place = game.art.match(/^encounter-(\w+)$/)?.[1], light = (game.white ? winterLight(time) : place ? lightOf(place, time) : LIGHTS[time]).dragon;
+    return time === 'night' ? light.map((part, i) => (i < 3 ? part + (1 - part) * EASED : part * (1 - EASED))) : light;
 }
 
 /** What that picture throws back on it: { name, much } for options.place of mountDragon, or null for a picture nobody has looked at (scripts/find-surroundings.py). Pure. */
