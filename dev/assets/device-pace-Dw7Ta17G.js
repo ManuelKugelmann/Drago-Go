@@ -1,0 +1,1 @@
+import{Ao as e,Mo as t}from"./index-TGpFK2kc.js";import{n}from"./speed-BSZNPCJy.js";import{c as r}from"./fitted-DCKw77YI.js";function i(i){let a=r(e(i)),o=a.add.bind(a),s=n(i);return a.add=e=>{s(e);let n=o(e);return n&&t(i),n},a}export{i as t};

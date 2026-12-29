@@ -1,0 +1,1 @@
+import{Qa as e}from"./index-TGpFK2kc.js";var t=e,n=()=>t;function r(e){t=e}var i=()=>e;export{n,r,i as t};
