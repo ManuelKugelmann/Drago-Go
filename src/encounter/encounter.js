@@ -283,7 +283,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 // how it is worked out, before another task comes
                 say('Die war knifflig. So geht es:');
                 const anew = () => { speech = 0; measure(); };
-                panel.explain((another) => { say(another ? TASK_TEXT.another : TASK_TEXT.other); panel.ask(); anew(); }, anew);
+                panel.explain((another) => { say(another ? TASK_TEXT.another : TASK_TEXT.other); panel.ask(); anew(); }, (tip) => { say('', { told: true }); speak(live, tip); anew(); });
                 anew();
             } else {
                 panel.again(input);

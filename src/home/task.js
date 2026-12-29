@@ -123,7 +123,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             }
             say(TASK_TEXT.shown);
             const anew = () => { speech = 0; measure(); };
-            panel.explain((another) => next(another && !own ? TASK_TEXT.another : TASK_TEXT.other), anew);
+            panel.explain((another) => next(another && !own ? TASK_TEXT.another : TASK_TEXT.other), (tip) => { say(''); speak(live, tip); anew(); });
             anew();
         }
         /** After a right answer: the next task, or the end of the run. line: what it has to tell, that it has grown. */
