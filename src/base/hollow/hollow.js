@@ -55,6 +55,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
 
     const paintings = [...HOLLOW.wings.map((one) => [`deep/${one.picture}`, one.across]), [`deep/${HOLLOW.picture}`, [0, 1]]];
     let plain = false; // nothing can be drawn in 3D here: the paintings hang behind the page
+    const isFlat = () => plain || node.classList.contains('hollow-waits');
     /** The paintings behind the page, and until they are there, or the scene is, a glimpse of them. */
     function flat() {
         const { unit, middle } = now, { x, y, zoom } = look, [width, height] = size(), [wide, high] = HOLLOW.unit.map((side) => side * unit * zoom), left = width / 2 + (middle[0] - x) * zoom - wide / 2, top = height / 2 + (middle[1] - y) * zoom - high / 2;
@@ -227,7 +228,8 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             look = before ? within(now, { x: now.middle[0] + before[0] * now.unit, y: now.middle[1] + before[1] * now.unit, zoom: look.zoom }, width, height) : firstLook(now, width, height);
             follow();
             if (doors.size) place();
-            if (scene) scene.seen(now).then(fill, (error) => console.warn(error)); else flat();
+            if (isFlat()) flat();
+            scene?.seen(now).then(fill, (error) => console.warn(error));
             return now;
         },
         show({ rooms, facts }) {
@@ -272,7 +274,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             writeNeed(door);
             return true;
         },
-        hour(next) { time = next; scene?.hour(next); if (!scene && look) flat(); turn += 1; },
+        hour(next) { time = next; scene?.hour(next); if (look && isFlat()) flat(); turn += 1; },
         /** The egg in the opening of its cavern: a picture of hatch/far.js, or null. */
         egg(picture) { opening.then(() => { scene?.egg(picture); loop.wake(); }); },
         fly(to) { camera = to; host.classList.toggle('base-flying', Boolean(to)); if (to) loop.wake(); },

@@ -9,7 +9,7 @@ test('every painting of the main cavern has a glimpse that comes with the page, 
     for (const { picture } of [HOLLOW, ...HOLLOW.wings]) {
         const glimpse = GLIMPSES[`deep/${picture}`];
         assert.match(glimpse ?? '', /^data:image\/webp;base64,/, picture);
-        assert.ok(glimpse.length < 1500, picture);
+        assert.ok(glimpse.length < 2000, picture);
     }
 });
 

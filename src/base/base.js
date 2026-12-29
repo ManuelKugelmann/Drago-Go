@@ -72,6 +72,7 @@ import { wishes } from './wishes.js';
 import { brooding } from './world/room.js';
 import { flyBetween, visitCavern } from './world/visit.js';
 
+const GLIMPSE_MS = 1200; // longer the painting is not waited for: the home opens with the glimpse of it, and its openings can be tapped
 const HOME = 'Drachenhöhle'; // the name of all caverns together, on the sign
 const TASKS_IN_A_RUN = 5; // when a dragon asks to learn
 const TOY = 'toy-'; // and the game: a toy that lies ready in a cavern
@@ -888,7 +889,7 @@ export async function openBase({ berry = false, to = null } = {}) {
 
         showPurse();
         document.body.append(screen);
-        appear(screen, hollow.seen());
+        appear(screen, hollow.seen(), GLIMPSE_MS);
         screen.tabIndex = -1;
         screen.focus({ preventScroll: true });
         measure();
