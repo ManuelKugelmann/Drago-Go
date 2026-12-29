@@ -28,15 +28,16 @@ function image(className, art) {
     return node;
 }
 
-/** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. -> { root, place(layout), wake(), rest(), destroy() } */
-export function createScene(page, onDragon) {
+/** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. dress: what else there is on this page (leaf/leaf.js). -> { root, place(layout, width, height), wake(), rest(), destroy() } */
+export function createScene(page, onDragon, dress) {
     const { category } = page, { likes, shade, pale, stone, rock, across, lives } = BOOK_LANDS[category], look = SCENES[category], hides = PLACES[category].hides;
     const root = element('section', 'book-land'), picture = element('div', 'book-painting');
     root.setAttribute('aria-label', page.name);
     root.style.background = `linear-gradient(${look.sky[0]}, ${look.sky[1]} 45%, ${look.ground} 60%)`;
     inLandLight(root, category);
-    const sign = element('button', 'book-sign hanging-sign', page.name);
+    const sign = element('button', dress ? 'book-sign' : 'book-sign hanging-sign', page.name);
     root.append(picture, sign);
+    const dressed = dress?.(root, page);
 
     let bubble = null, forget = 0, timer = 0, awake = null, resting = true;
     function say(text, over) {
@@ -112,13 +113,15 @@ export function createScene(page, onDragon) {
 
     return {
         root,
-        /** layout: from landLayout(). Dragons are painted when they first have a place. */
-        place({ picture: { left, top, width, height, across: broad }, sign: board, places }) {
+        /** layout: from landLayout(), for a screen of so many px. Dragons are painted when they first have a place. */
+        place(layout, screenWide, screenHigh) {
+            const { picture: { left, top, width, height, across: broad }, sign: board, places } = layout;
+            dressed?.(layout, screenWide, screenHigh);
             hang(broad ? across : { art: [look.art], shade, pale });
             px(picture, { left, top, width, height });
             px(sign, { left: board.middle, top: board.top, 'max-width': board.width }); // as wide as the name
             spots.forEach((one) => {
-                const { x, ground, size, y } = one.flier ? places[one.at] : { ...places[one.at], y: places[one.at].ground };
+                const { x, size, ground: feet, y: high, hidden = feet } = places[one.at], ground = one.entry.known ? feet : hidden, y = one.flier ? high : ground; // hidden: where one not met yet stands, if elsewhere
                 px(one.spot, { left: x - size / 2, top: y - size, width: size, height: size });
                 one.spot.style.zIndex = Math.round(ground);
                 one.hide?.stand([(x - left) / width, (y - top) / height], painted);

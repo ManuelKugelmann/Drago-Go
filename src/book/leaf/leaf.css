@@ -1,0 +1,22 @@
+/* The dragon book as an illuminated manuscript (leaf.js), on trial. The parchment is the same in every land; by evening and by night a lamp lights it (LAMP in leaf.js). */
+.book-leaf { background: #efe0bd; }
+.leaf-foot { position: absolute; pointer-events: none; }
+.leaf-foot[hidden] { display: none; }
+.leaf-skin, .leaf-border { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.leaf-skin, .leaf-border, .leaf-foot, .leaf-words, .book-leaf .book-land > .book-sign, .book-leaf .book-land .book-spot-lie .book-name { filter: var(--leaf-light, none); }
+.book-leaf .book-land { background: none !important; } /* else its own sky and ground, until the painting is there */
+
+/* the name of the land is the heading of the page; tapped it tells about its dragons, like the sign */
+.book-leaf .book-land > .book-sign { translate: none; min-height: 48px; margin: -9px 0; padding: 9px 0; border: 0; background: none; box-shadow: none; color: #9c2f1e; font: 700 25px/30px var(--lettering); text-align: left; white-space: nowrap; }
+.leaf-words { position: absolute; box-sizing: border-box; margin: 0; color: #3b2416; font: 500 17px/1.34 var(--lettering); }
+@media (min-width: 900px) and (min-height: 600px) { .leaf-words { font-size: 21px; } .book-leaf .book-land > .book-sign { font-size: 31px; } }
+.leaf-letter { float: left; margin: 2px 9px 0 0; }
+.leaf-letter > canvas { display: block; width: 100%; height: 100%; }
+/* who lies on the frame has its name on the parchment under it */
+.book-leaf .book-land .book-spot-lie .book-name { color: #8f2a1c; text-shadow: 0 0 3px #f3e6c6, 0 0 3px #f3e6c6; }
+.leaf-small > .leaf-words { font-size: 14px; line-height: 1.25; }
+.book-leaf .leaf-small > .book-sign { margin: -13px 0; padding: 13px 0; font-size: 18px; line-height: 22px; }
+.leaf-small .leaf-letter { margin-right: 6px; }
+.book-leaf .book-spot-lie > .book-stone { display: none; } /* it lies on the frame, not in the water */
+/* its crystals and signs stand there */
+.book-leaf.book-one-near :is(.leaf-words, .leaf-foot) { visibility: hidden; }
