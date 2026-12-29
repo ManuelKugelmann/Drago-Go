@@ -1,0 +1,1 @@
+import{Ya as e}from"./index-DzuiJarI.js";var t=e,n=()=>t;function r(e){t=e}var i=()=>e;export{n,r,i as t};
