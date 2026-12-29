@@ -10,6 +10,13 @@ const EDGE = 3; // px a tag over a plank keeps from the window's edge
 const RIM = 16; // px of a plank's width its writing leaves free: the board's own rim, and a little wood beside the signs
 const LARGE = 24, WORDY = 20, SMALL = 13; // px of the writing on a plank; WORDY: at most where a plank has five signs or more, so a word does not fill it from edge to edge
 
+const ROW = SMALL + 1; // px from row to row where a writing stands in two
+// A writing too wide for its plank even in the smallest letters: in two rows, broken at its first gap ("529" over "− 505"), or null where it has none or a row is still too wide.
+function rowsOf(ctx, text, room) {
+    const gap = text.indexOf(' '), rows = gap > 0 ? [text.slice(0, gap), text.slice(gap + 1)] : [];
+    return rows.length && rows.every((row) => ctx.measureText(row).width <= room) ? rows : null;
+}
+
 // The largest size at which a writing fits its plank; measured once and kept on the plank.
 function sizeOf(ctx, plank, room, most) {
     if (plank.room === room && plank.most === most) return plank.size;
@@ -41,7 +48,7 @@ function board(ctx, x, y, w, h) {
 
 export function drawPile(ctx, view, planks, held, time, call) {
     const most = planks.some((plank) => plank.text.length >= 5) ? WORDY : LARGE; // one size for the whole pile
-    const over = []; // words wider than their plank even in the smallest writing: each on a tag of its own over the plank
+    const over = []; // words wider than their plank even in the smallest writing, and in two rows: each on a tag of its own over the plank
     planks.forEach((plank, index) => {
         const { x, y, w, h } = tileOf(view, index);
         if (plank.at !== null || held === plank.id) { // its place in the grass
@@ -54,12 +61,13 @@ export function drawPile(ctx, view, planks, held, time, call) {
         board(ctx, x, y, w, h);
         const size = sizeOf(ctx, plank, w - RIM, most);
         ctx.font = `800 ${size}px ${FONT}`;
-        if (size === SMALL && ctx.measureText(plank.text).width > w - 5) over.push({ text: plank.text, x: x + w / 2, y: y + h / 2 + (index % 2 ? 0.22 : -0.22) * h });
+        const rows = size > SMALL || ctx.measureText(plank.text).width <= w - 5 ? [plank.text] : rowsOf(ctx, plank.text, w - 5);
+        if (!rows) over.push({ text: plank.text, x: x + w / 2, y: y + h / 2 + (index % 2 ? 0.22 : -0.22) * h });
         else {
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillStyle = INK;
-            ctx.fillText(plank.text, x + w / 2, y + h / 2);
+            rows.forEach((row, n) => ctx.fillText(row, x + w / 2, y + h / 2 + (n - (rows.length - 1) / 2) * ROW));
         }
         if (!call) return;
         ctx.beginPath();
