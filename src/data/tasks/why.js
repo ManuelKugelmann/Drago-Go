@@ -46,7 +46,7 @@ export const WHY = {
     },
     wordKindMore: {
         Pronomen: '„{text}“ ist ein Pronomen: Es steht für ein Nomen oder begleitet es.',
-        'Präposition': '„{text}“ ist eine Präposition: Sie steht vor einem Nomen und zeigt ein Verhältnis.',
+        'Präposition': '„{text}“ ist eine Präposition: Sie steht bei einem Nomen und zeigt ein Verhältnis.',
         Konjunktion: '„{text}“ ist eine Konjunktion: Sie verbindet Wörter oder Sätze.',
         Adverb: '„{text}“ ist ein Adverb: Es sagt, wann, wo oder wie etwas geschieht.',
         Numerale: '„{text}“ ist ein Numerale: Es nennt eine Zahl oder Menge.'
@@ -82,7 +82,7 @@ export const WHY = {
         Vergleich: 'Zwei Dinge werden mit „wie“ verglichen: ein Vergleich.',
         Metapher: 'Ein Bild steht für etwas anderes, ganz ohne „wie“: eine Metapher.'
     },
-    term: 'Merk dir den Fachbegriff: „{answer}“.',
+    term: 'Merk dir „{answer}“. „{other}“ ist etwas anderes ({otherIs}).',
     styleDevice: {
         'rhetorische Frage': 'Auf diese Frage erwartet niemand eine Antwort: eine rhetorische Frage.',
         'Übertreibung': 'Das ist viel mehr, als wahr sein kann: eine Übertreibung.',
@@ -94,7 +94,7 @@ export const WHY = {
         Jugendsprache: 'So reden Jugendliche untereinander: Jugendsprache.',
         Dialekt: 'So spricht man in einer Gegend: Dialekt.'
     },
-    nominalisation: 'Zu „{word}“ gehört das Nomen „{answer}“.',
+    nominalisation: 'Zu „{word}“ gehört „{answer}“. {rule}',
     // English
     topic: '„{text}“ heißt „{means}“. Das gehört zu „{answer}“.',
     colourDay: '„{word}“ heißt „{answer}“.',

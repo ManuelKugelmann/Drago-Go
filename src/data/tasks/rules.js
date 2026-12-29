@@ -2,6 +2,13 @@
 // {root}: the word or the part of it that helps, named by the row. By subject, then by the `rule` of a row in data/{german,german-secondary,english,italian}.js. At most 62 letters, so that sentence and rule stay together in the dragon's bubble.
 export const RULES = {
     german: {
+        nounUng: 'Aus vielen Verben wird ein Nomen auf -ung: hoffen, die Hoffnung.',
+        nounHeit: 'Zu vielen Adjektiven gibt es ein Nomen auf -heit: frei, die Freiheit.',
+        nounKeit: 'Nach -bar, -ig, -lich und -sam steht -keit, oft auch nach -er.',
+        nounIgkeit: 'Hier kommt noch ein -ig- dazu: müde, die Müdigkeit.',
+        nounNis: 'Nur wenige Nomen enden auf -nis: Erlebnis, Ergebnis, Geheimnis.',
+        nounTum: 'Nur wenige Nomen enden auf -tum: Reichtum, Wachstum, Irrtum.',
+        nounStem: 'Hier reicht der Wortstamm, oft mit anderem Selbstlaut: Flug, Wurf.',
         wen: 'Frag: Wen oder was? Das ist der Akkusativ.',
         wem: 'Frag: Wem? Das ist der Dativ.',
         wessen: 'Frag: Wessen? Das ist der Genitiv.',
