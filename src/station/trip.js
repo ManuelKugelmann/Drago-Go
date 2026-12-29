@@ -27,11 +27,12 @@ const BY = {
     train: (options) => openStation({ ...options, load: missing(options.list) }),
 };
 
-/** As openMarket(): the same options, the same answer. Without a friend that comes along it goes by train. */
-export async function goToMarket(options) {
+/** As openMarket(): the same options, the same answer. by: the way, when it is chosen already; without a friend that comes along it goes by train. */
+export async function goToMarket({ by, ...options }) {
     const travel = async (way) => {
         const { there, dealt } = await BY[way](options);
         return { there, dealt: dealt + (there ? (await openMarket(options)).dealt : 0) };
     };
-    return options.friend ? openWays({ friend: options.friend, travel }) : { dealt: (await travel('train')).dealt };
+    const chosen = by ?? (options.friend ? null : 'train');
+    return chosen ? { dealt: (await travel(chosen)).dealt } : openWays({ friend: options.friend, travel });
 }

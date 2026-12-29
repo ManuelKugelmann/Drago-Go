@@ -11,6 +11,7 @@ import { ROOM_TEXT } from '../data/room.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { kitMark } from '../kit/kit.js';
+import { speaks } from '../kit/speaks.js';
 import { asSignpost } from '../signpost.js';
 import { element } from './element.js';
 
@@ -57,6 +58,7 @@ export function bringNear(screen, entry, crystals, onClose) {
         bubble.append(line);
     }
     if (entry.away) bubble.append(element('p', '', EXPLORE_TEXT.awayShort));
+    speaks(bubble);
 
     const ground = element('div', 'book-near-ground'), row = element('div', 'book-crystals');
     row.setAttribute('role', 'img');

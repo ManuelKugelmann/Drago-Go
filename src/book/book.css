@@ -88,13 +88,11 @@
     width: max-content;
     max-width: min(290px, calc(100% - 16px));
     margin: 0;
-    padding: 8px 14px 10px;
-    border: var(--line) solid var(--edge);
-    border-radius: 20px;
-    background: #fffaf0;
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.3;
+    --mouth-far: 40;
+    padding: 9px 18px 11px;
+    font: 600 16px/1.3 var(--lettering);
+    text-align: center;
+    text-wrap: balance;
     pointer-events: none;
 }
 .book-bubble::after {
@@ -104,12 +102,8 @@
     top: calc(100% - 7px);
     width: 14px;
     height: 14px;
-    border: solid var(--edge);
-    border-width: 0 var(--line) var(--line) 0;
-    background: #fffaf0;
-    rotate: 45deg;
 }
-.book-bubble-below::after { top: -10px; rotate: 225deg; }
+.book-bubble-below::after { top: -10px; }
 
 /* The ways to the other lands: a thing out of each, side by side at the lower edge, nothing behind them but the land. Without its picture a dot in the colour of the land. */
 .book-ways > .book-way {

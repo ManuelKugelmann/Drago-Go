@@ -34,11 +34,11 @@ export const WAGONS = [
     { from: 3, holds: [3, 4, 5, 6, 7, 8], most: 4, asks: 'wagons' },
 ];
 
-/** The two trains, another every day; they have no wheels and run on one beam. art: public/art/station/ (scripts/cut-engine.py, hang-trains.py), with -glow what shines in it and -wagon what hangs behind it; wide, high: metres; seat: where a dragon rides, metres from the middle of
- *  the engine and up from its lower end; wagon: its size, and how far it reaches under the engine and under the wagon before it. */
+/** The two trains, another every day; both run on one beam (scripts/build-beam.py). art: public/art/station/ (scripts/cut-engine.py), with -glow what shines in it and -wagon what hangs behind it; wide, high: metres; seat: where a dragon rides, metres from the middle of
+ *  the engine and up from the beam; wagon: its size, and how far it reaches under the engine and under the wagon before it. */
 export const TRAINS = [
-    { art: 'arrow', wide: 4.25, high: 2.42, seat: { x: 1.45, y: 1.29 }, wagon: { wide: 2.62, high: 1.49, under: 0.02, close: 0.05 } },
-    { art: 'stream', wide: 4.37, high: 2.86, seat: { x: 1.33, y: 1.38 }, wagon: { wide: 2.69, high: 1.58, under: 0.24, close: 0.1 } },
+    { art: 'arrow', wide: 4.25, high: 2.22, seat: { x: 1.45, y: 1.09 }, wagon: { wide: 2.62, high: 1.29, under: 0.02, close: 0.05 } },
+    { art: 'stream', wide: 4.37, high: 2.66, seat: { x: 1.33, y: 1.18 }, wagon: { wide: 2.69, high: 1.38, under: 0.24, close: 0.1 } },
 ];
 
 export const STATION = {

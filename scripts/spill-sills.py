@@ -2,7 +2,7 @@
 
     python scripts/spill-sills.py [<folder for look.png>]   -> public/art/deep/things/spill-<id>.webp, src/data/hollowSpills.js
 
-Nothing is painted anew: the ground comes out of the cavern's own view (public/art/base/view-<id>.webp) and takes the light of the ledge it lies on (public/art/deep/home.webp).
+Nothing is painted anew: the ground comes out of the cavern's own painting (public/art/deep/<id>-wide-behind.webp) and takes the light of the ledge it lies on (public/art/deep/home.webp).
 Run it again when one of the two is painted anew. Needs numpy, opencv, scipy, Pillow."""
 import sys
 
@@ -16,13 +16,19 @@ from hollow_picture import ART, HOLLOW as hollow, ROOT
 FINE = 3                        # times as large while it is worked on
 ABOVE = 5                       # px of the painting it reaches over the edge of the opening
 INK = np.array([34., 31., 38.]) # the lines of the painting
-# ground: a piece of the view without anything on it, px: left, top, right, bottom; deep: how far it runs out, px of the painting; middle: where most of it does, share of the sill;
+# ground: a piece of floor() without anything on it, px: left, top, right, bottom; deep: how far it runs out, px of the painting; middle: where most of it does, share of the sill;
 # light: its colour against its view, so that no edge is seen where it goes on from it; crumbs: how many lie before it; embers: how many of them still glow; across: the part of the sill without plants before it
 SPILLS = {
     'cave-desert': dict(ground=(402, 440, 580, 504), deep=140, middle=.42, light=(.745, .675, .62), crumbs=22, embers=0, seed=5, across=(0, 1)),
     'cave-fire': dict(ground=(440, 392, 524, 486), deep=124, middle=.5, light=(.74, .68, .665), crumbs=30, embers=9, seed=11, across=(0, 1)),
     'cave-water': dict(ground=(392, 420, 560, 505), deep=84, middle=.45, light=(.73, .68, .625), crumbs=16, embers=0, seed=4, across=(.03, .8)),
 }
+
+
+def floor(name):
+    """What lies before the painter in that cavern: the lower part of its painting."""
+    whole = Image.open(ART / f'deep/{name}-wide-behind.webp').convert('RGBA'); whole.alpha_composite(Image.open(ART / f'deep/{name}-wide-near.webp').convert('RGBA')); wide, high = whole.size
+    return whole.convert('RGB').crop((round(.04 * wide), round(.22 * high), round(.96 * wide), round(.96 * high))).resize((960, 506), Image.LANCZOS)
 
 
 def waves(rng, n, length, parts):
@@ -59,7 +65,7 @@ def spill(home, name, plan):
     cover = 1 - np.clip(past, 0, None) / reach; body = np.clip((cover * 3.1 - 1.25 + field * .62) / .3 + .5, 0, 1) * (deep[None] > 2 * F) * (cover > 0) * np.clip(cover * 9, 0, 1)
     body = np.maximum(body, (past < 7 * F) * ends[None]) * np.clip(up / (ABOVE * F), 0, 1)
     # the ground, drawn out sideways as ground is that one sees from low down
-    a, b, c, d = plan['ground']; view = np.asarray(Image.open(ART / f'base/view-{name}.webp').convert('RGB')).astype(np.float32)[b:d, a:c]
+    a, b, c, d = plan['ground']; view = np.asarray(floor(name)).astype(np.float32)[b:d, a:c]
     ground = cv2.resize(view, (wide, high), interpolation=cv2.INTER_CUBIC); soft = cv2.GaussianBlur(ground, (0, 0), 5 * F); ground = soft + (ground - soft) * 1.5
     grain = ndi.zoom(rng.normal(0, 1, (high // (2 * F) + 2, wide // (4 * F) + 2)), (2 * F, 4 * F), order=1)[:high, :wide]; ground = ground + grain[..., None] * 3.2
     # the light of the ledge

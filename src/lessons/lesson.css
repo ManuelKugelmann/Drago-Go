@@ -35,8 +35,8 @@
 .lesson-gap button.encounter-number.on { background: #fff6de; }
 .lesson-gap.right button.encounter-number { background: none; }
 
-.lessons .lesson-bubble { position: relative; left: auto; grid-area: 3 / 2; width: auto; margin: 2px 8px 6px 4px; padding: 6px 12px; translate: none; display: grid; align-items: center; font-size: 17px; overflow: visible; }
-.lessons .lesson-bubble::after { left: -7px; top: 58%; border-width: 0 0 var(--line) var(--line); }
+.lessons .lesson-bubble { position: relative; left: auto; grid-area: 3 / 2; width: auto; margin: 2px 8px 6px 4px; padding: 6px 12px; translate: none; display: grid; align-items: center; font-size: 17px; overflow: visible; --mouth-far: 26px; --full: 6; }
+.lessons .lesson-bubble::after { left: -7px; top: 58%; }
 .lesson-bubble > .world-says { font-size: inherit; }
 
 .lesson-hand .encounter-pad { grid-template-columns: repeat(6, minmax(48px, 66px)); gap: 5px; }
@@ -75,7 +75,7 @@
     .teaching .page-number { bottom: 18px; }
     .teaching .lessons-dragon { grid-area: 1 / 2 / 4 / 3; align-self: end; justify-self: end; width: clamp(110px, 38vh, 170px); margin-right: 4px; }
     .lessons .lesson-bubble { grid-area: 2 / 1; margin: 0 6px 2px; padding: 3px 10px; font-size: 16px; }
-    .lessons .lesson-bubble::after { left: auto; right: -7px; top: 30%; border-width: var(--line) var(--line) 0 0; }
+    .lessons .lesson-bubble::after { left: auto; right: -7px; top: 30%; }
     .lesson-hand { grid-area: 3 / 1; padding-block: 2px 4px; }
     .lesson-lines { font-size: 24px; }
 }

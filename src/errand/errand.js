@@ -32,9 +32,9 @@ export async function cookDinner({ friend, rows }) {
     const { grade, friends, here } = await eatersNow();
     await serveAll(rows, { grade, friends, friend: here.find(({ id }) => id === friend?.id) ?? here[0] });
 }
-/** To the market, with the list if there is one, and home again to eat. As openMarket(): { dealt } */
-export async function toMarket({ friend, grade }) {
-    const { dealt } = await goToMarket({ friend, grade, list: await stored() }), list = await stored();
+/** To the market, with the list if there is one, and home again to eat. by: 'train' from the platform, else the child chooses the way. As openMarket(): { dealt } */
+export async function toMarket({ friend, grade, by }) {
+    const { dealt } = await goToMarket({ friend, grade, by, list: await stored() }), list = await stored();
     if (list && !missing(list)) await meal(list, { friend, ...(await eatersNow()), grade });
     return { dealt };
 }

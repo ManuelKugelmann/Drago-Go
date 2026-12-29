@@ -141,7 +141,7 @@
 .garden-bubble::after { content: ''; position: absolute; left: var(--tip, 50%); top: calc(100% - 7px); width: 14px; height: 14px; border: solid var(--edge); border-width: 0 var(--line) var(--line) 0; background: #fffaf0; transform: translateX(-50%) rotate(45deg); }
 .garden-bubble[hidden] { display: none; }
 .garden-bubble p { margin: 0; }
-.garden-asks { width: min(370px, calc(100vw - 20px)); max-width: none; padding: 8px 8px 6px; }
+.garden-asks { --full: 7; width: min(370px, calc(100vw - 20px)); max-width: none; padding: 13px 14px 14px; } /* pictures fill it to its corners (kit/speaks.js) */
 .garden-looks { display: flex; gap: 6px; margin-top: 6px; }
 .garden-look {
     flex: 1 1 0;
@@ -160,7 +160,7 @@
 }
 .garden-look-picture {
     width: 100%;
-    max-width: 96px;
+    max-width: 92px;
     aspect-ratio: 1;
     border-radius: 14px;
     background: url(/art/garden/lawn.webp) 62% 72% / auto 210%, url(/art/garden/sky.webp) center / cover, linear-gradient(#cfeeff 35%, #a9d77a 35%); /* a corner of the garden */
@@ -173,8 +173,8 @@
 /* a phone held sideways has little height */
 @media (max-height: 480px) {
     .garden-bubble { font-size: 15px; padding: 6px 15px 7px; }
-    .garden-asks { padding: 5px 8px 4px; }
-    .garden-look-picture { max-width: 68px; }
+    .garden-asks { padding: 9px 12px 10px; }
+    .garden-look-picture { max-width: 62px; }
     .garden-riddle { font-size: 34px; }
     .garden-post { min-width: 68px; }
 }

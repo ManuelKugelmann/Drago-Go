@@ -10,6 +10,7 @@ import { drawWritten, showSigns, writing } from '../encounter/written.js';
 import { fitWords } from '../fit-words.js';
 import { figureOf } from '../kit/figure.js';
 import { seenOf } from '../kit/seen.js';
+import { speaks } from '../kit/speaks.js';
 import { pictureOf } from '../kit/task-picture.js';
 import { again, arrive, right } from '../motion.js';
 import { READ_RIGHT, pause } from '../pause.js';
@@ -37,6 +38,7 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
     hand.innerHTML = `${writing()}<div class="encounter-choices"></div><button type="button" class="lesson-on"></button>`;
     says.setAttribute('role', 'status');
     bubble.append(says);
+    speaks(bubble);
     board.append(draw, lines);
     board.classList.toggle('undrawn', !steps.some((step) => step.draw));
     const signs = steps.some(({ ask }) => ask?.entry?.signs.length), pad = hand.querySelector('.encounter-pad'), choices = hand.querySelector('.encounter-choices'), on = hand.querySelector('.lesson-on');

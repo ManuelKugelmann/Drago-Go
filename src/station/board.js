@@ -3,7 +3,6 @@ import { artPath } from '../art.js';
 import { element } from '../base/dom.js';
 import { STATION } from '../data/station.js';
 import { dialOf, handAngles } from '../games/clock/rules.js';
-import { hangUp } from '../kit/snowy.js';
 
 const FACE = { wide: 680, hour: { wide: 64, high: 250, round: [32, 196] }, minute: { wide: 48, high: 340, round: [24, 280] } }; // px of the pictures, and about which point a hand turns
 
@@ -22,8 +21,8 @@ export function createClock(now) {
     return node;
 }
 
-/** trains: [{ leaves, arrives }]; says(time): how they are written; onPick(text): a line was tapped, with the time the train leaves; snowy: snow lies on its roof */
-export function createBoard({ trains, says }, onPick, snowy = false) {
+/** trains: [{ leaves, arrives }]; says(time): how they are written; onPick(text): a line was tapped, with the time the train leaves */
+export function createBoard({ trains, says }, onPick) {
     const node = element('div', 'station-thing station-board'), lines = element('div', 'station-lines'), both = trains[0].arrives !== null, short = (time) => says(time).replace(/:(\d\d) Uhr$/, ':$1');
     lines.append(element('b', '', STATION.board));
     if (both) { const head = element('span', 'station-head'); head.append(element('i', '', STATION.leaves), element('i', '', STATION.arrives)); lines.append(head); }
@@ -35,8 +34,6 @@ export function createBoard({ trains, says }, onPick, snowy = false) {
     }
     lines.classList.toggle('both', both);
     lines.style.setProperty('--lines', trains.length + 1 + (both ? 1 : 0));
-    const board = Object.assign(element('img', ''), { alt: '' });
-    hangUp(board, 'market/board', snowy && 'roof');
-    node.append(board, lines);
+    node.append(Object.assign(element('img', ''), { src: artPath('market/board'), alt: '' }), lines);
     return node;
 }

@@ -28,18 +28,13 @@
     display: grid;
     align-content: center;
     gap: 0.2em;
-    padding: calc(7px - var(--line)) calc(13px - var(--line)) calc(7px - var(--line)); /* as large as with the thick line it had */
-    border: var(--line) solid var(--edge);
-    border-radius: 16px;
-    background: #fffaf0;
-    font-size: clamp(15px, min(4.4cqw, 2.8cqh), 26px);
-    line-height: 1.18;
+    --full: 7;
+    padding: 7px 14px;
+    font: 600 clamp(15px, min(4.4cqw, 2.8cqh), 26px)/1.18 var(--lettering);
     text-align: center;
     text-wrap: balance;
 }
-.asking-say::before { content: ''; position: absolute; left: -7.5px; bottom: 34%; width: 13px; height: 13px; border: solid var(--edge); border-width: 0 0 var(--line) var(--line); background: inherit; transform: rotate(45deg); }
-/* beside the way it stands lower: the bubble points down to it */
-.asking.deep.on-way .asking-say::before { left: 9%; bottom: -7.5px; transform: rotate(-45deg); }
+.asking-say[data-narrow] { font-family: inherit; }
 .asking-say h2 { margin: 0; font-size: 1.2em; }
 .asking-say p { margin: 0; font-size: 0.94em; }
 .asking-say p:empty { display: none; }
@@ -112,12 +107,10 @@
     .asking > * { --wide: 62cqw; --high: 100cqh; }
     .asking-head { left: 2cqw; top: 5cqh; width: 33cqw; height: 42cqh; }
     .asking-say { font-size: clamp(14px, 2.2cqw, 20px); }
-    .asking-say::before { left: 40%; bottom: -7.5px; transform: rotate(-45deg); }
     .asking:has(.asking-back) > .asking-head { top: calc(var(--at-top) + var(--way) + 4px); height: 36cqh; } /* under the way out */
     .asking-dragon, .asking.deep > .asking-dragon { left: 4cqw; top: 53cqh; width: 28cqw; }
     .asking-world { left: 37cqw; top: 0; }
     .asking-wall { top: 8px; }
-    .asking.deep .asking-say::before { left: 40%; }
 }
 /* a phone whose writing is set large: the question comes before the line under it */
 @media (max-width: 300px) {

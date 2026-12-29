@@ -1,4 +1,4 @@
-// "Bahnhof": the way to the market. On a platform in the meadow the child reads clock and board, reckons what the tickets cost and how many sparks the train needs; then it gets in. One question at every
+// "Bahnhof": the way to the market. On a platform in the dragons' cavern the child reads clock and board, reckons what the tickets cost and how many sparks the train needs; then it gets in. One question at every
 // stop, of its grade (journey.js); a miss is explained and another one comes, the train waits. The place: layout.js, board.js, station.css.
 import '../market/market.css';
 import './station.css';
@@ -11,22 +11,16 @@ import { createAsk } from '../clear/ask.js';
 import { LIGHTS } from '../data/light.js';
 import { STATION, TRAINS } from '../data/station.js';
 import { mountDragon } from '../dragons/canvas.js';
-import { letFall } from '../encounter/falling.js';
 import { createLean } from '../encounter/lean.js';
-import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { createLearner } from '../home/learner.js';
 import { appear, pictures } from '../kit/appear.js';
 import { glanceAt } from '../kit/glances.js';
 import { gripPicture } from '../kit/grip.js';
-import { hazeOver } from '../kit/haze.js';
 import { createNearer } from '../kit/nearer.js';
-import { addressIn, hangUp } from '../kit/snowy.js';
 import { speaks } from '../kit/speaks.js';
-import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
-import { skyInside } from '../map/outdoors.js';
 import { arrive } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
 import { dayOf } from '../quests/rules.js';
@@ -36,7 +30,7 @@ import { createBoard, createClock } from './board.js';
 import { newJourney, stopsOf } from './journey.js';
 import { COMES, FREIGHT, GOES, THINGS, along, alongTakes, boarding, coming, engineOf, eyeAt, farOf, going, handed, hillsAt, layoutOf, lineAt, wagonsOf } from './layout.js';
 
-const HILLS = { art: 'deep/meadow-wide-behind', near: 'station/meadow-near', wide: 2944, high: 1344, horizon: 640 }; // the meadow, and how its grass goes on towards the child (scripts/paint-near-meadow.py)
+const HILLS = { art: 'deep/nests-wide-behind', near: 'station/cavern-near', wide: 2048, high: 1344, horizon: 800 }; // the cavern the dragons sleep in, and how its floor goes on towards the child (scripts/paint-station-floor.py)
 const COUNTED_MS = 700, TICKET_MS = 1500, SPARKS_MS = 1900, ABOARD_MS = 1700, BOARD_SECONDS = 1.1, BACK_SECONDS = 1.6, STILL_MS = 66, ASIDE = 0.09, SPARKS = 26; // ASIDE: metres the eye moves when the child looks aside
 const soft = (t) => t * t * (3 - 2 * t);
 
@@ -44,7 +38,7 @@ const soft = (t) => t * t * (3 - 2 * t);
 export async function openStation({ friend, grade, load = 0 }) {
     const learned = await createLearner(friend), journey = newJourney({ random: Math.random, grade, closed: closed(), load }), stops = stopsOf(load);
     return new Promise((done) => {
-        const screen = element('div', 'market station'), hills = element('div', 'station-hills'), world = element('div', 'station-world'), front = element('div', 'station-front');
+        const screen = element('div', 'market station'), hills = element('div', 'station-hills'), world = element('div', 'station-world');
         const header = element('header', 'market-header top-signs'), title = element('h2', 'hanging-sign', STATION.name), back = Object.assign(element('button', 'market-close secondary', 'Zurück'), { type: 'button' });
         const says = element('p', 'world-bubble market-says', ''), ticket = element('p', 'station-ticket');
         screen.setAttribute('role', 'dialog');
@@ -55,17 +49,12 @@ export async function openStation({ friend, grade, load = 0 }) {
         header.append(title, back);
         speaks(says);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), sky = skyInside(), light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky);
+        const time = daytime(new Date().getHours()), light = LIGHTS[time];
         lightSigns(screen, time);
         hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things });
         screen.dataset.time = time;
 
-        const lies = isWinter(sky), haze = hazeOver(sky, HILLS.horizon / HILLS.high), painted = [[HILLS.art, 'market-layer', lies && 'far'], [HILLS.near, 'station-near', false]].map(([art, name, how]) => {
-            const layer = Object.assign(element('img', name), { alt: '' });
-            hills.append(layer);
-            return hangUp(layer, art, how);
-        });
-        if (haze) hills.append(haze);
+        hills.append(...[[HILLS.art, 'market-layer'], [HILLS.near, 'station-near']].map(([art, name]) => Object.assign(element('img', name), { src: artPath(art), alt: '' })));
         const comes = TRAINS[dayOf(Date.now()) % TRAINS.length], freight = Object.fromEntries(FREIGHT.map(({ art, shape, ...at }) => [`freight-${art}`, { ...at, y: 0, high: at.wide / shape }])), sizes = { ...THINGS, ...freight, train: engineOf(comes) }, wagons = wagonsOf(comes, journey.wagons);
         const spot = element('div', 'station-thing station-dragon'), train = element('div', 'station-thing station-train');
         const part = (name, ending) => Object.assign(element('img', `station-${name}`), { src: artPath(`station/${comes.art}${ending}`), alt: '' });
@@ -77,11 +66,10 @@ export async function openStation({ friend, grade, load = 0 }) {
         });
         train.append(...hung.reverse(), part('engine', ''), part('glow', '-glow'));
         const waits = Object.fromEntries(FREIGHT.map(({ art }) => { const one = element('div', 'station-thing station-freight'); one.append(Object.assign(element('img'), { src: artPath(`things/supply-${art}`), alt: '' })); return [`freight-${art}`, one]; }));
-        const things = { platform: element('div', 'station-thing station-platform'), ...waits, clock: createClock(journey.now), board: createBoard(journey, picked, isWinter(sky)), dragon: spot, beam: element('div', 'station-thing station-beam'), train };
+        const things = { platform: element('div', 'station-thing station-platform'), ...waits, clock: createClock(journey.now), board: createBoard(journey, picked), dragon: spot, beam: element('div', 'station-thing station-beam'), train };
         world.append(...Object.values(things));
-        if (lies) painted.push(Promise.resolve(addressIn('market/platform', 'thing')).then((address) => { things.platform.style.backgroundImage = `url(${address})`; }));
         const scene = createNearer(hills, world);
-        screen.append(scene.node, front, header, says, ticket);
+        screen.append(scene.node, header, says, ticket);
         document.body.append(screen);
         const live = friend ? mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', look: 'child', place: { name: 'river', much: LIGHTS[time].thrown } }) : null;
 
@@ -173,7 +161,7 @@ export async function openStation({ friend, grade, load = 0 }) {
                 return walks.far;
             },
         };
-        const stopMoving = hangAmbient(hills, HILLS.art, { size: [HILLS.wide, HILLS.high] }), dry = letFall(front, sky, () => topScreenLately() !== screen);
+        const stopMoving = hangAmbient(hills, HILLS.art, { size: [HILLS.wide, HILLS.high] });
         function lay() {
             wide = screen.clientWidth;
             place = layoutOf(wide, screen.clientHeight);
@@ -212,12 +200,11 @@ export async function openStation({ friend, grade, load = 0 }) {
         glance();
         watcher.observe(screen);
         go();
-        appear(screen, Promise.all([...painted, pictures(['market/platform', 'market/board', 'market/clock-face', `station/${comes.art}`, `station/${comes.art}-wagon`])])).then(() => { if (!over) loop.start(); });
+        appear(screen, pictures(['market/platform', 'market/board', 'market/clock-face', `station/${comes.art}`, `station/${comes.art}-wagon`, HILLS.art, HILLS.near])).then(() => { if (!over) loop.start(); });
 
         function leave(there) {
             if (over) return;
             over = true;
-            dry();
             letGrip();
             watcher.disconnect();
             stopMoving();

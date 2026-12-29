@@ -260,9 +260,9 @@ export const AMBIENT = {
         { ...LEAF, at: [[0.709, 0.44], [0.396, 0.44]], way: [-0.021, 0.24], every: 10.8, takes: 6, size: 0.042 * WIDER, tint: '#e6a5a6', seed: 3 },
         { ...GLINT, at: [[0.5, 0.63], [0.479, 0.64], [0.521, 0.64]], size: 0.09 * WIDER },
     ],
-    'deep/meadow-wide-behind': [ // the meadow at the station (src/station/)
-        { ...BIRD, at: [[-0.08, 0.2], [-0.08, 0.13]], size: 0.03 },
-        { ...LEAF, at: [[0.34, 0.33], [0.62, 0.3], [0.44, 0.36]], way: [0.05, 0.2], size: 0.022, tint: '#8fae4c' },
+    'deep/nests-wide-behind': [ // the cavern at the station (src/station/)
+        { ...GLINT, at: [[0.42, 0.3], [0.45, 0.44], [0.5, 0.22]], size: 0.035 },
+        { ...LEAF, at: [[0.43, 0.3], [0.47, 0.26], [0.51, 0.34]], way: [0.03, 0.24], size: 0.02, tint: '#8fae4c' },
     ],
     'game-market': [ // the same square with the stalls on it (scripts/build-market-picture.py)
         { ...BIRD, at: [[-0.08, 0.12], [-0.08, 0.06]], tint: '#6a6470' },

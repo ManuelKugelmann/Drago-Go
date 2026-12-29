@@ -1,9 +1,9 @@
-# The nest as a thing of its own, public/art/things/nest.webp: the woven nest at the left of the nest cavern (public/art/base/view-nests.webp),
+# The nest as a thing of its own, public/art/things/nest.webp: the woven nest at the left of the nest cavern (public/art/world-nests.webp),
 # taken off its rock. Run by hand: python scripts/cut-nest.py ; then ground-colours.py, one-tone.py and paint-garden.py nest.
 import cv2
 import numpy as np
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 ART = Path(__file__).resolve().parent.parent / 'public/art'
 WIDE = 420
@@ -12,7 +12,7 @@ TILT = .10  # share of its height by which the front of its rim is higher at the
 SHAPE = np.array([(.187, .63), (.197, .592), (.218, .560), (.248, .533), (.285, .507), (.33, .485), (.39, .469), (.47, .463), (.55, .470), (.62, .490), (.665, .518),
     (.695, .555), (.712, .60), (.716, .655), (.703, .72), (.668, .785), (.61, .838), (.53, .868), (.45, .876), (.37, .866), (.30, .835), (.248, .788), (.212, .725), (.192, .67)])
 
-picture = np.asarray(Image.open(ART / 'base/view-nests.webp').convert('RGB')); high, wide = picture.shape[:2]
+picture = Image.open(ART / 'world-nests.webp').convert('RGB'); wide, high = picture.size; picture = picture.crop((0, round(.54 * high), round(.5 * wide), round(.77 * high))); picture = np.asarray(ImageEnhance.Brightness(picture.resize((480, round(picture.height * 480 / picture.width)), Image.LANCZOS)).enhance(1.2)); high, wide = picture.shape[:2]
 big = cv2.resize(picture, (wide * 3, high * 3), interpolation=cv2.INTER_CUBIC); size = np.array((wide, high)) * 3
 def spread(by):
     middle = SHAPE.mean(0); at = ((middle + (SHAPE - middle) * by) * size).round().astype(np.int32)

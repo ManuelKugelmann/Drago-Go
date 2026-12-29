@@ -8,6 +8,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
+from drift import drift
 from garden_things import BUILT, built
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,7 +51,8 @@ def stand(cell, plant, x, foot, high, scale, box, mirrored=False):
 
 def rgb(text): return [int(text[i:i + 2], 16) / 255 for i in (1, 3, 5)]
 
-WHITE = '#ffffff'
+DRIFTS = {'red': ('pink', 'pink', 'white', 'mauve'), 'yellow': ('yellow', 'orange', 'white'), 'purple': ('mauve', 'mauve', 'white', 'pink')}  # which blossoms
+DRIFT = ((-66, 3, 40, 17), (4, -7, 46, 15), (30, 13, 44, 17), (80, 0, 24, 11), (-30, 15, 30, 8))  # where they stand (drift.py)
 def grown(step, look, cell, scale, box):
     put = lambda plant, x, foot, high, mirrored=False: stand(cell, plant, x, foot, high, scale, box, mirrored)
     a = rgb(look['colors'][0])
@@ -64,9 +66,7 @@ def grown(step, look, cell, scale, box):
     if step == 'reeds':
         plant = tinted('reeds', None if look['id'] == 'green' else a, 'leaf')
         for x, high, turn in ((-20, 66, False), (22, 74, True), (2, 84, False)): put(plant, x, 5, high, turn)
-    if step == 'flowers':
-        plant, white = tinted('flowers-poppy', a, 'flower'), tinted('flowers-poppy', rgb(WHITE), 'flower')
-        for i, (x, foot) in enumerate(((-88, -6), (-44, -12), (4, -7), (50, -13), (92, -5), (-66, 12), (-20, 9), (28, 14), (72, 11))): put(white if i % 4 == 3 else plant, x, foot, 34 + i % 3 * 4, i % 2 == 1)
+    if step == 'flowers': cell[:] = drift(box, scale, DRIFTS[look['id']], DRIFT)
 
 def work(job):
     step, look = job
