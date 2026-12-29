@@ -106,7 +106,8 @@ vec3 hollowed(vec3 c, float open, float root) {
     vec3 d = vec3(vAt.xy, abs(vAt.z)) - eyeSpot; d.y *= 1.12;
     float far = length(d) / eyeSize, socket = smoothstep(1.95, 1.0, far) * (.62 + .38 * smoothstep(-.6, .9, d.y / eyeSize)) * (1. - smoothstep(.05, .10, abs(dot(d, eyeFace))));
     float deep = 1. - (1. - .85 * smoothstep(.97, .60, open)) * (1. - .22 * socket) * (1. - .75 * root);
-    return c * mix(vec3(1.), mix(vec3(.60, .44, .42), cool * cool, .65), hollows * deep); // in the tone of its shade
+    vec3 shade = mix(vec3(.60, .44, .42), cool * cool, .65); shade = mix(shade, dot(shade, vec3(.30, .59, .11)) * vec3(1.03, 1.06, 1.12), .85 * colourless(c));
+    return c * mix(vec3(1.), shade, hollows * deep); // in the tone of its shade
 }`;
 
 // Patches side by side with pale seams between them, as a giraffe has them: smaller on its head and its legs, gone towards belly and paws. mine: how much this is its body
@@ -209,6 +210,11 @@ vec3 shone(vec3 c, vec3 n, vec3 shade, float lit) {
     vec3 round_ = mix(vec3(1.), mix(below, above, smoothstep(-.8, .7, n.y)), thrown * mix(1., .25, lit)); // most of it where the sun does not come
     return c * (round_ * mix(shade, warm, lit) * mix(.88, 1., smoothstep(0., .45, vAt.y)) + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
 }
+// How white or grey a hide is: such a one has no warmth of skin in its shade, else it looks bald there. Its face keeps that.
+float colourless(vec3 c) {
+    float most = max(c.r, max(c.g, c.b)), face = smoothstep(-.06, .05, vAt.x - headAt.x) * smoothstep(-.20, -.13, vAt.y - headAt.y);
+    return smoothstep(.28, .12, (most - min(c.r, min(c.g, c.b))) / max(most, .05)) * (1. - .85 * face);
+}
 // The shade of its belly is warmer. off: how unlike the tone of its belly it is
 vec3 shadeAt(float off) { return covered > 0. ? mix(cool, bellyShade, smoothstep(.21, .11, off) * smoothstep(headAt.y - .035, headAt.y - .075, vAt.y)) : cool; }
 #ifdef OWN
@@ -225,7 +231,7 @@ float sunnyAt(vec3 n, float brushed, float open, float free) {
 vec3 brushedOver(vec3 c, vec3 n, float sunny, float brushed, float snout) {
     if (brushed <= 0.) return c;
     float facing = max(0., dot(n, vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]))), sky = smoothstep(-.1, .7, n.y);
-    c *= 1. + brushed * 4. * sunny * (1. - sunny) * vec3(.10, .01, -.05);
+    c *= 1. + brushed * 4. * sunny * (1. - sunny) * vec3(.10, .01, -.05) * (1. - .8 * colourless(c));
     c *= mix(vec3(1. - brushed * .22 * smoothstep(.62, .12, facing) * (1. - sky)), behind, thrown * .6 * smoothstep(.58, .10, facing)); // and the light of what lies behind it comes round its edges
     c *= mix(vec3(1. + snout * .15 * smoothstep(.030, .010, abs(vAt.z)) * smoothstep(.0, .35, n.y)), vec3(.78, .62, .66), snout * .80 * smoothstep(.88, .45, facing) * (1. - .5 * sky));
     return c + c * brushed * .34 * (1. - .85 * smoothstep(.02, .10, vAt.x - headAt.x)) * smoothstep(.50, .10, facing) * sky * mix(warm, vec3(.92, 1., 1.12), .5);
