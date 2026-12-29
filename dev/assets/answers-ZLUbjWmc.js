@@ -1,0 +1,1 @@
+import{Ei as e,Ti as t}from"./index-CbYl44rd.js";function n(e,t,n){return{question:e,answer:String(t),input:`number`,why:n}}function r(t,n,r,i,a){let o=[...new Set(i)].filter(e=>e!==r).slice(0,2);return{question:n,answer:r,input:`choice`,choices:e(t,[r,...o]),why:a}}function i(e,n){let{text:i,forms:[a,...o],why:s}=t(e,n);return r(e,i,a,o,s)}export{r as n,n as r,i as t};
