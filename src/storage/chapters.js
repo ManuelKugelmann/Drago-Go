@@ -45,4 +45,4 @@ on('task:missed', ({ chapter: id }) => {
     const chapter = state && chapterOf(id, state.grade), shut = closed();
     if (chapter && !shut.includes(id) && !shut.includes(chapter.topic)) practice.missed(id, dayOf(Date.now()));
 });
-on('game:won', ({ game }) => { if (state?.grade <= (GAME_UP_TO[game] ?? Infinity)) count(GAME_CHAPTERS[game], GAME_RIGHT); });
+on('game:won', ({ game }) => { if (state?.grade <= (GAME_UP_TO[game] ?? Infinity)) count([GAME_CHAPTERS[game]].flat().find((id) => id && chapterOf(id, state.grade)), GAME_RIGHT); });
