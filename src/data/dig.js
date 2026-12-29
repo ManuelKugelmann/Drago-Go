@@ -109,7 +109,7 @@ export const DIG_TEXT = {
     downUp: (down, up) => `Von der Fahne ${down} tiefer, dann ${up} höher.`,
     upDown: (up, down) => `Von der Fahne ${up} höher, dann ${down} tiefer.`,
     middle: 'Der Fund liegt genau in der Mitte zwischen den Fahnen.',
-    pair: (far) => `Unter dem Fund sind es noch ${far} bis ganz unten.`,
+    pair: (far) => `Unter dem Fund ${/^1\s/.test(far) ? 'ist' : 'sind'} es noch ${far} bis ganz unten.`,
     row: (count, each) => `${count} Leitern zu je ${each} reichen genau bis zum Fund.`,
     solved: (sum, depth) => `${sum}. Der Fund lag bei ${depth}.`,
     dig: 'Graben!',

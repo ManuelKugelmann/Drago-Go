@@ -15,7 +15,7 @@ export function ruleOfThree(random, { from }) {
     const n = integer(random, 2, 8), other = integer(random, 2, 8), m = other === n ? n + 1 : other;
     if (from > 7 && integer(random, 0, 1)) {
         const { text, unit } = pick(random, SHARED_WORK), least = n * m * integer(random, 1, 2), all = least < PLENTY ? least * Math.ceil(PLENTY / least) : least, time = all / n, right = all / m;
-        return amount(random, told(text, { n, m, time }), unit, right, [(time * m) / n, right + 1, right + 2, right + 3], `Für einen allein: ${n} · ${time} = ${all}. ${all} : ${m} = ${right}.`, forOneFigure([n, of(time, unit)], of(all, unit), [m, of(right, unit)], [`· ${n}`, `: ${m}`]));
+        return amount(random, told(text, { n, m, time }), unit, right, [...[(time * m) / n].filter((one) => one > 1), right + 1, right + 2, right + 3], `Für einen allein: ${n} · ${time} = ${all}. ${all} : ${m} = ${right}.`, forOneFigure([n, of(time, unit)], of(all, unit), [m, of(right, unit)], [`· ${n}`, `: ${m}`]));
     }
     const { text, unit, one: [least, most, step] } = pick(random, TOGETHER), one = least + integer(random, 0, (most - least) / step) * step, all = n * one, right = m * one;
     return amount(random, told(text, { n, m, all }), unit, right, [all + m - n, all * m, right + one, all + one], `Erst eins: ${whole(all)} : ${n} = ${one}. Dann ${m} · ${one} = ${whole(right)}.`, forOneFigure([n, of(all, unit)], of(one, unit), [m, of(right, unit)], [`: ${n}`, `· ${m}`]));

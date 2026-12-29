@@ -44,3 +44,9 @@ test('every row has a question, an answer and a class, and no answer is right an
         if (list.whole) assert.equal(new Set(own.map((row) => row.ref)).size, own.length, `${list.id}: a name twice`);
     }
 });
+
+test('one thing is one: "1 Stunde", "es ist 1 m", never "1 Stunden", "es sind 1 m"', () => {
+    const PLURAL = /(?<![\d,.·+−:/] ?)(?<!\d\s)\b1\s(Stunden|Minuten|Sekunden|Tage|Wochen|Monate|Jahre|Reihen|Körbe|Plätze|Schritte|Stücke|Beeren|Nüsse|Äpfel|Gäste|Ecken|Kanten|Flächen|Münzen|Scheite|Gruppen|Bretter|Kisten)(?!\p{L})/u;
+    const VERB = /(?<![\d,.·+−:=/] ?)\b(sind|kommen|passen|bleiben|fehlen|liegen|stehen)( es| noch| nur| genau| dann)* 1\s(?!€|Euro|[·+−:=\d(/])/u;
+    for (const [list, own] of rows) for (const { question, right, wrong, why } of own) for (const text of [question, right, ...wrong, why ?? '']) assert.ok(!PLURAL.test(text) && !VERB.test(text), `${list.id}: ${text}`);
+});

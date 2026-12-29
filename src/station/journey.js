@@ -100,13 +100,14 @@ function choice(random, right, others, says, most = 4) {
     return { answers: answers.map(says), right: answers.indexOf(right) };
 }
 const minutesOf = (time) => time % 60;
+const lasting = (minutes) => (minutes === 1 ? 'ist es 1 Minute' : `sind es ${minutes} Minuten`);
 /** From one time to another, over the full hour if there is one between them. */
 function spanHow(from, to) {
     const all = to - from, full = 60 - minutesOf(from);
-    if (full === 60 && all < 60) return `Um ${inDigits(from)} beginnt die Stunde. Bis ${inDigits(to)} sind es ${all} Minuten.`;
+    if (full === 60 && all < 60) return `Um ${inDigits(from)} beginnt die Stunde. Bis ${inDigits(to)} ${lasting(all)}.`;
     if (all < full || full === 60) return all < 60 ? `Von ${inDigits(from)} bis ${inDigits(to)}: ${minutesOf(to) || 60} − ${minutesOf(from)} = ${all}.` : `1 Stunde hat 60 Minuten. ${all - 60 ? `60 + ${all - 60} = ${all}.` : ''}`.trim();
-    if (all === full) return `Bis zur vollen Stunde sind es ${full} Minuten.`;
-    return `Bis zur vollen Stunde sind es ${full} Minuten, dann noch ${all - full}. ${full} + ${all - full} = ${all}.`;
+    if (all === full) return `Bis zur vollen Stunde ${lasting(full)}.`;
+    return `Bis zur vollen Stunde ${lasting(full)}, dann noch ${all - full}. ${full} + ${all - full} = ${all}.`;
 }
 
 const TIME = {

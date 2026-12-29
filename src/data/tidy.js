@@ -30,7 +30,7 @@ export const TIDY_TEXT = {
     right: ['Passt genau!', 'Sitzt!', 'Perfekt!', 'Genau da hin!'],
     // the sums, as they stand on the sheet
     fits: { rows: ({ rows, places, value }) => `${rows} · ${places} = ${value}`, whole: ({ stands, value, whole }) => `${[...stands, value].join(' + ')} = ${whole}` },
-    offRows: ({ rows, needs, places, value }) => `${value} in ${rows} Reihen: ${needs ? `das sind ${needs} Plätze` : 'das geht nicht auf'}. Hier sind ${places} frei.`,
+    offRows: ({ rows, needs, places, value }) => `${value} in ${rows} Reihen: ${needs ? `das ${needs === 1 ? 'ist 1 Platz' : `sind ${needs} Plätze`}` : 'das geht nicht auf'}. Hier ${places === 1 ? 'ist' : 'sind'} ${places} frei.`,
     offWhole: ({ stands, value, sum, whole }) => `${[...stands, value].join(' + ')} = ${sum}. Es sollen ${whole} sein.`,
     wipe: 'Wisch noch den Staub weg!',
     won: (name, right, all) => `Alles an seinem Platz! ${right} von ${all} saßen sofort.`,

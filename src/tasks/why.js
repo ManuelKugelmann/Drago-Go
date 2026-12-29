@@ -21,7 +21,7 @@ export function plusWhy(a, b) {
     if (few < 10 && !gap) return `Die ${few} kommt einfach auf den Platz der Null: ${sum(most, few)}.`;
     if (few < 10) return most < 10 ? `${most} und ${few} sind verliebt: ${sum(most, few)}.` : `Rechne erst die Einer: ${sum(most % 10, few)}. Also ist ${sum(most, few)}.`;
     const parts = places(few);
-    if (parts.length === 1) return `Es kommen ${many(few)} dazu: ${sum(most, few)}.`;
+    if (parts.length === 1) return `Es ${String(few)[0] === '1' ? 'kommt' : 'kommen'} ${many(few)} dazu: ${sum(most, few)}.`;
     let at = most;
     return `${parts.map((part) => PLACE[placeOf(part)]).join(', ')}: ${parts.map((part) => { const step = sum(at, part); at += part; return step; }).join('. ')}.`;
 }

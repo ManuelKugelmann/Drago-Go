@@ -31,7 +31,7 @@ export function laplace(random) {
         const { text, faces } = pick(random, DIE_EVENTS);
         const hits = faces.length;
         return tapped(random, `Du würfelst einmal.  P(${text}) = ?`, fraction(hits, 6), [fraction(6 - hits, 6), fraction(hits, 12), fraction(hits + 1, 6)],
-            `Es passen ${hits} von 6 Seiten (${faces.join(', ')}): ${share(hits, 6)}.`, sharePartFigure(hits, 6, share(hits, 6)));
+            `Es ${hits === 1 ? 'passt' : 'passen'} ${hits} von 6 Seiten (${faces.join(', ')}): ${share(hits, 6)}.`, sharePartFigure(hits, 6, share(hits, 6)));
     }
     const first = integer(random, 0, URN_COLOURS.length - 1);
     const [wanted, other] = [URN_COLOURS[first], URN_COLOURS[(first + integer(random, 1, URN_COLOURS.length - 1)) % URN_COLOURS.length]];
