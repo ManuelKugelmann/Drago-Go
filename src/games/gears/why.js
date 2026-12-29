@@ -5,7 +5,7 @@ import { filled, pullOf } from './rules.js';
 export const question = (machine) => TEXT[machine.kind](machine);
 
 /** „3 + 4 = 7“ for sacks at one distance, „4 · 2 + 3 · 1 = 11“ with distances: weight times hook. */
-export function pullText(sacks, far) {
+function pullText(sacks, far) {
     const parts = sacks.map(({ at, weight }) => (far ? `${weight} · ${at}` : weight)), sum = far ? pullOf(sacks) : sacks.reduce((all, { weight }) => all + weight, 0);
     return parts.length > 1 || far ? `${parts.join(' + ')} = ${sum}` : `${sum}`;
 }

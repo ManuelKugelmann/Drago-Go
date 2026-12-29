@@ -19,7 +19,7 @@ export const WHY = {
     spelling: 'So schreibt man es: „{answer}“. {rule}',
     opposite: '„{word}“ und „{answer}“ sind Gegenteile. Mehr Gegenteil geht nicht!',
     compound: 'Beim Zusammensetzen kommt manchmal ein Buchstabe dazu oder fällt weg: „{answer}“.',
-    personForm: '„{full}“ Das Verb richtet sich danach, wer etwas tut.',
+    personForm: '„{full}“ {rule}',
     capital: 'Nomen schreibt man groß, auch wenn etwas dazwischensteht: „{capital}“.',
     verbForm: '„{full}“ Dieses Verb ändert sich in der Vergangenheit. Merk dir die Form!',
     comparison: '„{full}“ {rule}',

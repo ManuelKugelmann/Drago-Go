@@ -97,7 +97,7 @@ function nearly(shelf, { board, crate }) {
  * -> { kind, wide: places on its widest board, form, boards: [{ rows, whole, crates: [{ places, value, gap }] }], gaps: [{ board, crate, value }],
  *      loose: [{ value }] the crates on the floor: one for every gap and one or two too many, mixed }
  */
-export function newShelf(random, plan, count) {
+function newShelf(random, plan, count) {
     const shelf = (plan.kind === 'rows' ? rowsShelf : wholeShelf)(random, plan, count);
     const gaps = shelf.boards.flatMap(({ crates }, board) => crates.flatMap(({ gap, value }, crate) => (gap ? [{ board, crate, value }] : [])));
     const fit = new Set(gaps.map((one) => one.value)), others = [...new Set(gaps.flatMap((gap) => nearly(shelf, gap)))].filter((one) => !fit.has(one));
