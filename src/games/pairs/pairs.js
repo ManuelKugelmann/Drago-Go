@@ -20,7 +20,17 @@ const DEN = { wide: 1800 / 960, metre: 0.194 };
 
 export const options = { strips: true };
 
-export function start(stage, { friend, grade, random, fresh, say, nod, watch, finish, teach }) {
+const WAIT = 800; // ms a board waits for its pictures at the most (classes 1 and 2); then it is dealt with what is there
+const ENOUGH = 12; // pictures that are there: six that go together are found among them, so nothing is waited for
+
+// Where a board may show painted things they are fetched first, a few more with every board.
+export function start(stage, world) {
+    const arts = picturesFor(world.friend.subject, world.grade), fetched = fetchSome(arts);
+    if (arts.filter(isThere).length >= Math.min(ENOUGH, arts.length)) return deal(stage, world);
+    return Promise.race([fetched, new Promise((go) => { setTimeout(go, WAIT); })]).then(() => { if (stage.isConnected) deal(stage, world); });
+}
+
+function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, teach }) {
     let first = null; // the card turned first in this turn
     let turns = 0, found = 0, locked = false;
 
@@ -33,7 +43,6 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch, fi
     probe.className = 'pairs-card open';
     grid.append(probe);
     stage.append(grid);
-    fetchSome(picturesFor(friend.subject, grade)); // for this board, or the next
     const board = newBoard({ subject: friend.subject, grade, random, fresh, fits: (word) => showFitted(probe, word), closed: closed(), shown: isThere });
     probe.remove();
     grid.style.setProperty('--columns', board.columns);

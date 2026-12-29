@@ -6,7 +6,8 @@
 // not asked for again), build a plural, or build the whole described word; from grade 7 on the words are foreign words and,
 // later, the terms of the German lessons, with gaps. English and Italian dragons build the translation of a German word.
 // Every word has as many places as letters, and its clue fits no other word we know.
-// In classes 1 and 2 a noun that is painted for the game (data/pictures.js) brings its picture along: the sign shows it in place of the words.
+// In classes 1 and 2 a noun that is painted for the game (data/pictures.js) brings its picture along: the sign shows it in place of the words,
+// and most words of a round are such ones. Only things with one everyday name: with nothing to choose from, "Möhre" would be built for the carrot.
 import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { DEFINITIONS } from '../../data/definitions.js';
 import { PICTURES } from '../../data/pictures.js';
@@ -26,7 +27,8 @@ const FIRST_ENGLISH_TO_GRADE = 5; // like the tasks: after that only the later w
 const PLURALS_FROM_GRADE = 2;
 const DEFINITIONS_FROM_GRADE = 2;
 const GAPS_TO_GRADE = 4; // later the described nouns are built whole
-const PICTURES_TO_GRADE = 2; // who is just learning to read cannot read what describes a word
+const PAINTED_WORDS = { 1: 4, 2: 3 }; // of a round's words so many are painted ones: who is just learning to read cannot read what describes a word
+const PAINTED = PICTURES.filter(({ clear, article }) => clear && article);
 const FOREIGN_FROM_GRADE = 7; // a year after the tasks begin with them; the terms, too, come a year after they were learnt
 // letters for the stones that do not belong to the word
 const ALPHABET = { german: 'abdefghiklmnoprstuwzäöü', english: 'abcdefghiklmnoprstuwy', italian: 'abcdefgilmnoprstuvz' };
@@ -39,7 +41,7 @@ export const stoneFor = (letter) => (letter === 'ß' ? letter : letter.toUpperCa
 
 const lettersOf = (word) => [...word.toLowerCase()];
 /** Every German word of the game, as letters: a noun with gaps must not be mistaken for one of them. */
-export const KNOWN = [...new Set([...NOUNS, ...VERBS, ...ADJECTIVES].map((word) => word.de).concat(PLURALS.flatMap(({ word, forms }) => [word, forms[0]]), FOREIGN_WORDS.map(({ word }) => word), TERMS.map(({ forms }) => forms[0])).map((word) => word.toLowerCase()))].map(lettersOf);
+export const KNOWN = [...new Set([...NOUNS, ...VERBS, ...ADJECTIVES].map((word) => word.de).concat(PAINTED.map(({ word }) => word), PLURALS.flatMap(({ word, forms }) => [word, forms[0]]), FOREIGN_WORDS.map(({ word }) => word), TERMS.map(({ forms }) => forms[0])).map((word) => word.toLowerCase()))].map(lettersOf);
 
 /**
  * "Hund" -> [1, 3] ("H_n_"): the places the child fills. The first letter stays, and of the others up to more than
@@ -77,8 +79,8 @@ function candidates(subject, grade) {
         ...FOREIGN_WORDS.map(({ word, forms }) => ({ prompt: 'Wie heißt das Fremdwort?', clue: `„${forms[0]}“`, answer: word, solved: `${word} = ${forms[0]}`, chapter: 'german:foreignWord' })),
         ...TERMS.filter(({ from }) => from < grade).map(({ word, forms }) => ({ prompt: 'Wie heißt das?', clue: word, answer: forms[0], solved: forms[0], chapter: 'german:term' })),
     ].map((word) => ({ ...word, gaps: (random) => gapsFor(random, word.answer) }));
-    const articles = new Map(NOUNS.map((noun) => [noun.de, noun.article]));
-    const painted = new Map(grade <= PICTURES_TO_GRADE ? PICTURES.map(({ word, picture }) => [word, { picture }]) : []);
+    const articles = new Map([...PAINTED.map(({ word, article }) => [word, article]), ...NOUNS.map((noun) => [noun.de, noun.article])]); // some painted things stand in no list of words
+    const painted = new Map(PAINTED_WORDS[grade] ? PAINTED.map(({ word, picture }) => [word, { picture }]) : []);
     const described = DEFINITIONS.filter(({ word }) => articles.has(word))
         .map(({ word, clue }) => ({ prompt: 'Was ist das?', clue, ...painted.get(word), lead: articles.get(word), answer: word, solved: `${articles.get(word)} ${word}`, chapter: 'german:spelling' }));
     const nouns = described.map((word) => ({ ...word, prompt: 'Welches Wort ist das?', gaps: (random) => gapsFor(random, word.answer) }));
@@ -102,9 +104,12 @@ export function newRound({ subject, grade, random, fresh = createFresh() }) {
     const alphabet = [...(ALPHABET[subject] ?? ALPHABET.german)];
     const seen = new Set();
     const words = [];
-    for (const word of fresh.order(random, pool, (one) => one.answer)) {
+    // as many painted words as the class gets, and the others; where one kind runs out, the second go fills up with the other
+    const ordered = fresh.order(random, pool, (one) => one.answer), lean = PAINTED_WORDS[number] ?? 0;
+    for (const [word, filling] of [false, true].flatMap((second) => ordered.map((one) => [one, second]))) {
         if (words.length >= WORDS) break;
-        if (seen.has(word.answer)) continue;
+        const painted = words.filter((one) => one.picture).length;
+        if (seen.has(word.answer) || (!filling && (word.picture ? painted >= lean : words.length - painted >= WORDS - lean))) continue;
         const letters = [...word.answer];
         const gaps = word.gaps ? word.gaps(random) : letters.map((_, index) => index);
         if (!gaps.length) continue; // no letter of it can be left out without another word fitting

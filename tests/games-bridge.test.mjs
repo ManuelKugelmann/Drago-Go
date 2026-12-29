@@ -50,7 +50,7 @@ test('a round has six different words, each with the letters of its gaps among t
 test('the clue fits the subject and never shows the whole word', () => {
     for (const round of rounds('german', 1)) {
         for (const word of round.words) {
-            const noun = NOUNS.find((each) => each.de === word.answer);
+            const noun = NOUNS.find((each) => each.de === word.answer) ?? PICTURES.find((each) => each.word === word.answer && each.clear); // some painted things stand in no list of words
             assert.ok(noun && [...word.answer].length <= 5, word.answer);
             assert.equal(word.lead, noun.article);
             assert.ok(DEFINITIONS.some((each) => each.word === word.answer && each.clue === word.clue), word.clue);
@@ -75,7 +75,7 @@ test('the clue fits the subject and never shows the whole word', () => {
             }
         }
         // before their own words start they build German nouns (the list of games keeps them on maths there anyway)
-        assert.ok(rounds(subject, 1, 3).flatMap((round) => round.words).every((word) => NOUNS.some((noun) => noun.de === word.answer)));
+        assert.ok(rounds(subject, 1, 3).flatMap((round) => round.words).every((word) => NOUNS.some((noun) => noun.de === word.answer) || PICTURES.some((thing) => thing.word === word.answer)));
     }
 });
 
@@ -220,18 +220,19 @@ test('every noun has a definition that is short, fits one word only and does not
     }
 });
 
-test('classes 1 and 2: a described German noun that is painted brings its picture for the sign; later, and words that are translated, none', async () => {
-    const { PICTURES } = await import('../src/data/pictures.js');
-    const pictureOf = new Map(PICTURES.map(({ word, picture }) => [word, picture]));
+test('classes 1 and 2: a described German noun that is painted and has one name only brings its picture for the sign, four words of a round in class 1 and three in class 2; later, and words that are translated, none', () => {
+    const pictureOf = new Map(PICTURES.filter(({ clear, article }) => clear && article).map(({ word, picture }) => [word, picture]));
+    assert.ok(!pictureOf.has('Karotte') && !pictureOf.has('Kirschen') && pictureOf.has('Apfel'), 'a carrot is a Möhre to many, and cherries are several');
     for (const subject of SUBJECTS) {
         for (const grade of GRADES) {
-            const random = seeded(grade * 7 + subject.length), words = Array.from({ length: 80 }, () => newRound({ subject, grade, random }).words).flat();
+            const random = seeded(grade * 7 + subject.length), made = Array.from({ length: 80 }, () => newRound({ subject, grade, random }).words), words = made.flat();
+            for (const round of made) assert.equal(round.filter((word) => word.picture).length, { 1: 4, 2: 3 }[grade] ?? 0, `${subject} ${grade}: ${round.map((word) => word.answer)}`);
             const early = grade <= 2; // English and Italian dragons build German nouns, too, before their first words
             for (const word of words) {
                 assert.equal(word.picture, early && /^(Was|Welches Wort) ist das\?$/.test(word.prompt) ? pictureOf.get(word.answer) : undefined, `${subject} ${grade} ${word.answer}`);
                 assert.ok(word.clue, 'the words stay, for a picture that does not come');
             }
-            if (early) assert.ok(new Set(words.filter((word) => word.picture).map((word) => word.answer)).size >= 15, `${subject} ${grade}`);
+            if (early) assert.ok(new Set(words.filter((word) => word.picture).map((word) => word.answer)).size >= 20, `${subject} ${grade}`);
         }
     }
 });
