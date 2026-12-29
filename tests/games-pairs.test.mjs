@@ -152,6 +152,21 @@ test('words that cannot be read on a card are left off, and the columns are know
     }
 });
 
+test('where hardly a word fits a card the German board is still laid, with the shortest words of every group', () => {
+    for (const fits of [() => false, (word) => word.length <= 3]) {
+        for (const grade of [1, 2, 3, 4, 5]) {
+            const random = seeded(grade * 5);
+            for (let round = 0; round < 40; round++) {
+                const board = newBoard({ subject: 'german', grade, random, fits });
+                assert.equal(board.cards.length, 16);
+                const asked = board.cards.filter((card) => card.side === 'ask');
+                assert.equal(new Set(asked.map((card) => card.text)).size, 8, 'a word comes twice');
+                for (const card of asked) assert.ok(card.text.length <= 6, `grade ${grade}: ${card.text} is not one of the shortest`);
+            }
+        }
+    }
+});
+
 test('English pairs follow the bands of the tasks: later words from grade 5, no first words after it, enough short words', async () => {
     const { MORE_WORDS } = await import('../src/data/english.js');
     const later = MORE_WORDS.flat();

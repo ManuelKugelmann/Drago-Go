@@ -61,9 +61,14 @@ function mathsPairs(random, grade, count, closed, fresh) {
     return [...found.values()];
 }
 
-// Words spread evenly over the groups (the three articles, the three kinds), so every answer card has a partner.
+// Words spread evenly over the groups (the three articles, the three kinds), so every answer card has a partner. A group with too few
+// words that fit a card (a very narrow window, very large writing) takes its shortest ones: small letters rather than no board.
 function groupedPairs(random, groups, count, fits, fresh) {
-    const lists = shuffled(random, groups).map(([name, words]) => ({ name, words: fresh.order(random, words.filter((word) => fits(word.de)), wordKey) }));
+    const each = Math.ceil(count / groups.length);
+    const lists = shuffled(random, groups).map(([name, words]) => {
+        const fitting = words.filter((word) => fits(word.de));
+        return { name, words: fresh.order(random, fitting.length >= each ? fitting : [...words].sort((a, b) => a.de.length - b.de.length).slice(0, each), wordKey) };
+    });
     const pairs = Array.from({ length: count }, (_, index) => {
         const group = lists[index % lists.length];
         return pairOf(group.words[Math.floor(index / lists.length)].de, group.name);
