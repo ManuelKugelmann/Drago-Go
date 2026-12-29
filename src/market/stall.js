@@ -75,7 +75,7 @@ export function createStall({ name, seller, place, onTake, onWalk, snowy = false
     });
     const live = mountDragon(stands, seller.dragon, { mood: 'happy', growth: seller.growth, ground: true, shadow: false, facing: 'right', look: 'child', place }), dark = hangAmbient(node, LAMP, { size: [STALL.wide, STALL.high] });
     return {
-        node, live,
+        node, live, stands,
         price(text) { says.textContent = text ?? ''; },
         heap: (id) => heaps.get(id),
         ready: Promise.allSettled([roofed, ...[back, ...rims].map((picture) => picture.decode()), fill(laid, goods, places)]),

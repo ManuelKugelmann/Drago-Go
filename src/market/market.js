@@ -23,6 +23,7 @@ import { topScreenLately } from '../back.js';
 import { addStars } from '../garden/earn.js';
 import { createLearner } from '../home/learner.js';
 import { appear, pictures } from '../kit/appear.js';
+import { glanceAt } from '../kit/glances.js';
 import { gripPicture } from '../kit/grip.js';
 import { hazeOver } from '../kit/haze.js';
 import { createNearer } from '../kit/nearer.js';
@@ -309,6 +310,9 @@ export async function openMarket({ friend, grade, list = null }) {
             stall.node.style.setProperty('--scale', place.scale);
             const { x, foot, tall } = place.friend, high = tall / 0.85, wide = high * 1.5, floor = parseFloat(spot.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
             px(spot, { x: x - wide / 2, y: foot - high * floor, width: wide, height: high });
+            const wares = [...stall.node.querySelectorAll('.market-crate')];
+            glanceAt(live, spot, [stall.stands, till.node, ...wares]);
+            glanceAt(stall.live, stall.stands, [spot, till.node, ...wares]);
         }
         /** On the way: the eye goes along the row, and the own dragon to its side of the next stall. */
         function go(passed) {

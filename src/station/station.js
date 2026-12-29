@@ -17,6 +17,7 @@ import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { createLearner } from '../home/learner.js';
 import { appear, pictures } from '../kit/appear.js';
+import { glanceAt } from '../kit/glances.js';
 import { gripPicture } from '../kit/grip.js';
 import { hazeOver } from '../kit/haze.js';
 import { createNearer } from '../kit/nearer.js';
@@ -112,7 +113,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         function trainComes(ms) {
             const stands = ms + (calm() ? 0 : COMES * 1000);
             later(ms, () => { ticket.hidden = true; emit('station:comes'); move.train('comes'); move.back(); });
-            later(stands, () => (load ? count() : then()));
+            later(stands, () => { glance(); return load ? count() : then(); });
         }
         /** The eye goes along the wagons and back, and they are counted. */
         function count() {
@@ -202,9 +203,11 @@ export async function openStation({ friend, grade, load = 0 }) {
         }
         let was = performance.now();
         const loop = createLoop((at) => { const seconds = Math.min(0.1, (at - was) / 1000); was = at; clock += seconds; return paint(seconds); }, () => topScreenLately() !== screen);
-        const watcher = new ResizeObserver(() => { lay(); loop.wake(); });
+        const glance = () => glanceAt(live, spot, [things.clock, things.board, things.train, ...Object.values(waits)]); // the train only while it is there
+        const watcher = new ResizeObserver(() => { lay(); paint(0); glance(); loop.wake(); });
         lay();
         paint(0);
+        glance();
         watcher.observe(screen);
         go();
         appear(screen, Promise.all([...painted, pictures(['market/platform', 'market/board', 'market/clock-face', `station/${comes.art}`, `station/${comes.art}-wagon`])])).then(() => { if (!over) loop.start(); });
