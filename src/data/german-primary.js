@@ -1,19 +1,17 @@
 // Rows for the German task kinds of grades 1–4 (wired up in tasks/german-1-4.js), written for this game:
 // nothing is taken from a schoolbook or a site. `forms`: the right one first, then two wrong ones.
 
-// Syllables: the right number first.
-const syllables = (count, wrong, words) => words.map((word) => ({ word, forms: [String(count), ...wrong] }));
+// Syllables: the words as they are clapped; how many there are is counted.
+const syllables = (wrong, words) => words.split(' ').map((parts) => ({ word: parts.replace(/-(.)/g, (_, letter) => letter), parts, forms: [String(parts.split('-').length), ...wrong] }));
 export const SYLLABLES = [
-    ...syllables(1, ['2', '3'], ['Hund', 'Haus', 'Baum', 'Mond', 'Brot', 'Buch', 'Fisch', 'Tisch', 'Kuh', 'Zug',
-        'Maus', 'Ball', 'Bär', 'Schiff', 'Stern', 'Stuhl', 'Hut', 'Zahn', 'Berg', 'Schaf', 'Pferd', 'Frosch', 'Schnee']),
-    ...syllables(2, ['1', '3'], ['Katze', 'Blume', 'Sonne', 'Apfel', 'Schule', 'Vogel', 'Garten', 'Drache', 'Nase', 'Wasser',
-        'Mutter', 'Fenster', 'Hose', 'Löwe', 'Tiger', 'Ente', 'Schneemann', 'Handschuh',
-        'Tasche', 'Kuchen', 'Birne', 'Hase', 'Igel', 'Esel', 'Lampe', 'Teller', 'Löffel', 'Gabel', 'Messer', 'Finger', 'Pinsel', 'Flasche', 'Regen', 'Fußball', 'Eule']),
-    ...syllables(3, ['2', '4'], ['Banane', 'Tomate', 'Elefant', 'Kartoffel', 'Erdbeere', 'Giraffe', 'Ameise', 'Schmetterling',
-        'Krokodil', 'Papagei', 'Geburtstag', 'Zitrone', 'Rakete', 'Melone', 'Regenschirm', 'Schildkröte',
-        'Gitarre', 'Kaninchen', 'Paprika', 'Telefon', 'Computer', 'Gießkanne', 'Sonnenschein', 'Eichhörnchen', 'Taschentuch', 'Zahnbürste', 'Butterbrot', 'Trompete']),
-    ...syllables(4, ['3', '5'], ['Regenbogen', 'Marmelade', 'Schokolade', 'Kindergarten', 'Limonade', 'Butterblume',
-        'Taschenlampe', 'Sonnenblume', 'Kinderwagen', 'Gummistiefel', 'Badewanne', 'Fledermäuse', 'Regenjacke', 'Klassenzimmer', 'Krokodile']),
+    ...syllables(['2', '3'], 'Hund Haus Baum Mond Brot Buch Fisch Tisch Kuh Zug Maus Ball Bär Schiff Stern Stuhl Hut Zahn Berg Schaf Pferd Frosch Schnee'),
+    ...syllables(['1', '3'], 'Kat-ze Blu-me Son-ne Ap-fel Schu-le Vo-gel Gar-ten Dra-che Na-se Was-ser Mut-ter Fens-ter Ho-se Lö-we Ti-ger En-te Schnee-mann Hand-schuh Ta-sche '
+        + 'Ku-chen Bir-ne Ha-se I-gel E-sel Lam-pe Tel-ler Löf-fel Ga-bel Mes-ser Fin-ger Pin-sel Fla-sche Re-gen Fuß-ball Eu-le'),
+    ...syllables(['2', '4'], 'Ba-na-ne To-ma-te E-le-fant Kar-tof-fel Erd-bee-re Gi-raf-fe A-mei-se Schmet-ter-ling Kro-ko-dil Pa-pa-gei Ge-burts-tag Zi-tro-ne Ra-ke-te Me-lo-ne '
+        + 'Re-gen-schirm Schild-krö-te Gi-tar-re Ka-nin-chen Pa-pri-ka Te-le-fon Com-pu-ter Gieß-kan-ne Son-nen-schein Eich-hörn-chen Ta-schen-tuch Zahn-bürs-te '
+        + 'But-ter-brot Trom-pe-te'),
+    ...syllables(['3', '5'], 'Re-gen-bo-gen Mar-me-la-de Scho-ko-la-de Kin-der-gar-ten Li-mo-na-de But-ter-blu-me Ta-schen-lam-pe Son-nen-blu-me Kin-der-wa-gen Gum-mi-stie-fel '
+        + 'Ba-de-wan-ne Fle-der-mäu-se Re-gen-ja-cke Klas-sen-zim-mer Kro-ko-di-le'),
 ];
 
 // Short words with one vowel.

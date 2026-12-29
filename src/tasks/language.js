@@ -11,6 +11,7 @@ import { pick, shuffled, weighted } from './chance.js';
 import { tapped } from './answers.js';
 import { unlike } from './alike.js';
 import { endings } from './notation.js';
+import { articleTip, pluralTip, syllablesTip } from './noun-why.js';
 import { AT_IT, levelOf, MATHS } from './topics.js';
 import { isWords, unitId } from './units.js';
 
@@ -43,6 +44,9 @@ export function explained(kind, item, answer) {
         get full() { return text.replace(answer.endsWith('’') ? '___ ' : '___', answer).replace(/ \([^)]*\)$/, ''); },
         get capital() { return text.replace(answer, large(answer)); },
         get plain() { return item.forms[1]; },
+        get gender() { return articleTip(text, answer); },
+        get change() { return pluralTip(item.word, answer); },
+        get clapped() { return syllablesTip(item.parts); },
         get rule() { return filled(rules[item.rule], item); },
         get comma() { return text.replace(answer.replaceAll(',', ''), answer); }
     }));

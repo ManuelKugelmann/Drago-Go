@@ -1,16 +1,16 @@
 // Why an answer of a language task is the right one: what the child reads after it has missed the task twice (src/tasks/language.js fills it in).
 // By the kind's id: one line, or one for each group. {answer}, {text}, {word}: of the task; {full}: the sentence with its gap filled; {capital}: the text with the noun written large.
-// {means}: the word in German, from the word lists or from MEANS. {rule}: the rule of a grammar row (rules.js). {series}: the forms of a verb. {plain}: the first of the wrong answers.
+// {means}: the word in German, from the word lists or from MEANS. {rule}: the rule of a grammar row (rules.js). {series}: the forms of a verb. {plain}: the first of the wrong answers. {gender}, {change}, {clapped}: src/tasks/noun-why.js.
 // Words that are translated need no line: what all the words that were shown mean is said by itself.
 // One or two short sentences, at most 110 letters with everything filled in (tests/tasks-why.test.mjs).
 
 export const WHY = {
     // German, Grundschule
-    article: { der: 'Es heißt „der {text}“. Lern das Wort immer mit seinem Artikel.', die: 'Es heißt „die {text}“. Lern das Wort immer mit seinem Artikel.', das: 'Es heißt „das {text}“. Lern das Wort immer mit seinem Artikel.' },
-    syllables: 'Klatsch beim Sprechen mit: Bei „{word}“ klatschst du {answer}\u2011mal.',
+    article: { der: 'Es heißt „der {text}“. {gender}', die: 'Es heißt „die {text}“. {gender}', das: 'Es heißt „das {text}“. {gender}' },
+    syllables: 'Klatsch beim Sprechen mit: {clapped}',
     vowel: 'Sprich es ganz langsam: In „{word}“ hörst du ein {answer}.',
     rhyme: 'Sprich beide laut: {word}, {answer}. Hinten klingen sie gleich.',
-    plural: 'Eins und viele: Aus „{word}“ wird „{answer}“.',
+    plural: '„{word}“ wird zu „{answer}“: {change}',
     wordKind: {
         Nomen: '„{text}“ ist ein Nomen: Davor passt der, die oder das, und man schreibt es groß.',
         Verb: '„{text}“ ist ein Verb: Es sagt, was jemand tut oder was geschieht.',
