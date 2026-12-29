@@ -136,6 +136,7 @@ test('from class 5 on: ways below 0, rows of 11 to 19, square numbers and primes
         assert.deepEqual(modes(boards(grade, ['math:negativeSums'])), ['large', 'primes', ...plain, 'squares']);
         assert.deepEqual(modes(boards(grade, ['math:power'])), ['below', 'large', 'primes', ...plain]);
         assert.deepEqual(modes(boards(grade, ['math:negativeSums', 'math:power', 'math:percent'])), ['large', 'primes', ...plain]);
+        assert.deepEqual(modes(boards(grade, ['math:primes'])), ['below', 'large', ...plain, 'squares']);
         const squares = new Set([...Array(20)].map((_, n) => (n + 1) ** 2)), prime = (n) => n > 1 && [...Array(n)].every((_, by) => by < 2 || n % by);
         for (const board of all) {
             const onWay = board.solution.map((cell) => board.cells[cell].value), values = board.cells.map((cell) => cell.value);

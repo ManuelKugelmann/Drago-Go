@@ -6,10 +6,11 @@
 // from class 6 on couples that make 1, counted in hundredths (target 100) and written as the board says (writes): comma numbers, fractions, percent.
 // With more than one writing the two of a couple are written differently (1/4 and 75 %); such a board needs the topic of every writing on it.
 // Every class keeps a board that needs no topic.
+// chapter: where a board of class 5 up that is won counts in the exercise book (the game says so itself; the boards of classes 1 to 4 count for the whole game, GAME_CHAPTERS).
 const by = (step, targets, needs) => [...new Set(targets)].map((target) => ({ target, step, ...(needs && { needs }) }));
-const below = (targets) => targets.map((target) => ({ target, step: 1, from: -20, needs: 'math:negativeSums' }));
+const below = (targets) => targets.map((target) => ({ target, step: 1, from: -20, needs: 'math:negativeSums', chapter: 'math:negativeSums' }));
 const TOPIC_OF = { decimal: 'math:decimalSums', fraction: 'math:fractionSums', percent: 'math:percent' };
-const one = (step, ...writes) => ({ target: 100, step, writes, needs: writes.map((way) => TOPIC_OF[way]) });
+const one = (step, ...writes) => ({ target: 100, step, writes, needs: writes.map((way) => TOPIC_OF[way]), chapter: TOPIC_OF[writes.at(-1)] }); // the last writing is the newest
 export const LOVERS_BY_GRADE = [
     { from: 1, boards: [by(1, [10]), [...by(1, [20]), ...by(1, [11, 12, 13, 14, 15, 16, 18], 'math:overTen')]] },
     { from: 2, boards: [by(1, [15, 17, 18, 19, 20, 20]), [...by(10, [100, 100]), ...by(5, [50, 60, 80, 100])]] },

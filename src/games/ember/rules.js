@@ -1,5 +1,6 @@
 // "Funkenfluss", pure rules of the gates: a task becomes two to five gates side by side, and exactly one of them is right.
 // Tasks come from the task engine; what the river does with the gates is in sim.js.
+import { SEVERAL_STEPS } from '../../data/curriculum.js';
 import { newTask, taskKey } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { ambiguous } from '../../tasks/oneRight.js';
@@ -134,7 +135,7 @@ export function newGates({ subject, grade, random, fresh = createFresh(), closed
     if (!only && subject === 'math' && more && !closed.includes(MORE_NEEDS) && random() < MORE_SHARE) task = moreTask(random, more, Math.min(many, MORE_GATES));
     for (let tries = 0; !task && tries < REDRAWS; tries++) {
         const drawn = toChoices(newTask({ subject, grade, random, recent, closed, only: tries < AGAIN_DRAWS ? only : null }), random, many, room);
-        if (isClear(drawn)) task = drawn;
+        if (isClear(drawn) && !SEVERAL_STEPS.includes(drawn.chapter)) task = drawn; // nothing that takes several steps while the spark runs
     }
     task ??= toChoices(newTask({ subject: 'math', grade: Math.min(grade, 2), random, recent, closed }), random, many, room);
     fresh.saw([taskKey(task)]);

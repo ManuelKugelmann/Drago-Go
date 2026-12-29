@@ -13,7 +13,8 @@ import { placeDragon } from '../standing.js';
 import { closed } from '../../storage/learned.js';
 import { afterKey } from '../../tasks/entry.js';
 import { MINUS, whole } from '../../tasks/notation.js';
-import { newPyramid, nextBrick, isRight, whyWrong } from './rules.js';
+import { emit } from '../../events.js';
+import { COUNTS, newPyramid, nextBrick, isRight, whyWrong } from './rules.js';
 
 const MAX_DIGITS = 4;
 const LAST_SEEN = 1300; // ms to see the finished wall
@@ -105,6 +106,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
         if (next) return say('Richtig!');
         [...wall.querySelectorAll('.pyramid-brick')].reverse().forEach((brick, index) => hop(brick, { delay: 250 + index * 45 })); // the whole wall, from the ground up
         say('Richtig! Die Mauer ist fertig.');
+        if (pyramid.chapter) for (let n = 0; n < COUNTS; n++) emit('task:right', { chapter: pyramid.chapter });
         setTimeout(() => { if (screen.isConnected) finish(true); }, LAST_SEEN);
     }
 

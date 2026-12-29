@@ -128,6 +128,7 @@ export const BUILDER_BUDGET = {
 // Grades 1 and 2 weigh nothing: what lies in the wagons is counted, without a unit. count: two wagons, added. rows: wagons with
 // the same number each. load, with kg from grade 3: a wagon that weighs one of `empty`, and in it so many pieces of `each`
 // (from … to, in steps of `step`) that both together are the train's weight.
+// From class 5 on (LehrplanPLUS Gymnasium): pieces from the rows of 11 to 19; from class 6 on pieces with a comma (2,5 kg), once the class has had them.
 // most: what a train comes to at the most. The looks of a grade take turns from round to round; the bridges of a round share one, so their numbers can be compared.
 export const BUILDER_WEIGHTS = [
     { from: 1, looks: [{ story: 'count', one: [3, 4, 5], most: 10 }] },
@@ -139,6 +140,14 @@ export const BUILDER_WEIGHTS = [
     { from: 4, looks: [
         { story: 'load', unit: 'kg', one: [30, 32, 34, 35, 36, 38, 40, 42, 44, 45, 46, 48, 50], empty: [20, 25, 30, 35, 40, 45, 50, 60], each: [3, 9], needs: ['math:times', 'math:weights'] },
         { story: 'load', unit: 'kg', one: [50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150], empty: [40, 50, 60, 80, 100, 120, 150], each: [20, 90], step: 10, needs: ['math:times', 'math:weights'] },
+    ] },
+    { from: 5, looks: [
+        { story: 'load', unit: 'kg', one: [60, 70, 80, 90, 100, 110, 120, 130, 140, 150], empty: [60, 80, 100, 120, 150, 180, 200, 240], each: [11, 19], needs: ['math:times', 'math:weights'] },
+        { story: 'load', unit: 'kg', one: [100, 120, 150, 160, 180, 200, 240, 250], empty: [100, 150, 200, 250, 300, 350], each: [25, 75], step: 25, needs: ['math:times', 'math:weights'] },
+    ] },
+    { from: 6, looks: [
+        { story: 'load', unit: 'kg', one: [15, 16, 18, 20, 22, 24, 25, 27, 30, 32, 35, 36, 40], empty: [10, 12, 15, 18, 20, 24, 25, 30, 35, 40], each: [1.5, 9.5], needs: ['math:decimalTimes', 'math:weights'] },
+        { story: 'load', unit: 'kg', one: [60, 70, 80, 90, 100, 110, 120, 130, 140, 150], empty: [60, 80, 100, 120, 150, 180, 200, 240], each: [11, 19], needs: ['math:times', 'math:weights'] },
     ] },
 ];
 
@@ -154,8 +163,15 @@ export const BUILDER_BY_GRADE = [
     { from: 7, looks: [{ unit: 0.25, write: 'plain' }, { unit: 0.15, write: 'plain' }, { unit: 0.125, write: 'plain' }] },
     { from: 9, looks: [{ unit: 1, write: 'tasks' }, { unit: 0.15, write: 'plain' }] },
 ];
-// English and Italian dragons have the lengths written as words, up to the largest number of the grade.
-export const BUILDER_WORD_UNITS = [1, 10];
+// English and Italian dragons have the numbers written as words: by class the largest one (max) and what a cell of a plank can be worth (units).
+// joined: from this class on a language also writes the numbers between the tens ("forty-two"), with units of its own: English from class 5, where it
+// is the first foreign language of the Gymnasium. The units are chosen by the room on a plank in the pile, eight letters on a phone 360 px wide ("eighteen"):
+// a longer word hangs on a tag over its plank (pile.js). With 5, 4 and 6 that is one plank in four; with 7 it was nearly every plank.
+export const BUILDER_WORDS = [
+    { from: 3, max: 20, units: [1, 10] },
+    { from: 4, max: 100, units: [1, 10] },
+    { from: 5, max: 100, units: [1, 10], joined: { english: { units: [5, 4, 6] } } },
+];
 
 export const BUILDER_TEXT = {
     bridges: (count, say) => `${count} Brücken! ${say}`,

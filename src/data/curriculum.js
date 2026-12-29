@@ -107,8 +107,8 @@ export const PATH_BY_GRADE = [
     { from: 2, max: 9, modes: { sum: 1 } },
     { from: 3, max: 9, modes: { sum: 2, multiples: 2 } },
     { from: 4, max: 20, modes: { sum: 1, multiples: 1, signed: 2 } },
-    { from: 5, max: 20, modes: { signed: 1, below: 2, large: 2, squares: 1.5, primes: 1.5 }, needs: { below: 'math:negativeSums', squares: 'math:power' } },
-    { from: 7, max: 20, modes: { below: 3, large: 1, squares: 2, primes: 2 }, needs: { below: 'math:negativeSums', squares: 'math:power' } }, // not the boards of last year: below 0 more often, no way that stays above it
+    { from: 5, max: 20, modes: { signed: 1, below: 2, large: 2, squares: 1.5, primes: 1.5 }, needs: { below: 'math:negativeSums', squares: 'math:power', primes: 'math:primes' } },
+    { from: 7, max: 20, modes: { below: 3, large: 1, squares: 2, primes: 2 }, needs: { below: 'math:negativeSums', squares: 'math:power', primes: 'math:primes' } }, // not the boards of last year: below 0 more often, no way that stays above it
 ];
 
 // "Drachensteine" (src/games/gems): which numbers lie on the stones and how they may be written.
@@ -131,6 +131,10 @@ export const GEMS_BY_GRADE = [
     { from: 9, boards: ['roots', 'signed', 'parts', 'powers'], ...FROM_FIVE },
     { from: 10, boards: ['logs', 'signed', 'parts', 'roots'], ...FROM_FIVE },
 ];
+
+// Kinds of maths tasks that take several steps of reckoning, or many numbers to keep in mind (a trapezium, the mean of five numbers, the rule of three):
+// they are not asked where time runs, in "Drachenflug" and "Funkenfluss". On the task sheet and in the exercise book they come as ever.
+export const SEVERAL_STEPS = ['math:areas', 'math:volumes', 'math:mean', 'math:dataValues', 'math:ruleOfThree', 'math:percentTurned', 'math:angles', 'math:similar'];
 
 // Boards of "Drachensteine" with numbers as words, for English and Italian dragons: the largest number by grade.
 export const GEMS_NUMBER_WORDS = [{ from: 3, max: 20 }, { from: 4, max: 100 }];

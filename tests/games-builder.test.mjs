@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { BUILDER_BUDGET, BUILDER_BY_GRADE, BUILDER_SUPPLIES, BUILDER_TEXT, LEVELS as PLACES_TO_BUILD, STAGES } from '../src/data/builder.js';
 import { MATHS_BY_GRADE } from '../src/data/curriculum.js';
 import { NUMBER_WORDS } from '../src/data/numberwords.js';
+import { numberWords } from '../src/games/builder/words.js';
 import { shuffled, integer, pick } from '../src/tasks/chance.js';
 import { mathsTask } from '../src/tasks/maths.js';
 import { STEP, STRENGTH, createTruss, stepTruss } from '../src/games/builder/truss.js';
@@ -275,7 +276,7 @@ test('every grade and every dragon gets a load that can be laid by hand, in numb
         if (grade <= 2 || closed.length) assert.equal(load.story, 'count', where); // no kg before grade 3, and none before the class has had them
         if (grade <= 4 && !NUMBER_WORDS[subject] && load.story !== 'sum') assert.ok(load.total <= 100 && Number.isInteger(load.each), where);
         if (NUMBER_WORDS[subject]) assert.notEqual(load.story, 'sum', where); // six weights in words have no room on the places
-        if (NUMBER_WORDS[subject] && grade >= 3) assert.ok(Object.values(load.texts).every((text) => Object.values(NUMBER_WORDS[subject]).includes(text)), where);
+        if (NUMBER_WORDS[subject] && grade >= 3) assert.ok(Object.values(load.texts).every((text) => Object.values(numberWords(subject, grade).words).includes(text)), where);
     }
     for (const grade of [1, 2, 3, 4]) assert.ok([...sums].filter((sum) => sum.startsWith(`${grade} `)).length >= 6, `grade ${grade} has few loads`);
     assert.equal(kinds.size, BUILDER_SUPPLIES.length, 'every kind of supply comes up');
@@ -309,6 +310,16 @@ test('every grade and every dragon gets a sum for its train that is true, fits i
         if (grade === 1) assert.equal(weight.story, 'count', where);
     }
     for (const story of ['1 count', '2 rows', '2 count', '3 load', '3 rows', '4 load', '6 load']) assert.ok(seen.has(story), story);
+    // from class 5 on the pieces come from the rows of 11 to 19 or weigh 25, 50, 75 kg; from class 6 on some weigh x,5 kg, and the train still comes to a whole number
+    const pieces = (grade, closed = []) => Array.from({ length: 60 }, (_, turn) => weightFor({ subject: 'math', grade, turn, random: seeded(turn), closed, cart: 1 + (turn % 2) }).each);
+    assert.ok(pieces(4).every((each) => each <= 9 || each % 10 === 0));
+    assert.ok(pieces(5).every((each) => (each >= 11 && each <= 19) || [25, 50, 75].includes(each)) && pieces(5).some((each) => each < 20) && pieces(5).some((each) => each >= 25));
+    for (const grade of [6, 9, 13]) {
+        assert.ok(pieces(grade).every((each) => (each >= 11 && each <= 19) || (each % 1 === 0.5 && each <= 9.5)) && pieces(grade).some((each) => each % 1) && pieces(grade).some((each) => each >= 11), `grade ${grade}`);
+        assert.ok(pieces(grade, ['math:decimalTimes']).every((each) => Number.isInteger(each)), 'no comma before the class has had it');
+        const comma = weightFor({ subject: 'math', grade, turn: 0, random: seeded(1), cart: 1 });
+        assert.ok(/ · \d,5\u00a0kg = \d+\u00a0kg$/.test(comma.solved) && /je \d,5\u00a0kg/.test(comma.text) && /· \d,5\u00a0kg = /.test(comma.how) && !/\d\.\d/.test(comma.solved + comma.text + comma.how), `${comma.solved} | ${comma.text} | ${comma.how}`);
+    }
     const words = weightFor({ subject: 'english', grade: 4, turn: 0, random, closed: TOPICS, cart: 1 });
     assert.ok(Object.values(NUMBER_WORDS.english).includes(words.solved.split(' ')[0]) && /^\d+$/.test(words.tag), words.solved);
 });
@@ -432,11 +443,41 @@ test('while the larger numbers of the year have not come up, the planks keep to 
 test('English and Italian dragons have the lengths written as words', () => {
     for (const subject of ['english', 'italian']) {
         for (const grade of [3, 4, 8]) {
-            for (const level of LEVELS) for (const turn of [0, 1]) {
+            const { words, most } = numberWords(subject, grade);
+            for (const level of LEVELS) for (const turn of [0, 1, 2]) {
                 const look = lookFor({ subject, grade, turn, gap: level.gap });
-                for (const plank of dress(level, look, { subject, grade, random: seeded(turn) })) assert.equal(plank.text, NUMBER_WORDS[subject][plank.value]);
+                assert.ok(look.write === 'words' && look.unit * level.gap <= most);
+                for (const plank of dress(level, look, { subject, grade, random: seeded(turn) })) assert.ok(plank.text && plank.text === words[plank.value], `${subject} ${grade}: ${plank.value}`);
             }
         }
+    }
+});
+
+test('the number words by class: the table of the language, and from class 5 on English with the numbers between the tens', () => {
+    for (const subject of ['math', 'german']) for (const grade of [1, 4, 9]) assert.equal(numberWords(subject, grade), null);
+    for (const subject of ['english', 'italian']) {
+        for (const grade of [1, 2]) assert.equal(numberWords(subject, grade), null);
+        assert.deepEqual(numberWords(subject, 3), { words: NUMBER_WORDS[subject], most: 20, units: [1, 10] });
+        assert.deepEqual(numberWords(subject, 4), { words: NUMBER_WORDS[subject], most: 100, units: [1, 10] });
+    }
+    for (const grade of [5, 8, 13]) {
+        assert.deepEqual(numberWords('italian', grade), numberWords('italian', 4)); // Italian does not simply join: ventuno, ventitré
+        const { words, most, units } = numberWords('english', grade);
+        assert.equal(most, 100);
+        assert.deepEqual(Object.keys(words).map(Number), Array.from({ length: 100 }, (_, index) => index + 1));
+        assert.deepEqual([7, 13, 20, 21, 42, 68, 90, 99, 100].map((value) => words[value]), ['seven', 'thirteen', 'twenty', 'twenty-one', 'forty-two', 'sixty-eight', 'ninety', 'ninety-nine', 'one hundred']);
+        assert.ok(Object.values(words).every((word) => /^[a-z]+(-[a-z]+| [a-z]+)?$/.test(word)) && new Set(Object.values(words)).size === 100);
+        assert.ok(!units.includes(1) && !units.includes(10), 'not the planks of the primary school');
+        // a plank in the pile has room for eight letters; a longer word hangs on a tag over it, and that shall be few of the planks
+        const seen = new Set(), lengths = [];
+        for (const level of LEVELS) for (let turn = 0; turn < units.length; turn++) {
+            const look = lookFor({ subject: 'english', grade, turn, gap: level.gap });
+            seen.add(look.unit);
+            for (const cells of [level.pile, ...(level.piles ?? [])].flat()) { assert.ok(words[cells * look.unit], `${cells} cells of ${look.unit}`); lengths.push(words[cells * look.unit].length); }
+        }
+        assert.deepEqual([...seen].sort(), [...units].sort());
+        assert.ok(lengths.some((length) => length > 8) && lengths.filter((length) => length > 8).length < lengths.length * 0.3, `${lengths.filter((length) => length > 8).length} of ${lengths.length} words on tags`);
+        assert.ok([...Array(12).keys()].some((turn) => /-/.test(weightFor({ subject: 'english', grade, turn, random: seeded(turn), cart: 1 }).sum) || /-/.test(Object.values(loadFor({ subject: 'english', grade, turn, random: seeded(turn) }).texts).join(' '))), 'a joined word on a wagon');
     }
 });
 
