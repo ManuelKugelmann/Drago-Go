@@ -1,7 +1,9 @@
 // Which chapter of the exercise book has lessons of its own; several for one chapter take turns by chance. Every other chapter is taught out of its steps and tasks (plan.js).
-import { smallS, yesterdayEd } from './english.js';
-import { clapping, commaBefore, largeLetter, moreAndMost, moreThanOne, rightArticle, threeKinds, whenItIs, whichOrThat } from './german.js';
+import { afterHave, smallS, yesterdayEd } from './english.js';
+import { backMoney, inThousands, smallLengths, smallLitres, smallWeights, twoRows, wayBack } from './everyday.js';
+import { askForIt, clapping, commaBefore, itIsDone, largeLetter, moreAndMost, moreThanOne, rightArticle, threeKinds, threeParts, twoInOne, whenItIs, whichOrThat, whoDoesIt } from './german.js';
 import { fullHour, halfPast, largestFirst, onceAround, overTheHour, toTheMinute } from './measures.js';
+import { commaUnderComma, evenedOut, forBoth, halfOfIt, lastCorner, minusTimes, placesTogether, pulledApart, putIn, sameButCoarser, squareOfSum, squaresInside, topAndBottom, turnedOver, upPerStep, whatSuits, whichPower } from './middle.js';
 import { alikeRows, backOverTheTen, fromFive, goesOn, leftOver, minusInParts, nextDoor, noughtAway, openSide, overTheTen, pairOfTen, placesOf, plusInParts, sharedOut, twiceAndHalf } from './numbers.js';
 import { acrossNought, firstForOne, firstThings, longestSide, sameBottom, steepness, tenPerCent, timesItself, xAlone } from './upper.js';
 
@@ -32,6 +34,30 @@ const SCRIPTS = {
     'math:equation': () => [xAlone],
     'math:pythagoras': () => [longestSide],
     'math:derivative': () => [steepness],
+    'math:evenOdd': () => [twoRows],
+    'math:riddle': () => [wayBack],
+    'math:money': () => [backMoney],
+    'math:lengths': (grade) => (grade > 2 ? [smallLengths] : []),
+    'math:weights': () => [smallWeights],
+    'math:litres': () => [smallLitres],
+    'math:largeNumbers': () => [inThousands],
+    'math:primes': () => [pulledApart],
+    'math:negativeTimes': () => [minusTimes],
+    'math:rectangles': () => [squaresInside],
+    'math:areas': () => [halfOfIt],
+    'math:shortenFraction': () => [sameButCoarser],
+    'math:decimalSums': () => [commaUnderComma],
+    'math:decimalTimes': () => [placesTogether],
+    'math:fractionTimes': () => [topAndBottom],
+    'math:fractionDivide': () => [turnedOver],
+    'math:mean': () => [evenedOut],
+    'math:expand': () => [forBoth],
+    'math:binomial': () => [squareOfSum],
+    'math:angles': () => [lastCorner],
+    'math:functionValue': () => [putIn],
+    'math:slope': () => [upPerStep],
+    'math:logValue': () => [whichPower],
+    'math:laplace': () => [whatSuits],
     'german:article': () => [rightArticle],
     'german:syllables': () => [clapping],
     'german:plural': () => [moreThanOne],
@@ -39,9 +65,15 @@ const SCRIPTS = {
     'german:wordKind': () => [threeKinds],
     'german:comparison': () => [moreAndMost],
     'german:tenseTime': () => [whenItIs],
+    'german:personForm': () => [whoDoesIt],
+    'german:compound': () => [twoInOne],
+    'german:caseGap': () => [askForIt],
+    'german:sentencePart': () => [threeParts],
+    'german:passive': () => [itIsDone],
     'german:dasDass': () => [whichOrThat],
     'german:comma': (grade) => (grade < 8 ? [commaBefore] : []), // later on all the rules are shown
     'english:grammar': (grade) => (grade < 6 ? [smallS, yesterdayEd] : []),
+    'english:participle': () => [afterHave],
 };
 export const TAUGHT = Object.keys(SCRIPTS);
 /** -> the scripts of a chapter for this class, none if it has none */

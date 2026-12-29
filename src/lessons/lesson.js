@@ -15,12 +15,14 @@ import { again, arrive, right } from '../motion.js';
 import { READ_RIGHT, pause } from '../pause.js';
 import { inTurn } from '../tasks/chance.js';
 import { afterPress, blank, fits, keyOf } from '../tasks/entry.js';
+import { isWide } from './plan.js';
 
 const TRIES = 2, WORDY = 13; // letters of a slab that needs a line of its own
 
 /** Words side by side; what stands between two stars is written in red. */
 function wordsOf(rows) {
-    const table = element('div', 'lesson-words');
+    const table = element('div', 'lesson-words'), size = { columns: Math.max(...rows.map((row) => row.length)), lines: rows.length, letters: Math.max(...rows.map((row) => row.join('   ').replace(/\*/g, '').length)) };
+    for (const [name, many] of Object.entries(size)) table.style.setProperty(`--${name}`, many);
     table.append(...rows.map((row) => { const line = element('p', ''); line.append(...row.map((word) => { const cell = element('span', ''); cell.append(...word.split('*').map((part, n) => (n % 2 ? element('b', '', part) : part))); return cell; })); return line; }));
     return table;
 }
@@ -69,7 +71,7 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
         const { ask, line, note, above } = step;
         onStep(at + 1, steps.length);
         show(step.draw);
-        lines.replaceChildren(...above.map((text) => element('p', 'lesson-line', text)), ...(line ? [lineNode(line)] : []), ...(note ? [element('small', '', note)] : []));
+        lines.replaceChildren(...above.map((text) => element('p', `lesson-line${isWide(text) ? ' long' : ''}`, text)), ...(line ? [lineNode(line)] : []), ...(note ? [element('small', '', note)] : []));
         pad.hidden = !ask?.entry;
         choices.hidden = !ask?.choices;
         on.hidden = Boolean(ask);
