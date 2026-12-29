@@ -116,7 +116,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         if (note.kind === 'wrong') {
             way.set(run.passed - 1, 'low');
             emit('race:wrong');
-            practice.missed(note.gate.chapter, dayOf(Date.now()));
+            practice.missed(note.gate.chapter, dayOf(Date.now()), note.gate.task); // the next one has the same rule behind it, or is of the same sort
             const only = again(), next = run.passed; // the gate ahead shows no words yet: its question may still become one of the kind that was missed
             const other = only && next < gates.length ? gateAgain({ subject: friend.subject, grade, random, recent: fresh.seen, closed: closed(), only, like: gates[next] }) : null;
             if (other) gates[next] = other;

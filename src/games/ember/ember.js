@@ -192,8 +192,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             if (chapter) practice.right(chapter, { first: true, day: dayOf(Date.now()) });
             teach.done();
         },
-        wrong({ picked, solution, why, chapter }) {
-            practice.missed(chapter, dayOf(Date.now()));
+        wrong({ picked, solution, why, chapter, task }) {
+            practice.missed(chapter, dayOf(Date.now()), task); // the next set has the same rule behind it, or is of the same sort
             closeGates();
             gates[picked].classList.add('wrong');
             gates[round.shown.right].classList.add('answer');
