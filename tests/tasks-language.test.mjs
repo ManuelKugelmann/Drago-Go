@@ -119,7 +119,7 @@ test('English starts in grade 3 with words and gets grammar from grade 5', () =>
     // from grade 7 the first words of the primary school are gone
     for (const task of tasks('english', 8, 1500)) assert.ok(!FIRST_WORDS.some((word) => task.question === `Was heißt „${word.de}“ auf Englisch?`), task.question);
     for (const task of tasks('german', 8, 1500)) assert.ok(!FIRST_SPELLINGS.some((row) => row.from <= 4 && row.forms[0] === task.answer && task.question.startsWith('Welches Wort ist richtig')), task.answer);
-    const gaps = (grade) => new Set(tasks('english', grade, 5000).map((task) => afterGap(task.question)).filter((text) => text && !text.endsWith(')'))); // the third forms name their verb behind the sentence
+    const gaps = (grade) => new Set(tasks('english', grade, 9000).map((task) => afterGap(task.question)).filter((text) => text && !text.endsWith(')'))); // the third forms name their verb behind the sentence
     for (const text of gaps(5)) assert.equal(GRAMMAR_GAPS.find((entry) => entry.text === text).from, 5, text);
     assert.equal(gaps(6).size, GRAMMAR_GAPS.filter((entry) => entry.from <= 6).length);
     assert.equal(gaps(8).size, GRAMMAR_GAPS.filter((entry) => entry.from <= 8).length);
