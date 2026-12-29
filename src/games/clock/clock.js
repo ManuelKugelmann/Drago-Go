@@ -14,7 +14,7 @@ const MISSED = 6000; // ms after a miss: the hands turn and two sentences want t
 
 export const options = { strips: true };
 
-const held = (text) => text?.replace(/(\d) (?=Uhr|h\b|min\b|km)/g, '$1\u00a0'); // no line ends between a number and its unit
+const held = (text) => text?.replace(/(\d) (?=Uhr|h\b|min\b|km)/g, '$1\u00a0').replace(/(\d\u00a0h) (?=\d)/g, '$1\u00a0'); // no line ends between a number and its unit, nor within "1 h 40 min"
 
 export function start(stage, { friend, random, say, nod, grade, finish, count: inBubble, teach }) {
     const round = newRound({ grade, random });
