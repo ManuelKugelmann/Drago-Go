@@ -127,14 +127,14 @@
     border: 2px solid var(--edge);
     border-image: var(--frame-key);
     border-radius: 14px;
-    background: var(--paper) padding-box;
+    background: var(--under-key) padding-box;
     font-size: max(14px, calc(5 * var(--u) + 21 * var(--d))); /* the number shrinks less than the opening, and stays readable in a low window */
     line-height: 1;
     white-space: nowrap;
 }
-.maze-door.picked b { border-image: var(--frame-key-pick); background: var(--accent) padding-box; }
-.maze-door.open b { border-image: var(--frame-key-good); background: #a5d08e padding-box; }
-.maze-door.blocked b { border-image: var(--frame-key-dim); background: #cfc6b4 padding-box; }
+.maze-door.picked b { border-image: var(--frame-key-pick); background: var(--under-key-pick) padding-box; }
+.maze-door.open b { border-image: var(--frame-key-good); background: var(--under-key-good) padding-box; }
+.maze-door.blocked b { border-image: var(--frame-key-dim); background: var(--under-key-dim) padding-box; }
 /* light falls out of the opening on the ground before it */
 .maze-door::before { content: ''; position: absolute; left: -10%; right: -10%; bottom: calc(-16 * var(--x)); height: calc(44 * var(--x)); background: radial-gradient(closest-side, #ffe7a3, transparent); opacity: 0; transition: opacity 0.5s; }
 .maze-door.open::before { opacity: 0.6; }

@@ -256,14 +256,14 @@
     border: 2px solid var(--edge);
     border-image: var(--frame-key);
     border-radius: 16px;
-    background: var(--paper) padding-box;
+    background: var(--under-key) padding-box;
     color: var(--ink);
     font-size: 26px;
 }
 
 .game-pad button[data-key='ok'] {
     border-image: var(--frame-key-pick);
-    background: var(--accent) padding-box;
+    background: var(--under-key-pick) padding-box;
 }
 
 /* words that stand in the picture on something of their own: a slip of paper */
@@ -273,7 +273,7 @@
     border: 0 solid transparent;
     border-image: var(--frame-paper);
     border-radius: 18px;
-    background: var(--paper) padding-box;
+    background: var(--under-paper) padding-box;
     color: var(--ink);
 }
 

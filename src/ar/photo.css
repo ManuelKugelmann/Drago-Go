@@ -154,7 +154,7 @@
 .photo .photo-save {
     display: inline-flex;
     align-items: center;
-    background: var(--accent) padding-box;
+    background: var(--under-main) padding-box;
     color: var(--accent-text, #2a1a00);
     font-family: var(--lettering);
     font-weight: 700;
