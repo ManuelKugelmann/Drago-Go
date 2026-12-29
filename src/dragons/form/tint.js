@@ -22,6 +22,7 @@ import { hasMarks, marksOf, unitOf } from '../painted/rig/marks.js';
 const MILD = { slant: 0.4, fierce: 0.15, lid: 0.45, point: 0.3, low: 0.4, size: 1.07 }, TALL = -0.13, IRIS = 1.2; // so much of the slant, the frown, the heavy lid and the pointed corners its kind was built with is left, how much taller its eyes are, and how strong their colour is: it looks awake and kind
 const HIDE_LIT = 0.9, HIDE_DARK = 0.85;
 const RAINBOW = 0.15; // how strong its colours run along the body, as on mother-of-pearl
+const CAP_KEPT = 0.4; // so much of its own colour a cap keeps where the hide is only calmed: browns would turn olive
 const LIT = 1.16, DARK = 0.62; // of a colour, where it is lightest and at the root
 
 /** -> { table: of coloursOf() or null, horns, wing, claws, hide: each { lit, dark }, colours 0..1, shade: how much darker its hide is in the shade, [red, green, blue], rainbow: 0..1, cap: of its mushroom { dark, light, under, wart } or null, sorted: of its leaves, ferns or crystals { lit, dark } or null: as its wings */
@@ -46,10 +47,10 @@ function sortedOf(look) {
 }
 
 function capOf(dragon, own) {
-    const mushroom = mushroomOf(dragon), tint = dragon.look?.capTint;
+    const mushroom = mushroomOf(dragon), tint = dragon.look?.capTint, kept = dragon.look?.element || dragon.look?.style ? 0 : CAP_KEPT;
     if (!mushroom) return null;
     const { dark, light, under, wart = light, whole } = mushroom, tinted = Object.hasOwn(CAP_TINTS, tint ?? ''), [low, high] = tinted ? CAP_TINTS[tint] : [dark, light];
-    return Object.fromEntries(Object.entries({ dark: low, light: high, under: tinted && whole ? high : under, wart }).map(([part, hex]) => [part, own(rgb(hex))]));
+    return Object.fromEntries(Object.entries({ dark: low, light: high, under: tinted && whole ? high : under, wart }).map(([part, hex]) => { const plain = rgb(hex); return [part, own(plain).map((value, i) => value + (plain[i] - value) * kept)]; }));
 }
 
 /** Works its colours out in turns of their own, so that making its form takes no longer than one may. -> a promise */
