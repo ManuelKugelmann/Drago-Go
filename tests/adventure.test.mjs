@@ -10,6 +10,8 @@ import { taskPlace } from '../src/adventure/light.js';
 import { placeOf } from '../src/encounter/place.js';
 import { SAVE_VERSION, tasksOf, tasksLeft, readIsland, newState, thingAt, passable, approach, complete, restore, savedStates, savedSecrets, savedFinished, levelChoices, withSecretTaken } from '../src/adventure/rules.js';
 import { pathTo, pathNextTo } from '../src/adventure/path.js';
+import { heldDragon } from '../src/adventure/held.js';
+import { SPECIES } from '../src/data/dragons.js';
 
 const islands = ISLANDS.map(readIsland);
 
@@ -69,9 +71,9 @@ const minutesOf = ({ tasks, steps, order }) => (tasks * 25 + order.length * 4 + 
 const LENGTH = { least: 10, most: 20 }; // minutes: three quarters of them and more are tasks
 
 // Plays an island like a child who tries everything in reach. -> { state, tasks, steps, order: the kinds of thing in the order of the stops }
-// `curious`: also goes for the secret and the bridge that only leads to it. `dragon`: who plays ({ name, category }).
-function play(island, curious = false, dragon = undefined) {
-    let state = curious ? newState(island) : withSecretTaken(island, newState(island));
+// `curious`: also goes for the secret and the bridge that only leads to it. `dragon`: who plays ({ name, category }). `from`: a state to go on from.
+function play(island, curious = false, dragon = undefined, from = null) {
+    let state = from ?? (curious ? newState(island) : withSecretTaken(island, newState(island)));
     let tasks = 0, steps = 0;
     const order = [];
     for (let turn = 0; turn < 200 && !state.finished; turn++) {
@@ -104,9 +106,9 @@ test('every island can be finished, with a sensible number of tasks and steps', 
     }
 });
 
-test('nothing behind a gate, the river or the guardian is reachable before it is opened', () => {
+test('nothing behind a gate, the river or the void is reachable before it is opened', () => {
     const state = newState(first);
-    for (const kind of ['gate', 'bridge', 'guardian']) {
+    for (const kind of ['gate', 'bridge', 'void']) {
         const blocker = thing(first, kind);
         assert.equal(passable(first, state, blocker.x, blocker.y), false);
         assert.equal(passable(first, { ...state, done: { [blocker.id]: true } }, blocker.x, blocker.y), true);
@@ -114,7 +116,7 @@ test('nothing behind a gate, the river or the guardian is reachable before it is
     const reachable = first.things.filter((each) => pathNextTo(first, state, each)).map((each) => each.id);
     const chests = first.things.filter((each) => each.kind === 'chest');
     assert.deepEqual(chests.filter((chest) => reachable.includes(chest.id)).map((chest) => chest.holds), ['key']);
-    assert.ok(!reachable.includes(thing(first, 'creature').id));
+    assert.ok(!reachable.includes(thing(first, 'captive').id));
 });
 
 test('walking: the shortest way, around things, and no way into the sea', () => {
@@ -157,9 +159,9 @@ test('chest, gate and bush: a run of tasks opens the chest, the key and a run op
     assert.equal(approach(first, state, bush).can, false);
 });
 
-test('bridge and guardian take a run of three tasks each, which goes on where it was put away; the creature wants its berries first', () => {
+test('bridge and void take a run of three tasks each, which goes on where it was put away; to free the held dragon the berries come first', () => {
     let state = newState(first);
-    for (const kind of ['bridge', 'guardian']) {
+    for (const kind of ['bridge', 'void']) {
         const each = thing(first, kind), told = [approach(first, state, each).text];
         assert.equal(tasksOf(first, kind), 3);
         for (let left = 2; left > 0; left--) {
@@ -177,15 +179,16 @@ test('bridge and guardian take a run of three tasks each, which goes on where it
         assert.equal(tasksLeft(first, state, each), 0);
     }
     // a place says how long its runs are: the finale has twice the things and runs of two
-    const summit = readIsland(FINALE), gate = thing(summit, 'guardian');
-    assert.deepEqual([tasksOf(summit, 'guardian'), tasksOf(summit, 'bush'), tasksLeft(summit, complete(summit, newState(summit), gate).state, gate)], [2, 1, 1]);
-    const creature = thing(first, 'creature');
-    assert.equal(approach(first, state, creature).can, false);
-    assert.match(approach(first, state, creature).text, /3 Beeren/);
+    const summit = readIsland(FINALE), gate = thing(summit, 'void');
+    assert.deepEqual([tasksOf(summit, 'void'), tasksOf(summit, 'bush'), tasksLeft(summit, complete(summit, newState(summit), gate).state, gate)], [2, 1, 1]);
+    const held = thing(first, 'captive');
+    assert.equal(approach(first, state, held).can, false);
+    assert.match(approach(first, state, held).text, /3 Beeren/);
     state = { ...state, berries: first.wish };
-    assert.equal(approach(first, state, creature).ask, true);
-    state = solve(first, state, creature).state;
-    assert.deepEqual([state.berries, state.gems], [0, 1]);
+    assert.equal(approach(first, state, held).ask, true);
+    const freed = solve(first, state, held);
+    assert.deepEqual([freed.state.berries, freed.state.gems], [0, 1]);
+    assert.match(freed.text, /frei.*Glutkristall/);
 });
 
 test('the shrine takes the gems the dragon carries and finishes the island at the last one', () => {
@@ -221,13 +224,67 @@ test('a stored adventure continues where it was; a broken or finished one starts
     assert.deepEqual([moved.x, moved.y, moved.berries], [fresh.x, fresh.y, 1]);
 });
 
-test('in every level the gate, the water and the guardian really close something off', () => {
+// Until the end of 2026 a stone guardian slept where the void lies now, and a hungry creature waited where a dragon is held.
+const before = (id) => id.replace(/^void-/, 'guardian-').replace(/^captive-/, 'creature-');
+test('a save from before the void goes on where it was: every level and the finale open with it and can be finished', () => {
+    for (const island of [...islands, readIsland(FINALE)]) {
+        const changed = island.things.filter(({ kind }) => kind === 'void' || kind === 'captive');
+        assert.ok(changed.some(({ kind }) => kind === 'void') && changed.some(({ kind }) => kind === 'captive'), island.id);
+        const fresh = withSecretTaken(island, newState(island));
+        // put away in the middle of every run, with the berries for the creature already picked
+        const begun = JSON.parse(JSON.stringify({ ...fresh, berries: island.wish, steps: Object.fromEntries(changed.map(({ id }) => [before(id), 1])) }));
+        const half = restore(island, begun);
+        assert.equal(half.berries, island.wish, island.id);
+        for (const each of changed) assert.equal(tasksLeft(island, half, each), island.run - 1, `${island.id}: ${each.id}`);
+        assert.ok(play(island, false, undefined, half).state.finished, `${island.id}: finishes from a run that was begun`);
+        // every guardian awake, every creature fed and its gem carried
+        const given = changed.filter(({ kind }) => kind === 'captive').length;
+        const done = Object.fromEntries(changed.map(({ id }) => [before(id), true])), steps = Object.fromEntries(changed.map(({ id }) => [before(id), island.run]));
+        const woken = restore(island, JSON.parse(JSON.stringify({ ...fresh, gems: given, done: { ...fresh.done, ...done }, steps })));
+        for (const each of changed) assert.ok(woken.done[each.id] && !approach(island, woken, each).can, `${island.id}: ${each.id} stays done`);
+        assert.equal(woken.gems, given);
+        const end = play(island, false, undefined, woken).state;
+        assert.ok(end.finished && end.placed >= island.gems, `${island.id}: finishes with what was done before`);
+    }
+});
+
+test('the void holds one dragon in every place: of the place\'s kind, for everybody the same, and not of the child\'s own species', () => {
+    for (const island of [...islands, readIsland(FINALE)]) {
+        const held = heldDragon(island);
+        assert.ok(CATEGORIES[island.held], `${island.id}: ${island.held}`);
+        assert.equal(held.category, island.held, island.id);
+        assert.ok(SPECIES.some(({ id, category }) => id === held.species && category === island.held), island.id);
+        assert.deepEqual(heldDragon(island), held);
+        const others = SPECIES.filter(({ category }) => category === island.held).length > 1;
+        if (others) assert.notEqual(heldDragon(island, held.species).species, held.species, island.id);
+    }
+    assert.equal(heldDragon({ id: 'x' }), null);
+});
+
+test('nothing in the words of a level is a star, a gem, a guardian or a hungry creature any more', () => {
+    for (const island of [...islands, readIsland(FINALE)]) {
+        let state = newState(island);
+        const said = [];
+        for (let round = 0; round < 3; round++) {
+            for (const each of island.things) {
+                for (const dragon of [undefined, { name: 'Seerosenschweif', category: 'water' }]) said.push(approach(island, state, each, dragon).text);
+                const next = complete(island, { ...state, keys: 1, gems: 1, berries: island.wish }, each, { name: 'Seerosenschweif', category: each.needs });
+                said.push(next.text);
+                if (round === 1) state = { ...next.state, x: state.x, y: state.y };
+            }
+        }
+        for (const text of said) assert.doesNotMatch(text, /Stern|Edelstein|Steinwächter|Hunger|hungrig|satt|undefined|NaN/, `${island.id}: ${text}`);
+        assert.ok(said.some((text) => /Leere/.test(text)) && said.some((text) => /Glutkristall/.test(text)), island.id);
+    }
+});
+
+test('in every level the gate, the water and the void really close something off', () => {
     for (const island of islands) {
         const state = newState(island);
         const reachable = new Set(island.things.filter((each) => pathNextTo(island, state, each)).map((each) => each.id));
         const chests = island.things.filter((each) => each.kind === 'chest');
         assert.deepEqual(chests.filter((chest) => reachable.has(chest.id)).map((chest) => chest.holds), ['key'], island.id);
-        assert.ok(!reachable.has(island.things.find((each) => each.kind === 'creature').id), island.id);
+        assert.ok(!reachable.has(island.things.find((each) => each.kind === 'captive').id), island.id);
         assert.ok(island.things.filter((each) => each.kind === 'bush' && reachable.has(each.id)).length >= 1, island.id);
     }
 });
@@ -277,10 +334,10 @@ test('every level hides one glitter crystal that nobody needs, behind a harder t
 test('a cave level names its own berries', () => {
     const cave = islands.find((island) => island.theme === 'cave');
     assert.equal(first.theme, 'island');
-    const bush = cave.things.find((each) => each.kind === 'bush'), creature = cave.things.find((each) => each.kind === 'creature');
+    const bush = cave.things.find((each) => each.kind === 'bush'), creature = cave.things.find((each) => each.kind === 'captive');
     assert.match(complete(cave, newState(cave), bush).text, /eine Glühbeere\./);
     assert.match(approach(cave, newState(cave), creature).text, /3 Glühbeeren/);
-    assert.match(approach(first, newState(first), thing(first, 'creature')).text, /3 Beeren/);
+    assert.match(approach(first, newState(first), thing(first, 'captive')).text, /3 Beeren/);
 });
 
 test('stored states are kept per level, and an older save keeps its one state', () => {

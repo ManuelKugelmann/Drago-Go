@@ -1,5 +1,5 @@
-// "Abenteuer": the child's dragon walks a small island. Tap where to go; chests, the bridge, the sleeping
-// guardian and the hungry creature each want a solved task. Three gems for the shrine finish the island.
+// "Abenteuer": the child's dragon walks a small island. Tap where to go; chests, the bridge, the
+// void over a way and the dragon it holds each want solved tasks. The ember crystals for the shrine finish the island.
 // Progress is kept per friend and level under the storage key `adventure` (see savedStates in rules.js),
 // so the child can stop and go on later. Without a level the child picks one on the chooser (chooser.js).
 import './adventure.css';
@@ -20,7 +20,9 @@ import { watchSpeed } from '../speed.js';
 import { daytime } from '../map/life.js';
 import { load, update } from '../storage/storage.js';
 import { artNames, loadPictures, picture, wholeArt } from './art.js';
+import { HELD } from './thingsArt.js';
 import { funkelReady } from './funkel.js';
+import { heldDragon } from './held.js';
 import { asSignpost } from '../signpost.js';
 import { chooseLevel } from './chooser.js';
 import { FAREWELL, GROWING, SETTLED, lampRoom } from './farewell.js';
@@ -62,6 +64,18 @@ function pictureOf(friend, place) {
 }
 
 const quietly = (promise) => Promise.resolve(promise).catch((error) => console.warn(error));
+
+const YOUNG = 0.5; // how grown the dragon is that the void holds: smaller than most that come to free it
+/** The two pictures of the dragon the void holds in this place, by the names thingsArt.js asks for: asleep while it is held, glad once it is free. They are made, not loaded; without them only the void is seen. */
+function heldPictures(island, friend, place) {
+    const dragon = heldDragon(island, friend.species);
+    try {
+        return new Map(dragon ? [[HELD.asleep, 'sleepy'], [HELD.free, 'happy']].map(([name, mood]) => [name, dragonImage(dragon, PICTURE, { growth: YOUNG, mood, place })]) : []);
+    } catch (error) {
+        console.warn(error);
+        return new Map();
+    }
+}
 
 /**
  * Opens the adventure over the current screen. `level` is a level id from src/data/islands.js and goes straight there;
@@ -275,7 +289,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         const stars = await quietly(earnStars('game'));
         if (!root.isConnected) return;
         const goodbye = finale ? farewell(lantern) : null;
-        const well = lantern ? 'Die Sternenlaterne gehört dir! Sie hängt jetzt bei deinen Drachen.' : island.theme === 'cave' ? 'Geschafft! Du bist wieder oben im Licht.' : 'Geschafft! Alle Edelsteine leuchten.';
+        const well = lantern ? 'Die Sternenlaterne gehört dir! Sie hängt jetzt bei deinen Drachen.' : island.theme === 'cave' ? 'Geschafft! Du bist wieder oben im Licht.' : 'Geschafft! Alle Glutkristalle leuchten.';
         const last = () => {
             say(`${well}${stars > 0 ? ` Du bekommst ${stars} Sterne.` : ''}`);
             offer('Fertig', () => close());
@@ -409,7 +423,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
 
     document.body.append(root);
     showBag();
-    const hello = begun ? 'Weiter geht es! Tippe, wohin du laufen willst.' : `Bring ${island.gems} Edelsteine zum Schrein. Tippe, wohin du laufen willst.`;
+    const hello = begun ? 'Weiter geht es! Tippe, wohin du laufen willst.' : `Bring ${island.gems} Glutkristalle zum Schrein. Tippe, wohin du laufen willst.`;
     const opening = begun || told ? null : STORY.places[island.id]?.start;
     if (opening) {
         say(opening);
@@ -422,9 +436,12 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     // the level is drawn only when something moves: once more when the dragon has been painted
     const painted = quietly(stillPainted(scene.picture).then(() => { if (canvas.isConnected) draw(); }));
     // the painted pictures come when they have loaded; without them the level is drawn in code, and waits for them no longer
+    const asleep = heldPictures(island, friend, place); // the dragon the void holds here: its pictures are made, not loaded
+    let worn = null;
     const dress = (art) => {
         if (!canvas.isConnected) return;
-        useArt(scene, art);
+        worn = art;
+        useArt(scene, new Map([...art, ...asleep]));
         resizeScene(scene, canvas);
         draw();
     };
@@ -436,6 +453,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         quietly(wholeArt(names).then((whole) => { if (seen === dressedFor && whole.size > art.size) dress(whole); }));
     }
     quietly(funkelReady()); // it is among the pictures that are waited for, too
+    quietly(Promise.all([...asleep.values()].map((picture) => stillPainted(picture))).then(() => { if (worn) dress(worn); })); // what shows the level has taken copies: anew, once that dragon is painted
     const dressed = quietly(dressUp());
     // the screen before stays until the level stands there painted, with its dragon
     appear(root, Promise.all([dressed, painted, scene.shown]).then(drawn)).then(() => came?.());

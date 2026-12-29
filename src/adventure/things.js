@@ -1,7 +1,8 @@
-// Draws the things on an island as they are right now: full or empty, closed or open, asleep or awake.
+// Draws the things on an island as they are right now: full or empty, closed or open, held by the void or free.
 // Painted where a picture has loaded (thingsArt.js), drawn in code otherwise; what changes with the
-// count (the gems in the shrine, the boards of the bridge) is always drawn or cut in code.
+// count (the ember crystals in the shrine, the boards of the bridge) is always drawn or cut in code, and so is the void.
 import { CATEGORIES } from '../data/dragons.js';
+import { VOID_TONES } from '../data/ember.js';
 import { WORLD_COLORS as C } from '../data/palette.js';
 import { drawStanding } from './art.js';
 import { buildsOf } from './builds.js';
@@ -16,7 +17,7 @@ const GOLD = '#f2c84b';
 const STONE = '#a9a79c';
 const STONE_LIT = '#c9c7bb';
 const STONE_DARK = '#8d8b80';
-const GEM = '#6fd0e8';
+const EMBER = { rim: '#c2581c', glow: '#ff9a3c', heart: '#ffe3a8' }; // an ember crystal in the shrine: the warm light of the dragons' magic (as the egg's crystal, src/hatch/shell.js)
 const BERRY = '#a3303f'; // the dark red of the painted berry, as the home draws it without a picture
 const INK = '#4a3a2a';
 
@@ -64,9 +65,9 @@ function sockets(ctx, px, py, T, placed, wanted, y) {
             ellipse(ctx, x, py + T * (y + 0.022), T * 0.052, T * 0.044, STONE_DARK); // the light falls on its lower half
             continue;
         }
-        ellipse(ctx, x, py + T * y, T * 0.07, T * 0.07, '#2f9fc8');
-        ellipse(ctx, x - T * 0.008, py + T * (y - 0.012), T * 0.052, T * 0.05, GEM);
-        ellipse(ctx, x - T * 0.025, py + T * (y - 0.03), T * 0.022, T * 0.022, '#ffffff');
+        ellipse(ctx, x, py + T * y, T * 0.07, T * 0.07, EMBER.rim);
+        ellipse(ctx, x - T * 0.008, py + T * (y - 0.012), T * 0.052, T * 0.05, EMBER.glow);
+        ellipse(ctx, x - T * 0.025, py + T * (y - 0.03), T * 0.022, T * 0.022, EMBER.heart);
     }
 }
 
@@ -107,6 +108,23 @@ function posts(ctx, px, py, T, boards) {
 
 // How much of the bridge lies: all four boards when done, two for each solved task before.
 const boardsOf = ({ done, steps }) => (done ? 4 : steps * 2);
+
+// The void: patches without light and colour and without an edge, darkest in their middle. Nothing in it is a thing or a being.
+// Where they lie on a tile [x, y], how far each reaches (tiles), and its tone. much: 0..1, how much of the void is left. None reaches further than a quarter of a tile
+// to the sides, half a tile up or below the tile: so much room a thing has that stands upright in a place (deep/pictures.js).
+const PATCHES = [[0.5, 0.44, 0.52, 'dark'], [0.16, 0.54, 0.4, 'middle'], [0.84, 0.52, 0.4, 'middle'], [0.36, 0.68, 0.3, 'sickly'], [0.68, 0.16, 0.36, 'thin']];
+const THINNED = 0.6; // so much of it a run of tasks takes away before it is gone
+const VEIL = 0.45; // so much of it lies in front of the dragon it holds: the dragon is seen asleep in it
+const left = (steps, run) => 1 - (THINNED * steps) / Math.max(1, run);
+const toned = (hex, alpha) => `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(' ')} / ${alpha})`;
+function haze(ctx, px, py, T, much) {
+    for (const [x, y, reach, tone] of PATCHES) {
+        const cx = px + T * x, cy = py + T * y, far = T * reach * (0.65 + 0.35 * much), fill = ctx.createRadialGradient(cx, cy, 0, cx, cy, far);
+        for (const [at, thick] of [[0, 0.9], [0.5, 0.55], [1, 0]]) fill.addColorStop(at, toned(VOID_TONES[tone], thick * much));
+        ctx.fillStyle = fill;
+        ctx.fillRect(cx - far, cy - far, far * 2, far * 2);
+    }
+}
 
 const DRAW = {
     bush(ctx, px, py, T, { done, cave }) {
@@ -152,44 +170,12 @@ const DRAW = {
         posts(ctx, px, py, T, boards);
         if (turned) ctx.restore();
     },
-    guardian(ctx, px, py, T, { done, steps }) {
-        // awake it has stepped to the side of the way and is small enough to pass
-        const s = done ? 0.55 : 1, ox = px + (done ? T * 0.02 : 0), oy = py + (done ? -T * 0.1 : 0);
-        const at = (x, y) => [ox + T * x * s, oy + T * y * s];
-        ellipse(ctx, ...at(0.5, 0.88), T * 0.38 * s, T * 0.11 * s, 'rgb(40 60 40 / 0.26)');
-        box(ctx, ...at(0.16, 0.08), T * 0.68 * s, T * 0.8 * s, T * 0.3 * s, STONE);
-        ellipse(ctx, ...at(0.4, 0.26), T * 0.2 * s, T * 0.1 * s, STONE_LIT);
-        ellipse(ctx, ...at(0.68, 0.74), T * 0.1 * s, T * 0.06 * s, C.hedge);
-        const eye = (x, open) => {
-            const [ex, ey] = at(x, 0.46);
-            if (open) ellipse(ctx, ex, ey, T * 0.05 * s, T * 0.06 * s, INK);
-            else line(ctx, T * s, [ex - T * 0.06 * s, ey, ex + T * 0.06 * s, ey]);
-        };
-        eye(0.38, done || steps > 0);
-        eye(0.62, done);
-        const [mx, my] = at(0.5, 0.62);
-        if (done) line(ctx, T * s, [mx - T * 0.08 * s, my, mx, my + T * 0.05 * s, mx + T * 0.08 * s, my]);
-        else line(ctx, T, [mx - T * 0.04, my + T * 0.02, mx + T * 0.04, my + T * 0.02]);
-        if (!done && steps === 0) {
-            ctx.fillStyle = INK;
-            ctx.font = `bold ${Math.round(T * 0.22)}px system-ui, sans-serif`;
-            ctx.fillText('z', px + T * 0.78, py + T * 0.2);
-            ctx.font = `bold ${Math.round(T * 0.16)}px system-ui, sans-serif`;
-            ctx.fillText('z', px + T * 0.9, py + T * 0.08);
-        }
+    void(ctx, px, py, T, { done, steps, run }) {
+        if (!done) haze(ctx, px, py, T, left(steps, run));
     },
-    creature(ctx, px, py, T, { done }) {
-        shadow(ctx, px, py, T, 0.3);
-        ellipse(ctx, px + T / 2, py + T * 0.6, T * 0.3, T * 0.27, '#7fbf8f');
-        ellipse(ctx, px + T * 0.44, py + T * 0.5, T * 0.16, T * 0.1, '#a3d9ad');
-        ellipse(ctx, px + T * 0.56, py + T * 0.3, T * 0.1, T * 0.05, C.hedge); // a leaf on its head
-        for (const x of [0.4, 0.6]) {
-            ellipse(ctx, px + T * x, py + T * 0.56, T * 0.06, T * 0.07, '#ffffff');
-            ellipse(ctx, px + T * x, py + T * 0.57, T * 0.03, T * 0.04, INK);
-        }
-        const y = py + T * 0.7;
-        if (done) line(ctx, T, [px + T * 0.43, y, px + T * 0.5, y + T * 0.04, px + T * 0.57, y]);
-        else ellipse(ctx, px + T * 0.5, y + T * 0.01, T * 0.035, T * 0.03, INK);
+    // the void round the dragon it holds: all of it behind the dragon, a veil of it in front (drawThing)
+    captive(ctx, px, py, T, { done, steps, run }, veil = 1) {
+        if (!done) haze(ctx, px, py, T, left(steps, run) * veil);
     },
     // A spot for one kind of dragon. A ring in that kind's colour marks it until it is used.
     power(ctx, px, py, T, { done, needs, ringed }) {
@@ -310,7 +296,7 @@ export function drawThing(ctx, island, state, thing, T, art, left = false, ringe
     const look = buildsOf(island).get(thing.id);
     const view = {
         left, ringed, build: look?.build,
-        done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', theme: island.theme, needs: thing.needs,
+        done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, run: island.run, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', theme: island.theme, needs: thing.needs,
         turned: island.tiles[thing.y][thing.x - 1] === 'river',
     };
     const painted = thingPicture(thing.kind, view, art), foot = [(thing.x + 0.5) * T, (thing.y + 0.96) * T];
@@ -320,7 +306,9 @@ export function drawThing(ctx, island, state, thing, T, art, left = false, ringe
         ctx.scale(look.flip ? -look.grown : look.grown, look.grown);
         ctx.translate(-foot[0], -foot[1]);
     }
-    if (painted) drawPainted(ctx, thing.kind, thing.x * T, thing.y * T, T, view, painted);
-    else DRAW[thing.kind]?.(ctx, thing.x * T, thing.y * T, T, view);
+    const px = thing.x * T, py = thing.y * T, held = painted && thing.kind === 'captive';
+    if (!painted || held) DRAW[thing.kind]?.(ctx, px, py, T, view);
+    if (painted) drawPainted(ctx, thing.kind, px, py, T, view, painted);
+    if (held) DRAW.captive(ctx, px, py, T, view, VEIL);
     if (look) ctx.restore();
 }

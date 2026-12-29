@@ -2,8 +2,9 @@
 import { THING_ART } from '../data/adventureArt.js';
 
 // width of the picture in tiles
-const SIZE = { chest: 0.9, gate: 1.12, secret: 0.9, shrine: 1.05, bush: 1, exit: 1.12, bridge: 1.08, guardian: 1.08 };
-const ASIDE = { guardian: { size: 0.62, dx: -0.27 } }; // done with, it stands smaller beside the way
+const SIZE = { chest: 0.9, gate: 1.12, secret: 0.9, shrine: 1.05, bush: 1, exit: 1.12, bridge: 1.08, captive: 1.2 };
+/** The two pictures of the dragon the void holds (held.js makes them, they are no files): asleep, and free. */
+export const HELD = { asleep: 'held-asleep', free: 'held-free' };
 
 /** The pictures of a thing by its states, open | half | closed: a name, or one for each of its builds. A spot for a dragon's power without a picture of its own is a rock in the way. Nothing where it is drawn in code. */
 export const statesOf = (kind, { theme, needs }) => {
@@ -27,8 +28,12 @@ export function thingPicture(kind, view, art) {
         const image = art.get(states.closed);
         return image ? { image, size: view.done ? 0.6 : 1, dx: view.done ? 0.3 : 0 } : null;
     }
+    if (kind === 'captive') {
+        const image = art.get(view.done ? HELD.free : HELD.asleep);
+        return image ? { image, size: SIZE.captive, dx: 0 } : null;
+    }
     if (!states) return null;
     const built = (state) => (Array.isArray(state) ? state[view.build ?? 0] : state), open = kind === 'exit' ? view.placed >= view.wanted : view.done;
     const image = art.get(built((open && states.open) || (view.steps > 0 && states.half) || states.closed));
-    return image ? { image, size: SIZE[kind] ?? 1, dx: 0, ...(open && ASIDE[kind]) } : null;
+    return image ? { image, size: SIZE[kind] ?? 1, dx: 0 } : null;
 }

@@ -6,6 +6,7 @@ import { SOURCE, TIRED } from './sim.js';
 import { screenY } from './layout.js';
 import { FLOATS, TINTS } from './gl.js';
 import { BLOT, DEEP, GLOW, MOTE, RING, SHAPE, SPARK, STAR, WISP } from './sprites.js';
+import { VOID_TONES } from '../../data/ember.js';
 
 export const MOST_SPARKS = 2048;
 const PUFFS = 240, TAU = Math.PI * 2;
@@ -20,7 +21,7 @@ export function tintsFor(color) {
     // clearer than the colour on the map: light laid over light turns white
     const [low, high] = [Math.min(...rgb(color)) * 0.72, Math.max(...rgb(color))];
     const own = rgb(color).map((each) => (each - low) / (high - low)), list = new Float32Array(TINTS * 3).fill(1);
-    [own, own.map((each) => each * 0.5 + 0.5), rgb('#fff1c9'), rgb('#ffcf66'), rgb('#2e2644'), rgb('#4b4060'), rgb('#5e6658'), rgb('#84759a')]
+    [own, own.map((each) => each * 0.5 + 0.5), rgb('#fff1c9'), rgb('#ffcf66'), ...Object.values(VOID_TONES).map(rgb)]
         .forEach((tint, i) => list.set(tint, i * 3));
     return list;
 }

@@ -47,10 +47,8 @@ export const asideAt = (seconds) => share(seconds - 0.4, 0.8);
 
 /** Where they go, in tiles: the trees in front part like a curtain, a little behind their neighbours ... */
 export const treeAside = ({ x, y }, shrine) => (y === shrine.y + 2 && Math.abs(x - shrine.x) <= CURTAIN ? { x: Math.sign(x - shrine.x) * CURTAIN, y: -0.2 } : { x: 0, y: 0 });
-/** ... the dragon to the left when it stands before the shrine ... */
+/** ... and the dragon to the left when it stands before the shrine. */
 export const dragonAside = (dragon, shrine) => ({ x: dragon.x === shrine.x ? -1 : 0, y: 0 });
-/** ... and an opened guardian from the way behind the dragon up to the side where the dragon is not. */
-export const guardianAside = ({ x, y }, shrine, dragon) => (x !== shrine.x || y < shrine.y || y - shrine.y > 2 ? { x: 0, y: 0 } : { x: dragon.x > shrine.x ? -1 : 1, y: shrine.y + 1 - y });
 
 /** How far the lantern has come: 0 before it is there, 1 when it stands. Funkel puts it down as soon as it leaves. */
 export const lampAt = (seconds) => eased(share(seconds - HOPS - 0.25, 0.6));

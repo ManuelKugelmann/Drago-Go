@@ -10,9 +10,10 @@
 // `bend`: another way its squares are bent when it is drawn (src/space/bend.js), where the one its id gives brings a tile behind a bush.
 // openAdventure({ level }) opens a level by its id; without one the levels take turns.
 // Things (they stand on grass, the bridge spot on the river):
-//   @ where the dragon starts      S shrine (the gems go here)     C chest (holds chests[n], in reading order)
+//   @ where the dragon starts      S shrine (the ember crystals go here; `gems` in the data and in what is stored)     C chest (holds chests[n], in reading order)
 //   b berry bush                   D gate (needs a key)            B bridge spot (two tasks build it)
-//   G sleeping stone guardian (two tasks wake it)                  F the creature with a wish
+//   G the void lies over the way (a run of tasks thins it out)     F a dragon the void holds asleep: with `wish` berries for
+//     its ember and a run of tasks the child's dragon frees it, and it gives an ember crystal
 //   X the secret: a glitter crystal off the way, behind a harder task; nobody needs it to finish
 //   P a spot for a dragon's ability; `powers` says in reading order which kind of dragon each needs
 //     ({ needs: a category }, with `berries: n` it is a dead end that holds berries, otherwise it opens a way)
@@ -25,9 +26,9 @@ export const ISLANDS = [
         id: 'four-stones',
         meets: 'river',
         name: 'Insel der vier Steine',
-        gems: 4, // gems the shrine wants
-        wish: 3, // berries the creature wants
-        creature: 'Moosling',
+        gems: 4, // ember crystals the shrine wants
+        wish: 3, // berries the child's dragon needs to free the one the void holds
+        held: 'water', // the kind of dragon the void holds here
         chests: ['gem', 'gem', 'key', 'gem'],
         powers: [{ needs: 'mountain' }, { needs: 'ice' }],
         rows: [
@@ -61,7 +62,7 @@ export const ISLANDS = [
         berry: 'Glühbeere',
         gems: 3,
         wish: 3,
-        creature: 'Glimmling',
+        held: 'water', // the kind of dragon the void holds here
         chests: ['gem', 'gem', 'key'],
         powers: [{ needs: 'desert' }],
         rows: [
@@ -92,7 +93,7 @@ export const ISLANDS = [
         berry: 'Glühbeere',
         gems: 3,
         wish: 3,
-        creature: 'Glimmling',
+        held: 'mountain', // the kind of dragon the void holds here
         chests: ['gem', 'key', 'gem'],
         powers: [{ needs: 'forest', berries: 2 }],
         rows: [
@@ -125,7 +126,7 @@ export const ISLANDS = [
         berry: 'Glühbeere',
         gems: 4,
         wish: 3,
-        creature: 'Glimmling',
+        held: 'mountain', // the kind of dragon the void holds here
         chests: ['gem', 'gem', 'gem', 'key'],
         powers: [{ needs: 'fire', berries: 2 }, { needs: 'sky' }],
         rows: [
@@ -155,7 +156,7 @@ export const ISLANDS = [
         berry: 'Waldbeere',
         gems: 4,
         wish: 3,
-        creature: 'Pilzling',
+        held: 'forest', // the kind of dragon the void holds here
         chests: ['gem', 'gem', 'key', 'gem'],
         powers: [{ needs: 'forest' }, { needs: 'water' }],
         rows: [
@@ -185,7 +186,7 @@ export const ISLANDS = [
         berry: 'Schneebeere',
         gems: 4,
         wish: 3,
-        creature: 'Flöckchen',
+        held: 'ice', // the kind of dragon the void holds here
         chests: ['gem', 'gem', 'gem', 'key'],
         powers: [{ needs: 'ice' }, { needs: 'fire' }],
         rows: [
@@ -217,7 +218,7 @@ export const ISLANDS = [
         berry: 'Kaktusfeige',
         gems: 4,
         wish: 3,
-        creature: 'Sandling',
+        held: 'desert', // the kind of dragon the void holds here
         chests: ['gem', 'gem', 'gem', 'key'],
         powers: [{ needs: 'desert' }, { needs: 'water' }],
         rows: [
@@ -242,7 +243,7 @@ export const ISLANDS = [
     },
 ];
 
-// The climb to the summit: fourteen ledges, one above the other, with a river, a gate or a guardian between them.
+// The climb to the summit: fourteen ledges, one above the other, with a river, a gate or the void between them.
 // Every kind of dragon finds one spot for its ability on the way. tests/story.test.mjs plays it to the end.
 export const FINALE = {
     id: 'summit',
@@ -255,7 +256,7 @@ export const FINALE = {
     run: 2, // tasks in a run: there are twice as many things up here
     gems: 6,
     wish: 3,
-    creature: 'Flöckchen',
+    held: 'sky', // the kind of dragon the void holds here
     chests: ['gem', 'key', 'gem', 'key', 'gem', 'gem', 'key'],
     powers: [{ needs: 'sky' }, { needs: 'fire' }, { needs: 'ice' }, { needs: 'desert' }, { needs: 'mountain' }, { needs: 'water' }, { needs: 'forest' }],
     rows: [

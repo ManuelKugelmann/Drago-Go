@@ -11,7 +11,7 @@ export const STORY = {
         crystal: { start: 'Funkel sagt: „Die Kristalle funkeln wie meine Geschwister!“ Wo ist das Stück der Karte?', end: 'Funkel dreht sich im Kreis. „Danke, das ist das Stück!“' },
         forest: { start: 'Die Bäume flüstern leise. Funkel hört zu: „Sie wissen, wo das Stück liegt!“', end: 'Funkel sagt: „Der Wald hat gut aufgepasst.“ Noch ein Stück für die Karte!' },
         snow: { start: 'Funkel sagt: „Hier oben bin ich dem Himmel ganz nah!“ Im Schnee liegt ein Stück der Karte.', end: 'Funkel strahlt: „Noch ein Stück für die Sternenkarte!“ Bald geht es nach Hause.' },
-        oasis: { start: 'Funkel pustet: „Puh, ist das warm hier!“ Zwischen den Palmen glitzern Edelsteine.', end: 'Funkel planscht im Wasser. „Danke, das war ein schöner Ausflug!“' },
+        oasis: { start: 'Funkel pustet: „Puh, ist das warm hier!“ Zwischen den Palmen glühen Glutkristalle.', end: 'Funkel planscht im Wasser. „Danke, das war ein schöner Ausflug!“' },
         summit: { start: 'Die Sternenkarte zeigt den Weg auf den Berg. Funkel fragt: „Kommst du mit bis ganz nach oben?“', end: 'Funkel hüpft zurück an den Himmel und winkt. „Danke, meine Laterne ist für dich!“' },
     },
 };

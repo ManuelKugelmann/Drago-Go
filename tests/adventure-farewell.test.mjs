@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FAREWELL, GROWING, LAMP_SHAPE, SEAT, SETTLED, asideAt, dragonAside, funkelAt, gazeAt, giftAt, guardianAside, lampAt, lampRoom, sparksAt, treeAside } from '../src/adventure/farewell.js';
+import { FAREWELL, GROWING, LAMP_SHAPE, SEAT, SETTLED, asideAt, dragonAside, funkelAt, gazeAt, giftAt, lampAt, lampRoom, sparksAt, treeAside } from '../src/adventure/farewell.js';
 import { FINALE } from '../src/data/islands.js';
 
 test('Funkel starts on the shrine, goes up in one smooth way and stays in the sky, still in the picture', () => {
@@ -20,19 +20,16 @@ test('Funkel starts on the shrine, goes up in one smooth way and stays in the sk
     assert.equal(sparksAt(FAREWELL).length, 0);
 });
 
-test('dragon and guardian make room for the lantern, on free ground and each on its own side', () => {
+test('the dragon makes room for the lantern, on free ground; where the void lay nothing is left to stand in the way', () => {
     assert.deepEqual([asideAt(0), asideAt(FAREWELL)], [0, 1]);
     assert.deepEqual([asideAt(SETTLED), gazeAt(SETTLED), gazeAt(SETTLED - 0.1) < 1, SETTLED < FAREWELL], [1, 1, true, true]); // from then on nothing that takes room moves any more
     const { rows } = FINALE, y = rows.findIndex((line) => line.includes('S')), shrine = { x: rows[y].indexOf('S'), y };
-    const guardian = { x: shrine.x, y: shrine.y + 2 };
-    assert.equal(rows[guardian.y][guardian.x], 'G');
+    assert.deepEqual([1, 2].map((down) => rows[y + down][shrine.x]), ['.', 'G']); // the way to the shrine: free ground, and the void, of which nothing is left by then
     for (const dragon of [{ x: shrine.x, y: y + 1 }, { x: shrine.x - 1, y }, { x: shrine.x + 1, y }]) {
-        const [mine, its] = [[dragon, dragonAside(dragon, shrine)], [guardian, guardianAside(guardian, shrine, dragon)]].map(([who, way]) => ({ x: who.x + way.x, y: who.y + way.y }));
-        for (const at of [mine, its]) assert.ok(at.x !== shrine.x && '.,'.includes(rows[at.y][at.x]), `${at.x},${at.y}`);
-        assert.notEqual(mine.x, its.x);
+        const way = dragonAside(dragon, shrine), at = { x: dragon.x + way.x, y: dragon.y + way.y };
+        assert.ok(at.x !== shrine.x && '.,'.includes(rows[at.y][at.x]), `${at.x},${at.y}`);
     }
-    assert.deepEqual(guardianAside({ x: shrine.x, y: 9 }, shrine, shrine), { x: 0, y: 0 });
-    // the trees in front part: none is left before the dragon, the shrine and the guardian
+    // the trees in front part: none is left before the dragon and the shrine
     const trees = [...rows[y + 2]].flatMap((tile, x) => (tile === 'T' ? [x + treeAside({ x, y: y + 2 }, shrine).x] : []));
     assert.ok(trees.length > 4 && trees.every((x) => Math.abs(x - shrine.x) > 2), trees.join());
 });

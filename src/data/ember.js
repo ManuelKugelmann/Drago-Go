@@ -25,6 +25,10 @@ export const SPREAD_WHEN = { line: 0.12, tired: 0.05 }; // a lane's line this ne
 export const STREAK_BONUS = 0.2; // so much more for every right gate in a row before this one …
 export const STREAK_MOST = 3; // … counted up to this many
 
+// The void: without light and colour, a dull violet with a sickly green left in it. Deep in it, further out, the green, and where it thins out.
+// The same tones wherever it lies: over the valley of Funkenfluss, over ways and dragons in the adventure (src/adventure/things.js).
+export const VOID_TONES = { dark: '#2e2644', middle: '#4b4060', sickly: '#5e6658', thin: '#84759a' };
+
 // The sparks are the dragon's magic. Their heart is warm for every dragon; what is the dragon's own, by its category, lies in the
 // colour of the rim (the category's colour), the shape, and the way they move (src/games/ember/scene.js; shapes in sprites.js).
 // tilt: how far from upright a shape may lie (0 all upright, 1 any way), turns: how fast it turns (rounds a second).

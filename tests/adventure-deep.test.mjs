@@ -106,7 +106,7 @@ test('the dragon stands beside what it stops in front of, on the side where ther
     const island = readIsland({ ...ISLANDS[0], rows: ['TTTTTTT', 'TC.G.CT', 'T..@..T', 'TTTTTTT'] }), state = newState(island), guardian = island.things.find(({ x }) => x === 3);
     const at = (x, y) => Math.sign(asideFrom(island, state, { x, y }));
     assert.deepEqual([at(1, 2), at(2, 2), at(3, 2), at(5, 2)], [1, 0, -1, -1]);
-    assert.equal(Math.sign(asideFrom(island, { ...state, done: { ...state.done, [guardian.id]: true } }, { x: 3, y: 2 })), 0, 'an opened guardian is walked through');
+    assert.equal(Math.sign(asideFrom(island, { ...state, done: { ...state.done, [guardian.id]: true } }, { x: 3, y: 2 })), 0, 'where the void has gone the dragon walks through');
 });
 
 test('stepping aside the dragon keeps its feet on the ground and its tail off what stands beside it, in every level', () => {
