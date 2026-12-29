@@ -1,5 +1,5 @@
 // Sets a text on a card (Drachen-Paare, Wörter sortieren) and makes it small enough to be read there:
-// no word broken, two lines at most. A sum is read as one thing: it stays on one line as long as the writing
+// no word broken or wider than the card, two lines at most. A sum is read as one thing: it stays on one line as long as the writing
 // stays readable, and is only then broken, before a sign ("750" over "+ 168").
 // Needs the card in the page.
 import { sumParts } from './sum-parts.js';
@@ -20,7 +20,10 @@ export function showFitted(card, text, smallest = SMALLEST) {
     label.append(...words.flatMap((span, index) => (index ? [' ', span] : [span])));
     card.style.fontSize = '';
     card.replaceChildren(label);
-    const whole = () => words.every((span) => span.getClientRects().length <= 1);
+    const edge = getComputedStyle(card), room = () => card.clientWidth - parseFloat(edge.paddingLeft) - parseFloat(edge.paddingRight);
+    // a word may hold spaces that do not break ("[vor dem Schlafen]."): then it is as long as a line and has to have room as one.
+    // Both widths are counted in whole px: 1 px more is no word too wide, or a card as wide as its word would shrink it for nothing
+    const whole = () => words.every((span) => span.getClientRects().length <= 1 && span.offsetWidth <= room() + 1);
     const fits = () => whole() && new Set(words.map((span) => Math.round(span.getBoundingClientRect().top))).size <= LINES;
     const first = parseFloat(getComputedStyle(card).fontSize);
     if (sum) {

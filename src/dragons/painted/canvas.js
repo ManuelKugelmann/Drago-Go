@@ -113,7 +113,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         clearTimeout(late);
         formed = true;
         canvas.getContext('2d').clearRect(0, 0, pixels, pixels);
-        try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false }); } finally { figures.drop(); }
+        try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, lit: options.sun && { sun: options.sun, lights: [] } }); } finally { figures.drop(); }
     })).catch((error) => { clearTimeout(late); formed = false; console.warn(error); return meanwhile(); }) : flat();
     if (drawn) stills.set(canvas, drawn);
     return canvas;

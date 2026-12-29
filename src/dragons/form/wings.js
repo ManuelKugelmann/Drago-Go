@@ -12,9 +12,9 @@ const PALE = [0.95, 0.93, 0.89], LIT = 1.12;
 const QUARTZ = { much: 0.4, dark: 0.62 }; // so much of clear quartz is in the crystals of a dragon that has none but in its wings, and how dark that is at the root
 const ROWS = [0, 0.4, 0.74, 1], FLAP = [0, 0.55, 1], BETWEEN = [1 / 3, 2 / 3], HALFWAY = [1 / 2]; // of a skin from its root to its edge, between two rays, and between two where there are many or where it is only a flap at the body
 const VANE = [0, 0.4, 0.75, 1]; // of a sheet of feathers from their roots to their tips
-const SLIM = 0.8, DOWN = 14; // the bone of a feathered wing, and how many rows of small feathers go round it
+const SLIM = 0.8, DOWN = 22; // the bone of a feathered wing, and how many rows of small feathers or scales go round one as long as the wing
 const FOLDED = -20; // degrees: folded, the claws at its wrist point up and ahead
-const SHOULDER = { from: -0.12, ends: [0.12, 0.27], wide: [0.05, 0.088, 0.058, 0.02], flat: 0.62 }; // the muscle a wing grows out of, shares of its length
+const SHOULDER = { from: -0.12, ends: [0.12, 0.27], wide: [0.05, 0.088, 0.058, 0.02], flat: 0.62, sinks: [0.075, 0.025, 0, 0] }; // the muscle a wing grows out of, shares of its length; spread, its near end goes down into the back
 // How wide a blade is on its way from the root to the tip; edges: a little more or less of that on the one side and on the other.
 const CUTS = {
     round: { shares: [0, 0.16, 0.42, 0.72, 0.9, 1], wide: [0.12, 0.5, 0.95, 0.96, 0.62, 0.05] },
@@ -83,13 +83,13 @@ function shaped({ arm: open, fans = [], blades, over, short, claws, grain: drawn
     const middleOf = (angles) => (Math.min(...angles) + Math.max(...angles)) / 2;
 
     // its muscle goes where the wing goes, folded too
-    const rays = (fans[0]?.rays ?? blades.list.map(([, , angle]) => [angle])).map(([angle]) => angle), first = arm?.slice(0, 3) ?? [[0, 0]], ahead = first.length > 2 ? first : [...first, go(first.at(-1), turned(arm ? middleOf(rays) : rays[0], middleOf(rays)), 1)], { from, ends, wide, flat } = SHOULDER;
-    const muscle = tube([[from, 0.05], [0, 0], ...ends.map((far) => after(ahead, far))].map((at) => place(at)), wide.map((value) => value * whole), { flat, across: back, tones: [0, 0, 0.05, 0.12].map((share) => mix(colours.hide.lit, colours.hide.dark, share)), around: 7, rings: 4 });
+    const rays = (fans[0]?.rays ?? blades.list.map(([, , angle]) => [angle])).map(([angle]) => angle), first = arm?.slice(0, 3) ?? [[0, 0]], ahead = first.length > 2 ? first : [...first, go(first.at(-1), turned(arm ? middleOf(rays) : rays[0], middleOf(rays)), 1)], { from, ends, wide, flat, sinks } = SHOULDER;
+    const muscle = tube([[from, 0.05], [0, 0], ...ends.map((far) => after(ahead, far))].map((at, i) => place(at, folds ? 0 : sinks[i] * whole)), wide.map((value) => value * whole), { flat, across: back, tones: [0, 0, 0.05, 0.12].map((share) => mix(colours.hide.lit, colours.hide.dark, share)), around: 7, rings: 4 });
     muscle.rounds = wide.flatMap(() => Array.from({ length: 7 }, (_, k) => 1 - Math.abs((k / 7) * 2 - 1)));
     pieces.push(muscle);
     if (arm) {
-        const line = rounded(arm), feathered = Boolean(blades?.many), around = feathered ? 6 : 5, bone = tube(line.map((at) => place(at)), line.map(([, , thick]) => thick * whole * (feathered ? SLIM : 1)), { tones: line.map((_, i) => mix(colours.hide.lit, colours.hide.dark, 0.25 + (0.35 * i) / line.length)), around, ...(feathered && { flat: 0.6, across: back, rings: DOWN }) });
-        if (feathered) bone.rounds = line.flatMap(() => Array.from({ length: around }, (_, k) => 1 - Math.abs((k / around) * 2 - 1))); // small feathers in rows
+        const line = rounded(arm), feathered = Boolean(blades?.many), around = feathered ? 6 : 5, far = line.reduce((sum, at, i) => sum + (i && Math.hypot(at[0] - line[i - 1][0], at[1] - line[i - 1][1])), 0), bone = tube(line.map((at) => place(at)), line.map(([, , thick]) => thick * whole * (feathered ? SLIM : 1)), { tones: line.map((_, i) => mix(colours.hide.lit, colours.hide.dark, 0.25 + (0.35 * i) / line.length)), around, rings: Math.round(far * DOWN), ...(feathered && { flat: 0.6, across: back }) });
+        bone.rounds = line.flatMap(() => Array.from({ length: around }, (_, k) => 1 - Math.abs((k / around) * 2 - 1)));
         pieces.push(bone);
     }
     if (arm?.length > 2) for (const one of WING_CLAWS[claws]?.list ?? []) pieces.push(clawAt(place(arm[2], 0.004), way, back, folds ? [one[0] + FOLDED, ...one.slice(1)] : one, WING_CLAWS[claws].bend, whole, colours));
