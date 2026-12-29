@@ -1,4 +1,4 @@
-// "Bahnhof": the way to the market. On a platform in the lake the child reads clock and board, reckons what the tickets cost and how many sparks the train needs; then it gets in. One question at every
+// "Bahnhof": the way to the market. On a platform in the meadow the child reads clock and board, reckons what the tickets cost and how many sparks the train needs; then it gets in. One question at every
 // stop, of its grade (journey.js); a miss is explained and another one comes, the train waits. The place: layout.js, board.js, station.css.
 import '../market/market.css';
 import './station.css';
@@ -35,7 +35,7 @@ import { createBoard, createClock } from './board.js';
 import { newJourney, stopsOf } from './journey.js';
 import { COMES, FREIGHT, GOES, THINGS, along, alongTakes, boarding, coming, engineOf, eyeAt, farOf, going, handed, hillsAt, layoutOf, lineAt, wagonsOf } from './layout.js';
 
-const HILLS = { art: 'builder/back-forest', near: 'station/water-near', wide: 1904, high: 1408, horizon: 1019 }; // the lake of the forest land (scripts/build-builder-lands.py), and how it goes on towards the child (scripts/paint-near-lake.py)
+const HILLS = { art: 'deep/meadow-wide-behind', near: 'station/meadow-near', wide: 2944, high: 1344, horizon: 640 }; // the meadow, and how its grass goes on towards the child (scripts/paint-near-meadow.py)
 const COUNTED_MS = 700, TICKET_MS = 1500, SPARKS_MS = 1900, ABOARD_MS = 1700, BOARD_SECONDS = 1.1, BACK_SECONDS = 1.6, STILL_MS = 66, ASIDE = 0.09, SPARKS = 26; // ASIDE: metres the eye moves when the child looks aside
 const soft = (t) => t * t * (3 - 2 * t);
 
@@ -70,12 +70,12 @@ export async function openStation({ friend, grade, load = 0 }) {
         const counts = wagons.map((_, i) => element('b', 'station-count', String(i + 1))), hung = wagons.map(({ x, wide: across, high }, i) => {
             const wagon = element('div', 'station-wagon');
             wagon.style.cssText = `--x:${x};--wide:${across};--high:${high}`;
-            wagon.append(part('mirror', '-wagon'), part('engine', '-wagon'), counts[i]);
+            wagon.append(part('engine', '-wagon'), counts[i]);
             return wagon;
         });
-        train.append(...hung.reverse(), part('mirror', ''), part('mirror station-glow', '-glow'), part('engine', ''), part('glow', '-glow'));
+        train.append(...hung.reverse(), part('engine', ''), part('glow', '-glow'));
         const waits = Object.fromEntries(FREIGHT.map(({ art }) => { const one = element('div', 'station-thing station-freight'); one.append(Object.assign(element('img'), { src: artPath(`things/supply-${art}`), alt: '' })); return [`freight-${art}`, one]; }));
-        const things = { platform: element('div', 'station-thing station-platform'), ...waits, clock: createClock(journey.now), board: createBoard(journey, picked, isWinter(sky)), dragon: spot, rails: element('div', 'station-thing station-rails'), train };
+        const things = { platform: element('div', 'station-thing station-platform'), ...waits, clock: createClock(journey.now), board: createBoard(journey, picked, isWinter(sky)), dragon: spot, beam: element('div', 'station-thing station-beam'), train };
         world.append(...Object.values(things));
         if (lies) painted.push(Promise.resolve(addressIn('market/platform', 'thing')).then((address) => { things.platform.style.backgroundImage = `url(${address})`; }));
         const scene = createNearer(hills, world);

@@ -1,12 +1,12 @@
-/* The station (station.js) on the lake: hills and water behind, the platform with clock and board, the rails close over the water and the train on them. Every thing is as large as layout.js says, in
+/* The station (station.js) in the meadow: hills behind, the platform with clock and board, before it a beam on posts and the train on it, high grass nearest. Every thing is as large as layout.js says, in
    metres (--metre: px at the clock), and is only moved and scaled. Header, bubbles and what lies beside each other in wide windows: ../market/market.css. */
-.station { background: #7ea7ac; }
+.station { background: #86c9ec; }
 .station-hills, .station-world { position: absolute; }
 .station-hills { isolation: isolate; filter: var(--light-place, none); will-change: translate; }
 .station-hills > .market-layer { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; }
-/* the painted lake goes on towards the child: a strip in the painting's scale over its lower end (px of scripts/paint-near-lake.py), and plain water under all that */
-.station-near { position: absolute; z-index: -2; left: 0; top: calc(100% * 1269 / 1408); width: 100%; height: calc(100% * 1950 / 1408); }
-.station-hills::before { content: ''; position: absolute; z-index: -3; inset: 90% 0 -230%; background: #6394a3; }
+/* the painted grass goes on towards the child: a strip in the painting's scale over its lower end (px of scripts/paint-near-meadow.py), and its last colour under all that */
+.station-near { position: absolute; z-index: -2; left: 0; top: calc(100% * 1100 / 1344); width: 100%; height: calc(100% * 1144 / 1344); }
+.station-hills::before { content: ''; position: absolute; z-index: -3; inset: 98% 0 -230%; background: #122c22; }
 .station-world { inset: 0; }
 .station-front { position: absolute; inset: 0; pointer-events: none; }
 .station-thing { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
@@ -14,13 +14,12 @@
 .station-thing > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* what waits to be sent away: it stands on the boards, darker under it */
 .station-freight::before { content: ''; position: absolute; inset: 82% -8% -7%; border-radius: 50%; background: radial-gradient(closest-side, rgb(30 20 14 / 0.6), transparent); }
-.station :is(.station-platform, .station-freight, .station-clock, .station-board, .station-rails) { filter: var(--light-things, none); }
+.station :is(.station-platform, .station-freight, .station-clock, .station-board, .station-beam) { filter: var(--light-things, none); }
 
-/* boards on posts; under them it is dark, and they mirror themselves in the water */
+/* boards on posts; under them it is dark */
 .station-platform { background: url(/art/market/platform.webp) 50% 0 / calc(2.5 * var(--metre)) 100% repeat-x; }
-.station-platform::after { content: ''; position: absolute; inset: 98% 0 auto; height: 90%; background: linear-gradient(rgb(24 32 38 / 0.62), rgb(24 32 38 / 0)); }
-.station-rails { background: url(/art/things/train-rail.webp) 0 0 / calc(1.35 * var(--metre)) 100% repeat-x; }
-.station-rails::after { content: ''; position: absolute; inset: 96% 0 auto; height: 160%; background: linear-gradient(rgb(20 34 42 / 0.5), transparent); }
+.station-platform::after { content: ''; position: absolute; inset: 98% 0 auto; height: 60%; background: linear-gradient(rgb(20 30 18 / 0.7), rgb(20 30 18 / 0)); }
+.station-beam { background: url(/art/station/beam.webp) 50% 0 / calc(8 * var(--metre)) 100% repeat-x; }
 
 /* the clock: a large face on the post of the artist's clock; at dusk it is lit from within */
 .station-post { position: absolute; left: 50%; bottom: 0; width: calc(0.34 * var(--metre)); height: 58%; translate: -50% 0; background: url(/art/market/clock.webp) 50% 100% / calc(0.75 * var(--metre)) auto no-repeat; }
@@ -42,7 +41,7 @@
 .station-dragon { filter: var(--light-dragon, none); pointer-events: none; z-index: var(--dragon-over); }
 .station-dragon > canvas { position: absolute; left: 0; bottom: 0; width: 100% !important; height: auto !important; }
 
-/* the train, its light, and both in the water; its wagons, in metres from its left end, and their numbers when they are counted */
+/* the train and its light; its wagons, in metres from its left end, and their numbers when they are counted */
 .station-train { pointer-events: none; }
 .station-wagon { position: absolute; left: calc(var(--x) * var(--metre)); bottom: 0; width: calc(var(--wide) * var(--metre)); height: calc(var(--high) * var(--metre)); }
 .station-wagon > img { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -51,9 +50,6 @@
 .station-train .station-engine { filter: var(--light-things, none); }
 .station-train > .station-glow { mix-blend-mode: screen; opacity: 0.25; transition: opacity 1.6s 0.5s; }
 .filled .station-train > .station-glow { opacity: 1; }
-.station-train > .station-mirror.station-glow { mix-blend-mode: screen; opacity: 0.2; }
-.filled .station-train > .station-mirror.station-glow { opacity: 0.9; }
-.station-train .station-mirror { top: 107%; transform: scaleY(-1); opacity: 0.5; mask-image: linear-gradient(transparent 20%, #000); filter: var(--light-things, brightness(1)) blur(2px); }
 .station-spark { position: absolute; z-index: 5; left: 0; top: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, #fffbe6, #ffd276 30%, rgb(255 150 50 / 0.55) 55%, transparent); }
 
 /* the ticket, freshly printed */
@@ -65,6 +61,6 @@
 @media (min-width: 700px) and (min-height: 600px) { .station .clear-ask .clear-question.long { font-size: 24px; } }
 @media (max-width: 300px) { .station .clear-ask .clear-question, .station .clear-ask .clear-question.long { margin-bottom: 4px; font-size: 15px; } .station > .clear-ask { padding: 7px 8px 8px; } } /* the board with the trains stays in sight */
 @media (max-height: 360px) { .station .clear-ask .clear-question.long { font-size: 16px; } .station .clear-ask:has(.clear-help) .clear-question.long { font-size: 15px; } }
-/* the fire of learning grows over the water, never over clock and board */
+/* the fire of learning grows over the grass, never over clock and board */
 body:has(.market.station) > .learn-pop { top: 54%; }
 body:has(.market.station.across) > .learn-pop { left: 74%; top: 8%; }

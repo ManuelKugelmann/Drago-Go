@@ -1,4 +1,4 @@
-// Where everything at the station stands, in metres, seen by one eye: a platform on posts in the lake, clock and board on it, before it the rails with the train, nearest the water. Pure.
+// Where everything at the station stands, in metres, seen by one eye: a platform in the meadow, clock and board on it, before it the one beam the train runs on, nearest the high grass. Pure.
 // x: to the right; y: up from the platform; z: away from the child, the clock stands at 0. The eye goes back so that the whole train comes into sight: what is near gets smaller then, the hills hardly.
 export const EYE = 1.45;
 /** What there is: the middle of its foot, its size. */
@@ -7,8 +7,8 @@ export const THINGS = {
     clock: { x: -1.02, y: 0, z: 0, wide: 1.16, high: 2.3 },
     board: { x: 0.66, y: 0, z: 0, wide: 1.8, high: 2.2 },
     dragon: { x: -0.8, y: -0.1, z: -0.2, wide: 2.02, high: 1.35 },
-    rails: { x: 0, y: -0.86, z: -0.8, wide: 40, high: 0.26 },
-    train: { y: -0.62, z: -0.8 }, // how large it is says data/station.js
+    beam: { x: 0, y: -1.82, z: -0.8, wide: 40, high: 1.2 }, // with the posts under it
+    train: { y: -0.82, z: -0.8 }, // it hangs down over both sides of the beam; how large it is says data/station.js
 };
 /** What waits on the platform, at both sides of clock and board: whoever looks along it finds it. art: things/supply-*, shape: wide / high */
 export const FREIGHT = [
@@ -55,9 +55,9 @@ export function eyeAt(place, { back = 0, x = 0 } = {}) {
     return (thing) => { const scale = (unit * NEAR) / (away + thing.z); return { x: middle + (thing.x - x) * scale, y: line + (EYE - thing.y) * scale, scale }; };
 }
 
-/** The painted hills behind: they fill the window above the water, and stay where they are. horizon: px in the painting. -> { x, y, width, height } */
-export function hillsAt({ horizon }, width, { wide, high, horizon: line }) {
-    const by = Math.max(0.46, (width * 1.06) / wide, horizon / line);
+/** The painted hills behind: they fill the window above the grass, and stay where they are, also when everything sinks (LOWER). horizon: px in the painting. -> { x, y, width, height } */
+export function hillsAt({ horizon, unit }, width, { wide, high, horizon: line }) {
+    const by = Math.max(0.46, (width * 1.06) / wide, (horizon + LOWER * unit) / line);
     return { x: (width - wide * by) / 2, y: horizon - line * by, width: wide * by, height: high * by };
 }
 
