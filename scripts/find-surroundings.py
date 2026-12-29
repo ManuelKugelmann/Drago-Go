@@ -3,7 +3,8 @@
     python scripts/find-surroundings.py --write
 
 From above, from the ground, and from what lies behind it: the mean colour there, bright spots count for more,
-all of the same brightness, so that a place gives its colour and does not make a dragon lighter or darker.
+all of the same brightness. How much of it comes back is a number of its own: snow and pale sand light up
+the shaded side of a dragon.
 """
 import json
 import re
@@ -19,6 +20,7 @@ MIDDLE = 0.32  # so much of the width to each side of the middle
 LEAST = 0.68  # no colour is weaker than that: a lake would paint its dragon
 HOME = {'nests': 0.55, 'library': 0.6, 'cave-play': 0.5, 'cave-pantry': 0.5}  # floors that are not in the data as such
 GAME = 0.55  # the floor in a picture behind a game
+USUAL, MORE, GIVES = 0.6, 0.55, (1, 1.16)  # how bright a ground usually is, how much brighter ones count, the least and the most that comes back: a dark place makes no dragon darker
 
 
 def floors():
@@ -48,6 +50,12 @@ def light(picture, top, bottom):
     return [round(float(value), 2) for value in 1 + (mean - 1) * pale]
 
 
+def gives(picture, floor):
+    high, wide = picture.shape[:2]
+    ground = picture[int((floor + 0.02) * high):int(min(1, floor + 0.3) * high), int((0.5 - MIDDLE) * wide):int((0.5 + MIDDLE) * wide)] @ SEEN
+    return round(float(np.clip(1 + (ground.mean() - USUAL) * MORE, *GIVES)), 2)
+
+
 rows = {}
 for name, (file, floor) in paintings().items():
     if not file.exists():
@@ -56,10 +64,10 @@ for name, (file, floor) in paintings().items():
     if file.name.endswith('-wide-behind.webp') and not name.endswith('-wide'): # only its upright middle is seen at rest
         wide, high = seen.size; seen = seen.crop((round(wide / 2 - high * 384 / 1344), 0, round(wide / 2 + high * 384 / 1344), high))
     picture = np.asarray(seen.resize((256, 512), Image.BOX), float) / 255
-    rows[name] = {'above': light(picture, 0, floor * 0.45), 'behind': light(picture, floor * 0.45, floor), 'below': light(picture, floor + 0.02, min(1, floor + 0.3))}
+    rows[name] = {'above': light(picture, 0, floor * 0.45), 'behind': light(picture, floor * 0.45, floor), 'below': light(picture, floor + 0.02, min(1, floor + 0.3)), 'gives': gives(picture, floor)}
 
 text = '''// The light a painted place (public/art/deep/) or a picture behind a game throws back on a dragon that stands in it: from above, from what lies behind it and from the ground.
-// Colours only, all of the same brightness. Made by scripts/find-surroundings.py out of the paintings.
+// All colours are of the same brightness; gives: how much of it comes back, 1: as from most grounds, more from snow. Made by scripts/find-surroundings.py out of the paintings.
 export const SURROUNDINGS = {
 ''' + ''.join(f"    {json.dumps(name) if re.search(r'\W', name) else name}: {{ {', '.join(f'{key}: {value}' for key, value in row.items())} }},\n".replace('"', "'") for name, row in rows.items()) + '};\n'
 print(text)

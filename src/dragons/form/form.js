@@ -253,7 +253,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             uniforms.line.value = line;
             const around = SURROUNDINGS[place?.name];
             uniforms.thrown.value = around ? THROWN * place.much : 0;
-            if (around) for (const side of ['above', 'below', 'behind']) uniforms[side].value.fromArray(around[side]);
+            if (around) for (const side of ['above', 'below', 'behind']) uniforms[side].value.fromArray(around[side]).multiplyScalar(around.gives);
             if (uniforms.tall) uniforms.tall.value = group.scale.y;
             if (sun) uniforms.sun.value.set(...sun).normalize(); else uniforms.sun.value.set(-0.35, 0.85, 0).addScaledVector(view, 0.4).normalize();
             uniforms.lampTone.value.forEach((tone, i) => {

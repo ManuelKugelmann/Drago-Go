@@ -14,7 +14,9 @@ test('every place with a painting in depth throws its colours back on a dragon',
     for (const name of places.filter((one) => existsSync(new URL(`../public/art/deep/${one}-behind.webp`, import.meta.url)))) assert.ok(SURROUNDINGS[name], name);
 });
 
-test('they are colours only: a dragon gets neither darker nor lighter, and none is painted over', () => {
+test('their colours paint no dragon over; snow lights up its shaded side, no place makes it darker', () => {
+    for (const [name, { gives }] of Object.entries(SURROUNDINGS)) assert.ok(gives >= 1 && gives <= 1.16, `${name}: ${gives}`);
+    assert.ok(Object.values(SURROUNDINGS).every(({ gives }) => gives <= SURROUNDINGS.ice.gives));
     for (const [name, sides] of Object.entries(SURROUNDINGS)) for (const side of ['above', 'behind', 'below']) {
         const colour = sides[side], bright = colour.reduce((sum, value, i) => sum + value * SEEN[i], 0);
         assert.ok(Math.abs(bright - 1) < 0.02, `${name} ${side}: ${bright}`);
