@@ -6,11 +6,12 @@ const loaded = new Set(); // a scene that is built again takes its painted layer
 
 export const asBackground = (node, address) => { node.style.backgroundImage = `url("${address}")`; };
 
-/** Fills a layer with its drawn picture and changes it for the painted one as soon as that is loaded. */
+/** Fills a layer with its drawn picture and changes it for the painted one as soon as that is loaded; on a slow line it comes before all that stands in the scene. */
 export function paintedLayer(node, name, drawn, paint = asBackground) {
     const address = artPath(name), image = new Image();
     if (loaded.has(address)) { paint(node, address); return node; }
     node.innerHTML = drawn;
+    image.fetchPriority = 'high';
     image.onload = () => { loaded.add(address); node.replaceChildren(); paint(node, address); };
     image.src = address;
     return node;

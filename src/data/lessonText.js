@@ -1,0 +1,19 @@
+// What a dragon says in a lesson of the exercise book (src/lessons/), besides the steps themselves.
+export const LESSON_TEXT = {
+    show: 'Zeig es mir',
+    onward: 'Weiter',
+    practise: 'Üben',
+    firstYou: 'Jetzt du! Ich helfe dir.',
+    nowYou: 'Und diese hier?',
+    again: 'Noch einmal!',
+    alone: 'Und jetzt ganz allein!',
+    words: 'Lies die Wörter laut. Gleich decke ich eine Seite zu.',
+    wordAsked: (language) => `Wie heißt das auf ${language}?`,
+    wordBack: 'Und jetzt andersherum: Was heißt das?',
+    wordHelp: 'Schau noch einmal hin, dann weißt du es wieder.',
+    right: ['Genau!', 'Stimmt!', 'Richtig!', 'Ja, so geht es!'],
+    off: 'Noch nicht. Schau noch einmal genau hin.',
+    solved: 'So ist es richtig.',
+    end: 'Geschafft! Jetzt weißt du, wie es geht. Üben wir weiter?',
+    progress: (done, all) => `Schritt ${done} von ${all}`,
+};

@@ -129,8 +129,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             const plain = asking ? frameFor({ width, height, top: named() }) : frame;
             frame.wished = { unit: plain.unit, window: plain.window, row: wishedRow({ width, height, feet: plain.y }) };
             standLive(holder, frame);
-            standOn(place, frame);
-            stage?.fit(frame);
+            if (stage) stage.fit(frame); else standOn(place, frame); // the flat place only while it is the one that is seen: each window has a painting of its own to fetch
             lay();
         }
         /** The dragon on the screen: the middle of its feet and how high it is, px. */
@@ -382,7 +381,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             canvas.hidden = true;
             sheet.classList.remove('encounter-deep');
             live?.set({ shadow: true }); // no ground of the place lies under it any more
-            if (!closed) still();
+            if (!closed) { standOn(place, frame); still(); }
         };
         const deep = createMeetingStage(canvas, { id, vaulted, frame, light, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0, pose: standOf(dragon.look) });
         const placed = deep.catch((error) => { console.warn(error); return null; }).then((made) => {

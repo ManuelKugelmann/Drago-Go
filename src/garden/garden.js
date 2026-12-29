@@ -129,10 +129,10 @@ export async function openGarden() {
 
         const dry = letFall(viewport, sky, () => topScreenLately() !== screen);
 
-        // the wild places are drawn until the painted plants are there
+        // the wild places are drawn until the painted plants are there; these come before the dragons and what stands beyond the window
         let wildArt;
         const growing = Promise.all(WILD_PLANTS.map(async (name) => {
-            const image = Object.assign(new Image(), { src: artPath(wildPath(name)) });
+            const image = Object.assign(new Image(), { fetchPriority: 'high', src: artPath(wildPath(name)) });
             await image.decode();
             return [name, !winter ? image.src : WITHERED.includes(name) ? null : await snowed(image, true)];
         })).then((plants) => { const all = new Map(plants); wildArt = (name) => all.get(name); drawScene(); }, () => {});
