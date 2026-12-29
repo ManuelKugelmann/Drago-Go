@@ -15,11 +15,14 @@ export const joins = (word, name) => (word.length + name.length <= NAMING.letter
 
 const wordsOf = (table, look, name) => Object.entries(table).map(([trait, words]) => (words[look[trait]] ?? []).filter((word) => joins(word, name))).filter((words) => words.length);
 
+/** Of a cap that has come in another colour. */
+const OTHER_CAPS = Object.fromEntries(Object.entries(GROWN_WORDS.mushroom).map(([cap, words]) => [cap, words.filter((word) => !COLOURED.includes(word))]));
+
 /** kind: id of its species, seed: its own number, look: what is special about it (wild.js) -> its name */
 export function nameOf(kind, seed, look = {}, { shown, plain, told } = NAMING) {
     const { name } = SPECIES.find(({ id }) => id === kind), chance = seeded((seed ^ hashText('name')) >>> 0), pick = (list) => list[Math.floor(chance() * list.length)];
     if (!shown || chance() * 100 < plain) return name;
-    const grown = wordsOf(GROWN_WORDS, look, name), traits = wordsOf(TRAIT_WORDS, look, name), typical = KIND_WORDS[kind].filter((word) => joins(word, name) && !(look.element && COLOURED.includes(word)));
+    const grown = wordsOf(look.element || look.capTint ? { ...GROWN_WORDS, mushroom: OTHER_CAPS } : GROWN_WORDS, look, name), traits = wordsOf(TRAIT_WORDS, look, name), typical = KIND_WORDS[kind].filter((word) => joins(word, name) && !(look.element && COLOURED.includes(word)));
     const lists = grown.length ? grown : traits.length && (chance() * 100 < told || !typical.length) ? traits : [typical], words = pick(lists);
     return words.length ? pick(words) + name.toLowerCase() : name;
 }

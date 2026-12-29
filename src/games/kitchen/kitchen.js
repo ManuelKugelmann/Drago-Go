@@ -27,7 +27,6 @@ const FLIGHT = 340; // ms a scoop flies into the pot
 const SHOWN = 520; // ms from scoop to scoop when a way is shown
 const MEAL = 2800; // ms the dragon eats
 const TRIES = 3; // tries until a way is shown
-const LOOK_REACH = 220; // px at which the dragon looks fully at a thing
 const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { ownDragon: true, quiet: true }; // the painting hangs here, larger than the window: what moves in it, too
@@ -66,7 +65,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const watch = new MutationObserver(() => { if (!root.isConnected) { live.destroy(); painting.stop(); watch.disconnect(); } });
     const after = (ms, work) => setTimeout(() => { if (root.isConnected) work(); }, ms); // the game may be closed meanwhile
     const order = () => orders[current];
-    const glances = () => live.set({ sights: sightsOf(boxOf($('.kitchen-dragon')), [potView, scoops].map(boxOf), LOOK_REACH) }); // at the pot and at what lies on the table
+    const glances = () => live.set({ sights: sightsOf(boxOf($('.kitchen-dragon')), [potView, scoops].map(boxOf)) }); // at the pot and at what lies on the table
 
     function showPot() {
         const { unit, step, scoops: ready } = order();

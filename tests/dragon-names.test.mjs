@@ -47,6 +47,7 @@ test('the word is true of the dragon one sees', () => {
         const word = wordOf(name, kind), own = [...KIND_WORDS[id]], told = [TRAIT_WORDS, GROWN_WORDS].flatMap((table) => Object.entries(table).flatMap(([trait, words]) => words[look?.[trait]] ?? []));
         if (!word) continue;
         assert.ok(told.includes(word) || own.includes(word), `${name}: nothing on it says so`);
+        if (look?.capTint && !TRAIT_WORDS.element[look.element]?.includes(word)) assert.ok(!COLOURED.includes(word), `${name} wears a cap in ${look.capTint}`);
         if (look?.element && COLOURED.includes(word)) assert.ok(told.includes(word), `${name} has the colours of ${look.element}`);
     }
 });
