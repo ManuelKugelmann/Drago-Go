@@ -36,8 +36,8 @@
 .gears-wheel:not(.asked) .gears-ask { display: none; }
 .gears-wheel.by-hand canvas { pointer-events: auto; cursor: grab; }
 /* the place where wheels are missing */
-.gears-hole { box-sizing: border-box; width: calc(var(--wide) * var(--u)); height: calc(13 * var(--u)); translate: -50% -50%; border: calc(0.55 * var(--u)) dashed rgb(255 246 223 / 0.62); border-radius: calc(6 * var(--u)); }
-.gears-hole.lit { border-color: var(--ring); background: rgb(255 214 107 / 0.16); }
+.gears-hole { box-sizing: border-box; width: calc(var(--wide) * var(--u)); height: calc(13 * var(--u)); translate: -50% -50%; border: calc(0.55 * var(--u)) dashed rgb(255 246 223 / 0.62); border-image: url(/art/boards/chalk-round.webp) 50 / calc(6 * var(--u)) round; border-radius: calc(6 * var(--u)); }
+.gears-hole.lit { border: calc(0.55 * var(--u)) solid var(--ring); border-image: none; background: rgb(255 214 107 / 0.16); }
 .gears-hole[hidden] { display: none; }
 
 /* ---- the gate ---- */
@@ -73,10 +73,10 @@
 /* where a sack can be hung: half of the way to the next hook on both sides, and as far down as a sack reaches */
 .gears-hooks { position: absolute; inset: 0; border-radius: 12px; pointer-events: none; }
 .game .gears-hook { pointer-events: auto; touch-action: none; width: calc(10.5 * var(--u)); height: calc(38 * var(--u)); min-width: 0; min-height: 0; margin: 0; padding: 0; translate: -50%; border: 0; border-radius: calc(3 * var(--u)); background: none; box-shadow: none; --y: 14; }
-.game .gears-hook::after { content: ''; position: absolute; left: 50%; top: calc((14.5 + var(--lean, 0)) * var(--u)); width: calc(6 * var(--u)); height: calc(6 * var(--u)); translate: -50%; border: 2px dashed rgb(255 246 223 / 0.6); border-radius: 50%; }
+.game .gears-hook::after { content: ''; position: absolute; left: 50%; top: calc((14.5 + var(--lean, 0)) * var(--u)); width: calc(6 * var(--u)); height: calc(6 * var(--u)); translate: -50%; border: 2px dashed rgb(255 246 223 / 0.6); border-image: url(/art/boards/chalk-ring.webp) 50% / 50%; border-radius: 50%; }
 .gears:not([data-state='asks']) .gears-hook::after { opacity: 0; }
 .gears:not([data-state='asks']) :is(.game-pad, .gears-arrows, .gears-sets) { filter: brightness(0.8) saturate(0.85); }
-.game .gears-hook:is(.lit, :focus-visible)::after { border: 2px solid var(--ring); background: rgb(255 214 107 / 0.3); }
+.game .gears-hook:is(.lit, :focus-visible)::after { border: 2px solid var(--ring); border-image: none; background: rgb(255 214 107 / 0.3); }
 
 /* ---- what lies below ---- */
 .gears-tray { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }

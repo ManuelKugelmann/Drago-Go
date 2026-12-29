@@ -3,6 +3,7 @@
 import { grain, picture } from './art.js';
 import { paintBrook } from './brook.js';
 import { WATER } from './crossing.js';
+import { hash } from '../hash.js';
 import { lineTone } from '../line-tone.js';
 import { ledgePicture, nearPicture, rockPicture, stonePicture } from './painted.js';
 import { landscapeOf, paintBanks, paintLand } from './landscape.js';
@@ -21,7 +22,6 @@ const WATER_SEEN = 1 / 3; // cells of water that stay in sight between the banks
 const AHEAD = 1.5; // cells of a bank's side that are drawn before the bridge too: its rim leans, nothing stays bare
 const SLICES = 30; // a bank's side is drawn in so many slices
 const DARK = 0.22, MIRROR = 0.5; // cells: the darker strip under a side's foot, and how far the mirror image of a wall reaches
-const hash = (i) => { const t = Math.sin(i * 127.1 + 311.7) * 43758.5453; return t - Math.floor(t); };
 
 function sheet(view, ratio, head = 0) {
     const canvas = document.createElement('canvas');

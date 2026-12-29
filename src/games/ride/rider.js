@@ -1,5 +1,5 @@
 // Paints the dragon: on its belly down the hill, on its feet up a climb (walker.js), on its wings in the air
-// (src/dragons/slider.js), the ring that shows the strength of its wings (strength.js) and speed streaks while boosted.
+// (src/dragons/slider.js), the feathers that show the strength of its wings (strength.js) and speed streaks while boosted.
 import { hash } from '../hash.js';
 import { tallOf } from '../../dragons/canvas.js';
 import { drawStrength } from './strength.js';

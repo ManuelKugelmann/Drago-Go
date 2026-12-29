@@ -2,7 +2,8 @@
 import { hexInHour } from '../hour-colour.js';
 import { inHour } from '../hour.js';
 import { picture } from './art.js';
-import { hash, padsAt } from './pads.js';
+import { hash } from '../hash.js';
+import { padsAt } from './pads.js';
 
 const TAU = Math.PI * 2;
 
