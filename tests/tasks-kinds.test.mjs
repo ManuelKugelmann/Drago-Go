@@ -13,7 +13,7 @@ const LONGEST_QUESTION = 70, LONGEST_ANSWER = 18;
 // Distinct tasks a child can get, per subject and grade. Only ever raise these numbers.
 const AT_LEAST = {
     german: { 1: 470, 2: 1275, 3: 1505, 4: 1265, 5: 1060, 6: 1035, 7: 1145, 8: 990, 9: 1090, 10: 1225, 12: 1235 },
-    english: { 3: 570, 4: 590, 5: 705, 6: 620, 7: 735, 8: 805, 9: 735, 10: 735, 11: 745, 12: 690, 13: 630 },
+    english: { 3: 645, 4: 720, 5: 705, 6: 620, 7: 735, 8: 805, 9: 735, 10: 735, 11: 745, 12: 690, 13: 630 },
     italian: { 3: 540, 4: 600, 5: 670, 6: 840, 8: 935, 9: 940, 10: 960 },
 };
 const floorOf = (subject, grade) => AT_LEAST[subject][Math.max(...Object.keys(AT_LEAST[subject]).map(Number).filter((from) => from <= grade))];

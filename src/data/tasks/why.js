@@ -123,7 +123,11 @@ export const MEANS = {
     topic: {
         baby: 'Baby', cousin: 'Cousin', parents: 'Eltern', schoolbag: 'Schultasche', classroom: 'Klassenzimmer', football: 'Fußball', swimming: 'Schwimmen', reading: 'Lesen',
         dancing: 'Tanzen', riding: 'Reiten', skating: 'Skaten', cinema: 'Kino', hobby: 'Hobby', tennis: 'Tennis', Christmas: 'Weihnachten', Easter: 'Ostern', Halloween: 'Halloween',
-        party: 'Party', balloon: 'Luftballon', invitation: 'Einladung', pound: 'Pfund', supermarket: 'Supermarkt'
+        party: 'Party', balloon: 'Luftballon', invitation: 'Einladung', pound: 'Pfund', supermarket: 'Supermarkt', hen: 'Huhn',
+        goat: 'Ziege', donkey: 'Esel', tiger: 'Tiger', hedgehog: 'Igel', squirrel: 'Eichhörnchen', giraffe: 'Giraffe', kangaroo: 'Känguru', grandparents: 'Großeltern', mum: 'Mama',
+        dad: 'Papa', son: 'Sohn', daughter: 'Tochter', wife: 'Ehefrau', blackboard: 'Tafel', lesson: 'Schulstunde', pupil: 'Schüler', skiing: 'Skifahren', fishing: 'Angeln', camping: 'Zelten',
+        hiking: 'Wandern', basketball: 'Basketball', chess: 'Schach', picnic: 'Picknick', costume: 'Kostüm', fireworks: 'Feuerwerk', carnival: 'Fasching', wedding: 'Hochzeit',
+        glue: 'Kleber', painting: 'Malen', playground: 'Pausenhof', customer: 'Kunde', sugar: 'Zucker', biscuit: 'Keks'
     },
     italianTopic: {
         pasta: 'Nudeln', gelato: 'Eis', cugino: 'Cousin', figlio: 'Sohn', figlia: 'Tochter', quaderno: 'Heft', banco: 'Schulbank', zaino: 'Rucksack', braccio: 'Arm', capelli: 'Haare',
