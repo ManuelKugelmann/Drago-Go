@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 from pathlib import Path
 from PIL import Image
+from drift import blossom
 
 ART = Path(__file__).resolve().parent.parent / 'public/art'
 LIGHT = np.array((.3, .59, .11))
@@ -352,13 +353,50 @@ def bench(sheet, look, a, b):
     for x in (-50, 43): post(x, x + 7, -21, 4, .92)
     sheet.lay(old_board(0, goal), box_of(-54, -24, 54, -19), line=True, dim=.82)
 
+GREENS = np.float32([rgb(c) for c in ('#2f4a34', '#4d7442', '#7fa04f', '#bccb7c')])  # from deep in the leaves to the sun
+def leaves(sheet, rnd, clumps):
+    """Clumps of the leaves of our trees, the first ones deep in the shade of the last. clumps: (x, y, wide, light added)"""
+    cards = [load(f'sprites/tree-leaves-{n}') for n in (1, 2)]
+    for n, (x, y, wide, more) in enumerate(clumps):
+        card = cards[n % 2]; tone = np.clip((card[..., :3] @ LIGHT - .25) * .75 + (.22 + .62 * n / len(clumps) + more + rnd.normal(0, .07)) * .62 - .10, 0, 1)
+        sheet.put(np.dstack([np.stack([np.interp(tone, (0, .3, .65, 1), GREENS[:, k]) for k in range(3)], -1), card[..., 3]]).astype(np.float32), x, y + wide * .4, wide=wide, turn=rnd.uniform(-50, 50), mirrored=n % 3 == 1)
+
+def in_blossom(sheet, rnd, places, kinds, goal=None):
+    """Blossoms of our meadow painting in groups, a large one with small ones beside it, where there are leaves. places: (x, y, light); kinds: names in drift.py, the first ones oftener; goal: the colour of the coloured ones"""
+    for x, y, light in places:
+        for k in range(int(rnd.integers(1, 4))):
+            wide = rnd.uniform(8.5, 12.5) if k == 0 else rnd.uniform(4.5, 8); kind = kinds[min(len(kinds) - 1, int(rnd.exponential(.9)))]; one = blossom(kind, int(rnd.integers(9)))
+            if goal is not None and kind != 'white': one = toned(one, goal)
+            at = np.array((x, y)) + (rnd.normal(0, 6, 2) if k else 0); column, line = sheet.px(at).astype(int)
+            if sheet.pre[line, column, 3] > .9: sheet.put(one, at[0], at[1] + wide / 2, wide=wide, turn=rnd.uniform(-60, 60), dim=light)
+
 def arch(sheet, look, a, b):
-    gate = load('things/gate'); high, wide = gate.shape[:2]; ys, xs = np.mgrid[:high, :wide] / np.array((high, wide)).reshape(2, 1, 1)
-    open_to = np.interp(ys, (.41, .52, 1), (.032, 0, 0))
-    gate[..., 3] *= ~((ys > .41) & (xs > .27 + open_to) & (xs < .736 - open_to))
-    h, s, v = colours(gate); blossom = (((h < 62) | (h > 285)) & (s > .22) & (v > .5)).astype(np.float32)
-    blossom = cv2.morphologyEx(blossom, cv2.MORPH_CLOSE, np.ones((3, 3)))
-    sheet.put(toned(gate, calm({'red': '#cf5a6c', 'yellow': '#e8c258', 'white': '#f4efe4'}[look], .95), blossom), 0, 6, wide=122, high=122)
+    """An old wooden arch, overgrown: leaves climb up both sides and meet on top."""
+    rnd = np.random.default_rng(8); TOP, REACH = -64, 44  # where the round begins, how far it reaches from the middle
+    def on(way, out=0):  # way: 0 at the left foot, 1 at the right one; out: units outwards. -> the point, and the way outwards
+        long = -TOP * 2 + np.pi * REACH; at = way * long
+        if at < -TOP: return np.array((-REACH - out, -at)), np.array((-1, 0))
+        if at > long + TOP: return np.array((REACH + out, at - long)), np.array((1, 0))
+        turn = np.pi - (at + TOP) / REACH; away = np.array((np.cos(turn), -np.sin(turn))); return np.array((0, TOP)) + away * (REACH + out), away
+    for n in range(20):  # the wood: short boards round the bend, with laths across
+        (p, u), (q, v) = on(n / 20), on((n + 1) / 20)
+        for out, wide, dim in ((-7, 3.4, .74), (4, 4.6, .92)): sheet.lay(old_board(n, None, True), [p + u * (out + wide), q + v * (out + wide), q + v * out, p + u * out], line=True, dim=dim)
+        if n % 2: sheet.lay(board(n), [p + u * 7 - (0, 1), p + u * 7 + (0, 1), p - u * 6 + (0, 1), p - u * 6 - (0, 1)], line=True, dim=.7)
+    clumps = []
+    for way in (np.arange(74) + rnd.uniform(-1.5, 2.5, 74)).clip(0, 74) / 74: foot = min(way, 1 - way) * 2; (x, y), _ = on(way, rnd.normal(1.5, 4.5) + 3 * foot); clumps.append((x, y, rnd.uniform(13, 20) * (.72 + .5 * foot), .06 + .16 * (.5 - way)))
+    leaves(sheet, rnd, sorted(clumps, key=lambda one: one[2], reverse=True))  # the large ones first, in the shade of the small ones
+    ways = (np.arange(24) + rnd.uniform(.1, .9, 24)) / 24; places = [(*on(way, rnd.normal(2, 4))[0], .97 + .10 * (.5 - way)) for way in ways]
+    in_blossom(sheet, rnd, places, *{'red': (('pink', 'pink', 'mauve', 'white'), calm('#cf6474', .95)), 'yellow': (('yellow', 'yellow', 'orange', 'white'),), 'white': (('white', 'white', 'white', 'yellow'),)}[look])
+
+def bush(sheet, look, a, b):
+    """A round bush in blossom: leaves from the ground up, light where the sun falls on it."""
+    rnd = np.random.default_rng(21); clumps = []; WIDE, HIGH = 45, 60
+    for n in range(120):
+        turn, far = ((n + rnd.uniform(0, 1)) / 34 * np.pi, rnd.uniform(.9, 1)) if n < 34 else (rnd.uniform(0, np.pi), np.sqrt(rnd.uniform(0, .85))); x, y = np.cos(turn) * WIDE * far * (1 + .06 * np.sin(turn * 7)), -np.sin(turn) ** .62 * HIGH * far * (1 + .06 * np.sin(turn * 5 + 1)) - 6
+        clumps.append((x, y, rnd.uniform(16, 25), .62 * (-y / HIGH - .84) - .20 * x / WIDE, far))
+    leaves(sheet, rnd, [one[:4] for one in sorted(clumps, key=lambda one: -one[4] + rnd.normal(0, .25))])  # its rim lies behind
+    places = [(x, y, .96 + .12 * (-y / HIGH - .5)) for turn, far in zip(rnd.uniform(.12, np.pi - .12, 26), np.sqrt(rnd.uniform(.02, .95, 26))) for x, y in [(np.cos(turn) * WIDE * far, -np.sin(turn) * HIGH * far - 6)]]
+    in_blossom(sheet, rnd, places, *{'pink': (('pink', 'pink', 'mauve', 'white'),), 'white': (('white', 'white', 'white', 'yellow'),), 'orange': (('orange', 'orange', 'yellow', 'white'),)}[look])
 
 def ladder(sheet, look, a, b):
     goal = {'wood': None, 'rope': calm('#d9c49a'), 'red': calm(a, .6) * .84}[look]
@@ -391,6 +429,9 @@ def house(sheet, look, a, b):
             low = foot + (k * 5 + row * 3) % 4 * .7
             sheet.lay(board(k * 3 + row, goal, True), [(share(k, top), top), (share(k + 1, top), top), (share(k + 1, foot), low), (share(k, foot), low)], line=True, dim=1 - (k * 7 + row * 4) % 5 * .045)
     sheet.lay(board(1, goal), box_of(-61, -120, 61, -111), line=True, dim=1.04)
+    # moss where the rain stays longest: along the foot of every row and on the ridge
+    rows = sum(sheet.area([(-half(y) + 1, y - 7), (half(y) - 1, y - 7), (half(y) - 1, y + 1), (-half(y) + 1, y + 1)]) for y in (-52, -71, -90)) + sheet.area(box_of(-59, -119, 59, -112))
+    moss(sheet, rows.clip(0, 1) * (sheet.pre[..., 3] > .9), 9, .24)
 
 def swing(sheet, look, a, b):
     if look != 'tyre':
@@ -431,7 +472,7 @@ def fence(sheet, look, a, b):
 def basket(sheet, look, a, b): in_basket(sheet, 0, 5, 60, None if look == 'wicker' else calm(a, .66) * .78)
 
 BUILT = {'nest': nest, 'stones': stones, 'lantern': lantern, 'blanket': blanket, 'pond': pond, 'lilies': lilies, 'bridge': bridge, 'fountain': fountain, 'path': path, 'bench': bench,
-    'arch': arch, 'ladder': ladder, 'house': house, 'swing': swing, 'flag': flag, 'beds': beds, 'fence': fence, 'basket': basket}
+    'arch': arch, 'bush': bush, 'ladder': ladder, 'house': house, 'swing': swing, 'flag': flag, 'beds': beds, 'fence': fence, 'basket': basket}
 
 def built(step, look, box, scale):
     """The picture of a step in a look ({ id, colors }), RGBA 0..1, `scale` px to a unit."""

@@ -66,7 +66,7 @@ PICTURES = {
 # The same thing in two files: large for places seen close up, small for the map's sheet. Whoever changes one changes the other; a pair that is too far apart is named at the end.
 TWINS = [('encounter/bush', 'sprites/bush'), ('encounter/grass', 'sprites/grass'), ('encounter/reeds', 'sprites/reeds'), ('encounter/rock', 'sprites/rock'),
          ('encounter/flowers', 'sprites/flowers'), ('encounter/berry-bush', 'sprites/berry-bush'), ('encounter/berry-bush', 'adventure/berry-bush'), ('encounter/rock-fire', 'book/fire'),
-         ('garden/things/tree-green', 'sprites/tree-oak'), ('garden/things/tree-blossom', 'sprites/tree-blossom'), ('garden/things/bush-pink', 'sprites/bush-flower')]
+         ('garden/things/tree-green', 'sprites/tree-oak'), ('garden/things/tree-blossom', 'sprites/tree-blossom')]
 
 
 def tone_of(name):
