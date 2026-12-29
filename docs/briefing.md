@@ -33,7 +33,7 @@ To the fifteen questions of the decision page, word for word, and the wishes tha
 | Landscape in Drachenflug | "Ja, alle Länder so" | artist | at work on the other six |
 | Old and wise dragons | "Ja, einbauen. Horn hair depth issue" | techartist | open |
 | Magic things | "A Wegzeichen, B Tor, C Quelle, D Herd. Herd missing something visual" | map session: A, B, C on the map (`src/map/wayside*.js`, `src/data/wayside.js`); artist: D | A, B, C done, 2026-12-30; D: a new picture of the hearth is with the owner |
-| Hungry creatures and stone guardian | "Weg damit"; "No star in adventure. Ember crystals to colkect, dragons to free, void to fight" | coder | plan first |
+| Hungry creatures and stone guardian | "Weg damit"; "No star in adventure. Ember crystals to colkect, dragons to free, void to fight" | coder, artist | done, 2026-12-30: the pictures are deleted, too |
 | Desert cavern | "Nein, so lassen. Refine. Use desert river canyons as samples" | artist | the painting stays; a refined one first as a sample |
 | Reading voice | "Ja, laden und Probe zeigen. Lizenz in readme erwähnen, checken" | map session | open; nothing of it into the repo before the licence is read at its source |
 | Chapters about growing up | "Immer da. Komplexe Frage beantworten zum Freischalten?" | map session | always in the book; whether a harder question opens them is asked back; facts are checked first |

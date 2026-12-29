@@ -49,7 +49,7 @@ export const NATURE_THINGS = {
 // toys: games that lie ready there, at the sides: whoever looks round finds them. nature: what a dragon asks about at the thing of NATURE_THINGS that stands there.
 // leads: through it one gets to that land of the map (map/lands.js). things: what stands in it and can be used (drawn by src/base/things.js). from: it is dug when so many dragons live here; kind: when so many of one kind do (KIN).
 export const ROOMS = [
-    { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'well', 'list', 'crystals', 'starlamp'], toys: ['slice', 'compare', 'tidy'] },
+    { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'well', 'list', 'crystals', 'emberlamp'], toys: ['slice', 'compare', 'tidy'] },
     { id: 'nest', view: 'nests', name: 'Nester', things: [], toys: ['story'], nature: 'eggs' },
     { id: 'play', view: 'play', name: 'Spielwiese', things: ['chest'], toys: ['ride'], nature: 'bees' },
     { id: 'nook', view: 'nook', name: 'Bücherei', things: ['lectern', 'slate'], toys: ['story', 'hike', 'sudoku', 'trio'] },
@@ -97,15 +97,15 @@ export const SIGNS = {
     lectern: 'Drachenbuch',
     slate: 'Schulheft',
     tunnel: 'Weiter hinten', // where more dragons live in a cavern than have room in its front part
-    crystals: 'Glitzerkristalle',
-    starlamp: 'Sternenlaterne',
+    crystals: 'Große Glutkristalle',
+    emberlamp: 'Glutlaterne',
 };
 
-// What the row of glitter crystals says: one crystal hides in every adventure.
+// What the row of large ember crystals says: one crystal hides in every adventure.
 export function keepsakeText(found, all) {
-    if (found === 0) return 'Hier ist Platz für Glitzerkristalle. In jedem Abenteuer liegt einer versteckt!';
-    if (found >= all) return `Alle ${all} Glitzerkristalle gefunden! Wie das funkelt!`;
-    return `${found} von ${all} Glitzerkristallen gefunden. Die anderen liegen noch im Abenteuer versteckt.`;
+    if (found === 0) return 'Hier ist Platz für große Glutkristalle. In jedem Abenteuer liegt einer versteckt!';
+    if (found >= all) return `Alle ${all} großen Glutkristalle gefunden! Wie das glüht!`;
+    return `${found} von ${all} großen Glutkristallen gefunden. Die anderen liegen noch im Abenteuer versteckt.`;
 }
 
 /** What a dragon says when the child taps the bar that shows how it grows. */
@@ -124,7 +124,7 @@ export const GLAD = {
 export const TEXTS = {
     today: 'Heute', // at the board with what there is to do today
     dropBerry: 'Leg die Beere vor eine Höhle, in der ein Drache wohnt!',
-    starLantern: 'Die Sternenlaterne von Funkel! Jeden Abend schaut der kleine Stern hier vorbei.',
+    emberLantern: 'Die Glutlaterne von Funkel! Jeden Abend schaut der kleine Funke hier vorbei.',
     notYet: 'Hier kommen wir später hin. Erst ist eine andere Höhle dran!',
     digLater: 'Wir machen später weiter. Was schon geschafft ist, bleibt!',
     berriesOutside: 'Der Korb ist leer. Draußen an den Büschen wachsen neue Beeren!',

@@ -140,7 +140,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         let time = 'day'; // 'day', 'dusk' or 'night'
         let crystals = keepsakes(adventureAtOpen, LEVELS); // the glitter crystals found in the adventures
         let doneToday = []; // what there is to do today: which of it is done
-        let starLantern = keptAtOpen?.[STORY.keepsake] === true; // the keepsake of the adventure's last place hangs in the kitchen
+        let emberLantern = keptAtOpen?.[STORY.keepsake] === true; // the keepsake of the adventure's last place hangs in the kitchen
         let gone = null; // the one dragon that has gone exploring (care/exploring.js)
         let boardTimer = 0, closed = false, busy = false, news = null; // news: what is told when the child is back in the home
         const cured = new Map(); // dragons that became well a moment ago, and what they say to that
@@ -279,7 +279,7 @@ export async function openBase({ berry = false, to = null } = {}) {
                 const one = stateOf(id);
                 return { ...one, look: { mood: lookOf(one.resident).mood, pose: one.resting || isTired(one.resident) ? 'lie' : nextPose(id) }, label: one.gone ? goneLine() : one.asleep ? EVENING.asleep.replace('{name}', one.friend.name) : `${one.friend.name}: ${pastimeOf(one.resident)?.says ?? one.resident.says}` };
             });
-            const things = [...room.things.filter((id) => id !== 'starlamp' || starLantern), ...(room.friends.length > places ? ['tunnel'] : [])];
+            const things = [...room.things.filter((id) => id !== 'emberlamp' || emberLantern), ...(room.friends.length > places ? ['tunnel'] : [])];
             const toys = (room.toys ?? []).map((game) => ({ id: 'toy', key: `${TOY}${game}`, state: { game }, name: GAMES.find(({ id }) => id === game).name }));
             const nature = room.nature ? [{ id: 'nature', key: `${NATURE}${room.nature}`, state: { chapter: room.nature }, name: NATURE_CHAPTERS[room.nature].name }] : [];
             cavern.live(list, [...things.map((id) => ({ id, state: thingState[id]?.() })), ...toys, ...nature]);
@@ -574,7 +574,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (id === 'tunnel') { goDeeper(); return; }
             if (id === 'lectern') { once(() => away(() => openBook())); return; }
             if (id === 'crystals') { tell(keepsakeText(crystals.filter(Boolean).length, crystals.length)); return; }
-            if (id === 'starlamp') { tell(TEXTS.starLantern); return; }
+            if (id === 'emberlamp') { tell(TEXTS.emberLantern); return; }
             if (id === 'basket' && !keeper.hasFood()) { tell(TEXTS.berriesOutside); return; }
             const friend = drop?.who ?? (id === 'basket' ? hungriest(roomOf(inside).friends) ?? null : null) ?? (helper() ?? helper(true))?.friend.id ?? null;
             if (friend === null) { tell(nobodyText()); return; }
@@ -861,7 +861,7 @@ export async function openBase({ berry = false, to = null } = {}) {
 
         // A daily goal finished while the home is open pays stars and berries: show them at once.
         const stopListening = [
-            on('keepsake:earned', ({ id }) => { if (id === STORY.keepsake) starLantern = true; }), // given while an adventure lies over the home: the next settle() shows it
+            on('keepsake:earned', ({ id }) => { if (id === STORY.keepsake) emberLantern = true; }), // given while an adventure lies over the home: the next settle() shows it
             on('cave:exit', async () => { const before = home; home = await wayFound(); if (!before.done.sea && home.done.sea) news = TEXTS.wayFound; }),
             on('quests:changed', () => showGoals().catch((error) => console.warn(error))),
             on('quest:done', async () => {

@@ -26,8 +26,8 @@ function hang(holder, art, svg) {
 
 /** Things the child has earned for good and that hang at the gate. */
 const KEEPSAKES = {
-    'star-lantern': { label: 'Sternenlaterne', art: 'starlamp', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 30" aria-hidden="true">
-<path d="M12 1v6" stroke="#8b6b4d" stroke-width="1.5"/><path d="M12 7l3 7 7.500.700-5.700 5 1.700 7.300-6.500-3.900L5.500 27l1.700-7.300-5.700-5L9 14z" fill="#f0c96a" stroke="#8b6b4d" stroke-width="1.5" stroke-linejoin="round"/>
+    'star-lantern': { label: 'Glutlaterne', art: 'ember-lantern', svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 30" aria-hidden="true">
+<path d="M12 1v5" stroke="#8b6b4d" stroke-width="1.5"/><rect x="5.500" y="6" width="13" height="21" rx="3.500" fill="#fbe3bd" stroke="#8b6b4d" stroke-width="1.5"/><path d="M12 10l3.500 6-3.500 7-3.500-7z" fill="#ef7f3a" stroke="#8b6b4d" stroke-linejoin="round"/>
 </svg>` }
 };
 

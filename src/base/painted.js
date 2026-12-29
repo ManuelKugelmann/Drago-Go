@@ -14,7 +14,7 @@ const WAIT = 1500; // ms the home waits for the pictures; what comes later is pa
 // scripts/draw-toys.py; a game that is not here yet shows its drawn toy (toys.js)
 const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'sudoku', 'bridge', 'sentence', 'story', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'hike', 'slice', 'tidy', 'gears', 'ball'];
 const FILES = {
-    ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'starlamp', 'list', 'slate', 'book-red', 'book-blue', 'book-yellow', 'berry', 'map',
+    ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'ember-lantern', 'list', 'slate', 'book-red', 'book-blue', 'book-yellow', 'berry', 'map',
         'nest', 'goals', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`), ...Object.keys(FOODS).map((id) => `food-${id}`)].map((id) => [id, `things/${id}`])),
     chest: 'adventure/chest-open',
     ...Object.fromEntries(Object.entries(NATURE_THINGS).map(([chapter, file]) => [`nature-${chapter}`, file])),
@@ -49,9 +49,9 @@ const put = (name, width, x = 0, up = 0, extra = '') =>
 
 const BY_RIM = [[2, 24], [-19, 27], [20, 27]]; // the first one lies in front
 
-// the star lantern's cord up to the rock, and its glow
-const STAR_LIGHT = `<path d="M0 -46V-83" fill="none" stroke="#3a2418" stroke-width="2.6" stroke-linecap="round"/><path d="M0 -46V-82" fill="none" stroke="#c98f4e" stroke-width="1" stroke-linecap="round"/>
-    <radialGradient id="base-starlight"><stop offset="0.2" stop-color="#fff0a0" stop-opacity="0.8"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient><circle class="base-starglow" cx="0" cy="-17" r="40" fill="url(#base-starlight)" opacity="0.5"/>`;
+// the ember lantern's cord up to the rock, and its glow
+const EMBER_LIGHT = `<path d="M0 -46V-83" fill="none" stroke="#3a2418" stroke-width="2.6" stroke-linecap="round"/><path d="M0 -46V-82" fill="none" stroke="#c98f4e" stroke-width="1" stroke-linecap="round"/>
+    <radialGradient id="base-emberlight"><stop offset="0.2" stop-color="#ffd890" stop-opacity="0.8"/><stop offset="1" stop-color="#ff9c4a" stop-opacity="0"/></radialGradient><circle class="base-emberglow" cx="0" cy="-17" r="40" fill="url(#base-emberlight)" opacity="0.5"/>`;
 
 // needs: the pictures without which the thing stays drawn; svg(state): as in things.js
 const PAINTED = {
@@ -74,7 +74,7 @@ const PAINTED = {
     nest: { needs: ['nest'], svg: () => put('nest', 112, 0, -4) },
     goals: { needs: ['goals'], svg: ({ done = [] } = {}) => put('goals', NOTICES.wide) + written(done) },
     lantern: { needs: ['lantern'], svg: ({ color = '#ffd66b' } = {}) => `<circle cx="0" cy="-34" r="30" fill="${color}" opacity="0.5"/>${put('lantern', 35)}<circle cx="0" cy="-31" r="11" fill="${color}" opacity="0.45"/>` },
-    starlamp: { needs: ['starlamp'], svg: () => STAR_LIGHT + put('starlamp', 36) },
+    emberlamp: { needs: ['ember-lantern'], svg: () => EMBER_LIGHT + put('ember-lantern', 36) },
     list: { needs: ['list'], svg: () => put('list', 58) },
     berry: { needs: ['berry'], svg: () => put('berry', 24) },
     ...Object.fromEntries(Object.entries(FOODS).map(([id, { wide = 22 }]) => [id, { needs: [`food-${id}`], svg: () => put(`food-${id}`, wide) }])),

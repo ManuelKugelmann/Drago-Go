@@ -34,7 +34,7 @@ export const GEARS_BY_GRADE = [
 ];
 
 /** What stands behind the little gate, another thing at every machine: [picture of public/art/things, how wide, in shares of the gate]. */
-export const GEARS_BEHIND = [['lantern', 0.42], ['crystal-1', 0.42], ['crystal-3', 0.42], ['crystal-5', 0.42], ['starlamp', 0.66], ['material-crystal', 0.8], ['supply-honey', 0.72], ['book-red', 0.84], ['food-nut', 0.8], ['nest', 0.9], ['room-teddy', 0.8], ['toy-ball', 0.72], ['kite', 0.6], ['map', 0.8]];
+export const GEARS_BEHIND = [['lantern', 0.42], ['crystal-1', 0.42], ['crystal-3', 0.42], ['crystal-5', 0.42], ['ember-lantern', 0.66], ['material-crystal', 0.8], ['supply-honey', 0.72], ['book-red', 0.84], ['food-nut', 0.8], ['nest', 0.9], ['room-teddy', 0.8], ['toy-ball', 0.72], ['kite', 0.6], ['map', 0.8]];
 
 const wheels = (many) => (many === 1 ? '1 Rad' : `${many} Rädern`), often = (many) => (many === 1 ? 'einmal' : `${many}-mal`);
 const SIDES = { left: 'Links', right: 'Rechts' }, ROUND = { 1: 'rechts herum', [-1]: 'links herum' };

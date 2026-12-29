@@ -2,7 +2,7 @@
 // The count of earned stars only ever grows: what the garden has cost is worked out from the finished steps.
 
 /** Stars for one thing the child did. */
-export const STARS_FOR = { task: 1, game: 3, dragon: 5, quest: 2, read: 1, lively: 1, sights: 2 }; // sights: all there is to discover in a place of the adventure
+export const STARS_FOR = { task: 1, game: 3, dragon: 5, quest: 2, read: 1, lively: 1 };
 
 /** Stars for `reason`; an unknown reason gives none. */
 export const starsFor = (reason) => (Object.hasOwn(STARS_FOR, reason) ? STARS_FOR[reason] : 0);

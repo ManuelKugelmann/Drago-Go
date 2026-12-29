@@ -50,7 +50,7 @@ const element = (tag, className, text) => {
 
 /** What a spot says to who cannot see the picture, and what the dragon answers at a place that does not open. */
 function about(place) {
-    if (place.theme === 'summit' && !place.open) return `Die Sternenkarte hat ${place.pieces} von ${place.total} Stücken.`;
+    if (place.theme === 'summit' && !place.open) return `Auf der Karte brennen ${place.pieces} von ${place.total} Glutlichtern.`;
     if (!place.open) return 'Hier liegt noch Nebel.';
     if (place.begun) return 'Angefangen. Weiter geht es!';
     if (!place.finished) return place.next ? 'Hier geht es weiter!' : 'Neu für diesen Drachen!';

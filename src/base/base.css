@@ -204,9 +204,9 @@
 /* evening and night: the lanterns shine, what is tapped stays easy to see, sleepers breathe out little z's */
 .base-dusk .base-front > .base-thing > svg { filter: brightness(0.9); }
 .base-night .base-front > .base-thing > svg { filter: brightness(0.62) saturate(0.8); }
-.base-starglow { transform-box: fill-box; transform-origin: center; transition: opacity 1s; }
-.base-dusk .base-starglow { opacity: 0.6; }
-.base-night .base-starglow { opacity: 0.85; scale: 1.25; }
+.base-emberglow { transform-box: fill-box; transform-origin: center; transition: opacity 1s; }
+.base-dusk .base-emberglow { opacity: 0.6; }
+.base-night .base-emberglow { opacity: 0.85; scale: 1.25; }
 /* What a dragon needs, in a small thought bubble over its head. */
 .base-need {
     position: absolute;

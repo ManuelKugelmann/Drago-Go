@@ -120,7 +120,6 @@ Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "O
 | backdrops of ten games | nine by day, the den of Drachen-Paare in the light of its lamps | artist | done |
 | things, boards, kit stones | thin lines, calmer colours; the gap for sky dragons is a gap between rocks instead of an emblem | artist, map session | done |
 | dragons | darkest tones lifted to those of the things | techartist | done |
-| hungry creatures and stone guardian of the adventure | another hand than the rest; needs a painting run | owner's yes | waits |
 | plants on the map | calmer greens | artist | done |
 | map: pin of the own place, dragons near the eye | the pin in the wood and clay tones of the signs; near the eye both are smaller, so a dragon stands beside a tree and not over a house, and stays sharp | map session | done |
 | houses on the map | roofs and bricks in the tan of the title picture's village, slate grey instead of blue | map session | done |

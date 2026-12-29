@@ -1,7 +1,7 @@
 """Small figures and things as SVG in a box of 100 x 100 units, painted by Chrome and brushed over. Soft light from the upper
 left makes them round; the line round a thing is thin and a deep tone of its own colour, never black.
 
-Used by draw-creatures.py and draw-toys.py.
+Used by draw-shrine.py and draw-toys.py.
 """
 import base64, math, os, re, subprocess, tempfile
 from pathlib import Path

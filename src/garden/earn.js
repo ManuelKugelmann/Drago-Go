@@ -2,7 +2,7 @@
 import { load, update } from '../storage/storage.js';
 import { earningWith, validStars } from './stars.js';
 
-/** earnStars('task' | 'game' | 'dragon' | 'sights' | ...: a reason of STARS_FOR) -> Promise<number of stars added>. */
+/** earnStars('task' | 'game' | 'dragon' | ...: a reason of STARS_FOR) -> Promise<number of stars added>. */
 export const earnStars = earningWith({ update });
 
 /** Adds so many stars that were counted elsewhere: the money left after a day on the market (market/deals.js). */
