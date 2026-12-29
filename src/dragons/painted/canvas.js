@@ -49,7 +49,7 @@ const FORM_MS = 900; // so long an empty place waits for a 3D form: in a new bro
 const STRIP_MS = 2500; // so long moving pictures wait for it: then the painting is taken for all of them, as one loop is never of two kinds. When the form is there after all, they are all painted anew and changed in one go
 const PATIENCE_MS = 1500; // so long the painting waits for its parts before it is shown without them
 const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
-const WATCH_MS = 1600; // so long it keeps looking where a finger was
+const WATCH_MS = 1600, FOLLOWS = 1.7; // so long it keeps looking where a finger was; half its own picture away it has turned to it fully
 const NEAR = 14; // px: a finger that misses it by so much still means it
 // Where the feet stand and how tall the dragon is, as shares of the picture's height.
 export const SQUARE = { floor: 0.86, height: 0.8 };
@@ -343,7 +343,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         const box = seenIn(), { x, y } = head ?? { x: 0.6, y: 0.35 };
         if (!box.width) return;
         watched = performance.now();
-        lookAt(motion, { x: (clientX - box.left) / box.width - x, y: (clientY - box.top) / box.height - y });
+        lookAt(motion, { x: FOLLOWS * ((clientX - box.left) / box.width - x), y: FOLLOWS * ((clientY - box.top) / box.height - y) });
     }
     /** On the screen: a scene may show the canvas elsewhere. */
     const seenIn = () => { const at = where?.(); return at ? boxAt(at, LIVE, LIVE_ASPECT) : canvas.getBoundingClientRect(); };

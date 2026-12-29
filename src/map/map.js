@@ -29,6 +29,7 @@ import { earnStars } from '../garden/earn.js';
 import { goalCall, goalNews } from '../quests/telling-now.js';
 import { questKeeper } from '../quests/watch.js';
 import { grow, growthOf } from '../care/growth.js';
+import { nameOf } from '../care/naming.js';
 import { wildGrowth, wildLook, wildXp } from '../care/wild.js';
 import { load, save, update } from '../storage/storage.js';
 import { keepAwake } from './awake.js';
@@ -564,7 +565,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
     function addDragon(spawn, species) {
         // The seed drives the look and is kept when the dragon joins: never the spawn's own, see tag.js.
-        const seed = mixSeed(spawn.seed, salt), dragon = { ...spawn, seed, growth: wildGrowth(seed), look: wildLook(seed, species.id), species: species.id, name: species.name, category: species.category, subject: species.subject };
+        const seed = mixSeed(spawn.seed, salt), look = wildLook(seed, species.id), dragon = { ...spawn, seed, growth: wildGrowth(seed), look, species: species.id, name: nameOf(species.id, seed, look), category: species.category, subject: species.subject };
         return putUp(dragon);
     }
     function putUp(dragon) {

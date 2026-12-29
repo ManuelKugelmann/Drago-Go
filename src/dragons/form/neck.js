@@ -2,7 +2,7 @@
 import { SIDEWAYS } from '../painted/turned.js';
 
 const HALF = Math.PI / 2;
-const TO_CHILD = 1.05, ROUND = 0.8; // how far its head turns to the child, to a thing beside it
+const TO_CHILD = 1.05, ROUND = 1.05; // how far its head turns to the child, to a thing beside it
 const BESIDE = 0.25; // it looks so little to its far side: its face would be lost
 const FRONT = 0.5, BACK = 0.6, GLANCE = 0.6; // so much of the way to a thing when it is seen from the front, from behind, or only glanced at from the child
 export const HOME = -0.5; // `aside` of its head while it looks at the child, standing sideways (motion.js)
@@ -21,7 +21,7 @@ export function lookOf({ view = 'side', flip = 1, spins = 0, ahead = 0, gaze: { 
     if (view !== 'side') return aside * BACK * hand * (1 - over) + to * Math.min(OVER_SHOULDER, Math.abs(wayRound(heading, -HALF))) * over;
     const from = spins ? HALF : Math.abs(wayRound(-HALF, heading)), side = spins || (Math.cos(heading) < 0 ? -1 : 1);
     const most = TO_CHILD * Math.min(1, from / (HALF - SIDEWAYS)), least = BESIDE + Math.max(0, HALF - SIDEWAYS - from); // the less the farther its body is turned to the child, and away from it
-    const child = Math.max(-least, most - GLANCE * Math.max(0, aside - HOME)), about = Math.max(-least, Math.min(most, -aside * ROUND));
+    const child = Math.max(-least, most - GLANCE * Math.max(0, aside - HOME)), about = Math.max(-least, Math.min(TO_CHILD, -aside * ROUND)); // past the child, too, for what lies behind it
     return side * (about + (child - about) * Number(ahead));
 }
 

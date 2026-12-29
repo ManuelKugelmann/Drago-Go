@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { headingOf, movesOf } from '../src/dragons/form/moves.js';
 import { shoulderOf } from '../src/dragons/form/neck.js';
 import { bonesOf } from '../src/dragons/form/rig.js';
-import { act, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, setLook, setQuiet, step } from '../src/dragons/painted/motion.js';
+import { act, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, setLook, setQuiet, step } from '../src/dragons/painted/motion.js';
 import { seeded } from '../src/dragons/random.js';
 import { stirs } from '../src/dragons/painted/stir.js';
 import { sightsOf } from '../src/motion-steps.js';
@@ -55,6 +55,20 @@ test('it looks to the side of the screen where the thing is, however it stands',
         });
         assert.ok(right.nose > left.nose + 0.3, `${first}, ${facing}: its head ${right.nose.toFixed(2)} and ${left.nose.toFixed(2)}`);
         assert.ok(right.eye > 0.2 && left.eye < -0.2, `${first}, ${facing}: its eyes ${right.eye.toFixed(2)} and ${left.eye.toFixed(2)}`);
+    }
+});
+
+test('there for the child, it turns its face to a finger, also to one that is behind it, and back again', () => {
+    for (const [facing, side] of [['right', 1], ['left', -1]]) for (const x of [0.35, 0.6, 1]) {
+        const motion = run(awake({ look: 'child', facing, mood: 'happy' }, 5), 2), nose = () => { const frame = frameOf(motion); return Math.cos(headingOf(frame) + yawOf(frame)); };
+        lookAt(motion, { x: x * side, y: 0 });
+        run(motion, 2);
+        assert.ok(nose() * side > 0.6, `${facing}, ahead ${x}: ${nose().toFixed(2)}`);
+        lookAt(motion, { x: -x * side, y: 0 });
+        run(motion, 2);
+        assert.ok(nose() * side < (x > 0.5 ? -0.2 : 0.1), `${facing}, behind ${x}: ${nose().toFixed(2)}`);
+        lookAt(motion, null);
+        run(motion, 6);
     }
 });
 

@@ -4,6 +4,7 @@
 import { CATEGORIES, SPECIES } from '../data/dragons.js';
 import { EGG } from '../data/egg.js';
 import { hashText, seeded } from '../dragons/random.js';
+import { nameOf } from './naming.js';
 import { wildLook } from './wild.js';
 
 const DAY = 864e5, whole = (value) => (Number.isInteger(value) && value > 0 ? value : 0);
@@ -53,8 +54,8 @@ export function warmed(stored, many, now) {
 
 /** The dragon in an egg. -> { seed, species, name, category, subject, look } as those on the map */
 export function inside({ seed, species }) {
-    const { name, category, subject } = SPECIES.find(({ id }) => id === species);
-    return { seed, species, name, category, subject, look: wildLook(seed, species) };
+    const { category, subject } = SPECIES.find(({ id }) => id === species), look = wildLook(seed, species);
+    return { seed, species, name: nameOf(species, seed, look), category, subject, look };
 }
 
 /** It has hatched: the nest is free for the next one. */

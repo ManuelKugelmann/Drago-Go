@@ -40,6 +40,7 @@ test('with the child it stands half to them, for a hello its whole face, beside 
     assert.ok(turnedFor({ ...plain, greets: true }) > HALF_FRONT && turnedFor({ ...plain, speaks: true }) >= HALF_FRONT);
     assert.equal(turnedFor({ ...plain, free: false }), 0);
     assert.ok(turnedFor({ ...plain, thing: { x: 0 } }) > turnedFor({ ...plain, thing: { x: 0.3 } }) && turnedFor({ ...plain, thing: { x: 1 } }) === 0);
+    assert.ok(turnedFor({ ...plain, thing: { x: -0.4 } }) > turnedFor({ ...plain, thing: { x: 0 } }), 'its front turns to what lies behind it');
 });
 
 test('facings and ways show in its frames; a painting stands as it was painted', () => {
