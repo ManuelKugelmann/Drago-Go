@@ -89,6 +89,7 @@ export const PLACES = {
     },
     ice: {
         light: { dusk: DUSKS.snow, night: NIGHTS.white, there: { dusk: DUSK_THINGS.snow } },
+        dark: '48 74 116', // blue, as the shadows painted on the snow
         forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         wide: true,
         hides: [{ art: 'adventure/snow-bush', x: -1.15, z: -2.4, height: 1.9 }, { art: 'adventure/snow-rock', x: 1.25, z: -3, height: 1.9 }],
@@ -122,6 +123,7 @@ export const PLACES = {
     },
     sky: {
         light: { night: NIGHTS.white },
+        dark: '92 104 160', // as the shaded side of the clouds
         hides: [{ art: 'encounter/cloud-high', x: -1.2, z: -2.4, height: 1.5 }, { art: 'encounter/cloud-wide', x: 1.25, z: -3, height: 1.3 }],
         cards: [seam(-1, 'encounter/cloud-high', 0.6, 1.2), seam(1, 'encounter/cloud-wide', 0.4, 1.1), seam(1, 'encounter/cloud-high', 2.4, 0.9), tuft(1, 'encounter/cloud-wide', 0.7)],
         flat: [{ art: 'encounter/cloud-high', x: -3.2, z: -6.5, height: 3.4 }, { art: 'encounter/cloud-wide', x: 3.2, z: -7.5, height: 3 }],
