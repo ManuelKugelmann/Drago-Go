@@ -5,7 +5,7 @@ import { calm } from '../../calm.js';
 import { DISCOVERIES } from '../../data/base.js';
 import { GLIMPSES } from '../../data/glimpse.js';
 import { HOLLOW } from '../../data/hollow.js';
-import { dragonImage, stillPainted } from '../../dragons/canvas.js';
+import { dragonImage, soonestStill, stillPainted } from '../../dragons/canvas.js';
 import { createLean } from '../../encounter/lean.js';
 import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
@@ -184,12 +184,11 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             const size = Math.min(SHARP, Math.max(48, Math.round(now.doors[one.room].tall * 1.1 * Math.min(2, window.devicePixelRatio || 1)))), key = `${one.state.look}/${size}/${one.state.friend.ribbon ?? ''}`;
             if (one.key === key) continue;
             const picture = dragonImage(one.state.friend, size, optionsOf(one.state.resident));
-            await stillPainted(picture);
+            const seen = (shown) => { one.picture = shown; if (plain) standFlat(one); bringIn(); }, first = await soonestStill(picture);
             if (mine !== turn || gone) return;
             one.key = key;
-            one.picture = picture;
-            if (plain) standFlat(one);
-            bringIn();
+            seen(first);
+            if (first !== picture) stillPainted(picture).then(() => { if (!gone && one.key === key) seen(picture); });
             await new Promise((next) => { setTimeout(next, 0); });
         }
     }
