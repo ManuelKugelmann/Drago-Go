@@ -41,7 +41,7 @@ const SWAY = 3, SWAY_SECONDS = 16;
  * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped, onDragon(friend id): a dragon on its way, or the bubble with what one needs. onMoved(): the child has moved the picture.
  * -> { node, measure(width, height) -> hollowOn() of it, show({ rooms, facts }), hour(time), fly(camera): the camera is there now (kit/pan.js); null: at rest again,
  *      camera(): where it is now by the child's hand, aside(): how far that is from the middle, -1..1, doorAt(x, y, reach): the cavern at a point of the window,
- *      egg(picture or null), rest(on): nothing moves while something else covers it, standOf(friend id), buttonOf(room id), leave() }
+ *      egg(picture or null), rest(on): nothing moves while something else covers it, standOf(friend id), buttonOf(room id), waits(): its painting is not there yet, leave() }
  *    facts: { friendOf(id) -> { friend, resident, needs, asleep, resting, gone, look }, left(room id) -> how much work is left there 0..1, ready(room id) -> it can be done now,
  *             lights: { room id: colour }, nameOf(room) -> what its sign says, labelOf(room) -> for screen readers }
  */
@@ -291,6 +291,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         rest(on) { resting = on; if (!on) loop.wake(); },
         standOf: (id) => stands.get(id)?.node,
         buttonOf: (id) => doors.get(id)?.button,
+        waits: () => node.classList.contains('hollow-waits'),
         leave() {
             gone = true;
             loop.stop();

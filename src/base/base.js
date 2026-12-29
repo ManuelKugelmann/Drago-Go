@@ -364,11 +364,11 @@ export async function openBase({ berry = false, to = null } = {}) {
         const hand = createHand(screen);
         const toDoor = () => {
             const [width, height] = size(), door = residents.map((one) => hollow.buttonOf(homeOf(one.friend.id)?.id)?.getBoundingClientRect()).find((box) => box && box.left > 0 && box.right < width && box.top > 0 && box.bottom < height);
-            return !door || cavern || busy ? null : { points: [[door.left + door.width / 2, door.top + door.height * 0.6]], taps: true };
+            return !door || cavern || busy || hollow.waits() ? null : { points: [[door.left + door.width / 2, door.top + door.height * 0.6]], taps: true };
         };
         const toMove = () => {
             const [width, height] = size(), [across, down] = hollow.seenPart();
-            if (cavern || busy || Math.min(across, down) > 0.85) return null;
+            if (cavern || busy || hollow.waits() || Math.min(across, down) > 0.85) return null;
             return { points: down <= across ? [[width / 2, height * 0.3], [width / 2, height * 0.62]] : [[width * 0.72, height / 2], [width * 0.28, height / 2]] };
         };
         const toLookRound = () => {
