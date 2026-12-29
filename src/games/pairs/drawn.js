@@ -8,7 +8,9 @@ import { inWords } from '../clock/rules.js';
 const SHARE = 0.3; // of the maths boards are drawn ones: sums stay the main thing
 const TRIES = 150; // tasks drawn for one board; a kind that does not give six different stones by then is left
 const FIELD = 20; // dots up to here are seen without counting them one by one
-const ANGLES_APART = 20; // degrees between two angles of a board, so they are told apart without the small numbers
+const LINES_APART = 20; // degrees between the red lines of two angles of a board, so they are told apart without the small numbers
+/** Where an angle's red line lies on the stone: the protractor counts from the right, or from the left (tasks/plane-drawing.js). */
+export const lineOf = ({ degrees, left }) => (left ? 180 - degrees : degrees);
 
 const NUMBERED = { ask: 'Das sind zwei Bilder. Such eine Zahl dazu!', answer: 'Das sind zwei Zahlen. Such ein Bild dazu!' };
 // A kind of task (tasks/maths.js), what the slip says, and says(task): what stands on the stone beside the drawing, worked out from the drawing alone;
@@ -18,7 +20,7 @@ const DRAWN = {
     tensAndOnes: { prompt: 'Zehner, Einer und Zahl', same: NUMBERED, says: ({ seen, answer }) => (seen.hundreds ? null : answer) },
     clock: { prompt: 'Uhr und Uhrzeit', same: { ask: 'Das sind zwei Uhren. Such eine Uhrzeit dazu!', answer: 'Das sind zwei Uhrzeiten. Such eine Uhr dazu!' }, says: ({ seen }) => (seen.fine ? null : inWords(seen.hour * 60 + seen.minute)) },
     cubes: { prompt: 'Würfel und Anzahl', same: NUMBERED, says: ({ seen, answer }) => (seen.ask === 'all' || seen.ask === 'block' ? answer : null) },
-    angleRead: { prompt: 'Winkel und Gradzahl', same: { ask: 'Das sind zwei Winkel. Such eine Gradzahl dazu!', answer: 'Das sind zwei Gradzahlen. Such einen Winkel dazu!' }, says: ({ answer }) => answer, apart: (a, b) => Math.abs(a.degrees - b.degrees) >= ANGLES_APART },
+    angleRead: { prompt: 'Winkel und Gradzahl', same: { ask: 'Das sind zwei Winkel. Such eine Gradzahl dazu!', answer: 'Das sind zwei Gradzahlen. Such einen Winkel dazu!' }, says: ({ answer }) => answer, apart: (a, b) => Math.abs(lineOf(a) - lineOf(b)) >= LINES_APART },
     shownFraction: { prompt: 'Anteil und Bruch', same: { ask: 'Das sind zwei Bilder. Such einen Bruch dazu!', answer: 'Das sind zwei Brüche. Such ein Bild dazu!' }, says: ({ answer }) => answer },
 };
 

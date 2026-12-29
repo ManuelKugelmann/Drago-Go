@@ -297,7 +297,8 @@ test('a board of pictures only where six can be shown and read; never from class
     assert.ok(some.length >= 5 && some.every((board) => board.cards.filter((card) => card.picture).every((card) => six.includes(card.picture))), 'six are enough, and only they are shown');
 });
 
-test('maths, classes 1 to 7: now and then a drawing and its number; the number is what the drawing alone shows', async () => {
+test('maths: now and then a drawing and its number; the number is what the drawing alone shows', async () => {
+    const { drawnKinds, lineOf } = await import('../src/games/pairs/drawn.js');
     const { createFresh } = await import('../src/games/fresh.js');
     const { inWords } = await import('../src/games/clock/rules.js');
     const divisor = (a, b) => (b ? divisor(b, a % b) : a);
@@ -310,13 +311,14 @@ test('maths, classes 1 to 7: now and then a drawing and its number; the number i
         angle: ({ degrees }) => `${degrees}°`,
         share: ({ of, there }) => `${there / divisor(there, of)}/${of / divisor(there, of)}`,
     };
-    const PROMPTS = { 1: ['Punkte und Zahl', 'Uhr und Uhrzeit'], 2: ['Uhr und Uhrzeit', 'Zehner, Einer und Zahl'], 3: ['Würfel und Anzahl'], 4: ['Würfel und Anzahl'], 5: ['Winkel und Gradzahl'], 6: ['Anteil und Bruch', 'Würfel und Anzahl'], 7: ['Anteil und Bruch'] };
+    const PROMPTS = ['Punkte und Zahl', 'Zehner, Einer und Zahl', 'Uhr und Uhrzeit', 'Würfel und Anzahl', 'Winkel und Gradzahl', 'Anteil und Bruch'], met = new Set();
     for (let grade = 1; grade <= 12; grade++) {
         const random = seeded(grade * 5 + 2), fresh = createFresh(), made = Array.from({ length: 300 }, () => newBoard({ subject: 'math', grade, random, fresh, drawn: true }));
         const drawn = made.filter((board) => board.cards.some((card) => card.seen));
-        if (!PROMPTS[grade]) { assert.equal(drawn.length, 0, `grade ${grade}: nothing drawn fits a stone`); continue; }
-        assert.ok(drawn.length > 60 && drawn.length < 120, `grade ${grade}: ${drawn.length} of 300 boards are drawn, sums stay the main thing`);
-        assert.deepEqual([...new Set(drawn.map((board) => board.prompt))].sort(), [...PROMPTS[grade]].sort(), `grade ${grade}`);
+        if (!drawnKinds(grade).length) assert.equal(drawn.length, 0, `grade ${grade}: nothing drawn is asked there`);
+        if (grade <= 7) assert.ok(drawn.length > 60, `grade ${grade}: ${drawn.length} of 300 boards are drawn`); // which kind in which class is the curriculum's matter
+        assert.ok(drawn.length < 120, `grade ${grade}: ${drawn.length} of 300 boards are drawn, sums stay the main thing`);
+        for (const board of drawn) { assert.ok(PROMPTS.includes(board.prompt), board.prompt); met.add(board.prompt); }
         for (const board of drawn) {
             assert.deepEqual([board.pairs, board.columns, board.limit, board.cards.length], [6, 3, 15, 12], `grade ${grade}`);
             const asks = board.cards.filter((card) => card.side === 'ask'), answers = board.cards.filter((card) => card.side === 'answer');
@@ -328,10 +330,15 @@ test('maths, classes 1 to 7: now and then a drawing and its number; the number i
                 assert.equal(partner[0].text, READ[ask.seen.kind](ask.seen), `grade ${grade}: ${JSON.stringify(ask.seen)}`);
                 if (ask.seen.kind === 'dots') assert.ok(ask.seen.of <= 20, 'no field of a hundred on a stone');
             }
-            const degrees = asks.flatMap((card) => (card.seen.kind === 'angle' ? [card.seen.degrees] : [])).sort((a, b) => a - b);
-            assert.ok(degrees.every((one, at) => !at || one - degrees[at - 1] >= 20), `angles of a board lie apart: ${degrees}`);
+            const lines = asks.flatMap((card) => (card.seen.kind === 'angle' ? [lineOf(card.seen)] : [])).sort((a, b) => a - b);
+            assert.ok(lines.every((one, at) => !at || one - lines[at - 1] >= 20), `the red lines of a board's angles lie apart: ${lines}`);
         }
     }
+    assert.deepEqual([...met].sort(), [...PROMPTS].sort(), 'every kind of drawing comes in some class');
+    assert.deepEqual([lineOf({ degrees: 160, left: true }), lineOf({ degrees: 30, left: false })], [20, 30], 'counted from the left, 160° lies where 20° lies counted from the right');
+    // a language dragon before its first words plays the maths boards, drawn ones too
+    const random = seeded(6), early = Array.from({ length: 100 }, () => newBoard({ subject: 'english', grade: 1, random, drawn: true }));
+    assert.ok(early.some((board) => board.cards.some((card) => card.seen)));
 });
 
 test('no drawn board for who cannot draw it, and none of a topic the class has not had', async () => {
