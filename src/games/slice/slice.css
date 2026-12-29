@@ -4,6 +4,7 @@
 
 .game-stage:has(> .slice) { justify-content: flex-start; pointer-events: none; }
 .slice-view { pointer-events: auto; }
+.slice-room { position: absolute; left: 0; width: 100%; pointer-events: none; } /* the dragon's, between two branches */
 
 /* grid-area: beside the head, where a phone held sideways lays the game out in strips (shell.css) */
 .slice-top { position: relative; grid-area: 1 / 3; align-self: center; display: flex; align-items: center; justify-content: center; gap: 12px; height: 46px; }

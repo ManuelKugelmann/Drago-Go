@@ -23,7 +23,7 @@ const ROTTEN = { flesh: ['#7d6a48', '#59482f'], juice: '#8a7a4c' };
 export const juiceOf = (kind, right) => (right ? LOOKS[kind].juice : ROTTEN.juice);
 
 /** Always the same draws for one kind: a painting does not change from round to round. */
-function handOf(kind) {
+export function handOf(kind) {
     let a = [...kind].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), 7) >>> 0;
     return () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; };
 }
@@ -96,7 +96,7 @@ const SKINS = { // what makes each skin its own, painted under the light
     peach(ctx) { glow(ctx, 0.35, -0.15, 1.05, '205 72 62', 0.75); ctx.strokeStyle = 'rgb(150 62 50 / 0.38)'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(-0.05, -1); ctx.quadraticCurveTo(-0.6, 0, -0.12, 1); ctx.stroke(); },
 };
 
-function leaf(ctx, x, y, turn, long) {
+export function leaf(ctx, x, y, turn, long) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(turn);
@@ -136,7 +136,7 @@ function stem(ctx, kind) {
     }
 }
 
-const LINE = { colour: '#4f2e2a', thin: 0.026, bold: 0.026 }; // round every form; bolder where the shade is
+export const LINE = { colour: '#4f2e2a', thin: 0.026, bold: 0.026 }; // round every form; bolder where the shade is
 
 function contour(ctx, kind) {
     ctx.strokeStyle = LINE.colour;
