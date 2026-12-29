@@ -1,0 +1,1 @@
+import{ho as e}from"./index-CVNQ63c9.js";var t=e,n=()=>t;function r(e){t=e}var i=()=>e;export{n,r,i as t};
