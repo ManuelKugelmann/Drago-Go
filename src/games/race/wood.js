@@ -1,4 +1,4 @@
-// Where the ground ends a wood's edge stands before the far painting, bushes in front of it: one picture a little wider than the screen, painted once for its size.
+// Where the ground ends a wood's edge stands before the far painting, bushes in front of it (elsewhere dunes, rocks or clouds): one picture a little wider than the screen, painted once for its size.
 import { picture, sheet } from './art.js';
 import { seeded } from '../../dragons/random.js';
 

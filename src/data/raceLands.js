@@ -10,11 +10,11 @@
 // blade: dark and light of the grass at its rim. dots: small things on the ground (colours of flowers or pebbles). bands: how strongly the ground is striped.
 // sheets: the land is painted from above (scripts/paint-race-land.py): its way with the banks, its ground without a way, and the ground's own colour, its light and its shade; then ground, way, edge, blade, dots, bands and marks are only for when they are missing.
 // snow: the same colours while snow lies outside, and foot: what everything grows out of then (games/race/white.js).
-// rim: what grows on both edges of the way, all along it, as plants. wood: the wood's edge where the ground ends (games/race/wood.js).
+// rim: what grows on both edges of the way, all along it, as plants. wood: what stands where the ground ends, so that no straight line is seen there: a wood's edge, dunes, rocks, clouds (games/race/wood.js).
 // plants, far: what stands beside the way: [picture or group (raceGroups.js), width in metres, how often, look ('autumn': its leaves turned; 'sunk': its foot is under water)]; row: what stands in rows.
 const SPRITES = 'sprites/', ADVENTURE = 'adventure/', ENCOUNTER = 'encounter/';
 const flowers = [`${SPRITES}flowers`, 1.9, 3], bush = [`${SPRITES}bush`, 2.4, 2], rock = [`${SPRITES}rock`, 2, 1], berries = [`${SPRITES}berry-bush`, 2.3, 1], grass = [`${SPRITES}grass`, 1.6, 2], fence = `${SPRITES}fence`;
-const AFAR = Object.fromEntries(['linden', 'oak', 'fir', 'bush', 'shrub'].map((kind) => [kind, `${SPRITES}tree-afar-${kind}`]));
+const AFAR = Object.fromEntries(['linden', 'oak', 'poplar', 'fir', 'spruce', 'bush', 'shrub'].map((kind) => [kind, `${SPRITES}tree-afar-${kind}`]));
 
 export const RACE_LANDS = {
     forest: {
@@ -36,6 +36,7 @@ export const RACE_LANDS = {
         ridges: [['peaks', '#a8c2da'], ['peaks', '#86a5be'], ['hills', '#93bb7c']],
         ground: { art: `${ADVENTURE}ground-island-floor`, color: '#a3cc6a', wash: 'rgb(120 132 52 / 0.4)' }, way: { art: `${ADVENTURE}ground-cave-low`, color: '#d2bd97', wash: 'rgb(140 118 88 / 0.45)' },
         edge: ['#80764f', '#e0e6a0'], blade: ['#6f9c3f', '#c3d96c'], dots: ['#ffffff', '#ffe27a', '#e58ab5', '#9fa6b2'], bands: 0.07,
+        wood: [{ kinds: [[AFAR.fir, 34], [AFAR.spruce, 34]], every: 16, up: 3, veil: 0.5 }, { kinds: [[AFAR.fir, 30], [AFAR.shrub, 38]], every: 22, up: 0, veil: 0.28 }],
         plants: [flowers, flowers, rock, [`${ADVENTURE}boulder`, 2.6, 2], grass, [`${SPRITES}tree-spruce`, 5, 2]], far: [[`${SPRITES}tree-spruce`, 6.5, 4], [`${SPRITES}tree-fir`, 6.5, 3], [`${ADVENTURE}boulder`, 5, 2], rock], row: [fence, 3.4],
     },
     ice: {
@@ -44,6 +45,7 @@ export const RACE_LANDS = {
         ridges: [['peaks', '#bcd8ee'], ['peaks', '#9cc3e2'], ['woods', '#a5c8d6']],
         ground: { art: `${ADVENTURE}ground-snow-floor`, color: '#f1f8fd', wash: 'rgb(200 220 238 / 0.4)' }, way: { art: `${ADVENTURE}ground-snow-low`, color: '#b6dcf3', wash: 'rgb(108 166 210 / 0.42)' },
         edge: ['#7fb2d6', '#ffffff'], blade: ['#a9d2ec', '#ffffff'], dots: ['#ffffff', '#d5e9f8', '#bcdcf2'], bands: 0.05, marks: 0.12,
+        wood: [{ kinds: [[`${ADVENTURE}snow-fir`, 30], [`${ADVENTURE}snow-fir-2`, 32], [`${ADVENTURE}snow-fir-3`, 32]], every: 16, up: 3, veil: 0.5 }, { kinds: [[`${ADVENTURE}snow-fir`, 26], [`${ADVENTURE}snow-bush-empty`, 26], [`${ADVENTURE}snow-rock-2`, 30]], every: 22, up: 0, veil: 0.25 }],
         plants: [[`${ADVENTURE}snow-bush`, 2.4, 2], [`${ADVENTURE}snow-bush-empty`, 2.4, 2], [`${ADVENTURE}snow-rock`, 2.3, 1], [`${ADVENTURE}snow-rock-2`, 2.9, 1], [`${ADVENTURE}snow-fir`, 5, 1], [`${ADVENTURE}snow-fir-3`, 5.5, 1]], far: [[`${ADVENTURE}snow-fir`, 7, 2], [`${ADVENTURE}snow-fir-2`, 7.7, 2], [`${ADVENTURE}snow-fir-3`, 7.7, 2], [`${ADVENTURE}snow-rock-3`, 4.4, 1], [`${ADVENTURE}cave-crystal-blue`, 4, 1]], row: [`${ADVENTURE}snow-bush`, 2],
     },
     desert: {
@@ -52,6 +54,7 @@ export const RACE_LANDS = {
         ridges: [['mesa', '#e5b98f'], ['dunes', '#efc283'], ['dunes', '#eab56a']],
         ground: { art: `${ADVENTURE}ground-island-low`, color: '#f0d092', wash: 'rgb(196 124 58 / 0.5)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#d9a868', wash: 'rgb(168 108 56 / 0.45)' },
         edge: ['#a9713c', '#fbe7b4'], blade: ['#b8a04e', '#dfcf7c'], dots: ['#fff1cf', '#d9a15c', '#c98c4c'], bands: 0.06,
+        wood: [{ kinds: [[`${ENCOUNTER}rock-sand-2`, 40], [`${ADVENTURE}spot-sand-heap`, 76]], every: 30, up: 2, veil: 0.6 }, { kinds: [[`${ADVENTURE}spot-sand-heap`, 64], [`${ENCOUNTER}rock-sand-3`, 16], [`${ADVENTURE}desert-palm`, 30], [`${ADVENTURE}desert-bush`, 18]], every: 34, up: 0, veil: 0.38 }],
         plants: [[`${ADVENTURE}desert-bush`, 2.4, 1], [`${ENCOUNTER}rock-sand`, 2.4, 1], [`${ENCOUNTER}rock-sand-2`, 3, 2], [`${ENCOUNTER}rock-sand-3`, 2.7, 1], [`${ADVENTURE}spot-sand-heap`, 2.6, 2], grass], far: [[`${ADVENTURE}desert-palm`, 7, 2], [`${ADVENTURE}desert-palm-2`, 7, 2], [`${ADVENTURE}desert-palm-3`, 7, 2], [`${ADVENTURE}desert-bush`, 4.4, 2], [`${ADVENTURE}spot-sand-heap`, 6, 2], [`${ENCOUNTER}rock-sand-3`, 4.6, 1]], row: [`${ADVENTURE}desert-bush`, 1.8],
     },
     water: {
@@ -60,6 +63,7 @@ export const RACE_LANDS = {
         ridges: [['hills', '#a5d2da'], ['hills', '#86c4b0'], ['woods', '#6fb58a']],
         ground: { art: `${ADVENTURE}ground-forest-floor`, color: '#a5d488', wash: 'rgb(92 132 52 / 0.4)' }, way: { art: `${ADVENTURE}ground-island-water`, color: '#6aa9b0', wash: 'rgb(70 138 132 / 0.5)' },
         edge: ['#d9c48e', '#f3e6bd'], blade: ['#5a9f52', '#a9dc7c'], dots: ['#ffffff', '#ffd34f', '#f59ac0'], bands: 0.06,
+        wood: [{ kinds: [[AFAR.linden, 44], [AFAR.poplar, 40], [AFAR.bush, 44]], every: 24, up: 3, veil: 0.5 }, { kinds: [[AFAR.bush, 40], [AFAR.shrub, 40], [`${SPRITES}reeds`, 20]], every: 20, up: 0, veil: 0.25 }],
         plants: [[`${SPRITES}reeds`, 2.4, 1], [`${ENCOUNTER}reeds-2`, 2.6, 2], ['garden/things/reeds-green', 2.9, 1], flowers, bush, rock, grass], far: [[`${SPRITES}tree-poplar`, 7.5, 2], [`${SPRITES}tree-beech`, 8, 2], [`${SPRITES}tree-linden`, 7.5, 1], bush, [`${SPRITES}tree-blossom`, 6.5, 1]], row: [`${SPRITES}reeds`, 2],
     },
     fire: {
@@ -69,6 +73,7 @@ export const RACE_LANDS = {
         ground: { art: `${ADVENTURE}ground-forest-low`, color: '#dba268', wash: 'rgb(160 92 62 / 0.62)' }, way: { art: `${ADVENTURE}ground-forest-low`, color: '#a9654c', wash: 'rgb(104 50 50 / 0.62)' },
         edge: ['#5c3a3c', '#f0b272'], blade: ['#a5552f', '#f0a04c'], dots: ['#ffd27a', '#ff9d4d', '#8a5a4c'], bands: 0.07,
         // nothing green grows before a volcano: spikes of rock (4 and 4.5 m high) and lava rocks
+        wood: [{ kinds: [[`${ENCOUNTER}rock-fire-2`, 60], [`${ENCOUNTER}rock-fire-2`, 44], [`${ENCOUNTER}spikes-fire`, 40]], every: 34, up: 1, veil: 0.6 }, { kinds: [[`${ENCOUNTER}rock-fire-2`, 34], [`${ENCOUNTER}rock-fire`, 20], [`${ENCOUNTER}rock-fire-3`, 16], [`${ENCOUNTER}spikes-fire-slim`, 24]], every: 30, up: 0, veil: 0.35 }],
         plants: [[`${ENCOUNTER}rock-fire`, 2.4, 1], [`${ENCOUNTER}rock-fire-2`, 3, 2], [`${ENCOUNTER}rock-fire-3`, 2.7, 1], [`${ENCOUNTER}spikes-fire`, 5.4, 2], [`${ENCOUNTER}spikes-fire-slim`, 4.5, 2]], far: [[`${ENCOUNTER}spikes-fire`, 5.4, 3], [`${ENCOUNTER}spikes-fire-slim`, 4.5, 2], [`${ENCOUNTER}rock-fire-2`, 5.4, 1], [`${ENCOUNTER}rock-fire-3`, 5, 1]], row: [`${ENCOUNTER}rock-fire`, 1.7],
     },
     sky: {
@@ -77,6 +82,7 @@ export const RACE_LANDS = {
         ridges: [['woods', '#efd9ea'], ['woods', '#dcd9f3'], ['woods', '#c9d5f4']],
         ground: { art: `${ADVENTURE}ground-snow-floor`, color: '#f3f4ff', wash: 'rgb(208 204 240 / 0.5)' }, way: { art: `${ADVENTURE}ground-snow-low`, color: '#f6d3e2', wash: 'rgb(228 164 198 / 0.5)' },
         edge: ['#a79fdc', '#ffffff'], blade: ['#cfd6f6', '#ffffff'], dots: ['#ffffff', '#ffe27a', '#f7bcd8', '#a9d3f7'], bands: 0.05,
+        wood: [{ kinds: [['encounter/cloud-high', 60], ['encounter/cloud-wide', 76]], every: 34, up: 2, veil: 0.3 }, { kinds: [['encounter/cloud-wide', 60]], every: 28, up: -2, veil: 0.08 }],
         plants: [['encounter/cloud-high', 2.8, 3], ['encounter/cloud-wide', 3, 3], [`${ADVENTURE}cave-crystal-violet`, 2.2, 1]], far: [['encounter/cloud-high', 7, 4], ['encounter/cloud-wide', 7, 4], [`${SPRITES}tree-blossom`, 6, 1]], row: ['encounter/cloud-wide', 2.2],
     },
 };
