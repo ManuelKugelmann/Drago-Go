@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import { MOST_LAID } from '../src/data/cooking.js';
 import { cookIn, layoutOf } from '../src/errand/layout.js';
 import { chapterOf } from '../src/tasks/chapters.js';
-import { fireSum, soupSum } from '../src/tasks/cooking.js';
+import { GREENS } from '../src/data/foods.js';
+import { fireSum, greensSum, soupSum } from '../src/tasks/cooking.js';
 import { seeded } from './seeded.mjs';
 
 test('wood and water come out even for every grade and every number of guests, fit the bubble, and lie in a chapter of that grade', () => {
@@ -16,6 +17,17 @@ test('wood and water come out even for every grade and every number of guests, f
             assert.ok(sum.chapter === null || chapterOf(sum.chapter, Math.max(1, grade)), where);
             assert.ok(!(closed.includes('math:times') || grade < 2) || !/[·:]/.test(sum.how), where);
         }
+    }
+});
+
+test('of the vegetables so many go into the pot as are eaten, for every grade', () => {
+    for (let grade = 1; grade <= 10; grade++) for (let guests = 1; guests <= 4; guests++) for (let each = guests === 1 ? 2 : 1; each <= 3; each++) for (const good of GREENS) for (const closed of [[], ['math:times'], ['math:divide']]) for (let seed = 0; seed < 6; seed++) {
+        const sum = greensSum({ good, guests, each, grade, closed, random: seeded(seed + grade) }), where = `${grade}, ${guests} by ${each}: ${sum.text} ${sum.how}`;
+        assert.equal(sum.many, guests * each, where);
+        assert.ok(sum.text.length <= 96 && sum.how.length <= 72 && !/undefined|NaN/.test(where) && sum.how.endsWith(`= ${sum.many}`), where);
+        assert.ok(sum.chapter === null || chapterOf(sum.chapter, grade), where);
+        assert.ok(!(grade < 2 || closed.includes('math:times')) || !/[·:]/.test(sum.how), where);
+        assert.ok(!closed.includes('math:divide') || !/ : /.test(sum.how), where);
     }
 });
 

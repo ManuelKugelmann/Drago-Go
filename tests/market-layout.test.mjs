@@ -29,7 +29,7 @@ test('what lies on the counters is in the window and over the table, large enoug
 
 test('every stall has its places, its pictures and a neighbour, and everything is had at one of them', () => {
     assert.deepEqual(Object.keys(ROW).sort(), Object.keys(STALLS).sort());
-    assert.deepEqual(Object.values(STALLS).flatMap(({ goods }) => goods).sort(), [...Object.keys(GOODS), ...Object.keys(WEIGHED)].sort());
+    assert.deepEqual(Object.values(STALLS).flatMap(({ goods }) => goods).sort(), [...Object.keys(GOODS).filter((id) => !GOODS[id].home), ...Object.keys(WEIGHED)].sort());
     for (const [name, { goods, to }] of Object.entries(STALLS)) {
         assert.equal(ROW[name].places.length, goods.length);
         assert.deepEqual(Object.keys(ROW[name].arrows).sort(), [...to].sort());
