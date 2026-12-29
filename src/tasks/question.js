@@ -10,7 +10,9 @@ const sum = (question) => asked(question).replace(' = ?', `${HELD}=${HELD}?`);
 
 /** A gap goes with the word behind it ("___ Eis"), and "= ?" with what stands before it. What is asked and the sentence it is about (two spaces between them in the data) have a line each. */
 export const questionText = (task) => kept(task.input === 'choice' ? task.question : sum(task.question)).replace(/___ (?=\S)/g, `___${HELD}`).replace(/ {2,}/g, '\n');
-/** A task with its answer where that belongs to a sum: "7 · 8 = 56"; what is asked in words stays as it is. */
-export const answeredText = (task) => (task.input === 'choice' ? questionText(task).replace(/(=\s)\?$/, (_, is) => is + task.answer) : kept(sum(task.question).replace('?', task.answer)).replace(/ {2,}/g, '\n'));
+/** The answer in its gap ("37 + 63 = 100"), or behind a question in words ("Wie viele cm für 240? 12"). */
+const answered = (text, answer) => (/(^|\s)\?/.test(text) ? text.replace(/(^|\s)\?/, (_, before) => before + answer) : `${text}${HELD}${answer}`);
+/** A task with its answer where that is a number: "7 · 8 = 56"; what is asked in words and picked stays as it is. */
+export const answeredText = (task) => (task.input === 'choice' ? questionText(task).replace(/(=\s)\?$/, (_, is) => is + task.answer) : kept(answered(sum(task.question), task.answer)).replace(/ {2,}/g, '\n'));
 /** Why it is so (task.why), with every sum in it on one line. */
 export const whyText = (task) => kept(task.why).replace(/(?<=[\d)ˣ]) ([-+·:−=]) (?=[−(\d]|eˣ)/g, `${HELD}$1${HELD}`);
