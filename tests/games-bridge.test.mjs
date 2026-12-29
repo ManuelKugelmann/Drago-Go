@@ -232,7 +232,11 @@ test('classes 1 and 2: a described German noun that is painted and has one name 
                 assert.equal(word.picture, early && /^(Was|Welches Wort) ist das\?$/.test(word.prompt) ? pictureOf.get(word.answer) : undefined, `${subject} ${grade} ${word.answer}`);
                 assert.ok(word.clue, 'the words stay, for a picture that does not come');
             }
-            if (early) assert.ok(new Set(words.filter((word) => word.picture).map((word) => word.answer)).size >= 20, `${subject} ${grade}`);
+            if (!early) continue;
+            assert.ok(new Set(words.filter((word) => word.picture).map((word) => word.answer)).size >= 20, `${subject} ${grade}`);
+            // they are few in the list of words: unmixed, the written clues would all come first
+            const first = made.filter((round) => round[0].picture).length;
+            assert.ok(first > made.length * 0.4 && first < made.length, `${subject} ${grade}: ${first} of ${made.length} rounds begin with a painted word`);
         }
     }
 });

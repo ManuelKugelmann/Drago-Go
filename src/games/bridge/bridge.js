@@ -116,7 +116,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         teach.steps(() => {
             const stone = game.round.words[game.current] && nextStone(); // between two words nothing is asked
             return stone ? [
-                { on: clue, line: 'Auf dem Schild steht, welches Wort die Brücke braucht.' },
+                { on: clue, line: 'Das Schild zeigt, welches Wort die Brücke braucht.' }, // in words, or as a painted thing
                 { on: planks, line: 'Wo ein Brett fehlt, fehlt ein Buchstabe.' },
                 { on: stone, line: 'Tippe die Steine an, einen nach dem anderen.', way: tapOn(stone) },
             ] : [];

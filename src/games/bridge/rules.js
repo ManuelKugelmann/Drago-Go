@@ -120,7 +120,7 @@ export function newRound({ subject, grade, random, fresh = createFresh() }) {
         words.push({ prompt: word.prompt, clue: word.clue, ...(word.picture ? { picture: word.picture } : {}), lead: word.lead, answer: word.answer, solved: word.solved, chapter: word.chapter, gaps, stones });
     }
     fresh.saw(words.map((word) => word.answer));
-    return { words };
+    return { words: lean ? shuffled(random, words) : words }; // the painted ones are few in the list and would all come last
 }
 
 /** A fresh game on a round: { round, current: word, laid: gaps of it filled, used: stones of it used, wobbles, done }. */
