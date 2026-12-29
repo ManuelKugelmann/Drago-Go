@@ -1,0 +1,1 @@
+import{io as e}from"./index-VCLQROck.js";var t=e,n=()=>t;function r(e){t=e}var i=()=>e;export{n,r,i as t};
