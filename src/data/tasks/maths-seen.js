@@ -44,3 +44,11 @@ export const STICKS = [{ form: 'squares', first: 4, more: 3 }, { form: 'triangle
 /** All eleven nets of the cube, row by row (tasks/maths-space.js), and some that look like one but bring two squares to the same side. */
 export const NETS = ['#.../####/#...', '#.../####/.#..', '#.../####/..#.', '#.../####/...#', '.#../####/.#..', '.#../####/..#.', '###../..###', '##../.###/.#..', '##../.###/..#.', '##../.###/...#', '##../.##./..##'];
 export const NOT_NETS = ['#..../#####', '.#.../#####', '..#../#####', '#.#./####', '#..#/####', '#../###/#.#', '###./#.##', '##.../.####'];
+
+/** Sine curves (tasks/maths-curves.js); numbers: how high, how fast, moved up, quarters of a wave ahead. */
+export const WAVES = [
+    { term: '2 · sin(x)', numbers: [2, 1, 0, 0], why: 'Sie schwingt zwischen −2 und 2, und eine Welle ist 2π lang' }, { term: '3 · sin(x)', numbers: [3, 1, 0, 0], why: 'Sie schwingt zwischen −3 und 3, und eine Welle ist 2π lang' },
+    { term: 'sin(2 · x)', numbers: [1, 2, 0, 0], why: 'Sie schwingt zwischen −1 und 1, und eine Welle ist nur π lang' }, { term: 'cos(x)', numbers: [1, 1, 0, 1], why: 'Bei x = 0 ist sie ganz oben, und eine Welle ist 2π lang' },
+    { term: 'sin(x) + 2', numbers: [1, 1, 2, 0], why: 'Sie schwingt zwischen 1 und 3, ist also um 2 nach oben verschoben' }, { term: 'sin(x) + 1', numbers: [1, 1, 1, 0], why: 'Sie schwingt zwischen 0 und 2, ist also um 1 nach oben verschoben' },
+    { term: 'sin(x) − 1', numbers: [1, 1, -1, 0], why: 'Sie schwingt zwischen −2 und 0, ist also um 1 nach unten verschoben' },
+];

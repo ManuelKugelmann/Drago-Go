@@ -17,12 +17,13 @@ import * as figures from './maths-figures.js';
 import * as graphs from './maths-10-13.js';
 import * as numbers from './maths-numbers.js';
 import * as drawn from './maths-patterns.js';
+import { boxPlot, lineTerm, parabolaTerm, poleLine, tangentSlope, waveTerm } from './maths-curves.js';
 import * as plane from './maths-plane.js';
 import { cubeNet, cubes, enlarged, unitSquares } from './maths-space.js';
 import { SEEN, clock, coins, dots, numberLine, seenShapes, tensAndOnes } from './maths-seen.js';
 import * as upper from './maths-upper.js';
 
-export const MATHS_GENERATORS = { ...primary, ...numbers, ...quantities, ...secondary, ...middle, ...data, ...figures, ...shares, ...algebra, ...tenth, ...upper, ...last, ...graphs, ...drawn, ...plane, unitSquares, cubes, cubeNet, enlarged, dots, tensAndOnes, numberLine, clock, coins, seenShapes };
+export const MATHS_GENERATORS = { ...primary, ...numbers, ...quantities, ...secondary, ...middle, ...data, ...figures, ...shares, ...algebra, ...tenth, ...upper, ...last, ...graphs, ...drawn, ...plane, unitSquares, cubes, cubeNet, enlarged, boxPlot, lineTerm, poleLine, parabolaTerm, waveTerm, tangentSlope, dots, tensAndOnes, numberLine, clock, coins, seenShapes };
 
 // Callers may pass a number, a string from an input field, or nothing yet (before the grade is entered).
 const clamped = (grade) => Math.min(Math.max(Math.round(Number(grade)) || 1, 1), HIGHEST_GRADE);

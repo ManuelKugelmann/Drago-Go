@@ -2,14 +2,20 @@
 // `solved`: how it is seen with the answer.
 import { EDGE, at, path, text } from './ink.js';
 
-const UNIT = 16, ACROSS = 6, UP = 3; // px; so far the axes go to every side
-export function drawPlane({ x, y, mirror, to, solved }) {
+const UNIT = 16;
+export const ACROSS = 6, UP = 3; // so far the axes go to every side
+/** Paper with a grid and two axes. -> how large it is, place(x, y): where a point lies on it, inside: its lines, names: what is written at them, to be laid over a graph; mirror: the axis that is one; units: strokes of the x axis that have a name */
+export function paper({ mirror = null, units = [[1, 1]] } = {}) {
     const [mx, my] = [EDGE + 8 + ACROSS * UNIT, EDGE + 8 + UP * UNIT], place = (u, v) => [mx + u * UNIT, my - v * UNIT], [wide, high] = [2 * mx, 2 * my], many = (most) => Array.from({ length: 2 * most + 1 }, (_, n) => n - most).filter(Boolean);
     const grid = many(ACROSS).map((n) => `M${place(n, UP).join(' ')}V${place(n, -UP)[1]}`).join('') + many(UP).map((n) => `M${place(-ACROSS, n).join(' ')}H${place(ACROSS, n)[0]}`).join('');
     const axes = path(`M${EDGE} ${my}H${wide - EDGE}m-6 -4l6 4l-6 4`, mirror === 'x' ? 'mirror' : '') + path(`M${mx} ${high - EDGE}V${EDGE}m-4 6l4 -6l4 6`, mirror === 'y' ? 'mirror' : '');
+    const names = units.map(([n, name]) => text(mx + n * UNIT, my + 14, name, 'over')).join('') + text(mx - 8, my - UNIT + 5, 1, 'over') + text(wide - 6, my + 15, 'x', 'over') + text(mx + 11, 13, 'y', 'over');
+    return { wide, high, place, inside: path(grid, 'mark') + axes, names };
+}
+export function drawPlane({ x, y, mirror, to, solved }) {
+    const { wide, high, place, inside, names } = paper({ mirror }), [mx, my] = place(0, 0);
     const spot = (u, v, name, kind) => { const [px, py] = place(u, v); return `<circle class="${kind}" cx="${px}" cy="${py}" r="4.5"/>${text(px + (u < 0 ? -11 : 11), v >= UP ? py + 15 : py - 5, name)}`; };
-    return [wide, high, path(grid, 'mark') + axes + text(mx + UNIT, my + 14, 1) + text(mx - 8, my - UNIT + 5, 1) + text(wide - 6, my + 15, 'x') + text(mx + 11, 13, 'y')
-        + (mirror === 'o' ? `<circle class="origin" cx="${mx}" cy="${my}" r="4.5"/>` : '') + (solved && to ? spot(...to, 'P′', 'spot solved') : '') + spot(x, y, 'P', 'spot')];
+    return [wide, high, inside + names + (mirror === 'o' ? `<circle class="origin" cx="${mx}" cy="${my}" r="4.5"/>` : '') + (solved && to ? spot(...to, 'P′', 'spot solved') : '') + spot(x, y, 'P', 'spot')];
 }
 
 const R = 64; // px; the numbers stand outside, so the red line never lies over one

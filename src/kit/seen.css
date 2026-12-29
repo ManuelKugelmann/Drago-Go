@@ -18,6 +18,9 @@
 .figure.seen .next { font-size: 22px; }
 .figure.seen .solved { opacity: 0.6; }
 .figure.seen .fold { stroke: #a34a33; stroke-width: 2; stroke-dasharray: 6 4; }
+.figure.seen .curve { stroke: #37687f; stroke-width: 2.6; }
+.figure.seen .over { paint-order: stroke; stroke: #fffaf0; stroke-width: 4px; stroke-linejoin: round; }
+.figure.seen .reach { stroke-width: 2; }
 .figure.seen .spot { fill: #5f8fa6; stroke-width: 1.4; }
 .figure.seen .origin { fill: #a34a33; stroke: none; }
 .figure.seen .leg { stroke-width: 2.6; }

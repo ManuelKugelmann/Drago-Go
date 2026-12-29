@@ -44,6 +44,15 @@ const boxOf = (svg) => {
     assert.ok(hangs(above) && hangs(below) && above[1] + above[3] === rest[0][1] && below[1] === rest[0][1] + rest[0][3], svg);
     return 'Quader';
 };
+/** A term as a function of x: "−2x + 1", "−(x − 2)² + 1", "2 · sin(x)". */
+const asFunction = (term) => new Function('X', `return ${term.replaceAll('−', '-').replaceAll('·', '*').replace(',', '.').replace(/x/g, 'X').replace(/(\d)X/g, '$1*X').replace(/sin|cos/g, 'Math.$&').replace(/\(([^()]*)\)²/g, '(($1)*($1))')}`);
+/** The points of a drawn line, counted from where the axes cross; gaps: between which x it is torn. */
+const plotted = (svg, name) => {
+    const unit = (([a, b]) => b - a)([.../class="mark" d="([^"]+)"/.exec(svg)[1].matchAll(/M([\d.]+) /g)].map(([, x]) => Number(x))), mx = Number(/d="M([\d.]+) [\d.]+V[^"]*m-4/.exec(svg)[1]), my = Number(/d="M[\d.]+ ([\d.]+)H[^"]*m-6/.exec(svg)[1]);
+    const pieces = new RegExp(`class="${name}" d="M([^"]+)"`).exec(svg)[1].split('M').map((piece) => piece.split('L').map((one) => one.split(' ').map(Number)).map(([x, y]) => [(x - mx) / unit, (my - y) / unit]));
+    assert.ok(pieces.flat().every(([x, y]) => Math.abs(x) <= 6.01 && Math.abs(y) <= 3.01), svg);
+    return pieces;
+};
 const READ = {
     dots(svg, { question }) { const [there, free] = [count(svg, 'class="first"'), count(svg, 'class="none"')]; return question.includes('fehlen') ? free : there; },
     blocks: (svg) => 100 * count(svg, 'class="shape plate"') + 10 * count(svg, 'class="rod"') + count(svg, 'class="cube"'),
@@ -94,6 +103,28 @@ const READ = {
         const [x0, y0, x1, y1] = /class="mirror" d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)/.exec(svg).slice(1).map(Number), lines = [.../class="mark" d="([^"]+)"/.exec(svg)[1].matchAll(/M([\d.]+) /g)].map(([, x]) => Number(x)), [, to, from] = /(\d):(\d)/.exec(question);
         return ((Math.abs(x1 - x0) + Math.abs(y1 - y0)) / (lines[1] - lines[0])) * (to / from);
     },
+    curve(svg, { question, choices }) {
+        const pieces = plotted(svg, 'curve'), points = pieces.flat();
+        if (question.includes('f′')) {
+            const line = plotted(svg, 'pointer').flat(), [[x0, y0], [x1, y1]] = [line[0], line.at(-1)], steep = (y1 - y0) / (x1 - x0), p = Number(/f′\((−?\d)\)/.exec(question)[1].replace('−', '-')), near = points.toSorted((a, b) => Math.abs(a[0] - p) - Math.abs(b[0] - p)).slice(0, 5);
+            assert.ok(near.every(([x, y]) => Math.abs(y - (y0 + steep * (x - x0))) < 0.05), `${question} touches`);
+            return String(Math.round(steep * 10) / 10).replace('-', '−').replace('.', ',');
+        }
+        if (question.includes('Asymptote')) {
+            const whole = [-4, -3, -2, -1, 0, 1, 2, 3, 4], fits = whole.flatMap((a) => whole.map((b) => [a, b])).filter(([a, b]) => points.every(([x, y]) => Math.abs((y - b) * (x - a) - 1) < 0.06));
+            assert.equal(fits.length, 1, question);
+            return (question.includes('senkrechte') ? `x = ${fits[0][0]}` : `y = ${fits[0][1]}`).replace('-', '−');
+        }
+        const scale = question.includes('Graphen') ? Math.PI / 2 : 1, fits = choices.filter((term) => points.every(([x, y]) => Math.abs(asFunction(term)(x * scale) - y) < 0.08));
+        assert.ok(fits.length === 1 && points.length > 20, `${question} ${choices.join(' | ')}: ${fits.join(' | ')}`);
+        return fits[0];
+    },
+    boxplot(svg, { question }) {
+        const [from, , to] = [...svg.matchAll(/<text x="([\d.]+)" y="[\d.]+">(\d+)</g)].map(([, x, value]) => [Number(x), Number(value)]), value = (x) => Math.round(((Number(x) - from[0]) / (to[0] - from[0])) * to[1]);
+        const [, low, first, third, high] = /class="reach" d="M([\d.]+) [\d.]+H([\d.]+)M([\d.]+) [\d.]+H([\d.]+)/.exec(svg), [, left, right] = /class="shape" d="M([\d.]+) [\d.]+H([\d.]+)/.exec(svg), [, middle] = /class="pointer" d="M([\d.]+)/.exec(svg);
+        assert.deepEqual([left, right], [first, third]);
+        return { Median: value(middle), 'untere Quartil': value(left), 'obere Quartil': value(right), Spannweite: value(high) - value(low), Quartilsabstand: value(right) - value(left) }[/Median|untere Quartil|obere Quartil|Spannweite|Quartilsabstand/.exec(question)[0]];
+    },
     dial(svg, { question }) {
         const [hour, minute] = ['hour', 'minute'].map((name) => angle(new RegExp(`class="${name}" d="([^"]+)"`).exec(svg)[1])), minutes = Math.round(minute / 6) % 60, passed = Math.round((hour - minutes / 2) / 30) % 12;
         if (question.startsWith('Es ist')) return `${passed + (question.includes('Nachmittag') ? 12 : 0)}:${String(minutes).padStart(2, '0')}\u00a0Uhr`;
@@ -137,7 +168,7 @@ test('numbers are typed, names are picked', () => {
     const random = seeded(4);
     for (const { kind, row } of asked) for (let n = 0; n < 200; n++) {
         const task = MATHS_GENERATORS[kind](random, row), entry = entryOf(task);
-        assert.equal(entry === null, /^Wie heißt|Muster|meisten|^Wo |^Welcher |Welches Feld/.test(task.question), task.question);
+        assert.equal(entry === null, /^Wie heißt|Muster|meisten|^Wo |^Welcher |Welches Feld|Asymptote/.test(task.question), task.question);
         if (entry) assert.ok(fits({ ...task, entry }, entry.numbers));
     }
 });
@@ -169,7 +200,7 @@ test('no shape is offered a name that is true of it as well', () => {
 
 test('they are asked only where they can be shown, and pairs, rows and dividing stay the most of it', () => {
     const FOCUS = { 1: 0.4, 2: 0.5, 3: 0.5, 4: 0.45 };
-    for (const grade of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    for (const grade of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
         const random = seeded(grade), without = Array.from({ length: 3000 }, () => newTask({ subject: 'math', grade, random }));
         assert.ok(without.every(({ seen, chapter }) => !seen && !SEEN.has(chapter.split(':')[1])));
         const shown = Array.from({ length: 6000 }, () => newTask({ subject: 'math', grade, random, shown: () => false })), part = shown.filter(({ seen }) => seen).length / shown.length;

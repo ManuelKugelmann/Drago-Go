@@ -1,6 +1,7 @@
 // Draws what a maths task asks about (maths-seen.js says what), in the ink and colours of the figures (figure-drawing.js), as SVG text. Pure. Money is not drawn here: that are the coins of the market (kit/seen.js).
 import { EDGE, at, path, text } from './ink.js';
 import { drawBars, drawFold, drawHalf, drawRow, drawTally } from './pattern-drawing.js';
+import { drawBoxPlot, drawCurve } from './curve-drawing.js';
 import { drawAngle, drawPlane, drawShare, drawSticks } from './plane-drawing.js';
 import { drawBuilding, drawEnlarged, drawNet, drawSquares } from './space-drawing.js';
 import { MINUS, decimal } from './notation.js';
@@ -74,7 +75,7 @@ function drawShape({ name, turn }) {
 }
 const drawCorners = ({ points }) => [WIDE, HIGH, path(outline(middled(points.map(([x, y]) => [x * 52, y * 42]))), 'shape')];
 
-const DRAW = { dots: drawDots, blocks: drawBlocks, scale: drawScale, dial: drawDial, shape: drawShape, corners: drawCorners, tally: drawTally, bars: drawBars, row: drawRow, half: drawHalf, fold: drawFold, plane: drawPlane, angle: drawAngle, share: drawShare, sticks: drawSticks, squares: drawSquares, building: drawBuilding, net: drawNet, enlarged: drawEnlarged };
+const DRAW = { dots: drawDots, blocks: drawBlocks, scale: drawScale, dial: drawDial, shape: drawShape, corners: drawCorners, tally: drawTally, bars: drawBars, row: drawRow, half: drawHalf, fold: drawFold, plane: drawPlane, angle: drawAngle, share: drawShare, sticks: drawSticks, squares: drawSquares, building: drawBuilding, net: drawNet, enlarged: drawEnlarged, curve: drawCurve, boxplot: drawBoxPlot };
 /** solved: as it is seen with the answer (pattern-drawing.js). -> it as SVG text; its height on the page comes from `--high`, what it would take in its own size */
 export function drawnSeen(seen, solved = false) {
     const [wide, high, inside] = DRAW[seen.kind]({ ...seen, solved });
