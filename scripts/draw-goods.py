@@ -1,4 +1,4 @@
-"""What the kitchen buys, food and tools, one piece of each: public/art/goods/<name>.webp. Drawn as SVG and brushed over (cel.py), so that the basket holds what stands on the slate.
+"""What the kitchen buys, food and tools, one piece of each: public/art/goods/<name>.webp. Drawn as SVG and brushed over (cel.py, strokes.py), so that the basket holds what stands on the slate.
 
 Usage: python scripts/draw-goods.py [folder]
 Cheese, honey and nuts are there already: public/art/things/{supply-cheese,supply-honey,food-nut}.webp; lemon and apple are the ones of "Obstsalat" (draw-fruit.py).
@@ -8,6 +8,7 @@ from itertools import count
 from pathlib import Path
 from PIL import Image
 from cel import PAINTED, body, edge, leaf, mix, painted, surface
+from strokes import repainted
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else PAINTED / 'goods'
 PX = 132
@@ -138,5 +139,5 @@ if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True); total = 0
     fruit = {name: Image.open(PAINTED / f'slice/{name}.webp') for name in ('lemon', 'apple')}
     for name, picture in {**painted([(one.__name__, one()) for one in GOODS], PX, 0.05, 9), **fruit}.items():
-        picture = picture.crop(picture.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()); picture.thumbnail((PX, PX), Image.LANCZOS); picture.save(OUT / f'{name}.webp', quality=86, method=6); total += (OUT / f'{name}.webp').stat().st_size
+        picture = picture.crop(picture.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()); picture.thumbnail((PX, PX), Image.LANCZOS); picture = picture if name in fruit else repainted(picture, (12, 7, 3.5), lively=0.06); picture.save(OUT / f'{name}.webp', quality=86, method=6); total += (OUT / f'{name}.webp').stat().st_size
     print(len(GOODS) + len(fruit), 'goods', total // 1024, 'KB')

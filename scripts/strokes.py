@@ -1,10 +1,11 @@
 """A picture painted once more with a brush: strokes laid one over the other, broad ones first, finer ones only where the broad ones miss the form.
 
 Every stroke follows the form (along), takes the tone it finds under its middle, a little lighter or darker than its neighbours, and shows the bristles
-of the brush where it runs dry. Used by draw-fruit.py.
+of the brush where it runs dry. Used by draw-fruit.py, draw-goods.py and join-supplies.py.
 """
 import cv2
 import numpy as np
+from PIL import Image
 
 
 def along_form(value, by):
@@ -44,3 +45,16 @@ def stroked(colour, on, along, widths=(34, 18, 9), seed=1, lively=0.05, miss=7.0
     if keep is None: return out
     lost = cv2.GaussianBlur(np.clip((np.abs(out - colour).max(-1) - keep) / 14, 0, 1), (0, 0), 0.8)[..., None]
     return out + (colour - out) * lost
+
+
+def repainted(picture, widths=(20, 11, 5), seed=1, fine=3, lively=0.045, miss=12, keep=26):
+    """A finished picture of one thing (RGBA) painted with the brush: strokes along its forms, its lines and small marks stay as they are. widths: px of the picture"""
+    wide, high = picture.size; sheet = np.asarray(picture.resize((wide * fine, high * fine), Image.LANCZOS)).astype(np.float32); on = sheet[..., 3] / 255
+    near = cv2.GaussianBlur(sheet[..., :3] * on[..., None], (0, 0), 2) / np.maximum(cv2.GaussianBlur(on, (0, 0), 2), 1e-3)[..., None]; colour = np.where(on[..., None] > 0.9, sheet[..., :3], near)
+    grey = colour @ np.array((0.3, 0.59, 0.11), np.float32); round_ = lambda px: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (px * fine | 1,) * 2)
+    dark = cv2.morphologyEx(grey, cv2.MORPH_CLOSE, round_(4)) - grey; rim = on - cv2.erode(on, round_(3)); line = cv2.GaussianBlur(np.clip((dark - 9) / 16, 0, 1) + rim * np.clip((cv2.GaussianBlur(grey, (0, 0), 4 * fine) - grey) / 9, 0, 1), (0, 0), 0.8)
+    plain = cv2.inpaint(colour.clip(0, 255).astype(np.uint8), ((line > 0.15) & (on > 0.1)).astype(np.uint8), 3, cv2.INPAINT_TELEA).astype(np.float32)  # the brush does not dip into the ink
+    out = stroked(plain, on, along_form(plain @ np.array((0.3, 0.59, 0.11), np.float32), widths[1] * fine * 0.6), tuple(w * fine for w in widths), seed, lively, miss, long=2.4, keep=keep)
+    out = out + (colour - out) * np.clip(line, 0, 1)[..., None]
+    done = cv2.resize(out * on[..., None], (wide, high), interpolation=cv2.INTER_AREA); cover = cv2.resize(on, (wide, high), interpolation=cv2.INTER_AREA)
+    return Image.fromarray(np.dstack([(done / np.maximum(cover, 1e-3)[..., None]).clip(0, 255), cover * 255]).round().astype(np.uint8))
