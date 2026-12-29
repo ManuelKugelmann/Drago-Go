@@ -296,3 +296,55 @@ test('a board of pictures only where six can be shown and read; never from class
     const some = Array.from({ length: 20 }, () => newBoard({ subject: 'german', grade: 1, random, shown: (picture) => six.includes(picture) })).filter((board) => board.prompt === 'Bild und Wort');
     assert.ok(some.length >= 5 && some.every((board) => board.cards.filter((card) => card.picture).every((card) => six.includes(card.picture))), 'six are enough, and only they are shown');
 });
+
+test('maths, classes 1 to 7: now and then a drawing and its number; the number is what the drawing alone shows', async () => {
+    const { createFresh } = await import('../src/games/fresh.js');
+    const { inWords } = await import('../src/games/clock/rules.js');
+    const divisor = (a, b) => (b ? divisor(b, a % b) : a);
+    // worked out a second time, from the drawing alone
+    const READ = {
+        dots: ({ there }) => String(there),
+        blocks: ({ hundreds, tens, ones }) => { assert.equal(hundreds, 0, 'no plates of a hundred on a stone'); return String(tens * 10 + ones); },
+        dial: ({ hour, minute, fine }) => { assert.equal(fine, false); return inWords(hour * 60 + minute); },
+        building: ({ towers }) => String(towers.flat().reduce((all, one) => all + one, 0)),
+        angle: ({ degrees }) => `${degrees}°`,
+        share: ({ of, there }) => `${there / divisor(there, of)}/${of / divisor(there, of)}`,
+    };
+    const PROMPTS = { 1: ['Punkte und Zahl', 'Uhr und Uhrzeit'], 2: ['Uhr und Uhrzeit', 'Zehner, Einer und Zahl'], 3: ['Würfel und Anzahl'], 4: ['Würfel und Anzahl'], 5: ['Winkel und Gradzahl'], 6: ['Anteil und Bruch', 'Würfel und Anzahl'], 7: ['Anteil und Bruch'] };
+    for (let grade = 1; grade <= 12; grade++) {
+        const random = seeded(grade * 5 + 2), fresh = createFresh(), made = Array.from({ length: 300 }, () => newBoard({ subject: 'math', grade, random, fresh, drawn: true }));
+        const drawn = made.filter((board) => board.cards.some((card) => card.seen));
+        if (!PROMPTS[grade]) { assert.equal(drawn.length, 0, `grade ${grade}: nothing drawn fits a stone`); continue; }
+        assert.ok(drawn.length > 60 && drawn.length < 120, `grade ${grade}: ${drawn.length} of 300 boards are drawn, sums stay the main thing`);
+        assert.deepEqual([...new Set(drawn.map((board) => board.prompt))].sort(), [...PROMPTS[grade]].sort(), `grade ${grade}`);
+        for (const board of drawn) {
+            assert.deepEqual([board.pairs, board.columns, board.limit, board.cards.length], [6, 3, 15, 12], `grade ${grade}`);
+            const asks = board.cards.filter((card) => card.side === 'ask'), answers = board.cards.filter((card) => card.side === 'answer');
+            assert.equal(new Set(answers.map((card) => card.value)).size, 6, `grade ${grade}: no number twice, a drawing fits one stone only`);
+            for (const ask of asks) {
+                assert.ok(ask.seen && ask.text === '' && ask.why, `grade ${grade}: a drawing without words, with how it is read`);
+                const partner = answers.filter((card) => isPair(ask, card));
+                assert.equal(partner.length, 1);
+                assert.equal(partner[0].text, READ[ask.seen.kind](ask.seen), `grade ${grade}: ${JSON.stringify(ask.seen)}`);
+                if (ask.seen.kind === 'dots') assert.ok(ask.seen.of <= 20, 'no field of a hundred on a stone');
+            }
+            const degrees = asks.flatMap((card) => (card.seen.kind === 'angle' ? [card.seen.degrees] : [])).sort((a, b) => a - b);
+            assert.ok(degrees.every((one, at) => !at || one - degrees[at - 1] >= 20), `angles of a board lie apart: ${degrees}`);
+        }
+    }
+});
+
+test('no drawn board for who cannot draw it, and none of a topic the class has not had', async () => {
+    const { topicsOf } = await import('../src/tasks/topics.js');
+    const { drawnKinds } = await import('../src/games/pairs/drawn.js');
+    const many = (options) => { const random = seeded(4); return Array.from({ length: 150 }, () => newBoard({ subject: 'math', random, ...options })); };
+    for (const grade of [1, 3, 5, 7]) assert.ok(many({ grade }).every((board) => board.cards.every((card) => !card.seen) && board.prompt === 'Aufgabe und Ergebnis'), `grade ${grade} without drawn`);
+    assert.ok(many({ grade: 5, drawn: true }).some((board) => board.prompt === 'Winkel und Gradzahl'));
+    // angles closed: none on the stones; what the class below drew comes back in their place
+    assert.deepEqual([...new Set(many({ grade: 5, drawn: true, closed: ['math:angleRead'] }).map((board) => board.prompt))].sort(), ['Aufgabe und Ergebnis', 'Würfel und Anzahl']);
+    assert.deepEqual(drawnKinds(6, ['math:shownFraction']), ['cubes', 'angleRead'], 'shares closed: the angles of class 5 come back for them');
+    assert.deepEqual(drawnKinds(5, topicsOf('math', 5).map(({ id }) => id)), drawnKinds(4), 'every topic closed: what the class below draws');
+    // a narrow stone: no number that cannot be read on it
+    const narrow = many({ grade: 2, drawn: true, fits: (word) => word.length <= 7 }).filter((board) => board.cards.some((card) => card.seen));
+    assert.ok(narrow.length > 20 && narrow.every((board) => board.cards.every((card) => card.text.length <= 7)), 'only times that fit: "halb 12", "6 Uhr"');
+});

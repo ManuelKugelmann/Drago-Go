@@ -10,6 +10,7 @@ import { tapOn } from '../hand.js';
 import { pause, toRead } from '../../pause.js';
 import { columnsFor, isPair, newBoard, picturesFor, rating } from './rules.js';
 import { fetchSome, isThere, pictureOf } from '../../kit/task-picture.js';
+import { seenOf } from '../../kit/seen.js';
 import { SIZES } from '../../data/sizes.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
@@ -43,7 +44,7 @@ function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, te
     probe.className = 'pairs-card open';
     grid.append(probe);
     stage.append(grid);
-    const board = newBoard({ subject: friend.subject, grade, random, fresh, fits: (word) => showFitted(probe, word), closed: closed(), shown: isThere });
+    const board = newBoard({ subject: friend.subject, grade, random, fresh, fits: (word) => showFitted(probe, word), closed: closed(), shown: isThere, drawn: true });
     probe.remove();
     grid.style.setProperty('--columns', board.columns);
     const rule = document.createElement('p');
@@ -74,8 +75,9 @@ function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, te
         button.classList.remove('closed');
         button.classList.add('open');
         if (card.picture) button.replaceChildren(pictureOf(card.picture));
+        else if (card.seen) button.replaceChildren(seenOf(card.seen));
         else showFitted(button, card.text);
-        button.setAttribute('aria-label', card.picture ? 'Ein Bild' : card.text);
+        button.setAttribute('aria-label', card.picture || card.seen ? 'Ein Bild' : card.text);
     }
 
     function turnDown(button, index) {
