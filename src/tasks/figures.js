@@ -58,6 +58,9 @@ export function timesFigure(a, b) {
     return { kind: 'rows', of, groups, says, ...(off && { off }), ...(half && { half }), hint: open };
 }
 
+/** Twice the same: two rows, as long as they are seen at a glance. */
+export const twiceFigure = (one) => (one > 10 ? null : { kind: 'rows', of: one, groups: [1, 1], says: [`${one}`, `+ ${one}`], hint: { says: ['', ''] } });
+
 /** all : by */
 export function divideFigure(all, by) {
     const rows = all / by;

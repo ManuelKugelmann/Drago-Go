@@ -5,7 +5,7 @@ import { CHOICES, COLOURS, EVENTS, SURE } from '../data/tasks/maths-chance.js';
 import { tapped, typed } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
 import { MINUS, whole } from './notation.js';
-import { divideFigure, seriesFigure, timesFigure } from './figures.js';
+import { divideFigure, seriesFigure, timesFigure, twiceFigure } from './figures.js';
 import { divideWhy, timesWhy } from './why.js';
 
 const large = (max) => max > 100, small = (max) => max <= 20;
@@ -45,8 +45,8 @@ export function largerSmaller(random, { max, from }) {
 
 export function doubling(random, { max }) {
     const one = small(max) ? integer(random, 1, max / 2) : integer(random, 0, 1) ? integer(random, 1, max / 20) * 10 : integer(random, 2, large(max) ? 100 : 25);
-    if (integer(random, 0, 1)) return typed(`Das Doppelte von ${one}`, 2 * one, `Zweimal dasselbe: ${one} + ${one} = ${whole(2 * one)}.`);
-    return typed(`Die Hälfte von ${whole(2 * one)}`, one, `${one} + ${one} = ${whole(2 * one)}, also ist die Hälfte ${one}.`);
+    if (integer(random, 0, 1)) return typed(`Das Doppelte von ${one}`, 2 * one, `Zweimal dasselbe: ${one} + ${one} = ${whole(2 * one)}.`, twiceFigure(one));
+    return typed(`Die Hälfte von ${whole(2 * one)}`, one, `${one} + ${one} = ${whole(2 * one)}, also ist die Hälfte ${one}.`, twiceFigure(one));
 }
 
 export function evenOdd(random, { max }) {
