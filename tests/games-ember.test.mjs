@@ -133,7 +133,7 @@ test('maths gates in every grade: one right value, two to five that can be read,
             distinct.add(set.question);
             sides[set.gates.length][set.right] += 1;
             counts[set.gates.length] += 1;
-            const quantity = { question: set.question, answer: set.gates[set.right], choices: set.gates, input: 'choice' };
+            const quantity = { question: set.question, answer: set.gates[set.right], choices: set.gates, input: 'choice', chapter: set.chapter };
             if (isQuantity(quantity)) { assertQuantity(quantity); continue; }
             if (isMiddle(quantity)) { assertMiddle(quantity); continue; }
             const [, count] = set.question.match(/^(\d+) Funken/) ?? [];

@@ -1,7 +1,7 @@
 // A question as it is shown: what belongs together stays on one line. Pure.
 const HELD = '\u00a0'; // a space where no line ends
-/** "8-mal", "f′(x)", a point "(3 | −2)" and a short bracket of a sum, "(5x − 15)", stay in one piece. */
-const kept = (text) => text.replace(/(\d)-(?=mal )/g, '$1\u2011').replace(/f′(?=\()/g, 'f′\u2060').replace(/\|(?=\u00a0)/g, '|\u2060').replace(/\([\dxp²³ +·:−]{3,12}\)/g, (bracket) => bracket.replaceAll(' ', HELD))
+/** "8-mal", "f′(x)", a point "(3 | −2)", "x = 5" and a short bracket of a sum, "(5x − 15)", stay in one piece. */
+const kept = (text) => text.replace(/(\d)-(?=mal )/g, '$1\u2011').replace(/f′(?=\()/g, 'f′\u2060').replace(/\|(?=\u00a0)/g, '|\u2060').replace(/(^|[^\p{L}\d])([cktxy]) = (?=−?\d)/gu, `$1$2${HELD}=${HELD}`).replace(/\([\dxp²³ +·:−]{3,12}\)/g, (bracket) => bracket.replaceAll(' ', HELD))
     .replace(/(\p{L}) ([-+·:−]) (?=\d)/gu, `$1 $2${HELD}`).replace(/(\d) (?=\p{Lu}\p{Ll}{2,11}(?!\p{L}))/gu, `$1${HELD}`);
 
 /** A sum as it is asked: with " = ?" behind it, unless it has its question mark inside ("37 + ? = 100"). */

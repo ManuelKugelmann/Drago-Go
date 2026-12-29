@@ -28,3 +28,8 @@ test('a sum in an explanation stays on one line, the words around it may break',
     assert.equal(whyText({ why: 'f′(x) = 3 · eˣ + (3x + 7) · eˣ. Und eins.' }), 'f′\u2060(x)\u00a0=\u00a03\u00a0·\u00a0eˣ\u00a0+\u00a0(3x\u00a0+\u00a07)\u00a0·\u00a0eˣ. Und eins.');
     assert.equal(whyText({ why: '4 · 6 = 24. Verschiedene Vorzeichen: minus. (−4) · 6 = −24.' }), '4\u00a0·\u00a06\u00a0=\u00a024. Verschiedene Vorzeichen: minus. (−4)\u00a0·\u00a06\u00a0=\u00a0−24.');
 });
+
+test('a point and what x is stay in one piece', () => {
+    assert.equal(questionText({ input: 'number', question: 'f(x) = 2x + 9 bis x = 1, danach x + c.  Stetig für c' }).split('\n')[0], 'f(x) = 2x +\u00a09 bis x\u00a0=\u00a01, danach x + c.');
+    assert.equal(questionText({ input: 'choice', question: 'Wo landet P(3\u00a0|\u00a0−2)?' }), 'Wo landet P(3\u00a0|\u2060\u00a0−2)?');
+});

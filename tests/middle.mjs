@@ -3,6 +3,7 @@ import { EVENTS } from '../src/data/tasks/maths-chance.js';
 import { CHARTS, CONGRUENT, QUADRILATERALS, TRIANGLE_RULES } from '../src/data/tasks/maths-forms.js';
 import { SIGNIFICANCE } from '../src/data/tasks/maths-significance.js';
 import assert from 'node:assert/strict';
+import { assertLinked, isLinked } from './linked.mjs';
 
 const plain = (text) => text.replaceAll('\u00ad', '').replace(/\u00a0/g, ' ').replace(/(\d) (?=\d{3}\b)/g, '$1').replaceAll('−', '-').replace(/(\d),(?=\d)/g, '$1.');
 const all = (text) => text.match(/\d+/g).map(Number), sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
@@ -161,8 +162,9 @@ function rightOf(question) {
     return undefined;
 }
 
-export const isMiddle = (task) => rightOf(task.question) !== undefined;
+export const isMiddle = (task) => isLinked(task) || rightOf(task.question) !== undefined;
 export function assertMiddle(task) {
+    if (isLinked(task)) return assertLinked(task);
     const right = rightOf(task.question), said = `${task.question} -> ${task.answer} of ${task.choices ?? 'any number'}`;
     if (task.input === 'number') return assert.equal(Number(task.answer), right, said);
     if (right.word) return assert.equal(task.answer, right.word, said);
