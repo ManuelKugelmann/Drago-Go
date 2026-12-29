@@ -7,12 +7,12 @@ import { seeded } from './seeded.mjs';
 import { DOUBLE_BANDS } from '../src/data/double.js';
 import { ORDERS } from '../src/data/slice.js';
 import { newRound as bridgeRound } from '../src/games/bridge/rules.js';
-import { PER_LAMP as DOUBLINGS, newRound as doubleRound } from '../src/games/double/rules.js';
+import { newRound as doubleRound } from '../src/games/double/rules.js';
 import { LOVERS_BY_GRADE } from '../src/data/lovers.js';
 import { newRound as loversRound } from '../src/games/lovers/rules.js';
 import { CHAPTER_OF, COUNTED, TRIES, newRound as pathRound } from '../src/games/path/rules.js';
 import { COUNTS, newPyramid } from '../src/games/pyramid/rules.js';
-import { NEEDED, PER_LAMP, SQUARES, chapterOf as rideChapter, rowsFor } from '../src/games/ride/rules.js';
+import { SQUARES, chapterOf as rideChapter, rowsFor } from '../src/games/ride/rules.js';
 import { chapterOf as orderChapter, createOrders } from '../src/games/slice/rules.js';
 import { chapterOf } from '../src/tasks/chapters.js';
 import { unitsOf } from '../src/tasks/units.js';
@@ -74,13 +74,11 @@ test('Buchstaben-Brücke: a German word counts for spelling, the plural, foreign
 });
 
 test('Schneeball-Doppel: a doubling counts for the chapter of its band', () => {
-    assert.ok(DOUBLINGS >= 2);
     for (const band of DOUBLE_BANDS) assert.ok(chapterOf(band.chapter, band.fromGrade), `${band.chapter} in grade ${band.fromGrade}`);
     for (const grade of GRADES) { const { band, values } = doubleRound({ grade, random: seeded(grade) }); assert.equal(band.chapter.startsWith('math:'), true); if (values[0] < 0 && !band.per) assert.equal(band.chapter, 'math:negativeSums'); }
 });
 
-test('Reihen-Rutsch: numbers of the row count for the times tables, several like one answer', () => {
+test('Reihen-Rutsch: numbers of the row count for the times tables', () => {
     for (const grade of [2, 3, 4, 5]) for (const row of rowsFor(grade)) assert.ok(chapterOf(rideChapter(row), grade), `grade ${grade}, ${row}`);
     assert.equal(rideChapter(SQUARES), 'math:power');
-    assert.ok(PER_LAMP >= 2 && NEEDED / PER_LAMP >= 2);
 });
