@@ -23,7 +23,7 @@ test('a painting of a game of its own may have a wide one, too', () => {
 });
 
 test('a game that paints its own place names the upright painting; a wide window gets the wide one of the same place', () => {
-    for (const [upright, across] of [['deep/mountain-behind', 'deep/mountain-wide-behind'], ['deep/field-behind', 'deep/field-wide-behind'], ['sort/meadow', 'sort/meadow-wide']]) {
+    for (const [upright, across] of [['encounter-mountain', 'deep/mountain-wide-behind'], ['deep/field-behind', 'deep/field-wide-behind'], ['sort/meadow', 'sort/meadow-wide']]) {
         assert.equal(paintingFor(upright, 390, 780).art, upright);
         assert.equal(paintingFor(upright, 844, 390).art, across);
         for (const art of [upright, across]) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);

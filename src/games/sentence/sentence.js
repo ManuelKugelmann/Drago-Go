@@ -19,7 +19,7 @@ import { END_MARK, endsFor, plainRows, stoneFor, wallFor } from './wall.js';
 const READ = 1500; // ms to read a right sentence
 const READ_A_TILE = 250; // ms more for every tile of a sentence the game had to show
 const BACK = 1600; // ms a wrong order stays before the tiles go back
-const PLACE = { upright: 'deep/mountain-behind', across: 'deep/mountain-wide-behind' }; // the meadow, by the shape of the window
+const PLACE = { upright: 'encounter-mountain', across: 'deep/mountain-wide-behind' }; // the meadow, by the shape of the window
 const TURNS = [3, -3, 2, -2]; // degrees by which the slabs lie askew in the grass
 const SLABS = 4; // public/art/wall/slab-1 … 4
 const LONG_END = 2.6; // an end of a row that is longer than so many times its height is two stones
