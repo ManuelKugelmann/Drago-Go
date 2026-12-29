@@ -1,0 +1,1 @@
+import{mo as e}from"./index-ipAaW9T9.js";var t=e,n=()=>t;function r(e){t=e}var i=()=>e;export{n,r,i as t};
