@@ -8,7 +8,7 @@ import { LANTERNS, lanternRack } from './lanterns.js';
 import { markLate, paintedThing } from './painted.js';
 import { toySvg } from './toys.js';
 
-const WOOD = '#9a6a3c', WOOD_DARK = '#6e4726', WOOD_LIGHT = '#c1894f', STRAW = '#e2b858', BERRY = '#d8366f';
+const WOOD = '#9a6a3c', WOOD_DARK = '#6e4726', WOOD_LIGHT = '#c1894f', STRAW = '#e2b858', BERRY = '#a3303f';
 const INK = 'stroke="#3a2418" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
 
 const berry = (x, y, r = 7) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${BERRY}" ${INK}/><circle cx="${x - r * 0.3}" cy="${y - r * 0.35}" r="${r * 0.28}" fill="#ffd0de"/>`;
