@@ -11,6 +11,8 @@ import { dragOver, tapOn } from '../hand.js';
 import { snowFor } from '../in-snow.js';
 import { placeDragon } from '../standing.js';
 import { closed } from '../../storage/learned.js';
+import { afterKey } from '../../tasks/entry.js';
+import { MINUS, whole } from '../../tasks/notation.js';
 import { newPyramid, nextBrick, isRight, whyWrong } from './rules.js';
 
 const MAX_DIGITS = 4;
@@ -49,7 +51,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
             brick.dataset.brick = key([row, index]);
             brick.style.setProperty('--stone', artUrl(STONES[(row + index * 2) % STONES.length]));
             if (known.has(brick.dataset.brick)) {
-                brick.textContent = value;
+                brick.textContent = whole(value);
                 brick.disabled = true;
                 brick.classList.remove('wall-gap');
             }
@@ -81,7 +83,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
 
     function confirm() {
         const entry = entryOf(selected);
-        if (entry === '') return;
+        if (!/\d/.test(entry)) return; // nothing yet, or a minus alone
         clearWhy();
         const element = brickAt(selected);
         if (!isRight(pyramid, selected, entry)) {
@@ -118,8 +120,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
         if (pressed === 'ok') return confirm();
         clearWhy();
         const entry = entryOf(selected);
-        enter(pressed === 'back' ? entry.slice(0, -1) : (entry + pressed).slice(0, MAX_DIGITS));
-    });
+        enter(pressed === 'back' || pressed === MINUS ? afterKey(entry, pressed) : entry.replace(MINUS, '').length < MAX_DIGITS ? entry + pressed : entry); // the minus turns the sign round
+    }, { minus: Boolean(pyramid.signed) });
     [...pad.children].forEach((button, index) => button.style.setProperty('--stone', artUrl(STONES[index % STONES.length]))); // every key is a hewn stone of a second small wall (pyramid.css)
 
     site.append(pad);

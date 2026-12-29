@@ -158,6 +158,12 @@
 /* the stone that says "that is my number" is golden: a colour in the shape of the stone, under its sign; less of it by night */
 .pyramid-game .game-pad button[data-key='ok']::after { content: ''; position: absolute; z-index: -1; inset: 0; background: rgb(255 190 50 / calc(0.55 - (1 - var(--light, 1)))); mask: var(--stone) center / 100% 100% no-repeat; }
 
+/* A wall with numbers below 0 has one stone more, the minus: it lies in the last row, whose stones are a little narrower for it, as the rows of a wall
+   are. Every row is filled by its stones (a pixel of play, so that a rounded width never sends one to the next row). */
+.pyramid-game .game-pad.signed { --last: calc(var(--keys) * var(--kw) / (var(--keys) + 1)); display: flex; flex-wrap: wrap; width: calc(var(--keys) * var(--kw)); }
+.game .pyramid-game .game-pad.signed button { flex: 1 0 calc(var(--kw) - 1px); min-width: 0; }
+.game .pyramid-game .game-pad.signed button:nth-child(n + 10) { flex-basis: calc(var(--last) - 1px); }
+
 /* a phone higher than most: a larger dragon */
 @container game (max-aspect-ratio: 1 / 1) and (min-height: 700px) {
     .pyramid-site { --tall: 84px; }
@@ -171,6 +177,7 @@
 @container game (max-aspect-ratio: 1 / 1) and (max-height: 520px) {
     .pyramid-site { --hh: 40px; --kw: calc(22 * var(--vw)); --kh: 42px; --keys: 4; --tall: 56px; --foot: 8px; gap: 22px; }
     .pyramid-game .game-pad button:nth-child(4)::before { display: block; }
+    .game .pyramid-game .game-pad.signed button:nth-child(9) { flex-basis: calc(var(--last) - 1px); } /* four in a row: the 9 lies in the last one, too */
 }
 
 /* A window wider than high: the wide painting, its lower part. The wall stands at the left, the small wall with the digits at the
@@ -193,9 +200,12 @@
     .pyramid-stand, .pyramid-game .game-pad { position: absolute; bottom: var(--foot); translate: -50% 0; }
     .pyramid-stand { left: 29%; }
     .pyramid-game .game-pad { left: 77%; }
+    .pyramid-game .game-pad.signed { --kw: max(64px, min(11 * var(--vw), 110px)); } /* four stones in its last row, each 48 px at least */
 }
 /* A window about as wide as high and no wider than a phone (one of two apps that share the screen): a small dragon, stones as wide
    as the half of the window allows. */
 @container game (min-aspect-ratio: 1 / 1) and (max-width: 520px) {
     .pyramid-site { --a: max(48px, 12 * var(--vw)); --hh: 48px; --tall: 56px; }
+    /* no room for a wider small wall beside the large one: its last four stones lie in two rows, two and two */
+    .pyramid-game .game-pad.signed { --kw: max(48px, min(11 * var(--vw), 110px)); --last: calc(1.5 * var(--kw)); }
 }

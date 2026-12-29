@@ -128,12 +128,14 @@ function reckoning(board, random) {
 
 test('from class 5 on: ways below 0, rows of 11 to 19, square numbers and primes; a topic the class has not had is left out', () => {
     const boards = (grade, closed) => { const random = seeded(grade * 23); return Array.from({ length: 60 }, () => newRound({ grade, random, closed })).flat(); };
+    const share = (list, mode) => list.filter((board) => board.mode === mode).length / list.length;
+    assert.ok(share(boards(8), 'below') > share(boards(5), 'below') + 0.08, 'from class 7 on the way leads below 0 more often');
     for (const grade of [5, 8, 10, 13]) {
-        const all = boards(grade), modes = (list) => [...new Set(list.map((board) => board.mode))].sort();
-        assert.deepEqual(modes(all), ['below', 'large', 'primes', 'signed', 'squares']);
-        assert.deepEqual(modes(boards(grade, ['math:negativeSums'])), ['large', 'primes', 'signed', 'squares']);
-        assert.deepEqual(modes(boards(grade, ['math:power'])), ['below', 'large', 'primes', 'signed']);
-        assert.deepEqual(modes(boards(grade, ['math:negativeSums', 'math:power', 'math:percent'])), ['large', 'primes', 'signed']);
+        const all = boards(grade), modes = (list) => [...new Set(list.map((board) => board.mode))].sort(), plain = grade < 7 ? ['signed'] : []; // class 5 and 6 still have ways that stay above 0
+        assert.deepEqual(modes(all), ['below', 'large', 'primes', ...plain, 'squares']);
+        assert.deepEqual(modes(boards(grade, ['math:negativeSums'])), ['large', 'primes', ...plain, 'squares']);
+        assert.deepEqual(modes(boards(grade, ['math:power'])), ['below', 'large', 'primes', ...plain]);
+        assert.deepEqual(modes(boards(grade, ['math:negativeSums', 'math:power', 'math:percent'])), ['large', 'primes', ...plain]);
         const squares = new Set([...Array(20)].map((_, n) => (n + 1) ** 2)), prime = (n) => n > 1 && [...Array(n)].every((_, by) => by < 2 || n % by);
         for (const board of all) {
             const onWay = board.solution.map((cell) => board.cells[cell].value), values = board.cells.map((cell) => cell.value);
