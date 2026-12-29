@@ -137,7 +137,7 @@ src/base/               the home: hollow/ is the overview, one hollow world with
                         with games that lie ready at one side and something out of nature a dragon asks about at the other (`toys`, `nature` in src/data/base.js, `aside` in src/data/worlds.js)
 src/kit/                painted marks and buttons; appear.js: a screen comes into sight with its first picture; paintings larger than the window: pan.js, grip.js (moved and brought nearer by hand), net.js (on their own relief); nearer.js: the same for a place made of page elements (market, station); winter.js, snow.js, snowy.js: the light of winter and snow on the pictures that are there, for the places outside while snow lies there (snowy.js: on pictures that lie flat on a screen)
 src/parallax/           painted layers that move at their own speed (home, garden)
-src/book/               "Drachenbuch": a land for every kind of dragon, the unknown ones as shadows; land.js places everything (data in src/data/bookLands.js), crystals, abilities
+src/book/               "Drachenbuch", after a medieval bestiary: a page for every land with its dragons, the unknown ones as shadows (data in src/data/bookLands.js), and one for each dragon the child has met (near.js; what it says about them: src/data/bookNature.js), crystals, abilities; leaf/: how the pages look, drawn by code: parchment, golden frame, vines, first letters (src/data/bookLetters.js, bookLeaves.js), layout.js and near-layout.js place everything
 src/garden/             "Drachengarten" and the star balance; at what is finished the dragon asks riddles about nature (lists in src/data/nature.js, `asks` of a step)
 src/farm/               "Drachenacker", the way there leads out of the garden: beds that are sown, watered, weeded and harvested, with questions about nature (rules in src/care/crops.js, plants in
                         src/data/crops.js, questions in src/data/nature.js); nothing withers; how ground, walls, path and beds lie for every shape of a window: src/data/farmFields.js; beside them things are built out of what was gathered (src/data/farmBuilds.js);
@@ -174,7 +174,7 @@ tests/                  node --test
 
 ```bash
 npm ci
-npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &season=winter|spring|summer|autumn for another start hill, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions, ?book=leaf for the dragon book as a manuscript)
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &season=winter|spring|summer|autumn for another start hill, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions)
 npm test
 npm run build      # -> dist/
 npm run preview    # serves dist/ on :8080 (real service worker)

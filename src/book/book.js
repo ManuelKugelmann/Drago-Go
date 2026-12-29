@@ -1,38 +1,43 @@
-// "Drachenbuch": every kind of dragon there is, each in its own land. One land fills the screen; a swipe, an arrow key
-// or a thing out of another land at the lower edge leads there.
+// "Drachenbuch", after an old bestiary: every kind of dragon there is, each on the page of its own land. The page is turned at its corner, by a wiping finger, an arrow key
+// or a thing out of another land at the lower edge.
 import './book.css';
 import { setArt } from '../art.js';
 import { topScreen } from '../back.js';
+import { calm } from '../calm.js';
 import { BOOK_LANDS, BOOK_TEXT } from '../data/bookLands.js';
+import { createCorner } from '../kit/corner.js';
+import { flip } from '../page-turn.js';
 import { asSignpost } from '../signpost.js';
 import { load } from '../storage/storage.js';
 import { element } from './element.js';
 import { inLandLight } from './hour.js';
-import { landLayout } from './land.js';
+import { leafLayout } from './leaf/layout.js';
+import { lampLight } from './leaf/page.js';
 import { bringNear } from './near.js';
 import { bookPages } from './pages.js';
 import { createScene } from './scene.js';
-import { BOOK_STYLE } from './style.js';
 
 const SWIPE = 44; // px to the side that count as turning on
 
 /** Opens the book over the current screen, at the land of the newest friend. Resolves when the child closes it. */
 export async function openBook() {
-    const [friends, growth, adventure, explore] = await Promise.all([load('friends', []), load('growth', {}), load('adventure', {}), load('explore', null)]), leaf = BOOK_STYLE.leaf ? await import('./leaf/leaf.js') : null;
+    const [friends, growth, adventure, explore] = await Promise.all([load('friends', []), load('growth', {}), load('adventure', {}), load('explore', null)]);
     const { pages, crystals } = bookPages(friends, growth, adventure, explore, Date.now());
     const newest = friends.at(-1)?.category;
     let at = Math.max(0, pages.findIndex((page) => page.category === newest)), scene = null, layout = null;
 
     return new Promise((done) => {
-        const screen = element('div', leaf ? 'book book-leaf' : 'book');
+        const screen = element('div', 'book');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-label', BOOK_TEXT.title);
-        const back = element('button', 'book-close secondary', 'Zurück'), lands = element('div', 'book-lands'), ways = element('nav', 'book-ways');
+        const back = element('button', 'book-close secondary', 'Zurück'), sheet = element('div', 'book-sheet'), lands = element('div', 'book-lands'), ways = element('nav', 'book-ways');
         ways.setAttribute('aria-label', BOOK_TEXT.lands);
-        screen.append(back, lands, ways);
+        const corner = createCorner({ side: 'right', label: 'Nächste Seite', turn: () => go(wrap(at + 1), 1) });
+        sheet.append(lands, corner.node, ways);
+        screen.append(back, sheet);
         asSignpost(back);
-        const skin = leaf?.skin(screen);
+        lampLight(screen);
 
         const wrap = (n) => (n + pages.length) % pages.length;
         function drawWays() {
@@ -50,32 +55,30 @@ export async function openBook() {
         }
         function place() {
             const { clientWidth: width, clientHeight: height } = screen;
-            layout = (leaf?.layout ?? landLayout)(BOOK_LANDS[pages[at].category], pages.length, width, height);
-            skin?.(width, height);
+            layout = leafLayout(BOOK_LANDS[pages[at].category], pages.length, width, height);
+            corner.set({ there: !layout.small }); // there the ways lie in the corners
             scene.place(layout, width, height);
             const focused = [...ways.children].indexOf(document.activeElement);
             drawWays();
             ways.children[focused]?.focus();
         }
-        /** Turns to land `to`, which comes in from the right (side 1) or the left (-1). */
+        /** Turns to land `to`: on (side 1) or back (-1). */
         function go(to, side = 0) {
             if (scene && to === at) return;
             const old = scene;
             at = to;
             scene = createScene(pages[at], (entry, spot) => {
                 scene.rest();
-                bringNear(screen, entry, crystals, () => { scene.wake(); spot.focus(); });
-            }, leaf?.dress);
+                bringNear(screen, sheet, entry, crystals, () => { scene.wake(); spot.focus(); });
+            });
             lands.append(scene.root);
             inLandLight(screen, pages[at].category); // the ways, the way out and a dragon that comes near
             place();
             scene.wake();
             if (!old) return;
             old.rest();
-            const move = { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 360, easing: 'ease-out', fill: 'both' };
-            scene.root.animate([{ transform: `translateX(${side * 100}%)` }, { transform: 'none' }], move);
-            const leaves = old.root.animate([{ transform: 'none' }, { transform: `translateX(${side * -100}%)` }], move);
-            leaves.finished.then(() => old.destroy(), () => old.destroy());
+            if (calm()) old.destroy();
+            else flip(side < 0 ? scene.root : old.root, side >= 0).then(() => old.destroy());
         }
 
         // A swipe turns on; the tap that ends it is not one on a dragon.

@@ -1,4 +1,4 @@
-// One land of the dragon book on the screen: its painting, the sign with its name and its four dragons. Those already met stand there and
+// One land of the dragon book on the screen: its painting in a golden frame, its name, what is written about it (leaf/leaf.js) and its four dragons. Those already met stand there and
 // come alive one after the other, one of them flies; of the others only a shadow shows behind a bush or a rock.
 import { artPath, artUrl } from '../art.js';
 import { BOOK_LANDS, BOOK_TEXT } from '../data/bookLands.js';
@@ -13,6 +13,7 @@ import { createFlier } from './flier.js';
 import { createHide, groundOf } from './hide.js';
 import { inLandLight } from './hour.js';
 import { hidesFor } from './land.js';
+import { dress } from './leaf/leaf.js';
 
 const RESTS = 1000, AWAKE = 40; // ms between two pictures of a dragon
 const TURN = { awake: 3200, pause: 1300 }; // ms one dragon is alive, and until the next one is
@@ -29,16 +30,15 @@ function image(className, art) {
     return node;
 }
 
-/** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. dress: what else there is on this page (leaf/leaf.js). -> { root, place(layout, width, height), wake(), rest(), destroy() } */
-export function createScene(page, onDragon, dress) {
-    const { category } = page, { likes, shade, pale, stone, rock, across, lives } = BOOK_LANDS[category], look = SCENES[category], hides = PLACES[category].hides;
+/** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. -> { root, place(layout, width, height), wake(), rest(), destroy() } */
+export function createScene(page, onDragon) {
+    const { category } = page, { likes, shade, pale, stone, rock, across, lives } = BOOK_LANDS[category], { art } = SCENES[category], hides = PLACES[category].hides;
     const root = element('section', 'book-land'), picture = element('div', 'book-painting');
     root.setAttribute('aria-label', page.name);
-    root.style.background = `linear-gradient(${look.sky[0]}, ${look.sky[1]} 45%, ${look.ground} 60%)`;
     inLandLight(root, category);
-    const sign = element('button', dress ? 'book-sign' : 'book-sign hanging-sign', page.name);
+    const sign = element('button', 'book-sign leaf-title', page.name);
     root.append(picture, sign);
-    const dressed = dress?.(root, page);
+    const dressed = dress(root, page);
 
     let bubble = null, forget = 0, timer = 0, awake = null, resting = true;
     function say(text, over) {
@@ -115,13 +115,13 @@ export function createScene(page, onDragon, dress) {
 
     return {
         root,
-        /** layout: from landLayout(), for a screen of so many px. Dragons are painted when they first have a place. */
+        /** layout: from leafLayout(), for a screen of so many px. Dragons are painted when they first have a place. */
         place(layout, screenWide, screenHigh) {
             const { picture: { left, top, width, height, across: broad }, sign: board, places } = layout;
-            dressed?.(layout, screenWide, screenHigh);
-            hang(broad ? across : { art: [look.art], shade, pale });
+            dressed(layout, screenWide, screenHigh);
+            hang(broad ? across : { art: [art], shade, pale });
             px(picture, { left, top, width, height });
-            px(sign, { left: board.middle, top: board.top, 'max-width': board.width }); // as wide as the name
+            px(sign, { left: board.left, top: board.top, 'max-width': board.width }); // as wide as the name
             spots.forEach((one) => {
                 const at = places[one.at], { size } = at, { x, ground } = one.entry.known ? at : { ...at, ...at.hidden }, y = one.flier ? at.y : ground; // hidden: where one not met yet stands, if elsewhere
                 px(one.spot, { left: x - size / 2, top: y - size, width: size, height: size });

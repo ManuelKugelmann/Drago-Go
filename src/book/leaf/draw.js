@@ -1,19 +1,13 @@
-// Paints a page of the book: parchment, the border of vines (vines.js) with leaf gold, the frame of the picture, the golden first letter. After old handwritten books, all drawn by code.
+// Paints a page of the book: the parchment in its binding and the border of vines (vines.js) with leaf gold. After old handwritten books, all drawn by code.
 import { seeded } from '../../dragons/random.js';
+import { gold, INK, shade } from './gilding.js';
 
-const TAU = Math.PI * 2, INK = '#4a3020', TOWARDS = 'saturate(0.78) sepia(0.18) brightness(1.08)'; // what is painted comes a little towards the parchment
+const TAU = Math.PI * 2, TOWARDS = 'saturate(0.78) sepia(0.18) brightness(1.08)'; // what is painted comes a little towards the parchment
+const GOLDEN = 5; // of the eight kinds of leaves: the one laid out in gold
 const px = (v) => Math.round(v * 10) / 10;
 
-/** Leaf gold: raised, lit from the upper left. */
-function gold(ctx, x, y, high) {
-    const shine = ctx.createLinearGradient(x, y - high, x + high * 0.5, y + high);
-    for (const [at, colour] of [[0, '#f9e7a4'], [0.35, '#dfb04a'], [0.55, '#f3d98a'], [0.75, '#bd8428'], [1, '#8d5c1c']]) shine.addColorStop(at, colour);
-    return shine;
-}
-const shade = (hex, by) => `rgb(${[1, 3, 5].map((n) => { const v = parseInt(hex.slice(n, n + 2), 16); return Math.round(by > 0 ? v + (255 - v) * by : v * (1 + by)); })})`;
-
 function leaf(ctx, { x, y, turn, long, kind, small }, colours) {
-    const colour = colours[kind % colours.length];
+    const colour = kind === GOLDEN ? '#d9a441' : colours[kind % colours.length];
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(turn);
@@ -75,10 +69,16 @@ function line(ctx, points, broad, colour) {
     }
 }
 
-/** The skin the page is written on. */
+const BLOCK = 5, ROUND = 9; // px: the edges of the pages under this one, seen at its right and lower side; how round its corners are
+/** The skin the page is written on. It lies in its binding of leather, sewn in at the left, on all the pages that come after it. */
 export function drawParchment(ctx, width, height, seed = 5) {
-    ctx.fillStyle = '#efe0bd';
+    ctx.fillStyle = '#3d2417';
     ctx.fillRect(0, 0, width, height);
+    for (let n = BLOCK; n >= 0; n--) {
+        ctx.fillStyle = n ? (n % 2 ? '#c9b283' : '#8f7548') : '#efe0bd';
+        ctx.beginPath(); ctx.roundRect(-ROUND, 0, width - BLOCK + n - 1 + ROUND, height - BLOCK + n - 1, [0, ROUND * 0.7, ROUND, 0]); ctx.fill();
+    }
+    ctx.clip(); // from here on only the page itself
     const chance = seeded(seed);
     for (let n = 0; n < 60; n++) { // clouds in the skin
         const x = chance() * width, y = chance() * height, r = 30 + chance() * 130, cloud = ctx.createRadialGradient(x, y, 0, x, y, r), dark = chance() < 0.5;
@@ -89,6 +89,9 @@ export function drawParchment(ctx, width, height, seed = 5) {
     const edge = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.42, width / 2, height / 2, Math.hypot(width, height) * 0.54);
     edge.addColorStop(0, 'rgb(120 78 34 / 0)'); edge.addColorStop(1, 'rgb(120 78 34 / 0.3)');
     ctx.fillStyle = edge; ctx.fillRect(0, 0, width, height);
+    const fold = ctx.createLinearGradient(0, 0, 30, 0); // where it bends down to the thread
+    for (const [at, dark] of [[0, 0.62], [0.16, 0.36], [0.45, 0.13], [1, 0]]) fold.addColorStop(at, `rgb(74 44 18 / ${dark})`);
+    ctx.fillStyle = fold; ctx.fillRect(0, 0, 30, height);
 }
 
 /** border: of borderOf() (vines.js); look: of BOOK_LEAVES. Every second circle stays empty for what drawCarried() puts there. */
@@ -130,45 +133,4 @@ export function drawFoot(ctx, picture, width, height, ratio) {
         ctx.lineWidth = broad;
         ctx.beginPath(); ctx.moveTo(x + from * wide, y + down); ctx.quadraticCurveTo(x + (from + to) * wide / 2, y + down - 2.4, x + to * wide, y + down + 0.6); ctx.stroke();
     }
-}
-
-/** The edge of a picture as a path of svg; arch: how far its upper edge is a bow. */
-export function outlineOf({ left, top, right, bottom }, arch) {
-    const lean = (right - left) * 0.22, middle = (left + right) / 2, high = top + arch * 0.35;
-    const upper = arch ? `C${left} ${high} ${left + lean} ${top} ${middle} ${top}C${right - lean} ${top} ${right} ${high} ${right} ${top + arch}` : `L${right} ${top}`;
-    return `M${left} ${bottom}L${left} ${top + arch}${upper}L${right} ${bottom}Z`;
-}
-
-/** Its frame: a bar of colour between two of gold. */
-export function drawFrame(ctx, box, arch, colour) {
-    const shine = ctx.createLinearGradient(box.left, box.top, box.right, box.bottom), edge = new Path2D(outlineOf(box, arch));
-    for (let n = 0; n <= 12; n++) shine.addColorStop(n / 12, ['#f6df94', '#c8923a', '#eccb74', '#a9742a'][n % 4]);
-    ctx.lineJoin = 'miter';
-    for (const [broad, ink] of [[9, INK], [7.6, shine], [4, INK], [3, colour]]) { ctx.lineWidth = broad; ctx.strokeStyle = ink; ctx.stroke(edge); }
-}
-
-/** The golden first letter on its painted square, with fine white scrolls. -> a canvas of size x size px */
-export function drawInitial(letter, colour, size, ratio) {
-    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
-    canvas.width = canvas.height = Math.round(size * ratio);
-    ctx.scale(size * ratio / 64, size * ratio / 64);
-    const square = (inset, fill) => { ctx.fillStyle = fill; ctx.strokeStyle = INK; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.rect(inset, inset, 64 - 2 * inset, 64 - 2 * inset); ctx.fill(); ctx.stroke(); };
-    square(1, gold(ctx, 1, 32, 31));
-    square(4.6, colour);
-    const deep = ctx.createRadialGradient(32, 30, 6, 32, 32, 40);
-    deep.addColorStop(0, 'rgb(255 255 255 / 0.16)'); deep.addColorStop(1, 'rgb(0 0 0 / 0.3)');
-    ctx.fillStyle = deep; ctx.fillRect(5, 5, 54, 54);
-    ctx.strokeStyle = 'rgb(255 246 224 / 0.62)'; ctx.fillStyle = 'rgb(255 246 224 / 0.75)'; ctx.lineWidth = 0.8;
-    for (const [x, y, way, from] of [[17, 17, 1, 0.6], [47, 17, -1, 2.5], [17, 47, -1, -0.6], [47, 47, 1, 3.7]]) {
-        ctx.beginPath();
-        for (let t = 0; t <= 1; t += 0.02) { const r = 10.4 * (1 - t * 0.8), a = from + way * TAU * 1.5 * t; ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); }
-        ctx.stroke();
-        for (const t of [0, 0.22, 0.44]) { const r = 10.4 * (1 - t * 0.8) + 2.2, a = from + way * TAU * 1.5 * t; ctx.beginPath(); ctx.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, 1.1, 0, TAU); ctx.fill(); }
-    }
-    ctx.font = "700 53px Georgia, 'Noto Serif', serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
-    const { width, actualBoundingBoxAscent: up } = ctx.measureText(letter), by = Math.min(1, 48 / width);
-    ctx.translate(32, 32 + up * by / 2); ctx.scale(by, by);
-    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeText(letter, 0, 0);
-    ctx.fillStyle = gold(ctx, -20, -up / 2, up * 0.6); ctx.fillText(letter, 0, 0);
-    return canvas;
 }

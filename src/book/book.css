@@ -1,6 +1,8 @@
-.book { position: fixed; inset: 0; z-index: 10; overflow: hidden; background: #dfe9bd; color: var(--ink); touch-action: none; }
-.book-lands, .book-land { position: absolute; inset: 0; overflow: hidden; }
-.book-lands { z-index: 0; } /* the dragons are ordered among themselves only */
+.book { --leather: #3d2417; position: fixed; inset: 0; z-index: 10; overflow: hidden; background: var(--leather); color: var(--ink); touch-action: none; }
+.book-sheet, .book-lands, .book-land { position: absolute; inset: 0; overflow: hidden; }
+.book-sheet { z-index: 0; }
+.book-sheet.page-turning { z-index: 4; } /* over the page of one dragon (near.css) */
+.book-lands, .book-land { isolation: isolate; } /* the dragons are ordered among themselves only, also while a page is turned over another */
 .book-painting { position: absolute; background-image: var(--art, none); background-size: 100% 100%; filter: var(--light-place, none); } /* the light of the hour: hour.js */
 
 .book > .book-close {
@@ -11,8 +13,9 @@
     margin: 0;
 }
 
-/* the name of the land, on the sign that hangs in every place (.hanging-sign in style.css); tapped, it tells about the dragons here */
-.book-land > .book-sign { position: absolute; z-index: 1; translate: -50% 0; }
+/* the name of the land is the heading of its page; tapped it tells about the dragons here */
+.book-land > .book-sign { position: absolute; z-index: 1; min-height: 48px; margin: -9px 0; padding: 9px 0; border: 0; background: none; }
+.leaf-small > .book-sign { margin: -13px 0; padding: 13px 0; }
 
 .book-land > .book-spot { position: absolute; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); }
 .book-stand { position: absolute; left: 50%; bottom: -10.6%; display: block; transform: translateX(-50%); pointer-events: none; filter: var(--light-dragon, none); }
@@ -29,7 +32,9 @@
 }
 .book-land.book-pale .book-name { color: #3a2313; text-shadow: 0 0 2px #fff4dc, 0 0 2px #fff4dc, 0 0 4px #fff4dc, 0 0 8px rgb(255 244 220 / 0.85); } /* on snow and clouds bright letters would be lost */
 @media (min-width: 700px) and (min-height: 700px) { .book-name { font-size: 18px; } }
-@media (max-width: 300px) { .book-land > .book-sign { --nails: 4px; font-size: 12px; } .book-name { font-size: 12px; line-height: 1.6; } }
+@media (max-width: 300px) { .book-name { font-size: 12px; line-height: 1.6; } }
+/* who lies on the frame has its name on the parchment under it */
+.book-spot-lie .book-name { color: #8f2a1c !important; text-shadow: 0 0 3px #f3e6c6, 0 0 3px #f3e6c6 !important; filter: var(--leaf-light, none); }
 
 .book-stone { /* its lower side is under water */
     position: absolute;
@@ -42,7 +47,7 @@
     filter: var(--light-place, none);
 }
 
-.book-spot-lie > .book-stone { left: -14%; width: 128%; }
+.book-spot-lie > .book-stone { display: none; } /* it lies on the frame, not in the water */
 
 /* One that flies: its pictures side by side (flier.js), a quarter larger than its place, as a grown dragon takes four fifths of them; its shade is on the ground. */
 .book-air { position: absolute; left: -12.5%; bottom: -17.5%; width: 125%; height: 125%; overflow: hidden; pointer-events: none; filter: var(--light-dragon, none); }
@@ -104,6 +109,9 @@
     height: 14px;
 }
 .book-bubble-below::after { top: -10px; }
+
+/* The corner that turns the page: under the ways, which lie nearly in it. */
+.book-sheet > .page-corner { --corner-paper: #efe0bd; right: 5px; bottom: 5px; filter: var(--leaf-light, none); }
 
 /* The ways to the other lands: a thing out of each, side by side at the lower edge, nothing behind them but the land. Without its picture a dot in the colour of the land. */
 .book-ways > .book-way {

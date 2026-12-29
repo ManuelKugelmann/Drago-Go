@@ -210,7 +210,7 @@ button:disabled { opacity: 0.7; }
 
 /* The name of a place is lettered on the picture itself, like the heading of a chapter (owner, 2026-12-29: graphic novel, not game): bright letters with an edge of ink, what else there is to say below in italics.
    It keeps the room of the sign that hung there, and the light of the hour. */
-:is(.top-signs, .book-land) > .hanging-sign {
+.top-signs > .hanging-sign {
     --nails: 4px;
     padding: calc(var(--rope) - 3px) var(--nails) 0;
     background: none;
