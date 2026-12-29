@@ -26,7 +26,7 @@ const everyChapter = SUBJECTS.flatMap((subject) => GRADES.flatMap((grade) => cha
 test('a chapter asks its own tasks and nothing else, whatever the dragon likes', () => {
     for (const { grade, chapter } of everyChapter) {
         const random = seeded(grade * 7 + chapter.id.length);
-        for (let n = 0; n < 12; n++) assert.equal(newTask({ subject: SUBJECTS[n % 4], grade, random, closed: wordsForTasks({ grade, right: {} }, 0), only: chapter }).chapter, chapter.id, `grade ${grade}`);
+        for (let n = 0; n < 12; n++) assert.equal(newTask({ subject: SUBJECTS[n % 4], grade, random, closed: wordsForTasks({ grade, right: {} }, 0), only: chapter, shown: () => true }).chapter, chapter.id, `grade ${grade}`);
     }
 });
 

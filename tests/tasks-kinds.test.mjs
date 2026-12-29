@@ -7,7 +7,7 @@ import { LANGUAGE_KINDS, TASK_FILES } from '../src/data/tasks/index.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
-const SHAPES = ['gap', 'pick', 'sort', 'translate'];
+const SHAPES = ['gap', 'pick', 'picture', 'sort', 'translate'];
 // What fits the task screens on a 360 px wide phone (seen in the page: 71 and 18 letters still fit).
 const LONGEST_QUESTION = 70, LONGEST_ANSWER = 18;
 // Distinct tasks a child can get, per subject and grade. Only ever raise these numbers.
@@ -42,14 +42,14 @@ test('every item has one right answer, no doubles, a valid band and every field 
             const from = item.from ?? 1, to = item.to ?? 13;
             assert.ok(Number.isInteger(from) && Number.isInteger(to) && from >= 1 && to <= 13 && from <= to, label);
             for (const field of fields) assert.ok(typeof item[field] === 'string' && item[field].trim() === item[field] && item[field], label);
-            if (kind.shape === 'gap' || kind.shape === 'pick') {
+            if (['gap', 'pick', 'picture'].includes(kind.shape)) {
                 assert.equal(item.forms.length, 3, label);
                 assert.equal(new Set(item.forms).size, 3, label);
                 for (const form of item.forms) assert.ok(form && form.trim() === form, label);
             }
             if (kind.shape === 'sort') assert.ok(kind.groups.includes(item.group), label);
             if (kind.shape === 'translate') assert.ok(item[kind.field], label);
-            const asks = `${fields.map((field) => item[field]).join('|')}|${kind.shape === 'gap' && !fields.length ? item.forms[0] : ''}`;
+            const asks = `${fields.map((field) => item[field]).join('|')}|${['gap', 'picture'].includes(kind.shape) && !fields.length ? item.forms[0] : ''}`;
             assert.ok(!seen.has(asks), `asked twice – ${label}`);
             seen.add(asks);
         }

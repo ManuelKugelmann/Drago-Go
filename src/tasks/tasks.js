@@ -20,9 +20,11 @@ export const remembered = (recent, task) => [...(recent ?? []), taskKey(task)].s
 // closed (optional): topics of this grade the class has not had yet – those are not asked (src/tasks/topics.js).
 // only (optional): one chapter (src/tasks/chapters.js); nothing else is asked, whatever the subject is. only.draw(grade, random): it brings tasks of its own (drawable in nature.js);
 // only.like(task): whether it is of the sort that is wanted (practice.js).
-export function newTask({ subject, grade, random, recent, closed, only }) {
+// shown (optional): art -> whether the picture public/art/<art>.webp can be shown where the task is asked. Then some tasks have a `picture` and ask about it; without `shown` none does.
+// A chapter that has nothing to ask there gives way to the others of its subject.
+export function newTask({ subject, grade, random, recent, closed, only, shown }) {
     const about = only?.subject ?? subject;
-    const one = () => only?.draw?.(grade, random) ?? languageTask(about, grade, random, closed, only) ?? mathsTask(grade, random, closed, only?.subject === MATHS ? only : null);
+    const one = () => only?.draw?.(grade, random) ?? languageTask(about, grade, random, closed, only, shown) ?? (only && languageTask(about, grade, random, closed, null, shown)) ?? mathsTask(grade, random, closed, only?.subject === MATHS ? only : null);
     const draw = () => {
         let task = one();
         for (let again = 0; only?.like && again < ALIKE && !only.like(task); again++) task = one();

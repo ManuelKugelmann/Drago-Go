@@ -104,7 +104,7 @@ const asked = [...new Set(Object.values(LANGUAGE_BY_GRADE).flat().flatMap((row) 
 test('language: nothing is the right answer in one place and a wrong one for the same question in another', () => {
     for (const id of asked) {
         const kind = LANGUAGE_KINDS[id];
-        const items = kind.items ?? [];
+        const items = kind.shape === 'picture' ? [] : kind.items ?? []; // there the picture belongs to the question, see task-pictures.test.mjs
         const said = (item) => kind.question.replace(/\{(\w+)\}/g, (_, field) => item[field]);
         const right = new Map();
         const add = (question, answer) => right.set(question, (right.get(question) ?? new Set()).add(answer));

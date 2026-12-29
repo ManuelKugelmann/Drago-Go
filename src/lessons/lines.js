@@ -50,6 +50,6 @@ export function examplesOf(draw) {
     for (let n = 0; n < DRAWS && tasks.size < EXAMPLES; n++) { const task = draw(); tasks.set(taskKey(task), task); }
     return [...tasks.values()].map((task) => {
         const text = answeredText(task);
-        return { text, answer: text === questionText(task) ? task.answer : '', why: whyText(task), figure: task.figure ?? null };
+        return { text, answer: text === questionText(task) ? task.answer : '', why: whyText(task), figure: task.figure ?? null, picture: task.picture ?? null };
     });
 }

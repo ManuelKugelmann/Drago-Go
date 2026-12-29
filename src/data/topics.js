@@ -119,6 +119,7 @@ export const KIND_NAMES = {
     integral: 'Integrale',
     // German
     article: 'der, die, das',
+    pictureWord: 'Wörter zu Bildern',
     syllables: 'Silben',
     vowel: 'Vokale',
     rhyme: 'Reime',

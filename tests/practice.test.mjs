@@ -16,7 +16,7 @@ test('after a miss the next task is of the same kind, in every subject and grade
         practice.missed(id, DAY);
         const only = practice.take(subject, grade, any([id]));
         assert.equal(only.id, id);
-        for (let n = 0; n < 5; n++) assert.equal(newTask({ subject, grade, random, only }).chapter, id);
+        for (let n = 0; n < 5; n++) assert.equal(newTask({ subject, grade, random, only, shown: () => true }).chapter, id);
     }
 });
 

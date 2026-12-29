@@ -1,8 +1,9 @@
 // German task kinds that start in the Grundschule (grades 1–4). See index.js for the shapes.
-// Sources: LehrplanPLUS Grundschule Deutsch 1/2 and 3/4, Lernbereich 4 "Sprachgebrauch und Sprache untersuchen
+// Sources: LehrplanPLUS Grundschule Deutsch 1/2 (2.2, 2.3: reading) and 3/4, Lernbereich 4 "Sprachgebrauch und Sprache untersuchen
 // und reflektieren" (4.3 words and sentences, 4.4 spelling), read on lehrplanplus.bayern.de in December 2026.
 // The plan for 3/4 names neither the tenses nor the cases, so those names are asked from grade 5 on only.
 // "game's own" marks a kind the plan does not name: practice in reading and in words.
+import { PICTURES } from '../pictures.js';
 import { NOUNS, ARTICLE_NOUNS, VERBS, ADJECTIVES } from '../words.js';
 import { PLURALS, SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_TIMES, TENSE_SENTENCES } from '../german.js';
 import { SPELLINGS_MORE } from '../german-secondary.js';
@@ -22,6 +23,7 @@ export const KINDS = {
         shape: 'sort', question: 'der, die oder das?  ___ {text}', groups: ['der', 'die', 'das'],
         items: ARTICLE_NOUNS.map((noun) => ({ text: noun.de, group: noun.article })), source: 'GS Deutsch 1/2, 4.3: Nomen und Artikel bestimmen',
     },
+    pictureWord: { shape: 'picture', question: 'Was ist das?', items: PICTURES, source: 'GS Deutsch 1/2, 2.2 (letters that often stand together, words known at a glance) and 2.3 (pictures to check what was read)' },
     syllables: { shape: 'pick', question: 'Wie viele Silben hat „{word}“?', items: SYLLABLES, source: 'GS Deutsch 1/2, 4.3: Aufbau von Silben' },
     vowel: { shape: 'pick', question: 'Welcher Vokal steckt in „{word}“?', items: VOWELS, source: 'GS Deutsch 1/2, 4.3: Vokale und Konsonanten' },
     rhyme: { shape: 'pick', question: 'Was reimt sich auf „{word}“?', items: RHYMES, source: 'game\'s own' },

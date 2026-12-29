@@ -10,6 +10,7 @@ import { NATURE_SUBJECT } from '../data/natureLessons.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { figureOf } from '../kit/figure.js';
 import { lights } from '../kit/lights.js';
+import { fetchSome, pictureOf } from '../kit/task-picture.js';
 import { arrive } from '../motion.js';
 import { cornersOf, leaves, runOn, turnPage, wipeToTurn } from '../page-turn.js';
 import { asSignpost } from '../signpost.js';
@@ -18,6 +19,7 @@ import { asked, closed, practice } from '../storage/learned.js';
 import { stagesNow } from '../storage/topics.js';
 import { LAMPS } from '../tasks/chapters.js';
 import { newTask } from '../tasks/tasks.js';
+import { picturesFor } from '../tasks/language.js';
 import { drawable } from '../tasks/nature.js';
 import { SAYS, examplesOf, linesOf, natureName, stepsOf, wordsOf } from './lines.js';
 
@@ -35,10 +37,10 @@ function piecesOf(chapter, grade) {
     const words = wordsOf(chapter);
     if (words.length) return words.map(({ de, other }) => { const row = element('p', 'lessons-word'); row.append(element('span', '', de), element('b', '', other)); return row; });
     const steps = stepsOf(chapter, grade).map((text) => element('p', 'lessons-step', text));
-    const examples = examplesOf(() => newTask({ grade, random: Math.random, closed: closed(), only: drawable(chapter) })).map(({ text, answer, why, figure }) => {
+    const examples = examplesOf(() => newTask({ grade, random: Math.random, closed: closed(), only: drawable(chapter), shown: () => true })).map(({ text, answer, why, figure, picture }) => {
         const piece = element('div', 'lessons-example'), sum = element('p', '', text);
         if (answer) sum.append(' ', element('b', '', answer));
-        piece.append(sum, element('small', '', why), ...(figure ? [figureOf(figure)] : []));
+        piece.append(...(picture ? [pictureOf(picture)] : []), sum, element('small', '', why), ...(figure ? [figureOf(figure)] : []));
         return piece;
     });
     return [...steps, element('h4', '', 'Zum Beispiel'), ...examples];
@@ -46,6 +48,7 @@ function piecesOf(chapter, grade) {
 
 /** friend: the dragon that learns along. practise(chapter): asks tasks of it, resolves when the child has enough. Resolves when the book is closed. */
 export async function openLessons({ friend, grade, practise }) {
+    fetchSome(picturesFor('german', grade));
     let stageOf = await stagesNow(grade);
     const subjects = Object.keys(SUBJECTS).filter((id) => asked(id) === id && linesOf(id, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }).length).concat(NATURE_SUBJECT);
     const nameOf = (id) => SUBJECTS[id]?.name ?? natureName(grade);

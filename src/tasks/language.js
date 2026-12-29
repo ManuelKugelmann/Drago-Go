@@ -49,6 +49,7 @@ function factsOf(kind, item, answer) {
         get full() { return text.replace(answer.endsWith('’') ? '___ ' : '___', answer).replace(/ \([^)]*\)$/, ''); },
         get capital() { return text.replace(answer, large(answer)); },
         get plain() { return item.forms[1]; },
+        get second() { return item.forms[2]; },
         get lastPart() { return lastPartTip(text); },
         get begins() { return item.series.split(',')[0]; },
         get gender() { return articleTip(text, answer); },
@@ -119,6 +120,15 @@ const SHAPES = {
             return { ...task, ...withHint(kind, item, item.group) };
         },
     },
+    picture: {
+        pool: (kind, grade, _, shown) => (shown ? bandOf(kind, grade).filter(({ picture }) => shown(picture)) : []),
+        /** Two of three: the words that look like it, and one that belongs to another picture. */
+        task(random, kind, items) {
+            const item = pick(random, items), [right, ...like] = item.forms;
+            const other = pick(random, kind.items.filter(({ word, beside, group }) => beside && word[0] !== right[0] && (!group || group !== item.group))).word;
+            return { ...tapped(random, kind.question, right, shuffled(random, [...like, other]), explained(kind, item, right)), ...withHint(kind, item, right), picture: item.picture };
+        },
+    },
     translate: {
         // a list needs enough words for one right and two wrong answers
         pool: (kind, grade, isOpen) => bandOf(kind, grade).map((list) => (isOpen ? list.filter(isOpen) : list)).filter((list) => list.length >= CHOICES),
@@ -137,7 +147,8 @@ const HALF = 0.5; // so often a word comes out of the chapter the child is at
 // -> a task with input 'choice' and `chapter`, the id of what it belongs to (a kind of task, or a chapter of words), or null when the subject has no language tasks for this grade.
 // closed (optional): topics and chapters of words the class has not had yet, and what it is at (src/tasks/topics.js, units.js).
 // only (optional): { id, kind } of the one chapter that is asked; with `rule`: a task with this rule behind it (data/tasks/rules.js), where there is more than one.
-export function languageTask(subject, grade, random, closed = [], only = null) {
+// shown (optional): as for newTask.
+export function languageTask(subject, grade, random, closed = [], only = null, shown = null) {
     const number = Math.round(Number(grade)) || 1;
     const level = subject === MATHS ? null : levelOf(subject, number, only ? [] : closed);
     if (!level) return null;
@@ -146,7 +157,7 @@ export function languageTask(subject, grade, random, closed = [], only = null) {
     const isAtIt = (id) => (word) => (only ? chapterOf(id, word) === only.id : closed.includes(AT_IT + chapterOf(id, word)));
     // a kind whose items are all outside this grade is not asked
     const wanted = only ? { [only.kind]: 1 } : level.kinds;
-    const pools = new Map(Object.keys(wanted).map((id) => [id, SHAPES[LANGUAGE_KINDS[id].shape].pool(LANGUAGE_KINDS[id], level.past.has(id) ? number - 1 : number, isOpen(id))]));
+    const pools = new Map(Object.keys(wanted).map((id) => [id, SHAPES[LANGUAGE_KINDS[id].shape].pool(LANGUAGE_KINDS[id], level.past.has(id) ? number - 1 : number, isOpen(id), shown)]));
     const kinds = Object.fromEntries(Object.entries(wanted).filter(([id]) => pools.get(id).length));
     if (!Object.keys(kinds).length) return null;
     const id = weighted(random, kinds), all = pools.get(id), alike = only?.rule ? all.filter((item) => item.rule === only.rule) : [], pool = alike.length > 1 ? alike : all, isAt = only || closed.some((one) => one.startsWith(AT_IT));
@@ -154,3 +165,7 @@ export function languageTask(subject, grade, random, closed = [], only = null) {
     const { word, ...task } = SHAPES[LANGUAGE_KINDS[id].shape].task(random, LANGUAGE_KINDS[id], pool, atIt ? isAtIt(id) : null);
     return { ...task, chapter: chapterOf(id, word) };
 }
+
+/** The pictures the tasks of a subject may ask about in a grade: names under public/art/. */
+export const picturesFor = (subject, grade) => Object.keys((subject === MATHS ? null : levelOf(subject, Math.round(Number(grade)) || 1))?.kinds ?? {})
+    .map((id) => LANGUAGE_KINDS[id]).filter(({ shape }) => shape === 'picture').flatMap(({ items }) => items.map(({ picture }) => picture));

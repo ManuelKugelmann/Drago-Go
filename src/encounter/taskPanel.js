@@ -3,9 +3,11 @@
 import './answers.css';
 import { afterPress, blank, keyOf } from '../tasks/entry.js';
 import { answeredText, questionText, whyText } from '../tasks/question.js';
+import { picturesFor } from '../tasks/language.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { emit } from '../events.js';
 import { figureOf, helpOf } from '../kit/figure.js';
+import { fetchSome, isThere, pictureOf } from '../kit/task-picture.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { dayOf } from '../quests/rules.js';
 import { asked, closed, practice } from '../storage/learned.js';
@@ -66,18 +68,20 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
     };
     window.addEventListener('keydown', typed);
     $('.encounter-away').addEventListener('click', onClose);
+    fetchSome(picturesFor(asked(subject), grade));
 
     return {
         node,
         question,
         ask(own = null) {
             const about = asked(subject), shut = closed();
-            task = own ?? newTask({ subject: about, grade, random: Math.random, recent, closed: shut, only: only ?? practice.take(about, grade, { random: Math.random, closed: shut }) });
+            task = own ?? newTask({ subject: about, grade, random: Math.random, recent, closed: shut, only: only ?? practice.take(about, grade, { random: Math.random, closed: shut }), shown: isThere });
             first = true;
             recent = remembered(recent, task);
             [written, locked, solved] = [task.entry && blank(task.entry), false, false];
             const isChoice = !task.entry;
             question.textContent = questionText(task);
+            if (task.picture) question.append(pictureOf(task.picture));
             node.classList.remove('encounter-explained');
             $('.encounter-on').hidden = true;
             // big type only for a short sum; a sentence to read is set smaller, a long one smaller still
@@ -132,6 +136,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             why.textContent = whyText(task);
             question.textContent = answeredText(task);
             question.classList.toggle('wordy', question.textContent.length > 36);
+            if (task.picture) question.append(pictureOf(task.picture));
             question.append(why);
             if (task.figure) question.append(figureOf(task.figure));
             node.classList.add('encounter-explained');

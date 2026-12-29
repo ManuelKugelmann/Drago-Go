@@ -40,7 +40,7 @@ function* everyTask(kind, grade) {
     }
 }
 
-const kindsOf = (subject, grade) => Object.keys(LANGUAGE_BY_GRADE[subject].findLast((row) => row.from <= grade)?.kinds ?? {});
+const kindsOf = (subject, grade) => Object.keys(LANGUAGE_BY_GRADE[subject].findLast((row) => row.from <= grade)?.kinds ?? {}).filter((id) => LANGUAGE_KINDS[id].shape !== 'picture'); // those are never asked at a gate
 
 // What the content itself says, looked up apart from the rules: all right answers to one question, wherever they stand,
 // and all German words one foreign word is given for.
