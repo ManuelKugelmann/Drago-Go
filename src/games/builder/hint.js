@@ -1,6 +1,6 @@
 // The strut a child who is stuck could try next, and all of them for a bridge that is braced without the child. Pure. The `frame` of a level (src/data/builder.js) ties its knots to
 // the banks; after that every joint of the deck wants a strut to something that holds, and then a second one.
-import { STEEL, join, joints, strutFault, strutsLeft } from './site.js';
+import { STEEL, join, joints, laidPlanks, strutFault, strutsLeft } from './site.js';
 
 /** -> { a, b } (keys of two joints), or null when no strut is left or nothing more would help. */
 export function hintFor(site) {
@@ -32,4 +32,12 @@ export function girderFor(site) {
     brace(tried);
     const girder = tried.struts.find((strut) => strut.of === STEEL);
     return girder && !strutFault(site, girder.a, girder.b) ? { a: girder.a, b: girder.b } : null;
+}
+
+/** The place in the pile of a plank that leads to a full deck: shown the first time only, any other way to the sum is as good. */
+export function nextPlank(site) {
+    const loose = site.planks.filter((plank) => plank.at === null), rest = site.level.gap - laidPlanks(site).reduce((all, plank) => all + plank.cells, 0);
+    const fills = (left, planks) => left === 0 || planks.some((plank) => plank.cells <= left && fills(left - plank.cells, planks.filter((each) => each !== plank)));
+    const good = loose.find((plank) => plank.cells <= rest && fills(rest - plank.cells, loose.filter((each) => each !== plank)));
+    return site.planks.indexOf(good ?? loose[0]);
 }

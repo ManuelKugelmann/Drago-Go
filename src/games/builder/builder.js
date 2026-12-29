@@ -4,7 +4,7 @@ import './builder.css';
 import { createAsk } from '../../clear/ask.js';
 import { lights } from '../../kit/lights.js';
 import { BUILDER_TEXT as TEXT } from '../../data/builder.js';
-import { dragonStripSteps, tallOf } from '../../dragons/canvas.js';
+import { tallOf } from '../../dragons/canvas.js';
 import { emit } from '../../events.js';
 import { closed as closedTopics } from '../../storage/learned.js';
 import { load, save, update } from '../../storage/storage.js';
@@ -12,10 +12,11 @@ import { integer, pick } from '../../tasks/chance.js';
 import { createBilling, isBill } from './billing.js';
 import { budgetOf, canBill, costsFor, money, pieceText, piecesFor, piecesOf } from './budget.js';
 import { START, advance, causeOf, createCrossing, isOver, report } from './crossing.js';
-import { SMALLER, companyOf } from './company.js';
-import { brace, girderFor, hintFor } from './hint.js';
+import { companyOf } from './company.js';
+import { brace, girderFor, hintFor, nextPlank } from './hint.js';
 import { attachInput } from './input.js';
 import { dragonSize } from './harness.js';
+import { createLooks } from './looks.js';
 import { PLACES, followerLoads, fullText, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured, supplyOf as supply, withCargo } from './load.js';
 import { dress, lookFor } from './planks.js';
 import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, budgetRound, crossingFor, isNovel, legCrossing, legNovel, legWork, roundFor, sellsSteel, showsGirder, tallyOf, workFor } from './rules.js';
@@ -24,11 +25,10 @@ import { burst, createScene, drawScene, isPainted, isStripping, layoutScene, res
 import { fitSign } from './sign.js';
 import { ROPE, STEEL, WOOD, createSite, isClosed, join, joints, laidPlanks, lay, madeOf, openings, strutFault, strutsLeft, takePlank, takeStrut, turnStrut } from './site.js';
 import { placeOf, themeFor } from './themes.js';
-import { APART, LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
+import { LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
 import { weightFor } from './weight.js';
 import { advanceTumble, createTumble, fadeOut, spill } from './tumble.js';
-import { hourOfPlace, inHour, placeOfLand } from '../hour.js';
-import { lightOf } from '../../encounter/light.js';
+import { hourOfPlace } from '../hour.js';
 import { createView, tileOf, toX, toY } from './view.js';
 import { boxOf, liesSideways, zoomOf } from '../zoom.js';
 import { createLoop } from '../../loop.js';
@@ -94,6 +94,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     if (round.sites.length > 1) inBubble(way.node); // in the bubble's lower edge; one bridge alone needs no lamp
     const bubble = root.closest('.game')?.querySelector('.game-say');
     let scene = null, view = null, moving = null, stripped = '', wanted = { size: 0, sharp: '' }, signs = 0; // signs: px from the top that the bubble takes
+    const looks = createLooks({ friend, others: round.others, time, canvas }); // the dragons' moving pictures
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
     const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, weight: null, stock: null, freight: [], loading: false, starting: false, train: null, tumble: null, loads: [], dock: null, heap: [], tag: null };
 
@@ -139,46 +140,12 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         const size = Math.round(dragonSize(view.cell));
         wanted = { size, sharp: `${size} ${zoomOf(canvas)}` }; // the dragon is painted for the size it is shown at: anew when the window or its enlargement has changed (frame)
         if (!scene) {
-            scene = createScene(themeFor(friend.category), strips(size), tallOf(friend.growth), hourOfPlace(placeOf(friend.category), time));
+            scene = createScene(themeFor(friend.category), looks.strips(size), tallOf(friend.growth), hourOfPlace(placeOf(friend.category), time));
             stripped = wanted.sharp;
         }
         if (!model.train.afoot) model.train.lead = Math.max(LEAD, 2 + (0.3 * scene.tall * dragonSize(view.cell)) / view.cell); // a dragon that is large beside a small wagon stands further in front of it
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
         placeAsk();
-    }
-
-    // The dragon as it stands, walks and flies, all looking right; none has a shadow, the site lays one on its ground.
-    function strips(size, dragon = friend) {
-        const look = { frames: 8, mood: 'happy', shadow: false, growth: dragon.growth, larger: zoomOf(canvas), place: placeOfLand(placeOf(friend.category), time) };
-        return { stand: lit(dragonStripSteps(dragon, size, { ...look, seconds: 1.3 })), walk: lit(dragonStripSteps(dragon, size, { ...look, action: 'walk' })), fly: lit(dragonStripSteps(dragon, size, { ...look, action: 'fly' })) };
-    }
-    // The others that walk behind it, smaller: their pictures for this size, painted one frame at a time once the first dragon's are there.
-    const ROOM = 0.8; // of its picture's width a dragon behind another needs
-    let company = { sharp: '', looks: [] };
-    function accompanied() {
-        const painting = () => company.looks.flatMap((look) => Object.values(look.strips)).find((strip) => strip.next);
-        model.train.apart = Math.max(APART, (wanted.size * SMALLER * ROOM) / view.cell); // on a small screen a dragon is wider than two cells
-        if (!isStripping(scene) && company.sharp !== wanted.sharp && !painting()) { // one set of pictures at a time, as for the first dragon
-            const size = Math.round(wanted.size * SMALLER);
-            company = { sharp: wanted.sharp, looks: round.others.map((other) => ({ size, tall: tallOf(other.growth), strips: strips(size, other) })) };
-        }
-        model.train.company.forEach((one, k) => { one.look = company.looks[k]; });
-        if (isStripping(scene)) return;
-        const unpainted = painting();
-        if (unpainted && !unpainted.next()) unpainted.next = null;
-    }
-    // In the light its land has at this hour: laid on the moving pictures once, when the last of them is painted.
-    function lit(strip) {
-        const place = placeOf(friend.category), light = hourOfPlace(place, time) && lightOf(place, time).dragon;
-        if (!light) return strip;
-        const own = Object.create(strip);
-        own.next = () => {
-            const more = strip.next();
-            if (!more) own.canvas = inHour(strip.canvas, light);
-            return more;
-        };
-        strip.renewed(() => { own.canvas = inHour(strip.canvas, light); });
-        return own;
     }
 
     // ---------- what the train carries ----------
@@ -312,14 +279,6 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             return;
         }
         tell(go, TEXT.teachGo);
-    }
-
-    // A plank that leads to a full deck. Only shown the first time; any other way to the sum is as good.
-    function nextPlank(site) {
-        const loose = site.planks.filter((plank) => plank.at === null), rest = site.level.gap - laidPlanks(site).reduce((all, plank) => all + plank.cells, 0);
-        const fills = (left, planks) => left === 0 || planks.some((plank) => plank.cells <= left && fills(left - plank.cells, planks.filter((each) => each !== plank)));
-        const good = loose.find((plank) => plank.cells <= rest && fills(rest - plank.cells, loose.filter((each) => each !== plank)));
-        return site.planks.indexOf(good ?? loose[0]);
     }
 
     // ---------- building ----------
@@ -527,7 +486,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         if (busy && !moving && pace.add(pacer.gap)) fit(); // judged while something is built or driven: at rest it paints seldom on purpose
         model.drag = input.drag;
         if (wanted.sharp !== stripped && !isStripping(scene)) { // one set of pictures at a time: a window that is being pulled wider asks for many sizes
-            restrip(scene, strips(wanted.size));
+            restrip(scene, looks.strips(wanted.size));
             stripped = wanted.sharp;
         }
         if (model.starting && isUp(model.train)) { reload(model.train); Object.assign(model, { starting: false, run: createCrossing(model.site) }); }
@@ -536,7 +495,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             for (const event of model.run.events.splice(0)) heard(event);
         }
         trained(dt);
-        if (round.others.length) accompanied();
+        if (round.others.length) looks.accompany(model.train, wanted, view, scene);
         if (moving) {
             if (isPainted(scene)) moving.since += dt;
             const way = Math.min(1, moving.since / MOVE_ON), eased = way * way * (3 - 2 * way), wide = view.width;
@@ -547,8 +506,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         } else drawScene(ctx, scene, model, dt);
         if (isPainted(scene) && !scene.late.size && allThere()) seen(); // the site as it stays: painted, not drawn in plain colours first
         if (model.run && isOver(model.run)) driven();
-        const painting = company.looks.some((look) => Object.values(look.strips).some((strip) => strip.next));
-        const still = !painting && isStill(model.train, up()) && !model.tumble.bodies.length && !isStripping(scene);
+        const still = !looks.painting() && isStill(model.train, up()) && !model.tumble.bodies.length && !isStripping(scene);
         return model.run || model.starting || moving || input.drag || !still || !isPainted(scene) || scene.late.size ? 0 : AT_REST;
     }
 
