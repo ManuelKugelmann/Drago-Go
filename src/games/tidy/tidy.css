@@ -30,10 +30,10 @@
 .stands.wide { z-index: 3; }
 .stands.wide::after, .stands.narrow::after { border-color: #c9703a; }
 
-.game .tidy-gap { position: relative; z-index: 1; flex: none; box-sizing: border-box; min-width: 0; min-height: 0; height: 100%; margin: 0; padding: 0 0 2px; border: 2px dashed rgb(255 226 160 / 0.6); border-radius: 4px; background: rgb(24 13 10 / 0.42); box-shadow: none; color: #ffe9b8; font: 700 16px/1 var(--lettering); font-variant-numeric: lining-nums; display: grid; place-items: end center; }
+.game .tidy-gap { position: relative; z-index: 1; flex: none; box-sizing: border-box; min-width: 0; min-height: 0; height: 100%; margin: 0; padding: 0 0 2px; border: 2px dashed rgb(255 226 160 / 0.6); border-image: url(/art/boards/chalk.webp) 20 / 9px round; border-radius: 4px; background: rgb(24 13 10 / 0.42); box-shadow: none; color: #ffe9b8; font: 700 16px/1 var(--lettering); font-variant-numeric: lining-nums; display: grid; place-items: end center; }
 .tidy-whole .tidy-gap { place-items: center; font-size: 20px; }
 .game .tidy-gap::before { content: ''; position: absolute; inset: 50% auto auto 50%; width: max(100%, 48px); height: max(100%, 48px); translate: -50% -50%; } /* a narrow one is easy to hit, too */
-.game .tidy-gap:is(.lit, :focus-visible) { border-style: solid; border-color: #ffd66b; background: rgb(255 214 107 / 0.26); }
+.game .tidy-gap:is(.lit, :focus-visible) { border: 2px solid #ffd66b; border-image: none; background: rgb(255 214 107 / 0.26); }
 
 .tidy-floor { flex: none; width: 100%; min-height: 66px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 6px 8px; padding: 4px 0 6px; }
 .game .loose { min-width: 58px; min-height: 52px; height: 54px; margin: 0; padding: 0 4px; border: 0 solid transparent; border-image: url(/art/boards/crate.webp) 14 30 14 30 fill / 6px 13px stretch; background: none; box-shadow: none; filter: drop-shadow(0 4px 3px rgb(18 10 8 / 0.55)); touch-action: none; cursor: grab; }
