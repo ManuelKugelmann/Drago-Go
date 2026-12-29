@@ -45,13 +45,23 @@ export const PHRASES = [
             + 'Frohe Ostern/buona Pasqua/buon Natale/buon compleanno|Gutes neues Jahr/buon anno/buon Natale/buona Pasqua|Mir ist heiß/ho caldo/ho freddo/ho sete|'
             + 'Wo wohnst du?/dove abiti?/come ti chiami?/quanti anni hai?|Was ist das?/che cos’è?/chi è?/dov’è?|Wer ist das?/chi è?/che cos’è?/dov’è?|'
             + 'Sehr gut!/molto bene!/molto male!/così così!|Es geht so/così così/molto bene/molto male|Komm her!/vieni qui!/vai via!/aspetta!|'
-            + 'Warte!/aspetta!/andiamo!/ascolta!|Gehen wir!/andiamo!/aspetta!/vieni qui!|Schau mal!/guarda!/ascolta!/aspetta!|Hör zu!/ascolta!/guarda!/aspetta!',
+            + 'Warte!/aspetta!/andiamo!/ascolta!|Gehen wir!/andiamo!/aspetta!/vieni qui!|Schau mal!/guarda!/ascolta!/aspetta!|Hör zu!/ascolta!/guarda!/aspetta!'
+            + '|Komm rein!/entra!/esci!/aspetta!|Setz dich!/siediti!/alzati!/ascolta!|Steh auf!/alzati!/siediti!/dormi!'
+            + '|Mach die Tür zu!/chiudi la porta!/apri la porta!/guarda la porta!|Öffne das Buch!/apri il libro!/chiudi il libro!/leggi il libro!|Lies den Satz!/leggi la frase!/scrivi la frase!/ascolta la frase!'
+            + '|Das ist mein Bruder/è mio fratello/è mia sorella/è mio nonno|Das ist meine Mutter/è mia madre/è mio padre/è mia nonna|Ich habe einen Hund/ho un cane/ho un gatto/sono un cane'
+            + '|Ich spiele gern/mi piace giocare/mi piace leggere/mi piace dormire|Ich lese gern/mi piace leggere/mi piace giocare/mi piace ballare|Das schmeckt gut!/è buono!/è brutto!/è freddo!'
+            + '|Wo ist die Katze?/dov’è il gatto?/dov’è il cane?/chi è il gatto?|Herzlichen Glückwunsch!/auguri!/aiuto!/peccato!|Schade!/peccato!/auguri!/evviva!'
+            + '|Hurra!/evviva!/peccato!/attenzione!',
         5: 'Ich bin neun Jahre alt/ho nove anni/sono nove anni/ho nove|Wie spät ist es?/che ore sono?/quanti anni hai?/come stai?|'
             + 'Wo ist das Bad?/dov’è il bagno?/dov’è la porta?/com’è il bagno?|Es tut mir leid/mi dispiace/mi piace/per favore|'
             + 'Kein Problem/nessun problema/che problema/per favore|Achtung!/attenzione!/andiamo!/aiuto!|Es regnet/piove/nevica/c’è il sole|'
             + 'Es schneit/nevica/piove/c’è vento|Es ist kalt/fa freddo/fa caldo/ho freddo|Es ist heiß/fa caldo/fa freddo/ho caldo|'
             + 'Bis Montag/a lunedì/a domani/il lunedì|Viel Spaß/buon divertimento/buon appetito/buon viaggio|'
-            + 'Gute Besserung/buona guarigione/buona giornata/buona fortuna|Vielleicht/forse/certo/mai|Natürlich!/certo!/forse!/mai!',
+            + 'Gute Besserung/buona guarigione/buona giornata/buona fortuna|Vielleicht/forse/certo/mai|Natürlich!/certo!/forse!/mai!'
+            + '|Ich bin zwölf Jahre alt/ho dodici anni/sono dodici anni/ho due anni|Heute ist Montag/oggi è lunedì/oggi è martedì/domani è lunedì|Morgen ist Sonntag/domani è domenica/domani è sabato/oggi è domenica'
+            + '|Ich gehe zur Schule/vado a scuola/vengo da scuola/sono a scuola|Ich bin zu Hause/sono a casa/vado a casa/ho una casa|Was machst du?/che cosa fai?/che cosa dici?/che cosa vuoi?'
+            + '|Wann kommst du?/quando vieni?/dove vai?/come vieni?|Wohin gehst du?/dove vai?/quando vai?/come stai?|Mit wem spielst du?/con chi giochi?/che gioco è?/dove giochi?'
+            + '|Wir sind Freunde/siamo amici/siete amici/sono un amico|Das Essen ist fertig/è pronto!/è finito!/è freddo!',
         6: 'Es ist ein Uhr/è l’una/sono l’una/è uno|Es ist drei Uhr/sono le tre/è le tre/sono tre ore|'
             + 'Wie viel kostet das?/quanto costa?/quanti sono?/che ore sono?|Ich mag Eis/mi piace il gelato/mi piaci il gelato/io piace il gelato|'
             + 'Ich verstehe nicht/non capisco/non lo so/non posso|Ich weiß es nicht/non lo so/non capisco/non voglio|'
