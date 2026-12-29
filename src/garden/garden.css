@@ -133,13 +133,9 @@
     z-index: 3;
     width: max-content;
     max-width: min(300px, calc(100vw - 20px));
-    padding: calc(11px - var(--line)) calc(17px - var(--line)) calc(11px - var(--line)); /* as large as with the thick line it had */
-    border: var(--line) solid var(--edge);
-    border-radius: 16px;
-    background: #fffaf0;
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.3;
+    --mouth-far: 44;
+    padding: 11px 20px 13px;
+    font: 600 16px/1.3 var(--lettering);
     text-align: center;
 }
 .garden-bubble::after { content: ''; position: absolute; left: var(--tip, 50%); top: calc(100% - 7px); width: 14px; height: 14px; border: solid var(--edge); border-width: 0 var(--line) var(--line) 0; background: #fffaf0; transform: translateX(-50%) rotate(45deg); }
@@ -176,7 +172,7 @@
 
 /* a phone held sideways has little height */
 @media (max-height: 480px) {
-    .garden-bubble { font-size: 15px; padding: 5px 12px; }
+    .garden-bubble { font-size: 15px; padding: 6px 15px 7px; }
     .garden-asks { padding: 5px 8px 4px; }
     .garden-look-picture { max-width: 68px; }
     .garden-riddle { font-size: 34px; }

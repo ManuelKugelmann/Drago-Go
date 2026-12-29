@@ -14,21 +14,21 @@ function tailOf(node, wide, high) {
     return sides.sort((a, b) => a[0] - b[0])[0][1];
 }
 
-/** node: a placed box that keeps its children. mouthOf(): where the mouth is, [x, y] px from the box's upper left corner; without it the tail goes where the style sheet has one. -> { again(): look anew, stop() } */
+/** node: a placed box with its words in a child. mouthOf(): where the mouth is, [x, y] px from the box's upper left corner; without it the tail goes where the style sheet has one. -> { again(): look anew, stop() } */
 export function speaks(node, mouthOf = null) {
     let drawn = '';
     const draw = () => {
         const wide = node.offsetWidth, high = node.offsetHeight;
         if (!wide || !high) return;
-        const mouth = (mouthOf ? mouthOf() : tailOf(node, wide, high))?.map(Math.round) ?? null, key = `${wide} ${high} ${mouth}`;
-        if (key === drawn) return;
+        const mouth = (mouthOf ? mouthOf() : tailOf(node, wide, high))?.map(Math.round) ?? null, key = `${wide} ${high} ${mouth}`, old = node.querySelector(':scope > .balloon');
+        if (old && key === drawn) return; // a screen that sets new words may have taken it away
         drawn = key;
-        node.querySelector(':scope > .balloon')?.remove();
+        old?.remove();
         node.insertAdjacentHTML('beforeend', balloon(wide, high, { mouth }));
     };
     const size = new ResizeObserver(draw), moved = new MutationObserver(draw);
     node.classList.add('speaks');
     size.observe(node, { box: 'border-box' });
-    moved.observe(node, { attributes: true, attributeFilter: ['style', 'class'] });
+    moved.observe(node, { childList: true, attributes: true, attributeFilter: ['style', 'class'] });
     return { again: draw, stop() { size.disconnect(); moved.disconnect(); } };
 }
