@@ -5,7 +5,7 @@
 // beds: in the order of data/crops.js. bend: so far its ends lie behind its middle; turn: radians; round: 0 with corners .. 1 without; high: of the heap; edged: stones hold it in front;
 // stand: x, z where the dragon works at it, never in a bed and before what the question hides; rear: so far back that the question hangs below the dragon instead of above it; in a low window it stands before all of them.
 /** The colour of the path over the grey picture of the ground: the same earth as in the beds, trodden dry. */
-export const PATH = { colour: [1.34, 1.36, 1.36], half: 0.2 };
+export const PATH = { art: 'farm/way', colour: [1, 1, 1], half: 0.24 };
 
 export const FIELDS = {
     upright: {

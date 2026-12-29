@@ -1,27 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { STEPS } from '../src/data/garden.js';
 import { LIGHTS } from '../src/data/light.js';
-import { BEHIND, WINTER_PLANTS, drawnLayers } from '../src/garden/landscape.js';
-import { WILD_PLANTS, sceneSvg } from '../src/garden/scene.js';
-import { GROWN, WITHERED, winterArt } from '../src/garden/winter.js';
 import { footSnow, isWinter, roofSnow, snowPoint, strawPoint, whitenPoint, winterLight } from '../src/kit/winter.js';
 import { FAIR, WEATHERS } from '../src/map/weather.js';
 
-const there = (art) => existsSync(new URL(`../public/art/${art}.webp`, import.meta.url));
-
-test('snow that lies makes a winter, and every painted layer has a picture of it', () => {
+test('snow that lies makes a winter', () => {
     assert.equal(isWinter(FAIR), false);
     assert.ok(isWinter(WEATHERS.white) && isWinter(WEATHERS.snow));
-    for (const art of ['garden/lawn', ...BEHIND.flatMap((layer) => layer.art ?? layer.ends)]) assert.ok(there(winterArt(art)), art);
-    for (const { art } of WINTER_PLANTS) assert.ok(there(art), art);
-    for (const id of GROWN) assert.ok(STEPS.some((step) => step.id === id), id);
-});
-
-test('without pictures the winter is drawn as well', () => {
-    const summer = drawnLayers(), winter = drawnLayers(true);
-    for (const id of ['trees', 'lawn']) assert.ok(winter[id] !== summer[id] && !/NaN|undefined|null/.test(winter[id]), id);
 });
 
 test('snow lies on what faces up and on every upper edge, not on the side of a thing', () => {
@@ -50,12 +35,6 @@ test('no red or pink blossom looks out of the snow, a wooden fence keeps its col
     const seen = (...points) => { whitenPoint(points, 0); return points; };
     for (const blossom of [[203, 120, 127, 255], [144, 56, 68, 255], [210, 90, 80, 255]]) { const [red, green] = seen(...blossom); assert.ok(red - green < (blossom[0] - blossom[1]) * 0.4, blossom.join()); }
     for (const wood of [[192, 146, 104, 255], [163, 118, 82, 255]]) assert.deepEqual(seen(...wood), wood);
-});
-
-test('a plant that has withered is not there', () => {
-    const scene = sceneSvg({ done: {} }, (name) => (WITHERED.includes(name) ? null : `art/${name}.webp`));
-    assert.ok(WITHERED.every((name) => WILD_PLANTS.includes(name)));
-    assert.ok(!/null/.test(scene) && !scene.includes('flowers') && scene.includes('bush'));
 });
 
 test('the day keeps its light, evening and night have their own', () => {

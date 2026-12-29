@@ -14,18 +14,15 @@ import { BUILDS } from '../data/farmBuilds.js';
 import { FARM, growsLine } from '../data/farmWords.js';
 import { LIGHTS } from '../data/light.js';
 import { mountDragon } from '../dragons/canvas.js';
-import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { createHand } from '../games/hand.js';
 import { earnStars } from '../garden/earn.js';
 import { createKeeper } from '../home/keeper.js';
 import { appear } from '../kit/appear.js';
 import { speaks } from '../kit/speaks.js';
-import { isWinter, winterLight } from '../kit/winter.js';
 import { helper } from '../greeter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
-import { skyInside } from '../map/outdoors.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
@@ -60,7 +57,7 @@ export async function openFarm({ friend, grade }) {
         speaks(says);
         header.append(title, back);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), sky = skyInside(), light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky);
+        const time = daytime(new Date().getHours()), light = LIGHTS[time];
         lightSigns(screen, time);
         hangLights(screen, { place: light.place, dragon: light.dragon });
         const buttons = new Map(BEDS.map((id) => {
@@ -291,7 +288,7 @@ export async function openFarm({ friend, grade }) {
             loop.start();
         }
         const goFlat = () => { place = null; shown.clear(); screen.classList.remove('deep'); for (const button of buttons.values()) button.style.cssText = ''; for (const button of sites.values()) button.style.cssText = ''; show(); showSites(); };
-        const ready = createFarmPlace(canvas, { light, lost: goFlat, turned: () => lay(), bees: !isWinter(sky) && time !== 'night', rubble: BEDS.flatMap((id) => piecesOn(farm, id)).filter(({ state }) => state !== 'gone').map(({ kind }) => kind) }).then((made) => {
+        const ready = createFarmPlace(canvas, { light, lost: goFlat, turned: () => lay(), bees: time !== 'night', rubble: BEDS.flatMap((id) => piecesOn(farm, id)).filter(({ state }) => state !== 'gone').map(({ kind }) => kind) }).then((made) => {
             if (over) return made?.leave();
             place = made;
             screen.classList.toggle('deep', Boolean(place));

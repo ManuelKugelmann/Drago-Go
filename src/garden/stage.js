@@ -2,33 +2,32 @@
 import { SCENE } from '../data/garden.js';
 import { followPan, paintedLayer, paintedPiece } from '../parallax/layers.js';
 import { layerShift, layerWidth } from '../parallax/maths.js';
-import { BEHIND, FRONT_SPEED, PLANTS, PLANT_SUNK, WINTER_PLANTS, drawnLayers } from './landscape.js';
+import { BEHIND, FRONT_SPEED, PLANTS, PLANT_SUNK, drawnLayers } from './landscape.js';
 import { leanLayers, roomFor } from './lean.js';
 import { landHeight } from './view.js';
-import { winterArt } from './winter.js';
 
 const make = (className) => Object.assign(document.createElement('div'), { className });
 const FRONT_HIGH = SCENE.height * 0.3; // the layer in front is only as high as its plants
 
 /**
- * onSize(): the garden has another size. winter: snow lies there. -> { stage, viewport, scene, unit(): px of a scene unit, leave() }
+ * onSize(): the garden has another size. -> { stage, viewport, scene, unit(): px of a scene unit, leave() }
  * What stands in the garden goes into scene, placed in shares of it or with calc(var(--unit) * n).
  */
-export function createStage(onSize, winter = false) {
+export function createStage(onSize) {
     const stage = make('garden-stage'), viewport = make('garden-viewport'), scene = make('garden-scene'), lawn = make('garden-lawn');
-    const drawn = drawnLayers(winter), artOf = (art) => (winter ? winterArt(art) : art);
+    const drawn = drawnLayers();
     scene.style.aspectRatio = `${SCENE.width} / ${SCENE.height}`;
     scene.append(lawn);
     viewport.append(scene);
-    paintedLayer(lawn, artOf('garden/lawn'), drawn.lawn);
+    paintedLayer(lawn, 'garden/lawn', drawn.lawn);
     const behind = BEHIND.map((layer) => {
         const node = make(`garden-layer garden-${layer.id}`);
-        if (layer.art) paintedLayer(node, artOf(layer.art), drawn[layer.id]);
+        if (layer.art) paintedLayer(node, layer.art, drawn[layer.id]);
         else node.append(...layer.ends.map((art) => paintedPiece('garden-end', art)));
         return { ...layer, node };
     });
     const front = make('garden-layer garden-front');
-    const plants = (winter ? WINTER_PLANTS : PLANTS).map((plant) => {
+    const plants = PLANTS.map((plant) => {
         const node = paintedPiece('garden-plant', plant.art), whole = plant.height / (1 - PLANT_SUNK);
         node.style.height = `${(whole / FRONT_HIGH) * 100}%`;
         node.style.bottom = `${((plant.height - whole) / FRONT_HIGH) * 100}%`;

@@ -22,26 +22,16 @@ export const PLANTS = [
     { art: 'garden/plant-1', x: 1650, height: 104, turned: true },
     { art: 'garden/plant-3', x: 2190, height: 165 },
 ];
-/** And while snow lies. */
-export const WINTER_PLANTS = [
-    { art: 'adventure/snow-bush', x: 20, height: 128 },
-    { art: 'adventure/snow-rock', x: 600, height: 62 },
-    { art: 'adventure/snow-bush', x: 1070, height: 86, turned: true },
-    { art: 'adventure/snow-fir-2', x: 1306, height: 128 },
-    { art: 'adventure/snow-bush', x: 1660, height: 92 },
-    { art: 'adventure/snow-fir', x: 2196, height: 168 },
-];
 export const PLANT_SUNK = 0.14; // share of a plant that lies below the lower edge
 
 const { width, height, horizon } = SCENE;
 const svg = (top, high, inner) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${top} ${width} ${high}" preserveAspectRatio="xMinYMid slice" aria-hidden="true">${inner}</svg>`;
 
-const SUMMER = { trees: ['#5f9f5a', '#4f8f52'], grass: ['#a9d77a', '#6fb35a'], blades: '#5fa351' };
-const WINTER = { trees: ['#e6edf4', '#d3deea'], grass: ['#f6f8fb', '#cbd8e8'], blades: '#a9b9ca' };
+const DRAWN = { trees: ['#5f9f5a', '#4f8f52'], grass: ['#a9d77a', '#6fb35a'], blades: '#5fa351' };
 
 /** The layers drawn by code, for when a picture is missing: { sky, trees, lawn } */
-export function drawnLayers(winter = false) {
-    const { trees, grass, blades } = winter ? WINTER : SUMMER;
+export function drawnLayers() {
+    const { trees, grass, blades } = DRAWN;
     const box = Object.fromEntries(BEHIND.map((layer) => [layer.id, [layer.top, layer.height]])), { haze, rock, light } = BACKDROP.drawn;
     return {
         sky: svg(...box.sky, rect(0, 0, width, 400, haze) + each(5, (i) => ellipse(i * 450, 60 + (i % 2) * 40, 210, 330, rock, ' opacity="0.55"')) + each(4, (i) => ellipse(225 + i * 450, 260, 90, 190, light, ' opacity="0.8"'))),

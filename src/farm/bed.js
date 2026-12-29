@@ -72,13 +72,13 @@ export function edgeMeshes(height, bed, { seed, tall, long }) {
 }
 
 /** The grass that stands before it and at its sides: behind it the heap hides the ground. As edgeMeshes(); part: as for bedMesh */
-export function turfMesh(height, bed, { seed, tall, long, part = 1 }) {
+export function turfMesh(height, bed, { seed, tall, long, tint, part = 1 }) {
     const own = { ...bed, wide: bed.wide * part, deep: bed.deep * part }, [from, to] = TURF.round, many = Math.round((to - from) * TURF.many);
     const line = Array.from({ length: many + 1 }, (_, i) => {
         const angle = Math.PI * (from + ((to - from) * i) / many), { x, z } = rim(own, seed, angle), px = bed.x + x * TURF.out + TURF.sway * Math.sin(i * 2.4), pz = bed.z + z * TURF.out + 0.02;
         return { x: px, z: pz, top: height(px, pz) + tall * (0.72 + 0.24 * Math.sin(i * 0.7 + seed * 2)) };
     });
-    return stonesAlong(line, { tall, long, start: seed * 2.3 });
+    return stonesAlong(line, { tall, long, tint, start: seed * 2.3 });
 }
 
 /** How high the earth stands over the grass at a place of the bed (from its middle), so that a plant stands on it. */

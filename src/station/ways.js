@@ -4,22 +4,16 @@ import '../base/world/bubbles.css';
 import '../market/market.css';
 import './ways.css';
 import { artPath } from '../art.js';
-import { topScreenLately } from '../back.js';
 import { element } from '../base/dom.js';
 import { LIGHTS } from '../data/light.js';
 import { WAYS, WAY_PAINTINGS } from '../data/ways.js';
 import { mountDragon } from '../dragons/canvas.js';
-import { letFall } from '../encounter/falling.js';
-import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { appear } from '../kit/appear.js';
 import { gripPicture } from '../kit/grip.js';
-import { hazeOver } from '../kit/haze.js';
 import { createNearer } from '../kit/nearer.js';
 import { speaks } from '../kit/speaks.js';
-import { isWinter, winterLight } from '../kit/winter.js';
 import { daytime } from '../map/life.js';
-import { skyInside } from '../map/outdoors.js';
 import { arrive } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
 import { headingOf } from '../scene3d/facing.js';
@@ -42,7 +36,7 @@ export function openWays({ friend, travel }) {
         header.append(title, back);
         speaks(says);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), sky = skyInside(), winter = isWinter(sky), light = weathered(winter ? winterLight(time) : LIGHTS[time], sky);
+        const time = daytime(new Date().getHours()), light = LIGHTS[time];
         lightSigns(screen, time);
         hangLights(screen, { place: light.place, dragon: light.dragon });
 
@@ -72,11 +66,10 @@ export function openWays({ friend, travel }) {
             for (const { id, place } of places) Object.assign(place.style, Object.fromEntries(Object.entries(placeIn(view, painting.places[id], width, height)).map(([side, px]) => [side, `${px}px`])));
             if (!walks) stand(painting.stand);
             if (!anew) return;
-            const art = winter ? painting.winter : painting.art;
-            flat.src = artPath(`deep/${art}-behind`);
+            flat.src = artPath(`deep/${painting.art}-behind`);
             hill?.leave();
             hill = null;
-            const mine = ++hung, made = await createHill(world, { art, relief: painting.art, top: painting.top * 100, dragon: spot, things: places.map(({ place }) => place) }).catch((error) => { console.warn(error); return null; });
+            const mine = ++hung, made = await createHill(world, { art: painting.art, top: painting.top * 100, dragon: spot, things: places.map(({ place }) => place) }).catch((error) => { console.warn(error); return null; });
             if (mine !== hung || over) made?.leave(); else hill = made;
         }
 
@@ -114,7 +107,6 @@ export function openWays({ friend, travel }) {
             over = true;
             cancelAnimationFrame(walks);
             watcher.disconnect();
-            dry();
             letGrip();
             hill?.leave();
             live?.destroy();
@@ -124,13 +116,11 @@ export function openWays({ friend, travel }) {
 
         back.addEventListener('click', leave);
         world.prepend(flat, spot);
-        const haze = hazeOver(sky, WAY_PAINTINGS.tall.horizon);
-        if (haze) world.prepend(haze);
         const scene = createNearer(world), letGrip = gripPicture(scene.node, { may: () => !walks && !over, move: scene.move });
         screen.append(scene.node, header, says);
         document.body.append(screen);
         try { live = mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, lively: true, facing: 'right', look: 'child', place: { name: 'meadow', much: light.thrown } }); } catch (error) { console.warn(error); }
-        const dry = letFall(header, sky, () => topScreenLately() !== screen), watcher = new ResizeObserver(() => { hang().catch((error) => console.warn(error)); });
+        const watcher = new ResizeObserver(() => { hang().catch((error) => console.warn(error)); });
         watcher.observe(screen);
         appear(screen, flat.decode().catch(() => {}));
         arrive([...places.map(({ place }) => place), says]);

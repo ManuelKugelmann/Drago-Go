@@ -57,7 +57,6 @@
     scrollbar-width: none; /* a mouse drags it, parallax/mousePan.js */
 }
 .garden-scene { position: relative; }
-.garden-snowy { --shade: 74 92 128; } /* shadows on snow are blue, on the lawn they are green */
 .garden-lawn { position: absolute; inset: 0; background: center / 100% 100% no-repeat; }
 .garden-picture { position: absolute; inset: 0; }
 .garden-shining { position: absolute; inset: 0; pointer-events: none; }
@@ -170,7 +169,6 @@
     box-shadow: 0 0 0 1.5px var(--ink);
 }
 .garden-riddle { display: grid; place-items: center; color: #4a2f1a; font: 700 44px/1 var(--lettering); text-shadow: 0 0 3px #fffaf0, 0 0 9px #fffaf0; }
-.garden-snowy .garden-look-picture { background-image: url(/art/garden/snow/lawn.webp), var(--garden-far), linear-gradient(#cfe4f4 35%, #e6ecf5 35%); }
 .garden-look[aria-pressed='true'] .garden-look-picture { box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 5px #ffd35a; }
 
 /* a phone held sideways has little height */

@@ -12,7 +12,7 @@ export const WAYS = {
 // places: at: the middle of what is tapped, wide, high: how large that is; way: where the dragon walks to it.
 export const WAY_PAINTINGS = {
     tall: {
-        art: 'ways', winter: 'ways-winter', wide: 1152, high: 2176, horizon: 0.52, top: 0.78, stand: [0.47, 0.877], tall: 0.15,
+        art: 'ways', wide: 1152, high: 2176, horizon: 0.52, top: 0.78, stand: [0.47, 0.877], tall: 0.15,
         places: {
             foot: { at: [0.15, 0.672], wide: 0.24, high: 0.12, way: [[0.43, 0.729], [0.22, 0.681], [0.12, 0.623]] },
             cart: { at: [0.48, 0.607], wide: 0.24, high: 0.1, way: [[0.49, 0.697], [0.49, 0.649]] },
@@ -20,7 +20,7 @@ export const WAY_PAINTINGS = {
         },
     },
     wide: {
-        art: 'ways-wide', winter: 'ways-wide-winter', wide: 2048, high: 1152, horizon: 0.4, top: 0.72, stand: [0.528, 0.87], tall: 0.25,
+        art: 'ways-wide', wide: 2048, high: 1152, horizon: 0.4, top: 0.72, stand: [0.528, 0.87], tall: 0.25,
         places: {
             foot: { at: [0.17, 0.74], wide: 0.16, high: 0.22, way: [[0.4, 0.86], [0.213, 0.83], [0.2, 0.67], [0.174, 0.5]] },
             cart: { at: [0.483, 0.5], wide: 0.24, high: 0.18, way: [[0.5, 0.65], [0.483, 0.575]] },

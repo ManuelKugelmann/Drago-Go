@@ -1,7 +1,7 @@
 // Paints snow on pictures that are there already, once for each: a second picture of everything would have to be fetched. How it lies: winter.js.
 import { formOfPicture } from '../scene3d/form.js';
 import { sizeOf } from '../unpacked.js';
-import { footSnow, snowPoint, strawPoint, whitenPoint } from './winter.js';
+import { footSnow, snowPoint, strawPoint } from './winter.js';
 
 const CAP = 0.045, FROST = 0.45, TIPS = 0.35; // so deep it lies on every upper edge, as a share of the height; how much of its colour what grows loses; so much of the cap thin blades carry
 
@@ -27,22 +27,6 @@ export function snowOn(picture, grows = false, straw = false, foot = true) {
         const edge = 1 - (covered(n - far) + covered(n - mid) + covered(n - near)) / 765;
         if (straw) { strawPoint(points, i); snowPoint(points, i, -1, Math.max(edge * TIPS, foot ? footSnow((n % width) / width, n / solid.length) : 0)); } else snowPoint(points, i, faces[i + 1] / 127.5 - 1, edge, frost);
     }
-    ctx.putImageData(all, 0, 0);
-    return canvas;
-}
-
-/** picture: of ground; colour: its own, on the whole; share: so much of what is painted on it stays. -> a canvas of the same, quieter */
-export function quieter(picture, colour, share) {
-    const { canvas, ctx, width, height } = copyOf(picture);
-    Object.assign(ctx, { globalAlpha: 1 - share, fillStyle: colour });
-    ctx.fillRect(0, 0, width, height);
-    return canvas;
-}
-
-/** picture: of far hills; part: only so much of it from the top is seen. -> a canvas of the whole size: the same in snow */
-export function snowOver(picture, part = 1) {
-    const { canvas, ctx, width, height, all } = copyOf(picture), until = Math.ceil(height * part) * width * 4;
-    for (let i = 0; i < until; i += 4) whitenPoint(all.data, i);
     ctx.putImageData(all, 0, 0);
     return canvas;
 }

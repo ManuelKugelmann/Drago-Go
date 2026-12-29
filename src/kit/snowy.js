@@ -84,9 +84,3 @@ export function snowyAddress(key, make, own = key) {
 
 /** how: 'far', 'place', 'land', 'roof' or 'thing' while snow lies there, else false. -> the address of the picture as it is now, or a promise of it */
 export const addressIn = (art, how) => (how ? snowyAddress(`${how} ${art}`, () => madeOf(art, (picture) => HOW[how](picture, art)), artPath(art)) : artPath(art));
-
-/** Gives a picture on a screen what it shows. -> a promise, done when it can be seen */
-export async function hangUp(image, art, how) {
-    image.src = await addressIn(art, how);
-    await image.decode().catch(() => {}); // a missing picture leaves its place empty
-}

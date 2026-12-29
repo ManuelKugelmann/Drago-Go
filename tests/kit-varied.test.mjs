@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { ALIKE } from '../src/data/alike.js';
-import { FIELD_PLANTS, WINTER_PLANTS } from '../src/data/farmland.js';
+import { FIELD_PLANTS } from '../src/data/farmland.js';
 import { PLANTS } from '../src/data/schoolway.js';
 import { varied } from '../src/kit/varied.js';
 
@@ -31,7 +31,7 @@ test('a kind with only one picture is mirrored; what is built stays as it is', (
 });
 
 test('on the farm and in the meadow nobody sees the same picture twice within a few steps', () => {
-    for (const plants of [FIELD_PLANTS, WINTER_PLANTS, PLANTS]) {
+    for (const plants of [FIELD_PLANTS, PLANTS]) {
         const seen = varied(plants);
         seen.forEach((a, i) => seen.slice(i + 1).forEach((b) => assert.ok(a.art !== b.art || a.turned !== b.turned || Math.hypot(a.x - b.x, a.z - b.z) > 3, `${a.art} at ${a.x} and at ${b.x}`)));
         seen.forEach((one, i) => assert.ok(one.height > plants[i].height * 0.65 && one.height < plants[i].height * 1.5));

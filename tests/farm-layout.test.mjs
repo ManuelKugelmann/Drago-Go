@@ -4,14 +4,14 @@ import { existsSync } from 'node:fs';
 import { BEDS, CROPS, FALLOW, WEED } from '../src/data/crops.js';
 import { BUILDS } from '../src/data/farmBuilds.js';
 import { FIELDS } from '../src/data/farmFields.js';
-import { FIELD_PLANTS, WINTER_PLANTS, inWinter } from '../src/data/farmland.js';
+import { FIELD_PLANTS } from '../src/data/farmland.js';
 import { RUBBLE } from '../src/data/rubble.js';
 import { FARM, growsLine } from '../src/data/farmWords.js';
 import { EYE, HILL, TALL } from '../src/data/schoolway.js';
 import { bedMesh, edgeMeshes, heapAt, roomOf, spotIn, turfMesh } from '../src/farm/bed.js';
 import { beesAt } from '../src/farm/bees.js';
 import { flatBed } from '../src/farm/flat.js';
-import { pathMesh, rowsBetween, stepOf, stepped, stonesAlong, wallLine } from '../src/farm/ground.js';
+import { pathMesh, rowsBetween, stepOf, stepped, stonesAlong, tuftsAlong, wallLine } from '../src/farm/ground.js';
 import { basketAt, fieldIn, plantsIn, signsApart, sitesAt } from '../src/farm/layout.js';
 import { pouring, POURED } from '../src/farm/pour.js';
 import { hill } from '../src/scene3d/ground.js';
@@ -48,7 +48,7 @@ test('no two beds of a field are alike, and they lie in no rows', () => {
     for (const { beds, tufts } of Object.values(FIELDS)) {
         assert.equal(new Set(beds.map(({ wide, deep, bend = 0, round }) => `${wide} ${deep} ${bend} ${round}`)).size, beds.length);
         assert.ok(beds.some(({ edged }) => edged) && beds.some(({ bend }) => bend > 0) && beds.some(({ bend }) => bend < 0));
-        for (const { art } of [...tufts, ...inWinter(tufts)]) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
+        for (const { art } of [...tufts, ...FIELD_PLANTS]) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
     }
 });
 
@@ -153,6 +153,12 @@ test('grass stands before a bed and beside it, not in it; the path lies on the g
     const path = pathMesh(height, FIELDS.wide.path, { half: 0.2, colour: [1, 1, 1] });
     assert.ok(sound(path));
     for (let k = 0; k < path.positions.length; k += 3) assert.ok(Math.abs(path.positions[k + 1] - height(path.positions[k], path.positions[k + 2]) - 0.03) < 1e-9);
+    const tufts = tuftsAlong(height, FIELDS.wide.path, 0.2, [1, 1, 1]);
+    assert.ok(sound(tufts) && tufts.positions.length / 18 > 8);
+    for (let k = 0; k < tufts.positions.length; k += 18) { // both feet of every tuft stand in the ground, at the edge of the path
+        const [ax, ay, z, bx, by] = tufts.positions.slice(k), x = (ax + bx) / 2, near = Math.min(...FIELDS.wide.path.map(([px, pz]) => Math.hypot(px - x, pz - z)));
+        assert.ok(ay === by && Math.abs(ay - height(x, z)) < 0.05 && near < 3, `${x} ${z}`);
+    }
 });
 
 test('a place in a bent bed is found again', () => {
@@ -168,15 +174,6 @@ test('a bed can be drawn by code with everything that grows in it', () => {
 test('every picture of the farm is there', () => {
     const arts = [...Object.values(FALLOW).flat().flatMap(({ kind }) => ['', '-cracked', '-rest'].map((end) => `clear/${kind}${end}`)), WEED.art, 'farm/sprout', 'farm/can', ...Object.values(BUILDS).map(({ art }) => art), ...FIELD_PLANTS.map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit, plants }]) => [fruit, sign, ...['leaves', 'tall', 'ripe'].map((stage) => plants.art?.[stage] ?? `farm/${crop}-${stage}`)])];
     for (const art of new Set(arts)) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
-});
-
-test('in winter everything stands where it stood, and nothing blooms or bears fruit', () => {
-    const spot = ({ x, z }) => `${x} ${z}`, summer = new Map(FIELD_PLANTS.map((plant) => [spot(plant), plant]));
-    for (const plant of WINTER_PLANTS) {
-        assert.equal(summer.get(spot(plant))?.height, plant.height);
-        assert.ok(existsSync(new URL(`../public/art/${plant.art}.webp`, import.meta.url)) && !/apple|barley|flowers|poppies/.test(plant.art), plant.art);
-    }
-    assert.ok(WINTER_PLANTS.some(({ white }) => white) && WINTER_PLANTS.some(({ built }) => built));
 });
 
 test('what is said on the farm is short', () => {
