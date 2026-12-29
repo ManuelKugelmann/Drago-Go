@@ -27,6 +27,9 @@ export function createScene(refit, ...args) {
     return scene;
 }
 
+/** The level is seen as a painted landscape: of its pictures only those of its things are shown. */
+export const isPainted = (scene) => Boolean(scene.deep && 'still' in scene.deep);
+
 /**
  * From now on the dragon in the level is alive: scene.walker (deep/walker.js). It stays a still picture in the flat view and at the
  * last step of detail, where a device lands only when all else was too much for it; a step before that it lives with fewer pictures
@@ -71,7 +74,7 @@ export function leaveScene(scene) {
  */
 export function notePace(scene, gap) {
     if (!scene.deep || scene.deep.still || scene.next || !scene.pace.add(gap, stepsSoon())) return;
-    if (!stepDown()) { if ('still' in scene.deep) return lieStill(scene); visit.tooSlow = true; leaveScene(scene); } else if (detail('scene') >= LAST_DETAIL) restWalker(scene); else if (detail('scene') >= PLAIN_FROM) scene.walker?.slow();
+    if (!stepDown()) { if (isPainted(scene)) return lieStill(scene); visit.tooSlow = true; leaveScene(scene); } else if (detail('scene') >= LAST_DETAIL) restWalker(scene); else if (detail('scene') >= PLAIN_FROM) scene.walker?.slow();
     scene.refit();
 }
 
