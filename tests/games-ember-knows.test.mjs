@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { ASKED } from '../src/games/ember/sim.js';
 import { GRADES, share, middle, many } from './ember-players.mjs';
 
-test('a round has enough to work out: who knows most is asked eight sets of gates, and who knows seven in ten still wins more often than not', () => {
+test('a round has enough to work out: who knows most is asked nine or ten sets of gates, and who knows seven in ten still wins more often than not', () => {
     for (const grade of [1, 2, 3, 4, 7, 9, 13]) {
         const knows = many('knows', 24, { grade, skill: 0.88 }), learns = many('knows', 24, { grade, skill: 0.7 });
-        assert.ok(middle(knows.map((each) => each.asked)) >= 8, `grade ${grade}: ${middle(knows.map((each) => each.asked))} sets`);
+        assert.ok(middle(knows.map((each) => each.asked)) >= 9, `grade ${grade}: ${middle(knows.map((each) => each.asked))} sets`);
         assert.ok(share(learns, (each) => each.won) > 0.5, `grade ${grade}: seven in ten win ${share(learns, (each) => each.won)}`);
     }
 });
