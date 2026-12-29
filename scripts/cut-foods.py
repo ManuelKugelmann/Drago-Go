@@ -1,4 +1,4 @@
-"""Things cut out of paintings on a plain grey ground: python scripts/cut-foods.py <folder with the paintings> [food | room] -> public/art/things/<set>-*.webp
+"""Things cut out of paintings on a plain grey ground: python scripts/cut-foods.py <folder with the paintings> [food | room] [names] -> public/art/things/<set>-*.webp
 
 food: what dragons like best; room: what lies about in a child's room.
 
@@ -18,11 +18,13 @@ SETS = {
     'room': {'books': 'books-8', 'teddy': 'teddy-3', 'bricks': 'bricks-8', 'clothes': 'clothes-3', 'pens': 'pencils-3'},
 }
 CLOSED = {'clothes'}  # as grey as the ground in places, but without gaps
+ONE = {'nut': [(0, 388), (362, 398)]}  # there are two in the painting, and they are counted: only what lies right of this column is taken, [from this row on, column]
 WHICH = sys.argv[2] if len(sys.argv) > 2 else 'food'
 TALL = 128  # points of the longer side
 COLOURED, DARKER, LIGHTER = 7, 42, 5  # how far the ground may be from the colour of the border (Lab)
 
 for name, source in SETS[WHICH].items():
+    if name not in (sys.argv[3:] or [name]): continue
     paint = np.asarray(Image.open(Path(sys.argv[1]) / f'{source}.png').convert('RGB'))
     lab = cv2.cvtColor(paint.astype(np.float32) / 255, cv2.COLOR_RGB2LAB)
     border = np.median(np.concatenate([lab[:12].reshape(-1, 3), lab[-12:].reshape(-1, 3), lab[:, :12].reshape(-1, 3), lab[:, -12:].reshape(-1, 3)]), 0)
@@ -32,6 +34,7 @@ for name, source in SETS[WHICH].items():
     seeds = np.zeros_like(grey)
     seeds[[0, -1]] = seeds[:, [0, -1]] = True
     thing = ~ndi.binary_propagation(seeds & grey, mask=grey)
+    for row, column in ONE.get(name, []): thing[row:, :column] = False
     parts, many = ndi.label(thing)
     thing = parts == 1 + np.argmax(ndi.sum(thing, parts, range(1, many + 1)))
     # gaps in it through which the ground is seen
