@@ -85,3 +85,24 @@ test('the step that is told fits the question, and every step is told somewhere'
     }
     for (const [kind, lines] of Object.entries(FITTING_STEPS)) for (const [says, step] of lines) assert.ok(LESSONS[kind][step] && used.get(kind).has(step), `${kind}: ${says} is never asked`);
 });
+
+test('the next task has the same rule behind it, or is of the same sort', () => {
+    const random = seeded(3), next = (subject, grade, id) => {
+        const only = chaptersOf(subject, grade).find((chapter) => chapter.id === id), missed = newTask({ subject, grade, random, only }), practice = createPractice();
+        practice.missed(id, DAY, missed);
+        return [missed, newTask({ subject, grade, random, recent: [`${missed.question}|${missed.answer}`], only: practice.take(subject, grade, any()) })];
+    };
+    let same = 0;
+    for (let n = 0; n < 300; n++) {
+        const [missed, then] = next('english', 6, 'english:grammar');
+        assert.equal(then.chapter, 'english:grammar');
+        if (missed.rule === then.rule) same += 1;
+    }
+    assert.ok(same > 260, `${same} of 300 with the same rule`); // some rules have one sentence only
+    let alike = 0;
+    for (let n = 0; n < 200; n++) {
+        const [missed, then] = next('math', 7, 'math:areas');
+        if (fittingStep('areas', missed) === fittingStep('areas', then)) alike += 1;
+    }
+    assert.ok(alike > 195, `${alike} of 200 of the same shape`); // it is not drawn for ever
+});

@@ -28,7 +28,7 @@ function tasks(subject, grade, count = 500) {
 
 function assertChoiceTask(task) {
     // `also`: an answer among the choices that counts as right, too (a personification is a metaphor)
-    assert.deepEqual(Object.keys(task).filter((key) => key !== 'also' && key !== 'more').sort(), ['answer', 'chapter', 'choices', 'input', 'question', 'why'], task.question);
+    assert.deepEqual(Object.keys(task).filter((key) => !['also', 'more', 'rule'].includes(key)).sort(), ['answer', 'chapter', 'choices', 'input', 'question', 'why'], task.question);
     for (const other of task.also ?? []) assert.ok(task.choices.includes(other) && other !== task.answer, task.question);
     assert.equal(task.input, 'choice');
     assert.equal(task.choices.length, 3, task.question);

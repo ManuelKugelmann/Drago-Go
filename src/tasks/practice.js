@@ -1,4 +1,5 @@
-// What comes after a task that was missed and explained: the next one is of the same kind, so the child tries at once what it has just read; where a kind had to be explained
+// What comes after a task that was missed and explained: the next one is of the same kind and, where that has several sorts, with the same rule
+// behind it or the same step of the lesson, so the child tries at once what it has just read; where a kind had to be explained
 // again without a right answer in between, the dragon tells a step of its lesson, too (data/lessons.js). And the kind is kept: it is asked more often, on the days that follow
 // as well, until the child is right in it at the first try, the last time on another day. Pure; the one of the running game is in src/storage/learned.js, src/storage/chapters.js
 // keeps `weak` on the device: { chapter id: { left: so many right answers more, day: when it was missed } }.
@@ -7,6 +8,7 @@ import { FITTING_STEPS } from '../data/tasks/tips.js';
 import { pick } from './chance.js';
 import { chaptersOf } from './chapters.js';
 import { endings } from './notation.js';
+import { MATHS } from './topics.js';
 
 const STEPS_FROM = 2; // so often explained: then a step of the lesson comes with it
 const LEFT = 3, SHARE = 0.3; // right answers it takes; of the tasks, while there is something to be practised
@@ -47,16 +49,21 @@ export function createPractice() {
             if (!chapter) return null;
             const many = (times.get(chapter) ?? 0) + 1, kind = chapter.split(':')[1], steps = (LESSONS[kind] ?? []).map(endings);
             times.set(chapter, many);
-            waits = chapter;
+            waits = { id: chapter, rule: task?.rule, step: task && FITTING_STEPS[kind] ? fittingStep(kind, task) : undefined };
             change(chapter, { left: LEFT, day });
             const step = many < STEPS_FROM || !steps.length ? null : steps[FITTING_STEPS[kind] ? task && fittingStep(kind, task) : (many - STEPS_FROM) % steps.length];
             return !step || task?.why?.includes(step) ? null : step; // not what the explanation has just said
         },
-        /** -> the chapter (chapters.js) the next task is to be of, or null: any. closed: as for newTask */
+        /** -> the chapter (chapters.js) the next task is to be of (with `rule` or `like` as newTask takes them), or null: any. closed: as for newTask */
         take(subject, grade, { random, closed }) {
-            const id = waits;
+            const missed = waits;
             waits = null;
-            if (id) return chaptersOf(subject, grade).find((chapter) => chapter.id === id) ?? null;
+            if (missed) {
+                const chapter = chaptersOf(subject, grade).find(({ id }) => id === missed.id) ?? null;
+                if (chapter && missed.rule) return { ...chapter, rule: missed.rule };
+                // in the languages the step often says the answer (a noun, a verb)
+                return chapter && subject === MATHS && missed.step !== undefined ? { ...chapter, like: (task) => fittingStep(chapter.kind, task) === missed.step } : chapter;
+            }
             if (!Object.keys(weak).length || random() >= SHARE) return null;
             const open = weakIn(subject, grade, closed);
             return open.length ? pick(random, open) : null;
