@@ -246,7 +246,7 @@ test('nobody wins by one fixed mistake or by digging anywhere', () => {
 });
 
 test('from the second clue on the steps have to be worked out: number pairs and dividing under 100, by grade and by what the class has had', () => {
-    const worked = (task) => { const [a, sign, b] = task.split('\u00a0'); return sign === ':' ? a / b : a - b; };
+    const worked = (task) => { const [a, sign, b] = task.replace(/(\d)\u00a0(?=\d{3})/g, '$1').split('\u00a0'); return sign === ':' ? a / b : a - b; }; // "1 000" has its gap
     for (const [grade, closed, dividing] of [[1, [], false], [2, [], true], [2, ['math:divide', 'math:range'], false], [3, [], true], [4, [], true]]) {
         let shared = 0;
         for (const round of rounds(grade, 60, { closed })) {
