@@ -1,0 +1,21 @@
+/* A sum drawn with ink and berries on the paper it stands on: dots, rows of dots, jumps on the number line (tasks/figure-drawing.js). */
+.figure-place { display: block; }
+.figure { display: block; width: calc(var(--wide) * var(--scale, 1px)); max-width: 100%; margin: 6px auto 2px; overflow: visible; }
+.figure circle { stroke: var(--ink); stroke-width: 1; }
+.figure .first { fill: #b9583f; }
+.figure .second { fill: #5f8fa6; }
+.figure .none { fill: none; stroke: var(--edge); opacity: 0.55; }
+.figure .gone, .figure .half { fill: none; stroke: var(--edge); }
+.figure path { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.figure .jump { stroke: #a34a33; stroke-width: 1.8; }
+.figure text { font-size: 14px; font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.figure .jump-name { fill: #a34a33; }
+.figure .side { font-size: 13px; text-anchor: start; }
+.figure .step { animation: figure-step 0.35s ease-out calc(var(--step) * 0.45s) backwards; }
+@keyframes figure-step { from { opacity: 0; } }
+@media (min-width: 700px) and (min-height: 700px) { .figure { --scale: 1.33px; } }
+.lessons-example .figure { margin-left: 0; }
+/* a low window needs its room for the dragon and the words, which say the same */
+@media (max-height: 700px) { .encounter-question .figure { --scale: 0.8px; } }
+@media (max-height: 599px) { .encounter-question .figure { display: none; } }
+@media (prefers-reduced-motion: reduce) { .figure .step { animation: none; } }

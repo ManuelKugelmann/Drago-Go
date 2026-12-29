@@ -1,0 +1,66 @@
+// What a sum looks like: what is drawn beside the words that explain it (why.js), and the same steps as there. Pure: numbers only, figure-drawing.js draws them.
+//   { kind: 'field', of: 10 | 20, there, more | off }   dots in the field of ten or twenty: some are there, some come, or the last ones go
+//   { kind: 'rows', of, groups, rest, off, half, says } rows of `of` dots, in groups that are reckoned one after the other; rest: dots in a row that is not full;
+//                                                       off: the last group goes; half: it is only there to be halved
+//   { kind: 'line', from, jumps, zero }                 jumps on the number line; zero: it is passed on the way
+import { MINUS, whole } from './notation.js';
+import { EASY, FEW, places, toTen } from './why.js';
+
+const FIELD = 20; // so many dots are seen at one glance, more go on the number line
+const ones = (many, step = 1) => Array.from({ length: many }, () => step);
+const field = (all, there, rest) => ({ kind: 'field', of: all > 10 ? FIELD : 10, there, ...rest });
+const line = (from, jumps, rest) => ({ kind: 'line', from, jumps, ...rest });
+
+export function plusFigure(a, b) {
+    const most = Math.max(a, b), few = Math.min(a, b), gap = toTen(most);
+    if (!few) return null;
+    if (most + few <= FIELD) return field(most + few, most, { more: few });
+    if (few <= FEW) return line(most, ones(few));
+    if (few < 10) return line(most, gap && gap < few ? [gap, few - gap] : [few]);
+    return line(most, places(few));
+}
+
+export function minusFigure(a, b) {
+    const left = a - b, over = a % 10;
+    if (!b || !left) return null;
+    if (a <= FIELD) return b > FEW && left <= FEW ? field(a, b, { more: left }) : field(a, a, { off: b });
+    if (b <= FEW) return line(a, ones(b, -1));
+    if (left <= FEW) return line(b, ones(left));
+    if (b < 10) return line(a, over && over < b ? [-over, over - b] : [-b]);
+    return line(a, places(b).map((part) => -part));
+}
+
+/** there + ? = to */
+export function pairFigure(there, to) {
+    const missing = to - there, round = to > 100 ? 100 : 10, gap = (round - (there % round)) % round;
+    if (to <= FIELD) return field(to, there, { more: missing });
+    return line(there, !gap || gap === missing ? [missing] : [gap, missing - gap]);
+}
+
+const GROUPS = { 1: [1], 2: [1, 1], 3: [2, 1], 4: [2, 2], 5: [5, 5], 6: [5, 1], 7: [5, 2], 8: [5, 3], 9: [9, 1], 10: [10] };
+export function timesFigure(a, b) {
+    const [by, of] = EASY.indexOf(a) <= EASY.indexOf(b) ? [a, b] : [b, a], groups = GROUPS[by], off = by === 9, half = by === 5;
+    if (!groups || of > 10) return null;
+    const says = groups.map((rows, index) => (off ? (index ? `${MINUS} ${of}` : `10 · ${of} = ${10 * of}`) : half && index ? `auch ${rows * of}` : rows === 1 ? `${index ? '+ ' : ''}${of}` : `${rows} · ${of} = ${rows * of}`));
+    return { kind: 'rows', of, groups, says, ...(off && { off }), ...(half && { half }) };
+}
+
+/** all : by */
+export function divideFigure(all, by) {
+    const rows = all / by;
+    return by > 10 || rows > 10 ? null : { kind: 'rows', of: by, groups: [rows], says: [`${rows}\u2011mal ${by}`] };
+}
+export function restFigure(all, by) {
+    const rows = Math.floor(all / by), rest = all % by;
+    return by > 10 || rows > 9 || !rows ? null : { kind: 'rows', of: by, groups: [rows], rest, says: [`${rows} · ${by} = ${rows * by}`, `Rest ${rest}`] };
+}
+
+/** Across zero: one jump from the first number. */
+export function signsFigure(a, b, adding) {
+    const jump = adding ? b : -b, to = a + jump;
+    return jump ? line(a, [jump], { zero: Math.min(a, to) < 0 && Math.max(a, to) > 0 }) : null;
+}
+
+/** The numbers a line stops at, the first one included. */
+export const stopsOf = ({ from, jumps }) => jumps.reduce((stops, jump) => [...stops, stops.at(-1) + jump], [from]);
+export const jumpName = (jump) => (jump > 0 ? `+${whole(jump)}` : whole(jump));

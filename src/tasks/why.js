@@ -5,14 +5,14 @@ import { bracketed, MINUS, whole } from './notation.js';
 const sum = (a, b) => `${whole(a)} + ${whole(b)} = ${whole(a + b)}`;
 const difference = (a, b) => `${whole(a)} ${MINUS} ${whole(b)} = ${whole(a - b)}`;
 const product = (a, b) => `${whole(a)} · ${whole(b)} = ${whole(a * b)}`;
-const FEW = 4; // steps one counts
+export const FEW = 4; // steps one counts
 const PLACE = { 1: 'Einer', 10: 'Zehner', 100: 'Hunderter', 1000: 'Tausender' };
 const placeOf = (part) => 10 ** (String(part).length - 1), many = (part) => `${part / placeOf(part)} ${PLACE[placeOf(part)] ?? ''}`.trim();
 
 /** The places of a number that are not nothing, the largest first: 345 -> [300, 40, 5]. */
-const places = (number) => [...String(number)].map((digit, index, all) => Number(digit) * 10 ** (all.length - 1 - index)).filter(Boolean);
+export const places = (number) => [...String(number)].map((digit, index, all) => Number(digit) * 10 ** (all.length - 1 - index)).filter(Boolean);
 const counted = (from, to) => Array.from({ length: Math.abs(to - from) }, (_, step) => from + Math.sign(to - from) * (step + 1)).join(', ');
-const toTen = (number) => (10 - (number % 10)) % 10;
+export const toTen = (number) => (10 - (number % 10)) % 10;
 
 export function plusWhy(a, b) {
     const [most, few] = a >= b ? [a, b] : [b, a], gap = toTen(most);
@@ -47,7 +47,7 @@ export function pairWhy(there, to) {
 }
 
 /** Which of two factors has the easier row: that one says how it is reckoned. */
-const EASY = [1, 10, 2, 5, 9, 4, 3, 6, 7, 8];
+export const EASY = [1, 10, 2, 5, 9, 4, 3, 6, 7, 8];
 export function timesWhy(a, b) {
     const [by, of] = EASY.indexOf(a) <= EASY.indexOf(b) ? [a, b] : [b, a], five = product(5, of);
     if (by === 1) return `Einmal ${of} bleibt ${of}: ${product(a, b)}.`;

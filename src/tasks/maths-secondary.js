@@ -3,6 +3,7 @@
 import { integer, pick } from './chance.js';
 import { typed, tapped } from './answers.js';
 import { whole, decimal, bracketed, MINUS } from './notation.js';
+import { signsFigure } from './figures.js';
 import { signedTimesWhy, signsWhy } from './why.js';
 
 const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶'];
@@ -26,7 +27,7 @@ export function negativeSums(random) {
     const a = plain ? -first : first;
     const answer = adding ? a + b : a - b;
     const mixedUp = adding ? a - b : a + b;
-    return tapped(random, `${whole(a)} ${adding ? '+' : '−'} ${bracketed(b)} = ?`, whole(answer), [mixedUp, -answer, answer + 2, answer - 2].map(whole), signsWhy(a, b, adding));
+    return tapped(random, `${whole(a)} ${adding ? '+' : '−'} ${bracketed(b)} = ?`, whole(answer), [mixedUp, -answer, answer + 2, answer - 2].map(whole), signsWhy(a, b, adding), signsFigure(a, b, adding));
 }
 
 // Times with signs: (−4) · 6.

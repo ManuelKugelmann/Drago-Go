@@ -5,6 +5,7 @@ import { CHOICES, COLOURS, EVENTS, SURE } from '../data/tasks/maths-chance.js';
 import { tapped, typed } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
 import { MINUS, whole } from './notation.js';
+import { divideFigure, timesFigure } from './figures.js';
 import { divideWhy, timesWhy } from './why.js';
 
 const large = (max) => max > 100, small = (max) => max <= 20;
@@ -93,7 +94,7 @@ export function chance(random, { from }) {
 
 export function squares(random, { from }) {
     const way = integer(random, 0, from > 3 ? 2 : 1), rows = integer(random, 2, 9), each = integer(random, 3, 9);
-    if (way === 0) return typed(`Rechteck: ${rows} Reihen mit je ${each} Kästchen.  Kästchen`, rows * each, timesWhy(rows, each));
+    if (way === 0) return typed(`Rechteck: ${rows} Reihen mit je ${each} Kästchen.  Kästchen`, rows * each, timesWhy(rows, each), timesFigure(rows, each));
     if (way === 1) return typed(`Rechteck: ${each + rows} Kästchen lang, ${each} breit.  Umfang`, 2 * (2 * each + rows), `Einmal rundherum: ${each + rows} + ${each} + ${each + rows} + ${each} = ${2 * (2 * each + rows)}.`);
-    return typed(`Rechteck: ${rows * each} Kästchen in ${rows} Reihen.  In jeder Reihe`, each, divideWhy(rows * each, rows));
+    return typed(`Rechteck: ${rows * each} Kästchen in ${rows} Reihen.  In jeder Reihe`, each, divideWhy(rows * each, rows), divideFigure(rows * each, rows));
 }

@@ -8,6 +8,7 @@ import { element } from '../base/dom.js';
 import { SUBJECTS } from '../data/dragons.js';
 import { NATURE_SUBJECT } from '../data/natureLessons.js';
 import { mountDragon } from '../dragons/canvas.js';
+import { figureOf } from '../kit/figure.js';
 import { lights } from '../kit/lights.js';
 import { arrive } from '../motion.js';
 import { cornersOf, leaves, runOn, turnPage, wipeToTurn } from '../page-turn.js';
@@ -34,10 +35,10 @@ function piecesOf(chapter, grade) {
     const words = wordsOf(chapter);
     if (words.length) return words.map(({ de, other }) => { const row = element('p', 'lessons-word'); row.append(element('span', '', de), element('b', '', other)); return row; });
     const steps = stepsOf(chapter, grade).map((text) => element('p', 'lessons-step', text));
-    const examples = examplesOf(() => newTask({ grade, random: Math.random, closed: closed(), only: drawable(chapter) })).map(({ text, answer, why }) => {
+    const examples = examplesOf(() => newTask({ grade, random: Math.random, closed: closed(), only: drawable(chapter) })).map(({ text, answer, why, figure }) => {
         const piece = element('div', 'lessons-example'), sum = element('p', '', text);
         if (answer) sum.append(' ', element('b', '', answer));
-        piece.append(sum, element('small', '', why));
+        piece.append(sum, element('small', '', why), ...(figure ? [figureOf(figure)] : []));
         return piece;
     });
     return [...steps, element('h4', '', 'Zum Beispiel'), ...examples];

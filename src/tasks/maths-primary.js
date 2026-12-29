@@ -3,6 +3,7 @@
 import { integer, pick } from './chance.js';
 import { typed, tapped } from './answers.js';
 import { whole } from './notation.js';
+import { divideFigure, minusFigure, pairFigure, plusFigure, restFigure, timesFigure } from './figures.js';
 import { divideWhy, minusWhy, pairWhy, plusWhy, restWhy, tensWhy, thousandsWhy, timesWhy } from './why.js';
 
 const LARGEST_FACTOR = 10;
@@ -17,27 +18,27 @@ function apartPair(random) {
 export function plus(random, { max, apart }) {
     if (apart) {
         const pair = apartPair(random), [a, b] = integer(random, 0, 3) ? pair : pair.reverse();
-        return typed(`${a} + ${b}`, a + b, plusWhy(a, b));
+        return typed(`${a} + ${b}`, a + b, plusWhy(a, b), plusFigure(a, b));
     }
     const sum = integer(random, 2, max);
     const a = integer(random, 1, sum - 1);
-    return typed(`${a} + ${sum - a}`, sum, plusWhy(a, sum - a));
+    return typed(`${a} + ${sum - a}`, sum, plusWhy(a, sum - a), plusFigure(a, sum - a));
 }
 
 export function minus(random, { max, apart }) {
     if (apart) {
         const [left, off] = apartPair(random);
-        return typed(`${left + off} − ${off}`, left, minusWhy(left + off, off));
+        return typed(`${left + off} − ${off}`, left, minusWhy(left + off, off), minusFigure(left + off, off));
     }
     const a = integer(random, 2, max);
     const b = integer(random, 1, a - 1);
-    return typed(`${a} − ${b}`, a - b, minusWhy(a, b));
+    return typed(`${a} − ${b}`, a - b, minusWhy(a, b), minusFigure(a, b));
 }
 
 /** Over the ten, there and back: 8 + 5, 13 − 5. */
 export function overTen(random) {
     const a = integer(random, 2, 9), b = integer(random, 11 - a, 9);
-    return integer(random, 0, 1) ? typed(`${a} + ${b}`, a + b, plusWhy(a, b)) : typed(`${a + b} − ${b}`, a, minusWhy(a + b, b));
+    return integer(random, 0, 1) ? typed(`${a} + ${b}`, a + b, plusWhy(a, b), plusFigure(a, b)) : typed(`${a + b} − ${b}`, a, minusWhy(a + b, b), minusFigure(a + b, b));
 }
 
 // "Verliebte Zahlen": what is there and what is missing to 10, 20, 100 or 1000. Mostly the round number the grade is at home with.
@@ -45,13 +46,13 @@ const WHOLES = [{ to: 10, wholes: [10] }, { to: 20, wholes: [10, 10, 20] }, { to
 export function numberPairs(random, { max }) {
     const whole = pick(random, WHOLES.find(({ to }) => max <= to).wholes), step = whole / 100 > 1 ? 50 : 1;
     const there = integer(random, 1, whole / step - 1) * step;
-    return typed(`${there} + ? = ${whole}`, whole - there, pairWhy(there, whole));
+    return typed(`${there} + ? = ${whole}`, whole - there, pairWhy(there, whole), pairFigure(there, whole));
 }
 
 export function times(random) {
     const a = integer(random, 2, LARGEST_FACTOR);
     const b = integer(random, 2, LARGEST_FACTOR);
-    return typed(`${a} · ${b}`, a * b, timesWhy(a, b));
+    return typed(`${a} · ${b}`, a * b, timesWhy(a, b), timesFigure(a, b));
 }
 
 // The times tables backwards, as dividing or with the other number missing ("7 · ? = 56"). With `rows` (grade 2) only the core rows: one of the two numbers is from them.
@@ -59,8 +60,8 @@ export function divide(random, { rows } = {}) {
     let divisor = rows ? pick(random, rows) : integer(random, 2, LARGEST_FACTOR);
     let result = integer(random, rows ? 2 : 1, LARGEST_FACTOR);
     if (rows && (divisor === 1 || integer(random, 0, 1))) [divisor, result] = [result, divisor];
-    const all = divisor * result, why = divideWhy(all, divisor);
-    return integer(random, 0, 2) ? typed(`${all} : ${divisor}`, result, why) : typed(`${divisor} · ? = ${all}`, result, why);
+    const all = divisor * result, why = divideWhy(all, divisor), figure = divideFigure(all, divisor);
+    return integer(random, 0, 2) ? typed(`${all} : ${divisor}`, result, why, figure) : typed(`${divisor} · ? = ${all}`, result, why, figure);
 }
 
 export function remainder(random) {
@@ -73,7 +74,7 @@ export function remainder(random) {
         show(result + 1, rest),
         show(result, otherRest),
         show(result - 1, rest),
-    ], restWhy(divisor * result + rest, divisor));
+    ], restWhy(divisor * result + rest, divisor), restFigure(divisor * result + rest, divisor));
 }
 
 // Tens times a table number: 30 · 7 and, with `tensTimesTens` (from grade 4), 40 · 60.

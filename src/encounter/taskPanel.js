@@ -5,6 +5,7 @@ import { afterPress, blank, keyOf } from '../tasks/entry.js';
 import { answeredText, questionText, whyText } from '../tasks/question.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { emit } from '../events.js';
+import { figureOf } from '../kit/figure.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { dayOf } from '../quests/rules.js';
 import { asked, closed, practice } from '../storage/learned.js';
@@ -129,6 +130,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             question.textContent = answeredText(task);
             question.classList.toggle('wordy', question.textContent.length > 36);
             question.append(why);
+            if (task.figure) question.append(figureOf(task.figure));
             node.classList.add('encounter-explained');
             on.hidden = false;
             on.style.top = `${free.offsetTop + (free.offsetHeight - on.offsetHeight) / 2}px`;
