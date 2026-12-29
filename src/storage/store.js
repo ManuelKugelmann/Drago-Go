@@ -3,9 +3,10 @@
 // (private mode, storage blocked), the store carries on in memory for the rest of the session.
 export function createStore(backend) {
     const memory = new Map();
-    let backendWorks = true;
+    let backendWorks = true, pretends = false;
 
     async function read(key) {
+        if (pretends && memory.has(key)) return memory.get(key);
         if (backendWorks) {
             try {
                 return await backend.get(key);
@@ -30,7 +31,7 @@ export function createStore(backend) {
         const text = JSON.stringify(value);
         if (typeof text !== 'string') throw new TypeError(`"${key}": value must be JSON-serialisable`);
         memory.set(key, text);
-        if (!backendWorks) return;
+        if (!backendWorks || pretends) return;
         try {
             await backend.set(key, text);
         } catch {
@@ -51,5 +52,8 @@ export function createStore(backend) {
         return result;
     }
 
-    return { load, save, update };
+    /** From now on nothing is written any more: what changes is only remembered until the page is left. */
+    const pretend = () => { pretends = true; };
+
+    return { load, save, update, pretend };
 }
