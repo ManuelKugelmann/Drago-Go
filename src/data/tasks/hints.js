@@ -25,7 +25,7 @@ export const HINTS = {
     clauseKind: ['Achte auf das Wort, mit dem der Nebensatz beginnt.'],
     passive: ['Wann passiert es? Und wer oder was ist gemeint: einer oder mehrere?'],
     dasDass: ['Setz „dieses“ oder „welches“ ein. Klingt es dann noch richtig?'],
-    subjunctive: ['So gibt man wieder, was jemand sagt. Nimm nicht die gewöhnliche Form.'],
+    subjunctive: ['{rule} Nimm nicht die gewöhnliche Form.'],
     figure: ['Steht „wie“ da? Oder tut ein Ding etwas, das sonst Menschen tun?'],
     register: ['Wer redet so: Leute im Beruf, Jugendliche oder Leute aus einer Gegend?'],
     nominalisation: ['{rule}', 'Sprich alle laut. Welches Wort gibt es wirklich?'],

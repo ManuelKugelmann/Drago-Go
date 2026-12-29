@@ -76,7 +76,7 @@ export const WHY = {
         dass: '„Dieses“ oder „welches“ passt hier nicht. Dann schreibt man „dass“ mit ss.',
         Dass: '„Dieses“ oder „welches“ passt hier nicht. Dann schreibt man „Dass“ mit ss.'
     },
-    subjunctive: '„{full}“ So gibt man wieder, was jemand sagt: „{answer}“ statt „{plain}“.',
+    subjunctive: '„{full}“ Also „{answer}“ statt „{plain}“: {rule}',
     foreignWord: '„{word}“ bedeutet „{answer}“.',
     figure: {
         Personifikation: 'Ein Ding tut etwas, das sonst Menschen tun: eine Personifikation.',

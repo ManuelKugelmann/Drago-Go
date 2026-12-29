@@ -26,7 +26,7 @@ export const KINDS = {
     },
     passive: { shape: 'gap', question: 'Passiv – was passt?  {text}', items: PASSIVES, source: 'Gym Deutsch 6, 4.2: Aktiv und Passiv' },
     dasDass: { shape: 'gap', question: 'das oder dass?  {text}', items: DAS_DASS, source: 'Gym Deutsch 6, 4.3: das/dass-Schreibung' },
-    subjunctive: { shape: 'gap', question: 'Welche Form ist der Konjunktiv?  {text}', items: SUBJUNCTIVES, source: 'Gym Deutsch 7, 4.2: Konjunktiv als Mittel der Redewiedergabe' },
+    subjunctive: { shape: 'gap', question: 'Welche Form ist der Konjunktiv?  {text}', items: SUBJUNCTIVES, source: 'Gym Deutsch 7, 4.2: Konjunktiv als Mittel der Redewiedergabe und um Mögliches abzustufen' },
     foreignWord: { shape: 'pick', question: 'Was bedeutet „{word}“?', items: FOREIGN_WORDS, source: 'Gym Deutsch 6–8, 4.2/4.3: häufig gebrauchte Fremdwörter erklären' },
     figure: {
         shape: 'sort', question: 'Welches sprachliche Bild?  „{text}“', groups: FIGURE_NAMES, items: FIGURES,

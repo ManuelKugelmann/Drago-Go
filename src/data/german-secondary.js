@@ -289,7 +289,7 @@ export const DAS_DASS = [
 ];
 
 // Reported speech: the Konjunktiv first, then two forms of the Indikativ (never a past form that is also Konjunktiv II).
-export const SUBJUNCTIVES = [
+const REPORTED = [
     ['Er sagt, er ___ krank.', 'sei', 'ist', 'war'], ['Sie sagt, sie ___ keine Zeit.', 'habe', 'hat', 'hatte'], ['Er meint, das ___ nicht.', 'stimme', 'stimmt', 'stimmst'],
     ['Sie schreibt, sie ___ morgen.', 'komme', 'kommt', 'kam'], ['Er sagt, er ___ es.', 'wisse', 'weiß', 'wusste'],
     ['Sie sagt, sie ___ gut schwimmen.', 'könne', 'kann', 'konnte'], ['Er behauptet, er ___ alles.', 'verstehe', 'versteht', 'verstand'],
@@ -310,7 +310,29 @@ export const SUBJUNCTIVES = [
     ['Er sagt, er ___ das Rad.', 'verkaufe', 'verkauft', 'verkaufst'], ['Sie schreibt, es ___ ihr gut.', 'gehe', 'geht', 'ging'], ['Er sagt, der Film ___ um acht.', 'beginne', 'beginnt', 'begann'], ['Sie sagt, der Hund ___ nicht.', 'beiße', 'beißt', 'biss'],
     ['Er sagt, er ___ das Geld.', 'brauche', 'braucht', 'brauchst'], ['Sie sagt, er ___ den Brief.', 'schreibe', 'schreibt', 'schrieb'], ['Er sagt, er ___ nichts davon.', 'halte', 'hält', 'hielt'], ['Sie sagt, das Brot ___ gut.', 'rieche', 'riecht', 'roch'],
     ['Er sagt, die Uhr ___ falsch.', 'gehe', 'geht', 'ging'], ['Sie sagt, sie ___ kein Wort.', 'verstehe', 'versteht', 'verstand'],
-].map(([text, ...forms]) => ({ text, forms }));
+];
+// Text, the form, the two that are no Konjunktiv. Not with "ich habe", "wir kommen": those look like a Konjunktiv, too.
+const ONLY_THOUGHT = [
+    'Wenn er Zeit ___, käme er mit./hätte/hat/hatte|Wenn ich du ___, bliebe ich hier./wäre/bin/war|Ach, ___ ich doch fliegen!/könnte/kann/konnte|Er ___ gern ein Eis./hätte/hat/hatte',
+    'Wenn es wärmer ___, gingen wir baden./wäre/ist/war|Beinahe ___ ich hingefallen./wäre/bin/war|Fast ___ er den Bus verpasst./hätte/hat/hatte|Wenn sie ___, freute ich mich./käme/kommt/kam',
+    'Wenn er mehr ___, wäre er fit./schliefe/schläft/schlief|Wenn er Flügel ___, flöge er./hätte/hat/hatte|Hätte er Flügel, ___ er davon./flöge/fliegt/flog|Wenn er Hunger hätte, ___ er mit./äße/isst/aß',
+    'Hätte sie Durst, ___ sie etwas./tränke/trinkt/trank|Wenn es ein Buch ___, läse er es./gäbe/gibt/gab|Ohne Regen ___ es keine Pfützen./gäbe/gibt/gab|Wenn er den Weg ___, ginge er allein./wüsste/weiß/wusste',
+    'Ich ___ gern, wie das geht./wüsste/weiß/wusste|Sie ___ gern ans Meer fahren./würde/wird/wurde|Ohne dich ___ er nie fertig./würde/wird/wurde|Wenn ich ___, bliebe ich länger./dürfte/darf/durfte',
+    'Er ___ längst da sein./müsste/muss/musste|Wenn er ___, käme er heute noch./liefe/läuft/lief|Stell dir vor, der Mond ___ aus Käse./wäre/ist/war|Er tut so, als ___ er krank./wäre/ist/war',
+    'Er tut so, als ___ er nichts./wüsste/weiß/wusste|Sie tut so, als ___ sie Angst./hätte/hat/hatte|Wenn er ___, hörten ihn alle./sänge/singt/sang|Wenn sie lauter ___, hörte ich sie./spräche/spricht/sprach',
+    'Wenn er den Ball ___, jubelten alle./finge/fängt/fing|Wenn der Zug jetzt ___, wäre das gut./führe/fährt/fuhr|Wenn sie mehr ___, wüsste sie es./läse/liest/las|Wenn er mir ___, wäre ich froh./schriebe/schreibt/schrieb',
+    'Wenn das Eis ___, würden wir nass./bräche/bricht/brach|Wenn das Band ___, fiele alles./risse/reißt/riss|Wenn sie ihn ___, grüßte sie ihn./sähe/sieht/sah|Wenn er uns ___, kämen wir./riefe/ruft/rief',
+    'Wenn der Hund ___, liefe ich weg./bisse/beißt/biss|Wenn sie ___, wäre sie schneller da./flöge/fliegt/flog|Wenn mein Hund sprechen ___!/könnte/kann/konnte|Fast ___ sie es vergessen./hätte/hat/hatte',
+    'Wenn es nach mir ___, wären Ferien./ginge/geht/ging|Wenn sie den Bus ___, wäre sie da./nähme/nimmt/nahm|Wenn er länger ___, sähe er mehr./bliebe/bleibt/blieb|Das ___ niemand gedacht./hätte/hat/hatte',
+    'Wenn dort Schnee ___, wäre es hell./läge/liegt/lag|Wenn ich nur ___, was er meint!/wüsste/weiß/wusste|Wenn er ins Wasser ___, wäre er nass./fiele/fällt/fiel|Wenn er nie ___, glaubten wir ihm./löge/lügt/log',
+    'Wenn sie den Preis ___, jubelte sie./bekäme/bekommt/bekam|Mit dir ___ es viel lustiger./wäre/ist/war'
+];
+const POLITE = [
+    '___ du mir bitte helfen?/Könntest/Kannst/Konntest|___ ich bitte das Salz haben?/Dürfte/Darf/Durfte|Ich ___ bitte einen Tee./möchte/mag/mochte|___ er bitte kurz warten?/Könnte/Kann/Konnte',
+    '___ ich Sie etwas fragen?/Dürfte/Darf/Durfte|___ ihr bitte leiser sein?/Könntet/Könnt/Konntet|___ Sie so nett, mir zu helfen?/Wären/Sind/Waren|Ich ___ gern zwei Karten./möchte/mag/mochte'
+];
+const conjunctive = (rule, rows) => rows.map(([text, ...forms]) => ({ text, forms, rule })), parted = (lines) => lines.flatMap((line) => line.split('|').map((row) => row.split('/')));
+export const SUBJUNCTIVES = [...conjunctive('retold', REPORTED), ...conjunctive('onlyThought', parted(ONLY_THOUGHT)), ...conjunctive('polite', parted(POLITE))];
 
 // Foreign words whose meanings come close: the meaning of one could be put to the other ("Dialog" – "Gespräch"),
 // so a board of "Drachen-Paare" never holds two of a group.

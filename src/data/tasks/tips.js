@@ -74,6 +74,7 @@ export const FITTING_STEPS = {
         [/, (aber|doch|sondern|denn|jedoch)$|(\S+) (\S+) und .*\| \2, \3$/, 1]
     ],
     tense: [[/\| (Präsens|Präteritum|Perfekt)/, 0], [/\| (Plusquamperfekt|Futur)/, 1]],
+    subjunctive: [[/(Er|Sie) [a-zä]+t, /, 0], [ELSE, 1]],
     clauseKind: [[/\| (Kausal|Konditional|Konzessiv)/, 0], [/\| (Final|Konsekutiv|Temporal)/, 1], [/\| Relativ/, 2]],
     figure: [[/\| Personifikation/, 1], [ELSE, 0]],
     styleDevice: [[/\| (Ironie|Ellipse)/, 1], [/\| (Anapher|Antithese|Alliteration|Übertreibung)/, 0]],

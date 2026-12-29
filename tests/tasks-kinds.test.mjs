@@ -12,7 +12,7 @@ const SHAPES = ['gap', 'pick', 'sort', 'translate'];
 const LONGEST_QUESTION = 70, LONGEST_ANSWER = 18;
 // Distinct tasks a child can get, per subject and grade. Only ever raise these numbers.
 const AT_LEAST = {
-    german: { 1: 470, 2: 1275, 3: 1505, 4: 1265, 5: 1060, 6: 1035, 7: 1085, 8: 930, 9: 1030, 10: 1165, 12: 1175 },
+    german: { 1: 470, 2: 1275, 3: 1505, 4: 1265, 5: 1060, 6: 1035, 7: 1145, 8: 990, 9: 1090, 10: 1225, 12: 1235 },
     english: { 3: 570, 4: 590, 5: 705, 6: 620, 7: 735, 8: 805, 9: 735, 10: 735, 11: 745, 12: 690, 13: 630 },
     italian: { 3: 540, 4: 600, 5: 670, 6: 840, 8: 935, 9: 940, 10: 960 },
 };

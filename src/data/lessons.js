@@ -139,7 +139,7 @@ export const LESSONS = {
     dasDass: ['Kannst du „dieses“ oder „welches“ einsetzen? Dann schreibst du „das“. Sonst schreibst du „dass“.'],
     foreignWord: ['Such ein Wort, das du schon kennst: „Transport“ steckt auch in „transportieren“. Der Satz drumherum hilft auch.'],
     figure: ['Ein Vergleich hat ein „wie“: stark wie ein Bär. Eine Metapher hat keines: ein Meer aus Blumen.', 'Bei der Personifikation tut ein Ding etwas, das nur Menschen tun: Die Sonne lacht.'],
-    subjunctive: ['Konjunktiv I gibt wieder, was jemand sagt: Er sagt, er sei krank.', 'Konjunktiv II sagt, was nur gedacht ist: Wenn ich Zeit hätte, käme ich.'],
+    subjunctive: ['Konjunktiv I gibt wieder, was jemand sagt: Er sagt, er sei krank.', 'Konjunktiv II sagt, was nur gedacht ist: Wenn ich Zeit hätte, käme ich. Auch Bitten klingen damit höflicher.'],
     term: ['Ein Fachbegriff ist ein kurzer Name für etwas, das man oft braucht. Lern ihn mit einem Beispiel.'],
     styleDevice: ['Beginnen Wörter gleich? Beginnen Sätze gleich? Stehen Gegensätze da? Wird übertrieben? Danach heißt das Stilmittel.', 'Bei der Ironie ist das Gegenteil gemeint. Bei der Ellipse fehlen Teile des Satzes.'],
     register: ['Frag dich, wo man so spricht: unter Freunden, in einem Amt, in einem Fachbuch oder in einem Gedicht?'],
