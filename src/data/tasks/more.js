@@ -27,7 +27,7 @@ export const MORE = {
         Schaf: Schafs, Schafes; Brief: Briefes, Brieve; Pferd: Pferds, Pferdes; Berg: Berger, Berges; Sofa: Sofaen, Sofer; Oma: Omaen, Omer; Kino: Kinoen, Kiner;
         Wolke: Wolkes, Wölke; Tasse: Tasses, Tässe; Stein: Stäine, Steinse; Wolf: Wolfs, Wolfen; Fuchs: Fuchsen, Fuchser; Korb: Korbs, Korben; Topf: Töpfs, Topfer; Kopf: Kopfs, Kopfer; Turm: Turms, Turmen;
         Dorf: Dorfs, Dorfer; Schloss: Schlossen, Schlosses; Rad: Rads, Raden; Bär: Bärs, Bärene; Löwe: Löwene, Lowen; Nase: Nases, Näse; Gans: Gansen, Ganser; Nuss: Nussen, Nusser; Bus: Buser, Büse;
-        Ente: Änten, Entene; Insel: Inseler, Insels; Gabel: Gabels, Gabeler; Löffel: Löffeler, Loffel; Mutter: Müttes, Muttere; Vater: Vatere, Vateren; Bruder: Brudere, Bruderen; Schwester: Schwestre, Schwesteren; Garten: Gartene, Gärter;
+        Ente: Änten, Entene; Insel: Inseler, Insels; Gabel: Gabels, Gabeler; Mutter: Müttes, Muttere; Vater: Vatere, Vateren; Bruder: Brudere, Bruderen; Schwester: Schwestre, Schwesteren; Garten: Gartene, Gärter;
         Zelt: Zeltse, Zeltens; Boot: Boots, Bootes; Baby: Babyen, Babyer; Zebra: Zebraen, Zebrer; Tür: Turen, Türene; Straße: Straßes, Sträße; Schule: Schules, Schüle; Freund: Freundes, Fründe; Arzt: Arzts, Arzten;
         Traum: Traums, Traumer; Floh: Flohs, Flohen; Schwein: Schweinse, Schweines`),
     opposite: words(`groß: rund, neu; heiß: hart, süß; hell: grau, weiß; laut: leer, müde; schnell: weit, hoch; alt: klug, groß; voll: rund, satt; nass: sauber, glatt;

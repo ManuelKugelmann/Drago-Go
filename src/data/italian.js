@@ -84,12 +84,12 @@ export const PHRASES = [
 // The article in front of the noun: il, la, lo or l’.
 const article = (rule, forms, nouns) => nouns.split(' ').map((noun) => ({ from: 5, text: `___ ${noun}`, forms, rule }));
 export const ARTICLES = [
-    ...article('arIl', ['il', 'la', 'lo'], 'libro gatto treno letto giorno tavolo naso'),
-    ...article('arIlE', ['il', 'la', 'lo'], 'cane sole mare fiume latte pane'),
-    ...article('arLa', ['la', 'il', 'lo'], 'casa porta scuola luna stella mela sedia finestra strada'),
-    ...article('arLaE', ['la', 'il', 'lo'], 'notte mano nave chiave'),
-    ...article('arLo', ['lo', 'il', 'la'], 'zaino studente zio zucchero specchio sport'),
-    ...article('arL', ['l’', 'il', 'la'], 'albero amico acqua isola uovo orso ape anno uccello occhio')
+    ...article('arIl', ['il', 'la', 'lo'], 'libro gatto treno letto giorno tavolo naso fratello ragazzo bambino quaderno formaggio vino cappello tempo fuoco cavallo'),
+    ...article('arIlE', ['il', 'la', 'lo'], 'cane sole mare fiume latte pane fiore nome pesce dottore piede cuore sale ponte'),
+    ...article('arLa', ['la', 'il', 'lo'], 'casa porta scuola luna stella mela sedia finestra strada famiglia ragazza bambina lettera barca torta pizza pioggia montagna gonna'),
+    ...article('arLaE', ['la', 'il', 'lo'], 'notte mano nave chiave neve luce carne gente lezione stazione'),
+    ...article('arLo', ['lo', 'il', 'la'], 'zaino studente zio zucchero specchio sport scoiattolo stivale scaffale sbaglio zero zoo straniero spettacolo'),
+    ...article('arL', ['l’', 'il', 'la'], 'albero amico acqua isola uovo orso ape anno uccello occhio aereo ospedale estate inverno autunno erba ombra arancia elefante orologio uomo amica')
 ];
 
 export const PLURALS = pickByRule(6, {

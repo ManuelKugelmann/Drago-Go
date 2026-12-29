@@ -64,6 +64,8 @@ export const COMMAS = [
         ['Wir packen Hefte Stifte und Bücher.', 'Hefte', 'Stifte', 'packen'], ['Er kauft Brot Käse und Milch.', 'Brot', 'Käse', 'kauft'],
         ['Wir singen tanzen und lachen.', 'singen', 'tanzen', 'und'], ['Hier liegen Löffel Gabeln und Messer.', 'Löffel', 'Gabeln', 'liegen'],
         ['Der Drache ist müde hungrig und nass.', 'müde', 'hungrig', 'ist'], ['Sie nimmt Stift Heft und Lineal mit.', 'Stift', 'Heft', 'nimmt'],
+        ['Im Korb sind Nüsse Pilze und Beeren.', 'Nüsse', 'Pilze', 'sind'], ['Opa erzählt lacht und isst.', 'erzählt', 'lacht', 'und'],
+        ['Mia Ben und Tom spielen Ball.', 'Mia', 'Ben', 'spielen'], ['Es war kalt nass und windig.', 'kalt', 'nass', 'war'],
     ]),
     ...comma(5, 8, 'clause', [
         ['Ich bleibe hier weil es regnet.', 'hier', 'bleibe', 'weil'], ['Sie lacht obwohl sie müde ist.', 'lacht', 'obwohl', 'müde'],
@@ -77,6 +79,11 @@ export const COMMAS = [
         ['Mama sagt dass wir leise sein sollen.', 'sagt', 'dass', 'wir'], ['Er fragt warum der Himmel blau ist.', 'fragt', 'warum', 'Himmel'],
         ['Ich höre dass jemand singt.', 'höre', 'dass', 'jemand'], ['Zeig mir wie das geht.', 'mir', 'wie', 'Zeig'],
         ['Wir lachen weil der Witz gut war.', 'lachen', 'weil', 'Witz'],
+        ['Ich weiß wer das war.', 'weiß', 'wer', 'das'], ['Er isst nichts weil er satt ist.', 'nichts', 'isst', 'weil'],
+        ['Wir gehen los sobald du fertig bist.', 'los', 'gehen', 'sobald'], ['Pass auf dass du nicht fällst.', 'auf', 'dass', 'Pass'],
+        ['Der Drache lacht wenn man ihn kitzelt.', 'lacht', 'wenn', 'Drache'], ['Sie hilft mir damit ich fertig werde.', 'mir', 'hilft', 'damit'],
+        ['Ich finde dass das gut klingt.', 'finde', 'dass', 'das'], ['Er kam als wir gerade aßen.', 'kam', 'als', 'wir'],
+        ['Keiner weiß wie alt der Baum ist.', 'weiß', 'wie', 'alt'], ['Ich bin froh dass du da bist.', 'froh', 'bin', 'dass'],
     ]),
     ...comma(5, 8, 'clauseFirst', [
         ['Wenn es schneit bauen wir.', 'schneit', 'es', 'bauen'], ['Als er kam schliefen alle.', 'kam', 'er', 'schliefen'],
@@ -85,9 +92,14 @@ export const COMMAS = [
         ['Da es regnet bleiben wir hier.', 'regnet', 'es', 'bleiben'], ['Nachdem es hell wurde gingen wir los.', 'wurde', 'hell', 'gingen'],
         ['Sobald es klingelt laufen alle los.', 'klingelt', 'es', 'laufen'], ['Falls du Hilfe brauchst ruf mich an.', 'brauchst', 'Hilfe', 'ruf'],
         ['Bis der Zug kommt spielen wir Karten.', 'kommt', 'Zug', 'spielen'], ['Solange es regnet lesen wir.', 'regnet', 'es', 'lesen'],
+        ['Wenn du magst spielen wir.', 'magst', 'du', 'spielen'], ['Als es dunkel wurde gingen wir heim.', 'wurde', 'dunkel', 'gingen'],
+        ['Weil der Weg nass war rutschte er aus.', 'war', 'nass', 'rutschte'], ['Damit du nicht frierst nimm die Jacke.', 'frierst', 'nicht', 'nimm'],
+        ['Ob es stimmt weiß ich nicht.', 'stimmt', 'es', 'weiß'], ['Dass du kommst freut mich sehr.', 'kommst', 'du', 'freut'],
     ]),
     ...comma(5, 8, 'but', [
         ['Er ist klein aber stark.', 'klein', 'aber', 'ist'], ['Es ist warm aber windig.', 'warm', 'aber', 'ist'],
+        ['Der Weg ist lang aber schön.', 'lang', 'aber', 'ist'], ['Das Rad ist alt aber schnell.', 'alt', 'aber', 'ist'],
+        ['Er ist müde aber froh.', 'müde', 'aber', 'ist'],
     ]),
     ...comma(6, 10, 'but', [
         ['Ich rief aber niemand kam.', 'rief', 'aber', 'niemand'], ['Es regnet doch wir gehen raus.', 'regnet', 'doch', 'wir'],
@@ -101,6 +113,8 @@ export const COMMAS = [
         ['Das ist das Haus in dem ich wohne.', 'Haus', 'dem', 'in'], ['Ich kenne den Mann der dort steht.', 'Mann', 'der', 'dort'],
         ['Sie sucht die Katze die weglief.', 'Katze', 'sucht', 'Sie'], ['Hier ist der Ball den du suchst.', 'Ball', 'den', 'ist'],
         ['Ich mag Eis das nach Zitrone schmeckt.', 'Eis', 'das', 'mag'], ['Kennst du das Buch das hier liegt?', 'Buch', 'hier', 'Kennst'],
+        ['Das ist der Drache der mir half.', 'Drache', 'mir', 'ist'], ['Hier ist der Weg der zum See führt.', 'Weg', 'zum', 'ist'],
+        ['Ich suche den Stift den du hattest.', 'Stift', 'suche', 'du'],
     ]),
     ...comma(7, 13, 'group', [
         ['Er geht ohne sich umzudrehen.', 'geht', 'ohne', 'sich'], ['Sie übt um besser zu werden.', 'übt', 'um', 'besser'],
@@ -445,9 +459,12 @@ export const DEVICES = [
 
 export const REGISTER_NAMES = ['Fachsprache', 'Jugendsprache', 'Dialekt'];
 export const REGISTERS = [
-    ...sorted('Fachsprache', ['die Fotosynthese', 'der Quotient', 'das Substantiv', 'die Diagnose', 'der Algorithmus', 'die Hypotenuse', 'das Sediment', 'die Legislative', 'das Prädikat', 'die Osmose', 'der Vektor', 'das Molekül', 'die Symbiose', 'die Inflation']),
-    ...sorted('Jugendsprache', ['voll cringe', 'Digga', 'chillen', 'lost sein', 'Das ist safe.', 'krass', 'abhängen', 'Läuft bei dir.', 'mega nice', 'No front, aber …', 'voll wild', 'Ey, echt jetzt?', 'gönn dir', 'Was geht ab?']),
-    ...sorted('Dialekt', ['I mog di.', 'a bisserl', 'Moin', 'Pfiat di', 'Ick bin’s.', 'Mädle', 'Wat is dat?', 'Servus mitanand', 'Des passt scho.', 'so a Schmarrn', 'Host mi?', 'Nu kiek mal!', 'Dat glöv ik nich.', 'Büble']),
+    ...sorted('Fachsprache', ['die Fotosynthese', 'der Quotient', 'das Substantiv', 'die Diagnose', 'der Algorithmus', 'die Hypotenuse', 'das Sediment', 'die Legislative', 'das Prädikat', 'die Osmose', 'der Vektor', 'das Molekül', 'die Symbiose', 'die Inflation',
+        'der Kehrwert', 'der Katalysator', 'die Zellteilung', 'das Plusquamperfekt', 'die Kontinentaldrift', 'der Koeffizient', 'die Kondensation', 'das Bruttogewicht']),
+    ...sorted('Jugendsprache', ['voll cringe', 'Digga', 'chillen', 'lost sein', 'Das ist safe.', 'krass', 'abhängen', 'Läuft bei dir.', 'mega nice', 'No front, aber …', 'voll wild', 'Ey, echt jetzt?', 'gönn dir', 'Was geht ab?',
+        'Ich feier das!', 'Chill mal!', 'Bro', 'voll der Hype', 'Das ist so random.', 'mega lit', 'Kein Plan, ey.', 'Das juckt nicht.']),
+    ...sorted('Dialekt', ['I mog di.', 'a bisserl', 'Moin', 'Pfiat di', 'Ick bin’s.', 'Mädle', 'Wat is dat?', 'Servus mitanand', 'Des passt scho.', 'so a Schmarrn', 'Host mi?', 'Nu kiek mal!', 'Dat glöv ik nich.', 'Büble',
+        'Griaß di', 'Schau ma moi.', 'Kimm eina!', 'Wos is los?', 'Grüezi', 'Wo bisch du?', 'Dat is mi egal.', 'a Brezn']),
 ];
 
 // The noun that belongs to a verb or an adjective, by the rule for its ending (tasks/rules.js); the wrong ones are not words.

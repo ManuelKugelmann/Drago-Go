@@ -74,7 +74,6 @@ export const PLURALS = [
     { word: 'Ente', forms: ['Enten', 'Entes', 'Enter'] },
     { word: 'Insel', forms: ['Inseln', 'Insele', 'Inseles'] },
     { word: 'Gabel', forms: ['Gabeln', 'Gäbel', 'Gabele'] },
-    { word: 'Löffel', forms: ['Löffel', 'Löffels', 'Löffele'] },
     { word: 'Mutter', forms: ['Mütter', 'Mutters', 'Müttere'] },
     { word: 'Vater', forms: ['Väter', 'Vaters', 'Vätere'] },
     { word: 'Bruder', forms: ['Brüder', 'Bruders', 'Brüdere'] },
