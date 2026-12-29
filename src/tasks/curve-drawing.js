@@ -19,12 +19,15 @@ function graph(f, place, torn) {
     return d;
 }
 
+const CLOSE = 64; // points of a graph from one stroke to the next, for the names that keep off it
+const pointsOf = (f) => Array.from({ length: 2 * ACROSS * CLOSE + 1 }, (_, n) => n / CLOSE - ACROSS).map((x) => [x, f(x)]).filter(([, y]) => Math.abs(y) <= UP);
+
 export function drawCurve({ form, numbers, ask, solved }) {
-    const wave = form === 'wave', f = CURVES[form](numbers), { wide, high, place, inside, names } = paper(wave ? { units: [[2, 'π'], [4, '2π']] } : {}), curve = path(graph(wave ? (x) => f((x * Math.PI) / 2) : f, place, form === 'pole' ? numbers[0] : undefined), 'curve') + names;
-    if (form === 'pole' && solved) return [wide, high, inside + curve + path(`M${place(...(ask === 'x' ? [numbers[0], UP] : [-ACROSS, numbers[1]])).join(' ')}L${place(...(ask === 'x' ? [numbers[0], -UP] : [ACROSS, numbers[1]])).join(' ')}`, 'fold')];
-    if (form !== 'touched') return [wide, high, inside + curve];
-    const [p, q, m] = numbers, [px, py] = place(p, q);
-    return [wide, high, inside + path(graph((x) => q + m * (x - p), place), 'pointer') + curve + `<circle class="spot" cx="${px}" cy="${py}" r="4.5"/>${text(px + (m > 0 ? -11 : 11), py - 6, 'P')}`];
+    const wave = form === 'wave', one = CURVES[form](numbers), f = wave ? (x) => one((x * Math.PI) / 2) : one, [p, q, m] = numbers, tangent = form === 'touched' ? (x) => q + m * (x - p) : null;
+    const { wide, high, place, inside, names, spots } = paper({ units: wave ? [[2, 'π'], [4, '2π']].slice(0, numbers[1] > 1 ? 1 : 2) : null, drawn: [...pointsOf(f), ...(tangent ? pointsOf(tangent) : [])], spots: tangent ? [[p, q, 'P', 'spot']] : [] }), curve = path(graph(f, place, form === 'pole' ? p : undefined), 'curve');
+    if (tangent) return [wide, high, inside + path(graph(tangent, place), 'pointer') + curve + names + spots.join('')];
+    const fold = form === 'pole' && solved ? path(`M${place(...(ask === 'x' ? [p, UP] : [-ACROSS, q])).join(' ')}L${place(...(ask === 'x' ? [p, -UP] : [ACROSS, q])).join(' ')}`, 'fold') : '';
+    return [wide, high, inside + curve + fold + names];
 }
 
 const SIDE = 18, STROKES = 20, PITCH = (240 - 2 * SIDE) / STROKES, TOP = 8, TALL = 30, LINE = 62;

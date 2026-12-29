@@ -1,21 +1,35 @@
 // Draws points in the plane, an angle at the protractor, shares and rows of matches (maths-plane.js says what), as SVG text. Pure. Each returns [wide, high, inside] like the others in seen-drawing.js;
 // `solved`: how it is seen with the answer.
 import { EDGE, at, path, text } from './ink.js';
+import { halfOf, namer } from './name-places.js';
+import { MINUS } from './notation.js';
 
-const UNIT = 16;
+const UNIT = 16, SPOT = 4.5; // px
 export const ACROSS = 6, UP = 3; // so far the axes go to every side
-/** Paper with a grid and two axes. -> how large it is, place(x, y): where a point lies on it, inside: its lines, names: what is written at them, to be laid over a graph; mirror: the axis that is one; units: strokes of the x axis that have a name */
-export function paper({ mirror = null, units = [[1, 1]] } = {}) {
+const NUMBERS = [[1, '1'], [-1, `${MINUS}1`], [2, '2'], [-2, `${MINUS}2`]]; // one of them is written at each axis: the first that has room
+/**
+ * Paper with a grid and two axes. mirror: the axis that is one; units: strokes of the x axis that have a name, instead of one of NUMBERS; they are marked, as the name may stand beside its stroke; drawn: points [x, y] the names keep off;
+ * spots: points with a name beside them, [x, y, name, class].
+ * -> how large it is, place(x, y): where a point lies on it, inside: its lines, names: what is written at them, to be laid over a graph, spots: each of them drawn
+ */
+export function paper({ mirror = null, units = null, drawn = [], spots = [] } = {}) {
     const [mx, my] = [EDGE + 8 + ACROSS * UNIT, EDGE + 8 + UP * UNIT], place = (u, v) => [mx + u * UNIT, my - v * UNIT], [wide, high] = [2 * mx, 2 * my], many = (most) => Array.from({ length: 2 * most + 1 }, (_, n) => n - most).filter(Boolean);
     const grid = many(ACROSS).map((n) => `M${place(n, UP).join(' ')}V${place(n, -UP)[1]}`).join('') + many(UP).map((n) => `M${place(-ACROSS, n).join(' ')}H${place(ACROSS, n)[0]}`).join('');
     const axes = path(`M${EDGE} ${my}H${wide - EDGE}m-6 -4l6 4l-6 4`, mirror === 'x' ? 'mirror' : '') + path(`M${mx} ${high - EDGE}V${EDGE}m-4 6l4 -6l4 6`, mirror === 'y' ? 'mirror' : '');
-    const names = units.map(([n, name]) => text(mx + n * UNIT, my + 14, name, 'over')).join('') + text(mx - 8, my - UNIT + 5, 1, 'over') + text(wide - 6, my + 15, 'x', 'over') + text(mx + 11, 13, 'y', 'over');
-    return { wide, high, place, inside: path(grid, 'mark') + axes, names };
+    const rim = ([u, v]) => { const [px, py] = place(u, v); return [[px - SPOT, py], [px + SPOT, py], [px, py - SPOT], [px, py + SPOT]]; }, lines = [...Array.from({ length: wide / 4 }, (_, n) => [n * 4, my]), ...Array.from({ length: high / 4 }, (_, n) => [mx, n * 4])];
+    const name = namer([...lines, ...drawn.map((one) => place(...one)), ...spots.flatMap(rim)]), over = (places) => name(places, 'over');
+    const marked = spots.map(([u, v, words, kind]) => { // before the numbers, which have more places to choose from
+        const [px, py] = place(u, v), side = u < 0 ? -11 : 11, around = [side, -side].flatMap((x) => [[px + x, py - 5, words], [px + x, py + 15, words]]);
+        return `<circle class="${kind}" cx="${px}" cy="${py}" r="${SPOT}"/>${name(v >= UP ? around.filter(([, y]) => y > py) : around)}`;
+    });
+    const under = ([n, words], aside = 0) => [mx + n * UNIT + aside * (halfOf(words) + 3), my + 14, words], above = ([n, words]) => [mx + n * UNIT, my - 5, words], beside = (side) => ([n, words]) => [mx + side * (4 + halfOf(words)), my - n * UNIT + 5, words];
+    const names = (units ? units.map((one) => over([under(one), under(one, -1), under(one, 1), above(one)])).join('') : over([...NUMBERS.map((one) => under(one)), ...NUMBERS.map(above)]))
+        + over([...NUMBERS.map(beside(-1)), ...NUMBERS.map(beside(1))]) + over([[wide - 6, my + 15, 'x'], [wide - 6, my - 7, 'x']]) + over([[mx + 11, 13, 'y'], [mx - 11, 13, 'y'], [mx + 9, 28, 'y'], [mx - 9, 28, 'y']]);
+    return { wide, high, place, inside: path(grid, 'mark') + axes + (units ? path(units.map(([n]) => `M${mx + n * UNIT} ${my - 4}v8`).join('')) : ''), names, spots: marked };
 }
 export function drawPlane({ x, y, mirror, to, solved }) {
-    const { wide, high, place, inside, names } = paper({ mirror }), [mx, my] = place(0, 0);
-    const spot = (u, v, name, kind) => { const [px, py] = place(u, v); return `<circle class="${kind}" cx="${px}" cy="${py}" r="4.5"/>${text(px + (u < 0 ? -11 : 11), v >= UP ? py + 15 : py - 5, name)}`; };
-    return [wide, high, inside + names + (mirror === 'o' ? `<circle class="origin" cx="${mx}" cy="${my}" r="4.5"/>` : '') + (solved && to ? spot(...to, 'P′', 'spot solved') : '') + spot(x, y, 'P', 'spot')];
+    const { wide, high, place, inside, names, spots: [asked, answer = ''] } = paper({ mirror, spots: [[x, y, 'P', 'spot'], ...(to ? [[...to, 'P′', 'spot solved']] : [])] }), [mx, my] = place(0, 0);
+    return [wide, high, inside + names + (mirror === 'o' ? `<circle class="origin" cx="${mx}" cy="${my}" r="${SPOT}"/>` : '') + (solved ? answer : '') + asked];
 }
 
 const R = 64; // px; the numbers stand outside, so the red line never lies over one

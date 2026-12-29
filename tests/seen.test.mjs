@@ -173,6 +173,23 @@ test('numbers are typed, names are picked', () => {
     }
 });
 
+test('no name lies on a graph, on a point or on another name, and none moves when the answer is shown', () => {
+    const named = (svg) => [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]+)</g)].map(([, x, y, words]) => ({ x: Number(x), y: Number(y) - 5, words, half: 4 * words.length }));
+    const lines = (svg) => [...svg.matchAll(/class="(?:curve|pointer)" d="M([^"]+)"/g)].flatMap(([, d]) => d.split('M')).flatMap((piece) => { const points = piece.split('L').map((one) => one.split(' ').map(Number)); return points.flatMap(([x, y], n) => { const [u, v] = points[n + 1] ?? [x, y]; return Array.from({ length: 10 }, (_, i) => [x + ((u - x) * i) / 10, y + ((v - y) * i) / 10]); }); });
+    for (const kind of ['gridPoint', 'mirroredPoint', 'lineTerm', 'parabolaTerm', 'poleLine', 'waveTerm', 'tangentSlope']) {
+        const random = seeded(8);
+        for (let n = 0; n < 250; n++) {
+            const { seen } = MATHS_GENERATORS[kind](random, { from: 11, max: 1000 }), svg = drawnSeen(seen, true), names = named(svg), spots = [...svg.matchAll(/class="spot[^"]*" cx="([\d.]+)" cy="([\d.]+)"/g)].map(([, x, y]) => [Number(x), Number(y)]), graph = lines(svg), text = JSON.stringify(seen);
+            for (const { x, y, words, half } of names) {
+                assert.ok(!graph.some(([u, v]) => Math.abs(u - x) < half && Math.abs(v - y) < 5), `${words} on the graph: ${text}`);
+                assert.ok(!spots.some(([u, v]) => Math.abs(u - x) < half + 3 && Math.abs(v - y) < 8), `${words} on a point: ${text}`);
+            }
+            assert.ok(names.every((one, i) => names.every((other, j) => j <= i || Math.abs(one.x - other.x) >= one.half + other.half || Math.abs(one.y - other.y) >= 9)), `two names: ${text}`);
+            assert.ok(named(drawnSeen(seen)).every((one) => names.some((other) => other.words === one.words && other.x === one.x && other.y === one.y)), text);
+        }
+    }
+});
+
 test('with the answer the drawing shows it: the next shape, both sides of the mirror, the lines to fold at', () => {
     const random = seeded(6), solved = (kind, row) => { const task = MATHS_GENERATORS[kind](random, row); return { ...task, svg: drawnSeen(task.seen, true) }; };
     for (let n = 0; n < 300; n++) {
