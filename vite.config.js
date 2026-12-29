@@ -3,7 +3,6 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { keptAs } from './src/map/tiles/keep.js';
 
 // base './': all paths relative. The deploy sets --base per branch
 // (main -> /Drago-Go/, dev -> /Drago-Go/dev/), see .github/workflows/deploy.yml.
@@ -39,11 +38,10 @@ export default defineConfig(({ command }) => ({
             registerType: 'autoUpdate',
             injectRegister: false,
             manifest: false, // own public/manifest.json
-            workbox: {
-                cleanupOutdatedCaches: true,
-                // A new worker takes over at once, so no open page can hold an update back.
-                skipWaiting: true,
-                clientsClaim: true,
+            strategies: 'injectManifest',
+            srcDir: 'src',
+            filename: 'sw.js', // src/sw.js: how the files are kept, and the pieces of the map
+            injectManifest: {
                 globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json', 'art/dragons/form/*-coarse.{json,bin}', 'art/kit/kit.json', 'art/deep/*.json', 'map/{town,hollow}.bin'],
                 // the map of the area is one large file (scripts/area/), that of the hollow world a small one; everything else stays far below
                 maximumFileSizeToCacheInBytes: 10_000_000,
@@ -53,32 +51,6 @@ export default defineConfig(({ command }) => ({
                     'art/puppets/**', // a dragon on trial (src/dragons/puppet/), not in the game yet
                     'art/dragons/form/!(*-coarse).*', // the bodies on the page ?form; the coarse ones walk on the map
                     'art/dragons/form/*-painted*' // painted over, a sample: only with ?painted (src/data/dragonForms.js)
-                ],
-                // No navigation fallback: the release service worker (/Drago-Go/) would
-                // otherwise answer /Drago-Go/dev/ with the release page.
-                navigateFallback: null,
-                // The start page with ?test (desk testing) is the same page: serve it from the precache too,
-                // otherwise it comes from the web cache and can be ten minutes behind.
-                ignoreURLParametersMatching: [/^test$/, /^games$/, /^utm_/, /^fbclid$/],
-                // The map around the town comes with the game (map/town.bin above). Beyond it every piece that was loaded once stays on
-                // the phone, so a place that was visited online is there again without a network. Oldest pieces go first when the store is full.
-                runtimeCaching: [
-                    {
-                        // where the pieces of the map are found: fresh when online, kept for offline
-                        urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org' && !/\.pbf$/.test(url.pathname),
-                        handler: 'StaleWhileRevalidate',
-                        options: { cacheName: 'map-style', expiration: { maxEntries: 5, maxAgeSeconds: 60 * 60 * 24 * 60 } }
-                    },
-                    {
-                        urlPattern: ({ url }) => ['tiles.openfreemap.org', 'vtod1.bayernwolke.de', 'tiles.mapterhorn.com', 'geoservices.bayern.de'].includes(url.hostname),
-                        handler: 'CacheFirst',
-                        options: {
-                            cacheName: 'map-tiles',
-                            plugins: [{ cacheKeyWillBeUsed: keptAs }],
-                            expiration: { maxEntries: 1500, maxAgeSeconds: 60 * 60 * 24 * 60, purgeOnQuotaError: true },
-                            cacheableResponse: { statuses: [200] }
-                        }
-                    }
                 ]
             },
             devOptions: { enabled: false }
