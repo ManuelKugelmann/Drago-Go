@@ -76,7 +76,7 @@ export function createHomes({ node, stage, world, level, onPick, onThing }) {
     function place() {
         for (const [id, { button, spot }] of homes) {
             const { x, y, height } = stage.seen(spots[spot], INSIDE), size = Math.max(LEAST, height * 0.95);
-            button.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px`;
+            button.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;--zzz:${Math.max(11, Math.min(20, size * 0.13))}px`; // letters over a sleeper far away are smaller, as it is
             Object.assign(homes.get(id), { rest: { x, y }, off: '' });
         }
         const feet = new Map();

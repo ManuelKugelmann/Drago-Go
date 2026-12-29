@@ -1,5 +1,5 @@
-/* the letters over a sleeper (zzz.js): --z is the size of the first one */
-.zzz { position: absolute; left: 68%; bottom: 58%; width: 0; height: 0; pointer-events: none; --z: clamp(13px, 9cqw, 20px); --way: 1; }
+/* the letters over a sleeper (zzz.js): --z is the size of the first one; --zzz: said by a scene that has some near and some far away */
+.zzz { position: absolute; left: 68%; bottom: 58%; width: 0; height: 0; pointer-events: none; --z: var(--zzz, clamp(13px, 9cqw, 20px)); --way: 1; }
 .zzz-left { left: 32%; --way: -1; }
 .zzz i {
     position: absolute; bottom: 0; left: 0; font: 800 var(--z) / 1 var(--letters, Georgia, serif); font-style: normal; color: #fff7e2; opacity: 0;
