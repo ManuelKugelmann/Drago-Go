@@ -138,7 +138,7 @@ export const EARS = {
     round: { cell: 17, away: [0.13, 40], long: 0.105, wide: 0.12, up: [0.3, 0.9, 0.7], face: [0.85, 0.15, 0.6], bend: 0.06, cup: 0.35 },
     tiny: { cell: 17, away: [0.15, 26], long: 0.07, wide: 0.08, up: [0.6, 0.7, 0.7], face: [0.7, 0.1, 0.8], bend: 0.05, cup: 0.35 },
     deer: { cell: 18, away: [0.15, 30], long: 0.21, wide: 0.125, up: [0.5, 0.46, 1], face: [0.8, 0.1, 0.35], bend: 0.12, cup: 0.36 },
-    hare: { cell: 19, away: [0.13, 50], long: 0.3, wide: 0.19, up: [0.62, 1, 0.3], face: [0.75, 0.1, 0.75], bend: 0.16, cup: 0.3 },
+    hare: { cell: 19, away: [0.13, 46], long: 0.29, wide: 0.27, up: [0.62, 1, 0.42], face: [0.6, 0.1, 0.9], bend: 0.13, cup: 0.62 },
     hanging: { cell: 18, away: [0.15, 32], long: 0.21, wide: 0.15, up: [0.35, 0.25, 1], face: [0.75, -0.2, 0.3], bend: 0.1, cup: 0.26, falls: 0.85 },
     bat: { cell: 21, away: [0.13, 38], long: 0.23, wide: 0.21, up: [0.4, 0.95, 0.66], face: [0.88, 0.05, 0.62], bend: 0.1, cup: 0.28 },
     leaf: { cell: 7, away: [0.15, 30], long: 0.21, wide: 0.13, up: [0.72, 0.5, 0.8], face: [0.6, 0.5, 0.5], bend: 0.16, cup: 0.2, tone: [0.44, 0.52, 0.3] },

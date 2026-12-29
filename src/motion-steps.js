@@ -32,5 +32,6 @@ export const lookAt = (eyes, thing, reach) => ({
     x: clamp(-1, (thing.x - eyes.x) / reach, 1),
     y: clamp(-1, (thing.y - eyes.y) / reach, 1),
 });
+export const LOOK_REACH = 220; // px at which it looks fully at a thing
 /** The same for things that lie about as boxes on the screen, for a dragon whose picture is `picture` (all { left, top, width, height }): options.sights of mountDragon. One that is not to be seen is left out. */
-export const sightsOf = (picture, things, reach) => things.filter(({ width, height }) => width && height).map((box) => lookAt({ x: picture.left + picture.width / 2, y: picture.top + picture.height * 0.35 }, { x: box.left + box.width / 2, y: box.top + box.height / 2 }, reach));
+export const sightsOf = (picture, things, reach = LOOK_REACH) => things.filter(({ width, height }) => width && height).map((box) => lookAt({ x: picture.left + picture.width / 2, y: picture.top + picture.height * 0.35 }, { x: box.left + box.width / 2, y: box.top + box.height / 2 }, reach));

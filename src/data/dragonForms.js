@@ -8,7 +8,7 @@ export const DRAGON_FORMS = [
     { file: 'runner', name: 'Läufer' },
 ];
 
-// Those made after the painting of a kind: the page ?form shows them side by side.
+// Those made after the painting of a kind, files with "-coarse": the page ?form shows them side by side.
 export const MATCHED_FORMS = [
     { file: 'frostling', name: 'Frostling' },
     { file: 'glutnase', name: 'Glutnase' },

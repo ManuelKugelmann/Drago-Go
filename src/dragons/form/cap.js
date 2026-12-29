@@ -2,7 +2,7 @@
 import { along, mix, outwards, unit } from './parts.js';
 import { GRAIN } from './wing-shade.js';
 
-const TAU = Math.PI * 2, LUMP = 7; // corners round a wart
+const TAU = Math.PI * 2, LUMP = 9, SHADED = 0.42; // corners round a wart; how much of the colour of the cap's shade its rim takes, so that it lies on it as a soft dome
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const less = (a, b) => a.map((value, i) => value - b[i]);
 
@@ -32,13 +32,13 @@ export function capOn({ row, below, around, waves: [many, out, up], grain = 'cap
     };
     const pieces = [skin(0, below, pores ? 'cap' : 'gills', () => under), skin(below, last, grain, (j) => mix(dark, light, row[j][2]))];
     for (const [share, count] of warts?.rows ?? []) for (let n = 0; n < count; n++) {
-        const turn = ((n + 0.7 * chance()) / count) * TAU + start, on = Math.min(last - 0.05, below + share * (last - below) + (chance() - 0.5) * 0.4), way = facing(on, turn), spot = placed(on, turn), size = warts.size * (0.7 + 0.6 * chance()), one = unit(cross(way, Math.abs(way[2]) > 0.9 ? high : [0, 0, 1])), two = cross(way, one);
+        const turn = ((n + 0.7 * chance()) / count) * TAU + start, on = Math.min(last - 0.05, below + share * (last - below) + (chance() - 0.5) * 0.4), way = facing(on, turn), spot = placed(on, turn), size = warts.size * (0.55 + 0.8 * chance()), one = unit(cross(way, Math.abs(way[2]) > 0.9 ? high : [0, 0, 1])), two = cross(way, one);
         const lump = { at: [], out: [], tone: [], corners: [] };
         for (let k = 0; k <= LUMP; k++) {
-            const round = (k / LUMP) * TAU, much = k === LUMP ? 0 : size * (0.85 + 0.3 * chance()), c = much * Math.cos(round), s = much * Math.sin(round);
+            const round = (k / LUMP) * TAU, much = k === LUMP ? 0 : size * (0.9 + 0.2 * chance()), c = much * Math.cos(round), s = much * Math.sin(round);
             lump.at.push(...spot.map((value, i) => value + one[i] * c + two[i] * s + way[i] * (k === LUMP ? warts.high : -0.004)));
-            lump.out.push(...unit(way.map((value, i) => value + ((one[i] * c + two[i] * s) / size) * 0.5)));
-            lump.tone.push(...wart, 0);
+            lump.out.push(...unit(way.map((value, i) => value + ((one[i] * c + two[i] * s) / size) * 0.8)));
+            lump.tone.push(...(k === LUMP ? wart : mix(wart, mix(dark, light, 0.6), SHADED)), 0);
             if (k < LUMP) lump.corners.push(k, (k + 1) % LUMP, LUMP);
         }
         pieces.push(outwards(lump));

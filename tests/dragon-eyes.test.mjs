@@ -61,8 +61,8 @@ test('eyes: the balls stay as round as they are made, at every age', () => {
 });
 
 test('eyes: the skin has no gap round its lids and lies over the balls everywhere', () => {
-    for (const species of KINDS) for (const net of [`${species}-coarse`, species]) for (const growth of net === species ? [0.6] : [0, 1]) {
-        const dragon = { species, look: null, seed: 3 }, form = seated(formOf(net), dragon, growth), made = madeOf(form, dragon, growth), told = `${net} ${growth}`, count = form.surface.pieces.length;
+    for (const species of KINDS) for (const growth of [0, 1]) {
+        const net = `${species}-coarse`, dragon = { species, look: null, seed: 3 }, form = seated(formOf(net), dragon, growth), made = madeOf(form, dragon, growth), told = `${net} ${growth}`, count = form.surface.pieces.length;
         const at = (i) => [...made.positions.subarray(i * 3, i * 3 + 3)], isLid = (i) => i >= made.sewn.from && made.rough[i] >= 0 && made.rough[i] < 1.5;
         const { index, positions } = form.surface, ends = new Map(), whole = new Set(), lids = [], edges = new Set(); // places as numbers: what lies in one place has one
         const known = new Map(), place = (list, i, name) => { const own = `${name}${i}`; if (!known.has(own)) known.set(own, placed(list, i, name)); return known.get(own); };

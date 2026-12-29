@@ -16,7 +16,8 @@ import { LIGHTS } from '../data/light.js';
 import { MEETING_LINES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { RIGGED } from '../data/dragonArt.js';
-import { mountDragon } from '../dragons/canvas.js';
+import { mountDragon, solidOf } from '../dragons/canvas.js';
+import { sightsOf } from '../motion-steps.js';
 import { standOf } from '../dragons/extents.js';
 import { speak } from '../dragons/speech.js';
 import { emit } from '../events.js';
@@ -57,6 +58,7 @@ const PEEK_EVERY_MS = 4600; // a hidden dragon stretches and looks about
 const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does with its body when it says that
 const FOUND_BY_ITSELF_MS = 14000; // a dragon that nobody finds comes by itself
 const VEIL = 16; // px of the dark veil under the name on which a bubble may lie
+const GLANCE_REACH = 220; // px from its eyes at which it looks fully at a thing it wishes for
 const FORCED_PLACE = new URLSearchParams(location.search).get('place'); // ?place=meadow: every meeting there, for a look; hollow-meadow: in the hollow world
 
 const one = (list) => list[Math.floor(Math.random() * list.length)];
@@ -154,6 +156,9 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             fitWords(row);
             const wide = Math.max(56, height * 1.1), high = Math.max(56, height);
             stage?.lay(row.children);
+            // what it wishes for lies about it: now and then it glances there (dragons/canvas.js: options.sights)
+            const wished = [...row.children].map((thing) => ({ left: row.offsetLeft + thing.offsetLeft, top: row.offsetTop + thing.offsetTop, width: thing.offsetWidth, height: thing.offsetHeight }));
+            live?.set({ sights: sightsOf({ left: x - wide / 2, top: y - height, width: wide, height }, wished, GLANCE_REACH) });
             tap.style.cssText = `left:${x - wide / 2}px;top:${y - high}px;width:${wide}px;height:${high}px`;
         }
         const sizes = new ResizeObserver(measure);
@@ -195,6 +200,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         // ---------- what it does ----------
 
         const turn = (facing) => live?.set({ facing }), views = RIGGED.includes(dragon.species); // without pictures from the front and from behind it turns at once
+        // a kind with a 3D form faces the way it goes by itself, the short way round (dragons/canvas.js: options.way); leaving ends a walk, too: nothing is told to a dragon that is gone
+        const heads = solidOf(dragon) ? (way) => { if (!closed) live?.set({ way }); } : null;
         // It goes its way, says its line and wishes for something again. In a flat place it is simply there.
         async function follow({ state: then, way, line: key }) {
             const mine = ++run, over = () => closed || mine !== run; // a later turn of events takes over
@@ -209,7 +216,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             for (const [index, spot] of way.entries()) {
                 if (!stage || over()) break;
                 const last = index === way.length - 1;
-                await stage.go(spot, { turn, views, peeps: last && state.peeps });
+                await stage.go(spot, { turn, views, heads, peeps: last && state.peeps });
             }
             if (over()) return;
             sheet.classList.remove('encounter-moving');
