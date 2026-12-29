@@ -39,6 +39,7 @@ test('every row has a question whose answer is right, and its words fit', () => 
         assert.equal(Number(asked.at(-1).entry.numbers[0]), row.buy);
         assert.equal(Boolean(share), row.eaters.length > 1 && row.each > 1 && grade > 1 && !closed.includes(DIVIDE));
         if (grade === 1) assert.ok(asked.every(({ shown, how }) => !/[·:] \d/.test(shown) && !how.includes('·')), `class 1: ${asked.map(({ shown }) => shown)}`);
+        if (asked[0].hides) assert.ok(asked.length === 1, asked[0].text); // the older ones reckon a line of the list in one go
         if (asked[0].hides) assert.ok(grade > 4 && !asked[0].text.includes(`Jeder isst`), asked[0].text);
         for (const one of [...asked, ...(share ? [share] : [])]) {
             assert.ok(one.text.length <= 100 && one.how.length <= 100 && !/NaN|undefined|null/.test(one.text + one.how + one.shown), `${one.text.length} ${one.text} ${one.how}`);

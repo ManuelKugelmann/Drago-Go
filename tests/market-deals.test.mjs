@@ -72,6 +72,14 @@ test('what is asked fits the class: no rows before they are learned, no comma be
     }
 });
 
+test('a single piece brings a share more from class 6, an amount more before', () => {
+    const extras = (level) => Array.from({ length: 200 }, (_, seed) => sale(seeded(seed), { id: 'chili', many: 1, pays: 20 + 5 * (seed % 12) }, level)).filter(({ text }) => text.includes('%'));
+    assert.equal(extras(levelOf(5)).length + extras(levelOf(7, ['math:percent'])).length + extras(levelOf(6, ['math:divide'])).length, 0);
+    const some = extras(levelOf(6));
+    assert.ok(some.length > 80, String(some.length));
+    for (const { text, gives, entry } of some) { const [, pays, off] = text.match(/zahle (\d+)\D+(\d+)\u00a0%/).map(Number); assert.equal(gives, pays + (pays * off) / 100, text); assert.equal(Number(entry.numbers[0].replace(',', '.')) * (gives < 100 ? 1 : 100), gives, text); }
+});
+
 test('grade 2 stays with the rows of 2, 5 and 10', () => {
     for (let seed = 0; seed < 80; seed++) for (const { pays, asks } of Object.values(pricesOf(seeded(seed), levelOf(2)))) assert.ok([2, 5, 10].includes(pays / 100) && [2, 5, 10].includes(asks / 100));
 });

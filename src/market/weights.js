@@ -64,8 +64,9 @@ function kiloPrice(random, id, step, most = Infinity) {
 /** The questions of whoever sells there: id: of WEIGHED. */
 export const ASKED = {
     missing(random, level, id) {
-        const part = integer(random, 2, 19) * 50, left = KILO - part;
-        return { text: `Hier sind ${part}${GAP}g ${WEIGHED[id].loose}. Es soll 1${GAP}kg werden. Wie viel fehlt?`, entry: { between: ['', `${GAP}g`], numbers: [String(left)], signs: [] }, shown: `${part}${GAP}g + ${left}${GAP}g = 1${GAP}kg`, how: missingWhy('kg', 'g', KILO, part), laid: laidWith(level.kindsOf, part), key: `missing:${part}`, chapter: level.said === 'g' ? level.chapter : null, gives: 500 };
+        const goal = level.wanted ? drawn(random, { ...level, all: level.wanted }) : KILO, part = integer(random, 2, goal / 50 - 1) * 50, left = goal - part, [here, there] = [part, goal].map((one) => muchOf(one, level));
+        const ways = [goal, part].filter((one) => one > KILO).map((one) => `${muchOf(one, level)} = ${whole(one)}${GAP}g`).join(' und '), how = level.wanted ? `${ways}. ${[whole(goal), '−', whole(part), '=', whole(left)].join(GAP)}.` : missingWhy('kg', 'g', KILO, part);
+        return { text: `Hier sind ${here} ${WEIGHED[id].loose}. Es ${goal === KILO ? 'soll' : 'sollen'} ${there} werden. Wie viel fehlt?`, entry: { between: ['', `${GAP}g`], numbers: [whole(left)], signs: [] }, shown: `${here} + ${whole(left)}${GAP}g = ${there}`, how, laid: laidWith(level.kindsOf, part), key: `missing:${goal}-${part}`, chapter: level.said === 'g' ? level.chapter : null, gives: 500 };
     },
     kilos(random, { price }, id) {
         const one = kiloPrice(random, id, price, 900) / 100, many = integer(random, 2, 9), all = one * many;

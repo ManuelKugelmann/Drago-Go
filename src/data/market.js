@@ -33,14 +33,14 @@ const small = { art: 'things/scoop-weight-1', wide: 28 }, thin = { art: 'things/
 const block = (wide) => ({ art: 'things/scoop-weight-4', wide }), barrel = { art: 'things/scoop-weight-5', wide: 74 };
 /** What a grade weighs with. Grades 1 and 2 have not had gram and kilogram: the weights just have numbers there, and so they have for a class that has not come to `needs` yet.
  *  weights: number or gram -> picture; all: [least, most, step] of what is weighed; kinds: how often what is asked (market/weights.js): weigh how heavy it is, pour as much as is wanted, what is missing to a kilogram, what so much costs;
- *  said: the unit an answer is written in; price: cents from one price for a kilogram to the next; chapter, partsChapter: what it counts for in the exercise book */
+ *  wanted: as `all`, for what is still missing to it, else that is always a kilogram; said: the unit an answer is written in; price: cents from one price for a kilogram to the next; chapter, partsChapter: what it counts for in the exercise book */
 export const SCALES = [
     { from: 1, weights: { 1: small, 2: thin, 5: bell, 10: round }, all: [3, 19, 1], kinds: { weigh: 1, pour: 1 }, chapter: 'math:plus' },
     { from: 2, weights: { 1: small, 2: thin, 5: bell, 10: round, 20: block(58), 50: barrel }, all: [21, 99, 1], kinds: { weigh: 1, pour: 1 }, chapter: 'math:plus' },
     { from: 3, needs: 'math:weights', weights: { 50: small, 100: thin, 200: bell, 500: round, 1000: block(62) }, all: [150, 1950, 50], kinds: { weigh: 3, pour: 3, missing: 2, kilos: 2 }, said: 'g', price: 100, chapter: 'math:weights' },
     { from: 4, needs: 'math:weights', weights: { 50: small, 100: thin, 200: bell, 500: round, 1000: block(58), 2000: barrel }, all: [350, 3950, 50], kinds: { weigh: 3, pour: 3, missing: 2, parts: 3 }, said: 'g', price: 400, chapter: 'math:weights', partsChapter: 'math:weights' },
-    { from: 5, needs: 'math:weights', weights: { 50: small, 100: thin, 200: bell, 500: round, 1000: block(58), 2000: barrel }, all: [350, 3950, 50], kinds: { weigh: 3, pour: 3, missing: 1, parts: 4 }, said: 'kg', price: 200 },
-    { from: 6, needs: 'math:weights', weights: { 50: small, 100: thin, 200: bell, 500: round, 1000: block(58), 2000: barrel }, all: [350, 3950, 50], kinds: { weigh: 2, pour: 2, missing: 1, parts: 5 }, said: 'kg', price: 40, chapter: 'math:decimalSums', partsChapter: 'math:decimalTimes' },
+    { from: 5, needs: 'math:weights', weights: { 50: small, 100: thin, 200: bell, 500: round, 1000: block(58), 2000: barrel }, all: [350, 3950, 50], kinds: { weigh: 3, pour: 3, missing: 2, parts: 4 }, wanted: [1100, 2950, 50], said: 'kg', price: 200 },
+    { from: 6, needs: 'math:weights', weights: { 50: small, 100: thin, 200: bell, 500: round, 1000: block(58), 2000: barrel }, all: [350, 3950, 50], kinds: { weigh: 2, pour: 2, missing: 2, parts: 5 }, wanted: [1100, 2950, 50], said: 'kg', price: 40, chapter: 'math:decimalSums', partsChapter: 'math:decimalTimes' },
 ];
 
 /** The till: what lies in its compartments, always in the same places. Whole euros, and from the grade on in which cents are reckoned with. */

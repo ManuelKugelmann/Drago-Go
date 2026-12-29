@@ -50,6 +50,15 @@ test('every question is short, says its answer and how it is worked out, and bel
     }
 });
 
+test('what is missing: to a kilogram first, to any weight with a comma from class 5', () => {
+    for (const grade of [3, 4, 5, 6, 9]) for (let seed = 0; seed < 100; seed++) {
+        const level = scalesOf(grade), { text, how, entry, laid } = ASKED.missing(seeded(seed), level, 'honey'), left = Number(entry.numbers[0].replaceAll('\u00a0', '')), goal = sumOf(laid) + left;
+        assert.ok(left >= 50 && laid.length <= MOST_LAID, text);
+        if (grade < 5) assert.ok(goal === 1000 && text.includes('soll 1\u00a0kg'), text);
+        else assert.ok(goal > 1000 && goal < 3000 && text.includes(`sollen ${muchOf(goal, level)}`) && how.endsWith(`${entry.numbers[0]}.`), `${text} ${how}`);
+    }
+});
+
 test('amounts are said as the grade writes them', () => {
     const said = (all, grade) => muchOf(all, scalesOf(grade)).replaceAll('\u00a0', ' ');
     assert.equal(said(17, 1), '17');

@@ -54,9 +54,12 @@ export function questionsOf(row, names, { grade, closed = [] }) {
     if (more) add(`${name} isst heute ${counted(good, each)} und morgen ${more}. Wie viele brauchen wir?`, need, `${each} + ${more}`, plusWhy(each, more), PLUS);
     else if (days > 1 && grade > 4 && open && sharesIn(grade, closed)) { // over what one of them eats in a day
         const single = many === 1, others = [2, 3, 4, 5].filter((one) => one !== (single ? days : many)), other = others[(need + have) % others.length], all = other * each;
-        const text = single ? `In ${other} Tagen isst ${name} ${counted(good, all)}. Wie viele brauchen wir für ${days} Tage?` : `${other} Drachen essen am Tag ${counted(good, all)}. Wie viele brauchen diese ${many} Drachen für ${days} Tage?`;
+        // what is in the basket belongs to the same question: taking it away by itself is no sum for these classes
+        const eat = single ? `In ${other} Tagen isst ${name} ${counted(good, all)}.` : `${other} Drachen essen am Tag ${counted(good, all)}.`, left = have ? ` ${have} ${have === 1 ? 'ist' : 'sind'} noch da.` : '';
+        const wanted = single ? `${have ? 'kaufen' : 'brauchen'} wir für ${days} Tage` : have ? `fehlen für ${many} Drachen und ${days} Tage` : `brauchen diese ${many} Drachen für ${days} Tage`;
         const how = single ? `An einem Tag: ${all} : ${other} = ${each}. In ${days} Tagen: ${days} · ${each} = ${need}.` : `Einer isst am Tag ${all} : ${other} = ${each}. ${many} Drachen in ${days} Tagen: ${many} · ${each} · ${days} = ${need}.`;
-        add(text, need, `${all} : ${other} · ${single ? days : `${many} · ${days}`}`, how, DIVIDE, { hides: true });
+        add(`${eat}${left} Wie viele ${wanted}?`, buy, `${all} : ${other} · ${single ? days : `${many} · ${days}`}${have ? ` − ${have}` : ''}`, have ? `${how} ${need} − ${have} = ${buy}.` : how, DIVIDE, { hides: true });
+        return asked;
     } else if (days > 1) {
         const text = many === 1 ? `${name} isst am Tag ${counted(good, each)}. Wie viele brauchen wir für ${days} Tage?` : `Jeder isst am Tag ${counted(good, each)}. Wie viele brauchen diese Drachen für ${days} Tage?`, a = many * each;
         add(text, need, many === 1 ? `${days} · ${each}` : `${days} · ${many} · ${each}`, many === 1 ? timesWhy(days, each) : `Am Tag: ${many} · ${each} = ${a}. In ${days} Tagen: ${days} · ${a} = ${need}.`, TIMES);

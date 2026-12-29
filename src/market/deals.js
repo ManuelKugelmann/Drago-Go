@@ -60,10 +60,15 @@ function timesHow(many, one) {
 }
 
 /** What the stall pays for what the child brings. */
-export function sale(random, { id, many, pays }, { rows, cents, reach }) {
+export function sale(random, { id, many, pays }, { rows, cents, shares, percent, till, reach }) {
     if (rows && many > 1) {
         const all = many * pays;
         return { text: `${counted(id, many)}, ich zahle je ${euros(pays)}. Was bekommst du?`, entry: moneyEntry(all), shown: `${many} · ${euros(pays)} = ${euros(all)}`, how: timesHow(many, pays), key: `sale:${many}x${pays}`, gives: all, chapter: TIMES };
+    }
+    const extras = percent && shares ? [10, 20, 25, 50].filter((one) => laidWith(till, (pays * one) / 100)) : []; // whoever has had per cent gets a share more for a single one
+    if (extras.length) {
+        const extra = pick(random, extras), part = (pays * extra) / 100, all = pays + part;
+        return { text: `${counted(id, many)}: Ich zahle ${euros(pays)} und lege ${extra}\u00a0% dazu. Was bekommst du?`, entry: moneyEntry(all), shown: `${euros(pays)} + ${euros(part)} = ${euros(all)}`, how: `${shareWhy(pays, extra)} ${euros(pays)} + ${euros(part)} = ${euros(all)}.`, key: `sale:${pays}+${extra}%`, gives: all, chapter: PERCENT };
     }
     const more = cents ? integer(random, ...(pays < 100 ? [3, 9] : [11, 49])) * 10 : pick(random, [1, 2, 3, 4, 5].filter((one) => within(reach, pays / 100, pays / 100 + one))) * 100, all = pays + more; // who does not multiply yet, or has only one, gets two amounts
     return { text: `${counted(id, many)}: Ich zahle ${euros(pays)} und lege ${euros(more)} dazu. Was bekommst du?`, entry: moneyEntry(all), shown: `${euros(pays)} + ${euros(more)} = ${euros(all)}`, how: plusHow(pays, more), key: `sale:${pays}+${more}`, gives: all, chapter: null };
