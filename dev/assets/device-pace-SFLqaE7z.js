@@ -1,0 +1,1 @@
+import{Qo as e,es as t}from"./index-Crgo0eOt.js";import{n}from"./speed-DfTpsvYN.js";import{c as r}from"./fitted-CKBZByOb.js";function i(i){let a=r(e(i)),o=a.add.bind(a),s=n(i);return a.add=e=>{s(e);let n=o(e);return n&&t(i),n},a}export{i as t};
