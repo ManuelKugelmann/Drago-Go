@@ -141,9 +141,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     function writeSign(gate, written) {
         const sign = gate.lastElementChild, text = WORDS.test(written) ? written : written.replaceAll(' ', '\u00a0'); // '+ 21' and '1 550 g' are never broken
         sign.classList.remove('two');
-        showFitted(sign, text);
-        if (sign.scrollHeight <= sign.clientHeight) return;
-        sign.classList.add('two'); // two lines need smaller letters
+        if (showFitted(sign, text) && sign.scrollHeight <= sign.clientHeight) return;
+        sign.classList.add('two'); // two lines need smaller letters, and so does a word too long for the sign ("understanded")
         showFitted(sign, text, SMALLEST); // rather small than a word cut in two
     }
 

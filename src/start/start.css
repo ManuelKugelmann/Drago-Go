@@ -61,6 +61,7 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
     margin-top: auto;
     cursor: pointer;
 }
+.start-dragon > canvas { filter: var(--light-dragon, none); } /* the light of the hour (data/hills.js) */
 
 .start-emoji {
     display: block;
