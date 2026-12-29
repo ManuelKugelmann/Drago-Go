@@ -34,7 +34,7 @@ import { daytime } from '../map/life.js';
 import { hourOf, hourOnDragon, lightGame, placeOfGame } from './hour.js';
 import { snowLies } from './in-snow.js';
 import { hangPainting } from './place.js';
-import { appear, drawn } from '../kit/appear.js';
+import { appear, drawn, pictures } from '../kit/appear.js';
 import { asSignpost } from '../signpost.js';
 import './shell.css';
 import { mountDragon } from '../dragons/canvas.js';
@@ -52,6 +52,9 @@ const FEW = 12; // letters: a call as short as this ("Super!") is written large
 const READABLE = 14; // px: where a game gives shorter wordings, one of them is taken before the writing gets smaller than this
 const STEP_MS = 3800, STEP_HAND_MS = 400; // a step of the game's explanation: its line can be read and the hand shows its way once; the hand comes a moment after the ring
 const IDLE_MS = 6000; // a first game is explained again when nothing has happened for so long
+
+// The frames an answer gets when it is right or wrong: fetched beforehand, or on the first visit the first answer stands without its edge.
+const ANSWERED = ['key-pick', 'key-good', 'key-dim', 'key-blue', 'main-good', 'plain'].map((name) => `kit/${name}`);
 
 export function openShell(game, screen, { friend, grade, seen = true, learned, fresh = createFresh(), keepShown = () => {}, leg = false, world = {} }) {
     return new Promise((done) => {
@@ -310,6 +313,6 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         $('.game-go').addEventListener('click', () => close(false));
         $('.game-again').addEventListener('click', round);
         document.body.append(frame);
-        appear(frame, Promise.all([painting.ready, round()]).then(drawn));
+        appear(frame, Promise.all([painting.ready, round()]).then(drawn)).then(() => pictures(ANSWERED));
     });
 }

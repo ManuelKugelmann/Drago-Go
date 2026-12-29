@@ -9,7 +9,7 @@ import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
 export { TURN_SECONDS } from './painted/motion.js';
 
 export { natureOf, tallOf } from './painted/body.js'; // the mood a dragon has by nature, for good; (growth) -> how tall it is beside a grown one
-export { stillPainted } from './painted/canvas.js'; // (canvas of dragonImage) -> resolves when the dragon is on it
+export { soonestStill, stillPainted } from './painted/canvas.js'; // (canvas of dragonImage) -> resolves when the dragon is on it; with the first canvas there is to show of it: on slow devices one that stands in until then
 /** (dragon, { mood, growth, fed }) -> { seconds, stride }: one round of its steps, stride as a share of its height */
 export const walkOf = (dragon, options) => walkAsPainted(asPainted(dragon), options);
 
