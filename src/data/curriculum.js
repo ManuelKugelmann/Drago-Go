@@ -29,8 +29,8 @@ export const MATHS_BY_GRADE = [
     { from: 9, max: 1000, kinds: { equationWithSigns: 1, equationPair: 1, circles: 1, functionValue: 1, slope: 1, lineCross: 1, binomial: 1, laplace: 1, squareRoot: 2, squareEquation: 1, quadraticValue: 2, similar: 1.5, rootPower: 1, pythagoras: 2, rightTriangleRatio: 2 } },
     { from: 10, max: 1000, kinds: { equationWithSigns: 1, functionValue: 1, binomial: 1, laplace: 1, squareRoot: 1, squareEquation: 1, quadraticValue: 1, rootPower: 1, pythagoras: 1, rightTriangleRatio: 1, logValue: 2, growth: 2.5, stages: 2, radians: 1, angleValue: 1.5, manyZeros: 1.5, solids: 2 } },
     { from: 11, max: 1000, kinds: { equationWithSigns: 1, quadraticValue: 1, pythagoras: 1, logValue: 1, growth: 1, angleValue: 1, radians: 0.5, manyZeros: 1, solids: 0.5, asymptotes: 2, given: 2, slope: 1.5, derivative: 3, turning: 2 } },
-    { from: 12, max: 1000, kinds: { squareRoot: 1, logValue: 1, angleValue: 1, slope: 1, given: 1, asymptotes: 1, turning: 1.5, derivative: 3, dotProduct: 3, expectedValue: 2 } },
-    { from: 13, max: 1000, kinds: { logValue: 1, angleValue: 1, derivative: 2, dotProduct: 2, expectedValue: 1, integral: 3 } },
+    { from: 12, max: 1000, kinds: { logValue: 0.5, angleValue: 0.5, slope: 0.5, given: 1, asymptotes: 1, turning: 1.5, derivative: 1.5, antiderivative: 2, chains: 3, expectedValue: 1.5, choose: 1.5, spread: 1.5, logRules: 1.5, dotProduct: 2, vectorLength: 1.5 } },
+    { from: 13, max: 1000, kinds: { logValue: 0.5, angleValue: 0.5, derivative: 1, chains: 1.5, antiderivative: 1.5, integral: 3, logRules: 1, choose: 0.5, expectedValue: 1, spread: 1, sigma: 1.5, dotProduct: 1.5, vectorLength: 1, planes: 1.5 } },
 ];
 
 export const HIGHEST_GRADE = 13;

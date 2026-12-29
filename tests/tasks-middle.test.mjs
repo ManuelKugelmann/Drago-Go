@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MATHS_BY_GRADE } from '../src/data/curriculum.js';
 import * as tenth from '../src/tasks/maths-10-11.js';
+import * as last from '../src/tasks/maths-12-13.js';
 import * as algebra from '../src/tasks/maths-algebra.js';
 import * as plane from '../src/tasks/maths-middle.js';
 import * as shares from '../src/tasks/maths-shares.js';
@@ -12,7 +13,7 @@ import { assertMiddle, isMiddle } from './middle.mjs';
 import { assertQuantity, isQuantity } from './quantities.mjs';
 import { seeded } from './seeded.mjs';
 
-const middle = { ...plane, ...shares, ...algebra, ...tenth };
+const middle = { ...plane, ...shares, ...algebra, ...tenth, ...last };
 const LONGEST_QUESTION = 70, LONGEST_ANSWER = 15; // what a gate in Funkenfluss has room for
 const asked = MATHS_BY_GRADE.flatMap((row) => Object.keys(row.kinds).filter((kind) => middle[kind]).map((kind) => ({ kind, row })));
 const draws = ({ kind, row }, count = 3000) => { const random = seeded(row.from * 37 + kind.length); return Array.from({ length: count }, () => middle[kind](random, row)); };
@@ -28,7 +29,7 @@ test('every answer is right, the only right one, and short enough for the screen
 });
 
 test('there is enough of everything', () => {
-    const floors = { circles: 70, equationPair: 90, primes: 110, volumes: 250, powerBelow: 50, similar: 380, radians: 20, manyZeros: 140, solids: 160 };
+    const floors = { circles: 70, equationPair: 90, primes: 110, volumes: 250, powerBelow: 50, similar: 380, radians: 20, manyZeros: 140, solids: 160, chains: 120, antiderivative: 20, choose: 14, logRules: 150, planes: 140, spread: 35, vectorLength: 90, sigma: 300 };
     for (const each of asked) { const found = new Set(draws(each).map(({ question }) => question)).size; assert.ok(found >= (floors[each.kind] ?? 500), `${each.kind}: ${found}`); }
 });
 

@@ -1,4 +1,4 @@
-// Works out the tasks of src/tasks/maths-middle.js, maths-shares.js, maths-algebra.js and maths-10-11.js on its own, without looking at how they are made.
+// Works out the tasks of src/tasks/maths-middle.js, maths-shares.js, maths-algebra.js, maths-10-11.js and maths-12-13.js on its own, without looking at how they are made.
 import assert from 'node:assert/strict';
 
 const plain = (text) => text.replace(/\u00a0/g, ' ').replace(/(\d) (?=\d{3}\b)/g, '$1').replaceAll('−', '-').replace(/(\d),(?=\d)/g, '$1.');
@@ -6,7 +6,7 @@ const all = (text) => text.match(/\d+/g).map(Number), sum = (numbers) => numbers
 const isPrime = (one) => one > 1 && Array.from({ length: one - 2 }, (_, i) => i + 2).every((by) => one % by);
 const middle = (numbers) => numbers.sort((a, b) => a - b)[(numbers.length - 1) / 2];
 
-const raised = (text) => Number([...text].map((one) => '⁰¹²³⁴'.indexOf(one)).join(''));
+const raised = (text) => Number([...text].map((one) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(one)).join(''));
 /** 3 * (x - 4) + 2x and the like at two places: equal terms are equal there, however they are written. */
 const termAt = (text) => [3, 7.5].map((x) => Function('x', `return ${text.replaceAll('·', '*').replace(/(\d)x/g, '$1*x').replaceAll('x²', '(x*x)')}`)(x)).join('|');
 const once = (n, all, m) => (all / n) * m, sharedOut = (n, time, m) => (n * time) / m;
@@ -63,6 +63,20 @@ const WAYS = [
     [/^Ein Stab von (\d+) m wirft (\d+) m Schatten, ein Turm (\d+) m\. {2}Höhe = \?$/, (m) => [(m[1] / m[2]) * m[3], 'm']],
     [/^Alle Seiten werden (\d+)-mal so lang\. Wie groß wird die Fläche\?$/, (m) => [m[1] ** 2, '-mal so groß']],
     [/^Alle Kanten werden (\d+)-mal so lang\. Wie groß wird das Volumen\?$/, (m) => [m[1] ** 3, '-mal so groß']],
+    [/^f\(x\) = \((\d)x ([-+]) (\d+)\)([²³]); {2}f′\((\d)\)(?: = \?)?$/, (m) => { const at = (x) => (m[1] * x + (m[2] === '-' ? -1 : 1) * m[3]) ** raised(m[4]), x = +m[5]; return Math.round((at(x + 1e-5) - at(x - 1e-5)) / 2e-5 * 100) / 100; }],
+    [/^f\(x\) = (\d+) · e([²³⁴⁵])ˣ; {2}f′\(0\)(?: = \?)?$/, (m) => m[1] * raised(m[2])],
+    [/^f\(x\) = \((\d)x \+ (\d)\) · eˣ; {2}f′\(0\)(?: = \?)?$/, (m) => +m[1] + +m[2]],
+    [/^f\(x\) = (\d+)x([²³⁴]?); {2}Stammfunktion F\(x\) = \?$/, (m) => ({ rises: (x) => m[1] * x ** raised(m[2] || '¹') })],
+    [/^ln (\d) \+ ln (\d) = ln \?$/, (m) => m[1] * m[2]],
+    [/^ln (\d+) - ln (\d) = ln \?$/, (m) => m[1] / m[2]],
+    [/^(\d) · ln (\d) = ln \?$/, (m) => m[2] ** m[1]],
+    [/^ln e([⁰-⁹²³])(?: = \?)?$/, (m) => raised(m[1])],
+    [/^eˣ = e([⁰-⁹²³]) · e([⁰-⁹²³]); {2}x(?: = \?)?$/, (m) => raised(m[1]) + raised(m[2])],
+    [/^Binomialkoeffizient: (\d+) über (\d)(?: = \?)?$/, (m) => { let row = [1]; for (let n = 0; n < m[1]; n++) row = [1, ...row.slice(1).map((one, i) => one + row[i]), 1]; return row[m[2]]; }],
+    [/^Binomialverteilt mit n = (\d+), p = (0\.\d+); {2}(Varianz|Standardabweichung)(?: = \?)?$/, (m) => { const all = m[1] * m[2] * (1 - m[2]); return Math.round((m[3] === 'Varianz' ? all : Math.sqrt(all)) * 1e6) / 1e6; }],
+    [/^Länge des Vektors \((-?\d+)\|(-?\d+)\|(-?\d+)\)(?: = \?)?$/, (m) => Math.sqrt(m[1] ** 2 + m[2] ** 2 + m[3] ** 2)],
+    [/^Ebene: (\d?)x₁ [-+] (\d?)x₂ \+ (\d?)x₃ = (\d+)\. {2}Abstand vom Ursprung(?: = \?)?$/, (m) => m[4] / Math.sqrt((m[1] || 1) ** 2 + (m[2] || 1) ** 2 + (m[3] || 1) ** 2)],
+    [/^Normalverteilt: μ = (\d+), σ = (\d)\. {2}Rund (68|95|99\.7) ?% liegen von (\d+) bis \?$/, (m) => { assert.equal((m[1] - m[4]) / m[2], { 68: 1, 95: 2, 99.7: 3 }[m[3]]); return 2 * m[1] - m[4]; }],
     [/^Pyramide: Grundfläche (\d+) cm², Höhe (\d+) cm\. {2}Volumen = \?$/, (m) => [(m[1] * m[2]) / 3, 'cm³']],
     [/^Kegel: Radius (\d+) cm, Höhe (\d+) cm\. {2}Volumen = \? · π cm³$/, (m) => (m[1] ** 2 * m[2]) / 3],
     [/^Kugel: Radius (\d+) cm\. {2}Oberfläche = \? · π cm²$/, (m) => 4 * m[1] ** 2],
@@ -90,6 +104,7 @@ export const isMiddle = (task) => rightOf(task.question) !== undefined;
 export function assertMiddle(task) {
     const right = rightOf(task.question), said = `${task.question} -> ${task.answer} of ${task.choices ?? 'any number'}`;
     if (task.input === 'number') return assert.equal(Number(task.answer), right, said);
+    if (right.rises) return assert.deepEqual(task.choices.filter((choice) => { const [, by, high] = /^(\d*)x([²³⁴⁵]?)$/.exec(choice), at = (x) => (by || 1) * x ** raised(high || '¹'); return [1, 2, 3].every((x) => Math.abs((at(x + 1e-4) - at(x - 1e-4)) / 2e-4 - right.rises(x)) < 1e-3); }), [task.answer], said);
     if (right.pi) return assert.deepEqual(task.choices.filter((choice) => { const [, top, bottom] = /^(\d*)π(?:\/(\d))?$/.exec(choice); return Math.abs((top || 1) / (bottom ?? 1) - right.pi) < 1e-9; }), [task.answer], said);
     if (right.term) return assert.deepEqual(task.choices.filter((choice) => termAt(plain(choice)) === right.term), [task.answer], said);
     const [value, unit] = Array.isArray(right) ? right : [right, ''], fits = typeof value === 'function' ? value : (one) => Math.abs(one - value) < 1e-9;
