@@ -162,6 +162,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch = (
             relabel();
             emit(right ? 'double:right' : 'double:off');
             if (right && (reckoned += 1) % PER_LAMP === 0) emit('task:right', { chapter: round.band.chapter }); // doublings reckoned right at the first go; a round asks many of them
+            if (!right) emit('task:missed', { chapter: round.band.chapter }); // the dragons ask that chapter next (storage/chapters.js)
             if (right) delete screen.dataset.sum;
             say(TEXT.told(right ? oneOf(random, TEXT.right) : TEXT.wrong, a, shown(round, sum.sum)));
             pause(screen, right ? READ_RIGHT : READ_MISSED, () => {
