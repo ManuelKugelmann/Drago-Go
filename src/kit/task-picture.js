@@ -18,4 +18,9 @@ export function fetchSome(arts) {
     }
 }
 
-export const pictureOf = (art) => Object.assign(document.createElement('img'), { className: 'task-picture', alt: 'Bild', src: artPath(art) });
+export function pictureOf(art) {
+    const picture = Object.assign(document.createElement('img'), { className: 'task-picture', alt: 'Bild' });
+    picture.addEventListener('error', () => picture.remove());
+    picture.src = artPath(art);
+    return picture;
+}

@@ -125,7 +125,7 @@ const SHAPES = {
         /** Two of three: the words that look like it, and one that belongs to another picture. */
         task(random, kind, items) {
             const item = pick(random, items), [right, ...like] = item.forms;
-            const other = pick(random, kind.items.filter(({ word, beside, group }) => beside && word[0] !== right[0] && (!group || group !== item.group))).word;
+            const other = pick(random, kind.items.filter(({ word, beside, group }) => beside && word[0] !== right[0] && ![...group].some((one) => item.group.includes(one)))).word;
             return { ...tapped(random, kind.question, right, shuffled(random, [...like, other]), explained(kind, item, right)), ...withHint(kind, item, right), picture: item.picture };
         },
     },
