@@ -4,6 +4,7 @@ import { fittingSize } from '../../letters.js';
 import { arriving, sheet } from './art.js';
 import { boardOver } from '../builder/art.js';
 import { boardLines } from './rules.js';
+import { grouped } from '../../tasks/question.js';
 import { HALF, laneX } from './track.js';
 import { banner, trunk, withy } from './withy.js';
 import { LANE_COLORS } from '../../data/raceLands.js';
@@ -60,7 +61,7 @@ function sizeOf(lines, most, room) {
 
 /** Draws the boards of a gate, one for each answer. wide, tall: css px of one board. -> [{ canvas, wide, tall }] */
 export function prepareBoards(gate, wide, tall, ratio) {
-    const lines = gate.choices.map(boardLines), PAD = 5;
+    const lines = gate.choices.map((text) => { const shown = grouped(gate, text); return boardLines(shown) ?? [shown]; }), PAD = 5; // a number from a thousand on with its gap, which takes one letter more
     // the same size of letters on all of them, so none looks special
     const size = sizeOf(lines.flat(), lines.some((each) => each.length > 1) ? 19 : 30, wide - 18); // the plank's rim stays free of letters
     return gate.choices.map((text, lane) => {

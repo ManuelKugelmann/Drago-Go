@@ -11,6 +11,7 @@ import { pause, toRead } from '../../pause.js';
 import { columnsFor, isPair, newBoard, picturesFor, rating } from './rules.js';
 import { fetchSome, isThere, pictureOf } from '../../kit/task-picture.js';
 import { seenOf } from '../../kit/seen.js';
+import { grouped } from '../../tasks/question.js';
 import { SIZES } from '../../data/sizes.js';
 
 const LOOK = 1300; // ms to read two cards that do not belong together
@@ -88,7 +89,7 @@ function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, te
         button.classList.add('open');
         if (card.picture) button.replaceChildren(pictureOf(card.picture));
         else if (card.seen) button.replaceChildren(drawingOf(card.seen));
-        else showFitted(button, card.text);
+        else showFitted(button, grouped(card, card.text)); // a sum's numbers as the task sheet writes them: "1 000"
         button.setAttribute('aria-label', card.picture || card.seen ? 'Ein Bild' : card.text);
     }
 

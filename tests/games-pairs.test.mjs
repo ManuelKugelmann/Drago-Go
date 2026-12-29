@@ -355,3 +355,13 @@ test('no drawn board for who cannot draw it, and none of a topic the class has n
     const narrow = many({ grade: 2, drawn: true, fits: (word) => word.length <= 7 }).filter((board) => board.cards.some((card) => card.seen));
     assert.ok(narrow.length > 20 && narrow.every((board) => board.cards.every((card) => card.text.length <= 7)), 'only times that fit: "halb 12", "6 Uhr"');
 });
+
+test('a stone of a sum says that it is a maths task, so its numbers are shown as the task sheet writes them', async () => {
+    const { grouped } = await import('../src/tasks/question.js');
+    const shown = new Set();
+    for (const grade of [1, 4, 6]) {
+        for (const board of boards('math', grade)) for (const card of board.cards) { assert.match(card.chapter ?? 'math:', /^math:/); if (grouped(card, card.text) !== card.text) shown.add(grouped(card, card.text)); }
+        for (const board of boards('german', grade, 5)) assert.ok(board.cards.every((card) => !('chapter' in card)), 'a word is no number: a year would keep its digits together');
+    }
+    assert.ok(shown.size > 5 && [...shown].every((text) => /\d\u00a0\d{3}/.test(text)), [...shown].join(' | '));
+});
