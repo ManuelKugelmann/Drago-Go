@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ROWS, NEEDED, defaultRow, paceFor, inRow, goodNumber, badNumber, explain, isWon, advice } from '../src/games/ride/rules.js';
+import { ROWS, SQUARES, NEEDED, rowsFor, defaultRow, paceFor, chapterOf, wordsOf, inRow, goodNumber, badNumber, explain, isWon, advice } from '../src/games/ride/rules.js';
 import { createTrack, extendTrack, groundAt, slopeAt, riseAt, splitAt, atFork, RAMP } from '../src/games/ride/track.js';
 import { walkSpeed, walksNow } from '../src/games/ride/gait.js';
 import { createRun, advance, press, tap, release, aim, chooseLane } from '../src/games/ride/sim.js';
@@ -20,6 +20,39 @@ test('right numbers are in the row, wrong ones never, for every row', () => {
     }
     // the edges of chance
     for (const edge of [() => 0, () => 0.999999]) assert.ok(!inRow(badNumber(2, edge), 2) && badNumber(2, edge) > 0);
+});
+
+test('from class 5 on the signpost offers the rows of 11 to 19 and the square numbers, and a ride starts with one of them', () => {
+    for (const grade of [1, 2, 3, 4]) assert.deepEqual(rowsFor(grade), ROWS, `class ${grade} keeps the times tables`);
+    const larger = [11, 12, 13, 14, 15, 16, 17, 18, 19];
+    for (const grade of [5, 7, 10, 13]) {
+        assert.deepEqual(rowsFor(grade), [...ROWS, ...larger, SQUARES]);
+        assert.deepEqual(rowsFor(grade, ['math:power']), [...ROWS, ...larger], 'no squares before the class has had powers');
+        const starts = new Set(), without = new Set();
+        for (let seed = 0; seed < 200; seed++) { starts.add(defaultRow(grade, seeded(seed))); without.add(defaultRow(grade, seeded(seed), null, ['math:power'])); }
+        assert.deepEqual([...starts].sort(), [...larger, SQUARES].sort(), 'every one of them starts a ride now and then, none of the small rows');
+        assert.deepEqual([...without].sort(), [...larger].sort());
+    }
+    for (const row of [...larger, SQUARES]) {
+        const random = seeded(7);
+        for (let i = 0; i < 400; i++) {
+            const good = goodNumber(row, random), bad = badNumber(row, random);
+            assert.ok(inRow(good, row) && good >= 1 && good <= 400, `${good} in ${row}`);
+            assert.ok(!inRow(bad, row) && bad > 0 && bad < 420 && Number.isInteger(bad), `${bad} not in ${row}`);
+        }
+        assert.ok(paceFor(5, row) < paceFor(4) && paceFor(10, row) === paceFor(5, row), 'what lies beyond the times tables rides calmly');
+        assert.ok(wordsOf(row).name.length <= 13 && wordsOf(row).sign.length <= 4);
+    }
+    for (const edge of [() => 0, () => 0.999999]) assert.ok(!inRow(badNumber(SQUARES, edge), SQUARES) && badNumber(SQUARES, edge) > 0);
+    assert.equal(paceFor(5, 7), paceFor(5));
+    assert.equal(chapterOf(17), 'math:times');
+    assert.equal(chapterOf(SQUARES), 'math:power');
+    assert.equal(explain(49, SQUARES), '49 = 7 · 7');
+    assert.equal(explain(50, SQUARES), '50 ist keine Quadratzahl.');
+    assert.equal(explain(153, 17), '153 = 9 · 17');
+    assert.match(advice({ good: 1, bad: 0 }, SQUARES), /mindestens 6 Quadratzahlen\./);
+    assert.match(advice({ good: 7, bad: 3 }, SQUARES), /Spring über die Zahlen, die keine Quadratzahlen sind\./);
+    assert.equal(wordsOf(17).example, '17, 34, 51 … 170');
 });
 
 test('the row and the pace fit the grade', () => {
@@ -244,6 +277,21 @@ test('a child who knows the row wins nearly every ride, in every grade', () => {
             if (isWon(run)) won += 1;
         }
         assert.ok(won >= 56, grade + (glides ? ' with a finger: ' : ': ') + won + ' of 60 won, right:wrong ' + tally.join(' '));
+    }
+});
+
+test('the rows of class 5 and the square numbers ride like the others: who knows them wins, blind hands seldom do', () => {
+    for (const row of [13, 17, SQUARES]) {
+        for (const [name, how] of [['taps', attentive(false)], ['finger', pilot]]) {
+            let won = 0;
+            for (let seed = 1; seed <= 60; seed++) if (isWon(ride(seed, row, 5, how))) won += 1;
+            assert.ok(won >= 56, `${row} with ${name}: ${won} of 60 won`);
+        }
+        for (const [name, play] of Object.entries(BLIND)) {
+            let won = 0;
+            for (let seed = 1; seed <= 60; seed++) if (isWon(ride(seed, row, 5, play))) won += 1;
+            assert.ok(won <= 10, `${row}, ${name}: ${won} of 60 rides won without thinking`);
+        }
     }
 });
 
