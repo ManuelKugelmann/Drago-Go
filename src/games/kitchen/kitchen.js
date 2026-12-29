@@ -119,6 +119,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             button.append(scoopThing(unit, rank, scoop), Object.assign(document.createElement('b'), { textContent: amount(unit, scoop) }));
             return button;
         }));
+        // money lies side by side, each piece with the room it takes: a note is wider than a coin
+        scoops.style.gridTemplateColumns = unit === 'ct' ? [...scoops.querySelectorAll('.money')].map((piece) => `${piece.style.getPropertyValue('--wide')}fr`).join(' ') : '';
         showPot();
         if (current === 0) say(`${TEXT.start(meals[0])} ${goal}`);
         else if (came) say(TEXT.ask[step]);

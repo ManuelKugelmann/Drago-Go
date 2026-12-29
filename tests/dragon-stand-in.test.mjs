@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { KIND_FORMS } from '../src/data/dragonForms.js';
 import { packedSize } from '../src/packed-size.js';
 import { tallOf } from '../src/dragons/painted/body.js';
-import { DRAWN, createStandIn, wayOf } from '../src/dragons/painted/stand-in.js';
+import { DRAWN, createStandIn, isLikeItsKind, wayOf } from '../src/dragons/painted/stand-in.js';
 
 test('every kind with a form has one for every way to rest, light and of the right size', () => {
     for (const species of Object.keys(KIND_FORMS)) for (const cell of ['stand', 'sit', 'sleep', 'blink', 'hungry']) {
@@ -13,6 +13,12 @@ test('every kind with a form has one for every way to rest, light and of the rig
         assert.deepEqual([...packedSize(bytes)].slice(0, 2), [DRAWN.wide * wayOf(cell).share, DRAWN.high * wayOf(cell).share], species);
         assert.ok(bytes.length < 36_000, `${species}: ${bytes.length}`);
     }
+});
+
+test('they show a stranger itself, but nobody who has something of its own or is much older', () => {
+    const stranger = { species: 'frostling', seed: 7 };
+    assert.ok(isLikeItsKind(stranger, DRAWN.growth) && isLikeItsKind({ ...stranger, look: {} }, 0.4));
+    for (const [other, growth] of [[{ ...stranger, look: { horns: 'ram' } }, 0.35], [{ ...stranger, ribbon: true }, 0.35], [stranger, 1], [stranger, undefined]]) assert.ok(!isLikeItsKind(other, growth));
 });
 
 test('it stands on the floor, as tall as the dragon will be, and only breathes', () => {

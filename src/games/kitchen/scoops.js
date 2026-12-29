@@ -5,6 +5,7 @@ import { coinThing } from '../coins.js';
 
 const KIND = { pieces: 'sack', g: 'weight', ml: 'cup', min: 'glass', h: 'glass' };
 const COIN_WIDE = 134; // px the largest coin takes among the others
+const NOTE = 1.15; // a note is larger beside the coins than in one's hand, so its number can be read; four of them fit side by side
 /** Width and height of the painted ones, true to scale within each kind. */
 const SIZES = {
     sack: [[96, 69], [98, 122], [93, 168], [173, 192]],
@@ -38,10 +39,10 @@ export function scoopSvg(unit, rank) {
 /** The thing itself, as an element whose size kitchen.css sets by --wide and --high (px of the painting). amount: what it is worth. */
 export function scoopThing(unit, rank, amount) {
     if (unit === 'ct') {
-        const { element, wide, high } = coinThing(amount);
+        const { element, wide, high } = coinThing(amount), size = COIN_WIDE * (element.classList.contains('note') ? NOTE : 1);
         element.classList.add('kitchen-thing');
-        element.style.setProperty('--wide', Math.round(wide * COIN_WIDE));
-        element.style.setProperty('--high', Math.round(high * COIN_WIDE));
+        element.style.setProperty('--wide', Math.round(wide * size));
+        element.style.setProperty('--high', Math.round(high * size));
         return element;
     }
     const kind = KIND[unit] ?? 'cup', [wide, high] = SIZES[kind][rank], thing = document.createElement('span'), picture = new Image();

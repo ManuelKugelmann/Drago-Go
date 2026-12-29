@@ -19,7 +19,7 @@ import { fitted, fitting, leapIn } from './headroom.js';
 import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
 import { drawnAtRest, isOwn, isWanted, keepStill, ownStill } from './own-stills.js';
-import { createStandIn, standInsOf, wayOf } from './stand-in.js';
+import { createStandIn, isLikeItsKind, standInsOf, wayOf } from './stand-in.js';
 import { calmGap, stirs } from './stir.js';
 import { coloursOf, prepareColours, recolours } from './colours.js';
 import { mirrored } from './rig/light.js';
@@ -47,7 +47,8 @@ const LIVE_ASPECT = 1.5;
 const STEP_MS = 6; // getting a figure ready takes so much of one picture, or one piece of the work if that is longer
 const desk = { at: 0, spent: 0 }; // all dragons share that time: several that come at once are got ready one after the other
 const FORM_MS = 900; // so long an empty place waits for a 3D form: in a new browser its shader has to be made first, and that takes seconds. Then a picture stands in for it
-const OWN_MS = 250, KEEP_MS = 3000; // one of its own does so earlier, for it looks the same; so long it is there before a picture is made for the next visit
+const OWN_MS = 250, KEEP_MS = 3000; // one that shows the dragon itself does so earlier, before the first form of a page at once; so long a form is there before a picture is made for the next visit
+let formSeen = false; // whether there has been a form in this page: the next ones are there soon
 const KEEP_APART = 1500, KEEP_WIDE = 400; // ms between two such pictures, for each takes a moment; px: one that is seen larger than that is kept as it rests here, too, not only standing
 const STRIP_MS = 2500; // so long moving pictures wait for it: then the painting is taken for all of them, as one loop is never of two kinds. When the form is there after all, they are all painted anew and changed in one go
 const PATIENCE_MS = 1500; // so long the painting waits for its parts before it is shown without them
@@ -442,9 +443,10 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         show();
     };
     if (solid) {
-        const own = isOwn(dragon, current.growth), found = own && ownStill(dragon, current.growth, wayOf(cellFor(current)).in); // a promise
-        const waiting = [setTimeout(meanwhile, FORM_MS), own && setTimeout(async () => { const pictures = await found; if (pictures) standsIn(pictures); }, OWN_MS)];
+        const own = isOwn(dragon, current.growth), itself = own ? ownStill(dragon, current.growth, wayOf(cellFor(current)).in) : isLikeItsKind(dragon, current.growth) && standInsOf(dragon, cellFor(current)); // a promise
+        const waiting = [setTimeout(meanwhile, FORM_MS), itself && setTimeout(async () => { const pictures = await itself; if (pictures) standsIn(pictures); }, formSeen ? OWN_MS : 0)];
         solid().then((made) => {
+            formSeen = true;
             waiting.forEach(clearTimeout);
             if (gone) { made.drop(); return; }
             figures = made;
