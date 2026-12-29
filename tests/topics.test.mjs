@@ -252,6 +252,13 @@ test('where the child has said nothing, the time of the year says how far a clas
     assert.deepEqual([had(2, 11).includes('math:range'), had(2, 11).includes('math:times'), had(2, 2).includes('math:times')], [true, false, true]);
 });
 
+test('what a language only goes on with is there from autumn, what is new in it spread over the year', () => {
+    const december = yearGone(11, 1), at = (grade, id) => stageOf(withGuess(freshTopics(grade, 0), december, 0), id);
+    for (const id of ['english:grammar+', 'german:spelling+', 'german:comma+']) assert.equal(at(7, id), 'can', id);
+    assert.deepEqual([at(5, 'english:grammar'), at(5, 'english:irregularPast'), at(7, 'german:subjunctive')], ['can', 'not', 'not']);
+    for (const grade of GRADES) for (const { id, subject, usual } of topicsFor(grade)) if (subject !== MATHS) assert.ok(usual > 0 && usual < 1, `${grade} ${id}`);
+});
+
 test('what the child has said counts more than the time of the year, until it is old', () => {
     const july = 1, state = withStages(freshTopics(3, 0), { 'math:range': 'can', 'math:remainder': 'not', 'math:weights': 'now' }, 10);
     assert.deepEqual(['math:range', 'math:remainder', 'math:weights', 'math:litres'].map((id) => stageOf(withGuess(state, july, 20), id)), ['can', 'not', 'now', 'can']);

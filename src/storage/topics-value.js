@@ -4,7 +4,7 @@
 // Stored as `topics`, only what the child has said: { grade, had: [topic ids], now: [those of them the class is at], asked: { id: day of the last "Noch nicht",
 // or since when the class is at it }, said: { id: day the list was left at "noch nicht" }, next: day from
 // which the next question may come, gifts: [ids that already brought a berry] }.
-import { USUAL_FROM } from '../data/schoolYear.js';
+import { GOES_ON, USUAL_FROM } from '../data/schoolYear.js';
 import { TOPIC_SAMPLES } from '../data/topicSamples.js';
 import { AT_IT, topicsOf, MATHS } from '../tasks/topics.js';
 import { GRADES } from './grade-value.js';
@@ -24,8 +24,9 @@ const learnedSubjects = (subjects) => ALL_SUBJECTS.filter((id) => subjects?.[id]
 
 /** The topics of a subject in the order a class usually comes to them, each with the share of the school year at which it does: usual. */
 function inTurn(subject, grade) {
-    const topics = topicsOf(subject, grade), from = USUAL_FROM[grade] ?? {};
-    return topics.map((topic, i) => ({ subject, ...topic, usual: from[topic.id] ?? (i + 0.5) / topics.length })).sort((a, b) => a.usual - b.usual);
+    const topics = topicsOf(subject, grade), from = USUAL_FROM[grade] ?? {}, spread = topics.filter(({ id, sort }) => sort !== 'items' && !(id in from));
+    const usualOf = (topic) => from[topic.id] ?? (topic.sort === 'items' ? GOES_ON : (spread.indexOf(topic) + 0.5) / spread.length);
+    return topics.map((topic) => ({ subject, ...topic, usual: usualOf(topic) })).sort((a, b) => a.usual - b.usual);
 }
 
 /** The topics of a grade in the subjects the child learns: [{ subject, id, sort, kind?, name, usual }], subject by subject. */
