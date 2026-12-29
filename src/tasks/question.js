@@ -1,20 +1,25 @@
 // A question as it is shown: what belongs together stays on one line. Pure.
+import { whole } from './notation.js';
+
 const HELD = '\u00a0'; // a space where no line ends
 /** "8-mal", "y-Wert", "f′(x)", a point "(3 | −2)", "x = 5" and a short bracket of a sum, "(5x − 15)", stay in one piece. */
 const kept = (text) => text.replace(/(\d)-(?=mal )/g, '$1\u2011').replace(/(^|[^\p{L}\d])([nxyz])-(?=\p{Lu})/gu, '$1$2\u2011').replace(/f′(?=\()/g, 'f′\u2060').replace(/\|(?=\u00a0)/g, '|\u2060').replace(/(^|[^\p{L}\d])([cktxy]) = (?=−?\d)/gu, `$1$2${HELD}=${HELD}`).replace(/\([\dxp²³ +·:−]{3,12}\)/g, (bracket) => bracket.replaceAll(' ', HELD))
     .replace(/(\p{L}) ([-+·:−]) (?=\d)/gu, `$1 $2${HELD}`).replace(/(\d) (?=\p{Lu}\p{Ll}{2,11}(?!\p{L}))/gu, `$1${HELD}`);
+
+/** In maths tasks a number has a gap from a thousand on ("3 405"), as in notation.js; elsewhere it may be a year. */
+const grouped = (task, text) => (task.chapter?.startsWith('math:') ? text.replace(/(^|[^\d,.])(\d{4,})(?!\d)/g, (_, before, digits) => before + whole(Number(digits))) : text);
 
 /** A sum as it is asked: with " = ?" behind it, unless it has its question mark inside ("37 + ? = 100"). */
 export const asked = (sum) => (sum.includes('?') ? sum : `${sum} = ?`);
 const sum = (question) => asked(question).replace(' = ?', `${HELD}=${HELD}?`);
 
 /** A gap goes with the word behind it ("___ Eis"), and "= ?" with what stands before it. What is asked and the sentence it is about (two spaces between them in the data) have a line each. */
-export const questionText = (task) => kept(task.input === 'choice' ? task.question : sum(task.question)).replace(/___ (?=\S)/g, `___${HELD}`).replace(/ {2,}/g, '\n');
+export const questionText = (task) => kept(grouped(task, task.input === 'choice' ? task.question : sum(task.question))).replace(/___ (?=\S)/g, `___${HELD}`).replace(/ {2,}/g, '\n');
 /** The answer in its gap ("37 + 63 = 100"), or behind a question in words ("Wie viele cm für 240? 12"). */
 const answered = (text, answer) => (/(^|\s)\?/.test(text) ? text.replace(/(^|\s)\?/, (_, before) => before + answer) : `${text}${HELD}${answer}`);
 /** A task with its answer where that is a number: "7 · 8 = 56"; what is asked in words and picked stays as it is. */
-export const answeredText = (task) => (task.input === 'choice' ? questionText(task).replace(/(=\s)\?$/, (_, is) => is + task.answer) : kept(answered(sum(task.question), task.answer)).replace(/ {2,}/g, '\n'));
+export const answeredText = (task) => (task.input === 'choice' ? questionText(task).replace(/(=\s)\?$/, (_, is) => is + task.answer) : kept(grouped(task, answered(sum(task.question), task.answer))).replace(/ {2,}/g, '\n'));
 /** What is explained in sentences, a step of a lesson for instance, with every sum in it on one line; a very long one may go on in the next, from a "=" on. */
 export const explained = (text) => kept(text).replace(/(?<=[\d)ˣ]) ([-+·:−=]) (?=[−(\d]|eˣ)/g, `${HELD}$1${HELD}`).replace(/[^ \n]{25,}/g, (long) => long.replace(/\u00a0=/g, (is, at) => (at < 12 ? is : ' =')));
 /** Why it is so (task.why). */
-export const whyText = (task) => explained(task.why);
+export const whyText = (task) => explained(grouped(task, task.why));

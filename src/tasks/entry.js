@@ -57,4 +57,4 @@ export function afterKey(text, key) {
 }
 
 /** A number as it stands on the board while it is written: groups of three, as in the question. */
-export const shownNumber = (text) => text.replace(/^(−?)(\d{5,})/, (_, sign, digits) => sign + digits.replace(/\B(?=(\d{3})+$)/g, '\u00a0'));
+export const shownNumber = (text) => text.replace(/^(−?)(\d{4,})/, (_, sign, digits) => sign + digits.replace(/\B(?=(\d{3})+$)/g, '\u00a0'));
