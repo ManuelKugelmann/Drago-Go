@@ -13,6 +13,8 @@
 //                  to it (100 − 97), { by } – a task of dividing by one of these (24 : 8). One that waits for a topic is left out until then.
 //   needs        – a topic the class must have had (src/tasks/topics.js); until then the band before it stays.
 // Grundschule has no coordinates (LehrplanPLUS M1/2, M3/4): there the game asks ways only.
+import { MINUS, whole } from '../tasks/notation.js';
+
 export const TREASURE_BANDS = [
     { fromGrade: 1, kind: 'way', size: 5, legs: [2], most: 3, marks: 0, steps: [{ whole: 10 }], source: 'LehrplanPLUS Grundschule M1/2 2.1: Lagebegriffe, Wege nach Anweisung verfolgen' },
     { fromGrade: 2, kind: 'way', size: 5, legs: [2], most: 4, marks: 0, steps: [{ whole: 10 }, { whole: 20 }, { whole: 100, needs: 'math:range' }, { by: [2, 5, 10], needs: 'math:divide' }, { by: [2, 5, 10], needs: 'math:divide' }], source: 'LehrplanPLUS Grundschule M1/2 2.1: Lagebegriffe, Wege nach Anweisung verfolgen' },
@@ -33,7 +35,7 @@ export const TREASURE_MARKS = [
 ];
 export const TREASURE_FLAG = { id: 'flag', at: 'bei der Fahne' };
 
-const MINUS = '−', TO = { right: 'rechts', left: 'links', up: 'oben', down: 'unten' };
+const TO = { right: 'rechts', left: 'links', up: 'oben', down: 'unten' };
 const number = (value) => (value < 0 ? `${MINUS}${-value}` : `${value}`);
 const across = (x) => (x === 0 ? 'gar nicht zur Seite' : `${Math.abs(x)} nach ${x > 0 ? 'rechts' : 'links'}`);
 const upwards = (y) => (y === 0 ? 'gar nicht nach oben' : `${Math.abs(y)} nach ${y > 0 ? 'oben' : 'unten'}`);
@@ -55,7 +57,7 @@ export const TREASURE_TEXT = {
     leg: (steps, direction) => `${steps === 1 ? '1 Schritt' : `${steps} Schritte`} nach ${TO[direction]}`,
     legTask: (task, direction) => `${task} nach ${TO[direction]}`,
     legSolved: (task, steps, direction) => `${task} = ${steps} nach ${TO[direction]}`,
-    missing: (whole, steps) => `${whole}\u00a0${MINUS}\u00a0${whole - steps}`, // with no-break spaces
+    missing: (all, steps) => `${whole(all)}\u00a0${MINUS}\u00a0${whole(all - steps)}`, // with no-break spaces; from a thousand on with the gap of the task sheet
     shared: (by, steps) => `${by * steps}\u00a0:\u00a0${by}`,
     point: (x, y) => `(${number(x)}|${number(y)})`,
     pointAsk: 'Der Schatz liegt bei',

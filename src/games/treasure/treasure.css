@@ -202,8 +202,8 @@
     }
     .game:has(.treasure) > .game-stage::before { content: ''; grid-area: 1 / var(--asked) / 3 / span 1; } /* the head and the line lie there */
     .game-stage > .treasure { display: contents; }
-    .treasure-note { padding: 8px clamp(10px, 1.9 * var(--vw), 18px) 10px; } /* beside the map there is room for it; a narrow column leaves its width to the longest step ("100 − 98 = 2 nach rechts") */
-    .treasure-steps { font-size: min(16px, 2.64 * var(--vw)); }
+    .treasure-note { padding: 8px clamp(10px, 1.9 * var(--vw), 18px) 10px; } /* beside the map there is room for it; a narrow column leaves its width to the longest step ("1 000 − 997 = 3 nach rechts") */
+    .treasure-steps { font-size: min(16px, 2.45 * var(--vw)); }
     .game .game-stage .treasure-map {
         grid-area: 1 / var(--touched) / -1 / span 1;
         align-self: center;
