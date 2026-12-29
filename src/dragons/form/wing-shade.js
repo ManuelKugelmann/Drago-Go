@@ -31,7 +31,14 @@ vec3 grained(vec3 c, vec2 at) {
         vec2 spot = vec2(fract(u * 2.) - .5, (v - .915) * 7.);
         made = mix(c * (1. - .42 * vein) * mix(.84, 1.06, smoothstep(.1, .7, v)), vec3(.96, .92, .80), .85 * (1. - smoothstep(.20, .27, length(spot))));
     }
-    else if (kind > 4.5) made = (u > 0. ? c * 1.22 + .05 : c * .66) * mix(.88, 1.08, v) + .16 * near(u, .06) + .10 * near(v - .62 - u * .3, .012) * step(0., u); // a crystal: a light side and a dark one
+    else if (kind > 4.5) { // a crystal: cut lengthwise into two light faces and two dark ones, and slantwise at its tip; every one has other flaws inside
+        float own = floor(v / 1.5), w = max(fwidth(u), .001) * .75, light = smoothstep(-w, w, u), outer = smoothstep(.56 - w, .56 + w, a); v -= own * 1.5;
+        float cut = v - .86 + .20 * a, tip = smoothstep(-.006, .006, cut), flaw = v * 2.2 - u * .5 + own * .37;
+        made = c * mix(mix(.82, .66, outer), mix(1.16, .97, outer), light) * mix(.78, 1.05, smoothstep(0., .7, v)) * mix(1., mix(1.18, .86, light), tip);
+        made *= 1. - .13 * thread(u * 3.5 + .3 * sin(v * 6. + own * 2.1), .10) * (1. - tip);
+        made = mix(made, made * 1.25 + .06, .5 * smoothstep(.30, .0, abs(fract(flaw) - .5)) * light + .55 * max(near(u, .03), .6 * max(near(a - .56, .018), near(cut, .010))));
+        made *= mix(1., .52, smoothstep(.945 - w, .96, a)); // the line round it
+    }
     else if (kind > 3.5) { // of a dragonfly: clear, a dark rib in front, large cells beside it and small ones behind
         float tiny = step(u, -.52), ahead = step(.30, u), cells = mix(mix(net(vec2(v * 11., u * 3.4)), net(vec2(v * 24., u * 7.) + 31.), tiny), thread(v * 5.5 + .35 * u + .22 * sin(v * 17.), .022), ahead), rows = max(near(u - .30, .03), near(u + .52, .02));
         float sheen = smoothstep(.35, 0., abs(fract(v * 1.4 + u * .22) - .5));

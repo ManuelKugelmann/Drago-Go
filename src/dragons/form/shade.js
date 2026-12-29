@@ -368,7 +368,11 @@ void main() {
     else if (vTone.a > .5) { float ring = abs(fract(vTone.a) - .5) * 2.;
         if (vUv.y > ${(HIDE - 0.5).toFixed(1)}) { // small scales in rows, each row half a scale farther round
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
-            vec3 round_ = tinted(texture2D(map, hideAt.xy, 3.).rgb).rgb; c = round_ * min(1.04, 1.3 * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05)); // the colour of the skin it grew out of
+            vec3 round_ = mix(texture2D(map, hideAt.xy, 4.).rgb, texture2D(map, hideAt.zw, 4.).rgb, .5);
+#ifdef LAID
+            dab = texture2D(dabs, vAt.xz / DAB_WIDE); round_ = backed(round_, max(hideBack, .75)) * .90 * (1. + dabHow.y * (dab.a - .5) * vec3(1.15, 1., .8)); // it lies on the back, and is painted as that
+#endif
+            round_ = tinted(round_).rgb; c = round_ * min(1.04, 1.3 * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05)); // the colour of the skin it grew out of
             c *= mix(1.03, .89, smoothstep(.30, .52, length(cell * vec2(1., .95)))) * (.95 + .13 * abs(sin(vUv.x * 27. + 1.4 * sin(vTone.a * 1.3)))); // and strands of what lies under it run along
         } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
     else {
