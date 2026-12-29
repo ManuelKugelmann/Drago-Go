@@ -21,6 +21,18 @@ const DEN = { wide: 1800 / 960, metre: 0.194 };
 
 export const options = { strips: true };
 
+// A drawing lies inside the oval of a stone's face: so much of the stone that oval takes, a stone's width for its height (about; a wider or narrower stone only leaves more room), and
+// how high a round drawing (clock, circle of shares) may be, which has no corners.
+const FACE = 0.94, STONE = 1.4, ROUND = 0.86;
+/** What a maths task shows, as large as its own shape fits the stone. */
+function drawingOf(seen) {
+    const place = seenOf(seen), { width, height } = place.querySelector('svg').viewBox.baseVal;
+    const round = seen.kind === 'dial' || (seen.kind === 'share' && !seen.across), slim = width / height / STONE, high = round ? ROUND : FACE / Math.hypot(1, slim);
+    place.style.setProperty('--wide', `${(round ? 100 : 100 * high * slim).toFixed(1)}%`);
+    place.style.setProperty('--tall', `${(100 * high).toFixed(1)}%`);
+    return place;
+}
+
 const WAIT = 800; // ms a board waits for its pictures at the most (classes 1 and 2); then it is dealt with what is there
 const ENOUGH = 12; // pictures that are there: six that go together are found among them, so nothing is waited for
 
@@ -75,7 +87,7 @@ function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, te
         button.classList.remove('closed');
         button.classList.add('open');
         if (card.picture) button.replaceChildren(pictureOf(card.picture));
-        else if (card.seen) button.replaceChildren(seenOf(card.seen));
+        else if (card.seen) button.replaceChildren(drawingOf(card.seen));
         else showFitted(button, card.text);
         button.setAttribute('aria-label', card.picture || card.seen ? 'Ein Bild' : card.text);
     }

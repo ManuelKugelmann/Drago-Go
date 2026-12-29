@@ -66,8 +66,8 @@
 
 /* a painted thing on a stone (classes 1 and 2): it fills the polished side, whose size stays the stone's; the stone is round, so the picture keeps off its corners */
 .game .pairs .pairs-card > .task-picture { position: absolute; left: 13%; top: 9%; width: 74%; height: 82%; margin: 0; }
-/* a drawing of a maths task (kit/seen.js): as large as the stone's face lets it be */
-.game .pairs .pairs-card > .seen-place { position: absolute; left: 7%; top: 8%; width: 86%; height: 84%; margin: 0; } /* wide and low ones (dots, rods) lie where the stone is widest */
+/* a drawing of a maths task (kit/seen.js) in the middle of the stone, as large as its shape fits the round face (pairs.js) */
+.game .pairs .pairs-card > .seen-place { position: absolute; inset: 0; width: var(--wide); height: var(--tall); margin: auto; }
 .game .pairs .pairs-card .figure.seen { width: 100%; height: 100%; }
 
 /* a stone turns over, both ways: two names, because the same one would not start again when the class changes */
