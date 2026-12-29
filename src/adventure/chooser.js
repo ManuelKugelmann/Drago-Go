@@ -17,6 +17,7 @@ import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
 import { loadPictures } from './art.js';
 import { LIVING, createWalker } from './deep/walker.js';
+import { thrownBack } from './light.js';
 import { createFlatIsland } from './island/flat.js';
 import { MARKS, cloudsOver, markPictures, marksAt } from './island/marks.js';
 import { createIslandScene } from './island/scene.js';
@@ -344,7 +345,7 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
 
         document.body.append(root);
         if (detail('scene') < LAST_DETAIL) { // on the slowest devices it stays a still picture
-            try { walker = createWalker(root, friend, () => { fresh = true; if (few()) loop.wake(); }, true); } catch (error) { console.warn(error); }
+            try { walker = createWalker(root, friend, () => { fresh = true; if (few()) loop.wake(); }, thrownBack('island', 'grass', time), true); } catch (error) { console.warn(error); }
         }
         stillPainted(picture).then(() => { fresh = true; }, (error) => console.warn(error));
         sizes.observe(world);

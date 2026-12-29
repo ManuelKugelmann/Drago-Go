@@ -10,6 +10,9 @@ export const lightOf = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cav
 /** Where a task of a level is asked and at which hour (home/task.js): in the painted place that looks like it. A cave has no hour, its light is always the same. Pure. */
 export const taskPlace = (island, time) => ({ scene: island.meets, time: island.theme === 'cave' ? 'day' : time });
 
+/** What a painting of the adventure throws back on the dragon that walks in it (options.place of mountDragon): name as in data/surroundings.js; a cave does at every hour. Pure. */
+export const thrownBack = (name, theme, time) => ({ name, much: theme === 'cave' ? 1 : LIGHTS[time].thrown });
+
 /**
  * How much of its own colour a level loses at that hour, 0..1, before the dark is laid over it: by night as much as the painted places do
  * (data/light.js). A cave keeps its colours. around: the rock around a desert and its air lose most of it, as sand does everywhere,

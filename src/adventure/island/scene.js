@@ -13,7 +13,8 @@ import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, unpacked } from '../../unpacked.js';
 
-const SHINING = [1, 1, 1, 0], LIT = 0.45; // what shines by itself; and so much of the evening is taken off the dragon: it is what the child looks at
+const SHINING = [1, 1, 1, 0]; // what shines by itself
+const LIT = { day: 0, dusk: 0.45, night: 0.8 }; // so much of the hour is taken off the dragon: it is what the child looks for first, a dark one in the dark wood, too
 const NEARER = 3; // metres the dragon stands before its place on the path: its feet are not in the ground
 
 /** The name of the painting. */
@@ -29,7 +30,7 @@ export async function createIslandScene(canvas, time) {
     let stage = createStage(canvas, { patient: true });
     if (!stage) return null;
     const onScreen = fitted(canvas), shade = shadow();
-    const hour = LIGHTS[time].place, lit = (share) => hour.map((part, i) => part + (SHINING[i] - part) * share), onDragon = lit(LIT);
+    const hour = LIGHTS[time].place, lit = (share) => hour.map((part, i) => part + (SHINING[i] - part) * share), onDragon = lit(LIT[time]);
     stage.light(hour);
     let numbers = null, hanging = null, hung = false, ambient = null, there = new Set();
 
