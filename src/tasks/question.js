@@ -1,7 +1,8 @@
 // A question as it is shown: what belongs together stays on one line. Pure.
 const HELD = '\u00a0'; // a space where no line ends
 /** "8-mal", "f′(x)" and a short bracket of a sum, "(5x − 15)", stay in one piece. */
-const kept = (text) => text.replace(/(\d)-(?=mal )/g, '$1\u2011').replace(/f′(?=\()/g, 'f′\u2060').replace(/\([\dxp²³ +·:−]{3,12}\)/g, (bracket) => bracket.replaceAll(' ', HELD));
+const kept = (text) => text.replace(/(\d)-(?=mal )/g, '$1\u2011').replace(/f′(?=\()/g, 'f′\u2060').replace(/\([\dxp²³ +·:−]{3,12}\)/g, (bracket) => bracket.replaceAll(' ', HELD))
+    .replace(/(\p{L}) ([-+·:−]) (?=\d)/gu, `$1 $2${HELD}`).replace(/(\d) (?=\p{Lu}\p{Ll}{2,11}(?!\p{L}))/gu, `$1${HELD}`);
 
 /** A sum as it is asked: with " = ?" behind it, unless it has its question mark inside ("37 + ? = 100"). */
 export const asked = (sum) => (sum.includes('?') ? sum : `${sum} = ?`);

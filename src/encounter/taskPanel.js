@@ -90,6 +90,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.textContent = text;
+                button.classList.toggle('is-sign', /^[^\p{L}\d]$/u.test(text)); // < = > . ?
                 button.addEventListener('click', () => answer(text));
                 return button;
             }));

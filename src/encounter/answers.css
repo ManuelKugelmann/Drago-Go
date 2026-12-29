@@ -76,6 +76,7 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
     font-weight: 700;
     filter: drop-shadow(0 3px 2px rgb(30 24 20 / 0.45));
 }
+.encounter-choices button.is-sign { font-size: 30px; line-height: 1; }
 .encounter-choices button:nth-child(2) { --slab: url(/art/kit/slab-2.webp); }
 .encounter-choices button:nth-child(3) { --slab: url(/art/kit/slab-3.webp); }
 /* not this one: it goes pale. The right one: grown over with moss, light about it */
