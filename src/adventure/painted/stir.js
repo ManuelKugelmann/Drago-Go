@@ -2,8 +2,8 @@
 // All in squares of the place, from the tapped spot; up is positive.
 import { speck } from '../look.js';
 
-// seconds a tap is answered, a glint that says "here is something", stars rise for joy; at most so many small pictures at once, and so many where less is shown
-export const STIR = { lasts: 1.1, hint: 0.9, stars: 1.3, most: 16, few: 7 };
+// seconds a tap is answered, a glint that says "here is something", embers rise for joy; at most so many small pictures at once, and so many where less is shown
+export const STIR = { lasts: 1.1, hint: 0.9, embers: 1.3, most: 16, few: 7 };
 
 const within = (value) => Math.min(1, Math.max(0, value));
 const comes = (part, soon = 0.15, late = 0.3) => within(part / soon) * within((1 - part) / late); // there at once, gone softly
@@ -54,17 +54,17 @@ const WAYS = {
         const late = n * 0.07, t = within((part - late) / (1 - late));
         return { picture: 'mote', cell: 0, right: (speck(n, seed, 1) - 0.5) * 0.9 + Math.sin(t * 3 + n) * 0.1, up: -0.15 + 0.9 * t + 0.4 * speck(n, seed, 2), size: 0.2 + 0.14 * speck(n, seed, 3), show: Math.sin(t * Math.PI) };
     }),
-    // not an answer to a tap: a few stars rise, for joy
-    stars: (part, seed) => Array.from({ length: 5 }, (_, n) => {
-        const late = n * 0.1, t = within((part - late) / (1 - late));
-        return { picture: 'star', cell: 0, right: (n - 2) * 0.32 + (speck(n, seed, 1) - 0.5) * 0.2, up: 0.2 + 1.1 * t + 0.15 * speck(n, seed, 2), size: 0.34 + 0.16 * speck(n, seed, 3), show: Math.sin(t * Math.PI) };
+    // not an answer to a tap: embers rise, for joy, as from a fire that is stirred: each on its own winding way, small ones among larger ones
+    embers: (part, seed) => Array.from({ length: 9 }, (_, n) => {
+        const late = 0.4 * ((n * 0.618) % 1), t = within((part - late) / (1 - late)), aside = (speck(n, seed, 1) - 0.5) * 0.9;
+        return { picture: 'ember', cell: 0, right: aside * (0.5 + 0.8 * t) + Math.sin(t * 7 + n * 2) * 0.09, up: 0.1 + (0.9 + 0.5 * speck(n, seed, 2)) * t, size: (n % 3 ? 0.17 : 0.3) + 0.08 * speck(n, seed, 3), show: comes(t, 0.12, 0.6) };
     }),
     // not an answer: a tiny glint that says "here is something"
     hint: (part) => [{ picture: 'glint', cell: 0, right: 0, up: 0, size: 0.3 + 0.35 * Math.sin(part * Math.PI), show: Math.sin(part * Math.PI) * 0.85 }],
 };
 
 /** How long a way of answering lasts, seconds. */
-export const lastsFor = (way) => (way === 'hint' ? STIR.hint : way === 'stars' ? STIR.stars : STIR.lasts);
+export const lastsFor = (way) => (way === 'hint' ? STIR.hint : way === 'embers' ? STIR.embers : STIR.lasts);
 
 /**
  * way: one of data/sights.js STIRS, or 'hint'; seconds: since it began; seed: any number, so that two taps do not look the same; most: only its first
