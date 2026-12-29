@@ -1,5 +1,6 @@
-// Works out the tasks of src/tasks/maths-middle.js, maths-shares.js, maths-algebra.js, maths-10-11.js, maths-12-13.js and maths-numbers.js (classes 1 to 4) on its own, without looking at how they are made.
+// Works out the tasks of src/tasks/maths-middle.js, maths-shares.js, maths-algebra.js, maths-10-11.js, maths-12-13.js, maths-data.js and maths-numbers.js (classes 1 to 4) on its own, without looking at how they are made.
 import { EVENTS } from '../src/data/tasks/maths-chance.js';
+import { CONGRUENT, QUADRILATERALS } from '../src/data/tasks/maths-forms.js';
 import assert from 'node:assert/strict';
 
 const plain = (text) => text.replaceAll('\u00ad', '').replace(/\u00a0/g, ' ').replace(/(\d) (?=\d{3}\b)/g, '$1').replaceAll('−', '-').replace(/(\d),(?=\d)/g, '$1.');
@@ -78,6 +79,18 @@ const WAYS = [
     [/^Länge des Vektors \((-?\d+)\|(-?\d+)\|(-?\d+)\)(?: = \?)?$/, (m) => Math.sqrt(m[1] ** 2 + m[2] ** 2 + m[3] ** 2)],
     [/^Ebene: (\d?)x₁ [-+] (\d?)x₂ \+ (\d?)x₃ = (\d+)\. {2}Abstand vom Ursprung(?: = \?)?$/, (m) => m[4] / Math.sqrt((m[1] || 1) ** 2 + (m[2] || 1) ** 2 + (m[3] || 1) ** 2)],
     [/^Normalverteilt: μ = (\d+), σ = (\d)\. {2}Rund (68|95|99\.7) ?% liegen von (\d+) bis \?$/, (m) => { assert.equal((m[1] - m[4]) / m[2], { 68: 1, 95: 2, 99.7: 3 }[m[3]]); return 2 * m[1] - m[4]; }],
+    [/^Ein Schloss hat (\d) Räder mit je (\d+) Zeichen\. {2}Einstellungen(?: = \?)?$/, (m) => m[2] ** m[1]],
+    [/^(\d+) Drachen, jeder spielt einmal gegen jeden\. {2}Spiele(?: = \?)?$/, (m) => { let games = 0; for (let a = 0; a < +m[1]; a++) for (let b = 0; b < a; b++) games++; return games; }],
+    [/^(Zwei|Drei)stellige Zahlen aus den Ziffern 1 bis (\d), keine doppelt\. {2}Anzahl(?: = \?)?$/, (m) => { let found = 0; for (let n = m[1] === 'Zwei' ? 10 : 100; n < (m[1] === 'Zwei' ? 100 : 1000); n++) { const d = [...String(n)]; if (new Set(d).size === d.length && d.every((one) => one >= '1' && one <= m[2])) found++; } return found; }],
+    [/^(\d+) Drachen fliegen ein Rennen\. Platz 1 bis (\d): {2}Möglichkeiten(?: = \?)?$/, (m) => (m[2] === '2' ? m[1] * (m[1] - 1) : m[1] * (m[1] - 1) * (m[1] - 2))],
+    [/^Ein Anteil (?:fällt|steigt) von (\d+) % auf (\d+) %\. Um wie (viele Prozentpunkte|viel Prozent)\?$/, (m) => { const off = Math.abs(m[2] - m[1]); return m[3] === 'viel Prozent' ? (off / m[1]) * 100 : off; }],
+    [/^Geordnet: ([\d, ]+)\. {2}(Quartilsabstand|Oberes Quartil|Unteres Quartil)(?: = \?)?$/, (m) => { const row = m[1].split(', ').map(Number); assert.deepEqual(row, [...row].sort((a, b) => a - b)); const low = row[Math.ceil(row.length * 0.25) - 1], high = row[Math.ceil(row.length * 0.75) - 1]; return { Q: high - low, O: high, U: low }[m[2][0]]; }],
+    [/^Boxplot mit \d+, (\d+), \d+, (\d+), \d+\. Wie lang ist die Box\?$/, (m) => m[2] - m[1]],
+    [/^Seiten (\d+) cm, (\d+) cm und (\d+) cm: Gibt es so ein Dreieck\?$/, (m) => { const [a, b, c] = m.slice(1).map(Number); return { word: a + b > c && a + c > b && b + c > a ? 'ja' : 'nein' }; }],
+    [/^Von (\d+) Drachen \S+ (\d+), \S+ (\d+), (\d+) beides\. {2}(Nur|Mindestens eines|Keines).*$/, (m) => { const [all, a, b, both] = m.slice(1, 5).map(Number), some = both + (a - both) + (b - both); assert.ok(both <= Math.min(a, b) && some <= all); return { N: a - both, M: some, K: all - some }[m[5][0]]; }],
+    [/^Was gilt für x\? {2}(-?\d*)x(?: \+ (\d+))? ([<>]) (-?\d+)$/, (m) => ({ one: (choice) => { const [, sign, end] = plain(choice).match(/^x ([<>]) (-?\d+)$/), holds = (x, a, s, b) => (s === '<' ? a * x < b : a * x > b), steep = m[1] === '-' ? -1 : +(m[1] || 1); for (let x = -120; x <= 120; x += 0.5) if (holds(x, steep, m[3], m[4] - (m[2] ?? 0)) !== holds(x, 1, sign, +end)) return false; return true; } })],
+    [/^y = x² - (\d+)x [-+] \d+; {2}x-Wert des Scheitels(?: = \?)?$/, (m) => m[1] / 2],
+    [/^Wo liegt der Scheitel\? {2}y = \(x ([-+]) (\d)\)² ([-+]) (\d)$/, (m) => ({ one: (choice) => plain(choice) === `(${m[1] === '+' ? '-' : ''}${m[2]} | ${m[3] === '-' ? '-' : ''}${m[4]})` })],
     [/^Zwischen (\d+) und \d+ liegt \?$/, (m) => +m[1] + 1],
     [/^Die Zahl (nach|vor) (\d+)(?: = \?)?$/, (m) => +m[2] + (m[1] === 'nach' ? 1 : -1)],
     [/^Der (Zehner|Hunderter) (nach|vor) (\d+)(?: = \?)?$/, (m) => { const step = m[1] === 'Zehner' ? 10 : 100; assert.ok(m[3] % step); return Math[m[2] === 'nach' ? 'ceil' : 'floor'](m[3] / step) * step; }],
@@ -115,6 +128,8 @@ const WAYS = [
 ];
 
 function rightOf(question) {
+    const known = [...QUADRILATERALS, ...CONGRUENT].find(({ text }) => text === question);
+    if (known) return { word: known.forms[0] };
     const text = plain(question);
     for (const [pattern, work] of WAYS) { const found = pattern.exec(text); if (found) return work(found); }
     return undefined;

@@ -5,6 +5,7 @@ import { MATHS_BY_GRADE } from '../src/data/curriculum.js';
 import * as tenth from '../src/tasks/maths-10-11.js';
 import * as last from '../src/tasks/maths-12-13.js';
 import * as algebra from '../src/tasks/maths-algebra.js';
+import * as data from '../src/tasks/maths-data.js';
 import * as plane from '../src/tasks/maths-middle.js';
 import * as numbers from '../src/tasks/maths-numbers.js';
 import * as shares from '../src/tasks/maths-shares.js';
@@ -14,7 +15,7 @@ import { assertMiddle, isMiddle } from './middle.mjs';
 import { assertQuantity, isQuantity } from './quantities.mjs';
 import { seeded } from './seeded.mjs';
 
-const middle = { ...numbers, ...plane, ...shares, ...algebra, ...tenth, ...last };
+const middle = { ...numbers, ...plane, ...data, ...shares, ...algebra, ...tenth, ...last };
 const LONGEST_QUESTION = 70, LONGEST_ANSWER = 15; // what a gate in Funkenfluss has room for
 const asked = MATHS_BY_GRADE.flatMap((row) => Object.keys(row.kinds).filter((kind) => middle[kind]).map((kind) => ({ kind, row })));
 const draws = ({ kind, row }, count = 3000) => { const random = seeded(row.from * 37 + kind.length); return Array.from({ length: count }, () => middle[kind](random, row)); };
@@ -30,14 +31,14 @@ test('every answer is right, the only right one, and short enough for the screen
 });
 
 test('there is enough of everything', () => {
-    const floors = { evenOdd: 2, doubling: 15, neighbours: 20, placeValue: 200, series: 12, largerSmaller: 150, squares: 110, chance: 450, circles: 70, equationPair: 90, primes: 110, volumes: 250, powerBelow: 50, similar: 380, radians: 20, manyZeros: 140, solids: 160, chains: 120, antiderivative: 20, choose: 14, logRules: 150, planes: 140, spread: 35, vectorLength: 90, sigma: 300 };
+    const floors = { counting: 40, quadrilaterals: 17, vertex: 150, inequality: 400, evenOdd: 2, doubling: 15, neighbours: 20, placeValue: 200, series: 12, largerSmaller: 150, squares: 110, chance: 450, circles: 70, equationPair: 90, primes: 110, volumes: 250, powerBelow: 50, similar: 380, radians: 20, manyZeros: 140, solids: 160, chains: 120, antiderivative: 20, choose: 14, logRules: 150, planes: 140, spread: 35, vectorLength: 90, sigma: 300 };
     for (const each of asked) { const found = new Set(draws(each).map(({ question }) => question)).size; assert.ok(found >= (floors[each.kind] ?? 500), `${each.kind}: ${found}`); }
 });
 
 test('numbers are typed, also those with a unit; only what lies there to be chosen is picked', () => {
     for (const each of asked) for (const task of draws(each, 400)) {
         const entry = entryOf(task);
-        assert.equal(entry === null, /^(Welche|Was passt|Im Beutel)|Das ist …$/.test(task.question) || /x/.test(task.answer) || task.question.endsWith('Bogenmaß = ?') && entry === null, task.question);
+        assert.equal(entry === null, /^(Welche|Wo) /.test(task.question) || !/\d/.test(task.answer) || /x/.test(task.answer) || task.question.endsWith('Bogenmaß = ?') && entry === null, task.question);
         if (entry) assert.ok(fits({ ...task, entry }, entry.numbers.map((one) => one.replace(/\u00a0/g, ''))), task.question);
     }
     const { entry } = { entry: entryOf({ input: 'choice', question: 'Quadrat: 20\u00a0cm Umfang.  Flächeninhalt = ?', answer: '25\u00a0cm²', choices: ['25\u00a0cm²', '5\u00a0cm²', '100\u00a0cm²'] }) };
