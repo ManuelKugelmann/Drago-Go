@@ -11,6 +11,7 @@ import { stillFrame } from './motion.js';
 
 /** How it is drawn in the picture: px (those of resting ones are smaller: `share`), shares of its height, how much it has grown. */
 export const DRAWN = { wide: 960, high: 640, floor: 0.91, height: 0.85, growth: 0.35 };
+const LIKE = 0.1; // so much older or younger it still looks the same
 /** cell (motion.js) -> where its pictures are, how it looks there, where its head is, from its feet, and how wide its shadow: shares of its height */
 const WAYS = { stand: { in: 'standing', look: { mood: 'happy' }, share: 1, head: [0.13, 0.74], wide: 0.3 }, sit: { in: 'sitting', look: { mood: 'happy', pose: 'sit' }, share: 0.75, head: [0.13, 0.6], wide: 0.32 }, sleep: { in: 'lying', look: { mood: 'sleepy' }, share: 0.75, head: [0.4, 0.12], wide: 0.5 } };
 export const wayOf = (cell) => WAYS[{ blink: 'stand', hungry: 'sit' }[cell] ?? cell];
@@ -26,6 +27,8 @@ export async function standInsOf({ species }, ...cells) {
     const ways = [...new Set(cells.map((cell) => wayOf(cell).in))], found = await Promise.all(ways.map((way) => unpacked(artPath(`dragons/${way}/${species}`)).catch(() => null)));
     return found[0] && Object.fromEntries(ways.map((way, i) => [way, found[i]]).filter(([, picture]) => picture));
 }
+/** Whether these pictures show the dragon itself, not only another one of its kind: it has nothing of its own and is about as old as the one that was drawn. */
+export const isLikeItsKind = ({ look, ribbon }, growth) => !ribbon && !Object.keys(look ?? {}).length && Math.abs(growth - DRAWN.growth) <= LIKE;
 /** The way it rests that is shown for this cell: one there is a picture of. */
 const shownFor = (pictures, cell) => (pictures[wayOf(cell).in] ? wayOf(cell) : Object.values(WAYS).find((way) => pictures[way.in]));
 
