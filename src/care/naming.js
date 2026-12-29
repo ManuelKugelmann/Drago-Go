@@ -10,8 +10,8 @@ const widthOf = (letter) => WIDTHS[Object.keys(WIDTHS).find((some) => some.inclu
 /** How long a name is written, against the size of its letters. */
 export const wideOf = (name) => [...name].reduce((sum, letter) => sum + widthOf(letter), 0);
 
-/** The word joins the name of the kind: it is not said twice, and the whole is not too long for a sign. */
-export const joins = (word, name) => wideOf(word + name.toLowerCase()) <= NAMING.widest && !name.toLowerCase().includes(stemOf(word));
+/** The word joins the name of the kind: it is not said twice, and the whole is not too long to be read, or for a sign. */
+export const joins = (word, name) => (word.length + name.length <= NAMING.letters || word.length <= NAMING.short) && wideOf(word + name.toLowerCase()) <= NAMING.widest && !name.toLowerCase().includes(stemOf(word));
 
 const wordsOf = (table, look, name) => Object.entries(table).map(([trait, words]) => (words[look[trait]] ?? []).filter((word) => joins(word, name))).filter((words) => words.length);
 

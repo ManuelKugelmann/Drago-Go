@@ -28,6 +28,7 @@ test('one word, one capital letter, the name of the kind at the end, and never t
         assert.match(name, /^[A-ZÄÖÜ][a-zäöüß]+$/);
         assert.ok(name === kind || name.endsWith(kind.toLowerCase()), name);
         assert.ok(wideOf(name) <= NAMING.widest, name);
+        assert.ok(name.length <= NAMING.letters || name.length <= kind.length + NAMING.short, name);
     }
 });
 
