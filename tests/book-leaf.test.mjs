@@ -57,6 +57,16 @@ test('the names of the dragons stay inside the frame and off each other', () => 
     }
 });
 
+test('dragons not met yet hide side by side, never one behind the other', () => {
+    for (const [category, land] of Object.entries(BOOK_LANDS)) for (const [width, height] of SCREENS) {
+        const { places } = leafLayout(land, 7, width, height);
+        places.forEach((a, i) => places.slice(i + 1).forEach((b) => {
+            const far = Math.hypot(a.hidden.x - b.hidden.x, a.hidden.ground - b.hidden.ground);
+            assert.ok(far >= Math.min(a.size, b.size) * 0.55, `${category} ${width}x${height}: ${far} px between two of ${a.size} and ${b.size}`);
+        }));
+    }
+});
+
 test('leaves, flowers and gold keep off the picture, the words and the way out; the same page looks the same every time', () => {
     for (const [width, height] of SCREENS) {
         const { plan } = leafLayout(BOOK_LANDS.forest, 7, width, height), border = borderOf(width, height, plan, 3);

@@ -6,7 +6,7 @@ const FOOT = 72, HEAD = 64, WAY_OUT = { right: 62, bottom: 66 }; // px: of the w
 const UPRIGHT = 768 / 1344, LARGEST = 300, WRITTEN = { plain: 146, large: 190 }; // px; the last: what the words take of a wide window at the most
 const SMALL = { side: 17, column: 200, text: 118, tag: 20, title: 22 }, FULL = { side: 27, column: 250, text: 146, tag: 26, title: 30 }; // tag: height of a name
 const LETTER = 0.64; // of the size of the writing: how wide a bold letter is
-const halfNames = (lives, size) => lives.map(({ id }) => SPECIES.find((one) => one.id === id).name.length * size * LETTER / 2 + 1);
+const halfNames = (lives, size) => lives.map(({ id }) => SPECIES.find((one) => one.id === id).name.length * size * LETTER / 2 + 4); // a little free of the frame
 
 /** Like landLayout, with the dragons inside the frame (one lies on its edge), and: box: of the frame, arch: how far its upper edge is a bow, words: { left, top, width, height }, plan: for borderOf (vines.js), foot: the room for what grows under the words, or null, small: in a tiny window. */
 export function leafLayout(land, count, width, height) {
@@ -18,9 +18,9 @@ export function leafLayout(land, count, width, height) {
     const written = words.width > 300 ? WRITTEN.large : WRITTEN.plain, left = words.height - written, foot = wide && left > 70 ? { left: words.left, bottom: words.top + words.height, width: words.width, height: Math.min(250, left - 10) } : null;
     if (foot) words.height = written;
     const { largest, feet } = (wide ? besides : rows)(land.lives, broad, high, tag, names);
-    const places = feet.map(({ x, ground, y, size }, at) => {
-        const half = Math.min(broad / 2, Math.max(names[at], size / 2)); // its name stays inside the frame, too
-        return { x: box.left + Math.max(half, Math.min(broad - half, x * broad)), ground: box.top + ground, y: box.top + (y ?? ground), size, hidden: box.top + Math.min(ground, high - size * 0.12) };
+    const places = feet.map(({ x, ground, y, size, hides = x }, at) => {
+        const half = Math.min(broad / 2, Math.max(names[at], size / 2)), inside = (share) => box.left + Math.max(half, Math.min(broad - half, share * broad)); // its name stays inside the frame, too
+        return { x: inside(x), ground: box.top + ground, y: box.top + (y ?? ground), size, hidden: { x: inside(hides), ground: box.top + Math.min(ground, high - size * 0.12) } };
     });
     // the painting fills the frame, and its ground begins behind the one furthest back
     const across = wide && !!land.across, { ground, aspect = UPRIGHT } = across ? land.across : land;
@@ -53,18 +53,18 @@ function rows(lives, broad, high, tag, [first, other]) {
     return { largest, feet };
 }
 
-/** In a wide window: one in the air over the one that lies, and the others at their sides. */
+/** In a wide window: one in the air over the one that lies, and the others at their sides. hides: where one stands that was not met yet, those two side by side. */
 function besides(lives, broad, high, tag, names) {
     const name = Math.max(...names), largest = Math.min(LARGEST, broad * 0.33, broad / 2 - name, (high - 2 * tag - 14) / (1 + PLAIN)), size = largest * PLAIN, back = high - tag - 4 - Math.min(high * 0.1, 40);
     const sides = lives.map(({ does }, at) => ({ does, at })).filter(({ does }) => does !== 'lie').sort((a, b) => (a.does === 'fly') - (b.does === 'fly') || a.at % 2 - b.at % 2);
     const left = sides[0].at, right = sides[1].at; // who looks to the right stands at the left
     const middle = Math.max(size + 6, Math.min((high - largest - tag) * 0.86, high - largest - 2 * tag - 5));
     const feet = lives.map(({ does }, at) => {
-        if (does === 'lie') return { x: 0.5, ground: high + ON_EDGE, size: largest };
+        if (does === 'lie') return { x: 0.5, hides: 0.6, ground: high + ON_EDGE, size: largest };
         if (at === left) return { x: 0.17, ground: high - tag - 4, size: largest };
         if (at === right) return { x: 0.83, ground: back, size, ...(does === 'fly' && { y: Math.max(size + 6, back - high * 0.3, middle + tag) }) }; // its name is under the other one's
 
-        return { x: 0.5, ground: back, y: middle, size };
+        return { x: 0.5, hides: 0.37, ground: back, y: middle, size };
     });
     return { largest, feet };
 }
