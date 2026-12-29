@@ -19,7 +19,7 @@ import { askTask } from '../home/task.js';
 import { watchSpeed } from '../speed.js';
 import { daytime } from '../map/life.js';
 import { load, update } from '../storage/storage.js';
-import { loadArt, picture, wholeArt } from './art.js';
+import { artNames, loadPictures, picture, wholeArt } from './art.js';
 import { funkelReady } from './funkel.js';
 import { asSignpost } from '../signpost.js';
 import { chooseLevel } from './chooser.js';
@@ -35,7 +35,7 @@ import { createDiscovery } from './discover.js';
 import { SAVE_VERSION, approach, complete, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedSights, savedStates, tasksLeft, thingAt, withSecretTaken } from './rules.js';
 import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from './story.js';
 import { appear, drawn } from '../kit/appear.js';
-import { createScene, drawScene, joyScene, leaveScene, notePace, resizeScene, spotOf, stirScene, tileAt, useArt, wakeDragon } from './view.js';
+import { createScene, drawScene, isPainted, joyScene, leaveScene, notePace, resizeScene, spotOf, stirScene, tileAt, useArt, wakeDragon } from './view.js';
 
 
 
@@ -113,7 +113,9 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
     $('h2').textContent = island.name;
+    let dressedFor = null; // whether the pictures that were asked for are those of a painted landscape; null: none yet
     const fit = () => {
+        if (dressedFor !== null && dressedFor !== isPainted(scene)) quietly(dressUp()); // the painting cannot be shown: the level needs its ground
         resizeScene(scene, canvas);
         carried.resized();
         spoken.resized();
@@ -426,12 +428,15 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         resizeScene(scene, canvas);
         draw();
     };
-    quietly(funkelReady()); // it is among the pictures that are waited for, too
-    const dressed = quietly(loadArt(island.theme).then((art) => {
+    async function dressUp() {
+        const seen = dressedFor = isPainted(scene), names = artNames(island, seen), art = await loadPictures(names);
+        if (seen !== dressedFor) return; // it is shown in another way by now, with more pictures
         dress(art);
         // pictures that came too late are used as well: once, when the last of them has come or failed
-        quietly(wholeArt(island.theme).then((whole) => { if (whole.size > art.size) dress(whole); }));
-    }));
+        quietly(wholeArt(names).then((whole) => { if (seen === dressedFor && whole.size > art.size) dress(whole); }));
+    }
+    quietly(funkelReady()); // it is among the pictures that are waited for, too
+    const dressed = quietly(dressUp());
     // the screen before stays until the level stands there painted, with its dragon
     appear(root, Promise.all([dressed, painted, scene.shown]).then(drawn)).then(() => came?.());
     return closed;

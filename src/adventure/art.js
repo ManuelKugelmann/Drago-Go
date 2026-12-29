@@ -2,6 +2,7 @@
 // missing from the result, and the level is drawn in code there.
 import { artPath } from '../art.js';
 import { GROUND_ART, SMALL_ART, STANDING_ART, THING_ART } from '../data/adventureArt.js';
+import { statesOf } from './thingsArt.js';
 
 const WAIT_MS = 2500; // a level never waits longer than this for its pictures
 const loaded = new Map(); // name -> Promise<HTMLImageElement | null>, kept for the whole session
@@ -21,11 +22,11 @@ export function picture(name) {
 // every picture name inside a table entry, however deep
 const namesIn = (entry) => (typeof entry === 'string' ? [entry] : entry ? Object.values(entry).flatMap(namesIn) : []);
 
-/** The names of all pictures a theme can use. */
-export function artNames(theme) {
-    const { themes, ...everywhere } = THING_ART;
+/** The names of the pictures a level needs: its things in all their states, and, unless it is seen as a painted landscape, its ground with what stands on it. */
+export function artNames({ theme, things }, painted) {
+    const of = things.map(({ kind, needs }) => statesOf(kind, { theme, needs }));
     const standing = Object.values(STANDING_ART[theme] ?? {}).map((entry) => entry.names), small = Object.values(SMALL_ART[theme] ?? {}).flat().map((entry) => entry.name);
-    return [...new Set([...namesIn(GROUND_ART[theme]), ...namesIn(standing), ...small, ...namesIn(everywhere), ...namesIn(themes[theme])])];
+    return [...new Set([...namesIn(THING_ART.funkel), ...namesIn(of), ...(painted ? [] : [...namesIn(GROUND_ART[theme]), ...namesIn(standing), ...small])])];
 }
 
 const found = (names, pictures) => new Map(names.map((name, n) => [name, pictures[n]]).filter(([, image]) => image));
@@ -36,11 +37,8 @@ export async function loadPictures(names) {
     return found(names, await Promise.all(names.map((name) => Promise.race([picture(name), late]))));
 }
 
-/** -> Map name -> picture for a theme, with whatever has loaded in time. */
-export const loadArt = (theme) => loadPictures(artNames(theme));
-
-/** -> Map name -> picture for a theme with all that load at all, once the last one has loaded or failed: also those loadArt did not wait for. */
-export const wholeArt = async (theme) => { const names = artNames(theme); return found(names, await Promise.all(names.map(picture))); };
+/** The same with all that load at all, once the last one has loaded or failed: also those loadPictures did not wait for. */
+export const wholeArt = async (names) => found(names, await Promise.all(names.map(picture)));
 
 /** Draws a square picture with its foot at the bottom centre of a tile. size: width in tiles. */
 export function drawStanding(ctx, image, px, py, T, size = 1) {

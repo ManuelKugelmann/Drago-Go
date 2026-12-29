@@ -39,6 +39,7 @@
     --breath: 0 0 2px #26150c, 0 0 2px #26150c, 0 1px 3px #26150c, 0 0 7px rgb(38 21 12 / 0.8); /* text-shadow under bright letters without a plank: they are read on snow, on grass and in a dark cave */
     --worn: 0 0 2px #cba670, 0 0 3px #cba670, 0 0 4px #cba670, 0 0 5px #cba670; /* text-shadow on such a plank: its cracks are worn away under the letters */
     /* what is painted on wood and stone, also the names of the streets (map/view/solid/signs.js) */
+    --inked: 1.3px 0 #26150c, -1.3px 0 #26150c, 0 1.3px #26150c, 0 -1.3px #26150c, 1px 1px #26150c, -1px 1px #26150c, 1px -1px #26150c, -1px -1px #26150c, 1.8px 2px 0 #26150c, 0 0 9px rgb(38 21 12 / 0.55); /* text-shadow: such letters large, with an edge drawn round them */
     --lettering: Georgia, 'Noto Serif', 'Droid Serif', serif;
     /* round what is chosen or meant */
     /* where the way out (at the left) and what one has (at the right) hang on every screen */
@@ -165,7 +166,7 @@ button:disabled { opacity: 0.7; }
 
 /* A name on a wooden sign that hangs from the upper edge of the screen by two ropes: who plays, what a place is called. It has to begin at that edge.
    Like every sign it is a thing of its place: in the light that falls there (--light, lightSigns in signpost.js), a little dark under the edge above it, with a shadow of its outline. */
-.hanging-sign, button.way-sign.painted { filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))) drop-shadow(0 5px 4px var(--cast)); }
+.hanging-sign { filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))) drop-shadow(0 5px 4px var(--cast)); }
 .hanging-sign {
     font-family: var(--lettering);
     --rope: max(14px, env(safe-area-inset-top));
@@ -202,26 +203,29 @@ button:disabled { opacity: 0.7; }
 .sign-stars { display: flex; flex: none; align-items: center; gap: 4px; margin: 0; font-variant-numeric: lining-nums; }
 .sign-stars:empty { display: none; }
 @media (max-width: 300px) { .sign-board { gap: 0 7px; } }
-/* what else there is to say hangs on the same board: rows under the name (.sign-row), beside it in a window wider than high. The board is drawn as a frame then, so it has any size. */
-.sign-board:has(> .sign-row) {
-    isolation: isolate;
-    flex-wrap: wrap;
-    align-content: center;
-    max-width: 100%;
-    padding: calc(var(--rope) + 5px) 14px 7px 16px;
-    overflow: visible;
-    background: url(/art/school/rope.webp) 14.6% calc(var(--rope) - 73px) / 5px 80px no-repeat, url(/art/school/rope.webp) 85.6% calc(var(--rope) - 73px) / 5px 80px no-repeat;
-    line-height: 1.3;
-}
-.sign-board:has(> .sign-row)::before { content: ''; position: absolute; z-index: -2; inset: var(--rope) 0 0; border: 1px solid transparent; border-image: var(--frame-label); background: #c79f69 padding-box; }
-/* stretched over so large a board the cracks of the small plank would run through the words: between its ends they are worn away */
-.sign-board:has(> .sign-row)::after { content: ''; position: absolute; z-index: -1; inset: calc(var(--rope) + 13px) 16px 15px 20px; border-radius: 12px; background: #c69f69; box-shadow: 0 0 9px 7px #c69f69; }
+/* what else there is to say: rows under the name (.sign-row), beside it in a window wider than high */
+.sign-board:has(> .sign-row) { flex-wrap: wrap; align-content: center; max-width: 100%; line-height: 1.3; }
 .sign-row { flex: 0 0 100%; min-width: 0; } /* never wider than the board, however long a line in it is */
 @media (min-aspect-ratio: 1/1) { .sign-row { flex-basis: auto; } }
 @media (max-aspect-ratio: 1/1) { .sign-board:has(> .sign-row):not(:has(> .sign-stars)) { flex-direction: column; flex-wrap: nowrap; } .sign-board:not(:has(> .sign-stars)) > .sign-row { flex: none; } .sign-board > .sign-row.lights { margin-top: 0.3em; } } /* no wider than its longest row */
 /* a narrow window: all that the way out leaves of its width */
 @media (max-width: 620px) { .top-signs:has(.sign-row) { grid-template-columns: auto minmax(0, 1fr); } .top-signs:has(.sign-row) > .sign-board { justify-self: center; } }
-@media (max-width: 300px) { .sign-board:has(> .sign-row) { padding: calc(var(--rope) + 2px) 8px 5px 10px; } }
+
+/* The name of a place is lettered on the picture itself, like the heading of a chapter (owner, 2026-12-29: graphic novel, not game): bright letters with an edge of ink, what else there is to say below in italics.
+   It keeps the room of the sign that hung there, and the light of the hour. */
+:is(.top-signs, .book-land) > .hanging-sign {
+    --nails: 4px;
+    padding: calc(var(--rope) - 3px) var(--nails) 0;
+    background: none;
+    filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))) brightness(1.25); /* letters are read by what light they have: they keep more of it than wood */
+    color: #fff4dc;
+    font-size: clamp(16px, 5.8vw, 24px);
+    text-shadow: var(--inked);
+}
+.top-signs > .sign-board > .sign-row:not(.status-rows) { font-size: max(12px, 0.66em); font-style: italic; font-weight: 600; text-shadow: var(--breath); }
+/* much to read, as how a dragon is doing, stands in a box of paper with an ink line, the caption of such a page */
+.top-signs > .sign-board:has(> .status-rows) { isolation: isolate; padding: calc(var(--rope) + 3px) 14px 9px 16px; overflow: visible; filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))); color: var(--ink); font-size: clamp(14px, 4.6vw, 19px); text-shadow: none; }
+.top-signs > .sign-board:has(> .status-rows)::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--rope) - 4px) 0 0; border: 2px solid #33211a; border-radius: 3px; background: #fff6e2; box-shadow: 1px 1.5px 0 #33211a; }
 
 /* ---------- Map screen ---------- */
 
@@ -525,26 +529,17 @@ body:has(> [role='dialog']) { overflow: hidden; }
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
 }
 
-/* The way out of a game or a place: a wooden arrow on a rope (signpost.js). It hangs --at-top under the edge of the screen, in the upper left corner. */
+/* The way out of a game or a place: an arrow drawn with ink (signpost.js), --at-top under the edge of the screen, in the upper left corner. */
 button.way-sign { width: var(--way); min-height: var(--way); padding: 0; font-size: 14px; }
-button.way-sign.painted { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
-.way-sign img { display: block; width: 100%; }
-button.way-sign.painted::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 51%; /* the nail (scripts/draw-way-out.py) */
-    height: 80px;
-    background: url(/art/school/rope.webp) 59.4% 100% / 5px 80px no-repeat;
-    pointer-events: none;
-}
+button.way-sign.painted { display: grid; place-items: center; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))) brightness(1.25); }
+.way-sign svg { display: block; width: 100%; overflow: visible; }
 @media (max-height: 480px) { :root { --way: 48px; } }
 /* a tablet or a desk; a game is enlarged as a whole there (games/zoom.js), so its signs stay as they are */
 @media (min-width: 760px) and (min-height: 760px) {
     :root { --way: 64px; }
     .game { --way: 52px; }
     .hanging-sign:not(.game *) { min-height: calc(var(--rope) + 47px); font-size: 27px; line-height: 40px; }
+    .top-signs > .hanging-sign:not(.game *) { font-size: 32px; }
     .sign-board:not(.game *) { gap: 0 16px; }
     .sign-board:not(.game *) > .sign-row { font-size: 21px; }
 }

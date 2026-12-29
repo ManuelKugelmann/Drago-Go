@@ -63,11 +63,12 @@ test('fewer groups for a weaker device, none where nothing is asked for', () => 
 
 test('every kind of level has its small things: pictures that load with the level, and all smaller than what is tapped', () => {
     const tapped = new Set(JSON.stringify(THING_ART).match(/"(?:adventure|encounter|sprites)\/[^"]+"/g).map((name) => name.slice(1, -1)));
-    for (const theme of new Set(LEVELS.map((island) => island.theme ?? 'island'))) {
+    for (const island of new Map(LEVELS.map((one) => [one.theme, one])).values()) {
+        const { theme } = island;
         const kinds = ['high', 'low'].flatMap((how) => SMALL_ART[theme]?.[how] ?? []);
         assert.ok(kinds.length >= 1 && ['high', 'low'].flatMap((how) => SMALL_ART[theme][how]).length <= 4, `${theme}: one to four kinds fit into its picture`);
         for (const { name, drawn, tall: [least, most], toGround } of kinds) {
-            assert.ok(artNames(theme).includes(name), `${theme}: ${name} is not loaded`);
+            assert.ok(artNames(island, false).includes(name), `${theme}: ${name} is not loaded`);
             assert.ok(!tapped.has(name), `${theme}: ${name} is the picture of a thing that is tapped`);
             assert.ok(['tuft', 'flowers', 'pebble'].includes(drawn));
             assert.ok(least > 0.1 && least <= most && most <= 0.4, `${theme}: ${name} is ${least} to ${most} tiles tall`);
