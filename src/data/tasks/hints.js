@@ -164,6 +164,7 @@ export const MATHS_HINTS = {
     patterns: [[ELSE, 'Lies es laut von vorn. Ab wann fängt es wieder gleich an?']],
     linkedTerms: [[/^\(/, 'Erst die Klammer: Was kommt darin heraus?'], [/^\S+ · \S+ · \S+$/, 'Du darfst tauschen. Welche zwei Zahlen passen gut zusammen?'], [/(\d+,\d+) · .+ \1 ·/, 'Eine Zahl steht in beiden Teilen. Wie oft nimmst du sie zusammen?'], [/ von /, 'Rechne den ersten Anteil aus. Davon nimmst du dann den zweiten.'], [ELSE, 'Punkt vor Strich: Rechne zuerst das Malnehmen.']],
     parabolaUses: [[/Mauer/, 'Zwei Seiten sind x lang. Was bleibt vom Zaun für die dritte?'], [/Zaun|Zwei Zahlen/, 'Ist eine x, was bleibt für die andere? Probier aus: Wann ist das Produkt am größten?'], [/landet/, 'Wenn er landet, ist die Höhe wieder 0. Für welches t passt das?'], [/Ball/, 'Bei welchen t ist die Höhe 0? Genau dazwischen ist er am höchsten.'], [/schneiden/, 'Setz beide gleich und probier: Für welches x passt es?'], [ELSE, 'Nimm beide Seiten mal x und probier: Für welches x passt es?']],
+    threeEquations: [[/ax²/, 'Setz beide Punkte ein. Dann rechne die beiden Zeilen zusammen oder voneinander weg.'], [/y \+ z =/, 'Zähl alle drei Zeilen zusammen. Wie oft steckt dann jede Zahl darin?'], [ELSE, 'Setz z zuerst ein. Wie viel sind x und y dann zusammen?']],
     movedGraph: [[/gespiegelt/, 'Was ändert sich beim Spiegeln: der x-Wert, der y-Wert oder beide?'], [/Wo landet P/, 'Steht die Zahl in der Klammer oder dahinter? In der Klammer wirkt sie andersherum.'], [/höher|tiefer|hoch /, 'Ändert sich hier der x-Wert oder der y-Wert?'], [ELSE, 'Das ändert die x-Werte, also die Klammer. Dort wirkt es andersherum.']],
     limits: [[/Stetig/, 'An der Nahtstelle darf nichts springen: Welchen Wert hat dort der erste Teil?'], [/^Wo geht/, 'Schau auf die größte Hochzahl und das Vorzeichen davor.'], [ELSE, 'Welcher Teil wird für riesige x fast 0? Was bleibt übrig?']],
     waveSlope: [[/^Welche/, 'Was wird aus sin, was aus cos? Und wohin kommt der Faktor?'], [ELSE, 'Leite erst ab, dann setz 0 ein. Wie groß ist cos(0)?']],
@@ -194,6 +195,10 @@ export const MATHS_HINTS = {
     symmetry: [[ELSE, 'Schau auf die Hochzahlen: Sind alle gerade, alle ungerade, oder ist es gemischt?']],
     inflection: [[ELSE, 'Leite zweimal ab und setze f″(x) = 0.']],
     planes: [[/Abstand/, 'Teile die Zahl rechts durch die Länge des Normalenvektors.']],
+    foundParameter: [[/Wendepunkt/, 'Am Wendepunkt ist f″(x) = 0. Leite zweimal ab, a bleibt dabei stehen.'], [/Tiefpunkt/, 'Am Tiefpunkt ist f′(x) = 0. Leite ab, a bleibt dabei stehen.'], [/Steigung/, 'Die Steigung ist f′(x). Leite ab, a bleibt dabei stehen.'],
+        [/∫/, 'Such die Stammfunktion, a bleibt dabei stehen. Dann setz die Grenze ein.'], [ELSE, 'Schreib beides mit a und b auf: Was ist f(1), was ist f′(1)?']],
+    calculusUsed: [[/Zufluss|fliegt/, 'Such die Stammfunktion. Sie sagt, wie viel bis dahin zusammenkommt.'], [/bremst/, 'Wann ist v(t) = 0? Bis dahin zählst du den Weg zusammen.'], [/Pappe/, 'Die Schachtel ist x hoch. Wie lang ist ihr Boden noch? Schreib den Inhalt auf und leite ab.'],
+        [/Rechteck/, 'Die Seiten sind x und y. Schreib die Fläche nur mit x auf und leite ab.'], [ELSE, 'Leite ab. Wo ist die Ableitung 0?']],
     planeAngle: [[ELSE, 'Teile das Skalarprodukt durch beide Längen. Dann hast du cos φ.']],
     significance: [
         [/Fehler ist das/, 'Stimmt H₀? Und was hat der Test getan: H₀ behalten oder abgelehnt?'], [/begrenzt/, 'α sagt, wie oft H₀ höchstens abgelehnt wird, obwohl sie stimmt.'],

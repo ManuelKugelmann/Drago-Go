@@ -12,11 +12,11 @@ export const MATHS_LESSONS = {
         [20, ['percent', 'percentTurned', 'percentPoints', 'charts', 'mean']]],
     7: [[13, ['matchTerm']], [24, ['expand', 'binomial']], [12, ['mirroredPoint']], [9, ['angles']], [17, ['equation']], [8, ['dataValues', 'quartiles', 'boxPlot']], [29, ['congruent']]],
     8: [[8, ['functionValue']], [16, ['lineTerm', 'slope', 'equationWithSigns', 'lineCross', 'inequality']], [13, ['poleLine']], [13, [null, 'fractionEquation']], [14, ['laplace']], [10, ['equationPair']], [10, ['circles']]],
-    9: [[17, ['squareRoot']], [18, ['quadraticValue', 'vertex', 'parabolaTerm', 'squareEquation']], [18, ['parabolaUses']], [8, ['fourField']], [14, ['similar']], [9, ['rootPower']], [11, ['pythagoras']], [9, ['rightTriangleRatio']], [8, ['triangleRules']]],
+    9: [[17, ['squareRoot']], [18, ['quadraticValue', 'vertex', 'parabolaTerm', 'squareEquation']], [18, ['threeEquations', 'parabolaUses']], [8, ['fourField']], [14, ['similar']], [9, ['rootPower']], [11, ['pythagoras']], [9, ['rightTriangleRatio']], [8, ['triangleRules']]],
     10: [[18, ['growth', 'logValue']], [15, ['stages']], [17, ['radians', 'angleValue', 'waves', 'waveTerm']], [12, ['manyZeros', 'symmetry']], [22, ['solids']]],
     11: [[14, ['movedGraph', 'limits']], [15, ['asymptotes']], [15, ['given', 'independent']], [19, [null, 'tangentSlope', 'derivative', 'tangent']], [18, ['turning', 'inflection']]],
     12: [[8, ['antiderivative']], [20, ['chains', 'logRules']], [5, ['waveSlope']], [22, ['expectedValue', 'choose', 'spread']], [8, ['significance']], [12, ['quotientRule']], [17, ['rootsAndLogs']], [20, ['vectorLength', 'dotProduct', 'crossProduct']]],
-    13: [[26, ['integral', 'integralRules']], [14, ['sigma']], [24, [null, 'planes', 'planeAngle']], [20, []]],
+    13: [[26, ['integral', 'integralRules']], [14, ['sigma']], [24, [null, 'planes', 'planeAngle']], [20, ['foundParameter', 'calculusUsed']]],
 };
 /** Languages: the parts of a year run side by side in LehrplanPLUS, so a class soon goes on with what it knows already. */
 export const GOES_ON = 0.08;
