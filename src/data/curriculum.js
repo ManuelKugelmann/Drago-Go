@@ -132,9 +132,10 @@ export const GEMS_BY_GRADE = [
     { from: 10, boards: ['logs', 'signed', 'parts', 'roots'], ...FROM_FIVE },
 ];
 
-// Kinds of maths tasks that take several steps of reckoning, or many numbers to keep in mind (a trapezium, the mean of five numbers, the rule of three):
+// Kinds of maths tasks that take several steps of reckoning, many numbers to keep in mind or much to read (a trapezium, the mean of five numbers, a riddle):
 // they are not asked where time runs, in "Drachenflug" and "Funkenfluss". On the task sheet and in the exercise book they come as ever.
-export const SEVERAL_STEPS = ['math:areas', 'math:volumes', 'math:mean', 'math:dataValues', 'math:ruleOfThree', 'math:percentTurned', 'math:angles', 'math:similar'];
+export const SEVERAL_STEPS = ['math:areas', 'math:volumes', 'math:mean', 'math:dataValues', 'math:ruleOfThree', 'math:percentTurned', 'math:angles', 'math:similar',
+    'math:solids', 'math:stages', 'math:given', 'math:chains', 'math:planes', 'math:spread', 'math:riddle', 'math:chance', 'math:squares'];
 
 // Boards of "Drachensteine" with numbers as words, for English and Italian dragons: the largest number by grade.
 export const GEMS_NUMBER_WORDS = [{ from: 3, max: 20 }, { from: 4, max: 100 }];
