@@ -8,7 +8,7 @@ import { growthOf } from '../care/growth.js';
 import { helper } from '../greeter.js';
 import { SPECIES } from '../data/dragons.js';
 import { AFTERGLOW, LIGHTS } from '../data/light.js';
-import { FIRST_DAY, FLAME_TEXT, QUEST_BERRIES, QUEST_TEXT as TEXT } from '../data/quests.js';
+import { CRYSTAL_TEXT, FIRST_DAY, QUEST_BERRIES, QUEST_TEXT as TEXT } from '../data/quests.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { playTogether } from '../dragons/together/play.js';
 import { on } from '../events.js';
@@ -23,8 +23,8 @@ import { appear, pictures } from '../kit/appear.js';
 import { lights } from '../kit/lights.js';
 import { hangLantern } from './lantern.js';
 import { dayOf, glowOf, lightsOf, starsAt } from './rules.js';
-import { createFlame } from './flame-view.js';
-import { flame, questKeeper } from './watch.js';
+import { createCrystal } from './crystal-view.js';
+import { learningCrystal, questKeeper } from './watch.js';
 
 const LIGHT_UP = [500, 450]; // ms until the first lantern takes its light, and from one to the next
 const COMPANY = 3; // so many dragons come along
@@ -125,14 +125,14 @@ export function openQuests() {
         screen.append(sky, header, string, camp);
         appear(screen, pictures(['start-dusk']));
 
-        const hearth = element('button', 'quests-hearth'), fire = createFlame(Math.round(Math.max(72, Math.min(132, window.innerHeight * 0.15))), { light: EVENING });
-        let burns = null;
+        const hearth = element('button', 'quests-hearth'), crystal = createCrystal(Math.round(Math.max(72, Math.min(132, window.innerHeight * 0.15))), { light: EVENING });
+        let grown = null;
         hearth.type = 'button';
-        hearth.append(fire.node);
+        hearth.append(crystal.node);
         hearth.addEventListener('click', (event) => {
             event.stopPropagation(); // the place itself says its own lines
-            const { days, ice, today } = burns ?? {};
-            says.textContent = !days ? FLAME_TEXT.none : ice ? FLAME_TEXT.frozen(ice) : today ? FLAME_TEXT.days(days) : FLAME_TEXT.waits(days);
+            const { days, ice, today, charge } = grown ?? {};
+            says.textContent = !days ? CRYSTAL_TEXT.none : ice ? CRYSTAL_TEXT.frozen(ice) : !today ? CRYSTAL_TEXT.waits(days) : charge < 1 ? CRYSTAL_TEXT.days(days) : CRYSTAL_TEXT.full(days);
         });
 
         let lanterns = [], goals = [], friends = null, open = true;
@@ -141,7 +141,7 @@ export function openQuests() {
         function leave(to) {
             open = false;
             stop();
-            fire.stop();
+            crystal.stop();
             friends?.stop();
             screen.remove();
             done(to);
@@ -151,11 +151,11 @@ export function openQuests() {
             leave(goal.at === 'map' ? 'map' : null);
         }
         async function show() {
-            const [view, own, burning] = await Promise.all([questKeeper.view(), load('friends', []), flame()]);
+            const [view, own, now] = await Promise.all([questKeeper.view(), load('friends', []), learningCrystal()]);
             if (!open) return;
-            fire.show(burns = burning);
-            camp.style.setProperty('--fire', burns.size && !burns.ice ? (0.4 + burns.size / 10).toFixed(2) : 0); // so far its light reaches
-            hearth.setAttribute('aria-label', `${FLAME_TEXT.name}: ${burning.days}`);
+            crystal.show(grown = now);
+            camp.style.setProperty('--fire', now.charge ? ((0.4 + now.size / 10) * (0.5 + now.charge / 2)).toFixed(2) : 0); // so far its light reaches
+            hearth.setAttribute('aria-label', `${CRYSTAL_TEXT.name}: ${now.days}`);
             const first = !lanterns.length;
             goals = view.goals;
             if (first) {
@@ -186,7 +186,7 @@ export function openQuests() {
         close.addEventListener('click', () => leave(null));
         document.body.append(screen);
         camp.append(hearth);
-        fire.start();
+        crystal.start();
         show().catch((error) => console.warn(error));
         company().then((here) => {
             if (!open) return;

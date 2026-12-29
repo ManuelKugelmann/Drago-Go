@@ -112,8 +112,8 @@
 .market > .clear-ask { --slab: url(/art/kit/slab-1.webp); z-index: 3; left: 50%; top: auto; bottom: 8px; width: min(390px, calc(100% - 12px)); padding: 10px 10px 12px; translate: -50% 0; text-align: center; }
 .market > .clear-ask::after { top: -7px; bottom: auto; left: 56%; rotate: 225deg; }
 .market .clear-ask .clear-question.long { font-size: 19px; }
-body:has(.market) > .flame-pop { top: 17.5%; } /* before the awning: above hangs what is said */
-body:has(.market.across) > .flame-pop { left: 26%; }
+body:has(.market) > .learn-pop { top: 17.5%; } /* before the awning: above hangs what is said */
+body:has(.market.across) > .learn-pop { left: 26%; }
 .market-flies { position: absolute; z-index: 5; height: 40px; margin: -20px; pointer-events: none; }
 
 /* a window wider than high: the stall on the left, the table beside it, what is said and asked over the table */
