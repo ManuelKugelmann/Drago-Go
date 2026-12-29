@@ -18,7 +18,8 @@ let snowy = null;
 /** pictures: { name: address } of those that are white in this flight (white.js), or null. */
 export const dress = (pictures) => { snowy = pictures; };
 
-export function picture(name) {
+/** The picture, however long it takes; null if it cannot be had. */
+export function arriving(name) {
     const src = snowy?.get(name) ?? artPath(name);
     if (!loaded.has(src)) {
         const image = new Image();
@@ -26,8 +27,11 @@ export function picture(name) {
         image.src = src;
         loaded.set(src, ready);
     }
-    return Promise.race([loaded.get(src), new Promise((done) => setTimeout(done, WAIT_MS, null))]);
+    return loaded.get(src);
 }
+
+/** The picture, or null if it is not there after WAIT_MS: then code draws in its place for this flight. */
+export const picture = (name) => Promise.race([arriving(name), new Promise((done) => setTimeout(done, WAIT_MS, null))]);
 
 /** '#rrggbb' -> [r, g, b] */
 export const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
