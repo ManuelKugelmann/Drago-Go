@@ -7,6 +7,7 @@ import { RULES } from '../src/data/tasks/rules.js';
 import { WHY } from '../src/data/tasks/why.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { MATHS_GENERATORS } from '../src/tasks/maths.js';
+import { endings } from '../src/tasks/notation.js';
 import { divideWhy, minusWhy, pairWhy, plusWhy, restWhy, tensWhy, timesWhy } from '../src/tasks/why.js';
 
 const LONGEST = 125; // letters: four lines in the bubble of a small phone
@@ -86,7 +87,13 @@ test('a language task says why, filled in to the end and short enough to read', 
         if (entry !== undefined) continue; // no language in this year: a sum
         assert.ok(why, question);
         assert.ok(!/undefined|\{|___/.test(why), why);
+        assert.equal(why, endings(why), 'an ending could be parted from its stroke');
         assert.ok(why.length <= LONGEST, `${why.length}: ${why}`);
         assert.ok(why.toLowerCase().includes(answer.toLowerCase()) || /Frag|Er |Das Verb|Mit|Präteritum|Auf diese|So |Gemeint|Zwei|Ein /.test(why), `${answer} is not in: ${why}`);
     }
+});
+
+test('an ending keeps its stroke, a word with a hyphen and a sign stay as they are', () => {
+    assert.equal(endings('Nach -bar und (-ig) steht -keit.'), 'Nach \u2011bar und (\u2011ig) steht \u2011keit.');
+    for (const text of ['T-Shirt', '3 - 1', 'Ich-Form', '5 -3']) assert.equal(endings(text), text);
 });

@@ -10,6 +10,7 @@ import { MEANS, WHY } from '../data/tasks/why.js';
 import { pick, shuffled, weighted } from './chance.js';
 import { tapped } from './answers.js';
 import { unlike } from './alike.js';
+import { endings } from './notation.js';
 import { AT_IT, levelOf, MATHS } from './topics.js';
 import { isWords, unitId } from './units.js';
 
@@ -37,14 +38,14 @@ const rules = Object.assign({}, ...Object.values(RULES));
 const large = (word) => word[0].toUpperCase() + word.slice(1);
 export function explained(kind, item, answer) {
     const why = whyOf.get(kind), line = typeof why === 'string' ? why : why?.[answer], text = item.text ?? '';
-    return line && filled(line, {
+    return line && endings(filled(line, {
         ...item, answer, means: meansOf.get(kind)?.get(text),
         get full() { return text.replace(answer.endsWith('’') ? '___ ' : '___', answer).replace(/ \([^)]*\)$/, ''); },
         get capital() { return text.replace(answer, large(answer)); },
         get plain() { return item.forms[1]; },
         get rule() { return filled(rules[item.rule], item); },
         get comma() { return text.replace(answer.replaceAll(',', ''), answer); }
-    });
+    }));
 }
 
 // wrong: all there are, the three shown are made of the first two.

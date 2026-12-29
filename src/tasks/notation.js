@@ -18,3 +18,6 @@ export function decimal(hundredths) {
 export function bracketed(number) {
     return number < 0 ? `(${whole(number)})` : whole(number);
 }
+
+// An ending keeps its stroke when the line breaks: 'auf -heit' with a hyphen that does not break
+export const endings = (text) => text.replace(/(^|[ (])-(?=[a-zäöüß])/g, '$1\u2011');

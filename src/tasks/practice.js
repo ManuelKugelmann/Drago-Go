@@ -5,6 +5,7 @@
 import { LESSONS } from '../data/lessons.js';
 import { pick } from './chance.js';
 import { chaptersOf } from './chapters.js';
+import { endings } from './notation.js';
 
 const STEPS_FROM = 2; // so often explained: then a step of the lesson comes with it
 const LEFT = 3, SHARE = 0.3; // right answers it takes; of the tasks, while there is something to be practised
@@ -40,7 +41,7 @@ export function createPractice() {
         /** -> a step of its lesson, or null */
         missed(chapter, day) {
             if (!chapter) return null;
-            const many = (times.get(chapter) ?? 0) + 1, steps = LESSONS[chapter.split(':')[1]] ?? [];
+            const many = (times.get(chapter) ?? 0) + 1, steps = (LESSONS[chapter.split(':')[1]] ?? []).map(endings);
             times.set(chapter, many);
             waits = chapter;
             change(chapter, { left: LEFT, day });
