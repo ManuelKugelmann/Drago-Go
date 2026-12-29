@@ -19,6 +19,32 @@ State: 2026-12-20. **Code is English** (identifiers, file names, comments); **UI
    into `dev` (fast-forward or merge commit, never force-push `dev`). Never touch `main`.
 6. Record decisions you had to make alone under "Open decisions" below, with your default.
 
+## The owner's answers of 2026-12-29 (these go first now)
+
+To the fifteen questions of the decision page, word for word, and the wishes that came with them.
+
+| Question | Answer | Who | State |
+| --- | --- | --- | --- |
+| Landscape behind garden, farm and well | "Ja, so einbauen. More dysonsphere, soace stszikn hollpw world with magic sun" | map session | branch `hollow-forest` comes in; the land that closes overhead round a magic sun first as a sample |
+| Composed dragon names | "Nein. 2 parts only, increase variety" | techartist | stays off; new list with names of exactly two parts, shown to the owner first |
+| Heads after reptiles and mammals | "Zapfenzahn, Sandschnauz, Kieselkopf, Kaktuskralle, Plitschling, Flackerschweif, Glitzerfirn, Frostling, Felsenpurzel, Echohorn. The existing were also good. Mix." | techartist | in these ten kinds both heads occur, for newly met dragons; the others stay |
+| Dragon book like an old manuscript | "Ja, ersetzt das alte Buch. More medieval" | map session (`src/book/`), artist for initials and borders | open |
+| Tree house in the forest valley | "Ja, auch für die anderen Täler" | map session (`src/data/works.js`) | open: one large thing for each of the seven others |
+| Landscape in Drachenflug | "Ja, alle Länder so" | artist | at work on the other six |
+| Old and wise dragons | "Ja, einbauen. Horn hair depth issue" | techartist | open |
+| Magic things | "A Wegzeichen, B Tor, C Quelle, D Herd. Herd missing something visual" | map session: A, B, C on the map; artist: D | open |
+| Hungry creatures and stone guardian | "Weg damit"; "No star in adventure. Ember crystals to colkect, dragons to free, void to fight" | coder | plan first |
+| Desert cavern | "Nein, so lassen. Refine. Use desert river canyons as samples" | artist | the painting stays; a refined one first as a sample |
+| Reading voice | "Ja, laden und Probe zeigen. Lizenz in readme erwähnen, checken" | map session | open; nothing of it into the repo before the licence is read at its source |
+| Chapters about growing up | "Immer da. Komplexe Frage beantworten zum Freischalten?" | map session | always in the book; whether a harder question opens them is asked back; facts are checked first |
+| Unused pictures | "Ja, löschen" | techartist (heads, quarter views, puppets), artist (`sprites/bush-low`), map session (`things/scaffold`) | open |
+| Painting over the 3D dragons | "Wie heute lassen" | – | stays |
+| Four dragons with manes | "Ja, schlagt Namen vor. Mehr varianten mit mähnen.mehr varianten von allem. Nutze das volle spektrum des drachengenerators." | techartist | names proposed to the owner first |
+
+Further wishes of that evening: "Bahnhof in cavern ?" and "Monorail should show wheeks for recignizability of train" (done: the station has its own opening in the main cavern); "Previews through cave entranced jn main cavern shoukd fit scale"
+(done: `scripts/cut-views.py`, the garden's view follows); "Dracgenacker wie drachengarten" (map session, with the artist's scripts of the painted garden); "Varied garden crops. Use in kichen." (map session: `src/data/crops.js`, `cooking.js`, `src/games/kitchen/`);
+"Fruchtsalat: zahlen direkt auf frucht, nicht mit hjntergrund. Location für spiel: küche" (coder). Measured on the owner's phone: 60 pictures a second everywhere, only the map takes 3.9 s to appear (map session).
+
 ## Places with a purpose
 
 A game is played where it makes sense in the dragons' world, and what it earns is used somewhere else in it. Nothing here costs real money.
@@ -395,7 +421,7 @@ emit('friend:new', friend)   on('friend:new', fn)
 | Topic | Default in use |
 | --- | --- |
 | Economy of the market | One purse as today (wood, stone, crystal, fibre; berries and treats; the harvest). Euros and cents exist only inside the tasks of a visit: what is sold is laid down in coins, the same coins pay for what is taken along, what is left over becomes stars. There is no second currency to hoard. Every trade passes a right answer. Food for hungry dragons cannot be sold away: the last three berries stay. Whoever buys and sells back never gains (a test) |
-| Chapters about growing up | Facts by grade after the Bavarian curriculum, in the exercise book only, words and no pictures of people, no dragons in it; nothing of it comes up by itself. Open: for every child of the grade, or only after a grown-up has switched it on |
+| Chapters about growing up | Always in the exercise book (owner, 2026-12-29). Words only, no pictures of people, no dragons; nothing of it comes up by itself. Open: whether one harder question of the grade opens each chapter; "Mein Körper gehört mir" is to be open without one |
 | Map library and tiles (decided by the owner, 2026-12-22) | "get rid of 2d map, focus on 3d map": own three.js scene (`src/map/view/`), OpenFreeMap tiles (free, no key, OSM data). MapLibre is gone. Where nothing can be drawn (no WebGL 2) the home, the garden and the goals stay reachable |
 | How map data drives spawning | Position from a hash of map tile + time slot; 70 % of dragons take the category of the terrain under them (water, wood/park, sand, ice, rock) when there is one, the rest is chance |
 | Categories | Eis, Wüste, Wald, Wasser, Feuer, Berg and Himmel, four species each; only Eis and Wüste are from the brief. The names of the sky dragons are decided by the owner (24 Dec 2026) |
