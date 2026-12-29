@@ -8,6 +8,8 @@ export const STEEL = 'steel'; // reaches further, where it is sold (level.steel)
 export const WOOD = 'wood'; // what a strut is made of where nothing else is said
 
 const keyOf = (x, y) => `${x},${y}`;
+/** Where the joint with this key lies, in cells: [x, y] */
+export const cellOf = (key) => key.split(',').map(Number);
 
 /** level: see src/data/builder.js. pile: [{ cells, value, text }] */
 export function createSite(level, pile) {

@@ -2,7 +2,7 @@
 // softly in the water and is brought back. Pure: fixed steps, the same bridge always ends the same way.
 // The dragon that pulls it and the wagons behind it only follow (train.js): they have no say here.
 import { STEP, GRAVITY, createTruss, stepTruss, plankAt } from './truss.js';
-import { blueprint } from './site.js';
+import { blueprint, cellOf } from './site.js';
 
 export const AXLE = 0.7; // cells from the middle of the wagon to each axle
 export const START = -1, WATER = -4.3; // where the wagon waits, how deep the water lies
@@ -129,7 +129,7 @@ export function report(run) {
 export function causeOf(site, { broken }) {
     const { nodes } = blueprint(site), first = broken[0];
     const idle = site.struts.find((strut) => first?.slack.includes(strut.id));
-    if (idle) { const [ax, ay] = idle.a.split(',').map(Number), [bx, by] = idle.b.split(',').map(Number); return { why: 'rope', x: (ax + bx) / 2, y: (ay + by) / 2, id: idle.id }; }
+    if (idle) { const [ax, ay] = cellOf(idle.a), [bx, by] = cellOf(idle.b); return { why: 'rope', x: (ax + bx) / 2, y: (ay + by) / 2, id: idle.id }; }
     if (!first) return { why: 'shift', x: site.level.gap / 2, y: 0 };
     const at = { x: first.x, y: first.y };
     if (first.kind === 'strut') return { why: 'strut', ...at };
