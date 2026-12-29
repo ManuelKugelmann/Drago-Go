@@ -15,7 +15,7 @@ import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks
 import { PLACES, SACK, SUM_MOST, fullText, heldOf, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from '../src/games/builder/load.js';
 import { BED_MOST } from '../src/games/builder/train.js';
 import { WEIGHT_MOST, weightFor } from '../src/games/builder/weight.js';
-import { brace, girderFor, hintFor } from '../src/games/builder/hint.js';
+import { brace, girderFor, hintFor, nextPlank } from '../src/games/builder/hint.js';
 import { createView, jointAt, tapOn, tileAt, tileOf, toX, toY } from '../src/games/builder/view.js';
 import { braced, decked, decksOf, greatestLoad, holding, newSite, strutPairs, withPiles } from './builder-static.mjs';
 import { createFresh } from '../src/games/fresh.js';
@@ -630,6 +630,19 @@ test('the hint shows a strut that can be laid, and following hints alone brings 
                 join(site, hint.a, hint.b);
             }
             assert.ok(testDrive(site).crossed, `${level.id}: ${ids} with ${site.struts.map((strut) => `${strut.a}–${strut.b}`)}`);
+        }
+    }
+});
+
+test('the plank the finger shows the first time leads to a full deck on every site with every pile; after a plank that leads nowhere it is still one that lies loose', () => {
+    for (const level of WITH_PILES) {
+        const fresh = () => createSite(level, level.pile.map((cells) => ({ cells, value: cells, text: String(cells) })));
+        const site = fresh();
+        for (let step = 0; step < level.pile.length && !isClosed(site); step++) assert.ok(lay(site, nextPlank(site), openings(site)[0].from), `${level.id}: plank ${step}`);
+        assert.ok(isClosed(site), `${level.id} ${level.pile}`);
+        for (const first of level.pile.keys()) {
+            const begun = fresh();
+            if (lay(begun, first, 0) && !isClosed(begun)) assert.equal(begun.planks[nextPlank(begun)].at, null, `${level.id} after plank ${first}`);
         }
     }
 });
