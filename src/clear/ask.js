@@ -9,12 +9,15 @@ import { element } from '../base/dom.js';
 import { drawWritten, showSigns, writing } from '../encounter/written.js';
 import { howMany } from '../games/how-many.js';
 import { figureOf, helpOf } from '../kit/figure.js';
+import { seenOf } from '../kit/seen.js';
+import { fetchSome, isThere, pictureOf } from '../kit/task-picture.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
 import { READ_MISSED, pause, toRead } from '../pause.js';
 import { dayOf } from '../quests/rules.js';
 import { asked, closed, practice } from '../storage/learned.js';
 import { afterPress, blank, entryOf, fits, keyOf } from '../tasks/entry.js';
 import { firstStep } from '../tasks/help.js';
+import { picturesFor } from '../tasks/language.js';
 import { drawQuestion } from './question.js';
 
 const RIGHT_SHOWN = 650, EDGE = 8, NARROW = 220, TAIL = 12, ROUND = 12, KEPT = 24, LOOKED = 1500; // ms; px, the third: the least width of a question; questions for which the numbers of answers are mixed; keys that are remembered; ms for a drawing
@@ -22,6 +25,9 @@ const LONG = 16; // letters
 const AGAIN_FROM = 3; // so many answers to pick from: then a wrong one leaves a second try
 let recent = []; // the last questions at any piece, so none comes twice in a row
 let counts = [];
+
+/** What the question is about, painted or drawn: it stays in sight until the next question. */
+const seenIn = ({ task }) => (task?.picture ? [pictureOf(task.picture)] : task?.seen ? [seenOf(task.seen)] : []);
 
 /** A question of a place whose answer is a number: it is written like that of a task. */
 function asWritten({ text, answers, right, entry, how, signs = null, chapter = null }) {
@@ -53,8 +59,10 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         const other = own?.(id);
         if (other) return other.typed || other.entry ? { ...other, ...asWritten(other) } : other;
         if (!counts.length) counts = howMany(Math.random, ROUND);
-        const about = asked(subject), shut = closed(), only = practice.take(about, grade, { random: Math.random, closed: shut });
-        const next = drawQuestion({ subject: about, grade, random: Math.random, recent, closed: shut, many: counts.pop(), only });
+        const about = asked(subject), shut = closed();
+        fetchSome(picturesFor(about, grade)); // for the next questions
+        const only = practice.take(about, grade, { random: Math.random, closed: shut });
+        const next = drawQuestion({ subject: about, grade, random: Math.random, recent, closed: shut, many: counts.pop(), only, shown: isThere });
         recent = [...recent, next.key].slice(-KEPT);
         return next;
     };
@@ -63,7 +71,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         at = id;
         locked = false;
         const after = one.why ?? one.shown;
-        question.replaceChildren(element('span', '', one.text), ...(after ? [element('span', one.why ? 'after why' : 'after', after)] : [])); // both have their room from the start
+        question.replaceChildren(element('span', '', one.text), ...(after ? [element('span', one.why ? 'after why' : 'after', after)] : []), ...seenIn(one)); // both have their room from the start
         question.classList.toggle('long', one.text.length > LONG);
         question.classList.remove('answered');
         row.hidden = Boolean(one.entry);
@@ -138,7 +146,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         if (!right) practice.missed(chapter, day, one.task ?? null);
         else if (chapter) { practice.right(chapter, { first: !one.missed, day }); emit('task:right', { chapter }); }
         onAnswer(id, right);
-        question.classList.toggle('answered', question.children.length > 1);
+        question.classList.toggle('answered', Boolean(one.why ?? one.shown));
         if (right) {
             cheer(shown);
             const go = () => { if (at === id) { close(); done(id); } };
@@ -148,21 +156,21 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         if (button) shake(button);
         hop(shown);
         if (one.entry) { node.style.minHeight = `${node.offsetHeight}px`; write.classList.add('answered'); } // how it is worked out takes the place of the digits
-        const drawn = one.how && explain([one.shown, one.how].filter(Boolean).join('\n'), one.task?.figure);
+        const drawn = one.how && explain([one.shown, one.how].filter(Boolean).join('\n'), one);
         pause(host, one.how || one.why ? toRead(one.how ?? one.why) + (drawn ? LOOKED : 0) : READ_MISSED, () => { if (at === id && node.isConnected) show(id); });
     }
     /** After the first miss: what helps, under the question, where there is room for it over the dragon. */
     function help(task) {
         const line = helpOf(task, 'clear-help'), was = node.classList.contains('beside');
         if (!line) return;
-        question.firstElementChild.append(line);
+        question.append(line);
         place();
         if (!was && node.classList.contains('beside')) { line.remove(); place(); }
     }
     /** How it is worked out; with its drawing (tasks/figures.js) where there is room for it over the dragon, or in the place of the pebbles. -> is it drawn */
-    function explain(words, figure) {
-        const why = element('span', 'after why', words);
-        question.replaceChildren(why);
+    function explain(words, one) {
+        const why = element('span', 'after why', words), figure = one.task?.figure;
+        question.replaceChildren(why, ...seenIn(one));
         question.classList.add('answered');
         const high = node.offsetHeight;
         if (figure) why.append(figureOf(figure));

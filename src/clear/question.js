@@ -9,12 +9,13 @@ const DRAWS = 40;
 
 /**
  * many: how many answers there shall be to pick from (games/how-many.js); fewer where a question has no more. only: the one chapter that is asked, or null (tasks/chapters.js).
+ * shown(art): whether a painted thing can be seen now; without it nothing is asked about pictures or drawings (`task.picture`, `task.seen`).
  * -> { text, entry: how the answer is written (tasks/entry.js), or null and answers, right: index, shown: the question with its answer, how: one gets there, for whoever has missed it, key, task }
  */
-export function drawQuestion({ subject, grade, random, recent, closed, many, only = null }) {
+export function drawQuestion({ subject, grade, random, recent, closed, many, only = null, shown }) {
     let task = null;
     for (let draw = 0; draw < DRAWS; draw++) {
-        task = newTask({ subject, grade, random, recent, closed, only });
+        task = newTask({ subject, grade, random, recent, closed, only, shown });
         const words = task.choices ?? [];
         if (task.question.length <= LONGEST && words.every((one) => one.length <= LONGEST_ANSWER) && (task.entry || !ambiguous(task))) break;
     }

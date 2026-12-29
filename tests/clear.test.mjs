@@ -129,6 +129,16 @@ test('every year and subject has questions: a number is written, words are picke
     assert.ok(Math.max(...places) < 2 * Math.min(...places), places.join());
 });
 
+test('a question may be about something painted or drawn, where that can be shown', () => {
+    const random = seeded(12), asks = (subject, grade, shown) => Array.from({ length: 200 }, () => drawQuestion({ subject, grade, random, many: 3, shown }));
+    for (const [subject, grade, key] of [['math', 1, 'seen'], ['math', 3, 'seen'], ['german', 1, 'picture'], ['english', 3, 'picture'], ['italian', 4, 'picture']]) {
+        const about = asks(subject, grade, () => true).filter(({ task }) => task[key]);
+        assert.ok(about.length > 5, `${subject} ${grade}: ${about.length}`);
+        for (const { text, entry, answers, right, task } of about) assert.ok(text.length <= LONGEST && (entry || answers[right] === task.answer), text);
+        assert.ok(asks(subject, grade).every(({ task }) => !task.picture && !task.seen), subject);
+    }
+});
+
 test('in a cavern without moss a piece has other colours: the stone its own, the moss those of what lies there', () => {
     const points = [150, 145, 140, 255, 90, 120, 50, 200], { own, moss } = COATS['cave-fire'];
     const [stone, grown] = [coat([...points], COATS['cave-fire']).slice(0, 4), coat([...points], COATS['cave-fire']).slice(4)];
