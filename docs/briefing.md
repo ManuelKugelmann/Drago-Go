@@ -37,7 +37,7 @@ To the fifteen questions of the decision page, word for word, and the wishes tha
 | Desert cavern | "Nein, so lassen. Refine. Use desert river canyons as samples" | artist | the painting stays; a refined one first as a sample |
 | Reading voice | "Ja, laden und Probe zeigen. Lizenz in readme erwähnen, checken" | map session | open; nothing of it into the repo before the licence is read at its source |
 | Chapters about growing up | "Immer da. Komplexe Frage beantworten zum Freischalten?" | map session | always in the book; whether a harder question opens them is asked back; facts are checked first |
-| Unused pictures | "Ja, löschen" | techartist (heads, quarter views, puppets), artist (`sprites/bush-low`), map session (`things/scaffold`) | open |
+| Unused pictures | "Ja, löschen" | techartist (heads, quarter views, puppets), artist (`sprites/bush-low`), map session (`things/scaffold`, done) | open |
 | Painting over the 3D dragons | "Wie heute lassen" | – | stays |
 | Four dragons with manes | "Ja, schlagt Namen vor. Mehr varianten mit mähnen.mehr varianten von allem. Nutze das volle spektrum des drachengenerators." | techartist | names proposed to the owner first |
 

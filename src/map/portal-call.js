@@ -16,9 +16,9 @@ export function createPortalCall(bar, { may, calls, go }) {
             const all = may() ? await calls(turn) : [], call = all[turn % all.length];
             if (!call || !may()) return false;
             hide();
-            bubble = Object.assign(document.createElement('button'), { type: 'button', className: 'camp-call', innerHTML: `${needMark(call.want)}<span><b></b><span></span></span>` });
-            const [name, words] = bubble.lastElementChild.children;
-            name.textContent = call.name;
+            bubble = Object.assign(document.createElement('button'), { type: 'button', className: 'camp-call', innerHTML: `<b>${needMark(call.want)}</b><span></span>` });
+            const [name, words] = bubble.children;
+            name.append(call.name);
             words.textContent = call.words ?? callText(call.want, Math.floor(turn / all.length));
             bubble.addEventListener('click', () => { turns.over(); go(call); }, { once: true });
             bar.append(bubble);

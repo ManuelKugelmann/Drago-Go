@@ -2,7 +2,6 @@
 // ones sink, and one after the other gives way to the dabs of the brush.
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial } from 'three';
 import { FEWER_M, SLICES } from '../../three/afar.js';
-import { LIGHT } from '../../three/light.js';
 import { createBoxes, mayBeSeen } from '../../three/slices.js';
 import { CLOUDS, FAR, HAZE, PLACE, SKIN, skinned } from './materials.js';
 
@@ -12,7 +11,6 @@ const GOING_M = 260, TWICE_M = 6000;
 const CELLAR_M = 4;
 /** What stands afar is painted larger by this at most (THERE), and that far a house or a crown stands out over the slice it belongs to, metres. */
 const LARGEST = 2.5, OVER_M = 50;
-const sun = () => `vec3(${LIGHT.map((part) => part.toFixed(3)).join(', ')})`;
 
 /** How far a thing has come up at its place, 0 to 1. lasting: 0 to 1, more: for ever. */
 const THERE = `uniform float up; uniform vec2 ends;
@@ -26,7 +24,7 @@ function houseMaterial(skins, up) {
     return new ShaderMaterial({
         uniforms: { ...skinned(skins), up },
         // position: across, along, and 0 at the foot, 1 at the eaves, 2 at the ridge; face: where a wall or a slope looks; roof: 1 for a slope, 0.5 for the end of the roof, a gable or a slope
-        vertexShader: `attribute vec3 face; attribute vec4 spot, size, roofs, walls; varying vec3 vColor, vOn; varying vec2 vAt; ${THERE} ${FAR}
+        vertexShader: `attribute vec3 face; attribute vec4 spot, size, roofs, walls; uniform vec3 sunAt; varying vec3 vColor, vOn; varying vec2 vAt; ${THERE} ${FAR}
             void main() {
                 float high = there(spot.xy, walls.a * 1.02), times = larger(spot.xy), ridge = step(1.5, position.z), foot = step(position.z, 0.5);
                 if (high < 0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -38,7 +36,7 @@ function houseMaterial(skins, up) {
                 vec3 out_ = vec3(across * face.x + along * face.y, 0.0);
                 if (sloped) out_ = normalize(vec3(out_.xy * size.w, max(0.05, abs(face.x) > 0.5 ? size.x * 0.5 : size.y * 0.5 * (1.0 - roofs.a))));
                 if (size.w < 0.1 && face.z > 0.25) out_ = vec3(0.0, 0.0, 1.0);
-                float lit = 0.68 + 0.44 * max(0.0, dot(out_, ${sun()}));
+                float lit = 0.68 + 0.44 * max(0.0, dot(out_, sunAt));
                 vColor = (face.z > 0.25 && (sloped || size.w < 0.1) ? roofs.rgb * (0.88 + 0.2 * ridge) : walls.rgb * (1.0 - 0.16 * foot)) * lit;
                 vOn = vec3(abs(face.x) > 0.5 ? at.y + size.y * 0.5 : at.x + size.x * 0.5, z, sloped ? 0.0 : 1.0);
                 vAt = spot.xy + (across * at.x + along * at.y) * times;
@@ -98,13 +96,13 @@ function clumpMaterial(skins, up) {
                 // the leaves lie on it as they are seen: across, and up and away
                 vOn = vec2(dot(vAt, right), place.z + dot(vAt, vec2(-right.y, right.x)) * 0.6);
             }`,
-        fragmentShader: `varying vec3 vOut; varying vec2 vOn, vAt; varying float vOwn, vUp; ${HAZE} ${SKIN} ${CLOUDS}
+        fragmentShader: `uniform vec3 sunAt; varying vec3 vOut; varying vec2 vOn, vAt; varying float vOwn, vUp; ${HAZE} ${SKIN} ${CLOUDS}
             void main() {
                 vec2 on = vOn / 9.0; vec3 by = hand(on, dFdx(on), dFdy(on), 1.3), out_ = normalize(vOut);
                 // no edge of a crown is smooth: where it turns away the leaves end in dabs
                 float facing = dot(out_, normalize(cameraPosition - vec3(vAt, 0.0)));
                 if (facing < 0.75 * (by.b - 0.24)) discard;
-                float tone = 0.24 + 0.46 * dot(out_, ${sun()}) + 0.62 * (by.b - 0.36) - 0.16 * (1.0 - smoothstep(0.0, 0.5, vUp));
+                float tone = 0.24 + 0.46 * dot(out_, sunAt) + 0.62 * (by.b - 0.36) - 0.16 * (1.0 - smoothstep(0.0, 0.5, vUp));
                 vec3 warm = mix(vec3(1.0), vec3(1.10, 1.0, 0.84), step(0.76, vOwn));
                 vec3 c = mix(vec3(0.15, 0.29, 0.26), vec3(0.27, 0.42, 0.28), smoothstep(0.24, 0.46, tone));
                 c = mix(c, vec3(0.52, 0.64, 0.38), smoothstep(0.50, 0.82, tone)) * warm;

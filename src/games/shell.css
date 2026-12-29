@@ -80,7 +80,6 @@
     place-content: center;
     padding: 5.5px 10.5px;
     border: var(--line) solid var(--edge); /* the balloon is drawn over all of it (kit/speaks.js) */
-    --full: 7;
     --mouth-far: 32;
     background: #fffaf0;
     color: #3a2418;

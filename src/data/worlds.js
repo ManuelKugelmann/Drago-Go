@@ -5,7 +5,7 @@
 //   its painter "stood" (eye), so the camera can move through it. horizon: the height of the eye in the picture
 //   (0 top .. 1 bottom), fov: how wide it sees, in degrees (a narrower eye makes a deeper world). sides: how the ground rises
 //   to the right (and mirrored to the left), as points [out, up] from the edge of the flat path; wall: where the far end stands,
-//   deep: its name in public/art/deep/, where the painting has depth of its own and goes on to both sides (<deep>-wide): the child moves the view over it (base/world/looking.js); `sides` and `wall` are only used without it.
+//   deep: its name in public/art/deep/, where the painting has depth of its own and goes on to both sides (<deep>-wide): the child moves the view over it (base/world/looking.js); wide: how wide all of that is, width / height, where it has wings (scripts/shape-wings.py), as far as both reach; `sides` and `wall` are only used without it.
 // sideLamps: { left, right } what shines on the things that stand aside.
 // ends: so much of the wide painting's width is not shown at either side, where nothing was painted that is worth seeing.
 // things: upright pictures that stand on the floor; close: only seen close up, they grow while the camera comes near.
@@ -42,7 +42,7 @@ const homesBy = (nests) => {
 };
 const lamp = (at, color, strength, reach) => ({ at, color, strength, reach });
 // the colours of what shines by itself inside the earth, and of the last sun and the moon that fall in from above
-const POOL = [0.3, 0.85, 0.82], MUSHROOM = [0.34, 0.92, 0.76], CRYSTAL = [0.68, 0.56, 1], ICE = [0.42, 0.66, 0.92], SUNK = [1, 0.62, 0.36], ROSE = [1, 0.58, 0.56], MOON = [0.55, 0.67, 1], LANTERN = [1, 0.7, 0.38];
+const POOL = [0.3, 0.85, 0.82], MUSHROOM = [0.34, 0.92, 0.76], CRYSTAL = [0.68, 0.56, 1], ICE = [0.42, 0.66, 0.92], SUNK = [1, 0.62, 0.36], ROSE = [1, 0.58, 0.56], MOON = [0.55, 0.67, 1], LANTERN = [1, 0.7, 0.38], STORE = [1, 0.82, 0.6];
 // the evening at the pool, in both rooms that have this painting
 const POOLSIDE = { dusk: [0.72, 0.82, 0.86, 0.24], there: { dusk: DUSK_THINGS.cool } }, POOL_LAMPS = { dusk: [lamp([2, 5, -25], POOL, 0.5, 7), lamp([-6, 11, -26], SUNK, 0.7, 12)], night: [lamp([0.6, 7, -20], POOL, 0.45, 6)] };
 const hollow = (art, deep, horizon) => ({ art, deep, eye: HOLLOWS, fov: 58, horizon, sides: [[12, 0], [18, 1], [24, 40]], wall: -34 });
@@ -135,12 +135,12 @@ export const WORLDS = {
     },
     // the kitchen: an oven at the far end, stores on both sides
     pantry: {
-        picture: hollow('cave-pantry', 'cave-pantry', 0.53),
+        picture: { ...hollow('cave-pantry', 'cave-pantry', 0.53), wide: 3358 / 1344 },
         light: { day: [1.05, 1.02, 1], dusk: [0.94, 0.9, 0.93], night: [0.85, 0.8, 0.87] }, // the fire goes on in the night
-        glows: [{ at: [0, 1.5, -10], color: [1, 0.55, 0.2], strength: 1, reach: 8 }, lamp([4, 0.9, -4.4], LANTERN, 0.9, 7), lamp([-3.8, 0.9, -3.9], LANTERN, 0.9, 7)], // and a lantern in the stores to either side
+        glows: [{ at: [0, 1.5, -10], color: [1, 0.55, 0.2], strength: 1, reach: 8 }, lamp([4, 0.9, -4.4], STORE, 0.7, 7), lamp([-3.8, 0.9, -3.9], STORE, 0.8, 7)], // and a lantern in the stores to either side
         things: [grows('things/lantern', 4, -4.7, 0.6), grows('things/lantern', -3.8, -4.2, 0.6)],
         homes: [{ x: 0.263, tall: 0.147 }, { x: 0.739, tall: 0.155 }, { x: 0.409, tall: 0.123 }, { x: 0.593, tall: 0.113 }],
-        stands: { basket: { x: 0.28, y: 0.86 }, pot: { x: 0.74, y: 0.85 }, well: { x: 0.87, y: 0.82, aside: true }, 'toy-slice': { x: -0.39, y: 0.665, size: 'toy', ledge: true, aside: true }, list: { x: 0.792, y: 0.43, hangs: true }, crystals: { x: 0.5, y: 0.636, ledge: true }, starlamp: { x: 0.37, y: 0.295, hangs: true } },
+        stands: { basket: { x: 0.28, y: 0.86 }, pot: { x: 0.74, y: 0.85 }, well: { x: 0.87, y: 0.82, aside: true }, 'toy-slice': { x: -0.39, y: 0.665, size: 'toy', ledge: true, aside: true }, 'toy-compare': { x: -1.074, y: 0.598, size: 'toy', ledge: true, aside: true }, 'toy-tidy': { x: 2.32, y: 0.875, size: 'toys', aside: true }, list: { x: 0.792, y: 0.43, hangs: true }, crystals: { x: 0.5, y: 0.636, ledge: true }, starlamp: { x: 0.37, y: 0.295, hangs: true } },
         flight: flight(hollow('', '', 0.53)),
     },
     // moss to romp about on, under a crystal that shines like a sun
@@ -165,13 +165,14 @@ export const WORLDS = {
     },
     // the library in the rock: a hearth at its far end, cushions, a rug, a ladder
     nook: {
-        picture: { art: 'deep/library-behind', deep: 'library', eye: HOLLOWS, fov: 58, horizon: 0.6, sides: [[12, 0], [18, 1], [24, 40]], wall: -34 },
+        picture: { art: 'deep/library-behind', deep: 'library', eye: HOLLOWS, fov: 58, horizon: 0.6, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, wide: 3152 / 1344 },
         light: { day: [1.1, 1.05, 1], dusk: [0.96, 0.9, 0.9], night: [0.84, 0.78, 0.8], there: { night: { things: [0.94, 0.85, 0.8] } } }, // the fire goes on in the night
         glows: [{ at: [0, 1.1, -9], color: [1, 0.55, 0.2], strength: 0.8, reach: 7 }, lamp([-1.6, 3.2, -4.5], LANTERN, 0.5, 6), lamp([-5.1, 2.3, -4.6], LANTERN, 0.6, 5)], // the hearth, and the painted lamps on the shelf and in the niche
         things: [],
         homes: [{ x: 0.32, tall: 0.14 }, { x: 0.67, tall: 0.14 }],
         stands: { lectern: { x: 0.5, y: 0.935 }, slate: { x: 0.745, y: 0.85, size: 'easel' },
-            'toy-story': { x: -0.24, y: 0.778, size: 'toy', ledge: true, aside: true }, 'toy-hike': { x: 1.645, y: 0.69, size: 'slate', hangs: true, aside: true } },
+            'toy-story': { x: -0.24, y: 0.778, size: 'toy', ledge: true, aside: true }, 'toy-hike': { x: 1.645, y: 0.69, size: 'slate', hangs: true, aside: true },
+            'toy-sudoku': { x: -1.34, y: 0.865, size: 'slate', ledge: true, aside: true }, 'toy-trio': { x: 2.03, y: 0.94, size: 'toy', aside: true } },
         flight: flight(hollow('', '', 0.6)),
     },
 };

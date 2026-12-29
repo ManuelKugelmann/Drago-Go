@@ -5,8 +5,6 @@ import { BARK, COMING_OUT, CROWN, CROWNS, FADE_M, LEAN, LIMBS, MASSES, STEM, STE
 import { UPRIGHT } from '../../three/eye.js';
 import { SOFT, SOFTLY } from '../../three/foliage.js';
 import { SEE_THROUGH } from '../../three/sight.js';
-import { LIGHT } from '../../three/light.js';
-import { shadowWay } from '../../three/shadows.js';
 import { AIR, CELLS, CELL_PX, HUNG, SPRIGS } from '../../three/sheet-cells.js';
 import { COPPER, GREENS, LIGHTER, PETALS, TOGETHER } from '../../three/tones.js';
 import { CUT, FAR, GHOST, HAZE, LAND, ONCE, PLACE, shared } from './materials.js';
@@ -26,7 +24,7 @@ const TONE = `const vec3 greens[${GREENS.length}] = ${list(GREENS)};
 // What of a painting is leaves: wood, fruit and petals are not.
 const LEAFY = 'float leafy(vec3 c) { return smoothstep(0.0, 0.1, c.g - max(c.b, c.r * 0.92)); }';
 // How far one looks towards the sun past a plant, 0 .. 1: only the direction over the ground counts, for the eye always looks down.
-const AGAINST = () => `float against(vec2 foot) { return smoothstep(-0.1, 0.95, dot(normalize(cameraPosition.xy - foot), -normalize(vec2(${LIGHT.slice(0, 2).map((part) => part.toFixed(3)).join(', ')})))); }`;
+const AGAINST = 'uniform vec3 sunAt; float against(vec2 foot) { return smoothstep(-0.1, 0.95, dot(normalize(cameraPosition.xy - foot), -normalize(sunAt.xy))); }';
 const CHANCE = 'float chance(float n) { return fract(sin(n * 12.9898 + mod(spot.x, 97.0) * 0.731 + mod(spot.y, 89.0) * 1.377) * 43758.5453); }';
 // Before the child nothing is seen through; so a tree is lower the nearer to the eye it stands, and hides less of the land behind it. stoop(): how high it still is, a share.
 const STOOPS = 'float stoop(vec2 at) { return mix(0.42, 1.0, smoothstep(0.22, 0.80, distance(cameraPosition, vec3(at, land(at) + 5.0)) / length(child))); }';
@@ -57,7 +55,7 @@ const OWN = `vec3 ownTone(int kind) { return kind <= ${CELLS.linden} && chance(4
 export function plantMaterial(sheet, side) {
     return new ShaderMaterial({
         uniforms: { ...shared, sheet: { value: sheet } },
-        vertexShader: `attribute vec4 spot; uniform vec3 sunny; uniform vec2 right; uniform float time; varying vec2 vUv; varying float vThere; varying vec3 vTone; varying vec4 vPetals; varying float vThrough; ${SIDED} ${FAR} ${LAND} ${UPRIGHT} ${WIND} ${COMING} ${OPEN} ${CHANCE} ${TONE} ${OWN} ${AGAINST()}
+        vertexShader: `attribute vec4 spot; uniform vec3 sunny; uniform vec2 right; uniform float time; varying vec2 vUv; varying float vThere; varying vec3 vTone; varying vec4 vPetals; varying float vThrough; ${SIDED} ${FAR} ${LAND} ${UPRIGHT} ${WIND} ${COMING} ${OPEN} ${CHANCE} ${TONE} ${OWN} ${AGAINST}
             const vec3 roses[${PETALS.roses.length}] = ${list(PETALS.roses)}, bells[${PETALS.bells.length}] = ${list(PETALS.bells)};
             void main() { float treeM = spot.z * stoop(spot.xy);
                 float sway = spot.w > ${CELLS.cactus}.0 - 0.5 ? 0.0 : wind(spot.xy) * position.y, tall = treeM * coming(spot); // from the cactus on they are stiff
@@ -112,7 +110,7 @@ export function crownMaterial(sheet, side) {
         uniforms: { ...shared, sheet: { value: sheet }, body: four(CROWNS.body), lit: four(CROWNS.lit), dim: four(CROWNS.dim), masses: four(CROWNS.masses),
             tier: four(TIERS.map(({ low, high, foot, head }) => [low, high, foot, head])), cut: four(TIERS.map(cutOf)), card: four(TIERS.map(({ wide, cell, cards }, i) => [wide, cell, cards, firsts[i]])) },
         vertexShader: `attribute vec4 spot; attribute float part; uniform vec3 sunny; uniform vec2 right; uniform float time, bodies; uniform float fine; uniform vec4 body[${TREES}], lit[${TREES}], dim[${TREES}], masses[${CROWNS.masses.length}], tier[${TIERS.length}], cut[${TIERS.length}], card[${TIERS.length}];
-            varying vec2 vUv; varying vec3 vLit, vDim, vSoft, vBall; varying float vSun, vThere, vWhat; ${SIDED} ${FAR} ${LAND} ${UPRIGHT} ${WIND} ${OPEN} ${CHANCE} ${TONE} ${OWN} ${AGAINST()}
+            varying vec2 vUv; varying vec3 vLit, vDim, vSoft, vBall; varying float vSun, vThere, vWhat; ${SIDED} ${FAR} ${LAND} ${UPRIGHT} ${WIND} ${OPEN} ${CHANCE} ${TONE} ${OWN} ${AGAINST}
             const float stemAt[8] = ${points(STEMS.flatMap(({ at }) => at))}, stemHalf[8] = ${points(STEMS.flatMap(({ half }) => half))};
             // the stem leans at its foot and bends back further up
             vec2 bent; vec2 bow(float h) { return bent * h * (1.0 - ${point(LEAN.back)} * h); }
@@ -269,16 +267,15 @@ const BUSHY = { round: 0.36, long: 0.22 };
 
 /** The soft shadow at the foot of every plant; same attribute spot. */
 export function shadowMaterial(sheet, side) {
-    const way = shadowWay(), [x, y] = way.map((part) => part.toFixed(3)), long = Math.hypot(...way), [ax, ay] = [-way[1] / long, way[0] / long].map((part) => part.toFixed(3));
     return new ShaderMaterial({
         uniforms: { ...shared, sheet: { value: sheet } },
-        vertexShader: `attribute vec4 spot; varying vec2 vUv, vShade; varying vec3 vBush; ${FAR} ${LAND} ${COMING} ${OPEN}
+        vertexShader: `attribute vec4 spot; uniform vec2 falls; varying vec2 vUv, vShade; varying vec3 vBush; ${FAR} ${LAND} ${COMING} ${OPEN}
             void main() { float treeM = spot.z * stoop(spot.xy);
                 float tall = treeM * coming(spot) * min(1.0, grown());
                 // a ghost has a faint one; and the foot of the painting is cut off straight
                 vShade = vec2(max(apart(vec3(spot.xy, land(spot.xy)), tall), ${SEE_THROUGH ? GHOST.toFixed(2) : '0.0'}), position.y);
                 vBush = vec3(position.x, mix(-0.5, ${(0.5 + BUSHY.long).toFixed(2)}, position.y), spot.w > ${CELLS.bush}.0 - 0.5 && spot.w < ${CELLS.berries}.5 ? 1.0 : 0.0);
-                vec2 at = spot.xy + (vec2(${ax}, ${ay}) * position.x + vec2(${x}, ${y}) * (vBush.z > 0.5 ? vBush.y / ${long.toFixed(3)} : position.y)) * tall; vec3 place = vec3(at, land(at)); ${PLACE}
+                float long_ = length(falls); vec2 at = spot.xy + (vec2(-falls.y, falls.x) / long_ * position.x + falls * (vBush.z > 0.5 ? vBush.y / long_ : position.y)) * tall; vec3 place = vec3(at, land(at)); ${PLACE}
                 vec2 cell = vec2(mod(spot.w, ${side}.0), floor(spot.w / ${side}.0));
                 vUv = vec2((cell.x + 0.5 + position.x) / ${side}.0, 1.0 - (cell.y + 1.0 - position.y) / ${side}.0);
                 // a hair nearer to the eye at the same point of the screen: the land under it may bend

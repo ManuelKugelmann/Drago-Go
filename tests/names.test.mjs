@@ -6,7 +6,7 @@ import test from 'node:test';
 import { parseAst } from 'vite';
 
 const SRC = new URL('../src/', import.meta.url);
-const BROWSER = new Set(`AudioContext DOMMatrix FileReader HTMLCanvasElement Image ImageData IntersectionObserver MutationObserver OffscreenCanvas Option Path2D ResizeObserver
+const BROWSER = new Set(`AudioContext DOMMatrix FileReader HTMLCanvasElement Image ImageData IntersectionObserver MutationObserver Node NodeFilter OffscreenCanvas Option Path2D ResizeObserver
     ScrollTimeline Worker XMLSerializer caches cancelAnimationFrame createImageBitmap document getComputedStyle getSelection history indexedDB localStorage location matchMedia onmessage
     postMessage requestAnimationFrame screen self sessionStorage window __BUILD__ __VERSION__`.split(/\s+/));
 

@@ -132,3 +132,33 @@ test('a spot of a hung painting is where its net is, and as far as what is paint
     assert.equal(reliefSpots(flat, [near, hole], hung, eye).depth(0.5, 0.5), spots.depth(0.5, 0.5));
     assert.ok(reliefSpots(flat, [near, near.map((n) => n + 20)], hung, eye).depth(0.5, 0.5) < spots.depth(0.5, 0.5));
 });
+test('a wing hangs beside the painting it carries on, in the same plane, and goes on past its outer end only', () => {
+    const hung = hangRelief(flat, { eye, top: 5, bottom: -2.2, aspect: 0.5 }), half = hung.wide / 2;
+    const xs = (options) => points(reliefMesh(flat, floorOnly(), hung, eye, options)).map(([x, , z]) => eye[0] + ((x - eye[0]) * eye[2]) / (eye[2] - z)), reach = (options) => { const all = xs(options); return [Math.min(...all), Math.max(...all)]; };
+    const [left, right] = reach({ from: -0.5, to: 0.25 });
+    close(left, -half * 2, 1e-5); close(right, -half * 0.5, 1e-5);
+    const [far, same] = reach({ from: -0.5, to: 0.25, sides: [1, 0] });
+    close(far, -half * 3.5, 1e-5); close(same, right, 1e-5);
+    for (const [, y] of points(reliefMesh(flat, floorOnly(), hung, eye, { from: -0.5, to: 0.25 })).filter(([, y]) => y < 1)) close(y, 0, 1e-6);
+});
+
+test('the wings of a painted place reach past its edges and lie before what is under them', () => {
+    let found = 0;
+    for (const file of readdirSync(new URL('../public/art/deep/', import.meta.url)).filter((name) => name.endsWith('.json'))) {
+        const { wings, rows, columns, behind } = JSON.parse(readFileSync(new URL(`../public/art/deep/${file}`, import.meta.url), 'utf8'));
+        if (!wings) continue;
+        const middle = unpackLayer(behind);
+        for (const [side, { from, to, columns: own, near }] of Object.entries(wings)) {
+            found += 1;
+            const layer = unpackLayer(near), name = file.replace('.json', '');
+            assert.equal(layer.length, (own + 1) * (rows + 1), file);
+            assert.ok(side === 'left' ? from < 0 && to > 0 && to < 0.3 : to > 1 && from < 1 && from > 0.7, `${file}: ${side}`);
+            for (const picture of [`${name}-${side}.webp`, `${name}-${side}-shape.webp`]) assert.ok(existsSync(new URL(`../public/art/deep/${picture}`, import.meta.url)), picture);
+            for (let r = 0; r <= rows; r++) for (let c = 0; c <= own; c++) {
+                const number = layer[r * (own + 1) + c], share = from + (c / own) * (to - from);
+                if (number && share > 0.01 && share < 0.99) assert.ok(number >= middle[r * (columns + 1) + Math.round(share * columns)] - 12, `${file}: ${side} at ${share.toFixed(2)}, ${r}`);
+            }
+        }
+    }
+    assert.ok(found >= 4);
+});
