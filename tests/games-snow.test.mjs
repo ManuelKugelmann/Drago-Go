@@ -32,7 +32,7 @@ test('all games lie in the hollow world: snow from outside does not get in there
 });
 
 test('snow in a game has the cool light of a winter evening, not golden light that would make sand of it', () => {
-    const game = { ...GAMES.find(({ id }) => id === 'slice'), white: true };
+    const game = { ...GAMES.find(({ id }) => id === 'compare'), white: true }; // one that plays outside
     assert.equal(hourOf(game, 'day'), null);
     assert.deepEqual(hourOf(game, 'dusk'), winterLight('dusk').place);
     assert.deepEqual(hourOnDragon(game, 'dusk'), winterLight('dusk').dragon);

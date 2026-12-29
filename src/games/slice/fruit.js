@@ -137,6 +137,7 @@ function stem(ctx, kind) {
 }
 
 export const LINE = { colour: '#4f2e2a', thin: 0.026, bold: 0.026 }; // round every form; bolder where the shade is
+const LABEL = { letters: '#fff4dc', ink: '#26150c', edge: 0.2 }; // what a fruit says: the cream and the ink of the titles (--inked in style.css); edge: the line of ink, a share of the letters' height
 
 function contour(ctx, kind) {
     ctx.strokeStyle = LINE.colour;
@@ -329,33 +330,27 @@ export function paintFace(ctx, kind, right, guest = true, art = null) {
     ctx.restore();
 }
 
-/** The paper on the fruit with its number or word. font(px): the css font; px: how many pixels a radius has. */
+/** The number or word, lettered on the fruit's own skin: bright letters with an edge of ink, read on every colour of fruit. font(px): the css font; px: how many pixels a radius has. */
 export function paintLabel(ctx, text, font, px) {
     const lines = text.split('\n'), widest = 1.86;
-    let size = lines.length > 1 ? 0.42 : text.length <= 3 ? 0.72 : 0.54;
+    let size = lines.length > 1 ? 0.46 : text.length <= 3 ? 0.84 : 0.6;
     const measure = () => { ctx.font = font(size * px); return Math.max(...lines.map((line) => ctx.measureText(line).width)) / px; };
     ctx.save();
     ctx.scale(1 / px, 1 / px); // letters are laid out in real pixels
-    let wide = measure();
-    if (wide > widest) { size *= widest / wide; wide = measure(); }
-    const step = size * 1.1, tall = step * lines.length + 0.2, half = Math.max(wide / 2 + 0.13, 0.42), round = Math.min(0.24, tall / 2);
-    const box = (dy) => { ctx.beginPath(); ctx.roundRect(-half * px, (0.06 - tall / 2 + dy) * px, half * 2 * px, tall * px, round * px); };
-    ctx.fillStyle = 'rgb(40 24 20 / 0.28)';
-    box(0.04);
-    ctx.fill();
-    const paper = ctx.createLinearGradient(-half * px, -tall * px / 2, half * px, tall * px / 2);
-    paper.addColorStop(0, '#fffaf0');
-    paper.addColorStop(1, '#eedfc2');
-    ctx.fillStyle = paper;
-    box(0);
-    ctx.fill();
-    ctx.strokeStyle = 'rgb(79 46 42 / 0.45)';
-    ctx.lineWidth = LINE.thin * px;
-    ctx.stroke();
-    ctx.fillStyle = '#3a2418';
+    const wide = measure();
+    if (wide > widest) { size *= widest / wide; measure(); }
+    const step = size * 1.1;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    lines.forEach((line, i) => { ctx.globalAlpha = i ? 0.82 : 1; ctx.fillText(line, 0, (0.08 + (i - (lines.length - 1) / 2) * step) * px); });
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = LABEL.ink;
+    ctx.fillStyle = LABEL.letters;
+    ctx.lineWidth = Math.max(2.5, size * LABEL.edge * px);
+    lines.forEach((line, i) => {
+        const y = (0.08 + (i - (lines.length - 1) / 2) * step) * px;
+        ctx.strokeText(line, 0, y);
+        ctx.fillText(line, 0, y);
+    });
     ctx.restore();
 }
 

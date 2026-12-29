@@ -152,6 +152,21 @@ test('words that cannot be read on a card are left off, and the columns are know
     }
 });
 
+test('a board asks about few words whether they fit: that is measured on the page and takes long', () => {
+    for (const subject of ['german', 'english', 'italian']) {
+        for (const grade of [1, 3, 5, 6, 8, 10]) {
+            for (const [fits, most] of [[() => true, 40], [(word) => word.length <= 7, 200]]) { // half of the words are longer than that
+                const random = seeded(grade * 5 + subject.length);
+                for (let round = 0; round < 30; round++) {
+                    let asked = 0;
+                    const board = newBoard({ subject, grade, random, shown: () => true, fits: (word) => { asked++; return fits(word); } });
+                    assert.ok(asked <= most, `${subject} ${grade}: ${asked} words measured for ${board.pairs} pairs`);
+                }
+            }
+        }
+    }
+});
+
 test('where hardly a word fits a card the German board is still laid, with the shortest words of every group', () => {
     for (const fits of [() => false, (word) => word.length <= 3]) {
         for (const grade of [1, 2, 3, 4, 5]) {

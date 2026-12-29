@@ -99,7 +99,6 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         let asking = false, explaining = false, said = ''; // while the child is asked about leaving, or the game explains itself, what the game says waits in `said`
         const words = $('.game-say');
         overlay.classList.toggle('game-apart', Boolean(options.ownDragon));
-        overlay.classList.toggle('game-calm', Boolean(game.calm)); // a picture that is brighter than the others (shell.css)
         overlay.classList.toggle('game-sky', Boolean(game.sky)); // a wide window shows the picture's lower band (shell.css)
         overlay.classList.toggle('game-strips', Boolean(options.strips)); // held sideways: strips at top and bottom, no column (shell.css)
         const write = (text) => {

@@ -10,7 +10,7 @@ import { mathsTask } from '../../tasks/maths.js';
 import { times } from '../../tasks/maths-primary.js';
 import { shuffled } from '../../tasks/chance.js';
 import { whyText } from '../../tasks/question.js';
-import { apart } from '../../tasks/alike.js';
+import { alike } from '../../tasks/alike.js';
 import { createFresh } from '../fresh.js';
 import { drawnBoard } from './drawn.js';
 
@@ -47,6 +47,16 @@ const FINE_TURNS_PER_PAIR = 1.75;
 // Two cards belong together when one asks, the other answers and their values are equal – so "Hund" goes
 // with either "der" card.
 const wordKey = (word) => word.de;
+// The first `count` of a list that pass. Whether a word fits its card is measured on the page, a thousand words take seconds:
+// so a board asks one word after the other and stops when it has enough. passes(one, found so far): what costs nothing is asked first.
+function firstOf(list, count, passes) {
+    const found = [];
+    for (const one of list) {
+        if (found.length >= count) break;
+        if (passes(one, found)) found.push(one);
+    }
+    return found;
+}
 const pairOf = (ask, answer, value = answer, why = null) => ({ ask, answer, value, why }); // why: how a sum is worked out (tasks/why.js)
 
 function mathsPairs(random, grade, count, closed, fresh) {
@@ -69,8 +79,8 @@ function mathsPairs(random, grade, count, closed, fresh) {
 function groupedPairs(random, groups, count, fits, fresh) {
     const each = Math.ceil(count / groups.length);
     const lists = shuffled(random, groups).map(([name, words]) => {
-        const fitting = words.filter((word) => fits(word.de));
-        return { name, words: fresh.order(random, fitting.length >= each ? fitting : [...words].sort((a, b) => a.de.length - b.de.length).slice(0, each), wordKey) };
+        const fitting = firstOf(fresh.order(random, words, wordKey), each, (word) => fits(word.de));
+        return { name, words: fitting.length >= each ? fitting : fresh.order(random, [...words].sort((a, b) => a.de.length - b.de.length).slice(0, each), wordKey) };
     });
     const pairs = Array.from({ length: count }, (_, index) => {
         const group = lists[index % lists.length];
@@ -86,10 +96,8 @@ const PAINTED = PICTURES.filter(({ beside }) => beside);
 export const picturesFor = (subject, grade) => (subject === 'german' && (Math.round(Number(grade)) || 1) <= PICTURES_TO_GRADE ? PAINTED.map(({ picture }) => picture) : []);
 // So many things for a board, or null where too few can be shown: never two that could be taken for each other (they share a number of their `group`).
 function paintedThings(random, fresh, count, fits, shown) {
-    const things = [];
-    for (const thing of fresh.order(random, PAINTED.filter(({ picture, word }) => shown(picture) && fits(word)), ({ word }) => word)) {
-        if (things.length < count && !things.some((other) => [...other.group].some((one) => thing.group.includes(one)))) things.push(thing);
-    }
+    const things = firstOf(fresh.order(random, PAINTED.filter(({ picture }) => shown(picture)), ({ word }) => word), count,
+        (thing, found) => !found.some((other) => [...other.group].some((one) => thing.group.includes(one))) && fits(thing.word));
     return things.length === count ? things : null;
 }
 
@@ -123,9 +131,8 @@ const MODES = {
     // and no two words whose meanings come close.
     foreign: (random, fresh, grade, fits) => {
         const group = (row) => FOREIGN_ALIKE.find((names) => names.includes(row.word));
-        const rows = fresh.order(random, FOREIGN_WORDS, (row) => row.word)
-            .filter((row) => (row.from ?? 1) <= grade && fits(row.word) && fits(row.forms[0]))
-            .filter((row, index, all) => all.findIndex((other) => other.forms[0] === row.forms[0] || (group(row) && group(other) === group(row))) === index).slice(0, SMALL.pairs);
+        const rows = firstOf(fresh.order(random, FOREIGN_WORDS, (row) => row.word), SMALL.pairs, (row, found) => (row.from ?? 1) <= grade
+            && !found.some((other) => other.forms[0] === row.forms[0] || (group(row) && group(other) === group(row))) && fits(row.word) && fits(row.forms[0]));
         fresh.saw(rows.map((row) => row.word));
         return {
             prompt: 'Fremdwort und Bedeutung',
@@ -137,9 +144,11 @@ const MODES = {
     // ("schwer" – heavy, difficult) would make two cards alike.
     // isNew(word): the words a board leans on; of the others only a few come, more if the new ones run out.
     translation: (random, chance, count, fits, list, field, language, isNew = () => true) => {
-        const words = apart(chance.order(random, list, wordKey)
-            .filter((word) => fits(word.de) && fits(word[field]) && word[field].toLowerCase() !== word.de.toLowerCase()), field);
-        const fresh = words.filter(isNew), earlier = words.filter((word) => !isNew(word));
+        const mixed = chance.order(random, list, wordKey);
+        const unlike = (word, others) => others.every((other) => !alike(word, other, field));
+        const passes = (word) => word[field].toLowerCase() !== word.de.toLowerCase() && fits(word.de) && fits(word[field]);
+        const fresh = firstOf(mixed.filter(isNew), count, (word, found) => unlike(word, found) && passes(word));
+        const earlier = firstOf(mixed.filter((word) => !isNew(word)), count - Math.min(fresh.length, count - EARLIER_PAIRS), (word, found) => unlike(word, [...fresh, ...found]) && passes(word));
         const chosen = [...fresh.slice(0, count - EARLIER_PAIRS), ...earlier, ...fresh.slice(count - EARLIER_PAIRS)].slice(0, count);
         chance.saw(chosen.map(wordKey));
         return {
