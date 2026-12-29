@@ -15,6 +15,17 @@ const dressed = (season, hours) => Object.fromEntries(Object.entries(HOURS).map(
 // which hours are painted already; the others look as in summer
 export const HILLS = { winter: dressed('winter', ['day', 'dusk', 'night']), spring: dressed('spring', ['day', 'dusk', 'night']), summer: dressed('summer', []), autumn: dressed('autumn', ['day', 'dusk', 'night']) };
 
+const DAY_MS = 86_400_000, TURNS = 14; // days that one season needs to go over into the next, around the first of the month it begins with
+/** month: 0 is January. -> { from, to: seasons, share: how much of the second one it is, 0 .. 1 }, both the same one between the turns */
+export function seasonsAt(year, month, day) {
+    const today = Date.UTC(year, month, day);
+    for (const begins of [2, 5, 8, 11]) {
+        const share = 0.5 + (today - Date.UTC(year, begins, 1)) / DAY_MS / TURNS;
+        if (share > 0 && share < 1) return { from: seasonOf(begins - 1), to: seasonOf(begins), share };
+    }
+    return { from: seasonOf(month), to: seasonOf(month), share: 0 };
+}
+
 /** The season of a month (0: January), as the calendar for the weather has it: winter is December to February. */
 export const seasonOf = (month) => ['winter', 'spring', 'summer', 'autumn'][Math.floor(((month + 1) % 12) / 3)];
 

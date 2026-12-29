@@ -1,25 +1,24 @@
-import { artPath, artUrl } from './art.js';
+import { artPath } from './art.js';
 import { guardBack } from './back.js';
 import { markCovered } from './covered.js';
 import { PAINTED } from './data/dragonForms.js';
-import { START_GLIMPSES } from './data/glimpseStart.js';
-import { HILLS } from './data/hills.js';
 import { startDiary } from './diary.js';
 import { emit, on } from './events.js';
-import { holdDetail } from './fidelity.js';
+import { fidelity, holdDetail } from './fidelity.js';
 import { greeter } from './greeter.js';
 import { makeLasting } from './storage/lasting.js';
 import { getPlayers, sayTo } from './storage/players.js';
 import { currentName } from './storage/players-value.js';
-import { timeNow } from './sunset.js';
+import { darkNow } from './sunset.js';
 import { startQuests } from './quests/watch.js';
 import './hatch/keeper.js';
-import { pictures } from './kit/appear.js';
 import { listen } from './kit/heard.js';
 import { startKit } from './kit/kit.js';
 import { hangLights } from './parallax/light.js';
-import { seasonNow } from './season.js';
+import { seasonsNow } from './season.js';
 import { setSound, soundOn, startSound } from './sound.js';
+import { hillAt } from './start/between.js';
+import { hangHill } from './start/painting.js';
 import './start/start.css';
 import { wasPlaying, watchUpdates } from './update.js';
 
@@ -76,14 +75,11 @@ app.innerHTML = `
     </div>
 `;
 
-// The picture on the start screen follows season and time of day, like the light on the map. &season=winter (spring, summer, autumn): that one.
-const painted = HILLS[seasonNow()][timeNow()];
+// The picture on the start screen follows season and time of day, like the light on the map, and goes over from one into the next. &season=winter (spring, summer, autumn): that one.
+const painted = hillAt(darkNow(), seasonsNow(), fidelity() === 'light');
 let hill = null;
 app.querySelector('.start').dataset.season = painted.season;
-// both layers at once: a soft glimpse of them stands there until they have come (scripts/glimpse.py)
-const layers = ['near', 'behind'].map((layer) => `deep/${painted.art}-${layer}`), hang = (urls) => app.querySelector('.start')?.style.setProperty('--art', urls.join(', ')), glimpse = `url("${START_GLIMPSES[painted.art]}")`;
-hang([glimpse]);
-pictures(layers).then(() => hang([...layers.map(artUrl), glimpse]));
+hangHill(app.querySelector('.start'), painted);
 app.querySelector('.start').style.setProperty('--top', painted.top);
 app.querySelector('.start').style.setProperty('--light', painted.light);
 if (painted.dragon.some((part) => part !== 1)) hangLights(app.querySelector('.start'), { dragon: painted.dragon });
