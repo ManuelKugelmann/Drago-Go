@@ -12,6 +12,7 @@ import { LAST_DETAIL, PLAIN_FROM, detail } from '../fidelity.js';
 import { createPacer } from '../games/pace.js';
 import { appear, drawn } from '../kit/appear.js';
 import { gripPicture } from '../kit/grip.js';
+import { speaks } from '../kit/speaks.js';
 import { cameraBetween, gripped, pointAt, within } from '../kit/pan.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
@@ -103,6 +104,8 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
                 sign.style.setProperty('--in', `${signShift(at, wide, size()[0]) / look.zoom}px`);
             }
         }
+        let mouth = null; // px from the bubble's left to the dragon that speaks
+        speaks(bubble, () => (mouth === null ? null : [Math.round(mouth / 8) * 8, bubble.offsetHeight + 26]));
         /** What the dragon says hangs over it. */
         function hangWords() {
             if (bubble.hidden) return;
@@ -110,8 +113,8 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
             const goal = root.querySelector('.chooser-next'), read = [...(goal ? [goal, ...goal.children] : []), ...[...signs.values()].map(({ sign }) => sign)] // the next place counts twice
                 .map((node) => node.getBoundingClientRect()).map((box) => [box.left, box.top, box.right, box.bottom]);
             const { left, top, tip } = wordsAt([feet[0], head[1]], [bubble.offsetWidth, bubble.offsetHeight], size(), root.querySelector('header').getBoundingClientRect().bottom + 6, read);
-            bubble.style.cssText = `left:${left}px;top:${top}px;--tip:${tip}px`;
-            bubble.classList.toggle('chooser-tipless', tip === null);
+            mouth = tip;
+            bubble.style.cssText = `left:${left}px;top:${top}px`;
         }
         /** It flies there; the signs are gone meanwhile. then(): it has arrived. */
         function fly(to, seconds, then) {

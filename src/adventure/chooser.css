@@ -50,27 +50,11 @@
     width: max-content;
     max-width: min(270px, 62%); /* beside it there is room for the sign of a place */
     padding: calc(11px - var(--line)) calc(17px - var(--line)) calc(13px - var(--line)); /* as large as with the thick line it had */
-    border: var(--line) solid var(--edge);
-    border-radius: 20px;
-    background: #fffaf0;
+    border: var(--line) solid transparent; /* the balloon is drawn behind the words (kit/speaks.js) */
     color: #3a2418;
-    font-size: 15px;
-    font-weight: 600;
-    line-height: 1.25;
+    font: 600 15px/1.25 var(--lettering);
     text-align: center;
     pointer-events: none;
 }
 @media (min-width: 700px) and (min-height: 700px) { .chooser > .chooser-bubble { max-width: 420px; font-size: 21px; } .chooser-sign { max-width: 140px; font-size: 18px; } }
-.chooser-bubble::after {
-    content: '';
-    position: absolute;
-    left: calc(var(--tip) - 7px - var(--line));
-    top: calc(100% - 7px);
-    width: 14px;
-    height: 14px;
-    border: solid var(--edge);
-    border-width: 0 var(--line) var(--line) 0;
-    background: inherit;
-    transform: rotate(45deg);
-}
-.chooser-tipless::after, .chooser-bubble[hidden] { display: none; }
+.chooser-bubble[hidden] { display: none; }
