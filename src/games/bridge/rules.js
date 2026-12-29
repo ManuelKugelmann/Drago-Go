@@ -11,7 +11,7 @@ import { DEFINITIONS } from '../../data/definitions.js';
 import { PLURALS } from '../../data/german.js';
 import { FOREIGN_WORDS, TERMS } from '../../data/german-secondary.js';
 import { MORE_WORDS } from '../../data/english.js';
-import { integer, shuffled } from '../../tasks/chance.js';
+import { shuffled } from '../../tasks/chance.js';
 import { unitsOf } from '../../tasks/units.js';
 import { createFresh } from '../fresh.js';
 
