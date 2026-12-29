@@ -60,6 +60,7 @@ test('how a sum is done helps with its first step, or with a ? for the answer', 
     assert.equal(helps('25 % sind ein Viertel: 12 € : 4 = 3 €. 75 % sind 3 · 3 € = 9 €.', '3'), '25 % sind ein Viertel: 12 € : 4 = ? €');
     assert.equal(helps('10 % sind ein Zehntel: 8 € : 10 = 80 ct.', '7,20'), '10 % sind ein Zehntel: 8 € : 10 = 80 ct.', 'the last step is left to the child');
     assert.equal(helps('Hoch ⅓ heißt: die 3. Wurzel. 2 · 2 · 2 = 8.', '2'), null, 'no end of a sentence');
+    assert.equal(helps('4 · 15 kg = 60 kg.\n180 kg + 60 kg = 240 kg.', '240'), '4 · 15 kg = 60 kg.', 'a line for every step');
     assert.equal(helps(undefined, '2'), null);
 });
 

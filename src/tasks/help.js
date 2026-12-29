@@ -25,7 +25,7 @@ export function stepHelp(kind, task) {
 }
 
 const ORDINAL = / [a-zäöüß]+ \d+\.$/; // "die 3. Wurzel": no end of a sentence
-const STEPS = [/^.*?[.?!](?= )/, /^.*? = .*?(?=, .* = )/, /^.*?(?=, (?:dann|die Hälfte) )/]; // what comes first: a sentence, a sum, a way up to the next round number
+const STEPS = [/^.*?[.?!](?=[ \n])/, /^.*? = .*?(?=, .* = )/, /^.*?(?=, (?:dann|die Hälfte) )/]; // what comes first: a sentence, a sum, a way up to the next round number
 const SUM = /^(.*) = (−?[\d\s]*\d(?:,\d+)?)(\s[^\s\d.]+)?\.?$/, COUNTED = /^([^=]*): (?:\d+, )*\d+\.$/; // "3 · 5 km = 15 km.", "Zähle von 8 zurück: 7, 6."
 const plain = (text) => text.replace(/\s/g, '');
 

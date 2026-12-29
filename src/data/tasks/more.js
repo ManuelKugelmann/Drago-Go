@@ -38,7 +38,15 @@ export const MORE = {
         öffnen: ziehen, halten; kaufen: sparen, kochen; geben: werfen, malen; suchen: laufen, rufen; gewinnen: rennen, kämpfen; anfangen: mitmachen, losgehen;
         sauber: trocken, bunt; gesund: alt, dünn; reich: jung, dick; mutig: klug, schnell; fröhlich: laut, satt; richtig: wichtig, langsam; billig: klein, neu;
         stark: kurz, leise; viel: groß, genug; immer: heute, gleich; offen: voll, rund; schön: neu, bunt; leicht: klein, dünn;
-        breit: hoch, neu; Vorteil: Urteil, Anteil; Frage: Wort, Rätsel; hinauf: hinüber, herein; Eingang: Treppe, Fenster; einschlafen: hinlegen, gähnen; gerade: lang, weich; Norden: Karte, Kompass; erlauben: glauben, erklären; ankommen: ausruhen, suchen; satt: traurig, krank`),
+        breit: hoch, neu; Vorteil: Urteil, Anteil; Frage: Wort, Rätsel; hinauf: hinüber, herein; Eingang: Treppe, Fenster; einschlafen: hinlegen, gähnen; gerade: lang, weich; Norden: Karte, Kompass; erlauben: glauben, erklären; ankommen: ausruhen, suchen; satt: traurig, krank;
+        tief: lang, breit; spitz: weich, schwer; süß: rund, frisch; vorne: links, unten; hinein: hinten, herum;
+        Ebbe: Meer, Sand; Wahrheit: Meinung, Idee; Morgen: Stunde, Monat; Berg: Weg, See; Riese: König, Drache;
+        Lärm: Straße, Lied; Hitze: Sonne, Regen; Mut: Wut, Freude; Osten: Mitte, Kompass; Gewinn: Geld, Los;
+        loben: fragen, lachen; steigen: rennen, tragen; anziehen: abwaschen, anfassen; einschalten: aufmachen, einkaufen; aufbauen: aufräumen, anmalen;
+        zunehmen: annehmen, wegnehmen; füllen: gießen, trinken; einpacken: zudecken, mitnehmen; höflich: klug, müde; fleißig: stark, nett;
+        flüssig: klar, süß; eng: tief, rund; nah: tief, kurz; wild: stark, laut; roh: frisch, bunt;
+        dumm: nett, alt; langweilig: langsam, schwierig; müde: still, traurig; geizig: mutig, lustig; gefährlich: schnell, giftig;
+        zuerst: immer, sofort; gestern: immer, jetzt; alles: mehr, manches; jemand: jeder, manche; überall: oben, draußen`),
     personForm: rows([
         ['Du ___ schnell. (laufen)', 'laufe', 'laufen'], ['Er ___ ein Buch. (lesen)', 'lese', 'lesst'], ['Du ___ gern Eis. (essen)', 'esse', 'ess'],
         ['Das Kind ___ tief. (schlafen)', 'schlafe', 'schläfst'], ['Ich ___ ein Lied. (singen)', 'singen', 'singet'], ['Wir ___ im Garten. (spielen)', 'spielst', 'spiel'],
@@ -96,6 +104,17 @@ export const MORE = {
         ['Ich habe das ___.', 'wissen', 'wusste'], ['Sie ist zu Hause ___.', 'bleiben', 'blieb'], ['Ich habe dort ___.', 'sitzen', 'saß'],
         ['Er hat sein Heft ___.', 'verlieren', 'verlor'], ['Wir haben uns ___.', 'treffen', 'traf'], ['Sie hat das Brot ___.', 'schneiden', 'schnitt'],
         ['Ich habe dich ___.', 'verstehen', 'verstand'], ['Die Blume ist ___.', 'wachsen', 'wuchs'],
+        ['Gestern ___ der Drache auf dem Dach.', 'sitzt', 'sitz'], ['Gestern ___ das Buch noch hier.', 'liege', 'gelegen'], ['Gestern ___ der Drache mit mir.', 'spricht', 'sprich'],
+        ['Gestern ___ das Glas in Scherben.', 'zerbricht', 'zerbrich'], ['Letztes Jahr ___ der Baum um.', 'fällt', 'fall'], ['Gestern ___ der Fuchs eine Maus.', 'fang', 'gefangen'],
+        ['Gestern ___ er die Tür zu.', 'schließt', 'schließ'], ['Gestern ___ der Ballon hoch hinauf.', 'steigt', 'steig'], ['Letzten Winter ___ der See zu.', 'friert', 'frier'],
+        ['Gestern ___ ich mir in den Finger.', 'schneide', 'schneid'], ['Gestern ___ der Wind sehr stark.', 'bläst', 'blas'], ['Früher ___ hier viele Blumen.', 'wachsen', 'wuchst'],
+        ['Gestern ___ wir den Korb nach Hause.', 'tragen', 'tragt'], ['Gestern ___ ich mein Fahrrad.', 'wasche', 'wäscht'], ['Früher ___ sie jeden Tag im Park.', 'reitet', 'reit'],
+        ['Gestern ___ er sein Hemd.', 'zerreißt', 'zerreiß'], ['Ich habe Oma einen Kuchen ___.', 'bringt', 'brachte'], ['Das habe ich nicht ___.', 'wissen', 'wusste'],
+        ['Der Hund hat unter dem Tisch ___.', 'gelegt', 'liegen'], ['Wir haben am Feuer ___.', 'gesetzt', 'sitzen'], ['Du hast deinen Schal ___.', 'verlieren', 'verlor'],
+        ['Der Apfel ist vom Baum ___.', 'fiel', 'fällt'], ['Er hat das Brot in Scheiben ___.', 'schneiden', 'schnitt'], ['Wir haben den Koffer ___.', 'trugen', 'tragen'],
+        ['Der Bus ist schon ___.', 'abfahren', 'abfährt'], ['Wir haben lange miteinander ___.', 'sprechen', 'sprachen'], ['Mein kleiner Bruder ist sehr ___.', 'wächst', 'wachsen'],
+        ['Hast du dir die Hände ___?', 'wäschst', 'waschen'], ['Der See ist im Winter ___.', 'zufrieren', 'zufror'], ['Er hat den Brief ___.', 'zerreißen', 'zerriss'],
+        ['Wir sind auf den Turm ___.', 'steigen', 'stiegen'],
     ]),
     comparison: rows([
         ['Ein Elefant ist ___ als eine Maus.', 'groß', 'größte'], ['Eis schmeckt ___ als Spinat.', 'gut', 'beste'], ['Der Gepard läuft am ___.', 'schnell', 'schnelle'],
@@ -118,6 +137,18 @@ export const MORE = {
         ['Mila ist das ___ Kind der Klasse.', 'jüngsten', 'jung'], ['Sie hat die ___ Idee von allen.', 'besten', 'gut'], ['Heute geht es mir ___ als gestern.', 'gut', 'beste'],
         ['Im Topf ist ___ Suppe als im Teller.', 'viel', 'viele'], ['Ich trinke ___ Saft als Wasser.', 'gern', 'liebste'], ['Wer hat die ___ Punkte?', 'mehr', 'viel'],
         ['Der Adler fliegt ___ als der Spatz.', 'hoch', 'höchste'], ['Das ist der ___ Berg im Land.', 'höchsten', 'hoch'],
+        ['Im Schatten ist es ___ als in der Sonne.', 'kühl', 'kühlsten'], ['Mein Rucksack ist ___ als deiner.', 'voll', 'vollsten'],
+        ['Das neue Bett ist ___ als das alte.', 'bequem', 'bequemsten'], ['Die Suppe ist ___ als der Tee.', 'heiß', 'heißesten'],
+        ['Der Fluss ist hier ___ als dort.', 'tief', 'tiefsten'], ['Dieses Rätsel ist ___ als das letzte.', 'einfach', 'einfachsten'],
+        ['Das Nashorn ist ___ als das Pferd.', 'dick', 'dicksten'], ['Mein Pulli ist ___ als deiner.', 'bunt', 'buntesten'],
+        ['Paul ist heute ___ als gestern.', 'fröhlich', 'fröhlichsten'], ['Der Gang ist ___ als die Halle.', 'eng', 'engsten'],
+        ['Der Boden ist ___ als das Kissen.', 'hart', 'mehr hart'], ['Dieses Märchen ist ___ als das andere.', 'kurz', 'mehr kurz'],
+        ['Der Fuchs ist ___ als das Huhn.', 'klug', 'mehr klug'], ['Das blaue Heft ist am ___.', 'dünn', 'mehr dünn'],
+        ['Im Dezember sind die Nächte am ___.', 'lang', 'längste'], ['Dieser Koffer ist am ___.', 'schwer', 'mehr schwer'],
+        ['Mit Soße schmeckt es am ___.', 'gut', 'beste'], ['Das ist das ___ Buch im Regal.', 'dicker', 'dick'],
+        ['Das war die ___ Nacht des Jahres.', 'kalt', 'kälter'], ['Wir suchen den ___ Stein.', 'schön', 'schöner'],
+        ['Er hat den ___ Drachen gemalt.', 'groß', 'größte'], ['Sie springt ___ als alle anderen.', 'hoch', 'höchste'],
+        ['Dieser Baum ist am ___.', 'hoch', 'höchste'], ['Am Montag waren ___ Kinder da als heute.', 'viel', 'meisten'],
     ]),
     irregularPast: MORE_PASTS,
     participle: MORE_PARTICIPLES,
