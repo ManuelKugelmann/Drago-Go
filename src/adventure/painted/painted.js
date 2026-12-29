@@ -493,11 +493,11 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
             stirs.begin('tap', sight.stirs, ...stirsAt(...sight.spot), detail('scene') >= PLAIN_FROM ? STIR.few : STIR.most);
             again();
         },
-        /** A few stars rise over the dragon, which stands on this square. */
+        /** Embers rise over the dragon, which stands on this square. */
         joy(tile) {
             const foot = groundOf(tile), over = foot && before(above(foot, HINT.joy * cell), NEARER.dragon * 2);
             if (!lively() || !foot) return;
-            stirs.begin('joy', 'stars', over, cell, brightAt(inPainting(place, above(over, cell))));
+            stirs.begin('joy', 'embers', over, cell, brightAt(inPainting(place, above(over, cell))));
             again();
         },
         still,
