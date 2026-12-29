@@ -1,6 +1,7 @@
-// Works out the tasks of src/tasks/maths-middle.js, maths-shares.js, maths-algebra.js, maths-10-11.js, maths-12-13.js, maths-data.js and maths-numbers.js (classes 1 to 4) on its own, without looking at how they are made.
+// Works out the tasks of src/tasks/maths-middle.js, maths-shares.js, maths-algebra.js, maths-10-11.js, maths-12-13.js, maths-10-13.js, maths-data.js and maths-numbers.js (classes 1 to 4) on its own, without looking at how they are made.
 import { EVENTS } from '../src/data/tasks/maths-chance.js';
 import { CONGRUENT, QUADRILATERALS } from '../src/data/tasks/maths-forms.js';
+import { SIGNIFICANCE } from '../src/data/tasks/maths-significance.js';
 import assert from 'node:assert/strict';
 
 const plain = (text) => text.replaceAll('\u00ad', '').replace(/\u00a0/g, ' ').replace(/(\d) (?=\d{3}\b)/g, '$1').replaceAll('−', '-').replace(/(\d),(?=\d)/g, '$1.');
@@ -91,6 +92,20 @@ const WAYS = [
     [/^Was gilt für x\? {2}(-?\d*)x(?: \+ (\d+))? ([<>]) (-?\d+)$/, (m) => ({ one: (choice) => { const [, sign, end] = plain(choice).match(/^x ([<>]) (-?\d+)$/), holds = (x, a, s, b) => (s === '<' ? a * x < b : a * x > b), steep = m[1] === '-' ? -1 : +(m[1] || 1); for (let x = -120; x <= 120; x += 0.5) if (holds(x, steep, m[3], m[4] - (m[2] ?? 0)) !== holds(x, 1, sign, +end)) return false; return true; } })],
     [/^y = x² - (\d+)x [-+] \d+; {2}x-Wert des Scheitels(?: = \?)?$/, (m) => m[1] / 2],
     [/^Wo liegt der Scheitel\? {2}y = \(x ([-+]) (\d)\)² ([-+]) (\d)$/, (m) => ({ one: (choice) => plain(choice) === `(${m[1] === '+' ? '-' : ''}${m[2]} | ${m[3] === '-' ? '-' : ''}${m[4]})` })],
+    [/^f\(x\) = (\d) · sin\((\d?)x\)(?: \+ (\d))?; {2}größter Wert(?: = \?)?$/, (m) => Math.round(Math.max(...Array.from({ length: 721 }, (_, i) => m[1] * Math.sin((m[2] || 1) * i * Math.PI / 360) + +(m[3] ?? 0))) * 1e6) / 1e6],
+    [/^f\(x\) = \d · sin\((\d?)x\); {2}Periode = \?$/, (m) => ({ pi: 2 / (m[1] || 1) })],
+    [/^Wie ist der Graph symmetrisch\? {2}f\(x\) = (\d?)x([⁴⁵]) ([-+]) (\d)x([²³]) \+ (\d?)(x?)$/, (m) => { const f = (x) => (m[1] || 1) * x ** raised(m[2]) + (m[3] === '-' ? -1 : 1) * m[4] * x ** raised(m[5]) + (m[6] || 1) * (m[7] ? x : 1), all = (test) => [1, 2, 3].every(test); return { word: all((x) => f(-x) === f(x)) ? 'zur y-Achse' : all((x) => f(-x) === -f(x)) ? 'zum Ursprung' : 'weder noch' }; }],
+    [/^f\(x\) = (\d?)x²; {2}Steigung der Tangente bei x = (\d)(?: = \?)?$/, (m) => { const f = (x) => (m[1] || 1) * x * x; return (f(+m[2] + 1) - f(m[2] - 1)) / 2; }],
+    [/^Tangente an f\(x\) = (\d?)x² bei x = (\d): {2}y = (\d+)x - \?$/, (m) => { const f = (x) => (m[1] || 1) * x * x, away = m[3] * m[2] - f(m[2]); assert.ok([1, 2, 3, 7].every((x) => x === +m[2] || f(x) > m[3] * x - away), 'the line touches the curve from below'); return away; }],
+    [/^f\(x\) = (\d?)x³ - (\d+)x² \+ (\d?)(x?); {2}Wendestelle bei x(?: = \?)?$/, (m) => { const f = (x) => (m[1] || 1) * x ** 3 - m[2] * x * x + (m[3] || 1) * (m[4] ? x : 1), bend = (x) => f(x + 1) - 2 * f(x) + f(x - 1); return [1, 2, 3, 4, 5, 6].find((x) => bend(x) === 0 && bend(x - 1) < 0 && bend(x + 1) > 0); }],
+    [/^P\(A\) = (\d+) %, P\(B\) = (\d+) %, unabhängig\. {2}P\(A ∩ B\) = \? %$/, (m) => (m[1] * m[2]) / 100],
+    [/^Sind A und B unabhängig\? {2}P\(A\) = (\d+) %, P\(B\) = (\d+) %, P\(A ∩ B\) = (\d+) %$/, (m) => { const [a, b, both] = m.slice(1).map(Number); assert.ok(both <= Math.min(a, b) && both >= a + b - 100); return { word: a * b === both * 100 ? 'ja' : 'nein' }; }],
+    [/^f\(x\) = \((\d)x \+ (\d)\) : \(x \+ (\d)\); {2}f′\(x\) = \? : \(x \+ \3\)²$/, (m) => { const f = (x) => (m[1] * x + +m[2]) / (x + +m[3]), h = 1e-4; return Math.round(((f(1 + h) - f(1 - h)) / (2 * h)) * (1 + +m[3]) ** 2 * 100) / 100; }],
+    [/^\((\d)\|(\d)\|(\d)\) × \((\d)\|(\d)\|(\d)\); {2}(Fläche des Parallelogramms|dritte Koordinate)(?: = \?)?$/, (m) => { const [a, b, c, d, e, f] = m.slice(1, 7).map(Number), cross = [b * f - c * e, c * d - a * f, a * e - b * d]; assert.deepEqual([0, 1].map((at) => cross[0] * [a, d][at] + cross[1] * [b, e][at] + cross[2] * [c, f][at]), [0, 0]); return m[7][0] === 'F' ? Math.sqrt(cross.reduce((sum, one) => sum + one * one, 0)) : cross[2]; }],
+    [/^α = (\d+) %, (\d+) Tests, H₀ stimmt immer\. {2}Fehler höchstens im Mittel(?: = \?)?$/, (m) => m[2] / (100 / m[1])],
+    [/^Integral über f von (\d+) bis (\d+): (\d+), von (\d+) bis (\d+): (\d+)\. {2}Von (\d+) bis (\d+) = \?$/, (m) => { const [a, b, one, c, d, two, e, g] = m.slice(1).map(Number); if (b === c) { assert.deepEqual([e, g], [a, d]); return one + two; } assert.deepEqual([a, d, b], [c, e, g]); return one - two; }],
+    [/^Integral über f von (\d+) bis (\d+): (\d+)\. {2}Integral über (?:(\d) · f|f \+ (\d))(?: = \?)?$/, (m) => { const wide = m[2] - m[1], level = m[3] / wide; return Math.round(wide * (m[4] ? m[4] * level : level + +m[5]) * 1e6) / 1e6; }],
+    [/^Normalen zweier Ebenen: \((-?\d)\|(-?\d)\|(-?\d)\), \((-?\d)\|(-?\d)\|(-?\d)\)\. {2}Schnittwinkel = \?$/, (m) => { const [a, b, c, d, e, f] = m.slice(1).map(Number); return [Math.round((Math.acos(Math.abs(a * d + b * e + c * f) / Math.sqrt((a * a + b * b + c * c) * (d * d + e * e + f * f))) * 180) / Math.PI * 1e6) / 1e6, '°']; }],
     [/^Zwischen (\d+) und \d+ liegt \?$/, (m) => +m[1] + 1],
     [/^Die Zahl (nach|vor) (\d+)(?: = \?)?$/, (m) => +m[2] + (m[1] === 'nach' ? 1 : -1)],
     [/^Der (Zehner|Hunderter) (nach|vor) (\d+)(?: = \?)?$/, (m) => { const step = m[1] === 'Zehner' ? 10 : 100; assert.ok(m[3] % step); return Math[m[2] === 'nach' ? 'ceil' : 'floor'](m[3] / step) * step; }],
@@ -128,7 +143,7 @@ const WAYS = [
 ];
 
 function rightOf(question) {
-    const known = [...QUADRILATERALS, ...CONGRUENT].find(({ text }) => text === question);
+    const known = [...QUADRILATERALS, ...CONGRUENT, ...SIGNIFICANCE].find(({ text }) => text === question);
     if (known) return { word: known.forms[0] };
     const text = plain(question);
     for (const [pattern, work] of WAYS) { const found = pattern.exec(text); if (found) return work(found); }

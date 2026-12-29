@@ -27,10 +27,10 @@ export const MATHS_BY_GRADE = [
     { from: 7, max: 1000, kinds: { negativeSums: 1, negativeTimes: 2, fractionSums: 1, fractionTimes: 1, decimalSums: 1, decimalTimes: 1, areas: 1, volumes: 1, percent: 1.5, percentTurned: 1.5, power: 1, expand: 2, binomial: 1, angles: 2, equation: 3, dataValues: 1.5, quartiles: 1, congruent: 1 } },
     { from: 8, max: 1000, kinds: { negativeTimes: 1, percent: 1, percentTurned: 1, power: 1, expand: 1, equation: 1.5, equationWithSigns: 2, shortenFraction: 1, binomial: 1, angles: 1, functionValue: 2, slope: 1.5, lineCross: 1.5, ruleOfThree: 1, laplace: 2, equationPair: 2, circles: 2, inequality: 1.5 } },
     { from: 9, max: 1000, kinds: { equationWithSigns: 1, equationPair: 1, circles: 1, functionValue: 1, slope: 1, lineCross: 1, binomial: 1, laplace: 1, squareRoot: 2, squareEquation: 1, quadraticValue: 2, similar: 1.5, rootPower: 1, pythagoras: 2, rightTriangleRatio: 2, vertex: 1.5, fourField: 1 } },
-    { from: 10, max: 1000, kinds: { equationWithSigns: 1, functionValue: 1, binomial: 1, laplace: 1, squareRoot: 1, squareEquation: 1, quadraticValue: 1, rootPower: 1, pythagoras: 1, rightTriangleRatio: 1, logValue: 2, growth: 2.5, stages: 2, radians: 1, angleValue: 1.5, manyZeros: 1.5, solids: 2 } },
-    { from: 11, max: 1000, kinds: { equationWithSigns: 1, quadraticValue: 1, pythagoras: 1, logValue: 1, growth: 1, angleValue: 1, radians: 0.5, manyZeros: 1, solids: 0.5, asymptotes: 2, given: 2, slope: 1.5, derivative: 3, turning: 2 } },
-    { from: 12, max: 1000, kinds: { logValue: 0.5, angleValue: 0.5, slope: 0.5, given: 1, asymptotes: 1, turning: 1.5, derivative: 1.5, antiderivative: 2, chains: 3, expectedValue: 1.5, choose: 1.5, spread: 1.5, logRules: 1.5, dotProduct: 2, vectorLength: 1.5 } },
-    { from: 13, max: 1000, kinds: { logValue: 0.5, angleValue: 0.5, derivative: 1, chains: 1.5, antiderivative: 1.5, integral: 3, logRules: 1, choose: 0.5, expectedValue: 1, spread: 1, sigma: 1.5, dotProduct: 1.5, vectorLength: 1, planes: 1.5 } },
+    { from: 10, max: 1000, kinds: { equationWithSigns: 1, functionValue: 1, binomial: 1, laplace: 1, squareRoot: 1, squareEquation: 1, quadraticValue: 1, rootPower: 1, pythagoras: 1, rightTriangleRatio: 1, logValue: 2, growth: 2.5, stages: 2, radians: 1, angleValue: 1.5, manyZeros: 1.5, solids: 2, waves: 1.5, symmetry: 1 } },
+    { from: 11, max: 1000, kinds: { equationWithSigns: 1, quadraticValue: 1, pythagoras: 1, logValue: 1, growth: 1, angleValue: 1, radians: 0.5, manyZeros: 1, solids: 0.5, asymptotes: 2, given: 2, slope: 1.5, derivative: 3, tangent: 1.5, turning: 2, inflection: 1, independent: 1 } },
+    { from: 12, max: 1000, kinds: { logValue: 0.5, angleValue: 0.5, slope: 0.5, given: 1, asymptotes: 1, turning: 1.5, inflection: 0.5, tangent: 0.5, derivative: 1.5, antiderivative: 2, chains: 3, quotientRule: 1, expectedValue: 1.5, choose: 1.5, spread: 1.5, logRules: 1.5, significance: 1, dotProduct: 2, vectorLength: 1.5, crossProduct: 1.5 } },
+    { from: 13, max: 1000, kinds: { logValue: 0.5, angleValue: 0.5, derivative: 1, chains: 1.5, antiderivative: 1.5, integral: 3, integralRules: 1.5, logRules: 1, choose: 0.5, expectedValue: 1, spread: 1, sigma: 1.5, significance: 0.5, dotProduct: 1.5, vectorLength: 1, crossProduct: 0.5, planes: 1.5, planeAngle: 1 } },
 ];
 
 export const HIGHEST_GRADE = 13;
@@ -136,7 +136,8 @@ export const GEMS_BY_GRADE = [
 // they are not asked where time runs, in "Drachenflug" and "Funkenfluss". On the task sheet and in the exercise book they come as ever.
 export const SEVERAL_STEPS = ['math:areas', 'math:volumes', 'math:mean', 'math:dataValues', 'math:ruleOfThree', 'math:percentTurned', 'math:angles', 'math:similar',
     'math:solids', 'math:stages', 'math:given', 'math:chains', 'math:planes', 'math:spread', 'math:riddle', 'math:chance', 'math:squares',
-    'math:counting', 'math:quartiles', 'math:fourField', 'math:congruent'];
+    'math:counting', 'math:quartiles', 'math:fourField', 'math:congruent',
+    'math:independent', 'math:quotientRule', 'math:significance', 'math:crossProduct', 'math:integralRules', 'math:planeAngle'];
 
 // Boards of "Drachensteine" with numbers as words, for English and Italian dragons: the largest number by grade.
 export const GEMS_NUMBER_WORDS = [{ from: 3, max: 20 }, { from: 4, max: 100 }];

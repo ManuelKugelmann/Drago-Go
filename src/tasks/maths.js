@@ -12,10 +12,11 @@ import * as shares from './maths-shares.js';
 import * as tenth from './maths-10-11.js';
 import * as last from './maths-12-13.js';
 import * as data from './maths-data.js';
+import * as graphs from './maths-10-13.js';
 import * as numbers from './maths-numbers.js';
 import * as upper from './maths-upper.js';
 
-export const MATHS_GENERATORS = { ...primary, ...numbers, ...quantities, ...secondary, ...middle, ...data, ...shares, ...algebra, ...tenth, ...upper, ...last };
+export const MATHS_GENERATORS = { ...primary, ...numbers, ...quantities, ...secondary, ...middle, ...data, ...shares, ...algebra, ...tenth, ...upper, ...last, ...graphs };
 
 // Callers may pass a number, a string from an input field, or nothing yet (before the grade is entered).
 const clamped = (grade) => Math.min(Math.max(Math.round(Number(grade)) || 1, 1), HIGHEST_GRADE);
