@@ -5,6 +5,7 @@ import { KNOWN, WORDS, WOBBLES_ALLOWED, gapsFor, isWon, newGame, newRound, stone
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { DEFINITIONS } from '../src/data/definitions.js';
 import { PLURALS } from '../src/data/german.js';
+import { FOREIGN_WORDS, TERMS } from '../src/data/german-secondary.js';
 import { MORE_WORDS } from '../src/data/english.js';
 import { seeded } from './seeded.mjs';
 
@@ -94,6 +95,18 @@ test('a word with gaps fits no other word we know, whichever letters are left ou
         for (const word of rounds('german', grade).flatMap((round) => round.words)) {
             if (word.gaps.length < [...word.answer].length) assert.deepEqual(fitting(word.answer, word.gaps), [word.answer.toLowerCase()]);
         }
+    }
+});
+
+test('from class 7 on foreign words are built, with some letters there, and terms of the German lessons a year after they were learnt', () => {
+    for (let grade = 7; grade <= 13; grade++) {
+        const words = rounds('german', grade, 60).flatMap((round) => round.words);
+        for (const word of words) {
+            const foreign = FOREIGN_WORDS.find((each) => each.word === word.answer && word.clue === `„${each.forms[0]}“`), term = TERMS.find((each) => each.forms[0] === word.answer && each.word === word.clue);
+            assert.ok(foreign || term?.from < grade, `grade ${grade}: ${word.clue} -> ${word.answer}`);
+            assert.ok(!word.gaps.includes(0) && word.gaps.length < [...word.answer].length, word.answer);
+        }
+        assert.ok(new Set(words.map(({ answer }) => answer)).size >= 50, `grade ${grade}`);
     }
 });
 

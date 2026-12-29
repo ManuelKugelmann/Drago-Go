@@ -1,10 +1,13 @@
 // "Wörter sortieren", pure rules. One word at a time goes into one of three bins.
-// German dragons sort by article and, from grade 2, by kind of word; English and Italian dragons
-// sort a German word to its translation. Chance comes from the injected `random`.
-import { NOUNS, ARTICLE_NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
+// German dragons sort by article, by kind of word, and later sentences by their tense, their parts, their clauses (data/sorts.js);
+// English and Italian dragons sort a German word to its translation. Chance comes from the injected `random`.
+import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { MORE_WORDS } from '../../data/english.js';
 import { ENGLISH_GAMES_UPPER_FROM } from '../../data/curriculum.js';
-import { shuffled } from '../../tasks/chance.js';
+import { LONGEST_ON_A_SIGN, SORTS, SORTS_BY_GRADE } from '../../data/sorts.js';
+import { LANGUAGE_KINDS } from '../../data/tasks/index.js';
+import { explained } from '../../tasks/language.js';
+import { pick, shuffled } from '../../tasks/chance.js';
 import { createFresh } from '../fresh.js';
 import { unlike } from '../../tasks/alike.js';
 
@@ -12,32 +15,36 @@ export const WORDS = 10; // words in a round
 const EARLIER_WORDS = 2; // of them may be words from before the upper grades, once those have begun
 export const NEEDED = 8; // right bins to win – tapping at random almost never gets there
 
-const ARTICLES = ['der', 'die', 'das'];
-const KINDS = [['Nomen', NOUNS], ['Verb', VERBS], ['Adjektiv', ADJECTIVES]];
-// why a word is of its kind, in a child's words: shown with the right bin
-const WHY = { Nomen: 'Das ist ein Ding oder ein Lebewesen: ein Nomen.', Verb: 'Das kann man tun: ein Verb.', Adjektiv: 'So kann etwas sein: ein Adjektiv.' };
-const KINDS_FROM_GRADE = 2;
+const BINS = 3, FEWEST = 5; // a bin has so many words to choose from, or it is not among the three
 const MORE_ENGLISH_FROM_GRADE = 5;
 const FIRST_ENGLISH_TO_GRADE = 5; // later the first words are too easy, as in the tasks
 const FIRST_WORDS = [NOUNS, VERBS, ADJECTIVES];
 
 const wordKey = (word) => word.de;
 
+const threes = (names) => names.flatMap((a, at) => names.slice(at + 1).flatMap((b, on) => names.slice(at + on + 2).map((c) => [a, b, c])));
+// The words of each bin, none that belongs to two of them ("auf" beside adverbs); the bin with the fewest words first.
+const ownWords = (items, bins) => bins.map((name) => items.filter(({ group, also = [] }) => group === name && !also.some((other) => bins.includes(other)))).sort((a, b) => a.length - b.length);
+
 // Each mode returns { prompt, items }: an item is { word, bins: three texts, right, solved, why? }.
-// `solved` is what the word card shows once the child has answered, `why` the reason said with it.
+// `solved` is what the board shows once the child has answered (a sentence stays as it is: the right sign says the rest), `why` the reason said after a miss.
 const MODES = {
-    article(random, fresh) {
-        // not the nouns whose plural reads the same: "die Fenster" would be right, too
-        const items = fresh.take(random, ARTICLE_NOUNS, WORDS, wordKey).map((noun) => ({
-            word: `___ ${noun.de}`, bins: [...ARTICLES], right: noun.article, solved: `${noun.article} ${noun.de}`,
+    // German: a kind of the tasks whose items lie in groups. Three of its groups are the bins of the round, and each gets as many words as the others.
+    sorted(random, fresh, grade) {
+        const id = fresh.one(random, SORTS_BY_GRADE.findLast(({ from }) => from <= grade).kinds), kind = LANGUAGE_KINDS[id], { ask, before = '' } = SORTS[id];
+        const known = kind.items.filter(({ from = 1, to = Infinity }) => from <= grade && grade <= to);
+        const names = kind.groups.filter((name) => name.split(' ').every((word) => word.length <= LONGEST_ON_A_SIGN));
+        const { bins, own } = pick(random, threes(names).map((bins) => ({ bins, own: ownWords(known, bins) })).filter(({ own }) => own[0].length >= FEWEST));
+        let left = WORDS; // the first bins may have too few: the others make up for it
+        const items = own.flatMap((list, at) => {
+            const taken = fresh.take(random, list, Math.round(left / (BINS - at)), ({ text }) => text);
+            left -= taken.length;
+            return taken;
+        }).map((item) => ({
+            word: `${before}${item.text}`, bins: [...bins], right: item.group, why: explained(kind, item, item.group),
+            solved: before ? `${item.group} ${item.text}` : item.text.includes(' ') ? item.text : `${item.text}: ${item.group}`,
         }));
-        return { prompt: 'der, die oder das?', items };
-    },
-    kind(random, fresh) {
-        const tagged = KINDS.flatMap(([name, words]) => words.map((word) => ({ word: word.de, right: name })));
-        const names = KINDS.map(([name]) => name);
-        const items = fresh.take(random, tagged, WORDS, (item) => item.word).map((item) => ({ ...item, bins: [...names], solved: `${item.word}: ${item.right}`, why: WHY[item.right] }));
-        return { prompt: 'Welche Wortart ist das?', items };
+        return { prompt: ask, items: shuffled(random, items) };
     },
     // isNew(word): the words a round leans on; of the others only a few come, more if the new ones run out.
     translation(random, chance, lists, field, language, isNew = () => true) {
@@ -56,7 +63,7 @@ const MODES = {
     },
 };
 
-// -> { prompt, items } for one round. A subject or grade without words of its own sorts articles.
+// -> { prompt, items } for one round. A subject or grade without words of its own sorts German ones.
 export function newRound({ subject, grade, random, fresh = createFresh() }) {
     const number = Math.round(Number(grade)) || 1;
     if (subject === 'english' && number >= 3) {
@@ -68,8 +75,7 @@ export function newRound({ subject, grade, random, fresh = createFresh() }) {
         return MODES.translation(random, fresh, lists, 'en', 'Englisch', isNew);
     }
     if (subject === 'italian' && number >= 3) return MODES.translation(random, fresh, FIRST_WORDS, 'it', 'Italienisch');
-    const mode = number >= KINDS_FROM_GRADE ? fresh.one(random, ['article', 'kind']) : 'article';
-    return MODES[mode](random, fresh);
+    return MODES.sorted(random, fresh, Math.max(1, number));
 }
 
 export const isRight = (item, bin) => bin === item.right;

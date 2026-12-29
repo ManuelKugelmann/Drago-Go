@@ -4,6 +4,7 @@
 import { CLOCK_BY_GRADE } from '../../data/curriculum.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { howMany } from '../how-many.js';
+import { journeyToRead, journeyToSet } from './journeys.js';
 
 export const CLOCKS = 8; // clocks in a round
 export const NEEDED = 6; // right ones to win
@@ -97,12 +98,25 @@ function choicesFor(random, time, step, write, many) {
     return shuffled(random, [time, ...others.slice(0, many - 1).map((each) => each + afternoon)]).map(write);
 }
 
+/** Where the hands stand before a time is set: some hours away from it. */
+const elsewhere = (random, time) => dialOf(dialOf(time) + pick(random, [3, 4, 5, 7, 8, 9]) * 60 + pick(random, [0, 30]));
+
+function reckoned(random, level, mode, write, many) {
+    if (mode === 'read') {
+        const { ask, start, end, how, choices } = journeyToRead(random, level, write, many);
+        return { mode, time: start, step: level.step, shown: ask, ask, how, end, answer: write(end), choices: choices.map(write) };
+    }
+    const { ask, start, end, how } = journeyToSet(random, level, write);
+    return { mode, time: end, step: level.step, shown: ask, ask, how, answer: write(end), start: level.back ? elsewhere(random, end) : dialOf(start) }; // the clock stands at the time that is told, later it is no help
+}
+
 /**
  * One round. -> [{ mode: 'set' | 'read', time, step, shown, answer, choices?, start? }]
  * set: `shown` is the time to set (words or digits), `start` the dial the clock stands at before.
  * `answer` is the time in digits. "0:05" is only written in grades that meet the 24-hour day, and not for a time
  * asked for in words ("5 nach 12").
  * read: the clock shows `time`, `choices` are two to five times in digits, `answer` is the right one.
+ * From grade 5 on some, later all, are reckoned (journeys.js): then `ask` is the whole question, `how` the way to the answer, and with `read` `end` is the time that is asked for.
  */
 export function newRound({ grade, random }) {
     const level = levelOf(grade);
@@ -114,12 +128,12 @@ export function newRound({ grade, random }) {
     }
     return shuffled(random, [...times]).map((time, index) => {
         const mode = index % 2 === 0 ? 'set' : 'read';
+        if (index % 4 < (level.reckoned ?? 0) * 4) return reckoned(random, level, mode, write, many[index >> 1]);
         const answer = write(time);
         if (mode === 'read') return { mode, time, step: level.step, shown: 'Wie spät ist es?', answer, choices: choicesFor(random, time, level.step, write, many[index >> 1]) };
         // times after noon are given in digits, the others in words or digits
         const digits = time >= HALF_DAY || random() < 0.4;
-        const start = dialOf(dialOf(time) + pick(random, [3, 4, 5, 7, 8, 9]) * 60 + pick(random, [0, 30]));
-        return { mode, time, step: level.step, shown: digits ? answer : inWords(time), answer: digits ? answer : inDialDigits(time), start };
+        return { mode, time, step: level.step, shown: digits ? answer : inWords(time), answer: digits ? answer : inDialDigits(time), start: elsewhere(random, time) };
     });
 }
 
@@ -141,6 +155,7 @@ export function dayHourLine(time) {
 
 /** After a wrong setting: what the child's hands showed, written the way the time was asked for. */
 export function setMissLine(item, dial) {
+    if (item.how) return item.how;
     const digits = item.shown === item.answer;
     const write = item.answer.startsWith('0:') ? inDigits : inDialDigits;
     const had = digits ? write(dialOf(dial) + (item.time >= HALF_DAY ? HALF_DAY : 0)) : inWords(dial);
@@ -148,4 +163,4 @@ export function setMissLine(item, dial) {
     return `Das war ${had}. So sieht ${item.shown} aus.${hour && ` ${hour}`}`;
 }
 
-export const readMissLine = (item, choice) => `Du hast ${choice} getippt. Es ist ${item.answer}.`;
+export const readMissLine = (item, choice) => item.how ?? `Du hast ${choice} getippt. Es ist ${item.answer}.`;

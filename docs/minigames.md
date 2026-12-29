@@ -60,8 +60,8 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
 - **Was ist mehr?** (`compare`): 10 pairs, 8 right win; a wrong tap shows both values and moves on;
   not winning just offers "Nochmal".
 - **Wörter sortieren** (`articles`): 10 words a round, 3 bins, 8 right win; a wrong tap shows the right bin and
-  moves on. German dragons sort nouns by der/die/das; from grade 2 a round is either articles or
-  Nomen/Verb/Adjektiv. English and Italian dragons get a translation variant from grade 3 (German word → one
+  says why. German dragons sort by der/die/das, from grade 2 also by Nomen/Verb/Adjektiv, from grade 4 on whole sentences by time,
+  tense, part of the sentence, kind of clause, stylistic device – each a year after the tasks have begun with it (`src/data/sorts.js`). English and Italian dragons get a translation variant from grade 3 (German word → one
   of three translations of the same word kind; English adds harder words from grade 5); in grades 1–2 they
   stay on the maths games, as with tasks.
 - **Reihen-Rutsch** (`ride`, port of the owner's runner prototype): fixed course of about 80–95 s, no clock.
@@ -124,7 +124,8 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   (the wrong ones are typical mistakes – hands mixed up, an hour or a step off – and always times the grade knows). After every answer the clock
   shows the right time. Times by grade in `CLOCK_BY_GRADE`: whole and half hours in grade 1, quarters in
   grade 2, every five minutes from grade 3, and from grade 3 some times after noon, given in 24-hour digits
-  (right at the same place on the dial). Words are the common German ones ("halb 3", "Viertel vor 3",
+  (right at the same place on the dial). From grade 5 half of them, from 7 all are reckoned (`journeys.js`): leaving, arriving and
+  length of a journey, two told and the third asked for, from grade 8 also by way and speed; after a miss the way there is shown. Words are the common German ones ("halb 3", "Viertel vor 3",
   "5 nach halb 3"), not the regional "viertel 3". No bell and no countdown. Pressing through at random wins
   under 1 % of rounds.
 - **Satz-Baumeister** (`sentence`): 8 sentences a round, 6 right within two checks win. Loose word tiles lie
@@ -246,7 +247,8 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   capitals; the laid word shows its real spelling. A wrong letter wobbles and stays; the bridge is always finished, and the round
   counts as won with at most 6 wobbles, otherwise the end offers "Nochmal". German: a noun from its article and a
   gapped word, from grade 2 also plurals; word length up to 5 letters in grade 1, 6 in grade 2, 8 in grades 3–4,
-  10 later. English and Italian from grade 3: the German word is the clue, the translation is built. Simulated:
+  10 later. From grade 7 German dragons ask for foreign words by their meaning, from grade 10 also for terms of the lessons.
+  English and Italian from grade 3: the German word is the clue, the translation is built. Simulated:
   blind tapping wins 0 rounds; a child who knows the words and slips on one letter in twenty wins at least 97 %.
 - **Drachensteine** (`gems`, the first midi game): our own match-three. Swapping two neighbours (tap, tap – or
   push a stone) is a move when it lays three or more stones that belong together in a row or a column (the rows are bowed like

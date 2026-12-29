@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { WORDS, NEEDED, newRound, isRight, isWon } from '../src/games/articles/rules.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { MORE_WORDS } from '../src/data/english.js';
+import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
+import { LONGEST_ON_A_SIGN, SORTS, SORTS_BY_GRADE } from '../src/data/sorts.js';
 import { seeded } from './seeded.mjs';
 
 const FIRST = [...NOUNS, ...VERBS, ...ADJECTIVES];
@@ -21,7 +23,7 @@ function assertRound(round) {
         assert.equal(item.bins.length, 3, item.word);
         assert.equal(new Set(item.bins).size, 3, `${item.word}: ${item.bins}`);
         assert.deepEqual(item.bins.filter((bin) => isRight(item, bin)), [item.right], item.word);
-        assert.ok(item.solved.includes(item.right), item.solved);
+        assert.ok(item.solved.includes(item.right) || item.solved === item.word, item.solved); // a sentence stays as it is
     }
 }
 
@@ -38,7 +40,7 @@ test('German in grade 1 sorts nouns by article', () => {
 });
 
 test('German from grade 2 also sorts by kind of word', () => {
-    for (const grade of [2, 6]) {
+    for (const grade of [2, 3]) {
         const all = rounds('german', grade);
         const byKind = all.filter((round) => round.items[0].bins.includes('Nomen'));
         assert.ok(byKind.length > 0 && byKind.length < all.length, `grade ${grade}`);
@@ -46,6 +48,30 @@ test('German from grade 2 also sorts by kind of word', () => {
         for (const round of byKind) {
             for (const item of round.items) assert.equal(item.right, KIND_OF.get(item.word), item.word);
         }
+    }
+});
+
+test('German: every grade sorts what it has learnt, in three bins that stay, each with its share of the round, and says why after a miss', () => {
+    for (let grade = 1; grade <= 13; grade++) {
+        const { kinds } = SORTS_BY_GRADE.findLast(({ from }) => from <= grade), asked = new Set();
+        for (const round of rounds('german', grade)) {
+            assertRound(round);
+            asked.add(round.prompt);
+            assert.equal(new Set(round.items.map(({ bins }) => bins.join())).size, 1);
+            for (const bin of round.items[0].bins) {
+                assert.ok(round.items.filter(({ right }) => right === bin).length >= 3, `grade ${grade}, ${round.prompt}: ${bin}`);
+                assert.ok(Math.max(...bin.split(' ').map((word) => word.length)) <= LONGEST_ON_A_SIGN, bin);
+            }
+            for (const item of round.items) assert.ok(item.why && item.why.length <= 100 && item.word.length <= 45, `${item.word}: ${item.why}`);
+        }
+        assert.deepEqual(asked, new Set(kinds.map((id) => SORTS[id].ask)), `grade ${grade}`);
+    }
+});
+
+test('no kind of sorting comes before the tasks have begun with it', () => {
+    for (const { from, kinds } of SORTS_BY_GRADE) for (const id of kinds) {
+        const begins = LANGUAGE_BY_GRADE.german.find((level) => id in level.kinds)?.from;
+        assert.ok(begins < from || from <= 2, `${id} in grade ${from}, in the tasks from ${begins}`);
     }
 });
 

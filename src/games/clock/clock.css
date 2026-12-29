@@ -9,6 +9,8 @@
 /* what is asked and what a wrong answer showed stand on sheets of one width, whatever is written on them */
 .clock-ask, .clock-why { width: min(100%, 320px); }
 .clock-ask { font-size: clamp(20px, 6 * var(--vw), 26px); font-weight: 700; }
+/* from class 5 on whole questions stand there: two lines, whatever is asked */
+.clock-reckons .clock-ask { box-sizing: border-box; height: 64px; padding: 4px 12px 6px; display: grid; place-items: center; text-align: center; font-size: 20px; line-height: 1.2; }
 
 .clock-face {
     width: min(68 * var(--vw), 250px, 36 * var(--vh));

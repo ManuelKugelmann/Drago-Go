@@ -14,6 +14,8 @@ const MISSED = 6000; // ms after a miss: the hands turn and two sentences want t
 
 export const options = { strips: true };
 
+const held = (text) => text?.replace(/(\d) (?=Uhr|h\b|min\b|km)/g, '$1\u00a0'); // no line ends between a number and its unit
+
 export function start(stage, { friend, random, say, nod, grade, finish, count: inBubble, teach }) {
     const round = newRound({ grade, random });
     let current = 0, right = 0, dial = 0, locked = false;
@@ -32,6 +34,7 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
             <button type="button" class="clock-done act">Fertig</button>
         </div>
         <div class="clock-choices"></div>`;
+    board.classList.toggle('clock-reckons', round.some(({ ask }) => ask)); // long questions: they get a sheet of one height
     const $ = (selector) => board.querySelector(selector);
     const way = lights(round.length); // a lamp for every clock
     way.node.classList.add('clock-dots');
@@ -46,7 +49,7 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
         way.now(current);
         dial = item.mode === 'set' ? item.start : item.time % 720;
         board.classList.toggle('clock-setting', item.mode === 'set');
-        $('.clock-ask').textContent = item.mode === 'set' ? `Stelle die Uhr auf: ${item.shown}` : item.shown;
+        $('.clock-ask').textContent = held(item.ask) ?? (item.mode === 'set' ? `Stelle die Uhr auf: ${item.shown}` : item.shown);
         fitWords($('.clock-ask')); // where it has a fixed height (held sideways) a long line is written smaller
         $('.clock-choices').replaceChildren(...(item.choices ?? []).map((text) => {
             const button = document.createElement('button');
@@ -62,12 +65,12 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
         why.textContent = '';
         const turn = goOver(face, [0, 30, 60, 90].map((angle) => [0.5 + 0.34 * Math.sin(((dial % 60) * 6 + angle) * (Math.PI / 180)), 0.5 - 0.34 * Math.cos(((dial % 60) * 6 + angle) * (Math.PI / 180))])); // the long hand, a quarter of the way round
         teach.steps(() => (item.mode === 'set' ? [
-            { on: $('.clock-ask'), line: 'Auf dem Zettel steht eine Uhrzeit.' },
+            { on: $('.clock-ask'), line: item.ask ? 'Rechne: Welche Uhrzeit kommt heraus?' : 'Auf dem Zettel steht eine Uhrzeit.' },
             { on: face, line: 'Dreh den langen Zeiger, bis die Uhr sie zeigt.', way: turn },
             { on: $('.clock-done'), line: 'Stimmt die Uhr? Dann tippe auf Fertig.', way: tapOn($('.clock-done')) },
         ] : [
-            { on: face, line: 'Schau auf die Uhr: Wie spät ist es?' },
-            { line: 'Tippe die Zeit an, die sie zeigt.', way: tapOn(...$('.clock-choices').children) }, // one of them
+            { on: face, line: item.ask ? 'Lies die Uhr ab und rechne von da aus.' : 'Schau auf die Uhr: Wie spät ist es?' },
+            { line: item.ask ? 'Tippe die Zeit an, die herauskommt.' : 'Tippe die Zeit an, die sie zeigt.', way: tapOn(...$('.clock-choices').children) }, // one of them
         ]));
         draw();
     }
@@ -86,12 +89,13 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
         const item = round[current];
         if (correct && item.mode === 'set') teach.done();
         if (correct) right += 1;
-        else if (item.mode === 'set') clock.turnTo(item.time % 720);
+        if (item.end !== undefined) clock.turnTo(item.end % 720);
+        else if (!correct && item.mode === 'set') clock.turnTo(item.time % 720);
         way.set(current, correct ? 'lit' : 'low');
         if (correct) { cheer(touched); fly(item.mode === 'set' ? face : touched, way.lamp(current)); nod(); } else again(touched); // after the lamp is lit: the star hides it until it lands
         $('.clock-ask').textContent = item.answer;
         fitWords($('.clock-ask'));
-        why.textContent = correct ? '' : miss;
+        why.textContent = correct ? '' : held(miss);
         say(correct ? 'Richtig!' : 'Fast! Tippe, dann geht es weiter.');
         locked = true;
         pause(board, correct ? PAUSE : MISSED, next);

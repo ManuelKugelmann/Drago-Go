@@ -92,6 +92,9 @@ export const CLOCK_BY_GRADE = [
     { from: 2, step: 15, afternoon: 0 },
     { from: 3, step: 5, afternoon: 0.3 },
     { from: 4, step: 5, afternoon: 0.5 },
+    { from: 5, step: 5, afternoon: 0.5, reckoned: 0.5, longest: 150 },
+    { from: 7, step: 5, afternoon: 0.5, reckoned: 1, longest: 330, back: 0.4 },
+    { from: 8, step: 5, afternoon: 0.5, reckoned: 1, longest: 600, back: 0.4, drives: 0.4 },
 ];
 
 // "Zahlenweg" (src/games/path): the boards a grade meets. max: largest number on a cell when adding. longest: stones of the way a board is built around,

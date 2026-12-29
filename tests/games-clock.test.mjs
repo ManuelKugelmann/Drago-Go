@@ -75,7 +75,7 @@ test('pulling the hour hand changes the hour and keeps the minutes; the buttons 
 });
 
 test('a round has eight different clocks, half to set and half to read, fitting the grade', () => {
-    for (let grade = 1; grade <= 6; grade++) {
+    for (let grade = 1; grade <= 4; grade++) {
         const random = seeded(grade);
         const step = grade === 1 ? 30 : grade === 2 ? 15 : 5;
         let afternoons = 0;
@@ -107,6 +107,41 @@ test('a round has eight different clocks, half to set and half to read, fitting 
             }
         }
         if (grade <= 2) assert.equal(afternoons, 0); else assert.ok(afternoons > 60);
+    }
+});
+
+const minutesOf = (text) => { const [, hours, minutes] = text.match(/(\d+):(\d\d) Uhr/); return Number(hours) * 60 + Number(minutes); };
+const lengthIn = (text) => Number(text.match(/(\d+) h/)?.[1] ?? 0) * 60 + Number(text.match(/(\d+) min/)?.[1] ?? 0);
+const inDay = (time) => ((time % 1440) + 1440) % 1440;
+
+test('from class 5 on times are reckoned: what comes out follows from what is told, and the way there is said after a miss', () => {
+    for (let grade = 5; grade <= 13; grade++) {
+        const random = seeded(grade), kinds = { on: 0, back: 0, drive: 0 };
+        for (let i = 0; i < 80; i++) {
+            const round = newRound({ grade, random }), reckoned = round.filter(({ ask }) => ask);
+            assert.equal(reckoned.length, grade < 7 ? CLOCKS / 2 : CLOCKS);
+            assert.equal(reckoned.filter(({ mode }) => mode === 'set').length, reckoned.length / 2);
+            for (const item of reckoned) {
+                const told = item.mode === 'read' ? item.time : minutesOf(item.ask), [, way, speed] = item.ask.match(/(\d+) km mit (\d+) km\/h/) ?? [];
+                const length = way ? (way / speed) * 60 : lengthIn(item.ask.replace(/^\D*\d+:\d\d Uhr/, '')), sign = /^Ankunft|war es vor/.test(item.ask) ? -1 : 1, end = inDay(told + sign * length);
+                kinds[way ? 'drive' : sign > 0 ? 'on' : 'back'] += 1;
+                assert.ok(Number.isInteger(length) && length > 0, item.ask);
+                assert.equal(item.answer, inDigits(end), item.ask);
+                assert.ok(item.ask.length <= 62 && item.how.length <= 76, `${item.ask} // ${item.how}`);
+                assert.ok(item.how.endsWith(`= ${item.answer}.`), item.how);
+                assert.equal(setMissLine(item, 0), item.how);
+                if (item.mode === 'set') {
+                    assert.equal(item.time, end);
+                    assert.ok(!isSet(item, item.start), item.ask);
+                } else {
+                    assert.equal(item.end, end);
+                    assert.ok(item.choices.length >= 2 && item.choices.length <= 5);
+                    assert.deepEqual(item.choices.filter((choice) => dialOf(minutesOf(choice)) === dialOf(end)), [item.answer], `${item.ask}: ${item.choices}`);
+                    assert.equal(new Set(item.choices).size, item.choices.length);
+                }
+            }
+        }
+        assert.ok(kinds.on > 50 && (grade < 7 ? !kinds.back : kinds.back > 50) && (grade < 8 ? !kinds.drive : kinds.drive > 30), `grade ${grade}: ${JSON.stringify(kinds)}`);
     }
 });
 

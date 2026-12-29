@@ -6,7 +6,7 @@ import { DIRECTIONS } from '../data/hike.js';
 import { hashText, seeded } from '../dragons/random.js';
 import { newRound as sorting } from '../games/articles/rules.js';
 import { newRound as bridges } from '../games/bridge/rules.js';
-import { newRound as clocks } from '../games/clock/rules.js';
+import { inDigits, newRound as clocks } from '../games/clock/rules.js';
 import { newRound as comparing, reason } from '../games/compare/rules.js';
 import { newRound as digging, said, shown as depthOf, told } from '../games/dig/rules.js';
 import { added, newRound as doubling, question as doubled, shown } from '../games/double/rules.js';
@@ -85,7 +85,7 @@ const gameLists = [
         question: `Start ${whole(tunnel.from)}: ${tunnel.signs.map(signText).join(', ')}`, right: whole(tunnel.chambers[tunnel.right]), wrong: tunnel.chambers.filter((_, at) => at !== tunnel.right).map(whole), why: reckoned(tunnel).join(', '),
     }))),
     game('clock', 'math', 'Uhrenturm', 'Eine Uhr ablesen oder stellen.', 1, (grade, random) => clocks({ grade, random }).map((item) => ({
-        question: item.mode === 'read' ? `Die Uhr zeigt ${item.answer}. ${item.shown}` : `Stelle die Uhr: ${item.shown}`, right: item.answer, wrong: (item.choices ?? []).filter((one) => one !== item.answer),
+        question: item.mode === 'read' ? `Die Uhr zeigt ${inDigits(item.time)}. ${item.shown}` : item.ask ?? `Stelle die Uhr: ${item.shown}`, right: item.answer, wrong: (item.choices ?? []).filter((one) => one !== item.answer), why: item.how,
     }))),
     game('dig', 'math', 'Steinschatz', 'Wie tief liegt der Fund?', 1, (grade, random) => { const { band, clues } = digging({ grade, random }); return clues.map((clue) => ({
         question: [clue.flags.map(({ at }) => `Fahne bei ${depthOf(band, at)}.`).join(' '), said(band, clue)].filter(Boolean).join(' '), right: depthOf(band, clue.at), why: `${NAMES.get(clue.find)}. ${told(band, clue).replace('Hier ist nichts. ', '')}`,

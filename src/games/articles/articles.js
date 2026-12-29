@@ -12,7 +12,7 @@ import { showFitted } from '../fit.js';
 import { snowFor } from '../in-snow.js';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
-import { pause, READ_RIGHT, READ_MISSED } from '../../pause.js';
+import { pause, READ_RIGHT, toRead } from '../../pause.js';
 import { tapOn } from '../hand.js';
 import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
 
@@ -81,8 +81,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         arrive([...bins.children]);
         say(current === 0 ? `${prompt} Schaffst du ${NEEDED} von ${items.length}?` : `${prompt} (${current + 1} von ${items.length})`);
         teach.steps(() => [
-            { on: word, line: 'Lies das Wort auf dem Brett.' },
-            { line: 'Tippe das Schild an, zu dem das Wort gehört.', way: tapOn(...bins.children) }, // one of them
+            { on: word, line: 'Lies, was auf dem Brett steht.' },
+            { line: 'Tippe das Schild an, zu dem es gehört.', way: tapOn(...bins.children) }, // one of them
         ]);
     }
 
@@ -100,9 +100,9 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         if (correct) { cheer(button); fly(button, way.lamp(current)); } else { again(button); hop(home, { delay: 250 }); }
         showFitted(word, item.solved);
         word.classList.add('solved');
-        say(correct ? `Richtig!${item.why ? ` ${item.why}` : ''}` : item.why ?? 'Schau, so ist es richtig.');
+        say(correct ? 'Richtig!' : item.why ?? 'Schau, so ist es richtig.');
         locked = true;
-        pause(board, correct ? READ_RIGHT : READ_MISSED, next);
+        pause(board, correct ? READ_RIGHT : toRead(item.why ?? ''), next);
     }
 
     function next() {

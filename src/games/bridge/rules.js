@@ -3,11 +3,13 @@
 // stone only wobbles, and the bridge is always finished: the round counts as won when few stones wobbled.
 // Chance comes from the injected `random`.
 // German dragons fill the gaps of a noun that a short clue describes (some letters stand there already and are
-// not asked for again), build a plural, or build the whole described word; English and Italian dragons build the
-// translation of a German word. Every word has as many places as letters, and its clue fits no other word we know.
+// not asked for again), build a plural, or build the whole described word; from grade 7 on the words are foreign words and,
+// later, the terms of the German lessons, with gaps. English and Italian dragons build the translation of a German word.
+// Every word has as many places as letters, and its clue fits no other word we know.
 import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { DEFINITIONS } from '../../data/definitions.js';
 import { PLURALS } from '../../data/german.js';
+import { FOREIGN_WORDS, TERMS } from '../../data/german-secondary.js';
 import { MORE_WORDS } from '../../data/english.js';
 import { integer, shuffled } from '../../tasks/chance.js';
 import { unitsOf } from '../../tasks/units.js';
@@ -21,6 +23,8 @@ const MORE_ENGLISH_FROM_GRADE = 5;
 const FIRST_ENGLISH_TO_GRADE = 5; // like the tasks: after that only the later words
 const PLURALS_FROM_GRADE = 2;
 const DEFINITIONS_FROM_GRADE = 2;
+const GAPS_TO_GRADE = 4; // later the described nouns are built whole
+const FOREIGN_FROM_GRADE = 7; // a year after the tasks begin with them; the terms, too, come a year after they were learnt
 // letters for the stones that do not belong to the word
 const ALPHABET = { german: 'abdefghiklmnoprstuwzäöü', english: 'abcdefghiklmnoprstuwy', italian: 'abcdefgilmnoprstuvz' };
 const longest = (grade) => (grade <= 1 ? 5 : grade === 2 ? 6 : grade <= 4 ? 8 : 10);
@@ -32,7 +36,7 @@ export const stoneFor = (letter) => (letter === 'ß' ? letter : letter.toUpperCa
 
 const lettersOf = (word) => [...word.toLowerCase()];
 /** Every German word of the game, as letters: a noun with gaps must not be mistaken for one of them. */
-export const KNOWN = [...new Set([...NOUNS, ...VERBS, ...ADJECTIVES].map((word) => word.de).concat(PLURALS.flatMap(({ word, forms }) => [word, forms[0]])).map((word) => word.toLowerCase()))].map(lettersOf);
+export const KNOWN = [...new Set([...NOUNS, ...VERBS, ...ADJECTIVES].map((word) => word.de).concat(PLURALS.flatMap(({ word, forms }) => [word, forms[0]]), FOREIGN_WORDS.map(({ word }) => word), TERMS.map(({ forms }) => forms[0])).map((word) => word.toLowerCase()))].map(lettersOf);
 
 /**
  * "Hund" -> [1, 3] ("H_n_"): the places the child fills. The first letter stays, and of the others up to more than
@@ -65,13 +69,17 @@ function candidates(subject, grade) {
     const later = grade >= MORE_ENGLISH_FROM_GRADE ? MORE_WORDS.flat().filter((word) => (word.from ?? 1) <= grade) : [];
     if (subject === 'english' && grade >= 3) return translated([...(grade <= FIRST_ENGLISH_TO_GRADE ? first : []), ...later], 'en', 'Englisch');
     if (subject === 'italian' && grade >= 3) return translated(first, 'it', 'Italienisch');
+    if (grade >= FOREIGN_FROM_GRADE) return [
+        ...FOREIGN_WORDS.map(({ word, forms }) => ({ prompt: 'Wie heißt das Fremdwort?', clue: `„${forms[0]}“`, answer: word, solved: `${word} = ${forms[0]}`, chapter: 'german:foreignWord' })),
+        ...TERMS.filter(({ from }) => from < grade).map(({ word, forms }) => ({ prompt: 'Wie heißt das?', clue: word, answer: forms[0], solved: forms[0], chapter: 'german:term' })),
+    ].map((word) => ({ ...word, gaps: (random) => gapsFor(random, word.answer) }));
     const articles = new Map(NOUNS.map((noun) => [noun.de, noun.article]));
     const described = DEFINITIONS.filter(({ word }) => articles.has(word))
         .map(({ word, clue }) => ({ prompt: 'Was ist das?', clue, lead: articles.get(word), answer: word, solved: `${articles.get(word)} ${word}`, chapter: 'german:spelling' }));
     const nouns = described.map((word) => ({ ...word, prompt: 'Welches Wort ist das?', gaps: (random) => gapsFor(random, word.answer) }));
     if (grade < PLURALS_FROM_GRADE) return nouns;
     const plurals = PLURALS.map(({ word, forms }) => ({ prompt: 'Wie heißt die Mehrzahl?', clue: `${word} – viele …`, answer: forms[0], solved: `${word} – viele ${forms[0]}`, chapter: 'german:plural' }));
-    return [...nouns, ...plurals, ...(grade < DEFINITIONS_FROM_GRADE ? [] : described)];
+    return [...(grade > GAPS_TO_GRADE ? [] : nouns), ...plurals, ...(grade < DEFINITIONS_FROM_GRADE ? [] : described)];
 }
 
 /**
