@@ -135,6 +135,7 @@ export function crownMaterial(sheet, side) {
                 float broad = chance(71.0), girth = girthOf(), high = mix(1.12, 0.90, broad);
                 vec2 at = position.xy; float leans = 6.2832 * chance(81.0), thick = mix(0.9, 1.15, broad) * (kind == ${CELLS.poplar} ? ${point(TRUNK.poplar)} : 1.0);
                 bent = vec2(cos(leans), sin(leans)) * mix(${point(LEAN.least)}, ${point(LEAN.most)}, chance(82.0)) * (conifer ? ${point(LEAN.conifer)} : 1.0);
+                float faces_ = 6.2832 * chance(6.0); vec2 own = vec2(cos(faces_), sin(faces_)); // the way a conifer stands
                 float sway = wind(spot.xy), tall = treeM * grown() * stands(spot.xy), sunward = against(foot.xy), n = part - ${STEM}.0, up = min(1.0, grown()) * stands(spot.xy);
                 vec4 seen;
                 if (part < -0.5) {
@@ -153,8 +154,11 @@ export function crownMaterial(sheet, side) {
                 } else if (conifer && n > ${CROWN}.0 - 0.5) {
                     // crisp tips of boughs, at the hem of the tiers that are turned to the eye
                     float k = n - ${CROWN}.0, side = mod(k, 2.0) * 2.0 - 1.0; int row = int(k * 0.5 + 0.1);
-                    vec4 lie = tier[row]; float turned = side * mix(0.30, 0.75, chance(k + 131.0)) + 0.3 * (chance(float(row) + 2.0) - 0.5);
-                    vec2 ahead = normalize(cameraPosition.xy - foot.xy + 0.01), way = ahead * cos(turned) + vec2(-ahead.y, ahead.x) * sin(turned), across_ = vec2(-way.y, way.x);
+                    // on the card that shows itself to the eye just now; where another one takes over they are drawn in
+                    vec2 ahead = normalize(cameraPosition.xy - foot.xy + 0.01); float lies = faces_ + 0.5 * (chance(float(row) + 2.0) - 0.5), off = (atan(ahead.y, ahead.x) - lies) / 1.5708, card_ = floor(off + 0.5);
+                    near *= 1.0 - smoothstep(0.38, 0.5, abs(off - card_));
+                    vec4 lie = tier[row]; float turned = lies + 1.5708 * card_ + side * mix(0.30, 0.75, chance(k + 131.0));
+                    vec2 way = vec2(cos(turned), sin(turned)), across_ = vec2(-way.y, way.x);
                     float wide = card[row].x * ${point(SPRIG.hem[0])} * mix(0.85, 1.15, chance(k + 137.0)), high = wide * 0.5, h = lie.x + high * (${point(1 - SPRIG.hem[1])} - near * (1.0 - at.y));
                     float out_ = mix(lie.z, lie.w, clamp((h - lie.x) / (lie.y - lie.x), 0.0, 1.0)) + near * mix(0.020, 0.006, at.y);
                     seen = viewMatrix * vec4(foot + vec3((bow(h) + (way * out_ + across_ * at.x * wide * near) * mix(0.90, 1.16, broad) + right * sway * h * 1.4) * treeM, h * tall), 1.0);
@@ -169,8 +173,8 @@ export function crownMaterial(sheet, side) {
                     vec4 lie = tier[row], piece = cut[row];
                     // seen from high above every other tier stands across the one below, so that the tree is a star and no square
                     float steep = smoothstep(0.66, 0.92, normalize(cameraPosition - foot).z), side = n - card[row].w, turned = 6.2832 * side / card[row].z + 0.5 * (chance(float(row) + 2.0) - 0.5) + mod(float(row), 2.0) * 0.7854 * steep;
-                    // to the eye, then round the stem
-                    vec2 ahead = normalize(cameraPosition.xy - foot.xy + 20.0 * vec2(right.y, -right.x)), way = ahead * cos(turned) + vec2(-ahead.y, ahead.x) * sin(turned), across = vec2(-way.y, way.x);
+                    // round the stem, each with its own place in the world: who walks past sees another side of the tree. Only the tip turns to the eye, it has no other side
+                    vec2 ahead = row == ${TIERS.length - 1} ? normalize(cameraPosition.xy - foot.xy + 20.0 * vec2(right.y, -right.x)) : own, way = ahead * cos(turned) + vec2(-ahead.y, ahead.x) * sin(turned), across = vec2(-way.y, way.x);
                     float h = mix(lie.x, lie.y, at.y);
                     vec2 off = bow(h) + (way * mix(lie.z, lie.w, at.y) + across * at.x * card[row].x) * mix(0.90, 1.16, broad) + right * sway * h * 1.4;
                     seen = viewMatrix * vec4(foot + vec3(off * treeM, h * tall), 1.0);

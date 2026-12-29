@@ -109,7 +109,7 @@ src/map/tiles/          map pieces: out of the map that comes with the game (are
 src/map/three/          the 3D map as numbers: ground, heights, light on the hills, houses, plants, the eye (pure, no three.js in here)
 src/map/three/lanterns.js  the lamps of the streets, with a cone of light, stronger in fog (view/solid/lanterns.js draws them)
 src/map/arrivals.js     a steady flow of dragons around the child: where few are left, the next one comes along after a while
-src/map/doors.js        magic portals at some places of both lands: which game or place of the adventure waits there today (data in src/data/doors.js, views by scripts/cut-behind.py);
+src/map/doors.js        magic portals at some places of both lands, small crystals with motes of light until the child is near: which game or place of the adventure waits there today (data in src/data/doors.js, views by scripts/cut-behind.py);
                         enter-doors.js goes in and comes back
 src/map/finds.js        stone, crystal, wood and grass to be found in the valleys of the hollow world, one piece for every right answer (find-places.js: as things on the map; which where: src/data/finds.js);
                         what grows in each valley: src/data/valleyPlants.js, cut by scripts/cut-valley-plants.py
@@ -164,7 +164,7 @@ src/adventure/          adventure places, story and finale; island/: the map whe
                         scripts/build-island.py); the places themselves as painted landscapes: src/data/landscapes.js, made by scripts/build-place.py out of the rows of
                         src/data/islands.js; view.js shows a level as a painting in depth (painted/), the same painting lying still where a device cannot do that (painted/still.js);
                         at a slant (deep/) or flat from above (scene.js) only where a painting is missing
-src/quests/             three goals a day, tasks and one piece of work about the house always among them: lanterns over the evening hill, opened from the lantern string in the library, told by the dragons (telling*.js), small lights at the gate on the map; flame*.js: the fire of learning that grows with every day, freezes when one is missed and is freed by right answers
+src/quests/             three goals a day, tasks and one piece of work about the house always among them: lanterns over the evening hill, opened from the lantern string in the library, told by the dragons (telling*.js), small lights at the gate on the map; crystal*.js: the ember crystal of learning, which grows with every day, is charged by the right answers of the day, freezes when a day is missed and is freed by right answers
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
 scripts/gen-icons.mjs   generates PWA icons (prebuild)
 tests/                  node --test
