@@ -1,6 +1,6 @@
 // "Verliebte Zahlen", pure rules: two numbers are in love when together they make the target (10, 20, 100 …; 0 and 1 from class 5 on).
-// A board is { target, stones: [number], texts: [what is written on each stone], heart: what is written in the heart } with a partner for every
-// stone. Where the couples make 1 the numbers are hundredths, written as the board's `writes` say: as a comma number, a fraction or percent.
+// A board is { target, stones: [number], texts: [what is written on each stone], heart: what is written in the heart, chapter: where it counts in the
+// exercise book, from class 5 on } with a partner for every stone. Where the couples make 1 the numbers are hundredths, written as the board's `writes` say: as a comma number, a fraction or percent.
 // Chance comes from the injected `random`.
 import { LOVERS_BY_GRADE, LOVERS_RANGE, RANGE_TOPIC } from '../../data/lovers.js';
 import { shuffled } from '../../tasks/chance.js';
@@ -35,7 +35,7 @@ const WRITTEN = {
  * One board: PAIRS pairs that make the target, as different as the target allows, the stones mixed. from: the smallest stone, where it is not the step
  * (below 0; a couple with a 0 in it is left out). writes: how the hundredths of a board that makes 1 are written; the two of a couple differently where there is more than one way.
  */
-export function newBoard({ target, step, from = step, writes }, random, fresh = createFresh()) {
+export function newBoard({ target, step, from = step, writes, chapter }, random, fresh = createFresh()) {
     const smaller = [];
     for (let n = from; n <= target / 2; n += step) if (n && target - n) smaller.push(n);
     const pool = [];
@@ -45,7 +45,7 @@ export function newBoard({ target, step, from = step, writes }, random, fresh = 
         return [{ value: n, text: first(n) }, { value: target - n, text: second(target - n) }];
     };
     const stones = shuffled(random, pool.flatMap(couple));
-    return { target, heart: writes ? '1' : whole(target), ...(writes && { writes }), stones: stones.map((stone) => stone.value), texts: stones.map((stone) => stone.text) };
+    return { target, heart: writes ? '1' : whole(target), ...(writes && { writes }), ...(chapter && { chapter }), stones: stones.map((stone) => stone.value), texts: stones.map((stone) => stone.text) };
 }
 
 export function newRound({ grade, random, fresh = createFresh(), closed = [] }) {

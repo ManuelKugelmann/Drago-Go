@@ -4,6 +4,7 @@ import './lovers.css';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
 import { newRound, choose, isPair, isWon, saidOf, WRONG_ALLOWED } from './rules.js';
 import { LOVERS_TEXT } from '../../data/lovers.js';
+import { emit } from '../../events.js';
 import { closed } from '../../storage/learned.js';
 import { tapOn } from '../hand.js';
 import { lights } from '../../kit/lights.js';
@@ -66,6 +67,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         locked = false;
         if (!game.done) return show();
         const won = isWon(game);
+        if (won) for (const { chapter } of game.boards) if (chapter) emit('task:right', { chapter }); // a board of class 5 up counts in its own chapter of the exercise book
         finish(won, won ? LOVERS_TEXT.won(friend.name) : [LOVERS_TEXT.again(game.wrong, WRONG_ALLOWED, friend.name), LOVERS_TEXT.againShort(game.wrong, WRONG_ALLOWED)]);
     }
 
