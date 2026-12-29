@@ -1,7 +1,7 @@
 // Questions as they are shown (src/tasks/question.js).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { answeredText, questionText, whyText } from '../src/tasks/question.js';
+import { answeredText, explained, questionText, whyText } from '../src/tasks/question.js';
 
 test('a gap stays with the word behind it, a sum with its question mark', () => {
     assert.equal(questionText({ input: 'choice', question: 'der, die oder das? ___ Eis' }), 'der, die oder das? ___\u00a0Eis');
@@ -27,6 +27,7 @@ test('a sum in an explanation stays on one line, the words around it may break',
     assert.equal(whyText({ why: 'Zerlege: 5 · 8 = 40 und 2 · 8 = 16.' }), 'Zerlege: 5\u00a0·\u00a08\u00a0=\u00a040 und 2\u00a0·\u00a08\u00a0=\u00a016.');
     assert.equal(whyText({ why: 'f′(x) = 3 · eˣ + (3x + 7) · eˣ. Und eins.' }), 'f′\u2060(x)\u00a0=\u00a03\u00a0·\u00a0eˣ\u00a0+\u00a0(3x\u00a0+\u00a07)\u00a0·\u00a0eˣ. Und eins.');
     assert.equal(whyText({ why: '4 · 6 = 24. Verschiedene Vorzeichen: minus. (−4) · 6 = −24.' }), '4\u00a0·\u00a06\u00a0=\u00a024. Verschiedene Vorzeichen: minus. (−4)\u00a0·\u00a06\u00a0=\u00a0−24.');
+    assert.deepEqual(explained('Klammere aus: 2,4 · 7 + 2,4 · 3 = 2,4 · 10 = 24.').split(' '), ['Klammere', 'aus:', '2,4\u00a0·\u00a07\u00a0+\u00a02,4\u00a0·\u00a03', '=\u00a02,4\u00a0·\u00a010', '=\u00a024.'], 'a very long one goes on from a "="');
 });
 
 test('a point and what x is stay in one piece', () => {

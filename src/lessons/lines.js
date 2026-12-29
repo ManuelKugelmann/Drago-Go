@@ -5,7 +5,7 @@ import { NATURE_CHAPTERS, NATURE_NAME, NATURE_SUBJECT, OLDER_FROM } from '../dat
 import { ADJECTIVES, NOUNS, VERBS } from '../data/words.js';
 import { LAMPS, chaptersOf, lampsOf } from '../tasks/chapters.js';
 import { endings } from '../tasks/notation.js';
-import { answeredText, questionText, whyText } from '../tasks/question.js';
+import { answeredText, explained, questionText, whyText } from '../tasks/question.js';
 import { taskKey } from '../tasks/tasks.js';
 import { AT_IT } from '../tasks/topics.js';
 
@@ -38,7 +38,7 @@ export const wordsOf = ({ subject, words }) => (words ?? []).map((de) => ({ de, 
 
 const partOf = (grade) => (grade < OLDER_FROM ? 'primary' : 'older');
 /** The steps in which a dragon explains it. */
-export const stepsOf = ({ subject, kind }, grade) => (subject === NATURE_SUBJECT ? NATURE_CHAPTERS[kind][partOf(grade)] : (LESSONS[kind] ?? []).map(endings));
+export const stepsOf = ({ subject, kind }, grade) => (subject === NATURE_SUBJECT ? NATURE_CHAPTERS[kind][partOf(grade)] : (LESSONS[kind] ?? []).map((step) => explained(endings(step))));
 /** What stands on the book about nature. */
 export const natureName = (grade) => NATURE_NAME[partOf(grade)];
 

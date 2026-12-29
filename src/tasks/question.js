@@ -14,5 +14,7 @@ export const questionText = (task) => kept(task.input === 'choice' ? task.questi
 const answered = (text, answer) => (/(^|\s)\?/.test(text) ? text.replace(/(^|\s)\?/, (_, before) => before + answer) : `${text}${HELD}${answer}`);
 /** A task with its answer where that is a number: "7 · 8 = 56"; what is asked in words and picked stays as it is. */
 export const answeredText = (task) => (task.input === 'choice' ? questionText(task).replace(/(=\s)\?$/, (_, is) => is + task.answer) : kept(answered(sum(task.question), task.answer)).replace(/ {2,}/g, '\n'));
-/** Why it is so (task.why), with every sum in it on one line. */
-export const whyText = (task) => kept(task.why).replace(/(?<=[\d)ˣ]) ([-+·:−=]) (?=[−(\d]|eˣ)/g, `${HELD}$1${HELD}`);
+/** What is explained in sentences, a step of a lesson for instance, with every sum in it on one line; a very long one may go on in the next, from a "=" on. */
+export const explained = (text) => kept(text).replace(/(?<=[\d)ˣ]) ([-+·:−=]) (?=[−(\d]|eˣ)/g, `${HELD}$1${HELD}`).replace(/[^ \n]{25,}/g, (long) => long.replace(/\u00a0=/g, (is, at) => (at < 12 ? is : ' =')));
+/** Why it is so (task.why). */
+export const whyText = (task) => explained(task.why);

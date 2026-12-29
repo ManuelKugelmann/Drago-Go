@@ -2,7 +2,7 @@
 // answer (tasks/entry.js), or stones with words to tap.
 import './answers.css';
 import { afterPress, blank, keyOf } from '../tasks/entry.js';
-import { answeredText, questionText, whyText } from '../tasks/question.js';
+import { answeredText, explained, questionText, whyText } from '../tasks/question.js';
 import { picturesFor } from '../tasks/language.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { emit } from '../events.js';
@@ -149,7 +149,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             on.onclick = !tip ? go : () => {
                 question.textContent = TASK_TEXT.tip;
                 question.classList.remove('wordy');
-                why.textContent = tip;
+                why.textContent = explained(tip);
                 question.append(why);
                 on.onclick = go;
                 turned();
