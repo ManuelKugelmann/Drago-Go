@@ -167,7 +167,7 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   slate says how much in words that have to be worked out, the child puts the amount together from four things that lie on the table (at least
   two, at most five) and settles it with the purse, the spoon or the embers. What lies there is written as a sum without its result. The table
   is seen from where the child stands, the kitchen of the home with its fire behind it. When it does
-  not fit, it is told how much is there and how much is missing or too much, and the child goes on from there; at the third time a way is shown.
+  not fit, it is told how the amount is worked out (`how.js`), the second time how much is there and how much is missing or too much, and the child goes on from there; at the third time a way is shown.
   Owner, 2026-12-25: "Buy cooking ingredients, ... time for cooking"; "Focus on verliebte zahlen and basic 1×1"; "division under 100". So in grades
   1 to 4 most orders are number pairs ("64 sind schon drin, 100 sollen es sein"), rows ("7 Holzbretter zu je 8 €", "7 · 8", "6-mal 8 min") and the
   way back ("6 Honiggläser kosten 42 €. Was kostet eins davon?", "56 : 7", "9 Töpfe nacheinander: 36 min. Und einer?"). By grade in

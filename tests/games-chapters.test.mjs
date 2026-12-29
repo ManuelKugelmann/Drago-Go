@@ -36,9 +36,13 @@ test('Obstsalat: a bowl counts for the chapter of its line, in the subject the l
     }
 });
 
-test('Buchstaben-Brücke: a German word counts for spelling or the plural, a translated one for the chapter of words it stands in', () => {
+test('Buchstaben-Brücke: a German word counts for spelling, the plural, foreign words or terms, a translated one for the chapter of words it stands in', () => {
+    const asks = { 'Wie heißt die Mehrzahl?': 'german:plural', 'Wie heißt das Fremdwort?': 'german:foreignWord', 'Wie heißt das?': 'german:term' };
     for (const grade of GRADES) {
-        for (const word of bridgeRound({ subject: 'german', grade, random: seeded(grade) }).words) assert.equal(word.chapter, word.prompt === 'Wie heißt die Mehrzahl?' ? 'german:plural' : 'german:spelling', word.answer);
+        for (const word of bridgeRound({ subject: 'german', grade, random: seeded(grade) }).words) {
+            assert.equal(word.chapter, asks[word.prompt] ?? 'german:spelling', word.answer);
+            if (grade >= 7) assert.ok(chapterOf(word.chapter, grade), `${word.chapter} in grade ${grade}`);
+        }
         for (const subject of ['english', 'italian']) for (const word of bridgeRound({ subject, grade, random: seeded(grade + 40) }).words) {
             if (grade < 3) { assert.match(word.chapter, /^german:(spelling|plural)$/); continue; } // no words of that language yet: German ones
             const german = word.clue.replace(/^(der|die|das) /, ''), unit = unitsOf(subject, grade).find((each) => each.id === word.chapter);

@@ -99,6 +99,8 @@ export const KITCHEN_TEXT = {
         measure: ['Genau richtig!', 'Das passt genau!', 'Lecker, genau so viel!'],
         cook: ['Genau lange genug!', 'Das passt genau!'],
     },
+    // before the way to the answer, the first time it does not fit
+    first: { much: { buy: 'Zu viel!', measure: 'Zu viel!', cook: 'Zu lang!' }, little: { buy: 'Zu wenig!', measure: 'Zu wenig!', cook: 'Zu kurz!' } },
     much: {
         buy: (have, off) => `Da liegen ${have}. Das sind ${off} zu viel.`,
         measure: (have, off) => `Im Topf sind ${have}. Das sind ${off} zu viel.`,

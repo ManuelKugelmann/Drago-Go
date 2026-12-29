@@ -1,7 +1,7 @@
 // "Drachenküche" screen: a slate with the recipe, the dragon at its pot, and a table with four things that are put together, a bowl to take one
 // back, and what settles it. A meal has three steps: the shopping is paid with coins, two things are measured into the pot and stirred in, and
 // hourglasses say how long it cooks. All three go alike: the child taps until the amount is right, and then settles it. When it does not fit,
-// it is told how much is there and how much is missing or too much, and goes on from there; at the third time a way to do it is shown.
+// it is told how that is worked out (how.js), the second time how much is there and how much is missing or too much, and goes on from there; at the third time a way to do it is shown.
 import './kitchen.css';
 import '../coins.css';
 import { artPath, artUrl } from '../../art.js';
@@ -203,7 +203,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         }
         emit('kitchen:off');
         const have = inSmall(unit, order().target + off), by = inSmall(unit, Math.abs(off));
-        say((off > 0 ? TEXT.much : TEXT.little)[step](have, by));
+        const { how } = order(), tooMuch = off > 0;
+        say(stirred === 1 && how ? `${TEXT.first[tooMuch ? 'much' : 'little'][step]} ${how}` : (tooMuch ? TEXT.much : TEXT.little)[step](have, by));
         if (stirred >= TRIES) return pause(root, READ_MISSED, showWay);
         busy = false;
         showPot();

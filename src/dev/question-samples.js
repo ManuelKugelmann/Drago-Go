@@ -79,7 +79,7 @@ const gameLists = [
         question: `${pair.left.text} oder ${pair.right.text}?`, right: pair[pair.larger].text, wrong: [pair[other[pair.larger]].text], why: reason(pair),
     }))),
     game('kitchen', 'math', 'Drachenküche', 'Einkaufen, abmessen, kochen: Die Antwort wird aus Kellen, Münzen oder Minuten zusammengelegt.', 1, (grade, random) => cooking({ grade, random }).orders.map((order) => ({
-        question: `${order.food}: ${order.ask}`, right: worked(order)?.replace('= ', '') ?? (order.kind === 'twelfths' ? `${order.target}/12 l` : inSmall(order.unit, order.target)),
+        question: `${order.food}: ${order.ask}`, right: worked(order)?.replace('= ', '') ?? (order.kind === 'twelfths' ? `${order.target}/12 l` : inSmall(order.unit, order.target)), why: order.how,
     }))),
     game('maze', 'math', 'Rechenhöhle', 'Der Reihe nach rechnen, dann die richtige Kammer wählen.', 1, (grade, random) => tunnels({ grade, random }).map((tunnel) => ({
         question: `Start ${whole(tunnel.from)}: ${tunnel.signs.map(signText).join(', ')}`, right: whole(tunnel.chambers[tunnel.right]), wrong: tunnel.chambers.filter((_, at) => at !== tunnel.right).map(whole), why: reckoned(tunnel).join(', '),
