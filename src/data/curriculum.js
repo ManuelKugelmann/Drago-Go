@@ -27,9 +27,9 @@ export const MATHS_BY_GRADE = [
     { from: 7, max: 1000, kinds: { negativeSums: 1, negativeTimes: 2, fractionSums: 1, fractionTimes: 1, decimalSums: 1, decimalTimes: 1, areas: 1, volumes: 1, percent: 1.5, percentTurned: 1.5, power: 1, expand: 2, binomial: 1, angles: 2, equation: 3, dataValues: 1.5 } },
     { from: 8, max: 1000, kinds: { negativeTimes: 1, percent: 1, percentTurned: 1, power: 1, expand: 1, equation: 1.5, equationWithSigns: 2, shortenFraction: 1, binomial: 1, angles: 1, functionValue: 2, slope: 1.5, lineCross: 1.5, ruleOfThree: 1, laplace: 2, equationPair: 2, circles: 2 } },
     { from: 9, max: 1000, kinds: { equationWithSigns: 1, equationPair: 1, circles: 1, functionValue: 1, slope: 1, lineCross: 1, binomial: 1, laplace: 1, squareRoot: 2, squareEquation: 1, quadraticValue: 2, similar: 1.5, rootPower: 1, pythagoras: 2, rightTriangleRatio: 2 } },
-    { from: 10, max: 1000, kinds: { equationWithSigns: 1, functionValue: 1, binomial: 1, laplace: 1, squareRoot: 1, squareEquation: 1, quadraticValue: 1, rootPower: 1, pythagoras: 1, rightTriangleRatio: 1, logValue: 3, growth: 3, angleValue: 2 } },
-    { from: 11, max: 1000, kinds: { equationWithSigns: 1, quadraticValue: 1, pythagoras: 1, logValue: 1, growth: 1, angleValue: 1, slope: 3, derivative: 3 } },
-    { from: 12, max: 1000, kinds: { squareRoot: 1, logValue: 1, angleValue: 1, slope: 1, derivative: 3, dotProduct: 3, expectedValue: 2 } },
+    { from: 10, max: 1000, kinds: { equationWithSigns: 1, functionValue: 1, binomial: 1, laplace: 1, squareRoot: 1, squareEquation: 1, quadraticValue: 1, rootPower: 1, pythagoras: 1, rightTriangleRatio: 1, logValue: 2, growth: 2.5, stages: 2, radians: 1, angleValue: 1.5, manyZeros: 1.5, solids: 2 } },
+    { from: 11, max: 1000, kinds: { equationWithSigns: 1, quadraticValue: 1, pythagoras: 1, logValue: 1, growth: 1, angleValue: 1, radians: 0.5, manyZeros: 1, solids: 0.5, asymptotes: 2, given: 2, slope: 1.5, derivative: 3, turning: 2 } },
+    { from: 12, max: 1000, kinds: { squareRoot: 1, logValue: 1, angleValue: 1, slope: 1, given: 1, asymptotes: 1, turning: 1.5, derivative: 3, dotProduct: 3, expectedValue: 2 } },
     { from: 13, max: 1000, kinds: { logValue: 1, angleValue: 1, derivative: 2, dotProduct: 2, expectedValue: 1, integral: 3 } },
 ];
 

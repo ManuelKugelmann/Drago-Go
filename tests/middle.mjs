@@ -1,4 +1,4 @@
-// Works out the tasks of src/tasks/maths-middle.js, maths-shares.js and maths-algebra.js on its own, without looking at how they are made.
+// Works out the tasks of src/tasks/maths-middle.js, maths-shares.js, maths-algebra.js and maths-10-11.js on its own, without looking at how they are made.
 import assert from 'node:assert/strict';
 
 const plain = (text) => text.replace(/\u00a0/g, ' ').replace(/(\d) (?=\d{3}\b)/g, '$1').replaceAll('−', '-').replace(/(\d),(?=\d)/g, '$1.');
@@ -63,6 +63,20 @@ const WAYS = [
     [/^Ein Stab von (\d+) m wirft (\d+) m Schatten, ein Turm (\d+) m\. {2}Höhe = \?$/, (m) => [(m[1] / m[2]) * m[3], 'm']],
     [/^Alle Seiten werden (\d+)-mal so lang\. Wie groß wird die Fläche\?$/, (m) => [m[1] ** 2, '-mal so groß']],
     [/^Alle Kanten werden (\d+)-mal so lang\. Wie groß wird das Volumen\?$/, (m) => [m[1] ** 3, '-mal so groß']],
+    [/^Pyramide: Grundfläche (\d+) cm², Höhe (\d+) cm\. {2}Volumen = \?$/, (m) => [(m[1] * m[2]) / 3, 'cm³']],
+    [/^Kegel: Radius (\d+) cm, Höhe (\d+) cm\. {2}Volumen = \? · π cm³$/, (m) => (m[1] ** 2 * m[2]) / 3],
+    [/^Kugel: Radius (\d+) cm\. {2}Oberfläche = \? · π cm²$/, (m) => 4 * m[1] ** 2],
+    [/^Kugel: Radius (\d+) cm\. {2}Volumen = \? · π cm³$/, (m) => (4 * m[1] ** 3) / 3],
+    [/^Beutel: (\d+) (\S+)e, (\d+) (?!\2)\S+e\. Zwei (mit|ohne) Zurücklegen\. {2}P\(beide \2\) = \?$/, (m) => { const all = +m[1] + +m[3], gone = m[4] === 'mit' ? 0 : 1; return (m[1] / all) * ((m[1] - gone) / (all - gone)); }],
+    [/^(\d+)° im Bogenmaß = \?$/, (m) => ({ pi: m[1] / 180 })],
+    [/^(\d*)π(?:\/(\d))? in Grad = \?$/, (m) => [((m[1] || 1) / (m[2] ?? 1)) * 180, '°']],
+    [/^f\(x\) = \(x \+ (\d)\) · \(x - (\d)\); {2}größte Nullstelle = \?$/, (m) => +m[2]],
+    [/^f\(x\) = x² - (\d+)x; {2}größte Nullstelle(?: = \?)?$/, (m) => +m[1]],
+    [/^f\(x\) = x([²³⁴]) · \(x - \d\)([²³⁴]); {2}Grad(?: = \?)?$/, (m) => raised(m[1]) + raised(m[2])],
+    [/^f\(x\) = \(\d+x \+ \d\) : \((\d?)x - (\d+)\); {2}senkrechte Asymptote bei x(?: = \?)?$/, (m) => m[2] / (m[1] || 1)],
+    [/^f\(x\) = \((\d+)x \+ \d\) : \((\d?)x - \d+\); {2}waagrechte Asymptote bei y(?: = \?)?$/, (m) => m[1] / (m[2] || 1)],
+    [/^(\d+) von \d+ Drachen [a-z]+, (\d+) davon [a-zü]+\. {2}P\([A-Z][a-zä]+ ist [a-zü]+\) = \?$/, (m) => m[2] / m[1]],
+    [/^f\(x\) = (-?)(\d?)x² [-+] (\d+)x \+ \d; {2}(Tief|Hoch)punkt bei x(?: = \?)?$/, (m) => { assert.equal(m[4], m[1] ? 'Hoch' : 'Tief'); return m[3] / (2 * (m[2] || 1)); }],
     [/^y = (\d+)x und x \+ y = (\d+); {2}x(?: = \?)?$/, (m) => m[2] / (1 + +m[1])],
 ];
 
@@ -76,9 +90,10 @@ export const isMiddle = (task) => rightOf(task.question) !== undefined;
 export function assertMiddle(task) {
     const right = rightOf(task.question), said = `${task.question} -> ${task.answer} of ${task.choices ?? 'any number'}`;
     if (task.input === 'number') return assert.equal(Number(task.answer), right, said);
+    if (right.pi) return assert.deepEqual(task.choices.filter((choice) => { const [, top, bottom] = /^(\d*)π(?:\/(\d))?$/.exec(choice); return Math.abs((top || 1) / (bottom ?? 1) - right.pi) < 1e-9; }), [task.answer], said);
     if (right.term) return assert.deepEqual(task.choices.filter((choice) => termAt(plain(choice)) === right.term), [task.answer], said);
     const [value, unit] = Array.isArray(right) ? right : [right, ''], fits = typeof value === 'function' ? value : (one) => Math.abs(one - value) < 1e-9;
-    const parts = task.choices.map((choice) => /^(\d+(?:\.\d+|\/\d+)?) ?(\D*)$/.exec(plain(choice)));
+    const parts = task.choices.map((choice) => /^(-?\d+(?:\.\d+|\/\d+)?) ?(\D*)$/.exec(plain(choice)));
     const worth = (text) => { const [top, bottom = 1] = text.split('/').map(Number); return top / bottom; };
     assert.ok(parts.every((part) => part?.[2] === unit), said);
     assert.deepEqual(task.choices.filter((_, i) => fits(worth(parts[i][1]))), [task.answer], said);
