@@ -57,7 +57,6 @@ const PEEK_EVERY_MS = 4600; // a hidden dragon stretches and looks about
 const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does with its body when it says that
 const FOUND_BY_ITSELF_MS = 14000; // a dragon that nobody finds comes by itself
 const VEIL = 16; // px of the dark veil under the name on which a bubble may lie
-const GLANCE_REACH = 220; // px from its eyes at which it looks fully at a thing it wishes for
 const FORCED_PLACE = new URLSearchParams(location.search).get('place'); // ?place=meadow: every meeting there, for a look; hollow-meadow: in the hollow world
 
 const one = (list) => list[Math.floor(Math.random() * list.length)];
@@ -153,7 +152,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             stage?.lay(row.children);
             // what it wishes for lies about it: now and then it glances there (dragons/canvas.js: options.sights)
             const wished = [...row.children].map((thing) => ({ left: row.offsetLeft + thing.offsetLeft, top: row.offsetTop + thing.offsetTop, width: thing.offsetWidth, height: thing.offsetHeight }));
-            live?.set({ sights: sightsOf({ left: x - wide / 2, top: y - height, width: wide, height }, wished, GLANCE_REACH) });
+            live?.set({ sights: sightsOf({ left: x - wide / 2, top: y - height, width: wide, height }, wished) });
             tap.style.cssText = `left:${x - wide / 2}px;top:${y - high}px;width:${wide}px;height:${high}px`;
         }
         const sizes = new ResizeObserver(measure);
