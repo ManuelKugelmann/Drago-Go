@@ -5,7 +5,7 @@ import { entryOf } from '../tasks/entry.js';
 import { fittingStep, givesAway, stepHelp } from '../tasks/help.js';
 import { FITTING_STEPS } from '../data/tasks/tips.js';
 import { LESSON_TEXT as TEXT } from '../data/lessonText.js';
-import { explained, questionText, whyText } from '../tasks/question.js';
+import { explained, questionText, whyText, withUnits } from '../tasks/question.js';
 import { taskKey } from '../tasks/tasks.js';
 import { pick, shuffled } from '../tasks/chance.js';
 
@@ -18,7 +18,7 @@ const made = ({ say, draw = null, above = [], line = null, note = null, ask = nu
 
 const LONG = 24, WIDE = 17; // letters of a question that is no sum any more; WIDE: of a line that only fits on the page in smaller letters
 export const isWide = (text) => text.split('\n').some((line) => line.length > WIDE);
-const cut = (text, long = isWide(text)) => { const [before, after = ''] = text.split(GAP); return { before, after, long }; };
+const cut = (text, long = isWide(text)) => { const [before, after = ''] = text.split(GAP).map(withUnits); return { before, after, long }; };
 const filled = (text, answer) => text.replace(GAP, answer);
 
 function askOf(random, { answer, wrong = null, help, why, signs = null, helped = null }) {

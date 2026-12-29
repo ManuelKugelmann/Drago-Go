@@ -55,8 +55,8 @@ function piecesOf(chapter, grade) {
     return [...steps, element('h4', '', 'Zum Beispiel'), ...examples];
 }
 
-/** friend: the dragon that learns along. practise(chapter): asks tasks of it, resolves when the child has enough. fresh: the book falls open at what is new for the child. Resolves when the book is closed. */
-export async function openLessons({ friend, grade, practise, fresh = false }) {
+/** friend: the dragon that learns along. practise(chapter): asks tasks of it, resolves when the child has enough. fresh: the book falls open at what is new for the child. taught: the id of a chapter that is shown at once; from its page the way out leads straight out of the book. Resolves when the book is closed. */
+export async function openLessons({ friend, grade, practise, fresh = false, taught = null }) {
     for (const subject of Object.keys(SUBJECTS)) fetchSome(picturesFor(subject, grade));
     let stageOf = await stagesNow(grade);
     const subjects = Object.keys(SUBJECTS).filter((id) => asked(id) === id && linesOf(id, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }).length).concat(NATURE_SUBJECT);
@@ -76,7 +76,7 @@ export async function openLessons({ friend, grade, practise, fresh = false }) {
                 <div class="lessons-ways" hidden><button type="button" class="lessons-do lessons-show">${LESSON_TEXT.show}</button><button type="button" class="lessons-do">${LESSON_TEXT.practise}</button></div></div>`;
         screen.style.setProperty('--many', subjects.length);
         const $ = (selector) => screen.querySelector(selector), page = $('.page'), text = $('.lessons-text'), title = $('.page h3');
-        let subject = subjects.includes(asked(friend.subject)) ? asked(friend.subject) : subjects[0], chapter = null, at = 0, pages = [], lines = [], pieces = [], room = 0, listAt = 0, busy = false, lesson = null;
+        let subject = subjects.includes(taught?.split(':')[0]) ? taught.split(':')[0] : subjects.includes(asked(friend.subject)) ? asked(friend.subject) : subjects[0], chapter = null, at = 0, pages = [], lines = [], pieces = [], room = 0, listAt = 0, busy = false, lesson = null;
 
         function row({ chapter: { id, name }, lamps: lit, state }) {
             const line = element('button', 'lessons-line'), says = element('span', '', large(name));
@@ -183,7 +183,7 @@ export async function openLessons({ friend, grade, practise, fresh = false }) {
         }
         function close() {
             if (lesson) { if (lesson.board.isConnected) shut(); return; }
-            if (chapter) { open(null, false); return; }
+            if (chapter && !straight) { open(null, false); return; }
             sizes.disconnect();
             still();
             live.destroy();
@@ -214,8 +214,14 @@ export async function openLessons({ friend, grade, practise, fresh = false }) {
         read();
         shelf();
         measure();
-        const next = fresh && nextNew(lines);
-        if (next) open(next.chapter, true);
+        const straight = taught && lines.find((line) => line.chapter.id === taught), next = fresh && nextNew(lines);
+        if (straight) {
+            chapter = straight.chapter;
+            pieces = piecesOf(chapter, grade);
+            shelf();
+            measure();
+            show();
+        } else if (next) open(next.chapter, true);
         const sizes = new ResizeObserver(measure);
         sizes.observe(text);
         $('.lessons-close').focus({ preventScroll: true });

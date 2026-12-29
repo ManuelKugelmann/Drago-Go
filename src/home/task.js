@@ -4,6 +4,7 @@ import '../base/world/bubbles.css';
 import '../encounter/encounter.css';
 import './home.css';
 import { CATEGORIES } from '../data/dragons.js';
+import { LESSON_TEXT } from '../data/lessonText.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
@@ -22,6 +23,7 @@ import { goalNews } from '../quests/telling-now.js';
 import { asSignpost, lightSigns, signLine } from '../signpost.js';
 import { likes } from '../storage/learned.js';
 import { inTurn } from '../tasks/chance.js';
+import { chapterOf } from '../tasks/chapters.js';
 
 const TRIES_PER_TASK = 2;
 const RIGHT_SHOWN = 900; // ms the right answer is seen before the next task comes
@@ -31,11 +33,13 @@ const UNDER = 10; // px of the room under the name (.encounter-top) on which a b
  * many: tasks in one run. onward: after a run the child may have another one. solved(), missed(): called for every right and every wrong answer; what solved gives back
  * (a promise of a line) the dragon says. content(): 0..1, how content the dragon is, for what it says after a run.
  * only: tasks of one chapter (tasks/chapters.js). own(run): a task of the place itself after so many right answers, or null for one of the dragon's subject. hello, praise: other words than usual. scene, time, weather: the place (encounter/place.js) and what it is like there, instead of the dragon's own.
+ * teach(chapter id), with onward: after a run in which a chapter had to be explained the child may have it shown; the sheet is put away then, the lesson is up to the caller.
  * -> how many tasks were solved when the child goes: 0 when the sheet was put away before the first one
  */
-export function askTask(friend, grade, { many = 1, onward = false, solved = null, missed = null, content = null, hello = TASK_TEXT.hello, praise = TASK_TEXT.praise, only = null, own = null, scene = friend.category, time = daytime(new Date().getHours()), weather = FAIR } = {}) {
+export function askTask(friend, grade, { many = 1, onward = false, solved = null, missed = null, content = null, hello = TASK_TEXT.hello, praise = TASK_TEXT.praise, only = null, own = null, teach = null, scene = friend.category, time = daytime(new Date().getHours()), weather = FAIR } = {}) {
     return new Promise((done) => {
         let misses = 0, right = 0, run = 0, gone = false; // right: solved in all, run: in this run
+        let hard = null; // the chapter that had to be explained last in this run
         let speech = 0; // px of the bubble; it only grows during a task, so the dragon does not jump with every word
         const one = inTurn(Math.random);
 
@@ -55,14 +59,17 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         const { id, vaulted } = placeOf(scene), hour = lightOf(id, time, weather), place = buildScene(id, weathered(hour, weather), vaulted);
         const holder = $('.encounter-picture'), bubble = $('.encounter-bubble');
         const panel = createTaskPanel({ subject: friend.subject, grade, only, onAnswer: answered, onClose: () => close() });
-        const more = document.createElement('button');
-        more.type = 'button';
-        more.className = 'home-more';
+        const onwards = document.createElement('div'), more = document.createElement('button'), show = document.createElement('button');
+        onwards.className = 'home-onward';
+        onwards.hidden = true;
+        onwards.append(show, more);
+        more.type = show.type = 'button';
         more.textContent = TASK_TEXT.more(many);
-        more.hidden = true;
-        more.addEventListener('click', () => { run = 0; more.hidden = true; panel.node.hidden = panel.question.hidden = false; showLamps(); next(one(TASK_TEXT.onward)); });
+        show.textContent = LESSON_TEXT.show;
+        show.addEventListener('click', () => { teach(hard); close(); });
+        more.addEventListener('click', () => { run = 0; hard = null; onwards.hidden = true; panel.node.hidden = panel.question.hidden = false; showLamps(); next(one(TASK_TEXT.onward)); });
         sheet.prepend(place);
-        sheet.append(panel.node, more);
+        sheet.append(panel.node, onwards);
         bubble.append(panel.question);
         speaks(bubble);
         panel.node.hidden = false;
@@ -85,7 +92,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         function measure() {
             const width = sheet.clientWidth, height = sheet.clientHeight, top = $('.encounter-top').offsetHeight - UNDER;
             if (!width || !height) return;
-            const under = panel.node.hidden ? more : panel.node, beside = under.offsetLeft;
+            const under = panel.node.hidden ? onwards : panel.node, beside = under.offsetLeft;
             speech = Math.max(speech, bubble.offsetHeight + TAIL);
             const frame = frameFor({ width, height, panel: { width: width - beside, height: under.offsetHeight }, speech, top });
             standLive(holder, frame);
@@ -123,6 +130,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
                 return;
             }
             say(TASK_TEXT.shown);
+            hard = panel.chapter() ?? hard;
             const anew = () => { speech = 0; measure(); };
             panel.explain((another) => next(another && !own ? TASK_TEXT.another : TASK_TEXT.other), (tip) => { say(''); speak(live, tip); anew(); });
             anew();
@@ -133,9 +141,11 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             if (onward) emit('run:done');
             if (!onward) { close(); return; }
             panel.node.hidden = panel.question.hidden = true;
-            more.hidden = false;
+            const taught = teach && hard && chapterOf(hard, grade);
+            show.hidden = !taught;
+            onwards.hidden = false;
             speech = 0;
-            say(line || goalNews() || (content?.() >= 0.99 ? TASK_TEXT.content : one(TASK_TEXT.done)));
+            say(taught ? TASK_TEXT.hard(taught.name) : line || goalNews() || (content?.() >= 0.99 ? TASK_TEXT.content : one(TASK_TEXT.done)));
             measure();
         }
         function close() {

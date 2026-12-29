@@ -1,7 +1,7 @@
 // Questions as they are shown (src/tasks/question.js).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { answeredText, explained, questionText, whyText } from '../src/tasks/question.js';
+import { answeredText, explained, questionText, whyText, withUnits } from '../src/tasks/question.js';
 
 test('a gap stays with the word behind it, a sum with its question mark', () => {
     assert.equal(questionText({ input: 'choice', question: 'der, die oder das? ___ Eis' }), 'der, die oder das? ___\u00a0Eis');
@@ -34,4 +34,10 @@ test('a point and what x is stay in one piece', () => {
     assert.equal(explained('Setz den y-Wert ein, die x-Achse und den Box-Plot auch.'), 'Setz den y\u2011Wert ein, die x\u2011Achse und den Box-Plot auch.');
     assert.equal(questionText({ input: 'number', question: 'f(x) = 2x + 9 bis x = 1, danach x + c.  Stetig für c' }).split('\n')[0], 'f(x) = 2x +\u00a09 bis x\u00a0=\u00a01, danach x + c.');
     assert.equal(questionText({ input: 'choice', question: 'Wo landet P(3\u00a0|\u00a0−2)?' }), 'Wo landet P(3\u00a0|\u2060\u00a0−2)?');
+});
+
+test('a unit stays with its number, also behind the gap for one', () => {
+    assert.equal(explained('Es kostet 14 €, und nach 3 h 20 min sind 20 % vorbei.'), 'Es kostet 14\u00a0€, und nach 3\u00a0h 20\u00a0min sind 20\u00a0% vorbei.');
+    assert.equal(withUnits(' € = 20 €'), '\u00a0€ = 20\u00a0€');
+    assert.equal(withUnits('5 mal, 4 gelbe'), '5 mal, 4 gelbe');
 });

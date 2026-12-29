@@ -676,24 +676,32 @@ export async function openBase({ berry = false, to = null } = {}) {
             setTimeout(() => { if (partner === near) showPartner(says); }, EAT_SECONDS * 1000);
         });
 
-        /** Tasks with one dragon. only: of one chapter (src/tasks/chapters.js). -> { solved, says: what it has to tell when it has grown } */
-        async function learnTogether(id, only = null) {
+        /** Tasks with one dragon. only: of one chapter (src/tasks/chapters.js); teach(chapter id): the child wants to be shown what was hard. -> { solved, says: what it has to tell when it has grown } */
+        async function learnTogether(id, only = null, teach = null) {
             let says = '';
             const solved = await askTask(residentOf(id).friend, keeper.grade, {
-                many: TASKS_IN_A_RUN, onward: true, only, content: () => keeper.residents(now()).find((one) => one.friend.id === id).learning / 100,
+                many: TASKS_IN_A_RUN, onward: true, only, teach, content: () => keeper.residents(now()).find((one) => one.friend.id === id).learning / 100,
                 async solved() { const line = await keeper.learned(id, 'task', now()); if (line !== REPLIES.task) says = line; return line === REPLIES.task ? '' : line; },
                 missed: () => keeper.missed(id, now()),
             });
             return { solved, says };
         }
+        /** The exercise book: chapters, how they are done, and tasks of just one of them. how: `fresh` or `taught` of openLessons(). -> as learnTogether() */
+        async function readTogether(id, how) {
+            const all = { solved: 0, says: '' };
+            await openLessons({ friend: residentOf(id).friend, grade: keeper.grade, ...how, async practise(chapter) { const { solved, says } = await learnTogether(id, chapter); all.solved += solved; all.says = says || all.says; } });
+            return all;
+        }
         const learnWith = (id, chapter = proposed) => once(async () => {
-            const { solved, says } = await away(() => learnTogether(id, chapter));
+            const { solved, says } = await away(async () => {
+                let hard = null;
+                const run = await learnTogether(id, chapter, (one) => { hard = one; }), read = hard ? await readTogether(id, { taught: hard }) : { solved: 0, says: '' };
+                return { solved: run.solved + read.solved, says: read.says || run.says };
+            });
             if (solved) await cheer(id, says || REPLIES.task); else settle();
         });
-        /** The exercise book: chapters, how they are done, and tasks of just one of them. fresh: it is opened at something new. */
         const readWith = (id, fresh = false) => once(async () => {
-            let solved = 0, says = '';
-            await away(() => openLessons({ friend: residentOf(id).friend, grade: keeper.grade, fresh, async practise(chapter) { const run = await learnTogether(id, chapter); solved += run.solved; says = run.says || says; } }));
+            const { solved, says } = await away(() => readTogether(id, { fresh }));
             if (solved) await cheer(id, says || REPLIES.task); else settle();
         });
 

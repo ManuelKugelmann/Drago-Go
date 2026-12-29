@@ -19,7 +19,7 @@ let recent = []; // the last few tasks, with any dragon, so the same one does no
 
 /**
  * only: the one chapter that is asked (tasks/chapters.js). onAnswer(correct, input): after every answer, input: what was tapped or typed; what follows is up to the caller. onClose(): the child puts the task away.
- * -> { node: the answers, question: what the dragon says, ask(own): a new task, or this one of the place where it is asked, again(input): the same one once more, showRight(), explain(next, turned): how it is worked out, lock(on) }
+ * -> { node: the answers, question: what the dragon says, ask(own): a new task, or this one of the place where it is asked, again(input): the same one once more, showRight(), explain(next, turned): how it is worked out, lock(on), chapter() }
  */
 export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose }) {
     const node = document.createElement('div');
@@ -159,6 +159,8 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             arrive([on]);
         },
         lock(on) { locked = on; },
+        /** The chapter (tasks/chapters.js) of the task that is asked: its id. */
+        chapter: () => task.chapter,
         leave() { window.removeEventListener('keydown', typed); },
     };
 }
