@@ -5,6 +5,7 @@ import { AURAS } from '../data/dragonAuras.js';
 import { DRESSING } from '../data/dragonDressing.js';
 import { ELEMENTS, STYLES } from '../data/dragonElements.js';
 import { GROWN } from '../data/dragonHeads.js';
+import { HEAD_SHAPES } from '../data/dragonHeadShapes.js';
 import { LASHES } from '../data/dragonLashes.js';
 import { BACK_FINS } from '../data/dragonBackFins.js';
 import { CLAWS } from '../data/dragonClaws.js';
@@ -85,12 +86,13 @@ const AURA_NAMES = { none: 'nichts', embers: 'Funken', frost: 'Frostglitzer', dr
 const SKIN_NAMES = { none: 'wie gemalt', beads: 'Perlen (Krustenechse)', gator: 'Alligator', moss: 'Moos', chameleon: 'Chamäleon', smooth: 'glatt (Molch)' };
 const MUSHROOM_NAMES = { fly: 'Fliegenpilz', panther: 'Pantherpilz', boletus: 'Steinpilz', chanterelle: 'Pfifferling', parasol: 'Parasol', morel: 'Morchel', russula: 'Täubling' };
 const CAP_NAMES = { red: 'rot', orange: 'orangefarben', yellow: 'gelb', green: 'grün', blue: 'blau', violet: 'violett', chestnut: 'kastanienbraun', bronze: 'schwarzbraun', tan: 'hellbraun', grey: 'grau', cream: 'cremeweiß' };
+const SKULL_NAMES = { monitor: 'Waran', gecko: 'Gecko', chameleon: 'Chamäleon', turtle: 'Schildkröte', crocodile: 'Krokodil', viper: 'Viper', iguana: 'Leguan', newt: 'Molch', agama: 'Agame', fox: 'Fuchs', badger: 'Dachs', deer: 'Reh', ibex: 'Steinbock', otter: 'Otter', seal: 'Robbe', bat: 'Fledermaus', bear: 'Bär', lynx: 'Luchs', ermine: 'Hermelin', hare: 'Hase', bull: 'Stier', mouse: 'Maus', marmot: 'Murmeltier', hedgehog: 'Igel' };
 const NOTHING = { none: null }, GAIT_NAMES = { two: 'aufrecht', four: 'auf vier Beinen' };
 
 /** What a dragon can be put together of (kit.js): { key: of its look, name, choices: [[name, value]] }. A new part stands here and is there. */
 export const PARTS = [
     ['element', 'Element', ELEMENTS, ELEMENT_NAMES], ['style', 'Farbstil', STYLES, STYLE_NAMES], ['shape', 'Form', SHAPES, SHAPE_NAMES], ['stature', 'Statur', STATURES, STATURE_NAMES], ['gait', 'Haltung', GAIT_NAMES, GAIT_NAMES], ['neck', 'Hals', NECKS, NECK_NAMES], ['breast', 'Brust', BREASTS, BREAST_NAMES],
-    ['snout', 'Schnauze', SNOUTS, SNOUT_NAMES], ['teeth', 'Zähne', TEETH, TEETH_NAMES], ['tongue', 'Zunge', TONGUES, TONGUE_NAMES], ['horns', 'Hörner', GROWN, HORN_NAMES], ['eyes', 'Augen', EYE_SHAPES, EYE_NAMES], ['eyeCut', 'Augenform', EYE_CUTS, CUT_NAMES], ['eyeSeat', 'Augenstellung', EYE_SEATS, SEAT_NAMES], ['eyeDome', 'Augenkuppel', EYE_DOMES, DOME_NAMES], ['eyeball', 'Augapfel', EYEBALLS, BALL_NAMES], ['pupils', 'Pupille', PUPILS, PUPIL_NAMES], ['pupilSize', 'Pupillengröße', PUPIL_SIZES, SIZE_NAMES], ['irisSize', 'Iris', IRIS_SIZES, SIZE_NAMES], ['lashes', 'Wimpern', LASHES, LASH_NAMES], ['iris', 'Augenfarbe', { ...IRIS_COLOURS, ...MANE_EYES }, IRIS_NAMES],
+    ['head', 'Kopf nach', HEAD_SHAPES, SKULL_NAMES], ['snout', 'Schnauze', SNOUTS, SNOUT_NAMES], ['teeth', 'Zähne', TEETH, TEETH_NAMES], ['tongue', 'Zunge', TONGUES, TONGUE_NAMES], ['horns', 'Hörner', GROWN, HORN_NAMES], ['eyes', 'Augen', EYE_SHAPES, EYE_NAMES], ['eyeCut', 'Augenform', EYE_CUTS, CUT_NAMES], ['eyeSeat', 'Augenstellung', EYE_SEATS, SEAT_NAMES], ['eyeDome', 'Augenkuppel', EYE_DOMES, DOME_NAMES], ['eyeball', 'Augapfel', EYEBALLS, BALL_NAMES], ['pupils', 'Pupille', PUPILS, PUPIL_NAMES], ['pupilSize', 'Pupillengröße', PUPIL_SIZES, SIZE_NAMES], ['irisSize', 'Iris', IRIS_SIZES, SIZE_NAMES], ['lashes', 'Wimpern', LASHES, LASH_NAMES], ['iris', 'Augenfarbe', { ...IRIS_COLOURS, ...MANE_EYES }, IRIS_NAMES],
     ['sort', 'Blätter, Farne, Kristalle', Object.fromEntries(SORTS.map((sort) => [sort, sort])), MATERIAL_NAMES], ['sortTint', 'Farbe davon', TINTS, TINT_NAMES],
     ['ears', 'Ohren', EARS, EAR_NAMES], ['mushroom', 'Pilz', MUSHROOMS, MUSHROOM_NAMES], ['capTint', 'Hutfarbe', CAP_TINTS, CAP_NAMES],
     ...Object.entries(GROWN_PARTS).flatMap(([part, [name, names, of]]) => [[part, name, { ...NOTHING, ...GROWTHS[part] }, { none: 'ohne', ...names }], [`${part}Of`, of, MATERIALS, MATERIAL_NAMES]]),

@@ -25,10 +25,10 @@ To the fifteen questions of the decision page, word for word, and the wishes tha
 
 | Question | Answer | Who | State |
 | --- | --- | --- | --- |
-| Landscape behind garden, farm and well | "Ja, so einbauen. More dysonsphere, soace stszikn hollpw world with magic sun" | map session | branch `hollow-forest` comes in; the land that closes overhead round a magic sun first as a sample |
+| Landscape behind garden, farm and well | "Ja, so einbauen. More dysonsphere, soace stszikn hollpw world with magic sun" | map session | the hollow forest is in; the land that closes overhead round a magic sun first as a sample |
 | Composed dragon names | "Nein. 2 parts only, increase variety" | techartist | stays off; new list with names of exactly two parts, shown to the owner first |
 | Heads after reptiles and mammals | "Zapfenzahn, Sandschnauz, Kieselkopf, Kaktuskralle, Plitschling, Flackerschweif, Glitzerfirn, Frostling, Felsenpurzel, Echohorn. The existing were also good. Mix." | techartist | in these ten kinds both heads occur, for newly met dragons; the others stay |
-| Dragon book like an old manuscript | "Ja, ersetzt das alte Buch. More medieval" | map session (`src/book/`), artist for initials and borders | open |
+| Dragon book like an old manuscript | "Ja, ersetzt das alte Buch. More medieval" | techartist (`src/book/`), artist for initials and borders | after the ten heads |
 | Tree house in the forest valley | "Ja, auch für die anderen Täler" | map session (`src/data/works.js`) | open: one large thing for each of the seven others |
 | Landscape in Drachenflug | "Ja, alle Länder so" | artist | at work on the other six |
 | Old and wise dragons | "Ja, einbauen. Horn hair depth issue" | techartist | open |
@@ -42,8 +42,12 @@ To the fifteen questions of the decision page, word for word, and the wishes tha
 | Four dragons with manes | "Ja, schlagt Namen vor. Mehr varianten mit mähnen.mehr varianten von allem. Nutze das volle spektrum des drachengenerators." | techartist | names proposed to the owner first |
 
 Further wishes of that evening: "Bahnhof in cavern ?" and "Monorail should show wheeks for recignizability of train" (done: the station has its own opening in the main cavern); "Previews through cave entranced jn main cavern shoukd fit scale"
-(done: `scripts/cut-views.py`, the garden's view follows); "Dracgenacker wie drachengarten" (map session, with the artist's scripts of the painted garden); "Varied garden crops. Use in kichen." (map session: `src/data/crops.js`, `cooking.js`, `src/games/kitchen/`);
+(done: `scripts/cut-views.py`, the garden's view follows); "Dracgenacker wie drachengarten" (done); "Varied garden crops. Use in kichen." (map session: `src/data/crops.js`, `cooking.js`, `src/games/kitchen/`);
 "Fruchtsalat: zahlen direkt auf frucht, nicht mit hjntergrund. Location für spiel: küche" (coder). Measured on the owner's phone: 60 pictures a second everywhere, only the map takes 3.9 s to appear (map session).
+
+Typed into the other sessions' chats later that evening: "Seamless sunrise / sundown  / weather / season by blending ?" (techartist: one module for the light by the height of the sun, `src/map/three/sunlit.js`, no position in it; the map session
+lets map, start, home, garden, farm, market, station and lessons follow it); "Larger kitchen, larger library" (artist: wings to the left and right as files of their own; map session: how far they are panned, where things stand);
+"Mor painterly fruit" (artist: `public/art/slice/`, food and supplies); "Improve Text placement in inked baloons" (techartist: `src/kit/speaks.js`, `balloon.js`, the bubbles' css); "Drachenbuch = dragodex = medieval scripture" (techartist, with the book).
 
 ## Places with a purpose
 

@@ -2,7 +2,6 @@
 // roof. Where the painting is missing it is drawn by code.
 import { artPath } from '../art.js';
 import { WELL } from '../data/well.js';
-import { addressIn } from '../kit/snowy.js';
 import { letGo, unpacked } from '../unpacked.js';
 
 const WIDE = 333, HIGH = Math.round(WIDE / WELL.shape); // px of the canvas; the painting fills it
@@ -45,11 +44,11 @@ function drawnBucket(full) {
 }
 
 /**
- * roof: whether it stands under the sky; snow: whether some lies on it.
+ * roof: whether it stands under the sky.
  * -> { well: a canvas, without the roof it ends above the posts, full: the picture of a full bucket, draw(up): how far the bucket has come, 0: down in the shaft .. 1: at the axle; null: it has been taken off, above(): where it hangs then, share of the canvas, leave() }
  */
-export async function wellPictures({ roof = true, snow = false } = {}) {
-    const load = async (address) => unpacked(await address).catch(() => null), [painted, water] = await Promise.all([load(addressIn('farm/well', snow && 'roof')), load(artPath('farm/bucket-full'))]);
+export async function wellPictures({ roof = true } = {}) {
+    const load = (art) => unpacked(artPath(art)).catch(() => null), [painted, water] = await Promise.all([load('farm/well'), load('farm/bucket-full')]);
     const cut = roof ? 0 : Math.floor(EAVES * HIGH), well = sheet(WIDE, HIGH - cut), ctx = well.getContext('2d'), body = sheet(WIDE, HIGH), full = water ?? drawnBucket(true);
     if (painted) body.getContext('2d').drawImage(painted, 0, 0, WIDE, HIGH); else drawnWell(body.getContext('2d'));
     if (!roof) unroofed(body.getContext('2d'));

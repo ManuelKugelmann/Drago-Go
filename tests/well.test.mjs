@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fetched, rained, thirsty, validFarm, work } from '../src/care/crops.js';
+import { fetched, thirsty, validFarm, work } from '../src/care/crops.js';
 import { BEDS } from '../src/data/crops.js';
 import { DRAWING, MOST_BUCKETS } from '../src/data/well.js';
 import { yardIn } from '../src/farm/well-layout.js';
@@ -26,14 +26,11 @@ test('the numbers are not always the same', () => {
     for (const grade of [1, 2, 3, 4, 5, 7]) assert.ok(new Set(Array.from({ length: 40 }, (_, seed) => waterSum({ thirsty: 3, grade, random: seeded(seed) }).text)).size >= 3, String(grade));
 });
 
-test('a bed is watered with what was drawn; rain needs none of it', () => {
+test('a bed is watered with what was drawn', () => {
     const now = 1e12, farm = validFarm({ beds: { a: { crop: 'cress', done: 1, since: now }, b: { crop: 'chili', done: 1, since: now } } }, now);
     assert.deepEqual([farm.water, thirsty(farm, now)], [0, ['a', 'b']]);
     const full = fetched(farm, 2), once = work(full, 'a', now);
     assert.deepEqual([full.water, once.water, thirsty(once, now)], [2, 1, ['b']]);
-    assert.equal(rained(full, now).water, 2);
-    const wet = rained(full, now);
-    assert.equal(rained(wet, now), wet);
     assert.deepEqual([validFarm({ water: 99 }, now).water, validFarm({ water: -1 }, now).water, validFarm({ water: 'x' }, now).water], [BEDS.length, 0, 0]);
 });
 

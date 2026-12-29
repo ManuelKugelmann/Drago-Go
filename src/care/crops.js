@@ -65,12 +65,6 @@ export const thirsty = (farm, now) => BEDS.filter((id) => bedAt(farm, id, now).w
 /** The farm after water for so many beds has been drawn. */
 export const fetched = (farm, beds) => ({ ...farm, water: Math.min(BEDS.length, farm.water + beds) });
 
-/** The farm after rain: every bed that was thirsty has had its water. The same farm if none was. */
-export function rained(farm, now) {
-    const dry = thirsty(farm, now);
-    return dry.length ? { ...dry.reduce((all, id) => work(all, id, now), farm), water: farm.water } : farm;
-}
-
 /** Whether what a crop gives still has room. basket: { food, treats } as stored */
 export function hasRoom(crop, { food, treats }) {
     const { berries, treat } = CROPS[crop].gives;

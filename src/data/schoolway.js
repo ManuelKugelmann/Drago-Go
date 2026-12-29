@@ -7,9 +7,7 @@ export const TALL = { high: { top: 5.8, bottom: -3.2 }, low: { top: 4.4, bottom:
 export const LEAN = 0.11; // how far the eye moves to a side, as a share of what the window shows
 export const BOARD_Z = 2.2; // where the board with names, books and pages stands
 
-export const GRASS = { low: [0.92, 0.94, 0.86], high: [1.1, 1.08, 1], shade: 0.5, drift: { lit: [1.13, 1.1, 0.94], dark: [0.76, 0.84, 0.86] } }; // at the child's feet, on the crest; how dark the side away from the light is; the large patches of light and shade: warm and cool
-/** The same in snow, over a picture that is nearly white: its colour, and how much of its strokes is left on so large a slope; spot: the soft shade under things. */
-export const SNOW = { ground: 'adventure/ground-snow-floor', colour: 'rgb(224 228 230)', strokes: 0.4, low: [0.94, 0.97, 1.04], high: [1.06, 1.07, 1.1], shade: 0.6, drift: { lit: [1.03, 1.03, 1.02], dark: [0.88, 0.92, 0.98] }, spot: '74 92 128' };
+export const GRASS = { ground: 'farm/field', tile: 6, low: [0.9, 0.95, 0.88], high: [1.02, 1.02, 0.98], shade: 0.62, drift: { lit: [1.03, 1.02, 0.96], dark: [0.66, 0.8, 0.74] } }; // at the child's feet, on the crest; how dark the side away from the light is; the large patches of light and shade: warm and cool
 export const TRODDEN = [1.72, 1.5, 1.06];
 export const STONE = { dark: [0.62, 0.6, 0.62], bright: [1.66, 1.6, 1.48] };
 
@@ -21,9 +19,9 @@ export const FAR = { paintings: [{ art: 'encounter-meadow', wide: 768 / 1344 }, 
 
 /** How far the eye moves to a side where the window shows `wide` units. */
 export const leanOn = (wide) => LEAN * Math.min(5, wide);
-/** wide: units that the window shows. -> { art, wide, tall }: which painting, and how large it hangs, so that its edge is never seen; where none is wide enough the last one is hung larger. */
-export function farFor(wide) {
-    const { paintings, part, tall, z } = FAR, away = (EYE[2] - z) / EYE[2], covers = 1.01 * (wide * away + 2 * leanOn(wide) * (away - 1)), long = (one) => (tall / part) * one.wide;
+/** wide: units that the window shows; far: as above. -> { art, wide, tall }: which painting, and how large it hangs, so that its edge is never seen; where none is wide enough the last one is hung larger. */
+export function farFor(wide, far = FAR) {
+    const { paintings, part, tall, z } = far, away = (EYE[2] - z) / EYE[2], covers = 1.01 * (wide * away + 2 * leanOn(wide) * (away - 1)), long = (one) => (tall / part) * one.wide;
     const one = paintings.find((each) => long(each) >= covers) ?? paintings.at(-1), more = Math.max(1, covers / long(one));
     return { art: one.art, wide: long(one) * more, tall: tall * more };
 }

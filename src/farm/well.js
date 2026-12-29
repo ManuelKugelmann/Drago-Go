@@ -9,39 +9,36 @@ import { calm } from '../calm.js';
 import { createSettle, lines } from '../clear/settle.js';
 import { PATH } from '../data/farmFields.js';
 import { DRAWING, MOST_BUCKETS, WELL, YARDS } from '../data/well.js';
-import { FIELD_PLANTS, inWinter } from '../data/farmland.js';
+import { farBehind } from '../data/backdrops.js';
+import { FIELD_PLANTS } from '../data/farmland.js';
 import { LIGHTS } from '../data/light.js';
 import { mountDragon } from '../dragons/canvas.js';
-import { letFall } from '../encounter/falling.js';
-import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { createHand } from '../games/hand.js';
 import { appear } from '../kit/appear.js';
 import { speaks } from '../kit/speaks.js';
-import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
-import { skyInside } from '../map/outdoors.js';
 import { smooth } from '../scene3d/ground.js';
 import { createHillside } from '../scene3d/hillside.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { closed } from '../storage/learned.js';
 import { waterSum } from '../tasks/water.js';
 import { sizeOf } from '../unpacked.js';
-import { dusted } from './dusted.js';
-import { pathMesh, rowsBetween, stepped } from './ground.js';
+import { pathMesh, rowsBetween, stepped, tuftsAlong } from './ground.js';
+import { TUFT, TURF } from './turf.js';
 import { WALL, WALL_ARTS, layWalls } from './walls.js';
 import { yardIn } from './well-layout.js';
 import { wellPictures } from './well-picture.js';
 
 const COMES_MS = 640, HURRY = 0.4, FLIES_MS = 380, QUICK_MS = 33, HOPS = 0.5; // a bucket comes up, and so much faster for each that is still wanted; it goes to its place; units: how high on its way
 const DRAGON = 1.9, FINGER = 56, NET = 0.36; // units high; px; how fine the net of the ground is, units
-const SOIL = 'farm/soil-hard', BEHIND = -3.4; // the trodden earth; z from where on the plants of the farm are seen here, too
+const SOIL = PATH.art, BEHIND = -3.4; // the trodden earth; z from where on the plants of the farm are seen here, too
 const CLEAR = 6, STEP = 0.1, NEAREST = 2; // px between the words and the well; units: how far the yard comes nearer until it is clear of them
 
 /** friend: the dragon that helps, with its `growth`, or null; thirsty: how many beds. -> for how many of them there is water now; 0: the child went back */
 export async function openWell({ friend, grade, thirsty }) {
-    const sum = waterSum({ thirsty, grade, closed: closed(), random: Math.random }), time = daytime(new Date().getHours()), sky = skyInside(), snow = isWinter(sky), pictures = await wellPictures({ snow });
+    const sum = waterSum({ thirsty, grade, closed: closed(), random: Math.random }), time = daytime(new Date().getHours()), pictures = await wellPictures();
     return new Promise((done) => {
         const screen = element('div', 'market well'), canvas = element('canvas', 'well-place'), spot = element('div', 'well-dragon'), header = element('header', 'market-header top-signs'), title = element('h2', 'hanging-sign', DRAWING.name);
         const back = element('button', 'market-close secondary', 'Zurück'), says = element('p', 'world-bubble market-says'), crank = element('button', 'well-tap well-crank'), row = element('div', 'well-row'), out = element('button', 'well-tap well-out'), go = element('button', 'well-go', DRAWING.done);
@@ -56,14 +53,13 @@ export async function openWell({ friend, grade, thirsty }) {
         speaks(says);
         header.append(title, back);
         asSignpost(back);
-        const light = weathered(snow ? winterLight(time) : LIGHTS[time], sky);
+        const light = LIGHTS[time];
         lightSigns(screen, time);
         screen.append(canvas, spot, row, crank, out, header, says, go);
         document.body.append(screen);
 
-        let place = null, live = null, loop = null, yard = null, soil = null, over = false;
+        let place = null, live = null, loop = null, yard = null, over = false;
         let full = 0, waiting = 0, up = null, seen = 0, drawn = -1; // buckets that stand there; how many are still wanted; how far the next one has come, 0 .. 1; when that was; how many are laid
-        const seasonal = (plants) => (snow ? inWinter(plants) : plants);
         const flying = new Map(); // number of a bucket -> since when it is on its way
         const hand = createHand(screen);
 
@@ -89,10 +85,10 @@ export async function openWell({ friend, grade, thirsty }) {
         }
         /** Wall, path and what grows there. */
         function layYard(land) {
-            soil ??= snow ? dusted(land.picture(SOIL)) : land.picture(SOIL);
-            land.stage.mesh('path', pathMesh(land.height, smooth(yard.path), PATH), soil, { soft: true });
+            land.stage.mesh('path', pathMesh(land.height, smooth(yard.path), PATH), land.picture(SOIL), { soft: true });
+            land.stage.mesh('path-tufts', tuftsAlong(land.height, smooth(yard.path), PATH.half, TUFT), land.picture(TURF[1]), { edges: true });
             layWalls(land, yard.steps);
-            seasonal(yard.plants).forEach((plant, i) => land.plant(`yard-${i}`, { ...plant, turned: i % 2 === 1 }));
+            yard.plants.forEach((plant, i) => land.plant(`yard-${i}`, { ...plant, turned: i % 2 === 1 }));
         }
         function layWell() {
             const { stage, height } = place.land, { x, z, high } = yard.well;
@@ -151,7 +147,6 @@ export async function openWell({ friend, grade, thirsty }) {
         function leave(beds) {
             if (over) return;
             over = true;
-            dry();
             hand.stop();
             loop?.stop();
             live?.destroy();
@@ -166,9 +161,9 @@ export async function openWell({ friend, grade, thirsty }) {
         go.addEventListener('click', () => { if (!over && count() === full) settle.check(full); });
         back.addEventListener('click', () => leave(0));
         const goFlat = () => { place = null; screen.classList.remove('deep'); crank.replaceChildren(pictures.well); lay(crank, { left: screen.clientWidth * 0.5, top: screen.clientHeight * 0.28, width: 150, height: 207 }); layFlat(); };
-        const plants = seasonal(FIELD_PLANTS).filter(({ art, z }) => z < BEHIND && art !== 'farm/well'), grown = seasonal(Object.values(YARDS).flatMap((one) => one.plants)).map(({ art }) => art);
+        const plants = FIELD_PLANTS.filter(({ art, z }) => z < BEHIND && art !== 'farm/well'), grown = Object.values(YARDS).flatMap((one) => one.plants).map(({ art }) => art);
         const shape = (hill, seen, low, ends) => { const { steps } = yardIn(seen); return { height: stepped(hill, steps), step: NET, rowsAt: rowsBetween(steps, { ...ends, step: NET }) }; };
-        const ready = createHillside(canvas, { light, plants, arts: [...new Set([SOIL, ...WALL_ARTS, ...grown])], outside: [WALL.art], shape, laid, lost: goFlat }).then((made) => {
+        const ready = createHillside(canvas, { light, plants, arts: [...new Set([SOIL, TURF[1], ...WALL_ARTS, ...grown])], far: farBehind('field'), shape, laid, lost: goFlat }).then((made) => {
             if (over) return made?.leave();
             if (!made) return goFlat();
             place = made;
@@ -179,7 +174,7 @@ export async function openWell({ friend, grade, thirsty }) {
         }).catch((error) => { console.warn(error); goFlat(); });
         try { if (friend) live = mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child', facing: 'right', place: { name: 'meadow', much: LIGHTS[time].thrown }, onPaint: painted }); } catch (error) { console.warn(error); }
         if (!live) { loop = createLoop(painted, () => topScreenLately() !== screen); loop.start(); }
-        const dry = letFall(canvas, sky, () => topScreenLately() !== screen), watcher = () => screen.classList.toggle('across', screen.clientWidth > screen.clientHeight);
+        const watcher = () => screen.classList.toggle('across', screen.clientWidth > screen.clientHeight);
         watcher();
         new ResizeObserver(watcher).observe(screen);
         ask();

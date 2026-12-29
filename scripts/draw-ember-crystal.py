@@ -31,7 +31,8 @@ def quartz():
     before(canvas, rng, ((38, 117, 20, 10), (90, 116, 24, 11), (62, 120, 15, 7))); return canvas
 
 
-def ember():
+def ember(rocks=True):
+    """rocks: the broken pieces at its foot. -> the canvas of the crystal, and of its light"""
     size = (130, 170); canvas, main, rng = grown(size, SMOKY, ((40, 146, 11, 62, -0.48), (92, 146, 12, 66, 0.42), (84, 150, 13, 104, 0.17), (59, 154, 25, 144, -0.05)), ((64, 153, 50, 17),), 8)
     x, y = canvas.x, canvas.y; at = (62, 108); h, w = x.shape
     wave = 1 + 0.12 * noise(rng, h, w, 9 * FINE, 9 * FINE); d = np.hypot((x - at[0]) / 23, (y - at[1]) / 41) * wave
@@ -45,7 +46,7 @@ def ember():
     lump = Canvas(*size); own = np.random.default_rng(5); body(lump, faces(own, 8.5, 10.5, 8, around=7, front=5), at[0], at[1] + 3, own, CHAR, 0.3, soft=0.8, line=0.5, wash=0, contact=0, rough=0.5)
     veins = np.clip(1 - np.abs(noise(own, h, w, 5 * FINE, 5 * FINE)) / 0.20, 0, 1)[..., None]; lump.rgb[...] = lump.rgb * (1 - veins * 0.85) + np.array((250, 176, 92)) * veins * 0.85
     canvas.over(lump.rgb, cv2.GaussianBlur(lump.alpha, (0, 0), 0.7 * FINE) * 0.62, 0)
-    before(canvas, rng, ((34, 158, 22, 11), (97, 157, 26, 12), (64, 163, 17, 7)))
+    if rocks: before(canvas, rng, ((34, 158, 22, 11), (97, 157, 26, 12), (64, 163, 17, 7)))
     core = (heat ** 1.3 + 0.5 * veins[..., 0] * lump.alpha).astype(np.float32); a, b = (cv2.GaussianBlur(core, (0, 0), s * FINE) for s in (5, 15))
     room = np.clip(np.minimum.reduce([x, size[0] - x, y, size[1] - y]) / 14, 0, 1)
     glow = Canvas(*size); glow.over(np.full((h, w, 3), 255, np.float32), (np.clip(0.55 * core + 0.4 * a + 0.75 * b, 0, 1) * room).astype(np.float32), 0)

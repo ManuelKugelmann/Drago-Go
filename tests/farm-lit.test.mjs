@@ -4,11 +4,10 @@ import assert from 'node:assert/strict';
 import { BUILDS } from '../src/data/farmBuilds.js';
 import { LIGHTS } from '../src/data/light.js';
 import { litArts, litSheet } from '../src/farm/lit.js';
-import { winterLight } from '../src/kit/winter.js';
 
-test('from dusk on, in winter too, the light is fetched; by day it is not', () => {
-    for (const light of [LIGHTS.dusk, LIGHTS.night, winterLight('dusk'), winterLight('night')]) assert.deepEqual(litArts(light), ['farm/glass-light']);
-    for (const light of [LIGHTS.day, winterLight('day')]) assert.deepEqual(litArts(light), []);
+test('from dusk on the light is fetched; by day it is not', () => {
+    for (const light of [LIGHTS.dusk, LIGHTS.night]) assert.deepEqual(litArts(light), ['farm/glass-light']);
+    assert.deepEqual(litArts(LIGHTS.day), []);
 });
 
 test('the light lies exactly over the greenhouse, and grows with it; nothing else has one', () => {

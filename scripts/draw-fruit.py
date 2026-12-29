@@ -14,10 +14,12 @@ from scipy import ndimage as ndi
 
 from dabs import dabbed
 from joinery import ART
+from strokes import along_form, stroked
 
 OUT = ART / 'slice'
 SIZE, UNIT, FINE = 480, 170, 2
 KEY = np.array((-0.54, -0.60, 0.59))
+INK = np.array((58, 36, 24), np.float32)
 SHAPES = {'apple': (1.04, 0.98), 'orange': (1.02, 1), 'melon': (1.12, 0.98), 'kiwi': (1.1, 0.95), 'plum': (1.06, 0.98), 'lemon': (1.12, 0.93), 'peach': (1.03, 1)}
 rgb = lambda text: np.array([int(text[i:i + 2], 16) for i in (1, 3, 5)], np.float32)
 # how bright a spot is -> what the light does to its colour: cool and violet in the shade, warm where it falls
@@ -46,7 +48,15 @@ def outline(kind):
         points = np.concatenate([part, part[::-1] * (-1, 1), part * (-1, -1), part[::-1] * (1, -1)])
     else:
         turn = np.linspace(0, 2 * np.pi, 200, endpoint=False); points = np.stack([np.cos(turn), np.sin(turn)], -1)
-    return points * (a, b)
+    turn = np.arctan2(points[:, 1], points[:, 0]); grown = sum(much * np.cos(waves * (turn - at)) for waves, much, at in GROWTH[kind])
+    if kind in DIPS: grown = grown - DIPS[kind] * np.exp(-((turn + np.pi / 2) / 0.30) ** 2)
+    return points * (a, b) * (1 + grown)[:, None]
+
+
+# no fruit is a ball: [how many bulges round it, how high, where the first one lies]; below: how deep the dip is its stem stands in
+GROWTH = {'apple': [(3, 0.012, 0.5), (5, 0.008, 1.2)], 'orange': [(2, 0.014, 0.4), (3, 0.010, 1.9), (7, 0.004, 0)], 'melon': [(2, 0.012, 0.3), (3, 0.012, 0.9)], 'kiwi': [(1, 0.020, 0.2), (3, 0.012, 0.7), (4, 0.008, 0)],
+          'plum': [(1, 0.014, 1.3), (3, 0.014, 1.7), (5, 0.004, 0)], 'lemon': [(3, 0.012, 0.3), (5, 0.010, 1.0)], 'peach': [(3, 0.018, np.pi / 2), (2, 0.008, 0.6)]}
+DIPS = {'orange': 0.02, 'melon': 0.015, 'plum': 0.045, 'peach': 0.085}
 
 
 def cloud(at, seed, size, rough=1):
@@ -77,7 +87,7 @@ class Body:
 
     def lit(self, seed=1, flat=0.0, rough=0.035):
         """How bright it is, 0 to 1: matte, in tones with painted edges, light thrown back from the meadow below."""
-        way, _ = self.faces(); g = 0.36 + 0.60 * (way @ KEY) * (1 - flat) + 0.45 * flat
+        way, _ = self.faces(); g = 0.30 + 0.70 * (way @ KEY) * (1 - flat) + 0.45 * flat
         round_ = np.stack([np.cos(self.lon) * 0.5, np.sin(self.lon) * 0.5, self.lat * 1.5], -1).astype(np.float32)  # strokes run round it, not from pole to pole
         g = g + rough * (1.0 * cloud(self.spot, seed, 0.30, 2) + 0.6 * cloud(round_, seed + 1, 0.16, 2)) * (1.25 - 0.6 * clip(g))
         back = clip(way @ np.array((0.55, 0.72, 0.0)) - 0.62) * 0.55
@@ -86,6 +96,21 @@ class Body:
 
 def shone(colour, light):
     return colour * np.stack([np.interp(light, LIGHT[0], LIGHT[1][:, k]) for k in range(3)], -1).astype(np.float32)
+
+
+def brushed(colour, body, light, along=None, seed=1, **more):
+    """Its skin or its flesh laid on with the brush. along: the angle of the strokes; without it they follow the light round the body."""
+    return stroked(colour, body.on, along_form(light, 40) if along is None else along, tuple(w * FINE for w in (36, 20, 9)), seed, **{'lively': 0.045, 'miss': 11, 'long': 3.0, **more})
+
+
+def in_the_kitchen(colour):
+    """The tones of the painted kitchen: calmer than fruit in the sun, warm from its fire."""
+    grey = colour @ np.array((0.3, 0.59, 0.11), np.float32); return (grey[..., None] + (colour - grey[..., None]) * 0.86) * (0.97, 0.935, 0.90)
+
+
+def down_the_skin(body):
+    """From the stem to the blossom, as the skin has grown."""
+    gy, gx = np.gradient(blurred(body.up, 0.02)); return np.arctan2(gy, gx)
 
 
 painted = lambda colour, on, reach: dabbed(colour, reach * FINE, on, 0.35 * FINE)  # reach: px of the picture
@@ -106,11 +131,11 @@ class Sheet:
         Image.fromarray(np.dstack([out.clip(0, 255), a * 255]).round().astype(np.uint8)).save(path, quality=quality, alpha_quality=80, method=6); print(path.name, path.stat().st_size)
 
 
-def lined(sheet, body, tone, wide=(1.5, 3.2)):
+def lined(sheet, body, tone, wide=(2.2, 4.8)):
     """The line round it: thin where the light falls, a little fuller away from it, uneven as drawn by hand."""
     turn = np.arctan2(y, x); away = clip(0.5 + 0.5 * np.cos(turn - np.arctan2(0.6, 0.54))); hand = 0.5 * np.sin(turn * 5 + 1) + 0.5 * np.sin(turn * 11 + 2)
-    w = wide[0] + (wide[1] - wide[0]) * away + 0.35 * hand
-    sheet.over(tone, body.on * soft(w - body.edge, 1.0) * (0.62 + 0.3 * away))
+    w = wide[0] + (wide[1] - wide[0]) * away + 0.5 * hand
+    sheet.over(tone * 0.35 + INK * 0.5, body.on * soft(w - body.edge, 1.0) * (0.78 + 0.2 * away))
 
 
 def ribbon(sheet, middle, wide, colour, steps=70, across=18, line=None, thin=1.5):
@@ -207,9 +232,15 @@ def peach(b):
     return mixed(c, rgb('#f3d3ae'), clip((b.s - 0.72) / 0.28) ** 2 * 0.42), rgb('#6b2f2c')  # its down catches the light at the edge
 
 
-def crown(sheet, kind, body):
-    """Stem and leaf, where it has one: where its pole is, so it grows out of its hollow."""
+def crowned(sheet, kind, body):
+    """Stem and leaf, where it has one, laid on with a small brush, their shade on the skin."""
     if kind in ('kiwi', 'lemon'): return
+    own = Sheet(); crown(own, kind, body); off = int(0.05 * UNIT * FINE); shade = cv2.GaussianBlur(np.roll(own.a, (off * 2, off), (0, 1)), (0, 0), 0.02 * UNIT * FINE); sheet.over(rgb('#2c1a1c'), shade * 0.38 * body.on)
+    dark = own.rgb @ np.array((0.3, 0.59, 0.11), np.float32); sheet.over(stroked(in_the_kitchen(own.rgb), own.a, along_form(dark, 9), (14, 8), 7, 0.05, 9, long=2.4, keep=24), own.a)
+
+
+def crown(sheet, kind, body):
+    """They stand where its pole is, so they grow out of its hollow."""
     top = {'apple': -0.80, 'orange': -0.95, 'melon': -0.93, 'plum': -0.90, 'peach': -0.90}[kind]; shade = np.exp(-(((x - 0.02) / 0.17) ** 2 + ((y - top - 0.03) / 0.07) ** 2)); sheet.over(rgb('#2c1a1c'), shade * 0.5 * body.on)
     if kind == 'orange':
         for turn in (0.15, 1.1, 2.1, 3.0): leaf(sheet, (0, top), turn, 0.13, 0.1, '#7a8a4a', 5)
@@ -218,15 +249,17 @@ def crown(sheet, kind, body):
 
 
 SKINS = {f.__name__: f for f in (apple, orange, melon, kiwi, plum, lemon, peach)}
+GROWN = ('apple', 'melon', 'kiwi')  # the strokes run from stem to blossom
 DULL = {'kiwi': 0.06, 'peach': 0.05, 'orange': 0.02, 'melon': 0.015}
 
 
 def whole(kind):
     b = Body(kind, tilt={'kiwi': 0.95, 'lemon': 0.1, 'melon': 0.3}.get(kind, 0.42), lies={'kiwi': -0.7}.get(kind, 0.0)); colour, tone = SKINS[kind](b); light = b.lit(seed=ord(kind[0]), rough=0.055)
     c = shone(colour, light); sheen = np.exp(-(((x + 0.40) * 0.8 + (y + 0.47) * 0.6) / 0.24) ** 2 - (((x + 0.40) * -0.6 + (y + 0.47) * 0.8) / 0.12) ** 2) * (0.8 + 0.3 * cloud(b.spot, 90, 0.08)); c = mixed(c, rgb('#fff4dc'), clip(sheen) * (0.10 if kind in DULL else 0.24))
-    sheet = Sheet(); sheet.over(painted(c, b.on, 3.2), b.on); lined(sheet, b, tone)
+    c = brushed(in_the_kitchen(painted(c, b.on, 3.2)), b, light, down_the_skin(b) if kind in GROWN else None, seed=ord(kind[1]))
+    sheet = Sheet(); sheet.over(c, b.on); lined(sheet, b, tone)
     if kind == 'kiwi': fuzz(sheet, b)
-    crown(sheet, kind, b); sheet.save(kind)
+    crowned(sheet, kind, b); sheet.save(kind)
 
 
 def fuzz(sheet, b):
@@ -336,7 +369,7 @@ def kiwi_cut(b):
 
 
 def plum_cut(b):
-    c = mixed(np.broadcast_to(rgb('#dba04c'), (*x.shape, 3)), rgb('#e9bd6c'), clip(0.35 + 0.5 * fibres(b, 131, 0.13) + 0.2 * cloud(b.spot, 132, 0.2))); c = mixed(c, rgb('#b4543f'), clip((b.s - 0.70 + 0.05 * fibres(b, 133, 0.2)) / 0.24) * 0.75); return kernel(c, 0.33, 0.43, rgb('#a3744a'), rgb('#c07a3c'), 134)
+    c = mixed(np.broadcast_to(rgb('#dba04c'), (*x.shape, 3)), rgb('#e9bd6c'), clip(0.35 + 0.5 * fibres(b, 131, 0.13) + 0.2 * cloud(b.spot, 132, 0.2))); c = mixed(c, rgb('#b4543f'), clip((b.s - 0.70 + 0.05 * fibres(b, 133, 0.2)) / 0.24) * 0.75); return kernel(c, 0.33, 0.43, rgb('#a3744a'), rgb('#c07a3c'), 137)
 
 
 def peach_cut(b):
@@ -350,7 +383,8 @@ def cut(kind):
     b = Body(kind, tilt=0.0); outside = Body(kind); skin, tone = SKINS[kind](outside); c = globals()[f'{kind}_cut'](b); g = 0.62 - 0.17 * (x * 0.6 + y * 0.7) + 0.035 * cloud(b.spot, 91, 0.3, 2); c = shone(c, 0.6 * g + 0.4 * (np.floor(g * 9) + soft((g * 9) % 1 - 0.5, 0.5)) / 9)
     wet = np.exp(-(((x + 0.42) * 0.78 + (y + 0.44) * 0.62) / 0.30) ** 2 - (((x + 0.42) * -0.62 + (y + 0.44) * 0.78) / 0.10) ** 2); c = mixed(c, rgb('#fffaf0'), clip(wet * (0.8 + 0.5 * cloud(b.spot, 92, 0.09))) * 0.26)
     rind = RINDS[kind] * UNIT * (1 + 0.12 * cloud(b.spot, 93, 0.3)); c = painted(c, b.on, 1.8); dark = shone(skin, clip(0.62 - 0.28 * (x * 0.6 + y * 0.7))); c = mixed(c, c * 0.80, soft(rind + 2.2 - b.edge, 2.5)); c = mixed(c, dark, soft(rind - b.edge, 1.2))
-    sheet = Sheet(); sheet.over(c, b.on); lined(sheet, b, tone, (1.4, 2.6)); sheet.save(f'{kind}-cut')
+    c = stroked(in_the_kitchen(c), b.on, np.arctan2(y, x), tuple(w * FINE for w in (22, 11, 5)), ord(kind[2]), 0.035, 9, long=2.6, keep=26)  # the strokes run from the middle to the rim
+    sheet = Sheet(); sheet.over(c, b.on); lined(sheet, b, tone); sheet.save(f'{kind}-cut')
 
 
 # ---------- the bowl: half as wide as 1, 230 px; the middle of its rim at BOWL in the picture
@@ -387,7 +421,9 @@ def bowl():
     side = mixed(np.broadcast_to(tone, (*u.shape, 3)), tone * 0.72, clip(0.38 + 0.42 * grain)); side = mixed(side, tone * 0.55, np.exp(-((h - 0.085) / 0.008) ** 2) * 0.7 + np.exp(-((h - 0.115) / 0.006) ** 2) * 0.45); side = shone(side, clip(g - 0.22 * np.exp(-(h / 0.035) ** 2)))
     front = Sheet(WIDE, HIGH); below = v > 0; cover = soft(body * ROUND, 1.0) * soft(-outer * ROUND + 1, 1.0) * below; front.over(side, cover); front.over(line, cover * soft(2.4 - body * ROUND, 1.0) * 0.85); front.over(rim, soft(outer * ROUND, 1.0) * soft(-inner * ROUND, 1.0) * below)
     front.over(line, soft(1.1 - np.abs(outer * ROUND), 1.0) * (v > 0.02) * 0.75); front.over(line, soft(2.2 - outer * ROUND, 1.0) * soft(outer * ROUND, 1.0) * below * clip((0.04 - v) / 0.02) * 0.85); front.over(line, soft(1.1 - np.abs(inner * ROUND), 1.0) * below * 0.5); front.over(rgb('#f6dcb0'), soft(1.6 - np.abs(outer * ROUND - 4.2), 1.6) * soft(-inner * ROUND - 1.5, 1.5) * below * clip(0.75 - 0.5 * u) * 0.6)
-    for one, name in ((back, 'bowl-back'), (front, 'bowl-front')): one.rgb = painted(one.rgb, one.a, 1.4); one.save(name)
+    for one, name in ((back, 'bowl-back'), (front, 'bowl-front')):
+        ring = np.arctan(-u * (0.30 if one is front else -0.10))  # the strokes run round it, as it was turned
+        one.rgb = stroked(in_the_kitchen(painted(one.rgb, one.a, 1.4)), one.a, ring, (26, 14, 7), 12, 0.04, 9, long=4.5, keep=24); one.save(name)
 
 
 def silhouette():

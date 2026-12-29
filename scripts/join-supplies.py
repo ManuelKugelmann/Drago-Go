@@ -11,6 +11,7 @@ import cv2
 import numpy as np
 from PIL import Image
 from joinery import ART, DARK, FINE, IRON, LINE, OAK, PALE, SHADE, Picture, noise, rope
+from strokes import repainted
 
 FOOT, TILT = 4, 0.2  # TILT: how far a level circle opens, seen a little from above
 
@@ -170,7 +171,8 @@ def honey():
 
 
 ALL = dict(pumpkin=pumpkin, apples=apples, flour=flour, water=water, cheese=cheese, planks=planks, hay=hay, honey=honey)
-def one(name): return ALL[name]().done()
+SMOOTH = ('pumpkin', 'cheese', 'honey')  # what has no grain of its own is laid on with the brush
+def one(name): picture = ALL[name]().done(); return repainted(picture) if name in SMOOTH else picture
 
 
 if __name__ == '__main__':

@@ -14,8 +14,8 @@ WIDE, HIGH, FINE = 1024, 256, 2          # px of a sheet; it is painted twice as
 UNIT = (320 * FINE, 183 * FINE)          # px of one unit of the farm across and down, where it lies flat: the child looks at it from low down
 RIDGES = 4                               # as in src/farm/bed.js
 SUN = np.array((-0.55, -0.42, 0.72)) / np.linalg.norm((-0.55, -0.42, 0.72))
-TONES = np.array(((50, 35, 31), (82, 58, 45), (120, 86, 63), (160, 120, 86), (204, 164, 122)), np.float32)  # from the furrow to the light
-INK = np.array((44, 28, 26), np.float32)
+TONES = np.array(((92, 68, 54), (118, 88, 66), (146, 111, 82), (172, 134, 99), (200, 163, 121)), np.float32)  # from the furrow to the light
+INK = np.array((78, 56, 46), np.float32)
 W, H = WIDE * FINE, HIGH * FINE
 Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
 

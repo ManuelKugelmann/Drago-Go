@@ -1,18 +1,15 @@
 // A hill in the meadow as a place in depth: the slope with its plants, the sky and the far hills behind its crest, and one live dragon that stands or hops on it.
 // The eye only moves a little to the sides, so near things pass far ones. What lies on it is up to the scene (storage/meadow.js, farm/place.js);
-// the hill itself is described in data/schoolway.js. While snow lies in the light it is given, hill and far hills are white.
+// the hill itself is described in data/schoolway.js.
 import { hangInDepth } from '../ambient/deep.js';
 import { BEAT_MS } from '../ambient/timing.js';
 import { artPath } from '../art.js';
 import { calm } from '../calm.js';
-import { AIR, BY_NIGHT, EYE, FAR, FORMS, GRASS, HILL, MOVING, SNOW, TALL, farFor, leanOn } from '../data/schoolway.js';
+import { AIR, BY_NIGHT, EYE, FAR as OUTSIDE, FORMS, GRASS, HILL, MOVING, TALL, farFor, leanOn } from '../data/schoolway.js';
 import { createLean } from '../encounter/lean.js';
 import { hopAt } from '../encounter/way.js';
 import { fidelity } from '../fidelity.js';
-import { evened } from '../kit/evened.js';
-import { quieter, snowOn, snowOver } from '../kit/snow.js';
 import { varied } from '../kit/varied.js';
-import { isWinter } from '../kit/winter.js';
 import { letGo, sizeOf, unpacked } from '../unpacked.js';
 import { driftAt } from './drifts.js';
 import { fitted } from './fitted.js';
@@ -44,15 +41,10 @@ function softSpot(tint) {
     return canvas;
 }
 
-const turn = () => new Promise((next) => { setTimeout(next, 0); }); // the page gets its turn between two pictures
-/** picture: loaded; paint(picture): another one instead of it. Where that cannot be painted the first one stays. */
-function replaced(picture, paint) {
-    try { const now = paint(picture); letGo(picture); return now; } catch (error) { console.warn(error); return picture; }
-}
 
 /**
- * canvas: where it is drawn; light: of the hour and the weather (data/light.js, encounter/light.js); plants: [{ art, x, z, height, built: it does not grow, white: snow is painted on it already }], each gets a look of its own (kit/varied.js); arts: more pictures the scene needs;
- * outside: names of those on which snow lies in winter, like on the plants;
+ * canvas: where it is drawn; light: of the hour and the weather (data/light.js, encounter/light.js); plants: [{ art, x, z, height, built: it does not grow }], each gets a look of its own (kit/varied.js); arts: more pictures the scene needs;
+ * far: what hangs behind the crest, as FAR in data/schoolway.js, else the sky and the hills there;
  * shape(height, seen, low, { near, far }): the hill in another form, laid anew for every size of the window -> { height(x, z), step: of its net, rowsAt: as for groundMesh }; low: only the slope is seen;
  * middle(): px from the left of what the eye stands straight before, else the middle of the window; laid(land): called whenever the window has got its size: now the scene lays its own things; lost(): it cannot be shown any longer.
  * -> null where there is no WebGL or a picture is missing, else {
@@ -66,39 +58,31 @@ function replaced(picture, paint) {
  * land: { stage, light, shadow: a soft round picture, height(x, z), picture(name), placeAt(x, y): px -> [x, y, z] on the ground, or null, pxOf([x, y, z]) -> { x, y, unit: px of one unit there },
  *         unit(): px of one unit in the plane z = 0, seen(): the window in that plane, enlarge(z): how much larger than there a thing is seen, plant(key, { art, x, z, height, turned }) }
  */
-export async function createHillside(canvas, { light, plants: grown, arts = [], outside = [], shape = null, middle = null, laid, lost }) {
-    const plants = varied(grown), snowy = isWinter(light), meadow = snowy ? SNOW.ground : 'race/forest-ground', inSnow = (picture) => (snowy ? replaced(picture, (one) => snowOver(one, FAR.part)) : picture);
-    const farHere = farFor((TALL.high.top - TALL.high.bottom) * (canvas.clientWidth / Math.max(1, canvas.clientHeight))).art;
-    const names = [...new Set([farHere, meadow, ...plants.map((plant) => plant.art), ...arts])];
+export async function createHillside(canvas, { light, plants: grown, arts = [], far = OUTSIDE, shape = null, middle = null, laid, lost }) {
+    const plants = varied(grown);
+    const farHere = farFor((TALL.high.top - TALL.high.bottom) * (canvas.clientWidth / Math.max(1, canvas.clientHeight)), far).art;
+    const names = [...new Set([farHere, GRASS.ground, ...plants.map((plant) => plant.art), ...arts])];
     const pictures = new Map(await Promise.all(names.map(async (name) => [name, await unpacked(artPath(name)).catch(() => null)])));
     const missing = [...pictures.values()].some((picture) => !picture);
     let stage = null;
     try { stage = missing || !canvas.isConnected ? null : createStage(canvas); } catch (error) { console.warn(error); }
     if (!stage) { pictures.forEach((picture) => picture && letGo(picture)); return null; }
 
-    if (snowy) {
-        pictures.set(farHere, inSnow(pictures.get(farHere)));
-        pictures.set(meadow, replaced(pictures.get(meadow), (one) => quieter(one, SNOW.colour, SNOW.strokes)));
-        const lies = new Map([...outside.map((art) => [art, false]), ...plants.filter((plant) => !plant.white).map((plant) => [plant.art, !plant.built])]);
-        for (const [art, grows] of lies) { pictures.set(art, replaced(pictures.get(art), (one) => snowOn(one, grows))); await turn(); }
-        if (!canvas.isConnected) { stage.dispose(); pictures.forEach(letGo); return null; }
-    }
-    else pictures.set(meadow, replaced(pictures.get(meadow), evened));
     stage.forms({ ...FORMS, sun: light.sun });
     stage.light(light.place);
-    const size = fitted(canvas), lean = createLean(), shadow = softSpot(snowy ? SNOW.spot : '28 34 16');
+    const size = fitted(canvas), lean = createLean(), shadow = softSpot('28 34 16');
     let planted = new Set(); // keys of what grows there as the window is now
     let height = smooth, seen = null, unitPx = 1, dragon = null, below = 0.09, at = null, tall = 1, walk = null, drawnAt = 0;
 
     const airAt = (x, y, away) => [AIR.left + x * (AIR.right - AIR.left), AIR.top - y * (AIR.top - AIR.bottom), 0].map((one, i) => EYE[i] + ((one - EYE[i]) * away) / EYE[2]);
-    const air = hangInDepth(stage, snowy ? [] : light.motes ? BY_NIGHT : MOVING, { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(smooth, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
+    const air = hangInDepth(stage, light.motes ? BY_NIGHT : MOVING, { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(smooth, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
     const placeAt = (x, y) => seenAt(height, { eye: EYE, window: seen }, x / canvas.clientWidth, y / canvas.clientHeight);
     const enlarge = (z) => EYE[2] / (EYE[2] - z);
     const plant = (key, { art, x, z, height: high, turned }) => {
         const picture = pictures.get(art), [w, h] = sizeOf(picture), y = height(x, z);
         planted.add(key);
         stage.sheet(`shadow-${key}`, { at: [x, y, z - 0.02], width: (high * w) / h, height: high * 0.16, below: 0.5, picture: shadow, onTop: true, shared: true });
-        stage.sheet(key, { at: [x, y, z], width: ((turned ? -high : high) * w) / h, height: high, below: 0.03, picture, foot: high * (snowy ? 0.05 : 0.09), tufts: !snowy, haze: [0.8, 0.9, 0.94, z < HILL.crest ? 0.16 : 0], shared: true });
+        stage.sheet(key, { at: [x, y, z], width: ((turned ? -high : high) * w) / h, height: high, below: 0.03, picture, foot: high * 0.09, tufts: true, haze: [0.8, 0.9, 0.94, z < HILL.crest ? 0.16 : 0], shared: true });
     };
     const land = {
         stage, light, shadow, placeAt, enlarge, plant,
@@ -114,9 +98,9 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
         unitPx = high / (top - bottom);
         const straight = middle?.() ?? wide / 2;
         seen = { left: -straight / unitPx, right: (wide - straight) / unitPx, top, bottom };
-        const reach = Math.max(-seen.left, seen.right) * 2.2 + 2, far = HILL.crest - BEYOND, form = shape?.(smooth, seen, low, { near: NEAR, far });
+        const reach = Math.max(-seen.left, seen.right) * 2.2 + 2, beyond = HILL.crest - BEYOND, form = shape?.(smooth, seen, low, { near: NEAR, far: beyond });
         height = form?.height ?? smooth;
-        stage.mesh('ground', groundMesh(height, { left: -reach, right: reach, near: NEAR, far, step: form?.step, rowsAt: form?.rowsAt, paint: painted(snowy ? SNOW : GRASS) }), pictures.get(meadow));
+        stage.mesh('ground', groundMesh(height, { left: -reach, right: reach, near: NEAR, far: beyond, step: form?.step, rowsAt: form?.rowsAt, tile: GRASS.tile, paint: painted(GRASS) }), pictures.get(GRASS.ground));
         layFar();
         planted = new Set();
         plants.forEach((one, i) => plant(`plant${i}`, one));
@@ -124,13 +108,13 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
         for (const key of before) if (!planted.has(key)) for (const one of [key, `shadow-${key}`]) stage.remove(one); // a window of another shape has other plants
     }
 
-    // the sky and the hills far away: in the middle of the window, a wide window gets a wide painting
+    // what is far away: in the middle of the window, a wide window gets a wide painting
     async function layFar() {
-        const { z, foot, part } = FAR, middle = (seen.left + seen.right) / 2 / enlarge(z), { art, wide, tall: high } = farFor(seen.right - seen.left), left = middle - wide / 2, right = middle + wide / 2;
+        const { z, foot, part } = far, middle = (seen.left + seen.right) / 2 / enlarge(z), { art, wide, tall: high } = farFor(seen.right - seen.left, far), left = middle - wide / 2, right = middle + wide / 2;
         if (!pictures.has(art)) { // the window has become wide
             const picture = await unpacked(artPath(art)).catch(() => null);
             if (!stage || !picture || pictures.has(art)) return letGo(picture);
-            pictures.set(art, inSnow(picture));
+            pictures.set(art, picture);
             return layFar();
         }
         stage.panel('far', [[left, foot, z], [right, foot, z], [left, foot + high, z], [right, foot + high, z]], pictures.get(art), [0, 0, 1, part]);

@@ -13,27 +13,22 @@ import { LIGHTS } from '../data/light.js';
 import { GOODS, MARKET, STALLS } from '../data/market.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { createLean } from '../encounter/lean.js';
-import { letFall } from '../encounter/falling.js';
-import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { ERRAND } from '../data/errand.js';
 import { bought, missing, purseFor } from '../errand/list.js';
 import { createSheet } from '../errand/sheet.js';
+import { artPath } from '../art.js';
 import { topScreenLately } from '../back.js';
 import { addStars } from '../garden/earn.js';
 import { createLearner } from '../home/learner.js';
 import { appear, pictures } from '../kit/appear.js';
 import { glanceAt } from '../kit/glances.js';
 import { gripPicture } from '../kit/grip.js';
-import { hazeOver } from '../kit/haze.js';
 import { createNearer } from '../kit/nearer.js';
 import { SCALES_ART } from '../kit/scales.js';
-import { hangUp } from '../kit/snowy.js';
 import { speaks } from '../kit/speaks.js';
-import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
-import { skyInside } from '../map/outdoors.js';
 import { hangLights } from '../parallax/light.js';
 import { gather } from '../motion.js';
 import { READ_MISSED, READ_RIGHT, pause } from '../pause.js';
@@ -71,7 +66,7 @@ export async function openMarket({ friend, grade, list = null }) {
         speaks(says);
         header.append(title, back);
         asSignpost(back);
-        const time = daytime(new Date().getHours()), sky = skyInside(), light = weathered(isWinter(sky) ? winterLight(time) : LIGHTS[time], sky);
+        const time = daytime(new Date().getHours()), light = LIGHTS[time];
         lightSigns(screen, time);
         hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things });
 
@@ -80,7 +75,7 @@ export async function openMarket({ friend, grade, list = null }) {
         /** Another dragon sells there every day. */
         function setUp(which) {
             const species = pickSpecies((day * 0.381966 + names.indexOf(which) / names.length) % 1);
-            return createStall({ name: which, seller: { dragon: { id: `market-${which}`, seed: day, species: species.id, category: species.category }, growth: 0.5 }, place: { name: 'town', much: LIGHTS[time].thrown }, onTake: take, onWalk: walkOver, snowy: isWinter(sky) });
+            return createStall({ name: which, seller: { dragon: { id: `market-${which}`, seed: day, species: species.id, category: species.category }, growth: 0.5 }, place: { name: 'town', much: LIGHTS[time].thrown }, onTake: take, onWalk: walkOver });
         }
         const till = createTill({ kinds: level.till, onSell: sell, onHelp: lend, onPay: pay, onBack: putBack });
         const weighing = createWeighing({
@@ -300,10 +295,10 @@ export async function openMarket({ friend, grade, list = null }) {
             screen.classList.toggle('across', place.across);
             if (first) {
                 stopMoving();
-                const { arts, wide, high, horizon } = place.across ? SQUARE.across : SQUARE.upright, haze = hazeOver(sky, horizon / high, 0.45);
-                layers.splice(0, layers.length, ...arts.map(() => Object.assign(element('img', 'market-layer'), { alt: '' })));
-                square.replaceChildren(...layers, ...(haze ? [haze] : []));
-                painted = Promise.all(layers.map((layer, i) => hangUp(layer, arts[i], isWinter(sky) && 'place')));
+                const { arts, wide, high } = place.across ? SQUARE.across : SQUARE.upright;
+                layers.splice(0, layers.length, ...arts.map((art) => Object.assign(element('img', 'market-layer'), { alt: '', src: artPath(art) })));
+                square.replaceChildren(...layers);
+                painted = Promise.all(layers.map((layer) => layer.decode().catch(() => {})));
                 stopMoving = hangAmbient(square, place.across ? 'game-market-wide' : 'game-market', { size: [wide, high] });
             }
             px(square, place.square);
@@ -342,7 +337,7 @@ export async function openMarket({ friend, grade, list = null }) {
             shift(till.node, eye, place.unit * 1.7);
             return 0;
         }, () => topScreenLately() !== screen);
-        const watcher = new ResizeObserver(lay), dry = letFall(till.node, sky, () => topScreenLately() !== screen);
+        const watcher = new ResizeObserver(lay);
         lay();
         watcher.observe(screen);
         rest();
@@ -354,7 +349,6 @@ export async function openMarket({ friend, grade, list = null }) {
         says.addEventListener('click', () => { if (!deal) says.hidden = true; });
 
         function leave() {
-            dry();
             letGrip();
             watcher.disconnect();
             stopMoving();

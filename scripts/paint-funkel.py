@@ -1,5 +1,5 @@
-"""Paints Funkel, the small star of the story, with strokes of a brush: public/art/adventure/funkel.webp (drawn by src/adventure/funkel.js).
-Everything is made here, no other picture goes into it. Its middle is the middle of the picture, its tips lie REACH of the side away from there.
+"""Paints Funkel, the small ember spark of the story, with strokes of a brush: public/art/adventure/funkel.webp (drawn by src/adventure/funkel.js).
+Everything is made here, no other picture goes into it. Its middle is the middle of the picture, its tip and its foot lie REACH of the side away from there.
     python scripts/paint-funkel.py [out.webp]"""
 import sys
 from math import atan2, cos, degrees, pi, sin
@@ -9,12 +9,12 @@ from PIL import Image, ImageDraw, ImageFilter
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else 'public/art/adventure/funkel.webp'
 SIDE, FINAL = 1024, 288
-REACH = 0.44  # of the side, from its middle to its tips; the same in funkel.js
+REACH = 0.44  # of the side, from its middle to its tip and its foot; the same in funkel.js
 R = SIDE * REACH
-WAIST, ROUND = 0.575, 0.15  # how far its inner corners lie, how round everything is, shares of R
+FLAMES = (((0, 0.34), 0.63, (0.10, -0.98), 0.24), ((-0.30, 0.26), 0.36, (-0.66, -0.50), -0.06), ((0.32, 0.28), 0.34, (0.66, -0.26), -0.10))  # tongues: the middle of the round foot, how wide it is, the tip, how far it leans over; shares of R
 SUN = np.array([-0.5, -0.62, 0.6]) / np.linalg.norm([-0.5, -0.62, 0.6])
-RAMP = [(0, '#9c5526'), (0.22, '#c67d33'), (0.42, '#e3a545'), (0.62, '#f4c965'), (0.8, '#fce4a0'), (1, '#fff8df')]
-INK = '#5f3719'
+RAMP = [(0, '#8c2f1c'), (0.2, '#b9471f'), (0.4, '#dc6f2a'), (0.6, '#f0a044'), (0.8, '#fbd488'), (1, '#fff4d2')]
+INK = '#59241a'
 chance = np.random.default_rng(5)
 
 
@@ -40,33 +40,31 @@ def clouds(size):
 
 y, x = np.mgrid[0:SIDE, 0:SIDE].astype(float)
 x, y = x - SIDE / 2 + clouds(260) * 7, y - SIDE / 2 + clouds(260) * 7  # no line of it is drawn with a ruler
-corners = [(cos(-pi / 2 + n * pi / 5) * far, sin(-pi / 2 + n * pi / 5) * far) for n in range(10) for far in [R * (WAIST if n % 2 else 1) - R * ROUND]]
-edge, inside = np.full(x.shape, 1e9), np.zeros(x.shape, bool)
-for (ax, ay), (bx, by) in zip(corners, corners[1:] + corners[:1]):
-    wide, high = bx - ax, by - ay
-    share = (((x - ax) * wide + (y - ay) * high) / (wide * wide + high * high)).clip(0, 1)
-    edge = np.minimum(edge, np.hypot(x - ax - wide * share, y - ay - high * share))
-    inside ^= ((ay > y) != (by > y)) & (x < wide * (y - ay) / (high if high else 1e-9) + ax)
-depth = np.where(inside, edge, -edge) + R * ROUND  # px inside its outline
+edge = np.full(x.shape, -1e9)
+for (fx, fy), wide, (tx, ty), lean in FLAMES:  # a tongue: a row of rounds from its foot to its tip, each smaller than the one below
+    for t in np.linspace(0, 1, 90):
+        cx, cy = fx + (tx - fx) * t ** 1.5 - lean * sin(pi * t), fy + (ty - fy) * t
+        edge = np.maximum(edge, (wide * (1 - t) ** 0.8 * (1 - 0.16 * sin(pi * t)) + 0.012) * R - np.hypot(x - cx * R, y - cy * R))
+depth = blurred(np.maximum(edge, -60), 5)  # px inside its outline
 body = (depth / 2 + 0.5).clip(0, 1)
 
-# its form: a cushion with a soft ridge out to every tip
-turn = np.arctan2(y, x) + pi / 2
-ridge = np.abs(((turn / (pi * 2 / 5) + 0.5) % 1) - 0.5) * 2  # 0 on a ridge, 1 in a valley
-far = np.hypot(x, y) / R
-height = np.sqrt((depth / (R * 0.42)).clip(0, 1)) * 0.62 + (1 - ridge) * 0.3 * (far.clip(0, 1) * (1.15 - far).clip(0, 1) * 3)
+# its form: a cushion, highest where it is broad
+far = np.hypot(x, y - 0.24 * R) / R
+height = np.sqrt((depth / (R * 0.5)).clip(0, 1)) * 0.72
 height = blurred(height * body, 13)
-calm = np.exp(-(((x / R) / 0.42) ** 2 + ((y / R - 0.08) / 0.34) ** 2) ** 2)[..., None]  # behind its face
+calm = np.exp(-(((x / R) / 0.42) ** 2 + ((y / R - 0.20) / 0.34) ** 2) ** 2)[..., None]  # behind its face
 height += (blurred(height, 60) - height) * calm[..., 0] * 0.85
 down, right = np.gradient(height * R * 0.42)
 normal = np.dstack([-right, -down, np.ones_like(right)])
 normal /= np.linalg.norm(normal, axis=2, keepdims=True)
 lit = (normal @ SUN).clip(0, 1)
-glow = np.exp(-(far * 1.55) ** 2)  # it shines from within
-tone = (0.1 + 0.62 * lit + 0.42 * glow - 0.2 * np.exp(-(depth / (R * 0.09)).clip(0, 9)) + clouds(150) * 0.05 + clouds(60) * 0.03).clip(0, 1)
+glow = np.exp(-(far * 1.25) ** 2)  # it shines from within
+licks = depth / (R * 0.44) + clouds(170) * 0.05
+within = 0.45 * licks.clip(0, 1) + 0.55 * sum(((licks - at) / 0.035 + 0.5).clip(0, 1) * much for at, much in ((0.16, 0.34), (0.40, 0.33), (0.70, 0.33)))  # one flame in the other, each lighter
+tone = (0.05 + 0.24 * lit + 0.62 * within + 0.24 * glow - 0.2 * np.exp(-(depth / (R * 0.09)).clip(0, 9)) + clouds(150) * 0.05 + clouds(60) * 0.03).clip(0, 1)
 steps, colours = [at for at, _ in RAMP], np.array([rgb(text) for _, text in RAMP])
 wanted = np.dstack([np.interp(tone, steps, colours[:, k]) for k in range(3)])
-wanted += (rgb('#fbdf98') - wanted) * calm * 0.6
+wanted += (rgb('#fbd890') - wanted) * calm * 0.6
 wanted += (np.array([10, -6, 8]) * clouds(190)[..., None]) * (1 - tone[..., None])  # its shade is warmer here and cooler there
 
 
@@ -79,7 +77,7 @@ def brush(long, broad):
 
 
 painted = Image.fromarray(wanted.clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(22))
-for long, broad, gap, solid in ((150, 46, 30, 0.85), (92, 26, 19, 0.8), (54, 13, 13, 0.72)):
+for long, broad, gap, solid in ((150, 46, 30, 0.85), (110, 24, 21, 0.62), (54, 13, 15, 0.3)):
     marks = [Image.fromarray((brush(long, broad) * 255 * solid).astype(np.uint8)) for _ in range(9)]
     spots = [(i + chance.integers(-gap, gap) // 2, j + chance.integers(-gap, gap) // 2) for j in range(0, SIDE, gap) for i in range(0, SIDE, gap)]
     for i, j in chance.permutation(spots):
@@ -89,22 +87,23 @@ for long, broad, gap, solid in ((150, 46, 30, 0.85), (92, 26, 19, 0.8), (54, 13,
         mark = marks[chance.integers(9)].rotate(-degrees(along + chance.normal(0, 0.22)), Image.BICUBIC, expand=True)
         colour = tuple(int(v) for v in (wanted[j, i] * chance.normal(1, 0.022) + chance.normal(0, 3, 3)).clip(0, 255))
         painted.paste(colour, (int(i - mark.width / 2), int(j - mark.height / 2)), mark)
-star = np.asarray(painted, float)
-star += (255 - star) * (0.5 * (((normal @ SUN) - 0.86) / 0.14).clip(0, 1) * ((depth - 16) / 14).clip(0, 1))[..., None] * 0.6  # where the light falls full on it
+spark = np.asarray(painted, float)
+spark += (255 - spark) * (0.4 * (((normal @ SUN) - 0.86) / 0.14).clip(0, 1) * ((depth - 16) / 14).clip(0, 1))[..., None] * 0.6  # where the light falls full on it
 
 # the line round it: thin towards the light, broad away from it
 away = ((x * -SUN[0] + y * -SUN[1]) / np.hypot(x, y).clip(1) + 1) / 2
 line = 9 + 9 * away + clouds(70) * 3
 drawn = ((line - depth) / 3 + 0.5).clip(0, 1) * (0.86 + 0.14 * clouds(24))
-star = star * (1 - drawn[..., None]) + rgb(INK) * drawn[..., None]
+spark = spark * (1 - drawn[..., None]) + rgb(INK) * drawn[..., None]
 
 face = Image.new('RGBA', (SIDE, SIDE), (0, 0, 0, 0))
 pen = ImageDraw.Draw(face)
 middle = SIDE / 2
+DOWN = 0.12  # its face sits so far below its middle, a share of R
 
 
 def spot(cx, cy, wide, high, colour, onto=None):
-    (onto or pen).ellipse([middle + (cx - wide) * R, middle + (cy - high) * R, middle + (cx + wide) * R, middle + (cy + high) * R], fill=colour)
+    (onto or pen).ellipse([middle + (cx - wide) * R, middle + (cy + DOWN - high) * R, middle + (cx + wide) * R, middle + (cy + DOWN + high) * R], fill=colour)
 
 
 def curve(points, thick, colour):
@@ -132,12 +131,12 @@ for side in (-1, 1):
     curve([(at - side * 0.07, up - 0.26), (at + side * 0.03, up - 0.315), (at + side * 0.12, up - 0.255)], 0.014, (110, 62, 28, 255))
     spot(at - 0.036, up - 0.05, 0.034, 0.042, (255, 252, 240, 255))
     spot(at + 0.034, up + 0.068, 0.017, 0.019, (255, 240, 205, 235))
-pen.chord([middle - 0.082 * R, middle + 0.115 * R, middle + 0.082 * R, middle + 0.295 * R], 0, 180, fill=(120, 42, 34, 255))
+pen.chord([middle - 0.082 * R, middle + (0.115 + DOWN) * R, middle + 0.082 * R, middle + (0.295 + DOWN) * R], 0, 180, fill=(120, 42, 34, 255))
 spot(0, 0.268, 0.043, 0.022, (222, 116, 92, 255))
 curve([(-0.115, 0.192), (0, 0.222), (0.115, 0.192)], 0.012, DARK)
 face = face.filter(ImageFilter.GaussianBlur(1.4))
 
-whole = Image.fromarray(np.dstack([star.clip(0, 255), body * 255]).astype(np.uint8), 'RGBA')
+whole = Image.fromarray(np.dstack([spark.clip(0, 255), body * 255]).astype(np.uint8), 'RGBA')
 whole = Image.alpha_composite(whole, face)
 flat = np.asarray(whole, float)
 flat[..., :3] = np.where(flat[..., 3:] > 0, flat[..., :3], rgb(INK))

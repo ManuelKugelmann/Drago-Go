@@ -75,12 +75,12 @@ function facesOf({ count, corners, from, to, pull }, at) {
 }
 
 /**
- * surface: of surfaceOf(), positions: where its points lie by now, changed in place, order: { key of a bone: its number }, eye: { at: where the left one was made, half }
+ * surface: of surfaceOf(), positions: where its points lie by now, changed in place, order: { key of a bone: its number }, eye: { at: where the left one was made, half }, faces: how its points look by now
  * -> { normals: those of the surface, new ones where it was evened, along: ([x, y, z]) -> how far the skin near this place has gone: what is rooted there goes with it }
  */
-export function evened(surface, positions, order, eye) {
+export function evened(surface, positions, order, eye, faces = surface.normals) {
     if (!known.has(surface)) known.set(surface, skinOf(surface, order, eye));
-    const net = known.get(surface), { name, count, from, to, pull, much } = net, at = new Float64Array(count * 3), normals = surface.normals.slice();
+    const net = known.get(surface), { name, count, from, to, pull, much } = net, at = new Float64Array(count * 3), normals = faces.slice();
     for (let i = 0; i < name.length; i++) if (name[i] >= 0) for (let k = 0; k < 3; k++) at[name[i] * 3 + k] = positions[i * 3 + k];
     const old = at.slice(), way = new Float64Array(count * 3);
     for (let round = 0; round < ROUNDS * 2; round++) {
