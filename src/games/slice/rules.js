@@ -2,7 +2,8 @@
 // An order is { sign, ask, items: [{ text, right, why? }] }; text may have two lines (\n). why: what the dragon says after a cut into a wrong one.
 import { ENGLISH_TOPICS, ORDERS, POWERS, POWERS_NEAR, ROOTS, ROOTS_NEAR, WHY_KIND } from '../../data/slice.js';
 import { ADJECTIVES, ARTICLE_NOUNS, NOUNS, VERBS } from '../../data/words.js';
-import { IRREGULAR_PASTS, MORE_WORDS } from '../../data/english.js';
+import { MORE_WORDS } from '../../data/english.js';
+import { IRREGULAR_PASTS } from '../../data/irregular.js';
 import { TOPIC_WORDS } from '../../data/italian.js';
 import { SPELLINGS } from '../../data/german.js';
 import { SPELLINGS_MORE, WORDS_BY_KIND } from '../../data/german-secondary.js';
@@ -176,8 +177,8 @@ const MAKERS = {
             wrong: words.slice(RIGHT).map((word) => wrong(written(word, pick(random, unlike(word, short.find((list) => list.includes(word)), field))), `„${word[field]}“ heißt „${word.de}“.`)),
         };
     },
-    past(random) {
-        const rows = some(random, IRREGULAR_PASTS, RIGHT + WRONG);
+    past(random, line, grade) {
+        const rows = some(random, IRREGULAR_PASTS.filter(({ from }) => from <= grade), RIGHT + WRONG);
         return {
             sign: 'Simple Past', ask: 'Schneide alle richtigen Formen im Simple Past!', right: rows.slice(0, RIGHT).map(({ forms }) => right(forms[0])),
             wrong: rows.slice(RIGHT).map(({ word, forms }) => wrong(pick(random, forms.slice(1)), `Es heißt: ${word} – ${forms[0]}.`)),

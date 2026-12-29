@@ -101,7 +101,8 @@ export const WHY = {
     numberWord: '„{word}“ ist die {answer}.',
     phrase: 'So sagt man es: „{full}“',
     grammar: '„{full}“ {rule}',
-    irregularPast: '„{word}“ ist unregelmäßig. Merk dir beide zusammen: {word}, {answer}.',
+    irregularPast: '„{word}“ ist unregelmäßig. Merk dir die Reihe: {series}.',
+    participle: '„{full}“ {rule}',
     // Italian
     italianTopic: '„{text}“ heißt „{means}“. Das gehört zu „{answer}“.',
     italianColourDay: '„{word}“ heißt „{answer}“.',

@@ -89,6 +89,7 @@ export const LESSONS = {
     phrase: ['Lern ganze Sätze: My name is Tom. Dann weißt du auch, welches Wort dazugehört.', 'I am, you are, he is, she is, we are, they are.'],
     grammar: ['Schau auf die Signalwörter: every day braucht simple present, now die Form mit -ing, yesterday simple past.', 'Bei he, she, it kommt im simple present ein s ans Verb: She goes.'],
     irregularPast: ['Viele Verben bekommen in der Vergangenheit -ed: played. Diese hier nicht: go wird zu went.', 'Sprich sie zu dritt: go, went, gone. sing, sang, sung.'],
+    participle: ['Nach have und has steht die dritte Form: I have seen it. She has gone home.', 'Lern alle drei Formen als Reihe: see, saw, seen. Bei manchen sind zwei gleich: make, made, made.'],
     // Italian
     italianTopic: ['Wörter merkst du dir besser in Gruppen: cane, gatto, cavallo sind Tiere.'],
     italianColourDay: ['Fast alle Tage enden auf -dì: lunedì, martedì, mercoledì, giovedì, venerdì. Dann kommen sabato und domenica.'],

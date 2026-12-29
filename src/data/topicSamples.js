@@ -81,6 +81,7 @@ export const TOPIC_SAMPLES = {
     'german:styleDevice+': { 10: 'Tolles Wetter! (bei Regen)' },
     'english:grammar': 'She goes to school.',
     'english:irregularPast': 'go, went, gone',
+    'english:participle': 'I have seen this film.',
     'english:grammar+': { 6: 'bigger, the biggest', 7: 'If I were you, …', 8: 'It was built in 1900.', 9: 'My brother, who lives …', 10: 'I have lived here since …', 11: 'Weather permitting, …', 12: 'Never have I seen …' },
     'italian:italianGrammar': 'Ho mangiato la pizza.',
     'italian:italianGrammar+': { 9: 'Domani andrò a Roma.', 10: 'Se avessi tempo, …' },

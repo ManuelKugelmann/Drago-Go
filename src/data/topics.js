@@ -96,6 +96,7 @@ export const KIND_NAMES = {
     moreWords: 'mehr englische Wörter',
     grammar: 'englische Grammatik',
     irregularPast: 'unregelmäßige englische Verben',
+    participle: 'die dritte Form nach have',
     upperWords: 'schwere englische Wörter',
     // Italian
     italianWords: 'italienische Wörter',

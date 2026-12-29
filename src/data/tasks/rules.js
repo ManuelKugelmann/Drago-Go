@@ -175,6 +175,10 @@ export const RULES = {
         tooTo: 'too … to heißt: zu …, um etwas zu tun.',
         wish: 'Nach I wish steht die Vergangenheit: nur gewünscht.',
         rather: 'Nach would rather und had better steht die Grundform.',
+        verbOwn: 'Nach have und has steht die dritte Form: {series}.',
+        verbSame: 'Zweite und dritte Form sind gleich: {series}.',
+        verbBack: 'Die dritte Form ist wieder wie die erste: {series}.',
+        verbStill: 'Hier sind alle drei Formen gleich: {series}.',
     },
     italian: {
         avere: 'Die meisten Verben bilden das passato prossimo mit avere.',

@@ -1,5 +1,7 @@
 // A fourth and a fifth answer for language tasks: games with up to five gates or streams (src/games/how-many.js) offer them, too. Each is wrong for its question and none of
 // the three `forms` of the item. Only kinds with short answers have them: long ones do not fit on five boards. tests/tasks-more.test.mjs checks all of them.
+import { MORE_PARTICIPLES, MORE_PASTS } from '../irregular.js';
+
 // A row: what is asked (`word` or `text` of the item), then the two answers.
 const rows = (list) => new Map(list.map(([asked, ...answers]) => [asked, answers]));
 /** 'go: goes, going; see: sees, seeing' */
@@ -85,13 +87,8 @@ export const MORE = {
         ['Das Kissen ist ___ als der Stein.', 'weich', 'weichsten'], ['Die Giraffe hat den ___ Hals.', 'lang', 'längste'], ['Nachts ist es ___ als am Tag.', 'dunkel', 'dunkelsten'],
         ['gut, ___, am besten', 'gute', 'beste'], ['viel, mehr, am ___', 'vielen', 'mehr'], ['hoch, ___, am höchsten', 'hohe', 'höchste'], ['gern, lieber, am ___', 'gern', 'lieber'],
     ]),
-    irregularPast: words(`go: goes, going; see: sees, seeing; eat: eats, eating; come: comes, coming; take: takes, taking; give: gives, giving; write: writes, writing; run: runs, running;
-        swim: swims, swimming; buy: buys, buying; make: makes, making; have: has, having; do: does, doing; say: says, saying; know: knows, knowing; find: finds, finding;
-        think: thinks, thinking; sing: sings, singing; drink: drinks, drinking; fly: flies, flying; sleep: sleeps, sleeping; tell: tells, telling; meet: meets, meeting;
-        leave: leaves, leaving; bring: brings, bringing; teach: teaches, teaching; speak: speaks, speaking; break: breaks, breaking; drive: drives, driving; sit: sits, sitting;
-        stand: stands, standing; catch: catches, catching; fall: falls, falling; wear: wears, wearing; feel: feels, feeling; begin: begins, beginning; build: builds, building;
-        choose: chooses, choosing; draw: draws, drawing; forget: forgets, forgetting; grow: grows, growing; keep: keeps, keeping; lose: loses, losing; ride: rides, riding;
-        send: sends, sending; spend: spends, spending; throw: throws, throwing; win: wins, winning; understand: understands, understanding; hold: holds, holding; sell: sells, selling`),
+    irregularPast: MORE_PASTS,
+    participle: MORE_PARTICIPLES,
     italianVerb: rows([
         ['Io ___ Marco.', 'siamo', 'siete'], ['Tu ___ gentile.', 'siamo', 'siete'], ['Lei ___ a casa.', 'siamo', 'siete'], ['Noi ___ amici.', 'sei', 'è'], ['Voi ___ pronti?', 'sei', 'è'],
         ['Loro ___ felici.', 'sei', 'siete'], ['Io ___ un cane.', 'abbiamo', 'avete'], ['Tu ___ fame?', 'abbiamo', 'hanno'], ['Lui ___ dieci anni.', 'abbiamo', 'hanno'],

@@ -51,7 +51,8 @@ function rightAnswer(question, subject) {
     if (question.startsWith('Welches Wort passt?')) {
         const german = CASE_GAPS.find((entry) => entry.text === afterGap(question));
         if (german) return ['caseGap', german.forms[0]];
-        return ['grammar', GRAMMAR_GAPS.find((entry) => entry.text === afterGap(question)).forms[0]];
+        const english = GRAMMAR_GAPS.find((entry) => entry.text === afterGap(question));
+        if (english) return ['grammar', english.forms[0]]; // else a third form, see below
     }
     // every other kind with rows: the row whose filled-in question this is; a word may be the same in English and Italian (banana)
     for (const [id, kind] of Object.entries(LANGUAGE_KINDS)) {
@@ -114,12 +115,12 @@ test('German grows with the grade: articles first, then plural, word kinds, spel
 
 test('English starts in grade 3 with words and gets grammar from grade 5', () => {
     for (const grade of [3, 4]) assert.deepEqual(kindsIn('english', grade), ['colourDay', 'english words', 'numberWord', 'phrase', 'topic']);
-    for (const grade of [5, 6, 10]) assert.deepEqual(kindsIn('english', grade), ['english words', 'grammar', 'irregularPast']);
-    for (const grade of [11, 13]) assert.deepEqual(kindsIn('english', grade), ['english words', 'grammar']);
+    assert.deepEqual(kindsIn('english', 5), ['english words', 'grammar', 'irregularPast']);
+    for (const grade of [6, 10, 13]) assert.deepEqual(kindsIn('english', grade), ['english words', 'grammar', 'irregularPast', 'participle']);
     // from grade 7 the first words of the primary school are gone
     for (const task of tasks('english', 8, 1500)) assert.ok(!FIRST_WORDS.some((word) => task.question === `Was heißt „${word.de}“ auf Englisch?`), task.question);
     for (const task of tasks('german', 8, 1500)) assert.ok(!FIRST_SPELLINGS.some((row) => row.from <= 4 && row.forms[0] === task.answer && task.question.startsWith('Welches Wort ist richtig')), task.answer);
-    const gaps = (grade) => new Set(tasks('english', grade, 5000).map((task) => afterGap(task.question)).filter(Boolean));
+    const gaps = (grade) => new Set(tasks('english', grade, 5000).map((task) => afterGap(task.question)).filter((text) => text && !text.endsWith(')'))); // the third forms name their verb behind the sentence
     for (const text of gaps(5)) assert.equal(GRAMMAR_GAPS.find((entry) => entry.text === text).from, 5, text);
     assert.equal(gaps(6).size, GRAMMAR_GAPS.filter((entry) => entry.from <= 6).length);
     assert.equal(gaps(8).size, GRAMMAR_GAPS.filter((entry) => entry.from <= 8).length);
