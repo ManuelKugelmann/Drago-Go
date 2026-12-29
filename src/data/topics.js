@@ -115,7 +115,7 @@ export const MATHS_RANGES = {
     1: 'Plus und Minus bis 20',
     2: 'Plus und Minus bis 100',
     3: 'Plus und Minus bis 1000',
-    4: 'Malnehmen wie 40 · 60',
+    4: 'Malnehmen wie 40 · 60',
 };
 
 export const NEW_ITEMS = {
