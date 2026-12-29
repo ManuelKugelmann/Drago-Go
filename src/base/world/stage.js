@@ -182,10 +182,10 @@ export async function createWorldStage(canvas, world, arrival) {
     const props = createProps(stage, canvas, () => FROM_ABOVE, () => tonedFor(ground.art, light)); // what is to be tapped and the dragons are found by night, too
     const flights = new Map(); // by the shape of the window
     const flightNow = () => { const aspect = canvas.width / canvas.height; return flights.get(aspect) ?? flights.set(aspect, flightIn(world, aspect)).get(aspect); };
-    const cameraAt = (at, sway) => {
-        const flight = flightNow(), { aspect } = flight, { eye, target, fov } = cameraOn(bed() ? toBed(flight, bed()) : flight, at, sway);
-        return camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect });
-    };
+    const through = (flight, at, sway) => { const { eye, target, fov } = cameraOn(flight, at, sway); return camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect: flight.aspect }); };
+    const cameraAt = (at, sway) => { const flight = flightNow(); return through(bed() ? { ...toBed(flight, bed()), aspect: flight.aspect } : flight, at, sway); };
+    let rests = null; // the flight of this window for which the things have their facing: they stand still while the eye sways and flies, only a dragon that walks turns with it
+    const settle = () => { const flight = flightNow(); if (flight !== rests) { rests = flight; stage.rest(through(flight, INSIDE)); } };
     let live = null, view = null, spot = null, lamps = [], living = [], away = null, watched = null;
     const bed = () => watched ?? (live?.stays ? live.home : null);
     const { front } = world.flight, homes = homesIn(world, deep?.depth), [brood = null] = world.brood ? homesIn({ ...world, homes: [world.brood] }, deep?.depth) : [], before = { at: front, tall: TALL, nest: null };
@@ -217,6 +217,7 @@ export async function createWorldStage(canvas, world, arrival) {
             onScreen.fit();
             deep?.hang(stage, canvas.width / canvas.height);
             view = cameraAt(at, sway);
+            settle();
             for (const [index, { id, home, picture: still, lies }] of living.entries()) {
                 if (id === away) continue;
                 const size = home.tall / STILL.figure, haze = [...AIR, Math.min(0.25, Math.max(0, -home.at[2] / 60))];
@@ -227,7 +228,7 @@ export async function createWorldStage(canvas, world, arrival) {
             growClose(bed() ? INSIDE : at); // what stands by the feet of one that has come is not at a bed
             if (live?.picture.width) {
                 const tall = spot.tall / FIGURE;
-                stage.sheet('dragon', { at: spot.at, width: tall * LIVE_ASPECT, height: tall, below: live.below, picture: live.picture, light: light.dragon, onTop: !(deep && spot.within), form: deep ? tintFor(live.picture) : null });
+                stage.sheet('dragon', { at: spot.at, width: tall * LIVE_ASPECT, height: tall, below: live.below, picture: live.picture, light: light.dragon, onTop: !(deep && spot.within), turns: true, form: deep ? tintFor(live.picture) : null });
                 stage.repaint('dragon');
             }
             if (at === INSIDE || at === CLOSE) { props.draw(now); props.follow(view); }
@@ -264,7 +265,7 @@ export async function createWorldStage(canvas, world, arrival) {
         digs(canvasOfIt, floor, at, tall) {
             if (!canvasOfIt?.width) { stage.remove('digger'); return; }
             const high = tall / FIGURE;
-            stage.sheet('digger', { at, width: high * LIVE_ASPECT, height: high, below: 1 - floor, picture: canvasOfIt, light: light.dragon, onTop: !deep, form: deep ? tintFor(canvasOfIt) : null });
+            stage.sheet('digger', { at, width: high * LIVE_ASPECT, height: high, below: 1 - floor, picture: canvasOfIt, light: light.dragon, onTop: !deep, turns: true, form: deep ? tintFor(canvasOfIt) : null });
             stage.repaint('digger');
         },
         sun: FROM_ABOVE,
