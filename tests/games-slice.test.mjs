@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { ENGLISH_TOPICS, ORDERS } from '../src/data/slice.js';
 import { NOUNS } from '../src/data/words.js';
 import { BOWLS, FULL, MISSED_LETTERS, NEEDED, RIGHT, SPOILT, WRONG, createOrders, isMade, isWon, missedWords, ordersFor, worth } from '../src/games/slice/rules.js';
-import { advance, beginStroke, createRun, crosses, cut, kindsFor, orderOf, placeOf, KINDS, OWN_KINDS } from '../src/games/slice/sim.js';
+import { advance, beginStroke, createRun, crosses, cut, kindsFor, orderOf, placeOf, rowsOf, KINDS, OWN_KINDS } from '../src/games/slice/sim.js';
+import { roomOn } from '../src/games/slice/scene.js';
+import { branchAt } from '../src/games/slice/branch.js';
 import { topicsOf } from '../src/tasks/topics.js';
 import { seeded } from './seeded.mjs';
 
@@ -184,4 +186,17 @@ test('the child\'s own harvest flies along: three of its kinds, filled up with t
         if (fruits) assert.ok(fruits.every((kind) => seen.has(kind)) && seen.size === 5, [...seen].join());
         else assert.ok([...seen].every((kind) => KINDS.includes(kind)));
     }
+});
+
+test('slice: where nothing may fly, all fruit hangs on the branches, and the dragon has room between two of them', () => {
+    for (const lanes of [2, 3, 5]) {
+        const run = createRun({ orders: createOrders({ subject: 'math', grade: 3, random: seeded(5), closed: [] }), grade: 3, random: seeded(5), calm: true, lanes });
+        for (let i = 0; i < 40 && !run.fruit.length; i++) advance(run, 0.1);
+        assert.ok(run.fruit.length > 0 && run.fruit.every((one) => rowsOf(run).includes(one.peak)));
+        assert.equal(new Set(run.fruit.map((one) => `${one.x}/${one.peak}`)).size, run.fruit.length, 'two of them at one place');
+    }
+    const { top, bottom } = roomOn({ width: 390, height: 780, top: 150, radius: 61 }, { calm: true, lanes: 3 }, 0.24);
+    assert.ok(top > 150 && bottom - top > 110 && bottom < 600, `${top} ${bottom}`);
+    for (const root of ['left', 'right']) for (let share = 0; share <= 1; share += 0.1) { const { y, half } = branchAt(share, root); assert.ok(Math.abs(y) + half < 0.5 && half > 0.05); }
+    assert.ok(branchAt(0, 'left').half > branchAt(1, 'left').half && branchAt(0, 'left').half === branchAt(1, 'right').half);
 });

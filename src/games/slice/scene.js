@@ -1,6 +1,7 @@
 // "Obstsalat": draws what sim.js knows. Everything is painted once (fruit.js) and only moved afterwards.
-import { DEPTHS, orderOf, placeOf } from './sim.js';
-import { juiceOf, paintBowl, paintFace, paintLabel, paintWhole } from './fruit.js';
+import { DEPTHS, orderOf, placeOf, rowsOf } from './sim.js';
+import { juiceOf, LINE, paintBowl, paintFace, paintLabel, paintWhole } from './fruit.js';
+import { branchAt, paintBranch } from './branch.js';
 
 const PAD = 1.42;          // half of a fruit's picture, in radii: leaf and tips have room
 const FLY = 0.95;          // seconds a good half takes into the bowl
@@ -9,6 +10,7 @@ const TRAIL = 0.16;        // seconds the trace of the finger stays
 const DROPS = [14, 11, 7, 4], DROP_MOST = 70; // drops of a cut by step of the pace
 const SLIDE = 0.6;         // seconds a full bowl takes away and an empty one in
 const PILE = [[-0.42, 0.02], [0.36, 0], [-0.05, 0.05], [0.1, -0.1], [-0.3, -0.1], [0.44, -0.08], [-0.12, -0.17], [0.22, -0.18]];
+const HUNG = 1.55, LEAFY = 0.9;  // the branch lies so far above the middle of its fruit; so far its leaves reach up and down: radii
 const GROUND = [0.8, 0.86, 0.93]; // where on the meadow the shadow of a far, a middle, a near fruit falls
 const FONT = (px) => `800 ${px}px system-ui, 'Segoe UI', Roboto, sans-serif`;
 
@@ -16,7 +18,7 @@ const canvasOf = (side) => Object.assign(document.createElement('canvas'), { wid
 const smooth = (u) => u * u * (3 - 2 * u), within = (u) => Math.max(0, Math.min(1, u));
 
 export function createScene(canvas) {
-    return { canvas, ctx: canvas.getContext('2d'), width: 0, height: 0, ratio: 1, radius: 50, top: 0, trail: [], drops: [], flashes: [], faces: new Map(), skins: new Map(), wholes: new Map(), halves: new Map(), art: {}, bowl: null, pile: [], old: null, slid: 9, level: 0 };
+    return { canvas, ctx: canvas.getContext('2d'), width: 0, height: 0, ratio: 1, radius: 50, top: 0, trail: [], drops: [], flashes: [], faces: new Map(), branches: new Map(), skins: new Map(), wholes: new Map(), halves: new Map(), art: {}, bowl: null, pile: [], old: null, slid: 9, level: 0 };
 }
 
 /** width, height in the game's own px; ratio: device pixels for one of them; top: down to there stand head and sign. */
@@ -24,7 +26,7 @@ export function fitScene(scene, { width, height, ratio, top, level }) {
     Object.assign(scene, { width, height, ratio, top, level, radius: Math.max(40, Math.min(width / 6.4, height / 8.2, 84)) });
     scene.canvas.width = Math.round(width * ratio);
     scene.canvas.height = Math.round(height * ratio);
-    for (const kept of [scene.faces, scene.skins, scene.wholes, scene.halves]) kept.clear();
+    for (const kept of [scene.faces, scene.branches, scene.skins, scene.wholes, scene.halves]) kept.clear();
     scene.bowlWide = Math.max(62, Math.min(width * 0.23, height * 0.16, 130));
     scene.bowl = ['back', 'front'].map((part) => {
         const px = scene.bowlWide * ratio, picture = canvasOf(px * 2.2), ctx = picture.getContext('2d');
@@ -160,19 +162,37 @@ function drawBowl(ctx, scene, pile, dx) {
     ctx.drawImage(front, x + dx - side / 2, y - w * 0.4, side, side);
 }
 
-// In calm mode the fruit hangs on branches that reach in from both sides.
-function drawBranches(ctx, scene, run) {
-    const rows = new Map();
-    for (const one of [...run.fruit, ...run.halves]) { const { x, y, r } = spotOf(scene, run, one); rows.set(Math.round(y), [...(rows.get(Math.round(y)) ?? []), { x, r }]); }
-    ctx.lineCap = 'round';
-    for (const [y, hung] of rows) {
-        const high = y - hung[0].r * 1.5;
-        ctx.strokeStyle = '#6d4e34';
-        ctx.lineWidth = hung[0].r * 0.16;
-        ctx.beginPath(); ctx.moveTo(-10, high - 8); ctx.quadraticCurveTo(scene.width * 0.5, high + 12, scene.width + 10, high - 12); ctx.stroke();
-        ctx.lineWidth = hung[0].r * 0.06;
-        for (const { x, r } of hung) { ctx.beginPath(); ctx.moveTo(x, high); ctx.lineTo(x, y - r * 0.9); ctx.stroke(); }
+// In calm mode the fruit hangs on branches that reach in from both sides: every other one from the left.
+const rootOf = (row) => (row % 2 ? 'left' : 'right');
+const heightsOf = (scene, run) => rowsOf(run).map((peak) => spotOf(scene, run, { x: 0.5, peak, depth: 1 }).y);
+function branchOf(scene, root) {
+    if (!scene.branches.has(root)) {
+        const px = scene.radius * scene.ratio, made = canvasOf(px * LEAFY * 2), ctx = made.getContext('2d');
+        made.width = Math.ceil(scene.width * scene.ratio);
+        ctx.setTransform(px, 0, 0, px, 0, px * LEAFY);
+        paintBranch(ctx, scene.width / scene.radius, root);
+        scene.branches.set(root, made);
     }
+    return scene.branches.get(root);
+}
+function drawBranches(ctx, scene, run) {
+    const { radius, width } = scene, hung = [...run.fruit, ...run.halves].map((one) => spotOf(scene, run, one));
+    ctx.lineCap = 'round';
+    heightsOf(scene, run).forEach((middle, row) => {
+        const y = middle - radius * HUNG, root = rootOf(row);
+        for (const one of hung) if (Math.abs(one.y - middle) < 1) for (const [color, wide] of [[LINE.colour, 0.11], ['#8a6844', 0.06]]) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = wide * radius;
+            ctx.beginPath(); ctx.moveTo(one.x, y + branchAt(one.x / width, root).y * radius); ctx.lineTo(one.x, middle - radius * 1.08); ctx.stroke();
+        }
+        ctx.drawImage(branchOf(scene, root), 0, y - radius * LEAFY, width, radius * LEAFY * 2);
+    });
+}
+
+/** In calm mode: the room between the fruit of the first branch and the second one, on which the dragon stands at a share of the width -> { top, bottom }, px. */
+export function roomOn(scene, run, share) {
+    const [first, second] = heightsOf(scene, run), { y, half } = branchAt(share, rootOf(1));
+    return { top: first + scene.radius * 1.05, bottom: second + scene.radius * (y - half * 0.7 - HUNG) };
 }
 
 function drawTrail(ctx, scene, dt) {

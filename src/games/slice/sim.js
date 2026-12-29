@@ -35,6 +35,10 @@ const STROKE_GAP = 0.45;   // seconds after which the next cut is a new stroke, 
 const AFTER = 0.9;         // seconds between the last fruit of an order and the next order
 const AFTER_MISSED = 3;    // the same when the dragon names what else was right
 const HANG = 6;     // in calm mode so many hang on the branches at once
+const ROWS = [0.86, 0.36, 0.1]; // so high hang those of one branch, from the top
+const wideOf = (run) => Math.min(run.lanes, 3);
+/** How high the fruit of each branch hangs in calm mode. */
+export const rowsOf = (run) => ROWS.slice(0, Math.ceil(HANG / wideOf(run)));
 export const REACH = 0.82; // so near to its middle, in radii, a stroke has to come
 
 const flightOf = (level, text) => level.flight + Math.min(READ.most, Math.max(0, text.replace('\n', '').length - READ.free) * READ.sign);
@@ -72,10 +76,10 @@ function launch(run) {
 }
 
 function hang(run) {
-    const wide = Math.min(run.lanes, 3), places = shuffled(run.random, Array.from({ length: HANG }, (_, i) => i));
+    const wide = wideOf(run), places = shuffled(run.random, Array.from({ length: HANG }, (_, i) => i));
     for (const item of run.queue.splice(0, HANG)) {
         const place = places.pop(), row = Math.floor(place / wide);
-        run.fruit.push({ id: ++run.ids, item, kind: kindFor(run), lane: place, depth: 1, born: run.time, flight: Infinity, x: (place % wide + 0.5) / wide, drift: 0, peak: [0.86, 0.36][row] ?? 0.1, tilt: 0, spin: 0 });
+        run.fruit.push({ id: ++run.ids, item, kind: kindFor(run), lane: place, depth: 1, born: run.time, flight: Infinity, x: (place % wide + 0.5) / wide, drift: 0, peak: ROWS[row], tilt: 0, spin: 0 });
     }
 }
 

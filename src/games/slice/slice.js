@@ -4,7 +4,7 @@ import './slice.css';
 import { BOWLS, MISSED_LETTERS, NEEDED, createOrders, isWon, missedWords } from './rules.js';
 import { advance, beginStroke, createRun, crosses, cut } from './sim.js';
 import { dropPictures, fetchPictures } from './pictures.js';
-import { createScene, drawScene, fitScene, inSight, lanesFor, nextBowl, seenAt, signOf, splash, spotOf, trace, warm } from './scene.js';
+import { createScene, drawScene, fitScene, inSight, lanesFor, nextBowl, roomOn, seenAt, signOf, splash, spotOf, trace, warm } from './scene.js';
 import { again, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
 import { createLoop } from '../../loop.js';
@@ -20,8 +20,9 @@ const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell 
 const TAP_ANGLE = -0.45; // a tap cuts, too: along this line
 const MOVED = 7;         // px a finger goes before it cuts; less is a tap
 const CHEERS = ['', '', 'Zwei auf einen Schnitt!', 'Drei auf einen Schnitt!', 'Was für ein Schnitt!'];
+const ON_BRANCH = 0.24, ROOM = 104; // where on its branch the dragon stands, a share of the width; with less room over it, px, it stands there only at the end
 
-export const options = { strips: true, stands: [{ on: '.slice-view', x: 0.2, y: 0.8, high: 190, slow: true }] };
+export const options = { strips: true, stands: [{ on: '.slice-room:not([hidden])', x: ON_BRANCH, y: 1, high: 0, part: 0.86 }, { on: '.slice:not(.slice-hangs) > .slice-view', x: 0.2, y: 0.8, high: 190, slow: true }] }; // where nothing flies: on the lower branch
 
 export function start(stage, { friend, grade, random, fresh, say, glad = () => {}, nod = () => {}, watch = () => {}, finish, count, teach = NO_TEACH, fruits = null }) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -35,6 +36,8 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
     const way = lights(BOWLS); // a lamp for every bowl
     way.node.classList.add('slice-bowls');
     count(way.node); // in the bubble's lower edge
+    const room = Object.assign(document.createElement('i'), { className: 'slice-room', hidden: true });
+    if (calm) { root.classList.add('slice-hangs'); root.append(room); }
     const scene = createScene(canvas), pacer = createPacer(), pace = createDevicePace('slice');
     const run = createRun({ orders: createOrders({ subject: friend.subject, grade, random, fresh, closed: closed() }), grade, random, calm, fruits }); // fruits: the child's own harvest flies along (sim.js: kindsFor)
 
@@ -43,6 +46,10 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
         if (!width || !height) return;
         run.lanes = Math.max(lanesFor(width, height), 1 + Math.max(-1, ...run.calm ? [] : run.fruit.map((one) => one.lane)));
         fitScene(scene, { width, height, top: (under.bottom - box.top) / zoom, level: pace.level, ratio: Math.min(RATIOS[pace.level], (window.devicePixelRatio || 1) * zoomOf(canvas)) });
+        if (!calm) return;
+        const { top, bottom } = roomOn(scene, run, ON_BRANCH);
+        room.hidden = bottom - top < ROOM;
+        room.style.cssText = `top:${top}px;height:${bottom - top}px`;
     }
 
     function hear(note) {
