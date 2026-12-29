@@ -1,9 +1,11 @@
 // "Steinschatz": the shelf with all finds. They stand on boards, a board for every place the child digs at; what is not
 // found yet is an empty spot. A tap on a find reads its tag: name and sentence. It stands in the game's place until
-// "Weiter graben". Nothing scrolls: the shelf shows as many boards as fit, the others are a page further.
+// "Weiter graben", in the store in the rock where Aufräumhöhle is played, too. Nothing scrolls: the shelf shows as many boards as fit, the others are a page further.
+import { calm } from '../../calm.js';
 import { DIG_FINDS, DIG_PLACES, DIG_TEXT as TEXT } from '../../data/dig.js';
 import { fitWords } from '../../fit-words.js';
 import { leaves, turnPage, wipeToTurn } from '../../page-turn.js';
+import { hangPainting } from '../place.js';
 import { findSvg } from './finds.js';
 import { factFor, leafOf } from './rules.js';
 
@@ -20,6 +22,7 @@ export function openShelf(screen, { known, grade }, shut) {
         : `<li><button type="button" class="dig-piece free" data-find="${find.id}" aria-pressed="false" aria-label="${TEXT.unknown}"></button></li>`);
     const board = (place) => `<section aria-label="${place.name}"><h4>${place.name}</h4><ul>${findsAt(place).map(piece).join('')}</ul></section>`;
     shelf.innerHTML = `
+        <div class="dig-store" aria-hidden="true"></div>
         <h3>${TEXT.shelfTitle(known.length, DIG_FINDS.length)}</h3>
         <div class="dig-rack"><div class="dig-boards"></div></div>
         <p class="dig-tag" role="status"></p>
@@ -88,8 +91,9 @@ export function openShelf(screen, { known, grade }, shut) {
     back.addEventListener('click', () => turn(false));
     on.addEventListener('click', () => turn(true));
     wipeToTurn(page, turn);
-    const watcher = new ResizeObserver(fold);
-    $('.dig-shelf-shut').addEventListener('click', () => { watcher.disconnect(); shelf.remove(); screen.classList.remove('shelved'); frame.classList.remove('game-strips'); shut(); });
+    const watcher = new ResizeObserver(fold), store = hangPainting($('.dig-store'), 'game-tidy', calm());
+    store.ready?.finally(() => $('.dig-store').classList.add('seen'));
+    $('.dig-shelf-shut').addEventListener('click', () => { watcher.disconnect(); store.stop(); shelf.remove(); screen.classList.remove('shelved'); frame.classList.remove('game-strips'); shut(); });
     screen.classList.add('shelved');
     frame.classList.add('game-strips'); // held sideways the shelf has strips at top and bottom (dig.css), the digging keeps its column
     screen.append(shelf);
