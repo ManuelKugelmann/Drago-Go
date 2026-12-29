@@ -258,3 +258,20 @@ test('the data is complete: levels, gifts, a spark for every kind of dragon', ()
     const lines = Object.values(EMBER_TEXT).flatMap((each) => (typeof each === 'object' && !Array.isArray(each) ? Object.values(each) : each));
     for (const line of lines) assert.ok((typeof line === 'function' ? line('Zapfenzahn') : line).length <= 90);
 });
+
+test('the gates come with their task as the engine made it, so a miss can tell practice the rule behind it', () => {
+    let rules = 0, sums = 0;
+    for (const subject of ['math', 'english', 'german']) {
+        for (const grade of [3, 6, 9]) {
+            const random = seeded(`kept ${subject} ${grade}`);
+            for (let i = 0; i < 30; i++) {
+                const { task, gates, right, chapter, question } = newGates({ subject, grade, random, many: 3 });
+                if (!task) { assert.match(question, /Funken/, 'only the game\'s own question has none'); continue; }
+                assert.deepEqual([task.answer, task.chapter], [gates[right], chapter]);
+                if (task.rule) rules += 1;
+                if (task.question !== question) { sums += 1; assert.equal(`${task.question} = ?`, question); } // the gates ask "7 · 8 = ?", the task says "7 · 8"
+            }
+        }
+    }
+    assert.ok(rules > 0 && sums > 0);
+});

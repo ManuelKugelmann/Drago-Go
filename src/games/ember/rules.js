@@ -110,7 +110,7 @@ function toChoices(task, random, many, room) {
     const sum = task.input !== 'choice';
     const wrong = sum ? nearMisses(task.question, task.answer, random, many - 1) : shuffled(random, [...task.choices, ...(task.more ?? [])].filter((each) => each !== task.answer)); // more: further wrong answers a language task may bring
     const fit = Math.min(many, gatesFor([task.answer, ...wrong], room));
-    return { ...task, question: sum ? asked(task.question) : task.question, input: 'choice', choices: shuffled(random, [task.answer, ...wrong.slice(0, fit - 1)]) };
+    return { ...task, question: sum ? asked(task.question) : task.question, input: 'choice', choices: shuffled(random, [task.answer, ...wrong.slice(0, fit - 1)]), of: task }; // of: as the engine made it
 }
 
 /** What the dragon says about the right answer: the sum with its result, the gap filled, or the answer itself. */
@@ -123,7 +123,7 @@ export function solutionOf({ question, answer, sparks, makes }) {
 }
 
 /**
- * The next gates. -> { question, gates: [texts], right: index, solution, why, chapter }; chapter: of the exercise book (tasks/chapters.js); why: how one gets to the answer, where the task says it (tasks/why.js)
+ * The next gates. -> { question, gates: [texts], right: index, solution, why, chapter, task }; task: as the engine made it, for what comes after a miss (tasks/practice.js), null for the game's own question; chapter: of the exercise book (tasks/chapters.js); why: how one gets to the answer, where the task says it (tasks/why.js)
  * many: how many gates there shall be (games/how-many.js); fewer where a task has no more answers or they are long.
  * fresh: what came lately is not asked again so soon (games/fresh.js). closed: topics the class has not had yet. room: see gatesFor.
  * only: a chapter that was hard lately and comes back (tasks/practice.js), or null; left out where its tasks do not go through gates.
@@ -141,6 +141,6 @@ export function newGates({ subject, grade, random, fresh = createFresh(), closed
     fresh.saw([taskKey(task)]);
     return {
         question: task.question, gates: task.choices, right: task.choices.indexOf(task.answer),
-        solution: solutionOf(task), why: task.why ? whyText(task) : null, chapter: task.chapter,
+        solution: solutionOf(task), why: task.why ? whyText(task) : null, chapter: task.chapter, task: task.of ?? null,
     };
 }

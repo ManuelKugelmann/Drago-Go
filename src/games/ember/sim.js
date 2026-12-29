@@ -143,11 +143,11 @@ export function sluiceX(round, gate) {
 function openGates(round) {
     const { subject, grade, random, fresh, closed } = round;
     const lane = laneOf(round.wish); // the opening is where the child leads the river: a finger that rests is never under a gate
-    const { question, gates, right, solution, why, chapter } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked], room: round.room, only: round.again() });
+    const { question, gates, right, solution, why, chapter, task } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked], room: round.room, only: round.again() });
     round.asked += 1;
     round.shown = null;
     round.gates = {
-        question, texts: gates, right, solution, why, chapter, lane, stands: 0, led: false, armed: false, rested: false, from: round.wish,
+        question, texts: gates, right, solution, why, chapter, task, lane, stands: 0, led: false, armed: false, rested: false, from: round.wish,
         takes: riverFlow(round) * FILLING, charge: new Float32Array(MOST), // sparks a gate takes, and has taken
     };
     round.cloud.in = Math.max(round.cloud.in, CLOUD_CALM);
@@ -155,7 +155,7 @@ function openGates(round) {
 }
 
 function closeGates(round, type, picked) {
-    const { texts, right, solution, why, chapter, lane } = round.gates;
+    const { texts, right, solution, why, chapter, task, lane } = round.gates;
     round.shown = { texts, right, picked, lane };
     round.gates = null;
     round.feeding = -1;
@@ -164,7 +164,7 @@ function closeGates(round, type, picked) {
     round.streak = type === 'right' ? round.streak + 1 : 0;
     // sparks on their way to a gate that is gone fly to the line
     for (let i = 0; i < round.flow.top; i++) if (round.flow.kind[i] === EMBER && round.flow.gate[i] >= 0) redirect(round.flow, i, round.aim);
-    note(round, type, { solution, why, chapter, picked, streak: round.streak });
+    note(round, type, { solution, why, chapter, task, picked, streak: round.streak });
 }
 
 function openGate(round, gate) {

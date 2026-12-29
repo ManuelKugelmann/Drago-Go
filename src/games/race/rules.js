@@ -151,7 +151,7 @@ export function guessWins(counts, needed) {
  * What a race keeps of a drawn gate: why – how one gets to the answer, said after a wrong gate –, read: the seconds that line gets, and its chapter. */
 const keptOf = ({ question, answer, choices, right }, task) => {
     const why = task?.why ? whyText(task) : null;
-    return { question, answer, choices, right, why, read: why ? Math.min(READ_MOST, toRead(why) / 1000) : 0, chapter: task?.chapter };
+    return { question, answer, choices, right, why, read: why ? Math.min(READ_MOST, toRead(why) / 1000) : 0, chapter: task?.chapter, task: task ?? null }; // task: as the engine made it, for what comes after a miss (tasks/practice.js)
 };
 
 /**

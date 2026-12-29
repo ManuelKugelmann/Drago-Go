@@ -1,5 +1,5 @@
 // Who lives in a cavern: each dragon at its place in the painted world, and over it, on the page, what is tapped and what it needs.
-import { dragonImage, stillPainted } from '../../dragons/canvas.js';
+import { dragonImage, soonestStill, stillPainted } from '../../dragons/canvas.js';
 import { carryBerries, isOn } from '../carry.js';
 import { element } from '../dom.js';
 import { needMark } from '../../kit/outlines.js';
@@ -113,13 +113,17 @@ export function createHomes({ node, stage, world, level, onPick, onThing }) {
             const { friend, look, key } = one.now;
             if (one.shown === key || one.now.gone) continue;
             const size = Math.min(SHARP, Math.ceil(stage.seen(spots[one.spot], INSIDE).height / FIGURE)), picture = dragonImage(friend, size, { ...look, growth: friend.growth, fed: friend.fed, place: stage.place, sun: stage.sun });
-            await stillPainted(picture);
+            const nest = spots[one.spot].nest, first = await soonestStill(picture);
+            const seen = (shown) => {
+                if (nest) shadeByRim(shown, SURROUNDINGS[stage.place.name] ?? { below: [1, 1, 1], gives: 1 });
+                one.picture = shown;
+                show();
+            };
             if (mine !== turn) return;
-            if (spots[one.spot].nest) shadeByRim(picture, SURROUNDINGS[stage.place.name] ?? { below: [1, 1, 1], gives: 1 });
             one.shown = key;
-            one.picture = picture;
             one.button.classList.remove('unpainted');
-            show();
+            seen(first);
+            if (first !== picture) stillPainted(picture).then(() => { if (one.shown === key && homes.get(friend.id) === one) seen(picture); });
             await new Promise((next) => { setTimeout(next, 0); });
         }
     }

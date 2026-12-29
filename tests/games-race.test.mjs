@@ -397,3 +397,17 @@ test('the sign over the boards: what is asked and its sentence have a line each;
         }
     }
 });
+
+test('a gate keeps its task as the engine made it, so a miss can tell practice the rule behind it', () => {
+    let rules = 0;
+    for (const subject of ['math', 'english', 'german']) {
+        for (const grade of [3, 6, 9]) {
+            for (const gate of createGates({ subject, grade, random: seeded(`kept ${subject} ${grade}`), count: 10 })) {
+                if (!gate.task) { assert.equal(gate.chapter, undefined, 'only the way out has no task'); continue; }
+                assert.deepEqual([gate.task.answer, gate.task.chapter], [gate.answer, gate.chapter]);
+                if (gate.task.rule) rules += 1;
+            }
+        }
+    }
+    assert.ok(rules > 0, 'language tasks bring their rule along');
+});

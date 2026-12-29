@@ -1,7 +1,7 @@
 // The things of the game in the scene: dragons, berry bushes, signposts, portals. Each stands on its real place among the
 // trees and houses. A see-through button of the page follows it, so it can be tapped and read out like any button.
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Vector3 } from 'three';
-import { stillPainted } from '../../../dragons/canvas.js';
+import { soonestStill, stillPainted } from '../../../dragons/canvas.js';
 import { createBlobs } from './blobs.js';
 import { createBodies } from './bodies.js';
 import { figureMaterial, shared } from './materials.js';
@@ -173,6 +173,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
                 (look.ready ?? stillPainted(look.canvas)).then(() => redrawn(one, look));
+                if (!look.ready) soonestStill(look.canvas).then((first) => { if (first !== look.canvas) redrawn(one, look); });
             }
             all.add(one);
             if (!one.mesh) replant();
