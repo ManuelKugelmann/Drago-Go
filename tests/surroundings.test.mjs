@@ -16,7 +16,8 @@ test('every place with a painting in depth throws its colours back on a dragon',
 
 test('their colours paint no dragon over; snow lights up its shaded side, no place makes it darker', () => {
     for (const [name, { gives }] of Object.entries(SURROUNDINGS)) assert.ok(gives >= 1 && gives <= 1.16, `${name}: ${gives}`);
-    assert.ok(Object.values(SURROUNDINGS).every(({ gives }) => gives <= SURROUNDINGS.ice.gives));
+    for (const [name, { gives }] of Object.entries(SURROUNDINGS)) assert.ok(gives <= 1.1 || /ice|snow|summit|winter|page/.test(name), `only what is white throws so much back: ${name}`);
+    assert.ok(SURROUNDINGS.ice.gives > 1.1);
     for (const [name, sides] of Object.entries(SURROUNDINGS)) for (const side of ['above', 'behind', 'below']) {
         const colour = sides[side], bright = colour.reduce((sum, value, i) => sum + value * SEEN[i], 0);
         assert.ok(Math.abs(bright - 1) < 0.02, `${name} ${side}: ${bright}`);

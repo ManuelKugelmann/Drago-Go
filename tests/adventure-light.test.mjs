@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ADVENTURE_LIGHTS, LIGHTS, NIGHTS } from '../src/data/light.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
-import { KEPT, faded, fadeOf, glowsOf, lightOf } from '../src/adventure/light.js';
+import { SURROUNDINGS } from '../src/data/surroundings.js';
+import { KEPT, faded, fadeOf, glowsOf, lightOf, thrownBack } from '../src/adventure/light.js';
 import { readIsland } from '../src/adventure/rules.js';
 
 test('outside the hour gives the light, a cave has its own at every hour', () => {
@@ -36,6 +37,16 @@ test('it is never so dark that a sign cannot be read, and brightest around the d
         assert.ok(pool.color.every((part, i) => part >= dark[i] && part <= 1), String(pool.color));
         assert.ok(pool.reach >= 2, 'the tiles next to the dragon lie in its light');
     }
+});
+
+test('every painted place throws its colours back on the dragon: snow the most light, a cave the same at every hour', () => {
+    for (const { id, theme } of [...ISLANDS, FINALE]) for (const time of ['day', 'dusk', 'night']) {
+        const { name, much } = thrownBack(`place-${id}`, theme, time);
+        assert.ok(SURROUNDINGS[name], name);
+        assert.equal(much, theme === 'cave' ? 1 : LIGHTS[time].thrown, `${id}, ${time}`);
+        if (theme === 'snow') assert.ok(SURROUNDINGS[name].gives > 1.08, `${id}: ${SURROUNDINGS[name].gives}`);
+    }
+    assert.ok(SURROUNDINGS.island);
 });
 
 test('the shrine glows in every level', () => {

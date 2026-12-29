@@ -24,7 +24,7 @@ import { funkelReady } from './funkel.js';
 import { asSignpost } from '../signpost.js';
 import { chooseLevel } from './chooser.js';
 import { FAREWELL, GROWING, SETTLED, lampRoom } from './farewell.js';
-import { taskPlace } from './light.js';
+import { taskPlace, thrownBack } from './light.js';
 import { FOUND } from './found.js';
 import { pathNextTo, pathTo } from './path.js';
 import { HEAD, createCarried } from './carried.js';
@@ -49,9 +49,10 @@ const PLACES = [...ISLANDS, FINALE]; // everything that can be played
 
 const PICTURE = 128; // CSS px: as large as the dragon ever is on a tile (scene.js)
 
-function pictureOf(friend) {
+/** place: of thrownBack(), where it is seen. */
+function pictureOf(friend, place) {
     try {
-        return dragonImage(friend, PICTURE, { growth: friend.growth });
+        return dragonImage(friend, PICTURE, { growth: friend.growth, place });
     } catch (error) {
         console.warn(error);
         const drawn = new Image();
@@ -74,7 +75,7 @@ export async function openAdventure({ friend, grade, level }) {
         const book = (await load('adventure', {})) ?? {};
         const others = Object.keys(book).filter((id) => id !== friend.id).map((id) => book[id]);
         const { id: picked, close } = await chooseLevel(levelChoices(ISLANDS, book[friend.id], others), friend, { ...finaleChoice(book, friend.id, MAP_IDS, FINALE), parts: FINALE.parts },
-            { at: book[friend.id]?.at, picture: pictureOf(friend), shown: last });
+            { at: book[friend.id]?.at, picture: pictureOf(friend, thrownBack('island', 'grass', daytime(new Date().getHours()))), shown: last });
         if (!picked) { last(); return { finished }; }
         // the island stays as a still picture until the level is there
         const played = await playLevel({ friend, grade, level: picked, came: close, stays: true }).finally(close);
@@ -120,7 +121,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         if (scene.ending?.place) { scene.ending.place = lampPlace(); draw(); } // the room for the lantern is another one now
         if (scene.found?.fresh) { Object.assign(scene.found, { place: chartPlace(), sheets: null }); draw(); } // and for the star map
     };
-    const scene = createScene(fit, island, pictureOf(friend), daytime(new Date().getHours()));
+    const time = daytime(new Date().getHours()), place = thrownBack(`place-${island.id}`, island.theme, time), scene = createScene(fit, island, pictureOf(friend, place), time);
 
     let asking = false, finished = false, story = false, held = null, left = false; // story: a piece of the story waits for its button; held: the arrow key that is down
     let onDo = null, coming = 0; // coming: the wait before a thing's tasks come
@@ -413,7 +414,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         story = true;
         offer('Los!', () => { story = false; say(hello); offer('', null); canvas.focus({ preventScroll: true }); });
     } else say(hello);
-    wakeDragon(scene, root, friend, () => { if (!walking.busy()) draw(); }); // on the way the level is drawn anyway
+    wakeDragon(scene, root, friend, place, () => { if (!walking.busy()) draw(); }); // on the way the level is drawn anyway
     sizes.observe(canvas);
     (opening ? doButton : canvas).focus({ preventScroll: true });
     // the level is drawn only when something moves: once more when the dragon has been painted

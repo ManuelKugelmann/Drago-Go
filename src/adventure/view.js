@@ -30,13 +30,13 @@ export function createScene(refit, ...args) {
 /**
  * From now on the dragon in the level is alive: scene.walker (deep/walker.js). It stays a still picture in the flat view and at the
  * last step of detail, where a device lands only when all else was too much for it; a step before that it lives with fewer pictures
- * a second. root: the level's screen; draw(): draws the level again, with what hangs over it, unless somebody walks: then it is drawn anyway.
+ * a second. root: the level's screen; place: what the painting throws back on it (light.js); draw(): draws the level again, with what hangs over it, unless somebody walks: then it is drawn anyway.
  */
-export function wakeDragon(scene, root, friend, draw) {
+export function wakeDragon(scene, root, friend, place, draw) {
     scene.redraw = draw;
     const step = detail('scene');
     if (!scene.deep || step >= LAST_DETAIL) return;
-    try { scene.walker = createWalker(root, friend, draw, step >= PLAIN_FROM); } catch (error) { console.warn(error); }
+    try { scene.walker = createWalker(root, friend, draw, place, step >= PLAIN_FROM); } catch (error) { console.warn(error); }
 }
 
 function restWalker(scene) {
