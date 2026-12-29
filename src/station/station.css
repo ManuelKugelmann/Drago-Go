@@ -57,6 +57,7 @@
 .station > .station-ticket[hidden] { display: none; }
 .station.across > .station-ticket { left: 76%; bottom: 30%; }
 .station > .market-says { cursor: default; text-align: center; }
+.station:not(.across) > .clear-ask::after { left: 24%; } /* at the dragon on the platform */
 .station .clear-ask .clear-question.long { font-size: 18px; }
 @media (min-width: 700px) and (min-height: 600px) { .station .clear-ask .clear-question.long { font-size: 24px; } }
 @media (max-width: 300px) { .station .clear-ask .clear-question, .station .clear-ask .clear-question.long { margin-bottom: 4px; font-size: 15px; } .station > .clear-ask { padding: 7px 8px 8px; } } /* the board with the trains stays in sight */

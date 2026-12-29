@@ -17,6 +17,7 @@ import { FAIR } from '../map/weather.js';
 import { buildScene, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
 import { lights } from '../kit/lights.js';
+import { speaks } from '../kit/speaks.js';
 import { goalNews } from '../quests/telling-now.js';
 import { asSignpost, lightSigns, signLine } from '../signpost.js';
 import { likes } from '../storage/learned.js';
@@ -63,6 +64,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         sheet.prepend(place);
         sheet.append(panel.node, more);
         bubble.append(panel.question);
+        speaks(bubble);
         panel.node.hidden = false;
         panel.node.querySelector('.encounter-away').remove(); // there are only tasks here: the way out is the wooden sign, as everywhere
         asSignpost($('.encounter-close'));

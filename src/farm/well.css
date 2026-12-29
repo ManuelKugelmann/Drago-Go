@@ -8,6 +8,7 @@
 .well .well-tap { position: absolute; padding: 0; border: 0; border-image: none; border-radius: 24px; background: none; box-shadow: none; touch-action: manipulation; }
 .market.well > .market-says { white-space: pre-line; text-wrap: balance; }
 .market.well > .market-says > b { font-weight: 800; }
+.market.well:not(.across) > .market-says::after { left: 24%; } /* at the dragon, which stands at the left of the well */
 .well .well-go { position: absolute; z-index: 3; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); min-width: 180px; min-height: 60px; translate: -50% 0; font-size: 22px; white-space: nowrap; }
 .well.across .well-go { left: 76%; bottom: 10%; }
 /* where the scene cannot be shown, well and buckets lie on the screen */

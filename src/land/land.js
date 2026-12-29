@@ -19,6 +19,7 @@ import { createHand } from '../games/hand.js';
 import { earnStars } from '../garden/earn.js';
 import { createKeeper } from '../home/keeper.js';
 import { appear } from '../kit/appear.js';
+import { speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
 import { isWinter, winterLight } from '../kit/winter.js';
@@ -67,6 +68,7 @@ export async function openLand({ friend, grade }) {
         canvas.tabIndex = 0;
         canvas.setAttribute('aria-label', LAND_WORDS.place);
         says.setAttribute('role', 'status');
+        speaks(says);
         says.hidden = true;
         header.append(sign, back);
         asSignpost(back);

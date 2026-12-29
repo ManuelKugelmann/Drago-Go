@@ -1,5 +1,6 @@
 // The well on the farm: the beds are thirsty, the dragon says how much each of them needs, and the child winds up as many buckets as that makes: one tap, one bucket; a full one can be poured out again.
 // Where all stands: well-layout.js; what is reckoned: tasks/water.js.
+import '../base/world/bubbles.css';
 import '../market/market.css';
 import './well.css';
 import { topScreenLately } from '../back.js';
@@ -16,6 +17,7 @@ import { weathered } from '../encounter/light.js';
 import { emit } from '../events.js';
 import { createHand } from '../games/hand.js';
 import { appear } from '../kit/appear.js';
+import { speaks } from '../kit/speaks.js';
 import { isWinter, winterLight } from '../kit/winter.js';
 import { createLoop } from '../loop.js';
 import { daytime } from '../map/life.js';
@@ -51,6 +53,7 @@ export async function openWell({ friend, grade, thirsty }) {
         crank.setAttribute('aria-label', DRAWING.crank);
         out.setAttribute('aria-label', DRAWING.back);
         says.setAttribute('role', 'status');
+        speaks(says);
         header.append(title, back);
         asSignpost(back);
         const light = weathered(snow ? winterLight(time) : LIGHTS[time], sky);
