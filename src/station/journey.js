@@ -106,7 +106,7 @@ function spanHow(from, to) {
     if (full === 60 && all < 60) return `Um ${inDigits(from)} beginnt die Stunde. Bis ${inDigits(to)} sind es ${all} Minuten.`;
     if (all < full || full === 60) return all < 60 ? `Von ${inDigits(from)} bis ${inDigits(to)}: ${minutesOf(to) || 60} − ${minutesOf(from)} = ${all}.` : `1 Stunde hat 60 Minuten. ${all - 60 ? `60 + ${all - 60} = ${all}.` : ''}`.trim();
     if (all === full) return `Bis zur vollen Stunde sind es ${full} Minuten.`;
-    return `Bis zur vollen Stunde ${full} Minuten, dann noch ${all - full}. ${full} + ${all - full} = ${all}.`;
+    return `Bis zur vollen Stunde sind es ${full} Minuten, dann noch ${all - full}. ${full} + ${all - full} = ${all}.`;
 }
 
 const TIME = {
