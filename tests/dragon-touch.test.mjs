@@ -23,7 +23,7 @@ test('every part of a dragon can be found, poked and stroked', () => {
 test('every 3D form has the bones its parts are found by', () => {
     assert.deepEqual([...Object.keys(FORM_SPOTS), ...Object.keys(FORM_SPOTS_NEAR)].sort(), Object.keys(REACH).sort());
     const wanted = [...Object.values(FORM_SPOTS).map(([bone]) => bone), ...Object.values(FORM_SPOTS_NEAR).flatMap(([bone]) => [`${bone}L`, `${bone}R`])];
-    for (const name of [...new Set(Object.values(KIND_FORMS)), 'heavy', 'long', 'runner', 'serpent', 'upright', 'wyvern']) {
+    for (const name of [...Object.values(KIND_FORMS).map((one) => `${one}-coarse`), 'heavy', 'long', 'runner', 'serpent', 'upright', 'wyvern']) {
         const keys = bonesOf(JSON.parse(readFileSync(new URL(`../public/art/dragons/form/${name}.json`, import.meta.url))).bones).map(({ key }) => key);
         assert.deepEqual(wanted.filter((bone) => !keys.includes(bone)), [], name);
     }

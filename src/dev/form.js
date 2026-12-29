@@ -14,7 +14,7 @@ import { coloursReady } from '../dragons/form/tint.js';
 import { openFormPlace } from './form-place.js';
 import { paceLine, paceOf } from './pace-note.js';
 
-const GAME = 'game', ALL = 'all', KINDS = 'kinds', BODIES = [['wie im Spiel', GAME], ['nach Bild', KINDS], ['Versuche', ALL], ...DRAGON_FORMS.map(({ file, name }) => [name, file]), ['wie bisher', null]];
+const GAME = 'game', ALL = 'all', BODIES = [['wie im Spiel', GAME], ['Versuche', ALL], ...DRAGON_FORMS.map(({ file, name }) => [name, file]), ['wie bisher', null]];
 const FINS = [['alle', Infinity], ['wenige', 2], ['keine', 0]]; // kinds of fins that are drawn
 const IN_GAME = 1024, GROWN = 1; // px of the painting there, and how grown they are here
 const PAINTINGS = [['2048', 2048], ['1024', 1024]]; // px of the side
@@ -120,7 +120,7 @@ export function openForm() {
         const wanted = now.body, { most, fins, page: four } = now;
         empty();
         canvas.hidden = !wanted;
-        const files = wanted === ALL ? DRAGON_FORMS.map(({ file }) => file) : wanted === KINDS || wanted === GAME ? MATCHED_FORMS.slice(four * AT_ONCE, (four + 1) * AT_ONCE).map(({ file }) => file) : wanted ? [wanted] : [];
+        const files = wanted === ALL ? DRAGON_FORMS.map(({ file }) => file) : wanted === GAME ? MATCHED_FORMS.slice(four * AT_ONCE, (four + 1) * AT_ONCE).map(({ file }) => file) : wanted ? [wanted] : [];
         const key = `${wanted === GAME} ${files} ${most} ${fins}`;
         if (shared.key !== key) {
             const forms = await Promise.all(files.map((file) => (wanted === GAME ? loadForm(file, IN_GAME, { coarse: true }) : loadForm(file, most, { fins }))));

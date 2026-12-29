@@ -9,7 +9,7 @@ import { WING_TYPES } from '../src/data/dragonWingTypes.js';
 import { FLYING, placeInFlight } from '../src/dragons/form/flight.js';
 import { curlsOf, LONE, SMALL_CURLS, TAIL_CURLS } from '../src/data/dragonFormParts.js';
 import { BORN, KIND_BUILDS, OTHER_WINGS, WINGS_OF_SORT, wingTypesOf } from '../src/data/dragonBuilds.js';
-import { DRAGON_FORMS, KIND_FORMS, MATCHED_FORMS, PAINTED } from '../src/data/dragonForms.js';
+import { DRAGON_FORMS, KIND_FORMS, PAINTED } from '../src/data/dragonForms.js';
 import { SORTS } from '../src/data/dragonGrowths.js';
 import { NECKS } from '../src/data/dragonNecks.js';
 import { STATURES } from '../src/data/dragonStatures.js';
@@ -34,7 +34,7 @@ import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, step } fro
 import { seeded } from '../src/dragons/random.js';
 import { paceLine, paceOf } from '../src/dev/pace-note.js';
 
-const FORMS = [...[...DRAGON_FORMS, ...MATCHED_FORMS].map((form) => form.file), ...Object.values(KIND_FORMS).map((name) => `${name}-coarse`), ...PAINTED.forms.map((name) => `${name}-painted-coarse`)], file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
+const FORMS = [...DRAGON_FORMS.map((form) => form.file), ...Object.values(KIND_FORMS).map((name) => `${name}-coarse`), ...PAINTED.forms.map((name) => `${name}-painted-coarse`)], file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url);
 const rigOf = (name) => JSON.parse(readFileSync(file(`${name}.json`)));
 const restOf = (rig) => ({ at: Object.fromEntries(bonesOf(rig.bones).map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at });
 
@@ -51,7 +51,7 @@ test('3D form: every bone hangs on one that comes before it, pairs mirror each o
 test('3D form: a raised arm points where it shall, however it was painted', () => {
     const ways = [[1, 0.1, 0.25], [1.2, 1, 0.1], [0.5, 1, 0]];
     for (const name of Object.values(KIND_FORMS)) {
-        const { at } = restOf(rigOf(name)), joints = [1, 2, 3, 4].map((i) => at[`fore${i}L`]), held = new Quaternion();
+        const { at } = restOf(rigOf(`${name}-coarse`)), joints = [1, 2, 3, 4].map((i) => at[`fore${i}L`]), held = new Quaternion();
         limbTurns(joints, ways).forEach((turn, i) => {
             held.multiply(new Quaternion().setFromEuler(new Euler(...turn)));
             const goes = new Vector3(...joints[i + 1]).sub(new Vector3(...joints[i])).applyQuaternion(held);
@@ -500,9 +500,9 @@ test('no painting stands in for a dragon with another type of wings or on four l
     assert.deepEqual([{ wingType: 'feathers' }, { gait: 'four' }, undefined, { wings: 'large' }].map((look) => isUnpainted({ look })), [true, true, false, false]);
 });
 
-test('3D form: a painted wing has its claws at its wrist, for every kind and both nets', () => {
-    for (const [kind, name] of Object.entries(KIND_FORMS)) for (const net of [name, `${name}-coarse`]) {
-        const rig = rigOf(net), raw = readFileSync(file(`${net}.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), made = (wingClaws) => { const dragon = { species: name, look: { ...(wingClaws && { wingClaws }) } }; return reshaped(rig, surface, dragon, { growth: 1, colours: tintOf(dragon) }); };
+test('3D form: a painted wing has its claws at its wrist, for every kind', () => {
+    for (const [kind, name] of Object.entries(KIND_FORMS)) {
+        const net = `${name}-coarse`, rig = rigOf(net), raw = readFileSync(file(`${net}.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), made = (wingClaws) => { const dragon = { species: name, look: { ...(wingClaws && { wingClaws }) } }; return reshaped(rig, surface, dragon, { growth: 1, colours: tintOf(dragon) }); };
         const bare = made().positions.length / 3, with1 = made('thumb'), more = with1.positions.length / 3 - bare;
         assert.ok(more > 0 && more < 60, `${kind} ${net}: ${more} points of claws`); // none: its place lies beside the sheet
     }
