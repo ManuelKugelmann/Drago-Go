@@ -1,6 +1,7 @@
-// Which step of its lesson (data/lessons.js) helps with a missed maths task, by what its question says: the first line that fits. A kind that is not here, or a question
-// that fits none of its lines, is told the steps in turn (tasks/practice.js).
+// Which step of its lesson (data/lessons.js) helps with a missed task: the first line that fits "question | answer". A kind that is not here is told its steps in turn;
+// where none of its lines fits, no step is told (tasks/practice.js).
 const ELSE = /^/;
+const BEGINS = 'weil|dass|wenn|obwohl|ob|als|da|damit|bis|während|bevor|nachdem|sobald|solange|falls|sodass|seit|indem|wer|wie|wann|wo|warum'; // a clause
 export const FITTING_STEPS = {
     // classes 1 to 4
     numberPairs: [[/100/, 1], [ELSE, 0]],
@@ -45,7 +46,6 @@ export const FITTING_STEPS = {
     vertex: [[/\(x \+/, 1], [ELSE, 0]],
     pythagoras: [[/; {2}b/, 1], [ELSE, 0]],
     triangleRules: [[/γ = 90/, 2], [/sin/, 0], [/γ =/, 1]],
-    stages: [[/Zurücklegen/, 1], [ELSE, 0]],
     radians: [[/in Grad/, 1], [ELSE, 0]],
     solids: [[/Kugel/, 1], [ELSE, 0]],
     manyZeros: [[/Grad/, 2], [/x² −/, 1], [ELSE, 0]],
@@ -58,5 +58,33 @@ export const FITTING_STEPS = {
     chains: [[/e[²³⁴⁵]ˣ/, 2], [/· eˣ/, 1], [ELSE, 0]],
     integralRules: [[/f [+−]|· f/, 1], [ELSE, 0]],
     crossProduct: [[/Koordinate/, 1], [ELSE, 0]],
-    spread: [[/Varianz/, 0], [ELSE, 1]]
+    spread: [[/Varianz/, 0], [ELSE, 1]],
+    // German
+    article: [[ELSE, 0]],
+    wordKind: [[/\| Nomen/, 0], [ELSE, 1]],
+    spelling: [[/\| .*([bdfgk-npr-t])\1|ck$|cke|tz/, 0], [/[bdg]$/, 1], [/\| .*(ie|[aeouäöü]h([lmnrt]|$))/, 2]],
+    personForm: [[/\b(ich|wir|ihr)\b/i, 0], [/t$/, 1], [ELSE, 0]],
+    comparison: [[ELSE, 0]],
+    sentencePart: [[/\| (Subjekt|Prädikat)/, 0], [ELSE, 1]],
+    wordKindMore: [[/\| (Pronomen|Präposition)/, 0], [/\| (Konjunktion|Adverb)/, 1], [/\| Numerale/, 2]],
+    comma: [
+        [/, (ohne|um|statt|anstatt)$|\? {2}(Ohne|Um|Statt|Anstatt) /, 2],
+        [/\| (?!Max|Rom|Wien|Danke|Nein)[A-ZÄÖÜ]\S*, (der|die|das|den|dem|deren|dessen|in|auf|mit)$/, 2],
+        [new RegExp(`(, |\\? {2})(${BEGINS})( .*\\||$)`, 'i'), 0],
+        [/, (aber|doch|sondern|denn|jedoch)$|(\S+) (\S+) und .*\| \2, \3$/, 1]
+    ],
+    tense: [[/\| (Präsens|Präteritum|Perfekt)/, 0], [/\| (Plusquamperfekt|Futur)/, 1]],
+    clauseKind: [[/\| (Kausal|Konditional|Konzessiv)/, 0], [/\| (Final|Konsekutiv|Temporal)/, 1], [/\| Relativ/, 2]],
+    figure: [[/\| Personifikation/, 1], [ELSE, 0]],
+    styleDevice: [[/\| (Ironie|Ellipse)/, 1], [/\| (Anapher|Antithese|Alliteration|Übertreibung)/, 0]],
+    // English
+    colourDay: [[/day$/, 0], [/\| (red|blue|green|yellow|black|white|brown|orange|pink|purple|grey)$/, 1]],
+    phrase: [[/\| (am|are|is)$/, 1], [ELSE, 0]],
+    grammar: [[/\b(she|he|it) ___.*\| (?!was|is|his|this|has$|\w+selves)\w+s$|\| doesn’t$/i, 1], [/\b(yesterday|last|ago|every|now|usually|always|often)\b|Look!|Listen!/i, 0]],
+    // Italian
+    italianNumber: [[/\| (\d|10)$/, 0], [/\| 1\d$/, 2], [/\| [2-9]\d$/, 1]],
+    italianArticle: [[/\| lo$/, 1], [/\| (il|la|l’)$/, 0]],
+    italianPlural: [[/e“\?/, 1], [/[oa]“\?/, 0]],
+    italianVerb: [[/\| (sono|sei|è|siamo|siete)$/, 0], [/\| (ho|hai|ha|abbiamo|avete|hanno)$/, 1], [/\| (?!vado|vai|va$|vanno|faccio|fai|fa$|può|puoi|posso|vuole|vuoi|voglio)\S+(o|i|a|e|iamo|ate|ete|ite|ano|ono)$/, 2]],
+    italianGrammar: [[/___ \S+[td][oiae]\b.*\| (ho|hai|ha|abbiamo|avete|hanno|sono|sei|è|siamo|siete)$/, 0]]
 };

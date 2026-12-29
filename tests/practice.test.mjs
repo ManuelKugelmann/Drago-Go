@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import { LESSONS } from '../src/data/lessons.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
 import { FITTING_STEPS } from '../src/data/tasks/tips.js';
-import { MATHS_GENERATORS } from '../src/tasks/maths.js';
 import { createPractice, fittingStep, weakOf } from '../src/tasks/practice.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
@@ -71,14 +70,17 @@ test('nonsense in the storage is left out', () => {
     assert.deepEqual([weakOf(null), weakOf(undefined), weakOf('x')], [{}, {}, {}]);
 });
 
-test('the step that is told fits the question', () => {
-    const practice = createPractice(), told = (question) => practice.missed('math:neighbours', DAY, question);
+test('the step that is told fits the question, and every step is told somewhere', () => {
+    const practice = createPractice(), told = (question) => practice.missed('math:neighbours', DAY, { question, answer: '1' });
     told('Die Zahl nach 17');
     assert.equal(told('Die Zahl nach 2'), LESSONS.neighbours[0]);
     assert.equal(told('Der Zehner vor 61'), LESSONS.neighbours[1]);
     assert.equal(told('Die Zahl vor 8'), LESSONS.neighbours[0]);
-    for (const [kind, lines] of Object.entries(FITTING_STEPS)) {
-        const random = seeded(17), met = new Set(Array.from({ length: 600 }, (_, n) => fittingStep(kind, MATHS_GENERATORS[kind](random, { from: n % 3 ? 9 : 2, max: n % 2 ? 1000 : 20 }).question)));
-        for (const [says, step] of lines) assert.ok(step < LESSONS[kind].length && (met.has(step) || String(says) === '/^/'), `${kind}: ${says} is never asked`);
+    assert.equal(practice.missed('math:neighbours', DAY), null, 'nothing is to be told');
+    const used = new Map(Object.keys(FITTING_STEPS).map((kind) => [kind, new Set()])), random = seeded(17);
+    for (const subject of ['math', 'german', 'english', 'italian']) for (let grade = 1; grade <= 13; grade++) for (const only of chaptersOf(subject, grade)) {
+        const kind = only.id.split(':')[1];
+        if (used.has(kind)) for (let n = 0; n < 60; n++) used.get(kind).add(fittingStep(kind, newTask({ subject, grade, random, only })));
     }
+    for (const [kind, lines] of Object.entries(FITTING_STEPS)) for (const [says, step] of lines) assert.ok(LESSONS[kind][step] && used.get(kind).has(step), `${kind}: ${says} is never asked`);
 });

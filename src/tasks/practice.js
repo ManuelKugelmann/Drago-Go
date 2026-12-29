@@ -11,8 +11,8 @@ import { endings } from './notation.js';
 const STEPS_FROM = 2; // so often explained: then a step of the lesson comes with it
 const LEFT = 3, SHARE = 0.3; // right answers it takes; of the tasks, while there is something to be practised
 
-/** The number of the step that helps with this question, or undefined: any. */
-export const fittingStep = (kind, question) => FITTING_STEPS[kind]?.find(([says]) => says.test(question))?.[1];
+/** The number of the step that helps with this task, or undefined: none does. */
+export const fittingStep = (kind, { question, answer }) => FITTING_STEPS[kind].find(([says]) => says.test(`${question} | ${answer}`))?.[1];
 
 /** The stored value made whole. */
 export const weakOf = (stored) => Object.fromEntries(Object.entries(stored && typeof stored === 'object' ? stored : {})
@@ -42,14 +42,14 @@ export function createPractice() {
             if (over) change(chapter, null); else if (left >= 1) change(chapter, { ...one, left });
             return over;
         },
-        /** question: of the task that was missed. -> a step of its lesson, or null */
-        missed(chapter, day, question = '') {
+        /** task: { question, answer } of what was missed, where a step is to be told. -> a step of its lesson, or null */
+        missed(chapter, day, task = null) {
             if (!chapter) return null;
             const many = (times.get(chapter) ?? 0) + 1, kind = chapter.split(':')[1], steps = (LESSONS[kind] ?? []).map(endings);
             times.set(chapter, many);
             waits = chapter;
             change(chapter, { left: LEFT, day });
-            return many >= STEPS_FROM && steps.length ? steps[(fittingStep(kind, question) ?? many - STEPS_FROM) % steps.length] : null;
+            return many >= STEPS_FROM && steps.length ? steps[FITTING_STEPS[kind] ? task && fittingStep(kind, task) : (many - STEPS_FROM) % steps.length] ?? null : null;
         },
         /** -> the chapter (chapters.js) the next task is to be of, or null: any. closed: as for newTask */
         take(subject, grade, { random, closed }) {
