@@ -5,7 +5,7 @@ import { CHOICES, COLOURS, EVENTS, SURE } from '../data/tasks/maths-chance.js';
 import { tapped, typed } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
 import { MINUS, whole } from './notation.js';
-import { divideFigure, timesFigure } from './figures.js';
+import { divideFigure, seriesFigure, timesFigure } from './figures.js';
 import { divideWhy, timesWhy } from './why.js';
 
 const large = (max) => max > 100, small = (max) => max <= 20;
@@ -63,7 +63,7 @@ export function series(random, { max, from }) {
     }
     const step = pick(random, small(max) ? [1, 2] : large(max) ? [15, 20, 25, 50, 100] : [2, 3, 4, 5, 10]), down = integer(random, 0, 1), round = large(max) ? 5 : 1;
     const low = integer(random, 1, Math.floor((max - 4 * step) / round)) * round, row = [0, 1, 2, 3, 4].map((i) => low + step * (down ? 4 - i : i)), sign = down ? MINUS : '+';
-    return typed(`${ask}:  ${row.slice(0, 4).join(', ')}, ?`, row[4], `Von Zahl zu Zahl immer ${sign} ${step}: ${row[3]} ${sign} ${step} = ${row[4]}.`);
+    return typed(`${ask}:  ${row.slice(0, 4).join(', ')}, ?`, row[4], `Von Zahl zu Zahl immer ${sign} ${step}: ${row[3]} ${sign} ${step} = ${row[4]}.`, seriesFigure(row[0], down ? -step : step, 4));
 }
 
 export function riddle(random, { max, from }) {

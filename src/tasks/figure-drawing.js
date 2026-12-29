@@ -2,6 +2,8 @@
 import { whole } from './notation.js';
 import { jumpName, stopsOf } from './figures.js';
 import { EDGE, WIDE, at, step, svg, text } from './ink.js';
+import { drawParts, drawTwice } from './fraction-drawing.js';
+import { drawGraph, drawSquare, drawTurn } from './graph-drawing.js';
 import { SHAPES } from './shape-drawing.js';
 
 const FIVE = 7, FIVES = 3; // the gap after five dots, so they are seen without counting: in the field, in rows
@@ -38,8 +40,9 @@ function placesOf(stops, jumps) {
     const wides = [0, ...jumps.map((jump) => (x += SHORTEST + (spare * Math.sqrt(Math.abs(jump))) / all))];
     return stops.map((_, index) => (back ? WIDE - SIDE - wides[index] : SIDE + wides[index]));
 }
-function drawLine({ from, jumps, zero, asked }) {
-    const stops = stopsOf({ from, jumps }), xs = placesOf(stops, jumps), stroke = (x) => `<path d="M${at(x)} ${GROUND - 5}v10"/>`, number = (x, value) => stroke(x) + text(x, GROUND + 19, value === '?' ? value : whole(value));
+const onClock = (minutes) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+function drawLine({ from, jumps, zero, asked, clock }) {
+    const stops = stopsOf({ from, jumps }), xs = placesOf(stops, jumps), stroke = (x) => `<path d="M${at(x)} ${GROUND - 5}v10"/>`, number = (x, value) => stroke(x) + text(x, GROUND + 19, value === '?' ? value : clock ? onClock(value) : whole(value));
     const nought = zero ? Math.min(0.75, Math.max(0.25, -from / jumps[0])) : null;
     const base = `<path d="M4 ${GROUND}H${WIDE - 4}"/>${number(xs[0], from)}${zero ? number(xs[0] + (xs[1] - xs[0]) * nought, 0) : ''}`;
     const hops = jumps.map((jump, index) => {
@@ -49,6 +52,6 @@ function drawLine({ from, jumps, zero, asked }) {
     return svg(WIDE, GROUND + 24, base + hops.join(''));
 }
 
-const DRAW = { field: drawField, rows: drawRows, line: drawLine, ...SHAPES };
+const DRAW = { field: drawField, rows: drawRows, line: drawLine, parts: drawParts, twice: drawTwice, graph: drawGraph, square: drawSquare, turn: drawTurn, ...SHAPES };
 /** -> the figure as SVG text */
 export const drawnFigure = (figure) => DRAW[figure.kind](figure);

@@ -2,6 +2,7 @@
 // Placed after LehrplanPLUS Gymnasium Mathematik: 10, 2 to 5; 11, 2, 3 and 4.2. What holds π is asked as "how many times π", so nobody multiplies by 3,14 in the head.
 import { tapped, typed } from './answers.js';
 import { integer, pick } from './chance.js';
+import { turningFigure, zerosFigure } from './graph-figures.js';
 import { MINUS, whole } from './notation.js';
 
 const GAP = '\u00a0', gcd = (a, b) => (b ? gcd(b, a % b) : a);
@@ -46,9 +47,9 @@ export function manyZeros(random) {
     const way = integer(random, 0, 2), a = integer(random, 1, 9), b = integer(random, 1, 9);
     if (way === 0) {
         const low = -b, right = a;
-        return tapped(random, `f(x) = ${bracket(low)} · ${bracket(a)};  größte Nullstelle = ?`, whole(right), [whole(low), whole(-low === right ? right + 1 : -low), whole(-right)], `Ein Faktor muss 0 sein: x = ${whole(low)} oder x = ${right}.`);
+        return tapped(random, `f(x) = ${bracket(low)} · ${bracket(a)};  größte Nullstelle = ?`, whole(right), [whole(low), whole(-low === right ? right + 1 : -low), whole(-right)], `Ein Faktor muss 0 sein: x = ${whole(low)} oder x = ${right}.`, zerosFigure(low, right));
     }
-    if (way === 1) return typed(`f(x) = x² ${MINUS} ${a + 1}x;  größte Nullstelle`, a + 1, `x ausklammern: x · (x ${MINUS} ${a + 1}). Also x = 0 oder x = ${a + 1}.`);
+    if (way === 1) return typed(`f(x) = x² ${MINUS} ${a + 1}x;  größte Nullstelle`, a + 1, `x ausklammern: x · (x ${MINUS} ${a + 1}). Also x = 0 oder x = ${a + 1}.`, zerosFigure(0, a + 1));
     const [first, second] = [integer(random, 2, 4), integer(random, 2, 4)];
     return typed(`f(x) = x${'⁰¹²³⁴'[first]} · ${bracket(a)}${'⁰¹²³⁴'[second]};  Grad`, first + second, `Beim Malnehmen zählst du die Hochzahlen zusammen: ${first} + ${second} = ${first + second}.`);
 }
@@ -69,5 +70,5 @@ export function given(random) {
 export function turning(random) {
     const at = integer(random, 1, 9), up = integer(random, 0, 1), a = integer(random, 1, 4), plus = integer(random, 1, 9), x = (many) => `${many > 1 ? many : ''}x`;
     const f = up ? `${x(a)}² ${MINUS} ${2 * a * at}x + ${plus}` : `${MINUS}${x(a)}² + ${2 * a * at}x + ${plus}`, slope = up ? `${2 * a}x ${MINUS} ${2 * a * at}` : `${MINUS}${2 * a}x + ${2 * a * at}`;
-    return typed(`f(x) = ${f};  ${up ? 'Tiefpunkt' : 'Hochpunkt'} bei x`, at, `f′(x) = ${slope}. Das ist 0 bei x = ${2 * a * at} : ${2 * a} = ${at}.`);
+    return typed(`f(x) = ${f};  ${up ? 'Tiefpunkt' : 'Hochpunkt'} bei x`, at, `f′(x) = ${slope}. Das ist 0 bei x = ${2 * a * at} : ${2 * a} = ${at}.`, turningFigure(plus, up ? a : -a, at));
 }

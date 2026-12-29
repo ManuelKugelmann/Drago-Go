@@ -1,4 +1,6 @@
 // What a task about shapes, angles or per cent looks like, for figure-drawing.js. Pure: lengths and angles as they are in the task, and what is written at them; `found`: the one that was asked.
+//   { kind: 'parts', rows: [{ of, first, second, gone, says }] } a fraction as a strip, or two that are equal (fraction-drawing.js)
+//   { kind: 'twice', across: [a, b], down: [c, d], says }       a part of a part
 // hint: as in figures.js; `open`: a "?" stands where the found one is.
 //   { kind: 'flat', form, a, h, c, says: { a, h, c }, round }    rectangle, triangle, parallelogram, trapezoid; round: its outline is what counts
 //   { kind: 'corners', angles, found }                           a triangle or a quadrilateral by its angles, against the clock from the lower left; found: which ones
@@ -19,6 +21,29 @@ export const boxFigure = (sides, says, asked = -1) => ({ kind: 'box', sides, say
 export const pieFigure = (part, says) => ({ kind: 'pie', part, says, ...asking(says, 0) });
 export const sidesFigure = (legs, says, asked = -1) => ({ kind: 'sides', legs, says, ...asking(says, asked) });
 export const stripFigure = (part, says, found) => ({ kind: 'strip', part, says, found, ...open });
+
+const over = (top, bottom) => `${top}/${bottom}`;
+/** a/bottom + b/bottom, or a/bottom - b/bottom */
+export function sameBottomFigure(a, b, bottom, adding) {
+    const row = { of: bottom, first: a, ...(adding ? { second: b } : { gone: b }) };
+    return { kind: 'parts', rows: [{ ...row, says: over(adding ? a + b : a - b, bottom) }], hint: { rows: [{ ...row, says: '?' }] } };
+}
+/** The same part, cut finer and coarser. */
+export function shortenedFigure(top, bottom, factor) {
+    const fine = { of: bottom * factor, first: top * factor, says: over(top * factor, bottom * factor) }, coarse = { of: bottom, first: top };
+    return { kind: 'parts', rows: [fine, { ...coarse, says: over(top, bottom) }], hint: { rows: [fine, { ...coarse, says: '?' }] } };
+}
+/** A quarter of a litre in millilitres: name and value of the part, above it so many whole ones. */
+export function measureFigure([first, of], name, value, wholes, whole) {
+    const before = Array.from({ length: wholes }, () => ({ of: 1, first: 1, says: whole })), part = { of, first };
+    return { kind: 'parts', rows: [...before, { ...part, says: `${name} = ${value}` }], hint: { rows: [...before, { ...part, says: `${name} = ?` }] } };
+}
+/** null: more than a whole one has no place in the field. */
+export function partOfPartFigure(a, b, c, d) {
+    if (a > b || c > d) return null;
+    const says = [over(a, b), over(c, d)];
+    return { kind: 'twice', across: [a, b], down: [c, d], says: [...says, over(a * c, b * d)], hint: { says: [...says, '?'] } };
+}
 
 const RAD = Math.PI / 180, LONG = [0.7, 0.55, 0.9, 0.4, 1.2, 0.25, 1.6, 2.2], LEAST = 0.2; // the left side beside the lower one, the likeliest first; no side is shorter than that
 /** The corners of a shape with these angles, against the clock from the lower left, the lower side 1 long; null where no such shape looks like one. */

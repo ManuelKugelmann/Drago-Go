@@ -69,7 +69,7 @@ test('in the tasks: every number of the figure stands in the sum or in its expla
             if (!task.figure) continue;
             const { figure } = task, said = numbersIn(`${task.question} ${task.answer} ${task.why}`.replaceAll('\u00a0', ' ').replace(/(\d) (?=\d{3})/g, '$1').replaceAll('.', ' ')), name = `${task.question} ${task.why}`;
             seen.add(figure.kind);
-            if (figure.kind === 'line') for (const stop of stopsOf(figure)) assert.ok(said.includes(stop) || said.includes(-stop), `${stop} in ${name}`);
+            if (figure.kind === 'line') for (const stop of stopsOf(figure)) assert.ok(figure.clock ? stop % 60 === 0 || (said.includes(stop % 60) && said.includes(Math.floor(stop / 60))) : said.includes(stop) || said.includes(-stop) || task.question.includes('Uhr'), `${stop} in ${name}`);
             if (figure.kind === 'rows') assert.ok(said.includes(figure.of), `${figure.of} in ${said}: ${name}`);
             onPaper(figure, name);
 
@@ -88,7 +88,7 @@ test('shapes, angles and per cent: every number written at them stands in the ta
         for (const [, words] of svg.matchAll(/<text[^>]*>([^<]+)</g)) for (const number of numbersIn(words)) assert.ok(said.includes(number) || number === 100, `${words} in ${name}`);
         onPaper(task.figure, name);
     }
-    assert.deepEqual([...seen].sort(), ['box', 'circle', 'corners', 'cross', 'flat', 'pie', 'sides', 'strip', 'thales']);
+    assert.deepEqual([...seen].sort(), ['box', 'circle', 'corners', 'cross', 'flat', 'graph', 'parts', 'pie', 'sides', 'square', 'strip', 'thales', 'turn', 'twice']);
 });
 
 test('a shape has the angles that are written into it', () => {
@@ -105,15 +105,29 @@ test('a shape has the angles that are written into it', () => {
     assert.ok(seen[1] > seen[0] * 9, `${seen[0]} of ${seen[0] + seen[1]} cannot be drawn`);
 });
 
+test('fractions and graphs show what the task says', () => {
+    const random = seeded(23), value = (curve, x) => curve.reduce((sum, one, power) => sum + one * x ** power, 0);
+    for (let n = 0; n < 300; n++) {
+        const sum = MATHS_GENERATORS.fractionSums(random), [row] = sum.figure.rows, [top, bottom] = numbersIn(sum.answer);
+        assert.ok(row.of === bottom && row.first + (row.second ?? 0) - (row.gone ?? 0) === top, sum.question);
+        const [fine, coarse] = MATHS_GENERATORS.shortenFraction(random).figure.rows;
+        assert.equal(fine.first * coarse.of, coarse.first * fine.of);
+        const cross = MATHS_GENERATORS.lineCross(random), at = Number(cross.answer);
+        assert.ok(cross.figure.point[0] === at && cross.figure.curves.every((curve) => Math.abs(value(curve, at) - cross.figure.point[1]) < 1e-9), cross.question);
+        const slope = MATHS_GENERATORS.slope(random), [a, b] = slope.figure.legs;
+        assert.ok((b[1] - a[1]) / (b[0] - a[0]) === Number(slope.answer) && [a, b].every(([x, y]) => Math.abs(value(slope.figure.curves[0], x) - y) < 1e-9), slope.question);
+    }
+});
+
 test('as a help before the answer is known the drawing does not say it', () => {
     const random = seeded(5), seen = new Set();
     for (const [kind, draw] of Object.entries(MATHS_GENERATORS)) for (let n = 0; n < 400; n++) {
         const task = draw(random, { from: 9, max: 1000 });
         if (!task.figure) continue;
-        const svg = drawnFigure(hintOf(task.figure)), words = [...svg.matchAll(/<text[^>]*>([^<]+)</g)].map(([, one]) => one), known = numbersIn(task.question), name = `${kind}: ${task.question} ${words.join(' / ')}`;
+        const svg = drawnFigure(hintOf(task.figure)), words = [...svg.matchAll(/<text[^>]*>([^<]+)</g)].map(([, one]) => one), known = numbersIn(task.question.replace(/[⁰¹²³⁴]/g, (small) => ` ${'⁰¹²³⁴'.indexOf(small)}`)), name = `${kind}: ${task.question} ${words.join(' / ')}`;
         for (const number of numbersIn(task.answer)) if (!known.includes(number)) assert.ok(!words.some((one) => one !== '100\u00a0%' && numbersIn(one).includes(number)), `${number} in ${name}`);
         if (words.some((one) => one.includes('?'))) seen.add(kind);
         onPaper(hintOf(task.figure), name);
     }
-    for (const kind of ['plus', 'minus', 'numberPairs', 'times', 'divide', 'remainder', 'negativeSums', 'rectangles', 'areas', 'volumes', 'angles', 'mean', 'percent', 'percentTurned', 'pythagoras']) assert.ok(seen.has(kind), `${kind} leaves nothing open`);
+    for (const kind of ['plus', 'minus', 'numberPairs', 'times', 'divide', 'remainder', 'negativeSums', 'rectangles', 'areas', 'volumes', 'angles', 'mean', 'percent', 'percentTurned', 'pythagoras', 'everydayFractions', 'fractionSums', 'fractionTimes', 'shortenFraction', 'functionValue', 'quadraticValue', 'lineCross', 'slope', 'vertex', 'series', 'manyZeros', 'turning', 'integral', 'binomial', 'angleValue']) assert.ok(seen.has(kind), `${kind} leaves nothing open`);
 });

@@ -3,6 +3,7 @@
 import { integer, pick } from './chance.js';
 import { typed, tapped } from './answers.js';
 import { whole, decimal } from './notation.js';
+import { areaFigure, slopeFigure, squareFigure, turnFigure, valueFigure } from './graph-figures.js';
 import { sidesFigure } from './shape-figures.js';
 import { DIE_EVENTS, URN_COLOURS, ANGLE_VALUES, ROOT_POWERS, TRIPLES } from '../data/maths-upper.js';
 
@@ -17,7 +18,7 @@ export function binomial(random) {
     const a = integer(random, 2, 9);
     const [double, square] = [2 * a, a * a];
     return [
-        () => tapped(random, `(x + ${a})² = ?`, `x² + ${double}x + ${square}`, [`x² + ${square}`, `x² + ${a}x + ${square}`, `x² + ${double}x + ${double}`], `(a + b)² = a² + 2ab + b². Hier: 2 · ${a} = ${double} und ${a} · ${a} = ${square}.`),
+        () => tapped(random, `(x + ${a})² = ?`, `x² + ${double}x + ${square}`, [`x² + ${square}`, `x² + ${a}x + ${square}`, `x² + ${double}x + ${double}`], `(a + b)² = a² + 2ab + b². Hier: 2 · ${a} = ${double} und ${a} · ${a} = ${square}.`, squareFigure(a)),
         () => tapped(random, `(x − ${a})² = ?`, `x² − ${double}x + ${square}`, [`x² − ${square}`, `x² + ${double}x + ${square}`, `x² − ${double}x − ${square}`], `(a − b)² = a² − 2ab + b². Hier: 2 · ${a} = ${double} und ${a} · ${a} = ${square}.`),
         () => tapped(random, `(x + ${a}) · (x − ${a}) = ?`, `x² − ${square}`, [`x² + ${square}`, `x² − ${double}x + ${square}`, `x² − ${double}`], `(a + b) · (a − b) = a² − b². Hier: ${a} · ${a} = ${square}.`),
     ][integer(random, 0, 2)]();
@@ -66,8 +67,8 @@ export function quadraticValue(random) {
     const b = integer(random, 1, 9);
     const x = integer(random, 2, 9);
     return integer(random, 0, 1)
-        ? typed(`f(x) = x² + ${b};  f(${x})`, x * x + b, `Setz ${x} für x ein: ${x} · ${x} = ${x * x}. ${x * x} + ${b} = ${x * x + b}.`)
-        : typed(`f(x) = x² + ${ofX(b)};  f(${x})`, x * x + b * x, `Setz ${x} für x ein: ${x} · ${x} = ${x * x} und ${b} · ${x} = ${b * x}. Zusammen ${x * x + b * x}.`);
+        ? typed(`f(x) = x² + ${b};  f(${x})`, x * x + b, `Setz ${x} für x ein: ${x} · ${x} = ${x * x}. ${x * x} + ${b} = ${x * x + b}.`, valueFigure([b, 0, 1], x))
+        : typed(`f(x) = x² + ${ofX(b)};  f(${x})`, x * x + b * x, `Setz ${x} für x ein: ${x} · ${x} = ${x * x} und ${b} · ${x} = ${b * x}. Zusammen ${x * x + b * x}.`, valueFigure([0, b, 1], x));
 }
 
 // sin, cos, tan as ratios of the sides.
@@ -105,13 +106,13 @@ export function angleValue(random) {
     const show = (halves) => (halves < 0 ? '−' : '') + decimal(Math.abs(halves) * 50);
     const [name, degrees, halves] = pick(random, ANGLE_VALUES);
     return tapped(random, `${name} ${degrees}° = ?`, show(halves), [-halves, 0, 1, 2, -1, -2].map(show),
-        `Denk an den Einheitskreis: Bei ${degrees}° ist der ${name === 'sin' ? 'y' : 'x'}-Wert ${show(halves)}.`);
+        `Denk an den Einheitskreis: Bei ${degrees}° ist der ${name === 'sin' ? 'y' : 'x'}-Wert ${show(halves)}.`, turnFigure(degrees, name, show(halves)));
 }
 
 export function slope(random) {
     const [x, y] = [integer(random, 0, 4), integer(random, 0, 9)];
     const [step, rise] = [integer(random, 1, 4), integer(random, 1, 5)];
-    return typed(`Steigung der Geraden durch (${x}|${y}) und (${x + step}|${y + rise * step})`, rise, `Hoch durch rechts: ${y + rise * step} − ${y} = ${rise * step} und ${x + step} − ${x} = ${step}. ${rise * step} : ${step} = ${rise}.`);
+    return typed(`Steigung der Geraden durch (${x}|${y}) und (${x + step}|${y + rise * step})`, rise, `Hoch durch rechts: ${y + rise * step} − ${y} = ${rise * step} und ${x + step} − ${x} = ${step}. ${rise * step} : ${step} = ${rise}.`, slopeFigure([x, y], step, rise * step));
 }
 
 // f(x) = 3x² or f(x) = 2x³ + 4x, derived at a whole place.
@@ -147,5 +148,5 @@ export function integral(random) {
     const a = (power + 1) * integer(random, 1, 3);
     const to = integer(random, 1, 3);
     return typed(`∫₀${SUPERSCRIPT[to]} ${a}x${power > 1 ? SUPERSCRIPT[power] : ''} dx`, (a / (power + 1)) * to ** (power + 1),
-        `Stammfunktion: ${ofX(a / (power + 1))}${SUPERSCRIPT[power + 1]}. Bei ${to} ist sie ${(a / (power + 1)) * to ** (power + 1)}, bei 0 ist sie 0.`);
+        `Stammfunktion: ${ofX(a / (power + 1))}${SUPERSCRIPT[power + 1]}. Bei ${to} ist sie ${(a / (power + 1)) * to ** (power + 1)}, bei 0 ist sie 0.`, areaFigure(power, a, to, (a / (power + 1)) * to ** (power + 1)));
 }

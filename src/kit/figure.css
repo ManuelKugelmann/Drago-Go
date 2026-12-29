@@ -14,6 +14,10 @@
 .figure .wedge { fill: #5f8fa6; stroke-width: 1; }
 .figure .wedge.found { fill: #b9583f; }
 .figure .pie { fill: #f4e8c8; stroke: var(--ink); }
+.figure .shade { fill: #b9583f; fill-opacity: 0.22; stroke-width: 0.8; }
+.figure .axis { stroke-width: 1; }
+.figure .curve { stroke: #a34a33; stroke-width: 2; }
+.figure .curve.other { stroke: #47788f; }
 .figure .mark { stroke-width: 0.8; opacity: 0.5; }
 .figure .point { fill: var(--ink); }
 .figure text { font-size: 14px; font-weight: 700; text-anchor: middle; fill: var(--ink); }

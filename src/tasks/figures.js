@@ -2,7 +2,7 @@
 //   { kind: 'field', of: 10 | 20, there, more | off }   dots in the field of ten or twenty: some are there, some come, or the last ones go
 //   { kind: 'rows', of, groups, rest, off, half, says } rows of `of` dots, in groups that are reckoned one after the other; rest: dots in a row that is not full;
 //                                                       off: the last group goes; half: it is only there to be halved
-//   { kind: 'line', from, jumps, zero, asked }          jumps on the number line; zero: it is passed on the way; asked: 'end' or 'way', a "?" stands there
+//   { kind: 'line', from, jumps, zero, asked, clock }   jumps on the number line; zero: it is passed on the way; asked: 'end' or 'way', a "?" stands there; clock: the numbers are minutes of the day
 // hint: what is different while the task is still open: the same figure helps after the first miss (hintOf) and does not say the answer.
 import { MINUS, whole } from './notation.js';
 import { EASY, FEW, places, toTen } from './why.js';
@@ -40,6 +40,15 @@ export function pairFigure(there, to) {
     return line(there, !gap || gap === missing ? [missing] : [gap, missing - gap], 'way');
 }
 
+/** The same step again and again: 7, 10, 13 ... */
+export const seriesFigure = (from, step, many) => line(from, ones(many, step), 'end');
+/** From one time to another, first to the full hour: minutes of the day. */
+export function spanFigure(start, end) {
+    const gap = (60 - (start % 60)) % 60, length = end - start;
+    return line(start, gap && gap < length ? [gap, length - gap] : [length], 'way', { clock: true });
+}
+export const hoursFigure = (start, hours, asked) => line(start, ones(hours), asked);
+
 const GROUPS = { 1: [1], 2: [1, 1], 3: [2, 1], 4: [2, 2], 5: [5, 5], 6: [5, 1], 7: [5, 2], 8: [5, 3], 9: [9, 1], 10: [10] };
 export function timesFigure(a, b) {
     const [by, of] = EASY.indexOf(a) <= EASY.indexOf(b) ? [a, b] : [b, a], groups = GROUPS[by], off = by === 9, half = by === 5;
@@ -59,7 +68,7 @@ export function restFigure(all, by) {
     return by > 10 || rows > 9 || !rows ? null : { kind: 'rows', of: by, groups: [rows], rest, says: [`${rows} · ${by} = ${rows * by}`, `Rest ${rest}`], hint: { says: [`? · ${by} = ${rows * by}`, 'Rest ?'] } };
 }
 
-/** Across zero: one jump from the first number. */
+/** One jump from the first number, across zero, too. */
 export function signsFigure(a, b, adding) {
     const jump = adding ? b : -b, to = a + jump;
     return jump ? line(a, [jump], 'end', { zero: Math.min(a, to) < 0 && Math.max(a, to) > 0 }) : null;

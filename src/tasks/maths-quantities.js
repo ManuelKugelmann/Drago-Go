@@ -4,7 +4,9 @@
 import { KNOWN, STORIES } from '../data/tasks/maths-1-4.js';
 import { tapped } from './answers.js';
 import { integer, pick } from './chance.js';
+import { hoursFigure, signsFigure, spanFigure } from './figures.js';
 import { MINUS, whole } from './notation.js';
+import { measureFigure } from './shape-figures.js';
 import { missingWhy, togetherWhy } from './why.js';
 
 const GAP = '\u00a0'; // number and unit stay on one line
@@ -27,7 +29,7 @@ function together(random, big, small, factor, bigs, part) {
 /** What is missing to a whole one: 1 kg − 400 g = 600 g. */
 function missing(random, big, small, factor, step) {
     const part = stepped(random, step, factor - step, step), right = factor - part, ten = factor / 10;
-    return tapped(random, `${of(1, big)} ${MINUS} ${of(part, small)} = ?`, of(right, small), positive([right + ten, factor + part, right - ten]).map((number) => of(number, small)), missingWhy(big, small, factor, part));
+    return tapped(random, `${of(1, big)} ${MINUS} ${of(part, small)} = ?`, of(right, small), positive([right + ten, factor + part, right - ten]).map((number) => of(number, small)), missingWhy(big, small, factor, part), signsFigure(factor, part, false));
 }
 /** The most of three: 3 m 50 cm, 3 m 5 cm, 2 m 95 cm. */
 function most(random, question, big, small) {
@@ -98,8 +100,8 @@ export function timeSpans(random, { from }) {
     if (way === 0) return known(random, KNOWN.timeSpans, from);
     if (from < 3) {
         const start = integer(random, 7, 15), hours = integer(random, 2, 5), end = start + hours;
-        if (way === 1) return tapped(random, `Es ist ${of(start, 'Uhr')}. Wie spät ist es in ${of(hours, 'Stunden')}?`, of(end, 'Uhr'), [end + 1, start - hours, end - 1].map((hour) => of(hour, 'Uhr')), `Zähle die Stunden weiter: ${start} + ${hours} = ${end}.`);
-        return tapped(random, `Von ${of(start, 'Uhr')} bis ${of(end, 'Uhr')}: Wie viele Stunden sind das?`, String(hours), [hours + 1, hours - 1].map(String), `Zähle von ${start} bis ${end}: ${end} ${MINUS} ${start} = ${hours}.`);
+        if (way === 1) return tapped(random, `Es ist ${of(start, 'Uhr')}. Wie spät ist es in ${of(hours, 'Stunden')}?`, of(end, 'Uhr'), [end + 1, start - hours, end - 1].map((hour) => of(hour, 'Uhr')), `Zähle die Stunden weiter: ${start} + ${hours} = ${end}.`, hoursFigure(start, hours, 'end'));
+        return tapped(random, `Von ${of(start, 'Uhr')} bis ${of(end, 'Uhr')}: Wie viele Stunden sind das?`, String(hours), [hours + 1, hours - 1].map(String), `Zähle von ${start} bis ${end}: ${end} ${MINUS} ${start} = ${hours}.`, hoursFigure(start, hours, 'way'));
     }
     if (way === 1) {
         const hours = integer(random, 1, 3), minutes = stepped(random, 5, 55, 5), right = hours * 60 + minutes;
@@ -119,10 +121,10 @@ export function timeSpans(random, { from }) {
     const gap = 60 - (start % 60);
     const asDigits = (minutes) => Math.floor(minutes / 60) * 100 + (minutes % 60); // 10:15 − 9:40 worked out as 1015 − 940
     return tapped(random, `Von ${clock(start)} bis ${clock(end)}: Wie viele Minuten sind das?`, String(length), [asDigits(end) - asDigits(start), length + 10, length - 5].map(String),
-        gap && gap < length ? `Erst bis zur vollen Stunde: ${gap} Minuten. Dann noch ${length - gap}. ${gap} + ${length - gap} = ${length}.` : `Zähle in Fünferschritten auf der Uhr weiter: Es sind ${length} Minuten.`);
+        gap && gap < length ? `Erst bis zur vollen Stunde: ${gap} Minuten. Dann noch ${length - gap}. ${gap} + ${length - gap} = ${length}.` : `Zähle in Fünferschritten auf der Uhr weiter: Es sind ${length} Minuten.`, spanFigure(start, end));
 }
 
-const PARTS = { '½': 1 / 2, '¼': 1 / 4, '¾': 3 / 4 };
+const PARTS = { '½': 1 / 2, '¼': 1 / 4, '¾': 3 / 4 }, CUT = { '½': [1, 2], '¼': [1, 4], '¾': [3, 4] }; // CUT: so many of so many equal parts, for the drawing
 const EVERYDAY = [['l', 'ml', 1000], ['kg', 'g', 1000], ['km', 'm', 1000], ['m', 'cm', 100], ['h', 'min', 60]];
 
 /** ¾ l = 750 ml; the mistakes are the part of a hundred (¾ h = 75 min) and another part. */
@@ -130,7 +132,7 @@ export function everydayFractions(random) {
     const [big, small, factor] = pick(random, EVERYDAY), part = pick(random, Object.keys(PARTS)), bigs = integer(random, 0, 2), base = bigs * factor;
     const others = Object.values(PARTS).filter((share) => share !== PARTS[part]).map((share) => base + share * factor);
     return tapped(random, `${bigs || ''}${part}${GAP}${big} = ?`, of(base + PARTS[part] * factor, small), [base + PARTS[part] * 100, ...others].map((number) => of(number, small)),
-        `1 ${big} = ${of(factor, small)}. ${part} davon sind ${of(PARTS[part] * factor, small)}.${base ? ` Dazu ${of(base, small)}: ${of(base + PARTS[part] * factor, small)}.` : ''}`);
+        `1 ${big} = ${of(factor, small)}. ${part} davon sind ${of(PARTS[part] * factor, small)}.${base ? ` Dazu ${of(base, small)}: ${of(base + PARTS[part] * factor, small)}.` : ''}`, measureFigure(CUT[part], `${part}${GAP}${big}`, of(PARTS[part] * factor, small), bigs, `1${GAP}${big} = ${of(factor, small)}`));
 }
 
 export function shapes(random, { from }) {

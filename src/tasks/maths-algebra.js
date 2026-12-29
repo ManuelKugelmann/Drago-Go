@@ -2,6 +2,7 @@
 // Placed after LehrplanPLUS Gymnasium Mathematik: 6, 1.4; 7, 1; 8, 2; 9, 2 and 4.
 import { tapped, typed } from './answers.js';
 import { integer, pick } from './chance.js';
+import { meetingFigure, vertexFigure } from './graph-figures.js';
 import { MINUS } from './notation.js';
 
 const GAP = '\u00a0', RAISED = '⁰¹²³⁴';
@@ -41,9 +42,9 @@ export function expand(random) {
 
 export function lineCross(random) {
     const steep = integer(random, 2, 7), x = integer(random, 1, 9);
-    if (integer(random, 0, 1)) return typed(`f(x) = ${term(steep, -steep * x)};  Nullstelle x`, x, `0 = ${term(steep, -steep * x)}, also ${term(steep)} = ${steep * x}. ${steep * x} : ${steep} = ${x}.`);
+    if (integer(random, 0, 1)) return typed(`f(x) = ${term(steep, -steep * x)};  Nullstelle x`, x, `0 = ${term(steep, -steep * x)}, also ${term(steep)} = ${steep * x}. ${steep * x} : ${steep} = ${x}.`, meetingFigure([[-steep * x, steep]], x));
     const flat = integer(random, 1, steep - 1), low = integer(random, 1, 9), high = low + (steep - flat) * x;
-    return typed(`y = ${term(steep, low)} und y = ${term(flat, high)};  Schnittpunkt bei x`, x, `${term(steep, low)} = ${term(flat, high)}. ${steep - flat > 1 ? `Das ist ${term(steep - flat)} = ${high - low}, also` : 'Also'} x = ${x}.`);
+    return typed(`y = ${term(steep, low)} und y = ${term(flat, high)};  Schnittpunkt bei x`, x, `${term(steep, low)} = ${term(flat, high)}. ${steep - flat > 1 ? `Das ist ${term(steep - flat)} = ${high - low}, also` : 'Also'} x = ${x}.`, meetingFigure([[low, steep], [high, flat]], x));
 }
 
 export function similar(random) {
@@ -70,5 +71,5 @@ export function inequality(random) {
 export function vertex(random) {
     const x = integer(random, 1, 9), side = pick(random, [1, -1]), y = integer(random, 1, 9) * pick(random, [1, -1]), signed = (one) => (one < 0 ? `${MINUS}${-one}` : `${one}`), at = (a, b) => `(${signed(a)}${GAP}|${GAP}${signed(b)})`;
     if (integer(random, 0, 2) === 0) return typed(`y = x² ${MINUS} ${2 * x}x ${y < 0 ? MINUS : '+'} ${Math.abs(y)};  x-Wert des Scheitels`, x, `Die Hälfte von ${2 * x}, denn (x ${MINUS} ${x})² = x² ${MINUS} ${2 * x}x + ${x * x}.`);
-    return tapped(random, `Wo liegt der Scheitel?  y = (x ${side < 0 ? '+' : MINUS} ${x})² ${y < 0 ? MINUS : '+'} ${Math.abs(y)}`, at(side * x, y), [at(-side * x, y), at(side * x, -y), at(y, side * x)], `Die Klammer wird 0 bei x = ${signed(side * x)}. Dann ist y = ${signed(y)}.`);
+    return tapped(random, `Wo liegt der Scheitel?  y = (x ${side < 0 ? '+' : MINUS} ${x})² ${y < 0 ? MINUS : '+'} ${Math.abs(y)}`, at(side * x, y), [at(-side * x, y), at(side * x, -y), at(y, side * x)], `Die Klammer wird 0 bei x = ${signed(side * x)}. Dann ist y = ${signed(y)}.`, vertexFigure(side * x, y, at(side * x, y)));
 }

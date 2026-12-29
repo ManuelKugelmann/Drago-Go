@@ -4,7 +4,8 @@ import { integer, pick } from './chance.js';
 import { typed, tapped } from './answers.js';
 import { whole, decimal, bracketed, MINUS } from './notation.js';
 import { signsFigure } from './figures.js';
-import { stripFigure } from './shape-figures.js';
+import { valueFigure } from './graph-figures.js';
+import { partOfPartFigure, sameBottomFigure, shortenedFigure, stripFigure } from './shape-figures.js';
 import { signedTimesWhy, signsWhy } from './why.js';
 
 const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶'];
@@ -56,7 +57,7 @@ export function fractionSums(random) {
     const top = adding ? sum : a;
     const question = adding ? `${a}/${bottom} + ${sum - a}/${bottom}` : `${sum}/${bottom} − ${sum - a}/${bottom}`;
     return tapped(random, `${question} = ?`, `${top}/${bottom}`, [`${top}/${2 * bottom}`, `${top + 1}/${bottom}`],
-        `Der Nenner bleibt ${bottom}. Nur oben rechnen: ${adding ? `${a} + ${sum - a}` : `${sum} ${MINUS} ${sum - a}`} = ${top}. Also ${top}/${bottom}.`);
+        `Der Nenner bleibt ${bottom}. Nur oben rechnen: ${adding ? `${a} + ${sum - a}` : `${sum} ${MINUS} ${sum - a}`} = ${top}. Also ${top}/${bottom}.`, sameBottomFigure(adding ? a : sum, sum - a, bottom, adding));
 }
 
 // Top times top, bottom times bottom: 2/5 · 3/7. Nothing to shorten.
@@ -64,7 +65,7 @@ export function fractionTimes(random) {
     const [a, c] = [pick(random, TOPS), pick(random, TOPS)];
     const [b, d] = [pick(random, PRIME_DENOMINATORS), pick(random, PRIME_DENOMINATORS)];
     return tapped(random, `${a}/${b} · ${c}/${d} = ?`, `${a * c}/${b * d}`, [`${a * d}/${b * c}`, `${a * c}/${b + d}`, `${a + c}/${b * d}`],
-        `Zähler mal Zähler, Nenner mal Nenner: ${a} · ${c} = ${a * c} und ${b} · ${d} = ${b * d}. Also ${a * c}/${b * d}.`);
+        `Zähler mal Zähler, Nenner mal Nenner: ${a} · ${c} = ${a * c} und ${b} · ${d} = ${b * d}. Also ${a * c}/${b * d}.`, partOfPartFigure(a, b, c, d));
 }
 
 // Times the turned-round fraction: 2/5 : 3/7 = 14/15. Nothing to shorten.
@@ -80,7 +81,7 @@ export function shortenFraction(random) {
     const [top, bottom] = pick(random, SHORT_FRACTIONS);
     const factor = integer(random, 2, 5);
     return tapped(random, `Kürze ${top * factor}/${bottom * factor} so weit wie möglich.`, `${top}/${bottom}`, [`${top}/${bottom + 1}`, `${top + 1}/${bottom + 1}`],
-        `Teile oben und unten durch ${factor}: ${top * factor} : ${factor} = ${top} und ${bottom * factor} : ${factor} = ${bottom}. Also ${top}/${bottom}.`);
+        `Teile oben und unten durch ${factor}: ${top * factor} : ${factor} = ${top} und ${bottom * factor} : ${factor} = ${bottom}. Also ${top}/${bottom}.`, shortenedFigure(top, bottom, factor));
 }
 
 const padded = (hundredths) => (hundredths / 100).toFixed(2).replace('.', ',');
@@ -145,5 +146,5 @@ export function functionValue(random) {
     const slope = integer(random, 2, 5);
     const start = integer(random, 1, 9);
     const x = integer(random, 1, 6);
-    return typed(`f(x) = ${slope} · x + ${start};  f(${x})`, slope * x + start, `Setz ${x} für x ein: ${slope} · ${x} + ${start} = ${slope * x + start}.`);
+    return typed(`f(x) = ${slope} · x + ${start};  f(${x})`, slope * x + start, `Setz ${x} für x ein: ${slope} · ${x} + ${start} = ${slope * x + start}.`, valueFigure([start, slope], x));
 }
