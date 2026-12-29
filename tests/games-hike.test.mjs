@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DIRECTIONS, ENDS, HIKE_BANDS, SIGNS } from '../src/data/hike.js';
+import { COUNTED, DIRECTIONS, ENDS, HIKE_BANDS, SIGNS } from '../src/data/hike.js';
 import { contours, edgeOf, gap, newLand } from '../src/games/hike/land.js';
 import { bandOf, longWords, newHike, signAt, whyNot } from '../src/games/hike/rules.js';
 import { seeded } from './seeded.mjs';
@@ -160,4 +160,12 @@ test('a sign stands at its own crossing, and woods, fields and houses leave ways
 test('a map is another one every time', () => {
     const words = Array.from({ length: 20 }, (_, i) => newHike({ random: seeded(100 + i), grade: 4, size: SIZES[1] }).tasks.map(({ text }) => text).join('|'));
     assert.equal(new Set(words).size, 20);
+});
+
+test('a very small window, or one that is only low, gets a map, too: a shorter way or one without numbers', () => {
+    for (const size of [{ wide: 3.66, high: 3.42, writing: 0.216 }, { wide: 4.55, high: 2.75, writing: 0.195 }]) for (const grade of [1, 2, 3, 4, 5, 6, 9]) for (const leg of [false, true]) for (let i = 0; i < 6; i++) {
+        const { tasks, needed, counts, tags } = newHike({ random: seeded(i + 1), grade, size, leg });
+        assert.ok(tasks.length >= 3 && needed >= 2 && needed < tasks.length, `${tasks.length} places, ${needed} needed`);
+        assert.ok(counts || (!tags.length && !tasks.some(({ kind }) => COUNTED.includes(kind))));
+    }
 });

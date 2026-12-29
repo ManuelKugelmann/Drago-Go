@@ -7,6 +7,7 @@ import { contours } from './land.js';
 
 const INK = '#4c3826', PAPER = '#fdf5dc';
 const UNIT = [62, 112], PLACES = 19;   // px between two crossings at least and at most; so many of these squares fill a window if they can
+const CLOSEST = 48, FEWEST = 12.5;      // in a very small window they stand closer, never closer than a finger is wide: fewer squares hold no net of ways
 const SHADED = 3;                      // px of the window for one point of the colours
 const LIGHT = [-0.62, -0.62];          // where it comes from
 const ROOFS = ['#b5573c', '#a34a35', '#c06a45', '#8f5a48'], FIELDS = [['#e6cf86', '#cdae5f'], ['#c9cf83', '#a9b063'], ['#dcb878', '#bf9553']];
@@ -15,7 +16,7 @@ const writing = (unit) => Math.max(11, Math.min(15, unit * 0.148)); // px of the
 
 /** How large a land fits into a box of px, and how large its numbers are then: { wide, high, writing } in units of land.js. */
 export function sizeOf({ width, height }) {
-    const unit = Math.min(UNIT[1], Math.max(UNIT[0], Math.sqrt((width * height) / PLACES)));
+    const squares = (count) => Math.sqrt((width * height) / count), unit = Math.max(CLOSEST, Math.min(UNIT[1], Math.max(UNIT[0], squares(PLACES)), squares(FEWEST)));
     return { wide: width / unit, high: height / unit, writing: writing(unit) / unit };
 }
 

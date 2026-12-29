@@ -8,6 +8,7 @@ import { edgeOf, newLand } from './land.js';
 const GAP = '\u00a0', LENGTHS = 'math:lengths', SPANS = 'math:timeSpans';
 const MOST_SIGNS = 8; // of a map, home and market with them: so many the legend holds
 const TRIES = 120, WALKS = 8; // lands, and ways over each of them
+const FEWER = 25, LEAST_STEPS = 3; // lands tried for each shorter way, where a very small window holds none of the full length; and the shortest there is
 
 /** The row of a grade for what the dragon likes. closed: ids of topics the class has not had yet (src/storage/learned.js) */
 export function bandOf(grade, subject, closed = []) {
@@ -145,18 +146,24 @@ function attempt(random, { grade, band, steps }, { land, counts, tags }) {
     return hike;
 }
 
+/** The same class without numbers at the ways: for a window in which they find no room. */
+function plain(band) {
+    const kinds = band.kinds.filter((kind) => !COUNTED.includes(kind));
+    return { ...band, count: null, kinds: kinds.length ? kinds : ['way', 'told'] };
+}
+
 /**
  * size: { wide, high, writing: how large its numbers are } of the map in units of the land (land.js); leg: a short way instead of a whole game.
  * -> { grade, band, land, home, market: crossings, seats: Map(crossing -> where its sign stands), signs: Map(crossing -> id), counts: what the numbers say (counting()) or null, tags: [{ x, y, wide, high, way, text }] where they lie, grown: woods, fields, houses,
  *   base: height under the first line, tasks: [{ kind, from, to: the crossing to be tapped, end: where we are then, spot: { path }, text }], needed }
  */
 export function newHike({ random, grade, subject = 'math', closed = [], size, leg = false }) {
-    const band = bandOf(grade, subject, closed), steps = leg ? HIKE_STEPS.leg : HIKE_STEPS.round;
-    for (let t = 0; t < TRIES; t++) {
-        const land = newLand(random, size, band), counts = counting(random, band.count), tags = counts ? tagsOf(land, counts.tag, size.writing) : [];
+    const band = bandOf(grade, subject, closed), most = leg ? HIKE_STEPS.leg : HIKE_STEPS.round, needed = leg ? HIKE_NEEDED.leg : HIKE_NEEDED.round;
+    for (const asked of [band, plain(band)]) for (let steps = most; steps >= LEAST_STEPS; steps--) for (let t = 0; t < (asked === band && steps === most ? TRIES : FEWER); t++) {
+        const land = newLand(random, size, asked), counts = counting(random, asked.count), tags = counts ? tagsOf(land, counts.tag, size.writing) : [];
         let hike = null;
-        for (let n = 0; tags && !hike && n < WALKS; n++) hike = attempt(random, { grade: Math.max(1, Number(grade) || 1), band, steps }, { land, counts, tags });
-        if (hike) return { ...hike, grown: grown(random, hike.land, [...hike.seats.values()], hike.tags, hike.market), needed: leg ? HIKE_NEEDED.leg : HIKE_NEEDED.round };
+        for (let n = 0; tags && !hike && n < WALKS; n++) hike = attempt(random, { grade: Math.max(1, Number(grade) || 1), band: asked, steps }, { land, counts, tags });
+        if (hike) return { ...hike, grown: grown(random, hike.land, [...hike.seats.values()], hike.tags, hike.market), needed: Math.round((needed * steps) / most) };
     }
     throw new Error('no way to the market');
 }
