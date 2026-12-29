@@ -121,7 +121,7 @@ export function createScene(page, onDragon, dress) {
             px(picture, { left, top, width, height });
             px(sign, { left: board.middle, top: board.top, 'max-width': board.width }); // as wide as the name
             spots.forEach((one) => {
-                const { x, size, ground: feet, y: high, hidden = feet } = places[one.at], ground = one.entry.known ? feet : hidden, y = one.flier ? high : ground; // hidden: where one not met yet stands, if elsewhere
+                const at = places[one.at], { size } = at, { x, ground } = one.entry.known ? at : { ...at, ...at.hidden }, y = one.flier ? at.y : ground; // hidden: where one not met yet stands, if elsewhere
                 px(one.spot, { left: x - size / 2, top: y - size, width: size, height: size });
                 one.spot.style.zIndex = Math.round(ground);
                 one.hide?.stand([(x - left) / width, (y - top) / height], painted);
