@@ -24,5 +24,6 @@ test('with its answer a sum is whole, a question in words stays as it is', () =>
 
 test('a sum in an explanation stays on one line, the words around it may break', () => {
     assert.equal(whyText({ why: 'Zerlege: 5 · 8 = 40 und 2 · 8 = 16.' }), 'Zerlege: 5\u00a0·\u00a08\u00a0=\u00a040 und 2\u00a0·\u00a08\u00a0=\u00a016.');
+    assert.equal(whyText({ why: 'f′(x) = 3 · eˣ + (3x + 7) · eˣ. Und eins.' }), 'f′\u2060(x)\u00a0=\u00a03\u00a0·\u00a0eˣ\u00a0+\u00a0(3x\u00a0+\u00a07)\u00a0·\u00a0eˣ. Und eins.');
     assert.equal(whyText({ why: '4 · 6 = 24. Verschiedene Vorzeichen: minus. (−4) · 6 = −24.' }), '4\u00a0·\u00a06\u00a0=\u00a024. Verschiedene Vorzeichen: minus. (−4)\u00a0·\u00a06\u00a0=\u00a0−24.');
 });

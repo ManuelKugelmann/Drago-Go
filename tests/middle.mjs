@@ -1,7 +1,7 @@
 // Works out the tasks of src/tasks/maths-middle.js, maths-shares.js, maths-algebra.js, maths-10-11.js and maths-12-13.js on its own, without looking at how they are made.
 import assert from 'node:assert/strict';
 
-const plain = (text) => text.replace(/\u00a0/g, ' ').replace(/(\d) (?=\d{3}\b)/g, '$1').replaceAll('−', '-').replace(/(\d),(?=\d)/g, '$1.');
+const plain = (text) => text.replaceAll('\u00ad', '').replace(/\u00a0/g, ' ').replace(/(\d) (?=\d{3}\b)/g, '$1').replaceAll('−', '-').replace(/(\d),(?=\d)/g, '$1.');
 const all = (text) => text.match(/\d+/g).map(Number), sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
 const isPrime = (one) => one > 1 && Array.from({ length: one - 2 }, (_, i) => i + 2).every((by) => one % by);
 const middle = (numbers) => numbers.sort((a, b) => a - b)[(numbers.length - 1) / 2];
