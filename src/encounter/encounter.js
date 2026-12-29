@@ -27,6 +27,8 @@ import { sayGameMissing } from '../games/missing.js';
 import { earnStars } from '../garden/earn.js';
 import { appear, drawn } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
+import { gripPicture } from '../kit/grip.js';
+import { createNearer } from '../kit/nearer.js';
 import { groundSigns } from '../kit/grounded.js';
 import { lights } from '../kit/lights.js';
 import { asSignpost } from '../signpost.js';
@@ -97,12 +99,18 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         const light = weathered(lightOf(id, time, weather), weather);
         groundSigns(sheet, id, light);
         const place = buildScene(id, light, vaulted); // the flat picture: until the stage is there, and wherever it cannot be
-        sheet.prepend(place);
         const withCamera = () => place.classList.contains('with-camera');
         const panel = createTaskPanel({ subject: dragon.subject, grade, onAnswer: answered, onClose: () => putAway() });
         sheet.append(panel.node);
         const dry = letFall($('.encounter-picture'), weather, () => playing || document.hidden);
         const holder = $('.encounter-picture'), tap = $('.encounter-tap'), bubble = $('.encounter-bubble'), row = $('.world-wishes');
+        // The place comes nearer with two fingers or the wheel, and one finger then moves it about; all that stands in it goes along (kit/nearer.js).
+        const near = createNearer(place, $('.encounter-stage'), holder, tap, row);
+        sheet.prepend(near.node);
+        let sized = [0, 0];
+        // The bubble stays where it is on the page, so it is away while the place is seen from near: its tail would point at nothing. It is back with the whole place.
+        const looked = () => { bubble.style.visibility = near.on() ? 'hidden' : ''; };
+        const whole = () => { near.rest(); looked(); };
         bubble.append(panel.question);
         panel.question.hidden = true;
 
@@ -116,6 +124,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         function measure() {
             const width = sheet.clientWidth, height = sheet.clientHeight;
             if (!width || !height) return;
+            if (width !== sized[0] || height !== sized[1]) { sized = [width, height]; whole(); } // another window: the place as it lies at rest
             const box = asking ? { width: width - panel.node.offsetLeft, height: panel.node.offsetHeight } : null;
             speech = asking ? Math.max(speech, bubble.offsetHeight + TAIL) : 0;
             frame = frameFor({ width, height, panel: box, speech, top: named() });
@@ -153,6 +162,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         // told: these are not the dragon's own words, so its mouth stays shut
         function say(text, { told = false } = {}) {
+            whole(); // its words are read with the whole place in sight
             $('.world-says').textContent = text;
             bubble.classList.remove('pop');
             void bubble.offsetWidth; // restart the animation
@@ -192,6 +202,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             clearTimeout(waiting);
             clearInterval(peeking);
             busy = true;
+            whole(); // where something happens the whole place is seen
             if (key && state.peeps) say(line(key), { told: true });
             sheet.classList.toggle('encounter-peeping', state.peeps);
             sheet.classList.add('encounter-moving');
@@ -215,6 +226,21 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         }
         const found = () => { if (!busy && state.peeps) follow(next(state, 'found')); };
         tap.addEventListener('click', () => { if (state?.peeps) found(); }); // else it feels the finger itself: live.feel()
+        // Looking round: only while nothing is asked of the child. At rest one finger is what it was (it strokes the dragon, taps a wish, leans the view):
+        // only two fingers, the wheel or a key bring the place nearer. Once it is near, one finger moves it about, wherever it lies.
+        const fingers = new Set();
+        sheet.addEventListener('pointerdown', (event) => fingers.add(event.pointerId), true);
+        for (const end of ['pointerup', 'pointercancel']) sheet.addEventListener(end, (event) => fingers.delete(event.pointerId), true);
+        const letGrip = gripPicture(near.node, {
+            may: () => (near.on() || fingers.size !== 1) && !busy && !asking && !playing && !closed && !joined && !state?.peeps && !withCamera(),
+            move(from, to, times) { near.move(from, to, times); looked(); },
+        });
+        /** A point of the place as it lies at rest -> where it is in the window just now. */
+        const seenAt = ({ x, y, height }) => {
+            if (!near.on()) return { x, y, height };
+            const box = near.inside.getBoundingClientRect(), all = sheet.getBoundingClientRect(), by = box.width / (sheet.clientWidth || box.width);
+            return { x: box.left - all.left + x * by, y: box.top - all.top + y * by, height: height * by };
+        };
         // No depth (any longer), or the camera picture is the place: it stands with the child.
         function still() {
             if (!state) return;
@@ -300,6 +326,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         async function play(id) {
             game = gamesFor(dragon, grade).find((each) => each.id === id) ?? game; // the one it wishes for, or what the child proposes
             busy = playing = true; // the game covers the place
+            whole();
             const { won, missing } = await playGame(game.id, { friend: dragon, grade });
             busy = playing = false;
             if (missing) sayGameMissing();
@@ -327,12 +354,13 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
 
         // ---------- coming and going ----------
 
-        const camera = cameraSwitch({ button: $('.encounter-camera'), place, wanted: cameraWanted, say: (text) => say(text, { told: true }), changed: (on) => { if (on) still(); } });
+        const camera = cameraSwitch({ button: $('.encounter-camera'), place, wanted: cameraWanted, say: (text) => say(text, { told: true }), changed: (on) => { if (on) { whole(); still(); } } });
         function close() {
             closed = true;
             clearTimeout(waiting);
             clearInterval(peeking);
             sizes.disconnect();
+            letGrip();
             dry();
             camera.leave();
             panel.leave();
@@ -356,7 +384,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             return rest; // for so many ms the place wants no new picture
         } });
         measure();
-        live.feel(tap, standing, { quiet: () => busy || asking || closed || !!state?.peeps });
+        live.feel(tap, () => seenAt(standing()), { quiet: () => busy || asking || closed || !!state?.peeps });
         for (const each of [sheet, bubble, row, panel.node]) sizes.observe(each);
         camera.start();
 

@@ -61,18 +61,19 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
          * feet: Map button -> { at: the point of the scene its thing stands on, hangs: it hangs there, over no ground that shows its shadow, aside: it may be out of the window }; the others stand on the level ground where the page has them. */
         lay(buttons, view, feet = null) {
             for (const one of things) if (one?.off) one.button.style.translate = '';
-            const screen = canvas.getBoundingClientRect(), before = things;
+            // screen: where the canvas is seen just now; near: so many times larger than it lies on the page (a place that was brought nearer, kit/nearer.js); lies: its size on the page, px
+            const screen = canvas.getBoundingClientRect(), near = screen.width / (canvas.clientWidth || screen.width) || 1, lies = { width: screen.width / near, height: screen.height / near }, before = things;
             const at = (x, y) => [((x - screen.left) / screen.width) * 2 - 1, 1 - ((y - screen.top) / screen.height) * 2];
             things = [...buttons].map((button, index) => {
                 button.classList.add('in-scene'); // it stirs here, not on the page
                 const svg = button.querySelector('svg'), box = svg.getBoundingClientRect(), { y, height } = svg.viewBox.baseVal;
                 const own = feet?.get(button), foot = own?.at ?? (box.height ? groundAt(view, ...at(box.left + box.width / 2, box.top + box.height * (-y / height))) : null);
                 if (!foot) return null;
-                const here = project(view, foot), above = project(view, [foot[0], foot[1] + 1, foot[2]]), unit = ((above.y - here.y) / 2) * screen.height; // px of one unit there
+                const here = project(view, foot), above = project(view, [foot[0], foot[1] + 1, foot[2]]), unit = ((above.y - here.y) / 2) * lies.height; // px of one unit there
                 const word = button.textContent; // the page makes its buttons anew after every tap; what stood there before does not come again
                 // room: how far it may go to the left and to the right with a leaning eye before its word would leave the screen, px
-                const whole = button.getBoundingClientRect(), room = own?.aside ? [-Infinity, Infinity] : [Math.min(0, ROOM - (whole.left - screen.left)), Math.max(0, screen.right - ROOM - whole.right)];
-                return { button, index, word, foot, hangs: own?.hangs === true, rest: here, screen, room, unit, slip: 0, off: '', height: box.height / unit, width: box.width / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
+                const whole = button.getBoundingClientRect(), room = own?.aside ? [-Infinity, Infinity] : [Math.min(0, ROOM - (whole.left - screen.left) / near), Math.max(0, (screen.right - whole.right) / near - ROOM)];
+                return { button, index, word, foot, hangs: own?.hangs === true, rest: here, screen: lies, room, unit, slip: 0, off: '', height: box.height / near / unit, width: box.width / near / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
             });
             for (const one of before) if (one && !things.some((each) => each?.index === one.index)) { taken = true; for (const key of ['prop', 'shadow']) stage.remove(`${key}-${one.index}`); if (footing) stage.mesh(`footing-${one.index}`, NOTHING, footing.picture); }
         },
