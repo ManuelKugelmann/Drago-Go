@@ -13,9 +13,9 @@ const LOOKS = {
     // the child's own harvest (sim.js: OWN_KINDS). thing: its picture is the thing's own (pictures.js), not a square: [how many radii wide, where its middle lies]. The hazelnut is drawn: its picture is too flat to carry a number.
     fig: { skin: ['#a9728c', '#7d3a4d', '#4d2434'], flesh: ['#c9536a', '#ecc3b0'], juice: '#c9536a', rx: 0.74, ry: 1.04, thing: [1.5, 0] },
     nut: { skin: ['#c79a66', '#8f5d34', '#5c3a20'], flesh: ['#ecd6a8', '#d9b97c'], juice: '#e7d2a2', rx: 0.98, ry: 1 },
-    berry: { skin: ['#ee8f84', '#c23a3c', '#7e2630'], flesh: ['#e8707a', '#f6c4c0'], juice: '#d8404e', rx: 0.9, ry: 0.9, thing: [1.8, -0.275] },
+    berry: { skin: ['#cf7a7c', '#97303a', '#561a28'], flesh: ['#d0606a', '#f0c0bc'], juice: '#b5364a', rx: 0.9, ry: 0.9, thing: [1.875, -0.24] },
 };
-const BARE = ['kiwi', 'lemon', 'fig', 'nut']; // no stalk
+const BARE = ['kiwi', 'lemon', 'fig', 'nut', 'berry']; // no stalk
 const DULL = ['kiwi', 'peach', 'fig', 'nut']; // no shine
 // The pictures: half as wide as so many radii; the bowl: its middle and how large its picture is, counted in half its own width.
 const HALF = 240 / 170, BOWL = { x: 240 / 230, y: 64 / 230, wide: 480 / 230, high: 264 / 230 };
@@ -219,7 +219,11 @@ const FACES = { // what is seen inside; the skin's rim and the flesh are there a
     plum: (ctx) => stone(ctx, 0.32, 0.4),
     fig(ctx, hand) { glow(ctx, 0, 0, 0.6, '236 150 150', 0.5); for (let i = 0; i < 60; i++) { const turn = hand() * TURN, far = 0.12 + hand() * 0.5; ctx.fillStyle = 'rgb(246 226 180 / 0.85)'; ctx.beginPath(); ctx.ellipse(Math.cos(turn) * far * 0.7, Math.sin(turn) * far, 0.02, 0.035, turn, 0, TURN); ctx.fill(); } },
     nut(ctx) { ctx.strokeStyle = 'rgb(150 110 60 / 0.55)'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(0, -0.8); ctx.quadraticCurveTo(0.1, 0, 0, 0.8); ctx.stroke(); }, // the two halves of the kernel
-    berry(ctx) { glow(ctx, 0, 0, 0.5, '252 226 220', 0.7); },
+    berry(ctx) { // its beads round a pale middle
+        ctx.strokeStyle = 'rgb(112 30 44 / 0.5)'; ctx.lineWidth = 0.03;
+        for (let i = 0; i < 13; i++) { const turn = (i / 13) * TURN; ctx.beginPath(); ctx.arc(Math.cos(turn) * 0.66, Math.sin(turn) * 0.66, 0.158, 0, TURN); ctx.stroke(); }
+        glow(ctx, 0, 0, 0.62, '252 226 220', 0.9);
+    },
     peach(ctx) { glow(ctx, 0, 0, 0.62, '200 70 60', 0.6); stone(ctx, 0.34, 0.42); },
 };
 

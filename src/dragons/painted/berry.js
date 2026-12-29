@@ -27,7 +27,7 @@ export function pictureOf(food = 'berry') {
     return drawn.get(food);
 }
 
-function round(ctx, r, colour = '#c2473f') {
+function round(ctx, r, colour = '#97303a') {
     const dot = (dx, dy, radius, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(dx * r, dy * r, radius * r, 0, Math.PI * 2); ctx.fill(); };
     dot(0, 0, 1, '#4a1f22');
     dot(0, 0, 0.86, colour);
