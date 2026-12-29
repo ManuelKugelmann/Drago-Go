@@ -129,20 +129,18 @@ def flowers(name, seed, colour, heart, size, petals, count):
         flower(s, path[-1][0], path[-1][1], size * s.chance.uniform(0.85, 1.1), colour, heart, petals)
     tuft(s, 16, 75, 115); s.save(name)
 
-def bushes():
-    # the bush of the meeting scene (cut from a painted sheet, see cut-sprites.py), plain and in blossom
+def bush_in_blossom():
+    # the bush of the meeting scene (cut from a painted sheet, see cut-sprites.py) in blossom
     bush = Image.open(ART / 'encounter/bush.webp').convert('RGBA')
     bush.thumbnail((250, 250), Image.LANCZOS)
-    for name in ('bush-low', 'bush-flower'):
-        s = Sheet(256, 256, 19); s.image.alpha_composite(bush.resize((bush.width * FINE, bush.height * FINE), Image.LANCZOS), ((256 - bush.width) * FINE // 2, (254 - bush.height) * FINE))
-        if name == 'bush-flower':
-            for side in spread_out(s, 26):
-                a, r = s.chance.uniform(0, math.tau), math.sqrt(s.chance.random())
-                flower(s, 128 + side * 104 * math.sqrt(max(0.1, 1 - (0.75 * r * math.sin(a)) ** 2)), 254 - bush.height * 0.52 + 62 * r * math.sin(a), 11, s.chance.choice([(248, 236, 240), (244, 176, 200)]), (246, 214, 110))
-        s.save(name)
+    s = Sheet(256, 256, 19); s.image.alpha_composite(bush.resize((bush.width * FINE, bush.height * FINE), Image.LANCZOS), ((256 - bush.width) * FINE // 2, (254 - bush.height) * FINE))
+    for side in spread_out(s, 26):
+        a, r = s.chance.uniform(0, math.tau), math.sqrt(s.chance.random())
+        flower(s, 128 + side * 104 * math.sqrt(max(0.1, 1 - (0.75 * r * math.sin(a)) ** 2)), 254 - bush.height * 0.52 + 62 * r * math.sin(a), 11, s.chance.choice([(248, 236, 240), (244, 176, 200)]), (246, 214, 110))
+    s.save('bush-flower')
 
 if __name__ == '__main__':
-    jobs = [(grass_tall,), (grass_seed,), (fern,), (clover,), (bushes,), (flowers, 'flowers-blue', 11, (98, 130, 226), (250, 222, 110), 15, 6, 12),
+    jobs = [(grass_tall,), (grass_seed,), (fern,), (clover,), (bush_in_blossom,), (flowers, 'flowers-blue', 11, (98, 130, 226), (250, 222, 110), 15, 6, 12),
         (flowers, 'flowers-poppy', 13, (232, 84, 62), (58, 44, 52), 23, 4, 8)]
     with ProcessPoolExecutor(4) as pool:
         for job in [pool.submit(*job) for job in jobs]: job.result()
