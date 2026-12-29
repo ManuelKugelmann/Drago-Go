@@ -33,22 +33,28 @@ export const SENTENCE_PART_NAMES_MORE = ['Dativobjekt', 'Akkusativobjekt', 'Loka
 export const SENTENCE_PARTS_MORE = bracketed([
     ...sorted('Dativobjekt', ['Ich helfe [meiner Schwester].', 'Der Hund folgt [dem Kind].', 'Das Buch gehört [mir].', 'Wir danken [der Köchin].',
         'Sie gibt [dem Pferd] einen Apfel.', 'Er schreibt [seinem Freund] einen Brief.', 'Das Eis schmeckt [den Kindern].', 'Ich zeige [dir] den Weg.',
-        'Der Lehrer antwortet [dem Schüler].', 'Ich vertraue [meinem Bruder].', 'Das Rad gehört [unserer Nachbarin].']),
+        'Der Lehrer antwortet [dem Schüler].', 'Ich vertraue [meinem Bruder].', 'Das Rad gehört [unserer Nachbarin].',
+        'Das Kleid steht [dir] gut.', 'Ich glaube [dem Jungen].', 'Der Film gefällt [meinen Eltern].', 'Sie leiht [ihrem Bruder] das Rad.']),
     ...sorted('Akkusativobjekt', ['Sie gibt dem Pferd [einen Apfel].', 'Er schreibt seinem Freund [einen Brief].', 'Ich zeige dir [den Weg].',
         'Wir besuchen [unsere Tante].', 'Der Drache bewacht [den Schatz].', 'Mia sucht [ihre Mütze].', 'Ich kenne [ihn] gut.', 'Opa repariert [das Fahrrad].',
-        'Die Kinder bauen [eine Höhle].', 'Sie liest [einen Comic].', 'Wir hören [den Donner].']),
+        'Die Kinder bauen [eine Höhle].', 'Sie liest [einen Comic].', 'Wir hören [den Donner].',
+        'Der Bäcker backt [frisches Brot].', 'Ich vermisse [dich].', 'Das Kind malt [ein Schiff].', 'Sie leiht ihrem Bruder [das Rad].']),
     ...sorted('Lokaladverbiale', ['Wir treffen uns [am Bahnhof].', 'Die Katze schläft [unter dem Bett].', 'Er wohnt [in einem Dorf].', '[Auf dem Berg] liegt Schnee.',
         'Sie fährt [nach Hause].', 'Das Bild hängt [über dem Sofa].', 'Wir zelten [am Fluss].', 'Der Ball liegt [dort].',
-        'Die Kinder spielen [im Garten].', 'Der Schlüssel liegt [auf dem Tisch].', '[Hinter dem Haus] steht ein Baum.']),
+        'Die Kinder spielen [im Garten].', 'Der Schlüssel liegt [auf dem Tisch].', '[Hinter dem Haus] steht ein Baum.',
+        'Der Vogel sitzt [auf dem Dach].', '[In der Küche] riecht es gut.', 'Wir laufen [durch den Wald].', 'Er stellt die Vase [ans Fenster].']),
     ...sorted('Temporaladverbiale', ['Wir treffen uns [um drei Uhr].', '[Gestern] hat es geregnet.', 'Sie übt [jeden Tag].', 'Er kommt [nach dem Essen].',
         '[Seit einer Woche] ist er krank.', 'Wir fahren [im Sommer] weg.', 'Ich rufe dich [später] an.', '[Am Wochenende] schlafen wir aus.',
-        '[Heute Abend] kochen wir.', 'Der Zug fährt [in zehn Minuten].', 'Sie wartet [seit Stunden].']),
+        '[Heute Abend] kochen wir.', 'Der Zug fährt [in zehn Minuten].', 'Sie wartet [seit Stunden].',
+        '[Nach der Schule] gehen wir baden.', 'Das Spiel dauert [zwei Stunden].', '[Nachts] ist es still.', 'Sie kommt [bald] zurück.']),
     ...sorted('Modaladverbiale', ['Sie singt [sehr schön].', 'Er rennt [schnell] davon.', 'Wir fahren [mit dem Rad].', '[Leise] öffnet er die Tür.',
         'Sie arbeitet [sorgfältig].', 'Er antwortet [mit einem Lächeln].', 'Das Kind schläft [tief und fest].', 'Wir lösen es [gemeinsam].',
-        'Er spricht [sehr leise].', 'Sie löst die Aufgabe [mühelos].', 'Wir reisen [mit dem Zug].']),
+        'Er spricht [sehr leise].', 'Sie löst die Aufgabe [mühelos].', 'Wir reisen [mit dem Zug].',
+        'Er löst das Rätsel [ohne Hilfe].', '[Vorsichtig] trägt sie das Ei.', 'Er redet [mit lauter Stimme].', 'Sie wandern [barfuß].']),
     ...sorted('Kausaladverbiale', ['Er fehlt [wegen einer Erkältung].', '[Aus Angst] läuft die Maus weg.', 'Sie zittert [vor Kälte].', '[Wegen des Regens] bleiben wir da.',
         'Er lacht [vor Freude].', '[Aus Neugier] öffnet sie die Kiste.', 'Das Spiel fällt [wegen Nebels] aus.', '[Dank deiner Hilfe] klappt es.',
-        'Sie weint [vor Glück].', '[Wegen des Sturms] fällt die Schule aus.', 'Er bleibt [aus Vorsicht] stehen.']),
+        'Sie weint [vor Glück].', '[Wegen des Sturms] fällt die Schule aus.', 'Er bleibt [aus Vorsicht] stehen.',
+        'Sie schweigt [aus Höflichkeit].', 'Er schreit [vor Schmerz].', '[Wegen der Hitze] endet der Unterricht früher.', 'Die Straße ist [wegen Glätte] gesperrt.']),
 ]);
 
 // A sentence without its comma; the comma belongs after the first word given. An answer shows the place itself: 'hier, weil'.
@@ -302,6 +308,13 @@ export const FOREIGN_ALIKE = [
 ];
 
 export const FOREIGN_WORDS = [
+    ['Motivation', 'Antrieb', 'Langeweile', 'Belohnung'], ['Original', 'Urfassung', 'Fälschung', 'Entwurf'], ['Dokument', 'Schriftstück', 'Umschlag', 'Werkzeug'],
+    ['Reform', 'Erneuerung', 'Stillstand', 'Abschaffung'], ['Import', 'Einfuhr', 'Ausfuhr', 'Herstellung'], ['Export', 'Ausfuhr', 'Einfuhr', 'Verbrauch'],
+    ['Minimum', 'kleinster Wert', 'größter Wert', 'Mittelwert'], ['Maximum', 'größter Wert', 'kleinster Wert', 'Mittelwert'], ['Talent', 'Begabung', 'Übung', 'Erfolg'],
+    ['Prozess', 'Ablauf', 'Ergebnis', 'Plan'], ['spontan', 'ungeplant', 'vorbereitet', 'widerwillig'], ['tolerant', 'duldsam', 'streng', 'neugierig'],
+    ['kreativ', 'einfallsreich', 'fleißig', 'ordentlich'], ['anonym', 'ohne Namen', 'berühmt', 'unterschrieben'], ['optimal', 'bestmöglich', 'mittelmäßig', 'ungünstig'],
+    ['transparent', 'durchsichtig', 'trüb', 'farbig'], ['produzieren', 'herstellen', 'verbrauchen', 'verkaufen'], ['kritisieren', 'beanstanden', 'loben', 'übernehmen'],
+    ['interpretieren', 'deuten', 'auswendig lernen', 'vorlesen'], ['dominieren', 'vorherrschen', 'nachgeben', 'abwarten'], ['Instrument', 'Werkzeug', 'Melodie', 'Anleitung'],
     ['Kompromiss', 'Einigung', 'Streit', 'Vertrag'], ['Konflikt', 'Streit', 'Lösung', 'Gespräch'], ['Argument', 'Begründung', 'Frage', 'Ergebnis'],
     ['Diskussion', 'Gespräch', 'Prüfung', 'Erlaubnis'], ['Experiment', 'Versuch', 'Ergebnis', 'Gerät'], ['Resultat', 'Ergebnis', 'Aufgabe', 'Versuch'],
     ['Fantasie', 'Vorstellungskraft', 'Erinnerung', 'Wahrheit'], ['Interview', 'Befragung', 'Vortrag', 'Bericht'], ['Publikum', 'Zuschauer', 'Darsteller', 'Bühne'],

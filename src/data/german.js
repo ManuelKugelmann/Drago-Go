@@ -276,6 +276,21 @@ export const SPELLINGS = [
 
 // Cases: a sentence with a gap; the fitting word first, then two that do not fit.
 export const CASE_GAPS = [
+    { text: 'Die Lampe hängt über ___ Tisch.', forms: ['dem', 'den', 'der'], rule: 'where' },
+    { text: 'Der Ball rollt unter ___ Schrank.', forms: ['den', 'dem', 'der'], rule: 'whereTo' },
+    { text: 'Wir malen ___ Drachen.', forms: ['einen', 'ein', 'einem'], rule: 'wen' },
+    { text: 'Das Ende ___ Geschichte ist lustig.', forms: ['der', 'die', 'den'], rule: 'wessen' },
+    { text: 'Oma erzählt ___ Enkel ein Märchen.', forms: ['dem', 'den', 'des'], rule: 'wem' },
+    { text: 'Mit ___ Pinsel malt Ben Sterne.', forms: ['dem', 'den', 'der'], rule: 'withWem' },
+    { text: 'Durch ___ Fenster scheint der Mond.', forms: ['das', 'dem', 'des'], rule: 'withWen' },
+    { text: '___ Wolken ziehen vorbei.', forms: ['Die', 'Den', 'Der'], rule: 'wer' },
+    { text: 'Das Pferd springt über ___ Zaun.', forms: ['den', 'dem', 'der'], rule: 'whereTo' },
+    { text: 'Im Topf steckt ___ Löffel.', forms: ['ein', 'einen', 'einem'], rule: 'wer' },
+    { text: 'Der Stiel ___ Löffels ist lang.', forms: ['des', 'dem', 'den'], rule: 'wessen' },
+    { text: 'Ich vertraue ___ Hund.', forms: ['meinem', 'meinen', 'mein'], rule: 'wem' },
+    { text: 'Sie füttert ___ Hasen.', forms: ['einen', 'ein', 'einem'], rule: 'wen' },
+    { text: 'Um ___ Ecke steht ein Kiosk.', forms: ['die', 'der', 'den'], rule: 'withWen' },
+    { text: 'Der Vogel sitzt auf ___ Ast.', forms: ['dem', 'den', 'der'], rule: 'where' },
     { text: 'Ich sehe ___ Hund.', forms: ['den', 'der', 'dem'], rule: 'wen' },
     { text: 'Ich helfe ___ Kind.', forms: ['dem', 'das', 'des'], rule: 'wem' },
     { text: 'Wir spielen mit ___ Ball.', forms: ['dem', 'der', 'den'], rule: 'withWem' },

@@ -37,6 +37,11 @@ export const VOWELS = [
     { word: 'Loch', forms: ['o', 'a', 'i'] }, { word: 'Wort', forms: ['o', 'u', 'e'] }, { word: 'Zug', forms: ['u', 'o', 'a'] },
     { word: 'Turm', forms: ['u', 'o', 'i'] }, { word: 'Fluss', forms: ['u', 'o', 'e'] }, { word: 'Nuss', forms: ['u', 'a', 'i'] },
     { word: 'Luft', forms: ['u', 'o', 'e'] }, { word: 'Tuch', forms: ['u', 'i', 'e'] },
+    { word: 'Fuß', forms: ['u', 'o', 'i'] }, { word: 'Zahn', forms: ['a', 'e', 'o'] }, { word: 'Hof', forms: ['o', 'a', 'u'] },
+    { word: 'Salz', forms: ['a', 'i', 'e'] }, { word: 'Blitz', forms: ['i', 'e', 'a'] }, { word: 'Elch', forms: ['e', 'i', 'a'] },
+    { word: 'Kamm', forms: ['a', 'o', 'i'] }, { word: 'Zopf', forms: ['o', 'a', 'u'] }, { word: 'Pilz', forms: ['i', 'e', 'u'] },
+    { word: 'Floh', forms: ['o', 'a', 'i'] }, { word: 'Reh', forms: ['e', 'a', 'o'] }, { word: 'Ast', forms: ['a', 'e', 'u'] },
+    { word: 'Kuh', forms: ['u', 'o', 'a'] }, { word: 'Blatt', forms: ['a', 'e', 'u'] }, { word: 'Fels', forms: ['e', 'a', 'i'] },
 ];
 
 export const RHYMES = [
@@ -71,7 +76,15 @@ export const RHYMES = [
     { word: 'Tür', forms: ['für', 'Tor', 'Tier'] }, { word: 'Schatz', forms: ['Platz', 'Schutz', 'Schiff'] },
     { word: 'Stift', forms: ['Gift', 'Stadt', 'Stuhl'] }, { word: 'Reise', forms: ['leise', 'Rose', 'Riese'] },
     { word: 'Blatt', forms: ['satt', 'Blume', 'Brett'] }, { word: 'Besen', forms: ['lesen', 'Becher', 'Boden'] },
-    { word: 'Kette', forms: ['Wette', 'Katze', 'Kiste'] },
+    { word: 'Kette', forms: ['Wette', 'Katze', 'Kiste'] }, { word: 'Rock', forms: ['Stock', 'Rind', 'Rücken'] },
+    { word: 'Schal', forms: ['Wal', 'Schaf', 'Schule'] }, { word: 'Pferd', forms: ['Herd', 'Pfote', 'Feder'] },
+    { word: 'Nagel', forms: ['Hagel', 'Nadel', 'Nebel'] }, { word: 'Fenster', forms: ['Gespenster', 'Finger', 'Feder'] },
+    { word: 'Wolle', forms: ['Rolle', 'Wolke', 'Welle'] }, { word: 'Zelt', forms: ['Welt', 'Zahl', 'Zeit'] },
+    { word: 'Traum', forms: ['Raum', 'Traube', 'Tor'] }, { word: 'Korn', forms: ['Horn', 'Korb', 'Kern'] },
+    { word: 'Zeh', forms: ['Reh', 'Zahn', 'Zoo'] }, { word: 'Gabel', forms: ['Schnabel', 'Gans', 'Gurke'] },
+    { word: 'Pfote', forms: ['Note', 'Pfanne', 'Pfeife'] }, { word: 'Rücken', forms: ['pflücken', 'Rucksack', 'Ruder'] },
+    { word: 'Kreis', forms: ['heiß', 'Kreide', 'Kran'] }, { word: 'Garten', forms: ['warten', 'Gast', 'Gurken'] },
+    { word: 'Himmel', forms: ['Schimmel', 'Hummel', 'Hammer'] },
 ];
 
 export const OPPOSITES = [
@@ -182,7 +195,9 @@ export const CAPITALS = [
     'sein lautes rufen', 'eine kurze pause', 'dein neuer nachbar', 'am frühen morgen', 'mit etwas geduld', 'ohne jede hilfe',
     'durch den tunnel', 'gegen die wand', 'ein heißer tag', 'unsere letzte stunde', 'bei starkem regen', 'wegen der kälte',
     'die ganze klasse', 'trotz ihrer müdigkeit', 'dieser leichte koffer', 'alle meine freunde', 'nach langer zeit', 'seine große überraschung',
-    'kein schlechter gedanke', 'ein tiefes geheimnis',
+    'kein schlechter gedanke', 'ein tiefes geheimnis', 'das neue zimmer', 'ein spitzer zahn', 'aus reiner neugier', 'mit letzter kraft',
+    'beim gemeinsamen kochen', 'das frühe aufstehen', 'etwas mehr ruhe', 'seine größte sorge', 'die alte brücke', 'ein leises flüstern', 'vor großem hunger', 'unsere weiße ziege',
+    'der nächste morgen', 'nach kurzem überlegen', 'zwischen zwei bäumen', 'mein liebstes spielzeug',
 ].map(capital);
 
 // The verb in the form that fits the person.
@@ -413,6 +428,13 @@ export const COMPARISONS = [
 
 // A word of the same family first, then two words that only look alike.
 export const WORD_FAMILIES = [
+    { word: 'kurz', forms: ['Kürze', 'Kurve', 'Kuchen'] }, { word: 'lang', forms: ['Länge', 'Landung', 'Lager'] },
+    { word: 'fest', forms: ['befestigen', 'Fenster', 'Ferien'] }, { word: 'Kunst', forms: ['Künstler', 'Kunde', 'Küste'] },
+    { word: 'Gefahr', forms: ['gefährlich', 'Gefäß', 'Geflügel'] }, { word: 'Wunder', forms: ['wunderbar', 'Wunde', 'Wurm'] },
+    { word: 'rot', forms: ['erröten', 'Rost', 'Rohr'] }, { word: 'Schutz', forms: ['beschützen', 'Schutt', 'Schule'] },
+    { word: 'Zeit', forms: ['zeitig', 'zeigen', 'Zeile'] }, { word: 'Berg', forms: ['bergauf', 'Beruf', 'Beere'] },
+    { word: 'Kleid', forms: ['verkleiden', 'kleben', 'Klee'] }, { word: 'Blut', forms: ['bluten', 'blühen', 'Blüte'] },
+    { word: 'Stern', forms: ['Sternchen', 'Stirn', 'Stein'] }, { word: 'Platz', forms: ['platzieren', 'platt', 'Planke'] },
     { word: 'fahren', forms: ['Fahrrad', 'Farbe', 'Feder'] }, { word: 'spielen', forms: ['Spielzeug', 'Spiegel', 'Spinne'] },
     { word: 'Haus', forms: ['Häuschen', 'Hase', 'Haut'] }, { word: 'backen', forms: ['Bäcker', 'Becher', 'Bach'] },
     { word: 'lesen', forms: ['Lesebuch', 'Leiter', 'Löwe'] }, { word: 'malen', forms: ['Maler', 'Mauer', 'Mantel'] },
