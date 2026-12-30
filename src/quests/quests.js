@@ -22,7 +22,7 @@ import { load } from '../storage/storage.js';
 import { appear, pictures } from '../kit/appear.js';
 import { glanceAt } from '../kit/glances.js';
 import { lights } from '../kit/lights.js';
-import { speaks } from '../kit/speaks.js';
+import { mouthIn, speaks } from '../kit/speaks.js';
 import { drawing } from './drawing.js';
 import { hangLantern } from './lantern.js';
 import { colourOf, dayOf, glowOf, lightsOf, starsAt } from './rules.js';
@@ -99,7 +99,6 @@ function lantern(goal, which, many, friends) {
     };
 }
 
-const MOUTH = [0.62, 0.42]; // of the first dragon, which looks to the right, as shares of its picture
 const EVENING = [0.62, 0.62, 0.8, 0.3]; // the light on the painted hill: what stands on it is seen in it (quests.css: .quests-dragon)
 
 /** The dragons that are at home, a few of them; without any there is another one (greeter.js). -> { node, start(), sees(things): what they glance at, stop(), cheer() } */
@@ -145,11 +144,11 @@ export function openQuests() {
         asSignpost(close);
         lightSigns(header, 'night'); // it is evening there at every hour
         hangLights(screen, { dragon: AFTERGLOW });
-        const sky = element('div', 'quests-sky'), string = element('div', 'quests-string'), camp = element('div', 'quests-camp'), bubble = element('p', 'quests-says'), says = element('span', ''), who = () => camp.querySelector('.quests-dragon canvas');
+        const sky = element('div', 'quests-sky'), string = element('div', 'quests-string'), camp = element('div', 'quests-camp'), bubble = element('p', 'quests-says'), says = element('span', '');
         sky.setAttribute('aria-hidden', 'true');
         bubble.setAttribute('role', 'status');
         bubble.append(says);
-        const balloon = speaks(bubble, () => { const dragon = who()?.getBoundingClientRect(), box = bubble.getBoundingClientRect(); return dragon && [dragon.left + dragon.width * MOUTH[0] - box.left, dragon.top + dragon.height * MOUTH[1] - box.top]; });
+        const balloon = speaks(bubble, () => mouthIn(camp.querySelector('.quests-dragon'), bubble));
         string.innerHTML = '<svg class="quests-rope" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M-2 1 Q50 27 102 1"/></svg>';
         camp.append(bubble);
         screen.append(sky, header, string, camp);

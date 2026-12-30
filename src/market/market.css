@@ -127,7 +127,6 @@
 .market.across.errands { --list: min(12vw, 24vh); }
 .market.across.errands > .errand-sheet { right: 49%; }
 .market.across > .market-says { left: 76%; width: min(420px, 46%); top: calc(var(--at-top) + 6px); }
-.market.across > .market-says::after { left: -7px; top: 40%; rotate: 135deg; }
 .market.across > .clear-ask { left: 76%; width: min(460px, 47%); bottom: max(6px, 7vh - 24px); }
 .market.across > .clear-ask::after { left: -7px; top: 30%; rotate: 135deg; }
 .market.across .market-top { inset: 14% -40% -4% -2%; perspective-origin: 3% -70%; } /* the eye is before the stall: the boards run towards it, and the table's left edge nearly straight */
