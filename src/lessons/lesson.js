@@ -28,6 +28,7 @@ function wordsOf(rows) {
     table.append(...rows.map((row) => { const line = element('p', ''); line.append(...row.map((word) => { const cell = element('span', ''); cell.append(...word.split('*').map((part, n) => (n % 2 ? element('b', '', part) : part))); return cell; })); return line; }));
     return table;
 }
+const GRAPHS = ['plane', 'curve', 'turn']; // drawings something is read off, square by square: they get more of the page
 const drawn = (draw) => (!draw ? [] : draw.figure ? [figureOf(draw.figure)] : draw.seen ? [seenOf(draw.seen, draw.solved)] : draw.picture ? [pictureOf(draw.picture)] : [wordsOf(draw.words)]);
 
 /**
@@ -42,6 +43,7 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
     speaks(bubble);
     board.append(draw, lines);
     board.classList.toggle('undrawn', !steps.some((step) => step.draw));
+    board.classList.toggle('graph', steps.some(({ draw }) => GRAPHS.includes((draw?.seen ?? draw?.figure)?.kind)));
     const signs = steps.some(({ ask }) => ask?.entry?.signs.length), pad = hand.querySelector('.encounter-pad'), choices = hand.querySelector('.encounter-choices'), on = hand.querySelector('.lesson-on');
     pad.append(...hand.querySelectorAll('.encounter-write > button'));
     hand.querySelector('.encounter-write').remove();

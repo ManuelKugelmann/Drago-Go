@@ -15,7 +15,7 @@ import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, n) => n + 1), SUBJECTS = ['math', 'german', 'english', 'italian', NATURE_SUBJECT];
-const SAID = 135, HELPED = 135, LINE = 60, STEPS = 12;
+const SAID = 116, HELPED = 135, LINE = 60, STEPS = 12;
 
 const lesson = (chapter, grade, random, scripts) => lessonOf({ kind: chapter.kind, grade, random, scripts, steps: stepsOf(chapter, grade), words: wordsOf(chapter), language: 'Englisch',
     deal: () => newTask({ grade, random, closed: [], only: drawable(chapter), shown: () => true }) });

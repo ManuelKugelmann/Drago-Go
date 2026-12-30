@@ -13,6 +13,8 @@
 
 .lessons-text > .lesson-board { position: absolute; inset: 0; padding: 0; display: grid; grid-template: minmax(0, 44%) minmax(0, 1fr) / 100%; }
 .lessons-text > .lesson-board.undrawn { grid-template-rows: 0 minmax(0, 1fr); }
+.lessons-text > .lesson-board.graph { grid-template-rows: minmax(0, 61%) minmax(0, 1fr); }
+.teaching .page:has(.graph) h3 { font-size: 0.86em; line-height: 1.15; }
 .lesson-draw { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; container-type: size; }
 .lesson-draw :is(.figure-place, .seen-place:not(.seen-money)) { width: 100%; height: 100%; margin: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
 .lesson-draw .figure, .lesson-draw .figure.seen { width: 100%; height: 100%; max-width: calc(var(--wide, 250) * 1.7px); max-height: 210px; margin: 0; }
@@ -107,7 +109,7 @@
     .teaching .lesson-hand { height: calc(var(--rows) * 51px + 4px); padding-block: 0 2px; }
     .teaching .lesson-hand .encounter-pad { gap: 3px; }
     .teaching .lesson-lines { padding-top: 2px; line-height: 1.2; }
-    .teaching .page h3, .teaching .page-number, .lesson-lines p:not(.now, .given) { display: none; }
+    .teaching .page h3, .teaching .page-number, .lesson-lines p:not(.now, .given), .graph .given { display: none; }
 }
 /* in a low window the two signs stand in a column of their own */
 @media (min-aspect-ratio: 1/1) and (max-height: 560px) {

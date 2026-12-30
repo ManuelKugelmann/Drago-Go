@@ -1,6 +1,7 @@
 // Which chapter of the exercise book has lessons of its own; several for one chapter take turns by chance. Every other chapter is taught out of its steps and tasks (plan.js).
 import { bothCommas, commaMoves, eachWithEach, filledAndWrapped, inARow, minusOnTop, whatSuitsFirst, wholeFromPart } from './amounts.js';
 import { asIfItWereANumber, backwards, besideAndLifted, levelThere, mostOfIt, outsideInside, placeByPlace, roundAndRound, sameSteepness, squaresThenRoot, topFirst, upperMinusLower } from './calculus.js';
+import { everySide, layerOnLayer, onceAroundWithMatches, onlyTheLids, platesRodsCubes, rowByRow, sixFields, towerByTower, twoStepsOn } from './blocks.js';
 import { alongTheBranches, countedOnce, newWhole, onAverage } from './chance.js';
 import { acrossEachOther, minusTheRest, normalsKnow, overTheNormal } from './distances.js';
 import { afterHave, ifItRained, justNow, neverHaveI, oneStepBack, smallS, threeInARow, yesterdayEd } from './english.js';
@@ -12,6 +13,9 @@ import { endAndBeginning, endSaysWho, haveOrBe, lastLetter } from './italian.js'
 import { fullHour, halfPast, largestFirst, onceAround, overTheHour, toTheMinute } from './measures.js';
 import { commaUnderComma, evenedOut, forBoth, halfOfIt, lastCorner, minusTimes, placesTogether, pulledApart, putIn, sameButCoarser, squareOfSum, squaresInside, topAndBottom, turnedOver, upPerStep, whatSuits, whichPower } from './middle.js';
 import { alikeRows, backOverTheTen, fromFive, goesOn, leftOver, minusInParts, nextDoor, noughtAway, openSide, overTheTen, pairOfTen, placesOf, plusInParts, sharedOut, twiceAndHalf } from './numbers.js';
+import { cornersAndSides, foldItOver, fourAndAcross, fullRows, gapAfterFive, onceMoreInTheMirror, parcels, strokeByStroke, whatAStrokeCounts, whatItStandsOn } from './pictures.js';
+import { belowNoughtOnTheLine, blueOfAll, fromNoughtRound, highMiddleLong, nearerAndNearer, oneStepAlongTheTangent, sameEveryTime, sidewaysThenUp, tenthsOnTheLine, vertexFirst, whereItCrossesThenSteps, whereTheBoxEnds, whoTurnsItsSign } from './readings.js';
+import { doTheyMeet, everyWithEvery, fromBelowToAbove, heightAndSide, inTheirOrder, lookIntoTheBag, oneOverX, onlyByChance, rightOrWrong, rootBelow, threeQuestions, whatIsLeftOfAMetre } from './reasons.js';
 import { asManyTimes, onlyAThird, partOfPi, piStays, whichSide } from './solids.js';
 import { asFarBothWays, halfAndHalf, orderDoesNotMatter, pointsOrPercent, productTells, rootOfVariance, whatItStandsFor } from './spreads.js';
 import { closerAndCloser, noughtTimes, oneFallsOut, rootOnTop, sameHeight, signTurns, signsToo, squareFirst, timesBecomesPlus, timesOver, twoSolutions, upFromBelow, whatYouKnowGoesIn, wherePitLies } from './unknowns.js';
@@ -47,7 +51,38 @@ const SCRIPTS = {
     'math:evenOdd': () => [twoRows],
     'math:riddle': () => [wayBack],
     'math:money': () => [backMoney],
-    'math:lengths': (grade) => (grade > 2 ? [smallLengths] : []),
+    'math:lengths': (grade) => (grade > 2 ? [smallLengths] : [whatIsLeftOfAMetre]),
+    'math:dots': (grade) => (grade < 2 ? [gapAfterFive] : [fullRows]),
+    'math:numberLine': () => [strokeByStroke],
+    'math:seenShapes': (grade) => (grade < 2 ? [cornersAndSides] : [whatItStandsOn]),
+    'math:tallies': (grade) => (grade < 3 ? [fourAndAcross] : [whatAStrokeCounts]),
+    'math:patterns': () => [parcels],
+    'math:mirrors': (grade) => (grade < 3 ? [onceMoreInTheMirror] : [foldItOver]),
+    'math:chance': (grade) => (grade < 3 ? [lookIntoTheBag] : [lookIntoTheBag, everyWithEvery]),
+    'math:shapes': () => [fromBelowToAbove],
+    'math:unitSquares': () => [rowByRow, onceAroundWithMatches],
+    'math:cubes': (grade) => ({ 2: [onlyTheLids], 3: [towerByTower] })[grade] ?? [layerOnLayer],
+    'math:tensAndOnes': () => [platesRodsCubes],
+    'math:cubeNet': () => [sixFields, twoStepsOn],
+    'math:enlarged': () => [everySide],
+    'math:quadrilaterals': () => [threeQuestions],
+    'math:minusLine': () => [belowNoughtOnTheLine],
+    'math:decimalLine': () => [tenthsOnTheLine],
+    'math:gridPoint': () => [sidewaysThenUp],
+    'math:mirroredPoint': () => [whoTurnsItsSign],
+    'math:angleRead': () => [fromNoughtRound],
+    'math:shownFraction': () => [blueOfAll],
+    'math:matchTerm': () => [sameEveryTime],
+    'math:congruent': () => [doTheyMeet, inTheirOrder],
+    'math:boxPlot': () => [whereTheBoxEnds],
+    'math:lineTerm': () => [whereItCrossesThenSteps],
+    'math:poleLine': () => [nearerAndNearer],
+    'math:parabolaTerm': () => [vertexFirst],
+    'math:angleValue': () => [heightAndSide],
+    'math:waveTerm': () => [highMiddleLong],
+    'math:tangentSlope': () => [oneStepAlongTheTangent],
+    'math:significance': () => [rightOrWrong, onlyByChance],
+    'math:rootsAndLogs': () => [rootBelow, oneOverX],
     'math:weights': () => [smallWeights],
     'math:litres': () => [smallLitres],
     'math:largeNumbers': () => [inThousands],
