@@ -26,7 +26,7 @@ import { createHollowScene } from './scene.js';
 import { boardBox } from './signs.js';
 import { createTravellers } from './travellers.js';
 import { vistaOf } from './vista.js';
-import { SIGNS_END, doorAt, hollowOn, isBehind, lookFor, standsAt } from './window.js';
+import { SIGNS_END, doorAt, hollowOn, isBehind, isSeen, lookFor, standsAt } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
 const BESIDE_EACH = [0, -0.75, 0.75]; // where they stand on a flat painting, in shares of their size
@@ -181,14 +181,23 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         need.hidden = !needs && !speaks;
         for (const one of ['base-says', 'speaks']) need.classList.toggle(one, Boolean(speaks)); // as wide as it will be in its balloon, before it is measured
         need.style.translate = '';
+        need.classList.remove('base-unseen');
         if (!speaks) return;
-        const one = () => stands.get(speaks.id) ?? [...stands.values()].find(({ room }) => room === speaks.room), dragon = () => { const seen = one()?.node.getBoundingClientRect(); return seen?.width ? seen : null; };
-        const box = need.getBoundingClientRect(), all = node.getBoundingClientRect(), lift = dragon() ? dragon().top - OVER - box.bottom : 0, aside = Math.max(0, all.left + BESIDE - box.left) - Math.max(0, box.right - all.right + BESIDE);
-        need.style.translate = `calc(-50% + ${aside / look.zoom}px) ${Math.max(lift, all.top + SIGNS_END - box.top) / look.zoom}px`; // neither over the edge of the window nor behind the signs at the top
+        placeWords(door);
         door.balloon = inBalloon(need, () => {
-            const seen = dragon(), at = need.getBoundingClientRect(), scale = at.width / need.offsetWidth || 1;
-            return seen && [(seen.left + seen.width * (scene ? 0.5 + placed(one()).aside : 0.5) - at.left) / scale, (seen.top + seen.height * MOUTH - at.top) / scale];
+            const seen = speakerIn(door), at = need.getBoundingClientRect(), scale = at.width / need.offsetWidth || 1;
+            return seen && [(seen.left + seen.width * (scene ? 0.5 + placed(speakerOf(door)).aside : 0.5) - at.left) / scale, (seen.top + seen.height * MOUTH - at.top) / scale];
         });
+    }
+    const speakerOf = ({ speaks }) => stands.get(speaks.id) ?? [...stands.values()].find(({ room }) => room === speaks.room);
+    const speakerIn = (door) => { const seen = speakerOf(door)?.node.getBoundingClientRect(); return seen?.width ? seen : null; };
+    /** What one calls hangs over its head, neither over the edge of the window nor behind the signs at the top; also while the picture is moved. Is the dragon out of sight, so are its words. */
+    function placeWords(door) {
+        const { need } = door, all = node.getBoundingClientRect(), dragon = speakerIn(door), [wide, high] = [need.offsetWidth, need.offsetHeight].map((side) => side * look.zoom);
+        const { left: from, top } = door.button.getBoundingClientRect(), middle = from + (need.offsetLeft * look.zoom), over = top + need.offsetTop * look.zoom, left = middle - wide / 2;
+        const lift = dragon ? dragon.top - OVER - over - high : 0, aside = Math.max(0, all.left + BESIDE - left) - Math.max(0, left + wide - all.right + BESIDE);
+        need.style.translate = `calc(-50% + ${aside / look.zoom}px) ${Math.max(lift, all.top + SIGNS_END - over) / look.zoom}px`;
+        need.classList.toggle('base-unseen', Boolean(dragon) && !isSeen(dragon.left + dragon.width / 2 - all.left, dragon.top + dragon.height / 2 - all.top, all.width, all.height));
     }
 
     // Their pictures one after the other: all at once would hold the page up.
@@ -220,6 +229,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     function hideBehind() {
         const [width, height] = size();
         for (const [id, { x, y, lift }] of thoughts) doors.get(id).need.classList.toggle('base-behind', isBehind((x - look.x) * look.zoom + width / 2, (y - look.y) * look.zoom + height / 2 - lift, width));
+        for (const door of doors.values()) if (door.speaks) placeWords(door);
     }
     /** Where a dragon is seen in the scene, px as in hollowOn(); aside: how far to the right of its middle its head is, as a share of its width. */
     function placed({ room, place: at, state }) {

@@ -11,7 +11,7 @@ import { heapBefore, heapInside, lampInside, vistaBehind } from '../src/base/hol
 import { FEET, HEAPS, LEDGE, LEDGES } from '../src/data/heaps.js';
 import { STONES } from '../src/data/heapStones.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
-import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isBehind, isCut, lookFor, placeBefore, standsAt } from '../src/base/hollow/window.js';
+import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isBehind, isCut, isSeen, lookFor, placeBefore, standsAt } from '../src/base/hollow/window.js';
 import { FLOORS } from '../src/data/hollowFloors.js';
 import { SPILLS } from '../src/data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
@@ -24,6 +24,10 @@ const dragons = (count, kindOf = (i) => KINDS[i % KINDS.length], moodOf = (i) =>
 const where = (rooms) => Object.fromEntries(rooms.flatMap((room) => room.friends.map((id) => [id, room.id])));
 
 const [FIRST, LAST] = [Math.min(...HOLLOW.wings.map(({ across }) => across[0])), Math.max(...HOLLOW.wings.map(({ across }) => across[1]))]; // shares of the painting: as far as its wings go
+
+test('a dragon out of the window, or behind the basket or the notice board, is not seen', () => {
+    assert.deepEqual([[180, 300], [180, 700], [20, 700], [340, 700], [180, 30], [-4, 300], [364, 300], [180, 744]].map(([x, y]) => isSeen(x, y, 360, 740)), [true, true, false, false, false, false, false, false]);
+});
 
 test('every cavern has its opening in the main cavern (what is seen through it: vista.test.mjs)', () => {
     const ids = ROOMS.map((room) => room.id).sort();
