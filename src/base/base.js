@@ -545,6 +545,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             showCavern();
             await cavern.open();
             hollow.rest(true);
+            front.inert = true; // the cavern covers it: the Tab key must not find the basket there, which would open a second one
             if (!knows.look) hand.show(toLookRound, 1600);
             return true;
         }
@@ -600,6 +601,7 @@ export async function openBase({ berry = false, to = null } = {}) {
                 const leaving = cavern;
                 cavern = null;
                 hollow.rest(false);
+                front.inert = false;
                 settle();
                 showLedge();
                 await leaving.leave();
