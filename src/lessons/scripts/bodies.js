@@ -37,10 +37,10 @@ export function wrappedAround(random) {
 
 /** Six alike, and back to the edge. */
 export function sixAlike(random) {
-    const edge = integer(random, 3, 9), other = pick(random, [2, 3, 4, 5, 10].filter((one) => one !== edge)), one = edge * edge, turned = random() < 0.4;
+    const edge = integer(random, 3, 9), other = pick(random, [2, 3, 4, 5, 10].filter((one) => one !== edge)), one = edge * edge, turned = random() < 0.4, given = `Ein Würfel, jede Kante ${edge} cm`;
     return {
         key: `${edge},${other}`,
-        given: `Ein Würfel, jede Kante ${edge} cm`,
+        given,
         steps: [
             { say: 'Jede Fläche vom Würfel ist ein Quadrat. Wie groß ist eine?', line: `${edge} · ${edge} = _ cm²`, answer: one, help: 'Seite mal Seite.' },
             { say: 'Denk an einen Spielwürfel. Wie viele Flächen hat er?', line: 'Flächen: _', answer: 6, help: 'So viele, wie Zahlen darauf stehen.', once: true },
@@ -48,7 +48,7 @@ export function sixAlike(random) {
             { say: `Jetzt zurück: Ein anderer Würfel hat ${6 * other * other} cm² Oberfläche. Wie groß ist eine Fläche?`, line: `${6 * other * other} : 6 = _ cm²`, answer: other * other, help: 'Alle sechs sind gleich groß.' },
             { say: 'Und wie lang ist seine Kante?', line: `Kante · Kante = ${other * other}, Kante = _ cm`, answer: other, help: `Welche Zahl mal sich selbst ist ${other * other}?` },
         ],
-        alone: turned ? { given: `Ein Würfel mit ${6 * one} cm² Oberfläche`, line: 'Kante = _ cm', answer: edge, help: 'Teile zuerst durch 6.' } : { line: 'Oberfläche = _ cm²', answer: 6 * one, help: 'Sechs gleiche Quadrate.' },
+        alone: turned ? { given: `Ein Würfel mit ${6 * one} cm² Oberfläche`, line: 'Kante = _ cm', answer: edge, help: 'Teile zuerst durch 6.' } : { given, line: 'Oberfläche = _ cm²', answer: 6 * one, help: 'Sechs gleiche Quadrate.' },
     };
 }
 
