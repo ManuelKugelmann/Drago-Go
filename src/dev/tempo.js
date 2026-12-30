@@ -5,13 +5,14 @@ import './tempo.css';
 import { goOut, topScreen } from '../back.js';
 import { SPECIES } from '../data/dragons.js';
 import { deviceNote } from '../device.js';
-import { firstFormNote } from '../dragons/first-form.js';
+import { firstFormAt, firstFormNote } from '../dragons/first-form.js';
 import { detail } from '../fidelity.js';
 import { drawn } from '../kit/appear.js';
 import { pretend } from '../storage/storage.js';
-import { paceOf, placeLine } from './pace-note.js';
+import { firstLine, paceOf, placeLine } from './pace-note.js';
 
 const SETTLE_MS = 1500, MEASURE_MS = 4000, MOST_MS = 20000, LOOK_MS = 100; // a place that needs longer than MOST_MS is measured as it is then
+const FIRST_MS = 60000, COMES_MS = 3000; // so long it waits for the first 3D dragon, whose programs are made anew for it as on a first visit; so long after that it looks how smoothly it came
 const STORED_MS = 600000; // so long it waits for the newest version to be on the device: what is fetched meanwhile would be measured, too
 const RENEWS_MS = 3000; // the page loads itself anew for it (update.js) and then begins here again
 const kind = SPECIES.find(({ id }) => id === 'frostling');
@@ -33,7 +34,7 @@ const PLACES = [
 
 const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
-const until = async (there) => { for (const end = performance.now() + MOST_MS; !there() && performance.now() < end;) await wait(LOOK_MS); };
+const until = async (there, most = MOST_MS) => { for (const end = performance.now() + most; !there() && performance.now() < end;) await wait(LOOK_MS); };
 
 /** The ms between the pictures of the screen, for so long. */
 function gapsFor(ms) {
@@ -47,6 +48,18 @@ function gapsFor(ms) {
             if (at - from < ms) requestAnimationFrame(picture); else done(gaps);
         });
     });
+}
+
+/** Watches the pictures of the screen from now on. -> (since: ms) => the longest that one of them stood after that, ms; then it stops */
+function watchLongest() {
+    const seen = [];
+    let last = null, on = true;
+    requestAnimationFrame(function picture(at) {
+        if (last !== null) seen.push([at, at - last]);
+        last = at;
+        if (on) requestAnimationFrame(picture);
+    });
+    return (since) => { on = false; return Math.max(0, ...seen.filter(([at]) => at > since).map(([, gap]) => gap)); };
 }
 
 /** Waits for the newest version to be on the device, and counts on the sign what has come of it. -> whether it is there */
@@ -84,8 +97,9 @@ export async function openTempo() {
     shield.append(sign);
     document.body.append(shield);
     const awake = await navigator.wakeLock?.request('screen').catch(() => null); // or the screen goes dark meanwhile
-    const lines = [];
+    const lines = [], first = [], longest = watchLongest();
     if (navigator.serviceWorker && !import.meta.env.DEV && !await stored(sign)) lines.push('Das Spiel war noch nicht ganz geladen.');
+    (await import('../dragons/form/figure.js')).forgetPrograms(Math.random());
     for (const [i, [name, part, open]] of PLACES.entries()) {
         sign.textContent = `Misst ${i + 1} von ${PLACES.length}: ${name}. Bitte nicht berühren.`;
         const from = performance.now(), map = part === 'map';
@@ -94,13 +108,18 @@ export async function openTempo() {
             await until(() => (map ? document.querySelector('.map-gl canvas') && !document.querySelector('.start') : topScreen() && !document.querySelector('.arriving')));
             await drawn();
             const after = performance.now() - from;
+            if (!i) {
+                await until(firstFormAt, FIRST_MS);
+                await wait(COMES_MS);
+                first.push(firstLine(firstFormAt() && longest(firstFormAt())));
+            }
             await wait(SETTLE_MS);
             lines.push(placeLine(name, after, paceOf(await gapsFor(MEASURE_MS), []), detail(part)));
         } catch (error) { lines.push(`${name}: ging nicht (${error.message})`); }
         if (!map) await leaveAll();
     }
     awake?.release();
-    tell(shield, [`Drago-Go ${__VERSION__} (${__BUILD__})`, ...deviceNote(), ...firstFormNote(), ...lines].join('\n'));
+    tell(shield, [`Drago-Go ${__VERSION__} (${__BUILD__})`, ...deviceNote(), ...firstFormNote(), ...first, ...lines].join('\n'));
 }
 
 function tell(shield, text) {

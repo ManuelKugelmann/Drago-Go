@@ -1,7 +1,7 @@
 // How long the first 3D dragon of a visit takes to get ready, for an adult who passes on how smoothly the game runs (src/about.js): until then a picture stands in for it.
 // Kept on this device only, for this build.
 const key = () => `drago-go:${import.meta.env.BASE_URL}:first-form`;
-let told = false;
+let told = 0; // ms, when the first one of this visit was ready
 
 const seconds = (ms) => `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
 const whole = (value) => Number.isFinite(value) && value >= 0;
@@ -16,9 +16,12 @@ export function firstFormLine(first) {
 /** Notes down the first one of this visit; the others find most of it ready. */
 export function noteForm(first) {
     if (told) return;
-    told = true;
+    told = performance.now();
     try { localStorage.setItem(key(), JSON.stringify({ build: __BUILD__, ...first })); } catch { /* nobody will read it, then */ }
 }
+
+/** When the first one of this visit was ready, ms of performance.now(), 0 before that */
+export const firstFormAt = () => told;
 
 /** -> [line], or [] before there was one */
 export function firstFormNote() {
