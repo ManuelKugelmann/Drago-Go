@@ -1,7 +1,7 @@
 // Where everything stands in the kitchen of the errand, seen by one eye: the painted room, the dragons on its floor, the basket before them, and the list that hangs in front. Pure.
 /** The paintings of the kitchen: how large, and where the horizon lies in them, px. */
 export const ROOM = { upright: { art: 'cave-pantry', wide: 768, high: 1344, horizon: 712 }, across: { art: 'deep/cave-pantry-wide-behind', wide: 2048, high: 1344, horizon: 712 } };
-const EYE = 1.45, SIGNS = 54, ASKED = 308, ASKED_LARGE = 470, APART = [0, 0, 1.2, 0.98, 0.76], AWAY = 5; // metres: how high the eye is; px that hang at the upper edge; so many px of an upright window lie under the dragons' feet, for the basket and the question, and on a tablet, where that is written larger (clear.css); metres between two of so many dragons, and from the eye to the first of them
+const EYE = 1.45, SIGNS = 54, ASKED = 308, ASKED_LARGE = 505, APART = [0, 0, 1.2, 0.98, 0.76], AWAY = 5; // metres: how high the eye is; px that hang at the upper edge; so many px of an upright window lie under the dragons' feet, for the basket and the question, and on a tablet, where that is written larger (clear.css); metres between two of so many dragons, and from the eye to the first of them
 const DEEP = [0.1, 0.75, 0, 0.6]; // metres each of them stands farther back
 const BASKET = { x: -1.38, z: -0.9 };
 
