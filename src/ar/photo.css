@@ -96,6 +96,8 @@
     padding: 0 12px;
 }
 
+.photo .photo-controls button { padding: 0 8px; white-space: nowrap; } /* "Kamera an" is one line on every phone */
+
 .photo-controls .photo-camera {
     justify-self: start;
 }
@@ -167,8 +169,8 @@
 @media (max-width: 300px) {
     .photo-say { left: 8px; right: 8px; top: 50px; padding: 6px 10px 7px; font-size: 13px; }
     .photo-tools { gap: 7px; bottom: 7px; }
-    .photo-controls { gap: 6px; padding: 0 6px; }
-    .photo :is(.photo-controls button, .photo-other) { padding: 0 6px; font-size: 13px; }
+    .photo-controls { gap: 3px; padding: 0 6px; }
+    .photo :is(.photo-controls button, .photo-other) { padding: 0 2px; font-size: 13px; }
     .photo .photo-controls .photo-shutter { width: 60px; height: 60px; min-height: 60px; }
     .photo-result { gap: 9px; padding: 8px; }
     .photo-result img { max-height: 56%; }
