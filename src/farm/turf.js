@@ -23,3 +23,14 @@ export function turfRow(pictures) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     return canvas;
 }
+
+/** How much of its height such grass has at a share of its width: a low row before a foot, lower still at its ends and uneven. Pure. */
+export const heightBefore = (share, seed) => (0.3 + 0.7 * Math.sin(Math.PI * share)) * (0.72 + 0.28 * Math.sin(share * 19 + seed * 2));
+
+/** A piece of the row for before the foot of what is built, as a picture that stands there. shape: width by height; seed: which piece. -> a canvas */
+export function turfBefore(row, shape, seed) {
+    const high = HIGH / 2, wide = Math.round(high * shape), strip = 4, canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high }), ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    for (let x = 0; x < wide; x += strip) ctx.drawImage(row, (chance(seed) * WIDE + x * 2) % (WIDE - strip * 2), 0, strip * 2, HIGH, x, high * (1 - heightBefore(x / wide, seed)), strip, high);
+    return canvas;
+}

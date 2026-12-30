@@ -14,7 +14,10 @@ import { flatBed } from '../src/farm/flat.js';
 import { pathMesh, rowsBetween, stepOf, stepped, stonesAlong, tuftsAlong, wallLine } from '../src/farm/ground.js';
 import { basketAt, fieldIn, plantsIn, signsApart, sitesAt } from '../src/farm/layout.js';
 import { pouring, POURED } from '../src/farm/pour.js';
+import { heightBefore } from '../src/farm/turf.js';
 import { hill } from '../src/scene3d/ground.js';
+import { onBuilt } from '../src/scene3d/hillside.js';
+import { LIGHTS } from '../src/data/light.js';
 
 const WINDOWS = [[390, 780], [360, 640], [246, 437], [412, 915], [780, 360], [600, 400], [1280, 800], [2560, 1080], [800, 1280], [1000, 800], [390, 380], [480, 360]];
 const LOW = 480, FINGER = 48;
@@ -205,4 +208,18 @@ test('the price signs are neither cut off by the window nor on each other', () =
     assert.ok(at[1] - 43 >= at[0] + 58 + 5 && at[2] - 43 >= at[1] + 43 + 5);
     assert.equal(at[3], 248, 'one far below stays');
     assert.deepEqual(signsApart(signs.slice(1, 2), 390), [0]);
+});
+
+test('the grass before a foot hides little of what is built, least at its ends', () => {
+    for (const seed of [0.8, 1.05, 1.3, 2]) {
+        const all = Array.from({ length: 41 }, (_, i) => heightBefore(i / 40, seed));
+        assert.ok(all.every((high) => high > 0.1 && high <= 1), `${seed}: ${all}`);
+        assert.ok(Math.max(all[0], all[40]) < Math.max(...all.slice(14, 27)) * 0.6, `${seed}: lower at its ends`);
+    }
+});
+
+test('what is built has one light: none of its own by day, by night between the place and the things to tap', () => {
+    assert.deepEqual(onBuilt(LIGHTS.day), [1, 1, 1, 0]);
+    const { place, things } = LIGHTS.night;
+    onBuilt(LIGHTS.night).slice(0, 3).forEach((one, i) => assert.ok(one > place[i] && one < (place[i] + things[i]) / 2, `colour ${i}: ${one}`));
 });
