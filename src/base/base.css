@@ -95,9 +95,10 @@
 }
 .base-board.base-show { transform: translate(-50%, 0); opacity: 1; }
 @media (min-width: 700px) and (min-height: 700px) { .base-board { padding: 10px 18px; font-size: 21px; } }
-/* in the overview what is said lies down in front, so that no cavern is covered: a few words between the basket and the board, more of them over both */
+/* in the overview what is said lies down in front, so that no cavern is covered: a few words between the basket and the board, more of them over both in a narrow window */
 .base:not(.base-inside) > .base-board { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); max-width: min(100% - 200px, 420px); }
 .base:not(.base-inside) > .base-board.base-long { bottom: max(6px, env(safe-area-inset-bottom)); display: grid; place-items: center; min-height: calc(var(--front) - 14px); min-width: min(100% - 24px, 420px); max-width: calc(100% - 24px); }
+@media (min-width: 641px) { .base:not(.base-inside) > .base-board.base-long { min-width: 0; max-width: calc(100% - 200px); } } /* there is room between them for a long line, too */
 
 /* ---------- the things in front ---------- */
 
