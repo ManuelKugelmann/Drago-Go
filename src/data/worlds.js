@@ -8,7 +8,7 @@
 //   deep: its name in public/art/deep/, where the painting has depth of its own and goes on to both sides (<deep>-wide): the child moves the view over it (base/world/looking.js); wide: how wide all of that is, width / height, where it has wings (scripts/shape-wings.py), as far as both reach; `sides` and `wall` are only used without it.
 // sideLamps: { left, right } what shines on the things that stand aside.
 // ends: so much of the wide painting's width is not shown at either side, where nothing was painted that is worth seeing.
-// things: upright pictures that stand on the floor; close: only seen close up, they grow while the camera comes near.
+// things: upright pictures that stand on the floor; light: their own instead of that of the hour; close: only seen close up, they grow while the camera comes near.
 // light: { day, dusk, night } where it has another one than the hour outside (data/light.js): a fire of its own, sand, snow, and what shines inside the earth when it gets dark outside; there: { dusk } for the dragons and the
 //   things in it, as in data/meetings.js. glows, forms: as there, too: what shines near by, and how the light falls on the painted things. A fire is a list and shines at every hour; { dusk, night } comes up with the dark, steadily.
 // air: the colour of the mist at the far end of its painting, by day; far things melt into it, and it takes the light of the hour like they do. Without it they sink into the dark.
@@ -24,6 +24,8 @@ import { DUSK_THINGS, NIGHTS } from './light.js';
 const byFeet = (x, art, height) => ({ art, x, z: -3.68, height, close: true });
 // what grows there at every time, at the edges of the ground: every cavern has plants of its own (scripts/cave-plants.py)
 const grows = (art, x, z, height) => ({ art, x, z, height });
+// a lantern that was set down: it is seen in its own light, at every hour
+const lantern = (x, z, height) => ({ art: 'things/lantern', x, z, height, light: [1, 0.97, 0.92] });
 
 const FRONT = [-0.06, 0, -3.9];
 const CLOSE = { eye: [0, 2.1, 1.2], target: [0, 1.35, -4], fov: 50 };
@@ -43,8 +45,10 @@ const homesBy = (nests) => {
 const lamp = (at, color, strength, reach) => ({ at, color, strength, reach });
 // the colours of what shines by itself inside the earth, and of the last sun and the moon that fall in from above
 const POOL = [0.3, 0.85, 0.82], MUSHROOM = [0.34, 0.92, 0.76], CRYSTAL = [0.68, 0.56, 1], ICE = [0.42, 0.66, 0.92], SUNK = [1, 0.62, 0.36], ROSE = [1, 0.58, 0.56], MOON = [0.55, 0.67, 1], LANTERN = [1, 0.7, 0.38], STORE = [1, 0.82, 0.6];
+// what is to be tapped there by night: still brighter than the rock, but not as if the sun shone on it
+const DEEP_NIGHT = { things: [0.6, 0.68, 0.84, 0.2] };
 // the evening at the pool, in both rooms that have this painting
-const POOLSIDE = { dusk: [0.72, 0.82, 0.86, 0.24], there: { dusk: DUSK_THINGS.cool } }, POOL_LAMPS = { dusk: [lamp([2, 5, -25], POOL, 0.5, 7), lamp([-6, 11, -26], SUNK, 0.7, 12)], night: [lamp([0.6, 7, -20], POOL, 0.45, 6)] };
+const POOLSIDE = { dusk: [0.72, 0.82, 0.86, 0.24], there: { dusk: DUSK_THINGS.cool, night: DEEP_NIGHT } }, POOL_LAMPS = { dusk: [lamp([2, 5, -25], POOL, 0.5, 7), lamp([-6, 11, -26], SUNK, 0.7, 12)], night: [lamp([0.6, 7, -20], POOL, 0.45, 6)] };
 const hollow = (art, deep, horizon) => ({ art, deep, eye: HOLLOWS, fov: 58, horizon, sides: [[12, 0], [18, 1], [24, 40]], wall: -34 });
 const cave = ({ art, deep, horizon, nests, ...own }) => ({
     picture: hollow(art, deep, horizon),
@@ -83,17 +87,17 @@ export const WORLDS = {
         ],
     }),
     'cave-desert': cave({
-        art: 'cave-desert', deep: 'cave-desert', horizon: 0.509, air: [0.82, 0.73, 0.6], light: { dusk: [0.87, 0.78, 0.76, 0.36], night: [0.44, 0.45, 0.6, 0.55] },
+        art: 'cave-desert', deep: 'cave-desert', horizon: 0.509, air: [0.82, 0.73, 0.6], light: { dusk: [0.87, 0.78, 0.76, 0.36], night: [0.44, 0.45, 0.6, 0.55], there: { night: DEEP_NIGHT } },
         glows: { dusk: [lamp([0, 8, -20], SUNK, 0.5, 11), lamp([0.5, 1, -26], POOL, 0.35, 6)], night: [lamp([0, 8, -20], MOON, 0.5, 11)] },
         nests: [[0.225, 0.711, 0.11], [0.802, 0.728, 0.103], [0.717, 0.561, 0.047], [0.325, 0.567, 0.048]],
         stands: { 'toy-dig': { x: 1.2, y: 0.8, size: 'toy', aside: true }, 'nature-seeds': { x: -0.18, y: 0.79, size: 'toys', aside: true } }, sideLamps: { right: lamp([4.4, 0.9, -3.4], LANTERN, 0.9, 6) }, ends: 0.05,
         things: [
             byFeet(-0.52, 'encounter/rock-sand-2', 0.13), byFeet(0.12, 'encounter/rock-sand', 0.2),
-            grows('plants/dry-shrub', -1.8, -12, 0.95), grows('adventure/desert-bush-empty-2', 2, -10.5, 0.8), grows('plants/dry-shrub-2', -1.35, -2.6, 0.55), grows('things/lantern', 4.45, -3.95, 0.6),
+            grows('plants/dry-shrub', -1.8, -12, 0.95), grows('adventure/desert-bush-empty-2', 2, -10.5, 0.8), grows('plants/dry-shrub-2', -1.35, -2.6, 0.55), lantern(4.45, -3.95, 0.6),
         ],
     }),
     'cave-forest': cave({
-        art: 'cave-forest', deep: 'cave-forest', horizon: 0.521, air: [0.75, 0.72, 0.57], light: { dusk: [0.7, 0.77, 0.76, 0.24], there: { dusk: DUSK_THINGS.cool } },
+        art: 'cave-forest', deep: 'cave-forest', horizon: 0.521, air: [0.75, 0.72, 0.57], light: { dusk: [0.7, 0.77, 0.76, 0.24], there: { dusk: DUSK_THINGS.cool, night: DEEP_NIGHT } },
         glows: {
             dusk: [lamp([3.4, 4.2, -10], MUSHROOM, 0.95, 4), lamp([-4, 3.6, -11.5], MUSHROOM, 0.85, 4), lamp([-6, 12, -28], SUNK, 0.8, 11)],
             night: [lamp([3.4, 4.2, -10], MUSHROOM, 0.95, 4.5), lamp([-4, 3.6, -11.5], MUSHROOM, 0.85, 4.5)],
@@ -123,7 +127,7 @@ export const WORLDS = {
         air: [0.77, 0.72, 0.56],
         // the magic sun: where it hangs, how large it is, its colour, and the one it has at dusk
         sun: { at: [-7.5, 21, -40], size: 7, colour: '#ffd873', dusk: '#ff9d52', sparks: 18 },
-        light: { dusk: [0.9, 0.81, 0.8, 0.16] },
+        light: { dusk: [0.9, 0.81, 0.8, 0.16], there: { night: DEEP_NIGHT } },
         glows: { dusk: [lamp([-6, 11, -26], SUNK, 0.6, 12)], night: [lamp([-6, 11, -26], SUNK, 0.45, 11)] },
         things: [
             byFeet(-0.52, 'plants/anemones', 0.24), byFeet(0.12, 'encounter/rock', 0.18),
@@ -138,7 +142,7 @@ export const WORLDS = {
         picture: { ...hollow('cave-pantry', 'cave-pantry', 0.53), wide: 3358 / 1344 },
         light: { day: [1.05, 1.02, 1], dusk: [0.94, 0.9, 0.93], night: [0.85, 0.8, 0.87] }, // the fire goes on in the night
         glows: [{ at: [0, 1.5, -10], color: [1, 0.55, 0.2], strength: 1, reach: 8 }, lamp([4, 0.9, -4.4], STORE, 0.7, 7), lamp([-3.8, 0.9, -3.9], STORE, 0.8, 7)], // and a lantern in the stores to either side
-        things: [grows('things/lantern', 4, -4.7, 0.6), grows('things/lantern', -3.8, -4.2, 0.6)],
+        things: [lantern(4, -4.7, 0.6), lantern(-3.8, -4.2, 0.6)],
         homes: [{ x: 0.263, tall: 0.147 }, { x: 0.739, tall: 0.155 }, { x: 0.409, tall: 0.123 }, { x: 0.593, tall: 0.113 }],
         stands: { basket: { x: 0.28, y: 0.86 }, pot: { x: 0.74, y: 0.85 }, well: { x: 0.87, y: 0.82, aside: true }, 'toy-slice': { x: -0.39, y: 0.665, size: 'toy', ledge: true, aside: true }, 'toy-compare': { x: -1.074, y: 0.598, size: 'toy', ledge: true, aside: true }, 'toy-tidy': { x: 2.32, y: 0.875, size: 'toys', aside: true }, list: { x: 0.792, y: 0.43, hangs: true }, crystals: { x: 0.5, y: 0.636, ledge: true }, emberlamp: { x: 0.37, y: 0.295, hangs: true } },
         flight: flight(hollow('', '', 0.53)),
