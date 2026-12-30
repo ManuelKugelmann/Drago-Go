@@ -27,10 +27,11 @@ export const TIMETABLE_SUMS = [
         right: ({ ride, spread, times }) => ride + times * spread, how: ({ ride, spread, times }) => [`Auf der Tafel sind es ${ride} Minuten`, `${ride} + ${times} · ${spread} = ${ride + times * spread}`] },
 ];
 
-/** What is in 100 grams, rounded: water, grams; energy, kilojoules. */
+/** What is in 100 grams, rounded: water, grams; energy, kilojoules. Out of the Norwegian food table (matvaretabellen.no), cress: USDA FoodData Central, energy of carrot, potato and pumpkin also by German tables;
+ *  berry: raspberry, fig: prickly pear, bread: wheat and rye, home-made. */
 export const FOOD_FACTS = {
-    berry: { water: 90, energy: 140 }, nut: { water: 5, energy: 2700 }, fig: { water: 80, energy: 300 }, chili: { water: 90, energy: 170 }, cress: { water: 90, energy: 130 }, carrot: { water: 90, energy: 170 },
-    potato: { water: 80, energy: 320 }, tomato: { water: 95, energy: 80 }, pumpkin: { water: 90, energy: 110 }, bread: { water: 40, energy: 1000 },
+    berry: { water: 90, energy: 120 }, nut: { water: 10, energy: 2750 }, fig: { water: 85, energy: 200 }, chili: { water: 90, energy: 150 }, cress: { water: 90, energy: 130 }, carrot: { water: 90, energy: 110 },
+    potato: { water: 80, energy: 320 }, tomato: { water: 95, energy: 60 }, pumpkin: { water: 90, energy: 110 }, bread: { water: 35, energy: 1050 },
 };
 export const PLATE_SUMS = [
     { from: 7, chapter: 'math:percent', between: ['', `${NB}g`], draw: {}, fits: ({ each, grams, water }) => isWhole((each * grams * water) / 100), text: ({ all, many, grams, water }, say) => `${many} Drachen teilen ${all} zu je ${say(grams)}${NB}g. Rund ${water}${NB}% sind Wasser. Wie viel Wasser hat jeder?`,
