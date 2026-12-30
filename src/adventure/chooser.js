@@ -136,10 +136,10 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
         /** Metres a place takes. */
         const wide = (id) => { const { box, at: [, , z] } = ISLAND.places[id]; return ((box[2] - box[0]) * ISLAND.unit[0] * (ISLAND.away - z)) / ISLAND.away; };
         function dragonNow() {
-            const living = walker?.picture(), drawn = living ?? picture, wide = (living ? LIVING.wide : STILL.high) * TALL, was = fresh;
+            const living = walker?.picture(), wide = (living ? LIVING.wide : STILL.high) * TALL, was = fresh;
             fresh = false;
             const breath = living || few() ? 1 : 1 + Math.sin(performance.now() / 480) * 0.016;
-            return { at: onPath(stands), width: wide, height: (living ? LIVING.tall : STILL.high) * TALL * breath, below: 1 - (living ? LIVING.floor : STILL.floor), picture: drawn, fresh: was };
+            return { at: onPath(stands), width: wide, height: (living ? LIVING.tall : STILL.high) * TALL * breath, below: 1 - (living ? LIVING.floor : STILL.floor), picture: living ?? picture, fresh: was };
         }
         const loop = createLoop((now, anew) => {
             if (!seen || !scene) return GAP;

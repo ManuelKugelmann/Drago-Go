@@ -303,8 +303,8 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
 
     // What can be used right now and is in sight glints, one after the other. (A spot for a kind of dragon has its own light.)
     function glints(state, now) {
-        const inWindow = (thing) => { const at = groundOf(thing), spot = at && sees(at); return spot && spot.x > 0 && spot.x < size.width && spot.y > 0 && spot.y < size.height; };
-        const open = scene.walker && !calm() && detail('scene') < PLAIN_FROM && !scene.ending ? island.things.filter((thing) => approach(island, state, thing, null).can && inWindow(thing)) : [];
+        const onGlass = (thing) => { const at = groundOf(thing), spot = at && sees(at); return spot && spot.x > 0 && spot.x < size.width && spot.y > 0 && spot.y < size.height; };
+        const open = scene.walker && !calm() && detail('scene') < PLAIN_FROM && !scene.ending ? island.things.filter((thing) => approach(island, state, thing, null).can && onGlass(thing)) : [];
         const turn = Math.floor(now / GLINT.every), part = (now % GLINT.every) / GLINT.lasts, at = open.length && part < 1 ? groundOf(open[turn % open.length]) : null;
         if (!at) return stage.remove('glint');
         const strong = Math.sin(part * Math.PI);

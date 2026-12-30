@@ -59,9 +59,9 @@ function pictureOf(friend, place) {
         return dragonImage(friend, PICTURE, { growth: friend.growth, place });
     } catch (error) {
         console.warn(error);
-        const drawn = new Image();
-        drawn.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(dragonSvg(friend, PICTURE))}`;
-        return drawn;
+        const plain = new Image();
+        plain.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(dragonSvg(friend, PICTURE))}`;
+        return plain;
     }
 }
 
@@ -459,7 +459,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         quietly(wholeArt(names).then((whole) => { if (seen === dressedFor && whole.size > art.size) dress(whole); }));
     }
     quietly(funkelReady()); // it is among the pictures that are waited for, too
-    quietly(Promise.all([...asleep.values()].map((picture) => stillPainted(picture))).then(() => { if (worn) dress(worn); })); // what shows the level has taken copies: anew, once that dragon is painted
+    quietly(Promise.all([...asleep.values()].map((one) => stillPainted(one))).then(() => { if (worn) dress(worn); })); // what shows the level has taken copies: anew, once that dragon is painted
     const dressed = quietly(dressUp());
     // the screen before stays until the level stands there painted, with its dragon
     appear(root, Promise.all([dressed, painted, scene.shown]).then(drawn)).then(() => came?.());
