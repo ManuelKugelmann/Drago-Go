@@ -11,10 +11,10 @@
     gap: 13px 7px;
 }
 
-/* what belongs together, and how many pairs and turns: two boxes of paper over the boards of the den. The count has one size whatever it says, so it stays where it is
-   while its numbers change, and it is narrow enough to lie between the two lanterns. */
+/* what belongs together: a box of paper over the boards of the den; under it, lettered on the picture, how many pairs and turns. The count has one size whatever it says, so it
+   stays where it is while its numbers change, and it is narrow enough to lie between the two lanterns. */
 .pairs-rule { padding: 5px 26px 6px; font-size: 15px; font-weight: 600; text-wrap: balance; }
-.pairs-count { width: min(236px, 70 * var(--vw)); padding: 3px 22px 4px; }
+.pairs-count { box-sizing: border-box; width: min(280px, 82 * var(--vw)); padding: 3px 22px 4px; color: #fff4dc; font: italic 600 16px/1.35 var(--lettering); font-variant-numeric: lining-nums; text-align: center; text-shadow: var(--breath); }
 /* an upright phone: slips and stones lie as low as the den's free boards reach (down to 0.94 of the painting), so the slips come to lie
    below the cushions and the nest, and the stones under the thumb */
 @container game (max-width: 559px) {
@@ -104,7 +104,7 @@
     .pairs { grid-template-columns: repeat(4, 1fr); gap: 7px 5px; --aside: 3px; --lower: 3px; }
     .game .pairs .pairs-card { min-height: clamp(48px, (100 * var(--vh) - 223px) / 4, 58px); padding: 3px 7px; } /* as high as four rows have room */
     .pairs-rule { padding: 1px 12px 2px; line-height: 1.2; }
-    .pairs-count { display: block; box-sizing: border-box; width: min(282px, 100%); height: 22px; padding: 0 4px; font-size: min(15px, 4.7 * var(--vw)); line-height: 21px; white-space: nowrap; } /* one size, whatever it counts: wide enough for "28 Züge, das Ziel war 20" */
+    .pairs-count { display: block; box-sizing: border-box; width: min(312px, 100%); height: 22px; padding: 0 4px; font-size: min(15px, 4.7 * var(--vw)); line-height: 21px; white-space: nowrap; } /* one size, whatever it counts: wide enough for "10 von 12 Paaren · 36 Züge (Ziel: 28)" */
     .pairs-count > span, .pairs-count > i { display: inline; }
 }
 /* lower than four rows with their usual room: everything as close as it can lie */
@@ -128,7 +128,7 @@
         font-size: 14px;
         line-height: 1.2;
     }
-    .game-strips > .game-stage > .pairs-count { grid-area: 6 / 1 / 7 / -1; justify-self: center; display: block; box-sizing: border-box; width: min(282px, 100%); height: 22px; padding: 0 4px; font-size: min(15px, 4.7 * var(--vw)); line-height: 21px; white-space: nowrap; } /* one size, whatever it counts: wide enough for "28 Züge, das Ziel war 20" */
+    .game-strips > .game-stage > .pairs-count { grid-area: 6 / 1 / 7 / -1; justify-self: center; display: block; box-sizing: border-box; width: min(312px, 100%); height: 22px; padding: 0 4px; font-size: min(15px, 4.7 * var(--vw)); line-height: 21px; white-space: nowrap; } /* one size, whatever it counts: wide enough for "10 von 12 Paaren · 36 Züge (Ziel: 28)" */
     .pairs-count > span, .pairs-count > i { display: inline; }
     .game-strips > .game-stage > .pairs {
         grid-area: 2 / 1 / 6 / -1;
