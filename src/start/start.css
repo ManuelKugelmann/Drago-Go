@@ -275,6 +275,7 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
 @media (min-width: 560px) and (max-width: 640px) and (max-height: 480px) and (orientation: landscape) {
     .start-low { grid-template-columns: 0.95fr 0.77fr 208px 0.82fr 0.9fr; width: calc(100% + 28px); margin-inline: -14px; }
     .start-thing span { font-size: 13px; }
+    .start-claim { width: 280px; min-height: 2.4em; font-size: 14px; line-height: 1.2; text-wrap: balance; } /* between the signs */
     .start-player { --nails: 12px; --large: 13px; }
 }
 /* very small phones */
