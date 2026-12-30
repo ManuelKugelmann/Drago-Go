@@ -24,6 +24,8 @@ const HOP_SECONDS = 0.8;
 const NEAR = 4.5, BEYOND = 6; // the ground reaches from here to so far behind the crest
 const smooth = hill(HILL);
 export const blend = (a, b, t) => a.map((one, i) => one + (b[i] - one) * t);
+/** The light on what is built and stands far back in the place: of all of it the same, by night a little more than the grass has. */
+export const onBuilt = (light) => blend(light.place, [...light.things, 0], 0.36);
 const painted = ({ low, high, shade, drift: patches }) => (x, z, normal) => {
     const up = Math.max(0, Math.min(1, (3 - z) / (3 - HILL.crest))), light = Math.max(0, normal[0] * -0.45 + normal[1] * 0.8 + normal[2] * 0.4), drift = driftAt(x, z, patches);
     return blend(low, high, up).map((one, i) => one * drift[i] * (shade + (1 - shade) * light));
@@ -78,11 +80,11 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
     const air = hangInDepth(stage, light.motes ? BY_NIGHT : MOVING, { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(smooth, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
     const placeAt = (x, y) => seenAt(height, { eye: EYE, window: seen }, x / canvas.clientWidth, y / canvas.clientHeight);
     const enlarge = (z) => EYE[2] / (EYE[2] - z);
-    const plant = (key, { art, x, z, height: high, turned }) => {
+    const plant = (key, { art, x, z, height: high, turned, built = false }) => {
         const picture = pictures.get(art), [w, h] = sizeOf(picture), y = height(x, z);
         planted.add(key);
         stage.sheet(`shadow-${key}`, { at: [x, y, z - 0.02], width: (high * w) / h, height: high * 0.16, below: 0.5, picture: shadow, onTop: true, shared: true });
-        stage.sheet(key, { at: [x, y, z], width: ((turned ? -high : high) * w) / h, height: high, below: 0.03, picture, foot: high * 0.09, tufts: true, haze: [0.8, 0.9, 0.94, z < HILL.crest ? 0.16 : 0], shared: true });
+        stage.sheet(key, { at: [x, y, z], width: ((turned ? -high : high) * w) / h, height: high, below: 0.03, picture, foot: high * 0.09, tufts: true, haze: [0.8, 0.9, 0.94, z < HILL.crest ? 0.16 : 0], shared: true, light: built ? onBuilt(light) : null });
     };
     const land = {
         stage, light, shadow, placeAt, enlarge, plant,

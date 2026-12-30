@@ -386,8 +386,8 @@ test('the race rules stay pure', () => {
 test('the sign over the boards: what is asked and its sentence have a line each; a low sign leaves out what a gap says by itself', () => {
     assert.equal(signText('Was passt?  Mia ___ das Tor.', true), 'Was passt?\nMia ___\u00a0das Tor.');
     assert.equal(signText('Was passt?  Mia ___ das Tor.', false), 'Mia ___\u00a0das Tor.');
-    assert.equal(signText('Welches Wort schreibt man groß?  … der hund bellt …', true), 'Welches Wort schreibt man groß?\n… der hund bellt …');
-    assert.equal(signText('Welches Wort schreibt man groß?  … der hund bellt …', false), 'Welches Wort schreibt man groß? … der hund bellt …', 'without a gap nothing says what is asked');
+    assert.equal(signText('Welches Wort schreibt man groß?  … der hund bellt …', true), 'Welches Wort schreibt man groß?\n…\u00a0der hund bellt\u00a0…');
+    assert.equal(signText('Welches Wort schreibt man groß?  … der hund bellt …', false), 'Welches Wort schreibt man groß? …\u00a0der hund bellt\u00a0…', 'without a gap nothing says what is asked');
     for (const low of [true, false]) assert.equal(signText('7 · 8 = ?', low), '7 · 8 = ?');
     for (const [subject, grade] of [['german', 2], ['german', 4], ['english', 4], ['math', 3]]) {
         for (const gate of createGates({ subject, grade, random: seeded(`sign ${subject} ${grade}`), count: 8 })) {

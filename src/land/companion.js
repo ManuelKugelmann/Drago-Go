@@ -22,7 +22,7 @@ const MISS = 10; // px: a finger that misses the dragon by so much still means i
  * spotOf(x, y): where a point of the land is on the screen, px; nearOf(): how large the land is seen (less from far, more in a large window); far(): whether it is seen from far; start: { x, y } the cell it is in at first (it finds the nearest place with room).
  * -> { place(): puts it where the land is now, beside(cells, windows): it comes to what was worked at, as far as that is in sight,
  *      sight(windows): it comes into the first of the windows that has a place for it (each of roam.js windowOf), settle(): the land around it has changed,
- *      feel(action): of mountDragon, tall, wide: cells it takes, column: where it is at first, where(): its column now,
+ *      feel(action): of mountDragon, tall, wide: cells it takes, column: where it is at first, where(): its column now, stands(): the room it takes there in the window,
  *      under(x, y): whether its own shape lies under that point of the window (not the ground beside it, not while it walks or is seen from far),
  *      stroked(element, quiet): from now on it feels a finger that comes down on `element`, which lies over it (mountDragon's feel), leave() }
  */
@@ -92,6 +92,8 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, far = () =
         column: at.x,
         /** The column it is in, or on its way to. */
         where: () => at.x,
+        /** The room it takes there in the window, px. */
+        stands() { const [left, top] = spotOf(at.x + 0.5 - (tall * WIDE) / 2, at.y + 1 - tall), [right, foot] = spotOf(at.x + 0.5 + (tall * WIDE) / 2, at.y + 1); return { left, right, top, foot }; },
         beside(cells, windows) { const way = wayBeside(what, at, cells, tall), end = way[way.length - 1] ?? at, seen = seenFrom(end, windows); go(seen === end ? way : [seen]); },
         sight(windows) { const next = seenFrom(at, windows); if (next !== at) go([next]); },
         settle() { const next = settled(what, at, tall); if (next !== at) go([next]); },

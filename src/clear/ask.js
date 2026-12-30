@@ -21,8 +21,9 @@ import { afterPress, blank, entryOf, fits, keyOf } from '../tasks/entry.js';
 import { firstStep } from '../tasks/help.js';
 import { picturesFor } from '../tasks/language.js';
 import { drawQuestion } from './question.js';
+import { hangs, narrowed } from './where.js';
 
-const RIGHT_SHOWN = 650, EDGE = 8, NARROW = 220, TAIL = 12, ROUND = 12, KEPT = 24, LOOKED = 1500, MOUTH = 0.72; // ms; px, the third: the least width of a question; questions for which the numbers of answers are mixed; keys that are remembered; ms for a drawing
+const RIGHT_SHOWN = 650, ROUND = 12, KEPT = 24, LOOKED = 1500; // ms; questions for which the numbers of answers are mixed; keys that are remembered; ms for a drawing
 const LONG = 16; // letters
 const AGAIN_FROM = 3; // so many answers to pick from: then a wrong one leaves a second try
 let recent = []; // the last questions at any piece, so none comes twice in a row
@@ -44,7 +45,7 @@ function asWritten({ text, answers, right, entry, how, signs = null, chapter = n
  * host: what it lies in. subject: of the dragon that asks; grade: the child's. onAnswer(id, right): at once, before it is shown.
  * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer, chapter: of the exercise book, typed: its answer is a number to be written, signs: keys beside the digits, [','] }, or null;
  *   instead of answers and right also { entry: how it is written (tasks/entry.js), shown: the whole sum, how: worked out, said after a miss, chapter }.
- * -> { open(id), at(), offer(text, ways, box): see there, place({ x, y, height }: the dragon on the screen, top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
+ * -> { open(id), at(), offer(text, ways, box): see there, place(spot, top): the dragon on the screen (where.js), top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
  */
 export function createAsk({ host, subject, grade, own = null, onAnswer, done }) {
     const node = element('div', 'world-bubble clear-ask'), question = element('p', 'clear-question'), row = element('div', 'encounter-choices'), waiting = new Map(); // piece id -> its question
@@ -54,7 +55,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     question.setAttribute('role', 'status');
     node.append(question, row, write);
     node.hidden = true;
-    speaks(node, () => mouth);
+    const drawn = speaks(node, () => mouth);
     host.append(node);
     let at = null, locked = false, spot = null, written = null, mouth; // written: see tasks/entry.js; mouth: of the dragon beside the bubble, from its corner; undefined: the style sheet says it
 
@@ -183,32 +184,24 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         if (node.offsetHeight > high && node.classList.contains('beside')) { why.lastElementChild?.remove(); place(); }
         return why.childElementCount > 0;
     }
-    /** Over the dragon's head; where there is no room, beside it. next.keep: [left, right] px of a thing that stays in sight beside it. */
+    /** Over the dragon's head; where there is no room, beside it (where.js). */
     function place(next = spot, top = spot?.top ?? 0) {
         spot = next && { ...next, top };
         if (!spot || node.hidden) return;
         node.style.width = '';
-        mouth = undefined;
-        const { x, y, height, keep } = spot, wide = host.clientWidth, high = host.clientHeight, over = y - height - TAIL - node.offsetHeight, beside = over < top + EDGE;
+        const room = { wide: host.clientWidth, high: host.clientHeight, top }, size = () => ({ wide: node.offsetWidth, high: node.offsetHeight });
+        const narrow = narrowed(spot, room, size()), { x, y } = spot;
+        if (narrow) node.style.width = `${narrow}px`;
+        const { left, down, beside, ...tail } = hangs(spot, room, size());
+        mouth = tail.mouth;
         node.classList.toggle('beside', beside);
-        let left = Math.max(EDGE, Math.min(wide - node.offsetWidth - EDGE, x - node.offsetWidth / 2)), down = over;
-        if (beside) {
-            const under = high - y - EDGE >= node.offsetHeight + EDGE; // under its feet, or at the other side of a low window
-            if (!under && wide > high) {
-                const right = x > wide / 2, room = keep ? (right ? keep[0] : wide - keep[1]) - 2 * EDGE : 0;
-                if (room >= NARROW && room < node.offsetWidth) node.style.width = `${room}px`;
-                left = right ? EDGE : wide - node.offsetWidth - EDGE;
-                if (right ? left + node.offsetWidth < x : left > x) mouth = [x - left, y - MOUTH * height];
-            }
-            down = under ? y + EDGE : wide > high ? Math.max(top + EDGE, (high - node.offsetHeight) / 2) : top + EDGE;
-        }
-        if (mouth) mouth[1] -= down;
         node.style.left = `${left}px`;
         node.style.top = `${down}px`;
         node.style.setProperty('--tail', `${Math.max(16, Math.min(node.offsetWidth - 30, x - left - 7))}px`);
+        if (mouth) drawn.again(); // the bubble may hang where it was while the dragon has gone somewhere else
         // a picture that leaves no room for the dragon gives way to a question in words
         const one = waiting.get(at);
-        if (beside && down < y && wide <= high && !locked && one && !one.missed && (one.task?.picture || one.task?.seen)) { waiting.delete(at); show(at, true); }
+        if (beside && down < y && room.wide <= room.high && !locked && one && !one.missed && (one.task?.picture || one.task?.seen)) { waiting.delete(at); show(at, true); }
     }
     function close() { node.hidden = true; at = null; }
     /** Words in place of a question, and what can be done about them: [{ text, act }]. box: as for place(), with top. */
