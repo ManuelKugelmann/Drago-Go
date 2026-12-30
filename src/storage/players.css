@@ -9,7 +9,7 @@
     justify-content: space-evenly;
     gap: 6px;
     /* three rows of signs always fit */
-    --sign: clamp(32px, calc((var(--high) - 190px) / 3 - 26px), 58px);
+    --sign: clamp(32px, calc((var(--high) - 190px) / 3 - 26px), 58 / 18 * var(--pen));
 }
 .name-signs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 5%; }
 
@@ -24,7 +24,7 @@
 .shelf-stands canvas:nth-child(2) { z-index: 1; }
 .shelf-nest { width: min(70cqw, 150cqh); height: auto; margin-bottom: -3px; }
 .shelf-ledge { flex: none; height: 9px; margin: 0 -2%; background: linear-gradient(#c39461, #8b613a 45%, #64421f); border-radius: 2px; box-shadow: 0 4px 4px rgb(20 12 4 / 0.5); }
-.asking .name-shelf .name-sign { flex: none; display: grid; place-content: center; height: calc(0.82 * var(--sign)); margin-top: -2px; padding: 0 5%; background-position: center; background-size: 100% 100%, 96% 84%; font-size: max(12.5px, min(18px, 138cqw / var(--letters))); line-height: 1.02; text-wrap: balance; white-space: normal; pointer-events: none; }
+.asking .name-shelf .name-sign { flex: none; display: grid; place-content: center; height: calc(0.82 * var(--sign)); margin-top: -2px; padding: 0 5%; background-position: center; background-size: 100% 100%, 96% 84%; font-size: max(12.5px, min(var(--pen), 138cqw / var(--letters))); line-height: 1.02; text-wrap: balance; white-space: normal; pointer-events: none; }
 .name-shelf .name-sign::before { content: none; }
 .asking .name-shelf[aria-pressed='true'] .name-sign { filter: drop-shadow(0 0 6px #ffd66b) drop-shadow(0 0 3px #ffd66b); }
 

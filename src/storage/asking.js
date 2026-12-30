@@ -18,7 +18,7 @@ import { darkNow } from '../sunset.js';
 
 const PLACE_RESTS = 33; // ms from picture to picture while the dragon only breathes
 const TUFT_Z = 3; // the grass at the foot of the wall stands nearer than the wall itself
-const LOW = '(min-width: 480px) and (max-height: 480px)'; // a phone held sideways, as in asking.css
+const BESIDE = '(min-width: 480px) and (max-height: 480px), (min-aspect-ratio: 5/4) and (min-height: 481px)'; // wider than high, as in asking.css
 
 /** The wooden wall in the meadow with something on it; nearer grass covers its foot. */
 export const wall = (html, look = '') => `<div class="asking-wall ${look}"><div class="asking-planks">${html}</div></div>
@@ -49,10 +49,10 @@ export function openAsking() {
     let live = null, place = null;
     document.body.append(panel);
 
-    /** Where the dragon stands while it asks: on top of the wall, or beside it on a phone held sideways. px of its feet, its height, and what it stands on. */
+    /** Where the dragon stands while it asks: on top of the wall, or beside it where the window is wider than high. px of its feet, its height, and what it stands on. */
     function home() {
         const { clientWidth: wide, clientHeight: high } = panel, world = $world(), left = world.offsetLeft, across = world.offsetWidth;
-        if (matchMedia(LOW).matches) return [{ x: wide * 0.17, y: high * 0.93, tall: high * 0.36 }, 'ground'];
+        if (matchMedia(BESIDE).matches) return [{ x: wide * 0.17, y: high * 0.93, tall: high * 0.36 }, 'ground'];
         return [{ x: left + across * 0.18, y: world.offsetTop + 5, tall: high * 0.125 }, BOARD_Z];
     }
 
@@ -88,6 +88,7 @@ export function openAsking() {
         if (!panel.isConnected) return;
         live = mountDragon(spot, dragon, { mood: 'happy', growth, ground: true, look: 'child', place: { name: 'meadow', much: light.thrown }, onPaint: painted });
         live.action('talk', { seconds: 2 });
+        balloon.again(); // only now it is known where its mouth is
     }).catch((error) => console.warn(error));
 
     const say = (hint) => {
