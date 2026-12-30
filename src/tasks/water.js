@@ -51,7 +51,7 @@ export function waterSum({ thirsty, grade, closed = [], random }) {
     if (number === 1 || !open(TIMES)) return named(added(few, random, number === 1 ? 10 : MOST_BUCKETS));
     if (number === 2 || !open(DIVIDE)) return named(rows(few, random));
     const older = newestSum(OLDER.well, { grade: number, open, random, about: { beds: few } });
-    if (older) return named({ beds: few, text: older.text, buckets: older.right, how: older.how, chapter: older.chapter });
+    if (older) return { beds: few, text: older.text, buckets: older.right, how: older.how, chapter: older.chapter };
     const known = WATERINGS.filter(({ from, chapter }) => from <= number && open(chapter)), all = known.map((row) => watering(row, few, random));
     return named(all.at(-1) ?? all.findLast(Boolean) ?? rows(few, random)); // the last one is the newest of this grade
 }

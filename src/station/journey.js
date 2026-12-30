@@ -5,7 +5,7 @@ import { EMBERS, TICKETS, TIMETABLES, WAGONS } from '../data/station.js';
 import { WAYS } from '../data/ways.js';
 import { inDigits, inWords } from '../games/clock/rules.js';
 import { integer, pick, shuffled } from '../tasks/chance.js';
-import { newestSum } from '../tasks/drawn.js';
+import { typedSum } from '../tasks/drawn.js';
 import { euros, moneyEntry, shareWhy } from '../tasks/money.js';
 import { divideWhy, minusWhy, pairWhy, plusWhy, timesWhy } from '../tasks/why.js';
 
@@ -45,13 +45,8 @@ export function newJourney({ random, grade, closed = [], load = 0 }) {
     return { ...journey, ask: (stop) => ASK[stop](random, journey) };
 }
 
-/** What the classes from 7 on are asked instead, null for the others. ticket: the two lines on the ticket, where it is no price that was asked for */
-function older(stop, random, { grade, open }) {
-    const sum = newestSum(OLDER[stop], { grade, open, random });
-    if (!sum) return null;
-    const { row, numbers, right, text, how, shown, chapter } = sum;
-    return { text, entry: row.money ? moneyEntry(right) : { between: row.between, numbers: [String(right)], signs: [] }, shown, how, key: text, chapter, ...(row.ticket && { ticket: row.ticket(numbers, euros) }) };
-}
+/** What the classes from 7 on are asked instead, null for the others. Its `ticket`: the two lines on the ticket, where it is no price that was asked for. */
+const older = (stop, random, { grade, open }) => typedSum(OLDER[stop], { grade, open, random });
 
 const ASK = {
     time: (random, journey) => TIME[pick(random, journey.table.asks)](random, journey),

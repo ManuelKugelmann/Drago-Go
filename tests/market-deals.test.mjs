@@ -11,7 +11,7 @@ import { chaptersOf } from '../src/tasks/chapters.js';
 import { MATHS } from '../src/tasks/topics.js';
 import { seeded } from './seeded.mjs';
 
-const GRADES = [1, 2, 3, 4, 5, 6, 7, 10], CLOSED = [[], ['math:times'], ['math:divide'], ['math:money'], ['math:times', 'math:divide', 'math:money']];
+const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12], CLOSED = [[], ['math:times'], ['math:divide'], ['math:money'], ['math:times', 'math:divide', 'math:money']];
 const FRUIT = STALLS.fruit.goods;
 const valueOf = (text) => { const [number, unit] = text.split('\u00a0'); return Math.round(Number(number.replace(',', '.')) * (unit === '€' ? 100 : 1)); };
 
@@ -67,7 +67,7 @@ test('what is asked fits the class: no rows before they are learned, no comma be
             assert.ok(fits({ entry: one.entry, question: one.text }, one.entry.numbers), what);
             assert.ok(one.shown.includes(one.entry.numbers[0]) , what);
             if (one.lies) { assert.ok(one.lies.length > 1 && one.lies.length <= 9, what); assert.equal(euros(one.lies.reduce((a, b) => a + b, 0)), one.entry.numbers[0] + one.entry.between[1]); }
-            if (one.chapter) assert.ok(chaptersOf(MATHS, Math.min(grade, 6)).some(({ id: chapter }) => chapter === one.chapter), what);
+            if (one.chapter) assert.ok([...chaptersOf(MATHS, Math.min(grade, 6)), ...chaptersOf(MATHS, grade)].some(({ id: chapter }) => chapter === one.chapter), what);
         }
     }
 });

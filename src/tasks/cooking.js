@@ -14,7 +14,7 @@ const minutes = (all) => { const hours = Math.floor(all / 60), rest = all % 60; 
 const rowOf = (rows, grade, closed) => rows.findLast(({ from, chapter }) => from <= grade && !closed.includes(chapter)) ?? null;
 const ready = ({ grade, closed = [] }) => { const number = Math.max(1, Math.round(Number(grade)) || 1); return { grade: number, closed: number > 1 && closed.includes(TIMES) ? null : closed }; }; // closed null: it only adds
 /** A sum of the classes from 7 on, or null. */
-const older = (rows, { grade, closed, random, about }) => { const sum = closed && newestSum(rows, { grade, open: (id) => !closed.includes(id), random, about }); return sum && named({ text: sum.text, many: sum.right, how: sum.how, chapter: sum.chapter }, grade); };
+const older = (rows, { grade, closed, random, about }) => { const sum = closed && newestSum(rows, { grade, open: (id) => !closed.includes(id), random, about }); return sum && { text: sum.text, many: sum.right, how: sum.how, chapter: sum.chapter }; };
 const named = (sum, grade) => ({ ...sum, chapter: chapterOf(sum.chapter, grade) ? sum.chapter : null });
 
 /** -> { text, many: logs, how: worked out, chapter: of the exercise book, or null } */
