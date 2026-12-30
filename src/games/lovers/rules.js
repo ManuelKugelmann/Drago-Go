@@ -2,7 +2,7 @@
 // A board is { target, stones: [number], texts: [what is written on each stone], heart: what is written in the heart, chapter: where it counts in the
 // exercise book, from class 5 on } with a partner for every stone. Where the couples make 1 the numbers are hundredths, written as the board's `writes` say: as a comma number, a fraction or percent.
 // Chance comes from the injected `random`.
-import { LOVERS_BY_GRADE, LOVERS_RANGE, RANGE_TOPIC } from '../../data/lovers.js';
+import { LOVERS_BY_GRADE, LOVERS_RANGE, RANGE_TOPIC, LOVERS_CHAPTER } from '../../data/lovers.js';
 import { shuffled } from '../../tasks/chance.js';
 import { MINUS, decimal, whole } from '../../tasks/notation.js';
 import { createFresh } from '../fresh.js';
@@ -85,3 +85,5 @@ export function choose(state, a, b) {
 }
 
 export const isWon = (state) => state.done && state.wrong <= WRONG_ALLOWED;
+/** Of the exercise book: where a pair of this board counts. */
+export const chapterOf = (board) => board.chapter ?? LOVERS_CHAPTER;

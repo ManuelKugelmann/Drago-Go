@@ -6,7 +6,7 @@
 // from class 6 on couples that make 1, counted in hundredths (target 100) and written as the board says (writes): comma numbers, fractions, percent.
 // With more than one writing the two of a couple are written differently (1/4 and 75 %); such a board needs the topic of every writing on it.
 // Every class keeps a board that needs no topic.
-// chapter: where a board of class 5 up that is won counts in the exercise book (the game says so itself; the boards of classes 1 to 4 count for the whole game, GAME_CHAPTERS).
+// chapter: where the pairs of a board count in the exercise book; a board without one counts for LOVERS_CHAPTER, the number pairs of classes 1 to 4.
 const by = (step, targets, needs) => [...new Set(targets)].map((target) => ({ target, step, ...(needs && { needs }) }));
 const below = (targets) => targets.map((target) => ({ target, step: 1, from: -20, needs: 'math:negativeSums', chapter: 'math:negativeSums' }));
 const TOPIC_OF = { decimal: 'math:decimalSums', fraction: 'math:fractionSums', percent: 'math:percent' };
@@ -22,6 +22,7 @@ export const LOVERS_BY_GRADE = [
 
 // The largest number a grade reckons with. While the class has not had this year's larger numbers yet
 // (topic `math:range` closed), the grade below counts; before class 1 has had the numbers to 20, that is 10.
+export const LOVERS_CHAPTER = 'math:numberPairs';
 export const LOVERS_RANGE = [{ from: 0, most: 10 }, { from: 1, most: 20 }, { from: 2, most: 100 }, { from: 3, most: 1000 }];
 export const RANGE_TOPIC = 'math:range';
 

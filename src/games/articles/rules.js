@@ -44,7 +44,7 @@ const MODES = {
             word: `${before}${item.text}`, bins: [...bins], right: item.group, why: explained(kind, item, item.group),
             solved: before ? `${item.group} ${item.text}` : item.text.includes(' ') ? item.text : `${item.text}: ${item.group}`,
         }));
-        return { prompt: ask, items: shuffled(random, items) };
+        return { prompt: ask, items: shuffled(random, items), chapter: `german:${id}` }; // the sort is a kind of task, and so a chapter of the exercise book
     },
     // isNew(word): the words a round leans on; of the others only a few come, more if the new ones run out.
     translation(random, chance, lists, field, language, isNew = () => true) {
@@ -63,7 +63,8 @@ const MODES = {
     },
 };
 
-// -> { prompt, items } for one round. A subject or grade without words of its own sorts German ones.
+// -> { prompt, items, chapter? } for one round. A subject or grade without words of its own sorts German ones.
+// chapter: of the exercise book, where every word sorted right counts; translations count nowhere (their chapters go by lists of words).
 export function newRound({ subject, grade, random, fresh = createFresh() }) {
     const number = Math.round(Number(grade)) || 1;
     if (subject === 'english' && number >= 3) {

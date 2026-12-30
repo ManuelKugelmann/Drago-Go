@@ -13,9 +13,8 @@ import { placeDragon } from '../standing.js';
 import { closed } from '../../storage/learned.js';
 import { afterKey } from '../../tasks/entry.js';
 import { MINUS, whole } from '../../tasks/notation.js';
-import { emit } from '../../events.js';
-import { GAME_CHAPTERS } from '../../data/lessons.js';
-import { COUNTS, newPyramid, nextBrick, isRight, whyWrong } from './rules.js';
+import { answered as counted } from '../counted.js';
+import { newPyramid, nextBrick, isRight, whyWrong } from './rules.js';
 
 const MAX_DIGITS = 4;
 const LAST_SEEN = 1300; // ms to see the finished wall
@@ -31,7 +30,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
     const known = new Set(pyramid.given.map(key));
     let selected = null;
     let told = false; // the dragon has just said why a number did not fit
-    const missed = new Set(); // bricks a wrong number was written into: each is told once (task:missed), so the dragons ask that chapter next
+    const missed = new Set(); // bricks a wrong number was written into: each is told to the exercise book once, and counts for nothing when it is right later
     const typed = new Map(); // what stands in the open bricks, not confirmed yet
 
     const screen = document.createElement('div');
@@ -91,7 +90,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
         const element = brickAt(selected);
         if (!isRight(pyramid, selected, entry)) {
             const { look, line } = whyWrong(pyramid, known, selected, entry);
-            if (!missed.has(key(selected))) emit('task:missed', { chapter: pyramid.chapter ?? GAME_CHAPTERS.pyramid });
+            if (!missed.has(key(selected))) counted(pyramid.chapter, false);
             missed.add(key(selected));
             enter('');
             for (const brick of look) brickAt(brick).classList.add('look');
@@ -100,6 +99,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
             return say(line);
         }
         teach.done();
+        if (!missed.has(key(selected))) counted(pyramid.chapter, true); // at the first go
         known.add(key(selected));
         element.classList.remove('selected', 'next', 'wall-gap'); // the stone is in the wall now
         element.classList.add('solved');
@@ -110,7 +110,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach,
         if (next) return say('Richtig!');
         [...wall.querySelectorAll('.pyramid-brick')].reverse().forEach((brick, index) => hop(brick, { delay: 250 + index * 45 })); // the whole wall, from the ground up
         say('Richtig! Die Mauer ist fertig.');
-        if (pyramid.chapter) for (let n = 0; n < COUNTS; n++) emit('task:right', { chapter: pyramid.chapter });
         setTimeout(() => { if (screen.isConnected) finish(true); }, LAST_SEEN);
     }
 

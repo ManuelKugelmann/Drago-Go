@@ -4,7 +4,7 @@ import { chaptersState, withRight, wordsForTasks } from './chapters-value.js';
 import { goneNow } from './today.js';
 import { topicDone } from './topics.js';
 import { closed, practice, setClosedWords } from './learned.js';
-import { GAME_CHAPTERS, GAME_RIGHT, GAME_UP_TO } from '../data/lessons.js';
+import { GAME_CHAPTERS, GAME_RIGHT } from '../data/lessons.js';
 import { emit, on } from '../events.js';
 import { FULL, chapterOf } from '../tasks/chapters.js';
 import { dayOf } from '../quests/rules.js';
@@ -45,4 +45,4 @@ on('task:missed', ({ chapter: id }) => {
     const chapter = state && chapterOf(id, state.grade), shut = closed();
     if (chapter && !shut.includes(id) && !shut.includes(chapter.topic)) practice.missed(id, dayOf(Date.now()));
 });
-on('game:won', ({ game }) => { if (state?.grade <= (GAME_UP_TO[game] ?? Infinity)) count([GAME_CHAPTERS[game]].flat().find((id) => id && chapterOf(id, state.grade)), GAME_RIGHT); });
+on('game:won', ({ game }) => count(GAME_CHAPTERS[game], GAME_RIGHT));

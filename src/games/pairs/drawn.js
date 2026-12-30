@@ -33,7 +33,7 @@ function pairsOf(random, grade, kind, count, closed, fits) {
     for (let tries = 0; tries < TRIES && found.size < count; tries++) {
         const task = mathsTask(grade, random, closed, { kind }, true), text = says(task);
         if (!text || found.has(text) || !fits(text) || ![...found.values()].every((other) => apart(other.seen, task.seen))) continue;
-        found.set(text, { ask: '', answer: text, value: text, why: whyText(task), seen: task.seen });
+        found.set(text, { ask: '', answer: text, value: text, why: whyText(task), seen: task.seen, chapter: task.chapter });
     }
     return found.size === count ? [...found.values()] : null;
 }

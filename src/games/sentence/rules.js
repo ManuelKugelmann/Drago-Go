@@ -1,7 +1,8 @@
 // "Satz-Baumeister", pure rules. Word tiles are put in order; a sentence counts when it is right within two
 // checks. Chance comes from the injected `random`.
-import { SENTENCES, SENTENCE_HINTS } from '../../data/sentences.js';
+import { SENTENCES, SENTENCE_CHAPTERS, SENTENCE_HINTS } from '../../data/sentences.js';
 import { shuffled } from '../../tasks/chance.js';
+import { chapterOf } from '../../tasks/chapters.js';
 import { createFresh } from '../fresh.js';
 
 export const ROUND = 8; // sentences in a round
@@ -48,10 +49,10 @@ function sentenceOf(random, row) {
 
 /**
  * One round. -> { sentences: [{ fixed: tiles in place, loose: tiles to lay (shuffled), places, end, meaning,
- * hint, orders: every right order, solved: the sentence written out }] } – eight rows of the grade, each once.
+ * hint, orders: every right order, solved: the sentence written out }], chapter: of the exercise book, or null } – eight rows of the grade, each once.
  */
 export function newRound({ subject, grade, random, fresh = createFresh() }) {
     const number = Math.round(Number(grade)) || 1;
     const rows = (SENTENCES[subject] ?? []).filter((row) => inBand(row, number));
-    return { sentences: fresh.take(random, rows, ROUND, (row) => row.tiles.join(' ')).map((row) => sentenceOf(random, row)) };
+    return { sentences: fresh.take(random, rows, ROUND, (row) => row.tiles.join(' ')).map((row) => sentenceOf(random, row)), chapter: (SENTENCE_CHAPTERS[subject] ?? []).find((id) => chapterOf(id, number)) ?? null };
 }

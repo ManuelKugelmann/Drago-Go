@@ -108,13 +108,13 @@ const MODES = {
         pairs: mathsPairs(random, grade, count, closed, fresh),
     }),
     article: (random, fresh, count, fits) => ({
-        grouped: true,
+        grouped: true, chapter: 'german:article',
         prompt: 'Wort und Artikel: der, die, das',
         same: { ask: 'Das sind zwei Wörter. Such einen Artikel dazu!', answer: 'Das sind zwei Artikel. Such ein Wort dazu!' },
         pairs: groupedPairs(random, ['der', 'die', 'das'].map((article) => [article, ARTICLE_NOUNS.filter((noun) => noun.article === article)]), count, fits, fresh),
     }),
     kind: (random, fresh, count, fits) => ({
-        grouped: true,
+        grouped: true, chapter: 'german:wordKind',
         prompt: 'Wort und Wortart',
         same: { ask: 'Das sind zwei Wörter. Such eine Wortart dazu!', answer: 'Das sind zwei Wortarten. Such ein Wort dazu!' },
         pairs: groupedPairs(random, [['Nomen', NOUNS], ['Verb', VERBS], ['Adjektiv', ADJECTIVES]], count, fits, fresh),
@@ -122,6 +122,7 @@ const MODES = {
     picture: (fresh, things) => {
         fresh.saw(things.map(({ word }) => word));
         return {
+            chapter: 'german:pictureWord',
             prompt: 'Bild und Wort',
             same: { ask: 'Das sind zwei Bilder. Such ein Wort dazu!', answer: 'Das sind zwei Wörter. Such ein Bild dazu!' },
             pairs: things.map(({ picture, word }) => ({ ...pairOf('', word), picture })),
@@ -135,6 +136,7 @@ const MODES = {
             && !found.some((other) => other.forms[0] === row.forms[0] || (group(row) && group(other) === group(row))) && fits(row.word) && fits(row.forms[0]));
         fresh.saw(rows.map((row) => row.word));
         return {
+            chapter: 'german:foreignWord',
             prompt: 'Fremdwort und Bedeutung',
             same: { ask: 'Das sind zwei Fremdwörter. Such eine Bedeutung dazu!', answer: 'Das sind zwei Bedeutungen. Such ein Fremdwort dazu!' },
             pairs: rows.map((row) => pairOf(row.word, row.forms[0], row.word)),
@@ -175,7 +177,7 @@ function roundFor(subject, grade, random, fresh, count, fits, closed, shown, dra
 
 /**
  * One board. -> { prompt, same: { ask, answer }: what to say when two cards of that side were turned, columns,
- * pairs: how many, limit: turns within which it counts as won, cards: [{ text, picture?, seen?, side: 'ask' | 'answer', value, why?, chapter?: of a maths task, whose numbers are shown with tasks/question.js grouped }] } with the
+ * pairs: how many, limit: turns within which it counts as won, cards: [{ text, picture?, seen?, side: 'ask' | 'answer', value, why?, chapter?: where the pair counts in the exercise book; of a maths task, whose numbers are shown with tasks/question.js grouped }] } with the
  * cards already shuffled; a card with a picture (a painting under public/art/) or with something `seen` (a drawing, kit/seen.js) has no words. closed (optional): maths topics of this grade the class has not had yet – they stay off the cards.
  * fits(word): whether a word can be read on a card of this board; the others are left off. shown(picture): whether that painting can be shown;
  * without enough of them there is no board of pictures. drawn: the caller draws what a card has `seen`; without it no maths board asks for that.
@@ -183,8 +185,8 @@ function roundFor(subject, grade, random, fresh, count, fits, closed, shown, dra
 export function newBoard({ subject, grade, random, fresh = createFresh(), fits = () => true, closed, shown = () => false, drawn = false }) {
     const number = Math.round(Number(grade)) || 1;
     const size = number >= LARGE_FROM_GRADE ? LARGE : SMALL;
-    const { prompt, same, pairs, grouped = false } = roundFor(subject, number, random, fresh, size.pairs, fits, closed, shown, drawn);
-    const cards = pairs.flatMap(({ chapter, ...pair }) => [
+    const { prompt, same, pairs, grouped = false, chapter: whole } = roundFor(subject, number, random, fresh, size.pairs, fits, closed, shown, drawn);
+    const cards = pairs.flatMap(({ chapter = whole, ...pair }) => [ // of the exercise book: a pair of sums has its task's chapter, the pairs of a board of words that board's; translations have none
         { text: pair.ask, ...(pair.picture ? { picture: pair.picture } : {}), ...(pair.seen ? { seen: pair.seen } : {}), side: 'ask', value: pair.value, why: pair.why, ...(chapter ? { chapter } : {}) },
         { text: pair.answer, side: 'answer', value: pair.value, ...(chapter ? { chapter } : {}) },
     ]);

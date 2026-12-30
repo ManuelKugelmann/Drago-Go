@@ -19,7 +19,8 @@ import { paintPit } from './pit.js';
 import { openShelf } from './shelf.js';
 import { boxOf } from '../zoom.js';
 import { fidelity } from '../../fidelity.js';
-import { CLUES, factFor, isRiddle, isRight, isWon, keptWith, knownOf, namesFor, newRound, said, snapped, told } from './rules.js';
+import { answered as counted } from '../counted.js';
+import { CLUES, chapterOf, factFor, isRiddle, isRight, isWon, keptWith, knownOf, namesFor, newRound, said, snapped, told } from './rules.js';
 
 const KEPT = 'finds'; // storage key: { [find id]: true }, only ever added to
 const DIG = 450; // ms the shaft takes
@@ -110,6 +111,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         cut.dig(depth, hit ? find.id : null);
         after(DIG, () => {
             if (hit) { right += 1; teach.done(); } else teach.point(null);
+            counted(chapterOf(band, now), hit); // every find has one dig
             emit(hit ? 'dig:right' : 'dig:off');
             if (hit) nod(); else again(go);
             say(hit ? oneOf(random, TEXT.right) : told(band, now));

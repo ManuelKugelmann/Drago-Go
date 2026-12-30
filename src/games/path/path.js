@@ -5,7 +5,7 @@
 // drawn cell by cell.
 import './path.css';
 import { LEG } from '../../data/legs.js';
-import { emit } from '../../events.js';
+import { answered as counted } from '../counted.js';
 import { fitWords } from '../../fit-words.js';
 import { lights } from '../../kit/lights.js';
 import { reply } from '../../kit/reply.js';
@@ -156,7 +156,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         drawing = false;
         if (isRight(board, way)) {
             found += 1;
-            if (tries < COUNTED) emit('task:right', { chapter: board.chapter }); // found at the first or second go: a lamp's worth in the exercise book
+            if (tries < COUNTED) counted(board.chapter, true); // found at the first or second go: a lamp's worth in the exercise book
             for (let lamp = tries; lamp < TRIES; lamp += 1) tried.set(current * TRIES + lamp, 'lit'); // found: the rest of the string shines
             tried.now(-1);
             screen.classList.add('right');
@@ -169,6 +169,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
             return after(PAUSE, next);
         }
         tried.set(current * TRIES + tries, 'low');
+        if (!tries) counted(board.chapter, false); // the first way that does not fit: the dragons ask that chapter next
         tries += 1;
         drawTries();
         const { line: reason, cell } = whyWrong(board, way);

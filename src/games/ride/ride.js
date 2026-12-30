@@ -3,7 +3,7 @@
 import './ride.css';
 import { LEG } from '../../data/legs.js';
 import { tapOn } from '../hand.js';
-import { emit } from '../../events.js';
+import { answered as counted } from '../counted.js';
 import { closed } from '../../storage/learned.js';
 import { NEEDED, rowsFor, defaultRow, chapterOf, wordsOf, isWon, advice } from './rules.js';
 import { atFork, FIRST_SLOT, groundAt, slopeAt } from './track.js';
@@ -161,7 +161,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         if (at !== stood) post.style.translate = stood = at;
     }
 
-    const shown = { gone: -1, good: 0, score: '' };
+    const shown = { gone: -1, good: 0, bad: false, score: '' };
     function frame(ms) {
         if (!canvas.isConnected) { hints.stop(); return sizes.disconnect(); } // the game was closed
         const dt = pacer.due(ms);
@@ -176,9 +176,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         const gone = Math.min(STRETCHES, Math.floor(STRETCHES * run.rider.x / run.length)), score = `${MISS} ${run.bad}`;
         if (gone !== shown.gone) { way.now(Math.min(gone, STRETCHES - 1)); way.all(lit(STRETCHES, shown.gone = gone)); } // the ring: where the dragon rides
         if (run.good !== shown.good) {
-            for (let more = run.good - shown.good; more > 0; more--) emit('task:right', { chapter: chapterOf(row) }); // every number of the row the child took is an answer in the exercise book
+            for (let more = run.good - shown.good; more > 0; more--) counted(chapterOf(row), true); // every number of the row the child took is an answer in the exercise book
             goal.all(lit(needed, shown.good = run.good));
         }
+        if (run.bad && !shown.bad) { shown.bad = true; counted(chapterOf(row), false); } // the first number of a ride that is not of the row: the dragons ask that chapter next (once: a slip of the finger is no sum)
         if (score !== shown.score) count.innerHTML = shown.score = score;
         if (going) {
             // What a hand shows on the picture: at a fork the swipe, until the child has picked a route itself; the first time also

@@ -6,7 +6,7 @@ import './bridge.css';
 import { tapOn } from '../hand.js';
 import { artUrl } from '../../art.js';
 import { GORGE } from '../../data/gorge.js';
-import { emit } from '../../events.js';
+import { answered as counted } from '../counted.js';
 import { drawn, pictures } from '../../kit/appear.js';
 import { lights } from '../../kit/lights.js';
 import { pictureOf } from '../../kit/task-picture.js';
@@ -161,6 +161,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         game = state;
         if (result === 'none') return;
         if (result === 'wobble') {
+            if (!wobbled) counted(word.chapter, false); // the first wrong piece of a word: the dragons ask that chapter next
             wobbled += 1;
             stone.classList.add('wobble'); // where nothing moves, it gets a rim (bridge.css)
             again(stone);
@@ -178,7 +179,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         }
         teach.done();
         way.set(index, wobbled ? 'low' : 'lit');
-        if (wobbled <= COUNTED_WOBBLES) emit('task:right', { chapter: word.chapter });
+        if (wobbled <= COUNTED_WOBBLES) counted(word.chapter, true);
         right(clue);
         fly(clue, way.lamp(index));
         showFitted(clue, word.solved);
