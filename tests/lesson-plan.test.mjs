@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { elsewhere } from './elsewhere.mjs';
 import { NATURE_SUBJECT } from '../src/data/natureLessons.js';
 import { stepsOf, wordsOf } from '../src/lessons/lines.js';
-import { lessonInTurn, lessonOf } from '../src/lessons/plan.js';
+import { createTurns, lessonOf } from '../src/lessons/plan.js';
 import { TAUGHT, scriptsOf } from '../src/lessons/scripts/index.js';
 import { drawnFigure } from '../src/tasks/figure-drawing.js';
 import { drawnSeen } from '../src/tasks/seen-drawing.js';
@@ -79,10 +79,12 @@ for (const subject of SUBJECTS) test(`every chapter can be taught: ${subject}`, 
 });
 
 test('the lessons of a chapter take turns; who has not been right in it yet begins with the first one', () => {
-    const all = ['a', 'b', 'c'], round = (fresh, begun) => [0, 1, 2, 3].map((had) => lessonInTurn(all, { fresh, had, begun }).join());
-    assert.deepEqual(round(true, 2), ['a', 'b', 'c', 'a']);
-    assert.deepEqual(round(false, 2), ['c', 'a', 'b', 'c']);
-    assert.deepEqual(lessonInTurn([], { fresh: false, had: 1, begun: 2 }), []);
+    const all = ['a', 'b', 'c'], round = (begun, fresh) => { const next = createTurns(begun); return fresh.map((one) => next('math:times', all, one).join('')).join(''); };
+    for (const begun of [0, 1, 2]) assert.equal(round(begun, [true, false, false, false]), 'abca', 'after its first lesson the child is right in the chapter: the round goes on all the same');
+    assert.equal(round(2, [false, false, false, false]), 'cabc');
+    const next = createTurns(1);
+    assert.deepEqual([next('math:times', all, true), next('math:divide', all, true), next('math:times', all, false)], [['a'], ['a'], ['b']], 'every chapter by itself');
+    assert.deepEqual(next('math:plus', [], false), []);
 });
 
 test('what the owner wants most has the most lessons: pairs, times tables and the way back', () => {
