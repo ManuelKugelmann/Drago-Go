@@ -1,4 +1,4 @@
-// What lies behind the land: the garden's sky, its two rows of trees and its lawn with the wall, since the land lies behind the garden. They go along
+// What lies behind the land: the valley behind the garden, the garden's two rows of trees and its lawn with the wall, since the land lies behind the garden. They go along
 // more slowly than the land, the far ones most slowly; under the wall the garden's lawn goes on as grass. Where the pictures are missing: a sky of
 // two colours and flat hills.
 import { artPath } from '../art.js';
