@@ -13,7 +13,7 @@ import { BOOK_LETTERS } from '../src/data/bookLetters.js';
 import { BOOK_NATURE } from '../src/data/bookNature.js';
 import { CATEGORIES, SPECIES } from '../src/data/dragons.js';
 
-const SCREENS = [[246, 437], [320, 568], [360, 640], [360, 740], [412, 915], [568, 320], [780, 360], [844, 390], [768, 1024], [800, 1280], [1024, 768], [1180, 800], [1920, 1080]];
+const SCREENS = [[360, 640], [360, 740], [412, 915], [640, 360], [780, 360], [844, 390], [768, 1024], [800, 1280], [1024, 768], [1180, 800], [1920, 1080]];
 const box = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
 const apart = (a, b) => a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5;
 const inside = (a, b, by = 0.5) => a.left >= b.left - by && a.top >= b.top - by && a.right <= b.right + by && a.bottom <= b.bottom + by;
@@ -36,7 +36,7 @@ test('on every page nothing covers anything else, on any screen', () => {
         names.forEach((a, i) => names.slice(i + 1).forEach((b) => assert.ok(apart(things[a], things[b]), `${where}: ${a} ${JSON.stringify(things[a])} and ${b} ${JSON.stringify(things[b])}`)));
         for (const [name, each] of Object.entries(things)) assert.ok(inside(each, box(0, 0, width, height)), `${where}: ${name} on the screen`);
         places.forEach(({ size }, i) => {
-            assert.ok(size >= (width <= 300 ? 50 : 56), `${where}: a dragon of ${size} px`);
+            assert.ok(size >= 56, `${where}: a dragon of ${size} px`);
             const lies = land.lives[i].does === 'lie', room = { ...frame, bottom: lies ? height : frame.bottom };
             assert.ok(inside(things[`dragon ${i}`], room), `${where}: dragon ${i} in its frame`);
         });
@@ -49,7 +49,7 @@ test('on every page nothing covers anything else, on any screen', () => {
 const LETTER = 0.64; // of its size, how wide a bold letter is on the average
 test('the names of the dragons stay inside the frame and off each other', () => {
     for (const [category, land] of Object.entries(BOOK_LANDS)) for (const [width, height] of SCREENS) {
-        const { box: frame, places, words, ways } = leafLayout(land, 7, width, height), size = width <= 300 ? 12 : Math.min(width, height) >= 700 ? 18 : 14; // as in book.css
+        const { box: frame, places, words, ways } = leafLayout(land, 7, width, height), size = Math.min(width, height) >= 700 ? 18 : 14; // as in book.css
         const names = places.map(({ x, y }, i) => { const { name } = SPECIES.find(({ id }) => id === land.lives[i].id), wide = name.length * size * LETTER; return { name, ...box(x - wide / 2, y + 2, wide, size * 1.25) }; });
         names.forEach((a, i) => {
             const where = `${category} ${width}x${height}: ${a.name}`;

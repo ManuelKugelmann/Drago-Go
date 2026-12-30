@@ -10,6 +10,8 @@ export const TRAIT_WORDS = {
     element: {
         fire: ['Feuer', 'Glut', 'Funken', 'Lava'], ice: ['Eis', 'Frost', 'Reif', 'Winter'], earth: ['Erd', 'Lehm', 'Wurzel'], light: ['Licht', 'Sonnen', 'Weizen'], lightning: ['Blitz', 'Donner', 'Gewitter'],
         poison: ['Flieder', 'Veilchen', 'Lavendel'], metal: ['Silber', 'Eisen', 'Zinn'], wood: ['Holz', 'Rinden', 'Borken'], plasma: ['Beeren', 'Kirsch', 'Purpur'], night: ['Nacht', 'Mond', 'Dunkel'],
+        tide: ['Blau', 'Wellen'], lagoon: ['Lagunen'], abyss: ['Tinten', 'Dunkel'], pearl: ['Perlen', 'Perlmutt'], blaze: ['Glut', 'Fackel'], cinder: ['Kohlen', 'Rauch'], russet: ['Kupfer', 'Fuchs'], amber: ['Honig', 'Gold'], // of those with manes
+        dune: ['Dünen', 'Ocker'], canyon: ['Felsen', 'Klippen', 'Zimt'], salt: ['Hell', 'Glanz'], steppe: ['Steppen'], grove: ['Klee', 'Grün'], pine: ['Tannen', 'Fichten'], autumn: ['Herbst', 'Nuss'], birch: ['Birken', 'Silber'],
     },
     style: { soft: ['Nebel', 'Hell', 'Zart', 'Morgen'], deep: ['Schatten', 'Dunkel', 'Tinten', 'Abend'], dark: ['Dunkel', 'Schatten', 'Nacht'], sandy: ['Sand', 'Hell', 'Weizen'], silver: ['Silber', 'Nebel', 'Zinn'] },
     marks: { fawn: ['Tupfen', 'Tüpfel'], tiger: ['Streifen', 'Tiger'], leopard: ['Flecken', 'Luchs'] }, // only those seen from afar: a heart or a star lies under its wing
@@ -32,7 +34,7 @@ export const SEEN_WORDS = {
     wings: { large: ['schwinge', 'segler'], small: ['flatterer'] },
     horns: { crown: ['krone'], antlers: ['geweih'], ram: ['horn'], ibex: ['horn'], antelope: ['horn'], bull: ['horn'], big: ['horn'], shield: ['schild'] },
     ears: { fennec: ['ohr', 'lauscher'], hare: ['löffel', 'lauscher'], fox: ['ohr'], lynx: ['ohr'], deer: ['lauscher'], hanging: ['ohr'], bat: ['ohr'] },
-    crest: { mane: ['mähne'], comb: ['kamm'], tuft: ['schopf'] },
+    crest: { swept: ['mähne'], mane: ['mähne'], comb: ['kamm'], tuft: ['schopf'] },
     ridge: { sail: ['segel'], plates: ['zacke'] },
     back: { sail: ['segel'], plates: ['zacke'] },
     plume: { fan: ['fächer'], tuft: ['quaste'], brush: ['pinsel'] },
@@ -78,6 +80,10 @@ export const KIND_WORDS = {
     gipfelgucker: { first: 'Gipfel', last: 'gucker', own: ['Alpen', 'Berg', 'Wolken', 'Tal', 'Sternen', 'Fern', 'Nebel', 'Himmels'] },
     felsenpurzel: { first: 'Felsen', last: 'purzel', own: ['Berg', 'Kalk', 'Geröll', 'Stein', 'Schotter', 'Hang', 'Kies', 'Klippen'] },
     echohorn: { first: 'Echo', last: 'horn', own: ['Berg', 'Wald', 'Alpen', 'Morgen', 'Höhlen', 'Klang', 'Nebel', 'Jubel'] },
+    wogenlocke: { first: 'Wogen', last: 'locke', own: ['Gischt', 'Ufer', 'Meeres', 'See', 'Schaum', 'Wellen', 'Regen', 'Fluss'] },
+    flammenlocke: { first: 'Flammen', last: 'locke', own: ['Zunder', 'Funken', 'Glut', 'Fackel', 'Feuer', 'Kerzen', 'Kometen', 'Abend'] },
+    sandlocke: { first: 'Sand', last: 'locke', own: ['Dünen', 'Wirbel', 'Wüsten', 'Wind', 'Wander', 'Strand', 'Steppen', 'Oasen', 'Sommer', 'Staub', 'Mittags'] },
+    laubschopf: { first: 'Laub', last: 'schopf', own: ['Moos', 'Blüten', 'Wald', 'Linden', 'Klee', 'Hasel', 'Wiesen', 'Sommer'] },
     skystorm: { first: 'Wolken', last: 'wuschel', own: ['Wind', 'Berg', 'Luft', 'Sturm', 'Nebel', 'Gewitter', 'Flausch', 'Regen'] },
     skymoon: { first: 'Mond', last: 'hörnchen', own: ['Nacht', 'Silber', 'Sichel', 'Glanz', 'Traum', 'Stern', 'Blau', 'Abend'] },
     skystars: { first: 'Stern', last: 'schnupper', own: ['Nacht', 'Feen', 'Nord', 'Fern', 'Glanz', 'Licht'] },

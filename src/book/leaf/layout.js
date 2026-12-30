@@ -22,10 +22,11 @@ export function leafLayout(land, count, width, height) {
     const words = wide ? { left: box.right + 22, top: 64, width: width - side - box.right - 32, height: sheet - FOOT - 72 } : { left: box.left + 2, top: box.bottom + tag + 6, width: broad - 4, height: text - tag - 10 };
     const written = words.width > 300 ? WRITTEN.large : WRITTEN.plain, left = words.height - written, foot = wide && left > 70 ? { left: words.left, bottom: words.top + words.height, width: words.width, height: Math.min(250, left - 10) } : null;
     if (foot) words.height = written;
-    const { largest, feet } = (wide ? besides : rows)(land.lives, broad, high, tag, names);
+    const { largest, feet } = (wide ? besides : land.lives.length > 4 ? tiers : rows)(land.lives, broad, high, tag, names);
     const places = feet.map(({ x, ground, y, size, hides = x }, at) => {
-        const half = Math.min(broad / 2, Math.max(names[at], size / 2)), inside = (share) => box.left + Math.max(half, Math.min(broad - half, share * broad)); // its name stays inside the frame, too
-        return { x: inside(x), ground: box.top + ground, y: box.top + (y ?? ground), size, hidden: { x: inside(hides), ground: box.top + Math.min(ground, high - size * 0.12) } };
+        const inside = (share, half) => box.left + Math.max(half, Math.min(broad - half, share * broad));
+        return { x: inside(x, Math.min(broad / 2, Math.max(names[at], size / 2))), // its name stays inside the frame, too
+            ground: box.top + ground, y: box.top + (y ?? ground), size, hidden: { x: inside(hides, size / 2), ground: box.top + Math.min(ground, high - size * 0.12) } };
     });
     // the painting fills the frame, and its ground begins behind the one furthest back
     const across = wide && !!land.across, { ground, aspect = UPRIGHT } = across ? land.across : land;
@@ -58,18 +59,32 @@ function rows(lives, broad, high, tag, [first, other]) {
     return { largest, feet };
 }
 
-/** In a wide window: one in the air over the one that lies, and the others at their sides. hides: where one stands that was not met yet, those two side by side. */
+/** Five on an upright page: two in the air, one on the ground between them and those in front, who stand and lie as in the land of four. */
+function tiers(lives, broad, high, tag, names) {
+    const fliers = lives.flatMap(({ does }, at) => (does === 'fly' ? [at] : [])), steps = broad < 2 * fliers.reduce((sum, at) => sum + names[at], 0) + 8 ? tag * 0.8 : 0;
+    const largest = Math.min(LARGEST, broad * 0.46, (high - 3 * tag - steps - 14) / (1 + 2 * PLAIN)), size = largest * PLAIN, spare = high - largest - 2 * size - 3 * tag - steps - 14;
+    const front = high - tag - 4 - spare * 0.16, back = front - largest - tag - 4 - spare * 0.24, low = back - size - tag - 2 - spare * 0.2, air = [low - steps - spare * 0.22, low];
+    let flown = 0;
+    const feet = lives.map(({ does }, at) => {
+        if (does === 'fly') return { x: at % 2 ? 0.75 : 0.25, ground: back, size, y: air[flown++] };
+        return at < 2 ? { x: 0.5, ground: back, size } : { x: at % 2 ? 0.75 : 0.25, ground: does === 'lie' ? high + ON_EDGE : front, size: largest };
+    });
+    return { largest, feet };
+}
+
+/** In a wide window: one in the air over the one that lies, or two over the gaps beside it, and the others at their sides. hides: where one stands that was not met yet, those two side by side. */
 function besides(lives, broad, high, tag, names) {
-    const name = Math.max(...names), largest = Math.min(LARGEST, broad * 0.33, broad / 2 - name, (high - 2 * tag - 14) / (1 + PLAIN)), size = largest * PLAIN, back = high - tag - 4 - Math.min(high * 0.1, 40);
+    const name = Math.max(...names), largest = Math.min(LARGEST, broad * 0.33, broad / 2 - name, (high - 2 * tag - 14) / (1 + PLAIN)), size = largest * PLAIN, back = high - tag - 4 - (lives.length > 4 ? 0 : Math.min(high * 0.1, 40)); // two in the air need the room
     const sides = lives.map(({ does }, at) => ({ does, at })).filter(({ does }) => does !== 'lie').sort((a, b) => (a.does === 'fly') - (b.does === 'fly') || a.at % 2 - b.at % 2);
     const left = sides[0].at, right = sides[1].at; // who looks to the right stands at the left
+    const over = sides.slice(2).map(({ at }) => at).sort((a, b) => a % 2 - b % 2), pair = over.length > 1;
     const middle = Math.max(size + 6, Math.min((high - largest - tag) * 0.86, high - largest - 2 * tag - 5));
     const feet = lives.map(({ does }, at) => {
-        if (does === 'lie') return { x: 0.5, hides: 0.6, ground: high + ON_EDGE, size: largest };
+        if (does === 'lie') return { x: 0.5, hides: pair ? 0.5 : 0.6, ground: high + ON_EDGE, size: largest };
         if (at === left) return { x: 0.17, ground: high - tag - 4, size: largest };
         if (at === right) return { x: 0.83, ground: back, size, ...(does === 'fly' && { y: Math.max(size + 6, back - high * 0.3, middle + tag) }) }; // its name is under the other one's
 
-        return { x: 0.5, hides: 0.37, ground: back, y: middle, size };
+        return { ...(pair ? { x: over.indexOf(at) ? 0.68 : 0.32, hides: over.indexOf(at) ? 0.66 : 0.34 } : { x: 0.5, hides: 0.37 }), ground: back, y: middle, size };
     });
     return { largest, feet };
 }

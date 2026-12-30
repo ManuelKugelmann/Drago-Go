@@ -4,8 +4,10 @@
 import { hash } from '../hash.js';
 import { DRAGON_BACKS, PLAIN_BACK } from '../../data/dragonBacks.js';
 import { ELEMENTS } from '../../data/dragonElements.js';
+import { TINTS } from '../../data/dragonGrowths.js';
+import { FLOWING, MANE_COLOURS, MANE_TINTS } from '../../data/dragonManes.js';
 import { CATEGORIES } from '../../data/dragons.js';
-import { paintingOf } from '../../dragons/kinds.js';
+import { asPainted, paintingOf } from '../../dragons/kinds.js';
 
 const TAU = Math.PI * 2;
 /** The box the picture needs, in the units of this file; the middle of the body is at 0, 0. */
@@ -15,8 +17,17 @@ const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)
 const mixed = (a, b, share) => `rgb(${channels(a).map((v, i) => Math.round(v + (channels(b)[i] - v) * share)).join(' ')})`;
 const transparent = (hex) => `rgb(${channels(hex).join(' ')} / 0)`;
 
+const hexOf = (tone) => `#${tone.map((part) => Math.round(part * 255).toString(16).padStart(2, '0')).join('')}`;
+/** One with a mane: in the colours of its family, or null */
+function manedBack(dragon) {
+    const { element, sortTint, crestOf } = asPainted(dragon).look ?? {}, skin = Object.hasOwn(MANE_COLOURS, element ?? '') && MANE_COLOURS[element];
+    if (!skin) return null;
+    const tint = sortTint ?? FLOWING[crestOf].tints[0], mane = hexOf(MANE_TINTS[tint] ?? TINTS[tint]);
+    return { body: skin.body, wing: skin.wing, horn: skin.horns, spike: mane, hat: ['mane', mane], tail: ['fluff', mane] };
+}
+
 export function lookOf(dragon) {
-    const look = DRAGON_BACKS[dragon.species] ? { ...DRAGON_BACKS[dragon.species] } : { ...PLAIN_BACK, body: CATEGORIES[dragon.category]?.color ?? '#84ac5c' };
+    const look = manedBack(dragon) ?? (DRAGON_BACKS[dragon.species] ? { ...DRAGON_BACKS[dragon.species] } : { ...PLAIN_BACK, body: CATEGORIES[dragon.category]?.color ?? '#84ac5c' });
     const element = paintingOf(dragon.species) === dragon.species && ELEMENTS[dragon.look?.element]; // a kind made of an element keeps its own
     if (element) Object.assign(look, { body: element.body, wing: element.wing, horn: element.horns, bone: element.body });
     const line = mixed(look.body, '#1c0f1a', 0.82);

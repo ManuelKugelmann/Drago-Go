@@ -29,7 +29,7 @@ const OTHER_CAPS = Object.fromEntries(Object.entries(GROWN_WORDS.mushroom).map((
 export function nameOf(kind, seed, look) {
     const { name, category } = SPECIES.find(({ id }) => id === kind), { first, last, own } = KIND_WORDS[kind], chance = seeded((seed ^ hashText('name')) >>> 0), pick = (list) => list[Math.floor(chance() * list.length)];
     if (chance() * 100 < PLAIN) return name;
-    const worn = asPainted({ species: kind, look }).look ?? {}, usual = asPainted({ species: kind }).look?.element, strange = worn.element !== usual || COATS.includes(worn.style), grown = wordsOf(strange || worn.capTint ? { ...GROWN_WORDS, mushroom: OTHER_CAPS } : GROWN_WORDS, worn), told = grown.length ? grown : wordsOf(TRAIT_WORDS, worn), seen = wordsOf(SEEN_WORDS, worn);
+    const worn = asPainted({ species: kind, look }).look ?? {}, strange = Boolean(look?.element && worn.element === look.element) || COATS.includes(worn.style), grown = wordsOf(strange || worn.capTint ? { ...GROWN_WORDS, mushroom: OTHER_CAPS } : GROWN_WORDS, worn), told = grown.length ? grown : wordsOf(TRAIT_WORDS, worn), seen = wordsOf(SEEN_WORDS, worn);
     const typical = strange ? own.filter((word) => !COLOURED.includes(word)) : own;
     const ways = [() => [pick(typical), last], ...(told.length ? [() => [pick(pick(told)), last]] : []), ...(seen.length ? [() => [chance() < 0.5 ? first : pick(LAND_WORDS[category]), pick(pick(seen))]] : [])];
     for (let i = 0; i < TRIES; i++) { const halves = pick(ways)(); if (joins(...halves)) return halves.join(''); }

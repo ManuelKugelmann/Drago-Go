@@ -13,16 +13,17 @@ test('every kind of dragon has a land with its painting, a thing that leads ther
     for (const category of Object.keys(CATEGORIES)) {
         assert.ok(BOOK_LANDS[category] && SCENES[category] && PLACES[category].hides.length === 2, category);
         for (const art of [SCENES[category].art, `book/${category}`, ...PLACES[category].hides.map((hide) => hide.art)]) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
-        assert.equal(SPECIES.filter((species) => species.category === category).length, 4, `four places in the land of ${category}`);
+        assert.ok([4, 5].includes(SPECIES.filter((species) => species.category === category).length), `four or five places in the land of ${category}`);
     }
 });
 
-test('everybody has a place in its land; one of the two behind flies, one of those in front lies, and there is always one that stands', () => {
+test('everybody has a place in its land; one of the two behind flies, one of those in front lies, a fifth flies, too, and there is always one that stands', () => {
     for (const [category, { lives }] of Object.entries(BOOK_LANDS)) {
         assert.deepEqual(lives.map(({ id }) => id).sort(), SPECIES.filter((species) => species.category === category).map(({ id }) => id).sort(), category);
         const does = lives.map((one) => one.does);
         assert.ok(does.slice(0, 2).includes('fly') && does.slice(2).includes('lie') && does.includes('stand'), category);
-        assert.ok(!does.slice(2).includes('fly'), `${category}: in front of the others there is no room above`);
+        assert.ok(!does.slice(2, 4).includes('fly'), `${category}: in front of the others there is no room above`);
+        if (does.length > 4) assert.ok(does[1] === 'fly' && does[4] === 'fly' && does[0] !== 'fly', `${category}: two in the air, they look at each other`);
         for (const { mood } of lives) assert.ok(MOODS[mood], mood);
     }
 });

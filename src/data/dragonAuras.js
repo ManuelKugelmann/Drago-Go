@@ -25,9 +25,9 @@ export const AURAS = {
 const OF_LAND = { fire: 'embers', ice: 'frost', water: 'drops', desert: 'dust', forest: 'pollen', mountain: 'glints' };
 const LANDS = Object.fromEntries(SPECIES.map(({ id, category }) => [id, category]));
 
-/** -> one of AURAS or null. look.aura: a name or 'none'; a dragon of an element has that about it, not this besides; the colours of a mane are no element. */
-export function auraOf({ species, look }) {
-    const name = look?.aura ?? (look?.element && !Object.hasOwn(MANE_COLOURS, look.element) ? 'none' : OF_LAND[LANDS[species]]);
+/** -> one of AURAS or null. look.aura: a name or 'none'; a dragon of an element has that about it, not this besides; the colours of a mane are no element. category: its own land, if its body is that of a kind of another. */
+export function auraOf({ species, look, category = LANDS[species] }) {
+    const name = look?.aura ?? (look?.element && !Object.hasOwn(MANE_COLOURS, look.element) ? 'none' : OF_LAND[category]);
     return Object.hasOwn(AURAS, name ?? '') ? AURAS[name] : null;
 }
 

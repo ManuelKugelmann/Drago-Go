@@ -12,7 +12,7 @@ import { TONGUES } from '../src/data/dragonTongues.js';
 import { EARS_OF, FACES, GROWS, KEEPS, OFTEN } from '../src/data/dragonVaried.js';
 import { SPECIES } from '../src/data/dragons.js';
 import { formFor } from '../src/dragons/form/which.js';
-import { asPainted, paintingOf } from '../src/dragons/kinds.js';
+import { asPainted } from '../src/dragons/kinds.js';
 import { variedAtBirth } from '../src/dragons/form/varied.js';
 
 const seeds = Array.from({ length: 800 }, (_, i) => (i * 2654435761 + 17) >>> 0), KINDS = SPECIES.filter(({ id }) => KIND_GROWTHS[id]);
@@ -53,7 +53,7 @@ test('varied: nothing stands where an older part of its look is, and no large ea
 });
 
 test('varied: every one that is born has a form that shows all it has', () => {
-    for (const { id } of SPECIES) for (const seed of seeds.slice(0, 300)) { const born = { species: id, look: wildLook(seed, id) }; assert.equal(formFor(asPainted(born)), KIND_FORMS[paintingOf(id)], JSON.stringify(born)); }
+    for (const { id } of SPECIES) for (const seed of seeds.slice(0, 300)) { const born = asPainted({ species: id, look: wildLook(seed, id) }); assert.ok(formFor(born) && formFor(born) === KIND_FORMS[born.species], JSON.stringify(born)); }
 });
 
 test('varied: what all of a kind have on their heads counts, too', () => {
