@@ -52,7 +52,7 @@ import { createHatchery } from '../hatch/hatchery.js';
 import { createEgg } from './world/egg.js';
 import { allHits, hitsLeft, strike } from '../clear/heap.js';
 import { COATS, HEAPS_IN } from '../data/rubble.js';
-import { baseBalance, closedRooms, dig, discover, farthest, found, homeNow, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
+import { baseBalance, closedRooms, dig, discover, farthest, found, homeNow, isOpen, keepsakes, relit, roomLights, tasksLeft, validBase } from './rules.js';
 import { restWhenHidden, showTime } from './ambience.js';
 import { carryBerries } from './carry.js';
 import { element } from './dom.js';
@@ -285,15 +285,19 @@ export async function openBase({ berry = false, to = null } = {}) {
             for (const id of cured.keys()) celebrate(id);
         }
 
-        const thingState = { basket: keeper.basket, crystals: () => ({ found: crystals }) };
+        const thingState = { basket: keeper.basket, crystals: () => ({ found: crystals }), lantern: () => ({ color: roomLights(home)[inside] }) };
+        const lanternsOf = (work) => work.looks.map((look) => ({ id: 'lantern', state: { color: look.color }, name: look.name, key: look.id }));
+        let relighting = false; // the child chooses another light for the lantern that stands there
         function showCavern() {
             const work = roomOf(inside).state === 'work' ? workOf(roomOf(inside)) : null;
             cavern.dim(work ? lit(work) : 1);
-            if (work) { cavern.live([], tasksLeft(home, work.id) ? [] : work.looks.map((look) => ({ id: 'lantern', state: { color: look.color }, name: look.name, key: look.id }))); return; }
+            cavern.lantern(work || relighting ? null : roomLights(home)[inside] ?? null);
+            if (work) { cavern.live([], tasksLeft(home, work.id) ? [] : lanternsOf(work)); return; }
             const room = roomOf(inside), places = roomsIn(room), list = room.friends.slice(part * places, (part + 1) * places).map((id) => {
                 const one = stateOf(id);
                 return { ...one, look: { mood: lookOf(one.resident).mood, pose: one.resting || isTired(one.resident) ? 'lie' : nextPose(id) }, label: one.gone ? goneLine() : one.asleep ? EVENING.asleep.replace('{name}', one.friend.name) : `${one.friend.name}: ${pastimeOf(one.resident)?.says ?? one.resident.says}` };
             });
+            if (relighting) { cavern.live(list, lanternsOf(workOf(room))); return; }
             const things = [...room.things.filter((id) => (id !== 'emberlamp' || emberLantern) && (id !== 'list' || may('market'))), ...(room.friends.length > places ? ['tunnel'] : [])];
             const toys = (room.toys ?? []).map((game) => ({ id: 'toy', key: `${TOY}${game}`, state: { game }, name: GAMES.find(({ id }) => id === game).name }));
             const nature = room.nature ? [{ id: 'nature', key: `${NATURE}${room.nature}`, state: { chapter: room.nature }, name: NATURE_CHAPTERS[room.nature].name }] : [];
@@ -537,6 +541,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (!next) { way.hidden = false; showLedge(); return false; }
             inside = id;
             broods = keeps;
+            relighting = false;
             part = 0;
             cavern = next;
             name.textContent = room.name; // it is out of sight during the flight
@@ -636,7 +641,9 @@ export async function openBase({ berry = false, to = null } = {}) {
             tell('');
             const work = roomOf(inside).state === 'work' && workOf(roomOf(inside));
             if (work) { once(() => finishWork(work, id, helper())); return; }
+            if (relighting) { once(() => relight(id)); return; }
             if (id === 'tunnel') { goDeeper(); return; }
+            if (id === 'lantern') { relighting = true; showCavern(); tell(TEXTS.chooseAgain); return; }
             if (id === 'lectern') { once(() => away(() => openBook())); return; }
             if (id === 'crystals') { tell(keepsakeText(crystals.filter(Boolean).length, crystals.length)); return; }
             if (id === 'emberlamp') { tell(TEXTS.emberLantern); return; }
@@ -848,14 +855,14 @@ export async function openBase({ berry = false, to = null } = {}) {
             else await finishWork(work, true, digger);
         });
 
-        /** What lies about in the cavern the child is in: before it is discovered all that shuts it, later what falls down or grows there from day to day. */
-        function tidy() {
+        /** What lies about in the cavern the child is in: before it is discovered all that shuts it, later what falls down or grows there from day to day. helped: the dragon stands before the child already. */
+        function tidy(helped = false) {
             const id = inside, room = roomOf(id), work = room.state === 'work' ? workOf(room) : null, who = helper();
             if (broods && hatchery.lies()) { clearing = tend(who); return; }
             const { pieces, hits: before } = work ? { pieces: HEAPS_IN[work.id], hits: home.dug[work.id] ?? {} } : rubble.lies(id, room.view);
-            if (!who || !hitsLeft(pieces, before)) { clearing = cavern.clear(null); return; }
+            if (!who || (!work && !helped && !hitsLeft(pieces, before))) { clearing = cavern.clear(null); return; } // who has helped to clear it up is there, too, when it gets its light
             clearing = cavern.clear({
-                who: { friend: who.friend, look: upOf(who) }, grade: keeper.grade, pieces, hits: before, colours: COATS[room.view], materials: rubble.materials(),
+                who: { friend: who.friend, look: upOf(who) }, before: helped, grade: keeper.grade, pieces, hits: before, colours: COATS[room.view], materials: rubble.materials(),
                 async strike(piece) {
                     const { hits, gives } = work ? strike(pieces, home.dug[work.id] ?? {}, piece) : await rubble.strike(id, room.view, piece);
                     learnt('clear');
@@ -905,17 +912,22 @@ export async function openBase({ berry = false, to = null } = {}) {
         async function askForLight(work) {
             const missing = work.cost - baseBalance(stars, home);
             if (missing > 0) { tell(missingText(missing)); return; }
-            if (work.looks.length) { clearing?.rest(); showCavern(); tell(TEXTS.chooseLight); return; }
+            if (work.looks.length) { clearing?.waits(); showCavern(); tell(TEXTS.chooseLight); return; }
             await finishWork(work, true, helper());
         }
 
+        async function relight(look) {
+            home = withKnown(await update('base', null, (stored) => relit(validBase(stored), workOf({ id: inside }).id, look)));
+            relighting = false;
+            showCavern();
+        }
         async function finishWork(work, look, digger) {
             await readPurse();
             home = withKnown(await update('base', null, (stored) => discover(validBase(stored), stars, work.id, look)));
             await readPurse();
             if (inside === work.room && home.done[work.id]) staying = new Map();
             settle();
-            if (!cavern) showLedge(); else if (work.kind === 'room') { tidy(); front.replaceChildren(); }
+            if (!cavern) showLedge(); else if (work.kind === 'room') { tidy(true); clearing?.waits(); front.replaceChildren(); }
             if (!home.done[work.id]) return;
             if (work.brings) met(work.brings);
             if (cavern && work.kind !== 'room') wantsOut = true; // the way leads on from the overview

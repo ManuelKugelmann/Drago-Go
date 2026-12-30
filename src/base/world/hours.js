@@ -12,6 +12,10 @@ export function dimmed(hour, share) {
     return { ...hour, place: less(hour.place), things: less(hour.things, 0.4 + 0.6 * share), mates: less(hour.mates, 0.4 + 0.6 * share), dragon: hour.dragon.map((part) => part * (0.4 + 0.6 * share)), sun: hour.sun * share };
 }
 
+const LIT = { strength: { day: 0.5, dusk: 0.9, night: 1.2 }, reach: 3.4 }; // what a lantern throws on the ground round it
+/** With the light of the lantern whose colour the child has chosen. lamp: { at, color: [r, g, b] }, or null */
+export const withLantern = (hour, lamp, dark) => (lamp ? { ...hour, glows: [...hour.glows, { ...lamp, strength: blend(dark, (time) => LIT.strength[time]), reach: LIT.reach }] } : hour);
+
 /** world: of data/worlds.js. dark: of darkNow() in sunset.js, or 'day', 'dusk', 'night'. -> { place, dragon, things, mates … } as in LIGHTS, sun: 0..1, shine: its colour, glows: what shines there now */
 export const hourIn = (world, dark) => blend(dark, (time) => at(world, time));
 function at(world, time) {

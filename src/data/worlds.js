@@ -154,7 +154,7 @@ export const WORLDS = {
         glows: [{ at: [0, 5.6, -8], color: [1, 0.8, 0.4], strength: 0.8, reach: 10 }],
         things: [byFeet(-0.5, 'encounter/flowers', 0.32), byFeet(0.12, 'encounter/grass', 0.28)],
         homes: [{ x: 0.397, tall: 0.105 }, { x: 0.68, tall: 0.105 }, { x: 0.484, tall: 0.065 }, { x: 0.571, tall: 0.054 }], // no more than four have grass under their feet and are seen
-        stands: { chest: { x: 0.35, y: 0.83, size: 'toys' }, 'toy-ride': { x: 1.5, y: 0.765, size: 'toys', ledge: true, aside: true }, 'nature-bees': { x: -0.36, y: 0.61, size: 'toys', ledge: true, aside: true } }, sideLamps: { left: lamp([-2.2, 2, -0.6], LANTERN, 0.5, 5), right: lamp([2.8, 2.2, 0.6], LANTERN, 0.6, 5) },
+        stands: { chest: { x: 0.35, y: 0.83, size: 'toys' }, lantern: { x: 0.655, y: 0.79, size: 'toy' }, 'toy-ride': { x: 1.5, y: 0.765, size: 'toys', ledge: true, aside: true }, 'nature-bees': { x: -0.36, y: 0.61, size: 'toys', ledge: true, aside: true } }, sideLamps: { left: lamp([-2.2, 2, -0.6], LANTERN, 0.5, 5), right: lamp([2.8, 2.2, 0.6], LANTERN, 0.6, 5) },
         flight: flight(hollow('', '', 0.51)),
     },
     // the way down to the sea, as long as it is blocked: nobody lives here; seen: places that are to be in sight, as homes

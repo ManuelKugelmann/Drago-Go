@@ -138,8 +138,8 @@ const LYING = new Set(['path', 'trio', 'sentence', 'articles', 'pairs', 'gems'])
 
 /** The picture of a thing as an <svg> string: painted where the pictures are there, else drawn. */
 export function thingSvg(id, state) {
-    const thing = THINGS[id], painted = paintedThing(id, state), late = painted === null ? markLate(id, state) : '', lies = id === 'crystals' || (id === 'toy' && LYING.has(state?.game)) ? ' data-lies' : '';
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-thing.width / 2} ${-thing.height} ${thing.width} ${thing.height + 6}" aria-hidden="true"${lies}${late}>${painted ?? thing.svg(state)}</svg>`;
+    const thing = THINGS[id], painted = paintedThing(id, state), late = painted === null ? markLate(id, state) : '', mark = id === 'crystals' || (id === 'toy' && LYING.has(state?.game)) ? ' data-lies' : id === 'lantern' ? ' data-shines' : '';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-thing.width / 2} ${-thing.height} ${thing.width} ${thing.height + 6}" aria-hidden="true"${mark}${late}>${painted ?? thing.svg(state)}</svg>`;
 }
 
 /** The picture in a wish bubble. wish: { kind, id? } as in wishes.js */

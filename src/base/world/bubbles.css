@@ -63,6 +63,8 @@
 /* several pieces on the ground: each has its own shade, and none of them hops */
 .world-wishes .world-wish:has([data-lies]) { background: none; }
 .world-wish [data-lies] { filter: drop-shadow(0 2px 1px rgb(30 24 20 / 0.6)); animation: none; }
+/* a lantern stands on the ground, and a rim would make a disc of its glow */
+.world-thing-lantern svg { filter: none; animation: none; }
 .world-wish:nth-child(2) svg { animation-delay: -1.1s; }
 .world-wish:nth-child(3) svg { animation-delay: -2.2s; }
 .world-wish:active svg { scale: 0.94; }

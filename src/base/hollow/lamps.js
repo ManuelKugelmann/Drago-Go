@@ -11,7 +11,7 @@ const GIVES_WAY = 0.2;
 const much = (dark) => blend(dark, (name) => HOURS[name]);
 /** dark: of darkNow() in sunset.js, or a name; beat: as it flickers */
 export const lanternAt = ([x, y, z], dark, beat = 1) => ({ at: [x, y, z + GLASS.before], color: GLASS.color, strength: GLASS.strength * much(dark) * beat, reach: GLASS.reach });
-const sharesOf = (tint) => [1, 3, 5].map((from) => parseInt(tint.slice(from, from + 2), 16) / 255);
+export const sharesOf = (tint) => [1, 3, 5].map((from) => parseInt(tint.slice(from, from + 2), 16) / 255);
 /** door: of data/hollow.js; tint: '#rrggbb' */
 export const fireIn = ({ at: [x, y, z], high }, tint, dark, beat = 1) => ({ at: [x, y + high * FIRE.high, z], color: sharesOf(tint), strength: FIRE.strength * much(dark) * beat, reach: FIRE.reach });
 

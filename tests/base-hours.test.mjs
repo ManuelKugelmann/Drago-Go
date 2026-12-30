@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hourIn } from '../src/base/world/hours.js';
+import { hourIn, withLantern } from '../src/base/world/hours.js';
 import { LIGHTS, NIGHTS } from '../src/data/light.js';
 import { PLACES } from '../src/data/meetings.js';
 import { WORLDS } from '../src/data/worlds.js';
@@ -55,6 +55,14 @@ test('what shines inside the earth comes up with the dark; a fire is there at ev
         assert.ok(at(id, 'dusk').length && at(id, 'night').length, id);
     }
     assert.deepEqual(hourIn({}, 'night').glows, []);
+});
+
+test('the lantern a child has lit shines in its colour, stronger towards the night, beside what else shines there', () => {
+    const lamp = { at: [1, 0.3, 1], color: [0.5, 0.9, 1] }, shine = (dark) => withLantern(hourIn(WORLDS.play, dark), lamp, dark).glows;
+    assert.deepEqual([shine('day').length, shine('night').at(-1).color], [hourIn(WORLDS.play, 'day').glows.length + 1, lamp.color]);
+    assert.ok(shine('day').at(-1).strength < shine('dusk').at(-1).strength && shine('dusk').at(-1).strength < shine('night').at(-1).strength);
+    const hour = hourIn(WORLDS.play, 'day');
+    assert.equal(withLantern(hour, null, 'day'), hour);
 });
 
 test('no two kinds of dragons have the same evening', () => { // the night of water and forest is the one outside, there only the lamps differ

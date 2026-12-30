@@ -53,6 +53,10 @@ const BY_RIM = [[2, 24], [-19, 27], [20, 27]]; // the first one lies in front
 const EMBER_LIGHT = `<path d="M0 -46V-83" fill="none" stroke="#3a2418" stroke-width="2.6" stroke-linecap="round"/><path d="M0 -46V-82" fill="none" stroke="#c98f4e" stroke-width="1" stroke-linecap="round"/>
     <radialGradient id="base-emberlight"><stop offset="0.2" stop-color="#ffd890" stop-opacity="0.8"/><stop offset="1" stop-color="#ff9c4a" stop-opacity="0"/></radialGradient><circle class="base-emberglow" cx="0" cy="-17" r="40" fill="url(#base-emberlight)" opacity="0.5"/>`;
 
+/** The lantern burns in a colour: its light fades into the air round it, and what the painter saw through the glass takes that colour on. */
+const inColour = (color) => { const id = `base-light-${color.slice(1)}`; return `<radialGradient id="${id}"><stop offset="0.12" stop-color="${color}" stop-opacity="0.85"/><stop offset="0.4" stop-color="${color}" stop-opacity="0.42"/><stop offset="0.7" stop-color="${color}" stop-opacity="0.12"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>
+    <circle cx="0" cy="-31" r="38" fill="url(#${id})"/>${put('lantern', 35)}<ellipse cx="0" cy="-29" rx="11.5" ry="13" fill="${color}" style="mix-blend-mode:color"/><ellipse cx="0" cy="-27" rx="9" ry="10" fill="url(#${id})" opacity="0.6"/>`; };
+
 // needs: the pictures without which the thing stays drawn; svg(state): as in things.js
 const PAINTED = {
     basket: {
@@ -73,7 +77,7 @@ const PAINTED = {
     camera: { needs: ['marks'], svg: () => `<svg x="-33" y="-63" width="66" height="66" viewBox="768 0 96 96"><image href="${addresses.get('marks')}" width="1056" height="96"/></svg>` }, // the ninth mark of the sheet (kit.json)
     nest: { needs: ['nest'], svg: () => put('nest', 112, 0, -4) },
     goals: { needs: ['goals'], svg: ({ done = [] } = {}) => put('goals', NOTICES.wide) + written(done) },
-    lantern: { needs: ['lantern'], svg: ({ color = '#ffd66b' } = {}) => `<circle cx="0" cy="-34" r="30" fill="${color}" opacity="0.5"/>${put('lantern', 35)}<circle cx="0" cy="-31" r="11" fill="${color}" opacity="0.45"/>` },
+    lantern: { needs: ['lantern'], svg: ({ color = '#ffd66b' } = {}) => inColour(color) },
     emberlamp: { needs: ['ember-lantern'], svg: () => EMBER_LIGHT + put('ember-lantern', 36) },
     list: { needs: ['list'], svg: () => put('list', 58) },
     berry: { needs: ['berry'], svg: () => put('berry', 24) },
