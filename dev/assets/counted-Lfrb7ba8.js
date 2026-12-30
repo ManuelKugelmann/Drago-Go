@@ -1,0 +1,1 @@
+import{dc as e,ji as t}from"./index-CTF-NBDL.js";function n(n,r,i=``){n&&e(r?`task:right`:`task:missed`,{chapter:n,fact:t(i)})}export{n as t};
