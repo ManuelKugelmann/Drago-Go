@@ -10,7 +10,8 @@ from scipy import ndimage as ndi
 CRYSTALS, PLAIN = [(680, 330), (855, 602), (497, 790), (255, 378)], [(797, 398), (861, 494), (609, 782), (393, 780), (266, 718), (187, 621), (175, 498), (524, 295)]
 LANTERN, POSTS = (212, 276, 278, 354), [(381, 326), (499, 355), (762, 368)]  # of the ice slide: left, top, right, foot of the one that is painted, and the posts that carry one more each: the middle of their tops
 RING, STONE = (517, 548, 345, 243), (52, 100, 22)  # its middle and half its width and height; a stone reaches so far to the sides, up and down from its foot
-POINTER = [(636, 188), (664, 192), (548, 502), (784, 600), (780, 628), (520, 518), (468, 514), (468, 484)]  # the room it takes with its shadow
+POINTER, SHADOW, FOOT = [(636, 188), (664, 192), (548, 496), (520, 512), (468, 514), (468, 484)], [(510, 495), (548, 490), (784, 600), (780, 628), (500, 522)], (503, 500)
+LOW = 0.42  # it was painted almost from above, but on the map it is seen from low over the ground: so high is the floor then, for its painted height
 HUB = (480, 325)  # of the windmill
 UPPER_RIGHT, BESIDE = [(470, 311), (548, 228), (695, 45), (718, 42), (770, 76), (760, 98), (577, 256), (493, 321)], [(500, 20), (800, 20), (800, 345), (505, 345), (470, 311)]  # its arm there, and all the room the cloth takes beside it
 UPPER_LEFT, UNDER = [(254, 144), (300, 82), (318, 88), (490, 294), (469, 316), (434, 272), (382, 296)], [(370, 250), (470, 315), (455, 335), (400, 335)]
@@ -117,6 +118,12 @@ def cold_hearth(states):
     return [*cold, states[2]]
 
 
+def body(mask, near):
+    """The largest firm piece of a mask with what is so near to it, without what hangs on it by a thread."""
+    parts, count = ndi.label(ndi.binary_opening(mask, iterations=3))
+    return mask & ndi.binary_dilation(parts == 1 + np.argmax(ndi.sum(mask, parts, range(1, count + 1))), iterations=near)
+
+
 def sundial(floor, stands, last):
     """A stone for each hour, no more and no less: the twelve stones and the pointer are taken out of the painting and set round the empty floor. stands: the same with its stones, but without the pointer."""
     unlike = lambda one, by: ndi.gaussian_filter(np.abs(lab(last) - lab(one)).sum(-1), 1.2) > by
@@ -129,23 +136,27 @@ def sundial(floor, stands, last):
         near = (abs(columns - x) < side) & (rows > y - up) & (rows < y + down)
         parts, _ = ndi.label(other & near)
         found = [parts[r, c] for r in range(y - 60, y - 10, 6) for c in range(x - 14, x + 15, 7) if parts[r, c]]
-        pieces.append(((x, y), ndi.binary_fill_holes(parts == max(set(found), key=found.count))))
+        pieces.append(((x, y), body(ndi.binary_fill_holes(parts == max(set(found), key=found.count)), 9)))
     hours = {0: 0, 3: 1, 6: 2, 9: 3}
     free = [h for h in range(12) if h not in hours]
-    at = lambda h: (x0 + rx * np.sin(h * np.pi / 6), y0 - ry * np.cos(h * np.pi / 6))
+    at = lambda h: (x0 + rx * np.sin(h * np.pi / 6), y0 - ry * LOW * np.cos(h * np.pi / 6))
     rest = set(range(4, 12))
     for h in free:  # each takes the stone that stood nearest, for light and size
-        hours[h] = min(rest, key=lambda n: np.hypot(pieces[n][0][0] - at(h)[0], pieces[n][0][1] - at(h)[1]))
+        hours[h] = min(rest, key=lambda n: np.hypot(pieces[n][0][0] - at(h)[0], (pieces[n][0][1] - y0) * LOW + y0 - at(h)[1]))
         rest.discard(hours[h])
+    flat = lambda paint: cv2.warpAffine(np.float32(paint), np.float32([[1, 0, 0], [0, LOW, y0 * (1 - LOW)]]), floor.shape[1::-1], flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
+    floor = flat(floor)
     stones = floor.copy()
     for h in sorted(hours, key=lambda h: at(h)[1]):
         (x, y), mask = pieces[hours[h]]
         dx, dy = round(at(h)[0] - x), round(at(h)[1] - y)
         soft = np.roll(ndi.gaussian_filter(mask.astype(np.float32), 0.8), (dy, dx), (0, 1))[..., None]
         stones = stones * (1 - soft) + np.roll(last, (dy, dx), (0, 1)) * soft
-    pointer = unlike(stands, 9) & inside(POINTER, last)
-    soft = ndi.gaussian_filter(ndi.binary_fill_holes(pointer).astype(np.float32), 0.8)[..., None]
-    return [floor, stones, stones * (1 - soft) + last * soft]
+    new = unlike(stands, 9)
+    shade = laid(stones, flat(last), flat(new & inside(SHADOW, last)) > 0.5)
+    down = round((FOOT[1] - y0) * LOW + y0 - FOOT[1])
+    pointer = np.roll(body(ndi.binary_fill_holes(new & inside(POINTER, last)), 3), down, 0)
+    return [floor, stones, laid(shade, np.roll(last, down, 0), pointer)]
 
 
 def lanterns(states):
