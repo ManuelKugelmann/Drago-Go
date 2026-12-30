@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PAIRS, WRONG_ALLOWED, boardsFor, newBoard, newRound, isPair, choose, isReckoned, isWon, saidOf } from '../src/games/lovers/rules.js';
+import { PAIRS, WRONG_ALLOWED, boardsFor, newBoard, newRound, isPair, choose, isReckoned, isWon, saidOf, sumOf } from '../src/games/lovers/rules.js';
+import { factIn } from '../src/tasks/facts.js';
 import { LOVERS_BY_GRADE, LOVERS_TEXT } from '../src/data/lovers.js';
 import { createFresh } from '../src/games/fresh.js';
 import { seeded } from './seeded.mjs';
@@ -212,4 +213,24 @@ test('in the exercise book the first half of a board counts: the last pairs are 
         state = choose(state, a, left.find((b) => b !== a && isPair(board, a, b))).state;
     }
     assert.deepEqual(counted, state.boards.flatMap(() => Array.from({ length: PAIRS }, (_, n) => n < PAIRS / 2)));
+});
+
+test('a stone names the sum reckoned for it; where it is a pair to know by heart, the practice finds its key', () => {
+    assert.equal(factIn(sumOf({ target: 100, stones: [30, 70] }, 0)), 'pair 30 70');
+    assert.equal(factIn(sumOf({ target: 100, stones: [30, 70] }, 1)), 'pair 30 70');
+    assert.equal(factIn(sumOf({ target: 10, stones: [4, 6] }, 0)), 'pair 4 6');
+    assert.equal(sumOf({ target: 100, stones: [25, 75], writes: ['percent'] }, 0), ''); // "25 %" is no number pair
+    let pairs = 0, none = 0;
+    for (let grade = 1; grade <= 13; grade++) {
+        const random = seeded(grade * 17);
+        for (let i = 0; i < 40; i++) for (const board of newRound({ grade, random }).boards) board.stones.forEach((_, at) => {
+            const key = factIn(sumOf(board, at));
+            if (!key) { none += 1; return; }
+            pairs += 1;
+            assert.match(key, /^pair \d+ \d+$/);
+            assert.equal(key.split(' ').slice(1).reduce((sum, part) => sum + Number(part), 0), board.target, key);
+            assert.ok(!board.writes, key);
+        });
+    }
+    assert.ok(pairs > 1000 && none > 1000, `${pairs} stones of pairs to know by heart, ${none} of others`);
 });

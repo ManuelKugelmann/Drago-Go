@@ -67,6 +67,9 @@ export const isPair = (board, a, b) => a !== b && board.stones[a] + board.stones
  * How the stones at `a` and `b` and what they make together are said: "5", "(−15)", "−10"; "1/4", "0,5", "0,75". Hundredths make a comma number
  * where the wall has comma numbers, else a fraction: nothing is said in a writing the wall does not show.
  */
+/** The sum the child reckons for the stone at `a`, as a task would write it ("30 + ? = 100"); none where the stones are written as fractions, per cent or decimals. */
+export const sumOf = (board, a) => (board.writes ? '' : `${board.stones[a]} + ? = ${board.target}`);
+
 export function saidOf(board, a, b) {
     const sum = board.stones[a] + board.stones[b], second = board.texts[b];
     const written = !board.writes ? whole : board.writes.includes('decimal') ? decimal : WRITTEN[board.writes[0]];
