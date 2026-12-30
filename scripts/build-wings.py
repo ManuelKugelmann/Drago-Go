@@ -192,7 +192,7 @@ def export(folder, side):
     across = np.arange(W) / W * (OVER + WIDE) if side == 'right' else (W - 1 - np.arange(W)) / W * (OVER + WIDE)  # units from the inner edge of the picture
     painted = painted.astype(np.float32); painted[..., 3] *= np.clip((across - (OVER - FEATHER)) / (FEATHER * .8), 0, 1)[None]
     cell = 1560 / 132; start = round(HALF / cell) - round(FEATHER / cell); first = round((start * cell - (HALF - OVER)) * PX); piece = painted[:, first:] if side == 'right' else painted[:, :W - first]
-    Image.fromarray(piece.round().clip(0, 255).astype(np.uint8)).save(ART / f'deep/home-{side}.webp', quality=84, alpha_quality=100, method=6)
+    Image.fromarray(piece.round().clip(0, 255).astype(np.uint8)).save(ART / f'deep/home-{side}.webp', quality=80, alpha_quality=100, method=6)
     # how far away it is, on the knots of the old net going on
     far = cv2.medianBlur(((points - h.eye.cpu().numpy()) @ h.ahead.cpu().numpy()).astype(np.float32), 5); knots = np.arange(1, 67) * cell + HALF  # the last one of the old painting stays
     xs = (knots - (HALF - OVER)) / (OVER + WIDE) * (far.shape[1] - 1); xs = xs if side == 'right' else far.shape[1] - 1 - xs; ys = np.linspace(0, far.shape[0] - 1, 133)
