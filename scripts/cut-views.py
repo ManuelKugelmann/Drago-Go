@@ -7,8 +7,11 @@ Afterwards: lay-floors.py, which joins the ledge before an opening to what is se
 import sys
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+
+from soften_island import outline, untouched
 
 ART = Path(__file__).resolve().parent.parent / 'public/art'
 OUT = ART / 'base'
@@ -36,7 +39,8 @@ def scaled(name):
 FAR = .56     # of the view: how wide the island is seen from up here, far out at sea
 HIGHER = .36  # how far down in the view its horizon lies
 HAZE = .22    # and how much of the colour of that sky lies over it
-LINE, RIM = .2, .09  # shares of its painting: where the horizon is, and how soon it runs out into the sea round about
+LINE = .2     # share of its painting: where the horizon is
+SHALLOWS = .055  # of its width: so far from its shore its own water runs out into the sea round about
 
 
 def island():
@@ -55,8 +59,10 @@ def island():
         far = rng.random() ** 1.7; at = line + 4 + far * (high - line); long = (5 + 74 * far) * rng.uniform(.5, 1.5); left = rng.uniform(-40, wide); bend = 1 + 2.4 * far
         pen.line([(left + long * t, at + bend * np.sin(t * 6.3 + left)) for t in np.linspace(0, 1, 9)], fill=round(rng.uniform(16, 52)), width=1 + round(1.6 * far))
     lit = np.asarray(waves.filter(ImageFilter.GaussianBlur(.7))).astype(np.float32)[..., None] / 255; made = made + (np.array([214, 236, 238]) - made) * lit
-    across, deep = np.minimum(np.arange(broad), np.arange(broad)[::-1]) / broad, np.minimum(np.arange(tall) / tall * 2, (tall - 1 - np.arange(tall)) / tall * 2.6)
-    soft = np.clip(across / RIM, 0, 1)[None] * np.clip(deep / RIM, 0, 1)[:, None]; soft = (soft * soft * (3 - 2 * soft))[..., None]
+    own = cv2.resize(outline(*untouched()[:2]), (broad, tall), interpolation=cv2.INTER_AREA)  # along its shore, not in a box: its sky and its sea are not the ones here
+    ends = np.clip(np.minimum(np.arange(broad), np.arange(broad)[::-1]) / (SHALLOWS * broad), 0, 1); own = own * (ends > .4)  # where the painting ends
+    water = 1 - np.clip(cv2.distanceTransform((own < .5).astype(np.uint8), cv2.DIST_L2, 5) / (SHALLOWS * broad), 0, 1); water[:round(LINE * tall * 2.1)] = 0; water = cv2.GaussianBlur(water, (0, 0), broad / 90)
+    soft = np.maximum(own, water * water * (3 - 2 * water) * ends)[..., None]
     part = made[y:y + tall, x:x + broad]; made[y:y + tall, x:x + broad] = part + (one + ((top + warm) / 2 - one) * HAZE - part) * soft
     return Image.fromarray(np.clip(made, 0, 255).astype(np.uint8))
 
