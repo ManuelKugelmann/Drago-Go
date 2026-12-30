@@ -48,7 +48,7 @@ import { EVENING } from '../data/evening.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { exploreLine } from '../data/explore.js';
 import { startLife } from './life.js';
-import { timeNow } from '../sunset.js';
+import { darkNow, timeNow } from '../sunset.js';
 import { TEST_START, watchLocation } from './location.js';
 import { createDoors } from './enter-doors.js';
 import { createFinds } from './find-places.js';
@@ -211,7 +211,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** Spawn id -> species id, so a dragon keeps its kind for the whole session. */
     const resolved = new Map();
     /** Spawn id -> { dragon, stood, element } for dragons on the map. */
-    const outside = () => ({ time: $('.map-screen').dataset.daytime, weather: skyNow });
+    const outside = () => ({ time: Number($('.map-screen').dataset.dark ?? darkNow()), weather: skyNow }); // a meeting in the light the map has just now, as it glides (sunset.js)
     const shown = new Map(), THROWN_NEAR = 26, SMELLS_IT = 2; // px beside a dragon where a berry still reaches it; it comes from so many times as far as the child reaches
     let foodShown = null;
     loadThings().then(() => { if (foodShown !== null) showFood(foodShown); }); // the basket, and the berry a child takes out of it

@@ -46,7 +46,7 @@ export const SPARK_MAGIC = {
 };
 
 export const EMBER_TEXT = {
-    goal: 'Bring die Funken bis ganz nach oben. Dann wird die Leere wieder hell!',
+    goal: 'Bring die Funken nach oben, dann wird die Leere hell!',
     ask: ['Welches Tor nehmen wir?', 'Ein Rätsel-Tor! Lenk die Funken hinein!', 'Oh, neue Tore! Welches passt?'],
     more: (sparks) => `${sparks} Funken. Wo werden es am meisten?`,
     gift: { spread: 'Breit! Die Funken schieben überall die Leere zurück.', focus: 'Stark! Jetzt ganz nach oben mit den Funken!' },

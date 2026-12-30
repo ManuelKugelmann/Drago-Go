@@ -14,6 +14,22 @@ test('outside the hour gives the light, a cave has its own at every hour', () =>
     }
 });
 
+test('between two hours the light of a level lies between theirs, and at the hours themselves it is theirs', () => {
+    for (const { theme } of [...ISLANDS, FINALE].filter((island) => island.theme !== 'cave')) {
+        assert.equal(lightOf(theme, 0), null, 'full day: no light is laid over the picture');
+        assert.equal(lightOf(theme, 1), lightOf(theme, 'dusk'));
+        assert.equal(lightOf(theme, 2), lightOf(theme, 'night'));
+        const dusk = lightOf(theme, 'dusk'), night = lightOf(theme, 'night'), early = lightOf(theme, 0.5), late = lightOf(theme, 1.5);
+        early.dark.forEach((part, n) => assert.ok(Math.abs(part - (1 + dusk.dark[n]) / 2) < 1e-9, `${theme}: half way to dusk`));
+        late.dark.forEach((part, n) => assert.ok(Math.abs(part - (dusk.dark[n] + night.dark[n]) / 2) < 1e-9, `${theme}: half way to night`));
+        assert.ok(early.pool.reach === dusk.pool.reach && early.pool.color.every((part, n) => part >= dusk.pool.color[n] && part <= 1), 'the pool round the dragon comes softly');
+        assert.equal(fadeOf(theme, 1.5), fadeOf(theme, 'night') / 2);
+        assert.equal(fadeOf(theme, 0.5), 0);
+    }
+    assert.equal(lightOf('cave', 0.5), ADVENTURE_LIGHTS.cave);
+    assert.equal(fadeOf('cave', 1.5), 0);
+});
+
 test('by night a level loses of its own colour what the painted places lose, sand most; a cave and the day keep theirs', () => {
     for (const { theme } of [...ISLANDS, FINALE]) {
         for (const time of ['day', 'dusk']) assert.equal(fadeOf(theme, time), 0);

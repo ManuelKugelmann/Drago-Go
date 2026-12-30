@@ -19,7 +19,8 @@ import { createKeeper } from '../home/keeper.js';
 import { appear } from '../kit/appear.js';
 import { speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
-import { timeNow } from '../sunset.js';
+import { blend, nameOf } from '../map/three/sunlit.js';
+import { darkNow } from '../sunset.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
@@ -70,7 +71,7 @@ export async function openLand({ friend, grade }) {
         screen.append(canvas, header, says);
         document.body.append(screen);
 
-        const time = timeNow(), light = LIGHTS[time]; // the land lies inside the hollow world: no weather and no season comes in
+        const dark = darkNow(), time = nameOf(dark), light = blend(dark, (name) => LIGHTS[name]); // the hour's light glides (sunset.js); the land lies inside the hollow world: no weather and no season comes in
         lightSigns(screen, time);
         hangLights(screen, { dragon: light.dragon });
         // near: 1, or less while the land is seen from far; grow: how many times larger a large window shows all of it (grow.js)
@@ -79,7 +80,7 @@ export async function openLand({ friend, grade }) {
         grow();
         const painter = createPainter(canvas, { ground, seed: land.seed, time, light, changed: () => show() });
         const companion = createCompanion(screen, goes, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.footOf, nearOf: () => view.near * view.grow, far: () => view.near < 1, start: { x: START, y: ground.lawnAt(START) - 1 },
-            seenIn: (x, y) => (y >= ground.lawnAt(x) ? { name: SEEN_IN.below, much: 1 } : { name: SEEN_IN.above, much: LIGHTS[time].thrown }) });
+            seenIn: (x, y) => (y >= ground.lawnAt(x) ? { name: SEEN_IN.below, much: 1 } : { name: SEEN_IN.above, much: light.thrown }) });
         const purse = createPurse({ host: screen, sign }), signs = () => sign.getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
         const price = createPrice(screen);

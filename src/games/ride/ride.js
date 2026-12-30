@@ -5,7 +5,7 @@ import { LEG } from '../../data/legs.js';
 import { tapOn } from '../hand.js';
 import { emit } from '../../events.js';
 import { closed } from '../../storage/learned.js';
-import { PER_LAMP, NEEDED, rowsFor, defaultRow, chapterOf, wordsOf, isWon, advice } from './rules.js';
+import { NEEDED, rowsFor, defaultRow, chapterOf, wordsOf, isWon, advice } from './rules.js';
 import { atFork, FIRST_SLOT, groundAt, slopeAt } from './track.js';
 import { createRun, advance } from './sim.js';
 import { createPainter } from './painted.js';
@@ -176,7 +176,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         const gone = Math.min(STRETCHES, Math.floor(STRETCHES * run.rider.x / run.length)), score = `${MISS} ${run.bad}`;
         if (gone !== shown.gone) { way.now(Math.min(gone, STRETCHES - 1)); way.all(lit(STRETCHES, shown.gone = gone)); } // the ring: where the dragon rides
         if (run.good !== shown.good) {
-            if (run.good > shown.good && run.good % PER_LAMP === 0) emit('task:right', { chapter: chapterOf(row) }); // quick steps: so many numbers of the row count like one answer
+            for (let more = run.good - shown.good; more > 0; more--) emit('task:right', { chapter: chapterOf(row) }); // every number of the row the child took is an answer in the exercise book
             goal.all(lit(needed, shown.good = run.good));
         }
         if (score !== shown.score) count.innerHTML = shown.score = score;

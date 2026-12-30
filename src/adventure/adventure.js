@@ -18,7 +18,7 @@ import { earnStars } from '../garden/earn.js';
 import { calm } from '../calm.js';
 import { askTask } from '../home/task.js';
 import { watchSpeed } from '../speed.js';
-import { timeNow } from '../sunset.js';
+import { darkNow } from '../sunset.js';
 import { load, update } from '../storage/storage.js';
 import { artNames, loadPictures, picture, wholeArt } from './art.js';
 import { HELD } from './thingsArt.js';
@@ -92,7 +92,7 @@ export async function openAdventure({ friend, grade, level }) {
         const book = (await load('adventure', {})) ?? {};
         const others = Object.keys(book).filter((id) => id !== friend.id).map((id) => book[id]);
         const { id: picked, close } = await chooseLevel(levelChoices(ISLANDS, book[friend.id], others), friend, { ...finaleChoice(book, friend.id, MAP_IDS, FINALE), parts: FINALE.parts },
-            { at: book[friend.id]?.at, picture: pictureOf(friend, thrownBack('island', 'grass', timeNow())), shown: last });
+            { at: book[friend.id]?.at, picture: pictureOf(friend, thrownBack('island', 'grass', darkNow())), shown: last });
         if (!picked) { last(); return { finished }; }
         // the island stays as a still picture until the level is there
         const played = await playLevel({ friend, grade, level: picked, came: close, stays: true }).finally(close);
@@ -141,7 +141,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         if (scene.ending?.place) { scene.ending.place = lampPlace(); draw(); } // the room for the lantern is another one now
         if (scene.found?.fresh) { Object.assign(scene.found, { place: chartPlace(), sheets: null }); draw(); } // and for the map
     };
-    const time = timeNow(), place = thrownBack(`place-${island.id}`, island.theme, time), scene = createScene(fit, island, pictureOf(friend, place), time);
+    const dark = darkNow(), place = thrownBack(`place-${island.id}`, island.theme, dark), scene = createScene(fit, island, pictureOf(friend, place), dark); // the light of the hour as it is when the place is entered, gliding between day, dusk and night
 
     let asking = false, finished = false, story = false, held = null, left = false; // story: a piece of the story waits for its button; held: the arrow key that is down
     let onDo = null, coming = 0; // coming: the wait before a thing's tasks come
@@ -335,7 +335,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
             many: tasksLeft(island, state, thing),
             hello: plan.text,
             missed: missTask,
-            ...taskPlace(island, timeNow()), // in this place and at its hour, not in the dragon's own cave
+            ...taskPlace(island, darkNow()), // in this place and at its hour, not in the dragon's own cave
             solved() { payTask(); return happen(thing); }, // what the task did to the thing is what the dragon says before the next one
         });
         asking = false;

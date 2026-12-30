@@ -40,6 +40,9 @@ export const options = { ownDragon: true, quiet: true, homeLand: true };
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const MOVE_ON = 0.8; // seconds from one bridge to the next
+// The drive is shown faster than its physics reckon it (the same steps, so the same bridge still ends the same way): about five seconds instead of
+// eight; a tap while it runs lets it go on at once (owner: short, never waited for).
+const DRIVE = { pace: 1.7, hurried: 5 };
 const TAIL = 8; // css px the point of the speech bubble reaches below it
 const AT_REST = 30; // ms between two pictures while nothing is built or driven: the water alone needs no more
 const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
@@ -96,7 +99,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     way.node.classList.add('builder-dots');
     if (round.sites.length > 1) inBubble(way.node); // in the bubble's lower edge; one bridge alone needs no lamp
     const bubble = root.closest('.game')?.querySelector('.game-say');
-    let scene = null, view = null, moving = null, stripped = '', wanted = { size: 0, sharp: '' }, signs = 0; // signs: px from the top that the bubble takes
+    let scene = null, view = null, moving = null, stripped = '', wanted = { size: 0, sharp: '' }, signs = 0, hurried = false; // signs: px from the top that the bubble takes; hurried: a tap has told the drive to go on
     const looks = createLooks({ friend, others: round.others, time, canvas }); // the dragons' moving pictures
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
     const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, weight: null, stock: null, freight: [], loading: false, starting: false, train: null, tumble: null, loads: [], dock: null, heap: [], tag: null };
@@ -365,6 +368,8 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     }
 
     // ---------- the drive ----------
+    root.addEventListener('pointerdown', () => { if (model.run) hurried = true; });
+    root.addEventListener('keydown', (event) => { if (model.run && (event.key === 'Enter' || event.key === ' ')) hurried = true; });
     go.addEventListener('click', () => {
         if (model.run || model.starting || moving) return;
         if (!isClosed(model.site)) { model.call = 'gap'; say(TEXT.open); return; }
@@ -494,9 +499,9 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             restrip(scene, looks.strips(wanted.size));
             stripped = wanted.sharp;
         }
-        if (model.starting && isUp(model.train)) { reload(model.train); Object.assign(model, { starting: false, run: createCrossing(model.site) }); }
+        if (model.starting && isUp(model.train)) { reload(model.train); hurried = false; Object.assign(model, { starting: false, run: createCrossing(model.site) }); }
         if (model.run) {
-            advance(model.run, dt);
+            advance(model.run, dt * (hurried ? DRIVE.hurried : DRIVE.pace));
             for (const event of model.run.events.splice(0)) heard(event);
         }
         trained(dt);
