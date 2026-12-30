@@ -41,13 +41,13 @@ function round(random, steps, given, keep = 2) {
     });
 }
 
-/** script(random, grade) -> { steps, given: the sum, function or equation all its steps are about (the last task has it too if it says something of its own), alone: { line, answer, wrong, … }, key: what tells it from another one } */
+/** script(random, grade) -> { steps, given: the sum, function or equation all its steps are about (the last task has it too if it says something of its own), alone: { line, answer, wrong, draw: a drawing of its own, helped: what is drawn after a miss (else its own drawing, else the last one of the steps; null: none), … }, key: what tells it from another one } */
 function taught(random, grade, script) {
     const rounds = [];
     for (let tries = 0; rounds.length < 3 && tries < DRAWS; tries++) { const one = script(random, grade); if (tries > DRAWS / 2 || !rounds.some(({ key }) => key === one.key)) rounds.push(one); }
     const [first, second, last] = rounds, asked = second.steps.filter(({ answer, once }) => answer !== undefined && !once), end = last.steps.findLast(({ answer }) => answer !== undefined), alone = last.alone ?? end;
     asked[0] = { ...asked[0], say: `${TEXT.again} ${asked[0].say}`, draw: asked[0].draw ?? second.steps.find(({ draw }) => draw)?.draw ?? null };
-    return [...round(random, first.steps, first.given, first.keep), ...round(random, asked, second.given, second.keep), made({ say: alone.say ?? TEXT.alone, given: alone.given ?? (alone.say ? last.given : null), line: cut(alone.line), draw: alone.draw ?? null, ask: askOf(random, { ...alone, help: alone.help ?? end.help, helped: alone.helped ?? last.steps.findLast(({ draw }) => draw)?.draw ?? null }), alone: true })];
+    return [...round(random, first.steps, first.given, first.keep), ...round(random, asked, second.given, second.keep), made({ say: alone.say ?? TEXT.alone, given: alone.given ?? (alone.say ? last.given : null), line: cut(alone.line), draw: alone.draw ?? null, ask: askOf(random, { ...alone, help: alone.help ?? end.help, helped: alone.helped !== undefined ? alone.helped : alone.draw ?? last.steps.findLast(({ draw }) => draw)?.draw ?? null }), alone: true })];
 }
 
 const drawOf = (task, solved) => (task.figure ? { figure: solved ? task.figure : hintOf(task.figure) } : task.seen ? { seen: task.seen, solved } : task.picture ? { picture: task.picture } : null);

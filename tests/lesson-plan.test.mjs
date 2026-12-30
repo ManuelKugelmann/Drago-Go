@@ -89,3 +89,16 @@ test('the last task of a script says itself what it is about: the lines before i
         }
     }
 });
+
+test('after a miss at the last task its own drawing stays there, never the one of the steps before', () => {
+    const wrong = new Set();
+    let own = 0;
+    for (const subject of SUBJECTS) for (const grade of GRADES) for (const chapter of chaptersOf(subject, grade)) for (const script of scriptsOf(chapter, grade)) {
+        const last = lesson(chapter, grade, seeded(grade), [script]).at(-1);
+        if (!last.draw || script(seeded(grade), grade).alone?.helped) continue;
+        own++;
+        if (last.ask.helped !== last.draw) wrong.add(`${subject}:${chapter.kind} ${script.name}`);
+    }
+    assert.ok(own > 40, `${own} last tasks with a drawing of their own`);
+    assert.deepEqual([...wrong], []);
+});

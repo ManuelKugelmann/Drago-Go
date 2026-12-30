@@ -1,7 +1,7 @@
 // Draws the land: what lies behind it (behind.js), the wall of earth that stays where something was dug away, the natural ground as clods (clods.js): one
 // outline round all cells of a material, rounded; what is built as stones on the net of cells (corners.js); all of it a little uneven (sway.js); then what
 // stands in single cells, the garden's things (stood.js), and what the finger is about to do. Canvas 2D: one path and one fill for a material.
-import { BLOCKS, CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
+import { CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
 import { fidelity } from '../fidelity.js';
 import { createBehind } from './behind.js';
 import { createBuilt } from './built/draw.js';
