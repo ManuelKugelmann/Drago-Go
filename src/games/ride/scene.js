@@ -1,4 +1,5 @@
 // Paints the ride: sky, far ridges, the two routes with what stands on them, and the dragon that slides and flies.
+import { SMALLEST } from '../fit.js';
 import { hash } from '../hash.js';
 import { boxOf, sharpnessOf } from '../zoom.js';
 import { drawRider } from './rider.js';
@@ -17,6 +18,12 @@ const LANDING_FLECKS = 9; // thrown up at once when the belly touches down
 // Every number is written in one font, made larger or smaller by the canvas: a font the canvas is given anew has
 // to be read anew, and that cost more than all the rest of a number.
 const LETTERS = 20, WRITING = `700 ${LETTERS}px ${FONT}`;
+// A number on the hill is never smaller than the smallest writing of the games on the glass, as long as it has room on its ball or board:
+// most: units it may be high there. wanted: units, as it is drawn where the picture is large enough.
+const DIGIT = 0.6; // of its height, how wide a digit is
+const lettersOf = (scene, wanted, most) => Math.min(most, Math.max(wanted, SMALLEST / scene.seen));
+const onBall = (scene, n, r, share) => lettersOf(scene, r * share, (2 * r - 6) / (DIGIT * String(n).length));
+
 function write(ctx, text, x, y, px) {
     const grown = px / LETTERS;
     ctx.save();
@@ -204,7 +211,7 @@ function signpost(ctx, scene, e, y, lane) {
         ctx.lineTo(e.x + 14, top + tip);
         ctx.lineTo(e.x + 22, top - tip);
         ctx.fill();
-        write(ctx, e.gate[side].n, e.x + 48, top + 1.5, 22);
+        write(ctx, e.gate[side].n, e.x + 48, top + 1.5, lettersOf(scene, 22, 28));
     }
 }
 
@@ -246,7 +253,7 @@ function things(ctx, scene, run, lane) {
             if (painter) {
                 painter.number(ctx, e.x, cy, size);
                 ctx.fillStyle = INK;
-                write(ctx, e.n, e.x, cy + 1.5, r * (e.n > 99 ? 0.7 : 0.86));
+                write(ctx, e.n, e.x, cy + 1.5, onBall(scene, e.n, r, e.n > 99 ? 0.7 : 0.86));
                 continue;
             }
             ctx.fillStyle = 'rgb(27 43 58 / 0.22)';
@@ -263,7 +270,7 @@ function things(ctx, scene, run, lane) {
             ctx.arc(e.x, cy, r - 2, 0, TAU);
             ctx.stroke();
             ctx.fillStyle = INK;
-            write(ctx, e.n, e.x, cy + 1.5, r * (e.n > 99 ? 0.76 : 0.92));
+            write(ctx, e.n, e.x, cy + 1.5, onBall(scene, e.n, r, e.n > 99 ? 0.76 : 0.92));
         }
     }
 }
@@ -294,6 +301,7 @@ export function drawScene(ctx, scene, run, dt) {
     const away = !p.ground && p.airTime > AIR.after ? 1 : 0;
     scene.far += Math.sign(away - scene.far) * Math.min(AIR.ease * dt, Math.abs(away - scene.far));
     const seen = scene.scale * (1 - AIR.wide * scene.far * scene.far * (3 - 2 * scene.far)); // px per unit now
+    scene.seen = seen;
     scene.vw = scene.width / seen;
     scene.vh = scene.height / seen;
     scene.top = scene.head / seen;
