@@ -376,8 +376,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (playing || !stage) return 0;
             const rest = stage.painted(now, live?.glows(), fresh);
             if (!stage) return 0;
-            const lights = stage.lights();
-            live?.set({ aside: stage.aside(), ...(lights.length ? { lights } : {}) });
+            const lamps = stage.lights();
+            live?.set({ aside: stage.aside(), ...(lamps.length ? { lights: lamps } : {}) });
             return rest; // for so many ms the place wants no new picture
         } });
         measure();
