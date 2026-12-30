@@ -10,9 +10,9 @@ const LEAST = 0.42, FREE = 0.0125, MOST = 1 - 2 * FREE; // so much of the painti
 
 const CAUGHT = 0.6; // the first the child sees through the opening, as a share of the angle inside: the cavern then opens to all sides, and nothing beyond its painting is ever seen
 
-/** The flight for a window of this shape (width / height). What stands `aside` need not be in sight at once: the child finds it when it looks round (looking.js). seen: how far the painter sees to one side, as a tangent. */
+/** The flight for a window of this shape (width / height). What stands `aside` need not be in sight at once: the child finds it when it looks round (looking.js); what stands `behind` everybody is in sight anyway. seen: how far the painter sees to one side, as a tangent. */
 export function flightIn(world, aspect) {
-    const { picture, flight } = world, stands = Object.values(world.stands ?? {}).filter(({ hangs, aside }) => !hangs && !aside), under = stands.length ? FOOT : UNDER;
+    const { picture, flight } = world, stands = Object.values(world.stands ?? {}).filter(({ hangs, aside, behind }) => !hangs && !aside && !behind), under = stands.length ? FOOT : UNDER;
     const places = placesIn({ picture, homes: [...world.homes, ...(world.seen ?? [])] }), half = extentsOf(1, 'sit').long / 2 / PAINTED;
     const wide = Math.max(...places.map(({ x, tall }) => Math.abs(x - 0.5) + tall * half + SIDE), ...stands.map(({ x }) => Math.abs(x - 0.5) + BESIDE));
     const top = Math.min(...places.map(({ y, tall }) => y - tall)) - OVER, low = Math.max(...places.map(({ y }) => y), ...stands.map(({ y }) => y));
