@@ -58,6 +58,7 @@ import { LAYER, createWorld } from './solid/world.js';
 
 /** So far one sees: a little farther than the country reaches (three/country.js); the mountains and the sky lie behind everything. */
 const SEEN_M = 20_000;
+const NEARLY = 1.15; // what is so little beside the picture counts as in sight, too: of half its width and height
 const PATIENCE_MS = 12000;
 const ASK_AGAIN_MS = 9000, KEEP_AFTER_MS = 3000;
 /** Beyond the first the numbers get coarse, and nobody walks there: the world is laid out anew around the new place. After a jump as far as the second one, through a gate, too. */
@@ -503,6 +504,11 @@ export function createView(container, { at, metres, on }) {
         },
         /** The eye is so high that dragons are seen from the top. */
         above: () => above,
+        /** Whether that place on the ground is in sight just now, or nearly. */
+        sees({ lat, lon }) {
+            const [x, y] = frame.toXY(lat, lon), foot = new Vector3(x, y, landAt(x, y) + world.deck(x, y)).project(camera);
+            return foot.z < 1 && Math.abs(foot.x) < NEARLY && Math.abs(foot.y) < NEARLY;
+        },
         ease: showStep,
         /** For measuring: what the last picture cost. */
         cost: () => ({ ...renderer.info.render, ...renderer.info.memory })

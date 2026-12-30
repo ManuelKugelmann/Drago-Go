@@ -20,6 +20,8 @@ import { asManyTimes, onlyAThird, partOfPi, piStays, whichSide } from './solids.
 import { asFarBothWays, halfAndHalf, orderDoesNotMatter, pointsOrPercent, productTells, rootOfVariance, whatItStandsFor } from './spreads.js';
 import { closerAndCloser, noughtTimes, oneFallsOut, rootOnTop, sameHeight, signTurns, signsToo, squareFirst, timesBecomesPlus, timesOver, twoSolutions, upFromBelow, whatYouKnowGoesIn, wherePitLies } from './unknowns.js';
 import { acrossNought, firstForOne, firstThings, longestSide, sameBottom, steepness, tenPerCent, timesItself, xAlone } from './upper.js';
+import { allGoodWishes, diciOrAnta, englishAnswers, englishDays, englishFields, englishRelatives, englishTrying, italianAnswers, italianDays, italianFields, italianRelatives, italianTrying, teenOrTy, whoIsIt } from './speech.js';
+import { askInOrder, atTheOtherEnd, beforeTheLink, leaveItOut, oneSoundInside, partAndPlace, readToTheEnd, theOneSign, tryEveryWord, whatTheSentenceDoes, whereItIsHeard, whereVerbsMeet, withoutTheFront } from './words.js';
 
 const SCRIPTS = {
     'math:numberPairs': () => [pairOfTen],
@@ -179,7 +181,7 @@ const SCRIPTS = {
     'german:sentencePart': () => [threeParts],
     'german:passive': () => [itIsDone],
     'german:dasDass': () => [whichOrThat],
-    'german:comma': (grade) => (grade < 8 ? [commaBefore] : []), // later on all the rules are shown
+    'german:comma': (grade) => (grade < 8 ? [commaBefore] : [whereVerbsMeet, beforeTheLink, leaveItOut]),
     'german:verbForm': () => [otherVowel],
     'german:wordFamily': () => [sameStem],
     'german:spelling': (grade) => (grade < 5 ? [hearTheVowel] : [sharpAndAgain]),
@@ -189,6 +191,28 @@ const SCRIPTS = {
     'german:clauseKind': () => [whatItTells],
     'german:subjunctive': () => [toldOn, onlyThought],
     'german:nominalisation': () => [madeIntoNouns],
+    'german:pictureWord': () => [readToTheEnd],
+    'german:pictureSentence': () => [tryEveryWord],
+    'german:vowel': () => [oneSoundInside],
+    'german:rhyme': () => [withoutTheFront],
+    'german:opposite': () => [atTheOtherEnd],
+    'german:foreignWord': () => [partAndPlace],
+    'german:figure': () => [askInOrder],
+    'german:term': () => [theOneSign],
+    'german:styleDevice': () => [whatTheSentenceDoes],
+    'german:register': () => [whereItIsHeard],
+    'english:englishPicture': () => [englishRelatives],
+    'english:topic': () => [englishFields],
+    'english:colourDay': () => [englishDays],
+    'english:numberWord': () => [teenOrTy],
+    'english:englishSentence': () => [englishTrying],
+    'english:phrase': () => [whoIsIt, englishAnswers],
+    'italian:italianPicture': () => [italianRelatives],
+    'italian:italianTopic': () => [italianFields],
+    'italian:italianColourDay': () => [italianDays],
+    'italian:italianNumber': () => [diciOrAnta],
+    'italian:italianSentence': () => [italianTrying],
+    'italian:italianPhrase': () => [allGoodWishes, italianAnswers],
     'english:grammar': (grade) => (grade < 6 ? [smallS, yesterdayEd] : grade < 7 ? [justNow] : grade < 9 ? [justNow, ifItRained] : grade < 11 ? [ifItRained, oneStepBack] : [oneStepBack, neverHaveI]),
     'english:irregularPast': () => [threeInARow],
     'english:participle': () => [afterHave],

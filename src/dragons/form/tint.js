@@ -53,10 +53,10 @@ function capOf(dragon, own) {
     return Object.fromEntries(Object.entries({ dark: low, light: high, under: tinted && whole ? high : under, wart }).map(([part, hex]) => { const plain = rgb(hex); return [part, own(plain).map((value, i) => value + (plain[i] - value) * kept)]; }));
 }
 
-/** Works its colours out in turns of their own, so that making its form takes no longer than one may. -> a promise */
-export async function coloursReady(dragon) {
-    await inTurn(() => prepareColours(dragon));
-    await inTurn(() => { coloursOf(dragon); });
+/** Works its colours out in turns of their own, so that making its form takes no longer than one may. place: of turns.js. -> a promise */
+export async function coloursReady(dragon, place) {
+    await inTurn(() => prepareColours(dragon), place);
+    await inTurn(() => { coloursOf(dragon); }, place);
 }
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
