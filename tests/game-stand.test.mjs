@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { behindOf } from '../src/dragons/extents.js';
 import { LEAST, standOf } from '../src/games/stand.js';
 
 const room = { left: 0, top: 0, right: 412, bottom: 800 }, words = { left: 74, top: 12, right: 396, bottom: 96 };
@@ -33,8 +34,10 @@ test('a hatchling is not shown tiny, and an old one no taller than its room', ()
     assert.equal(standOf(box(0, 400, 412, 100), { x: 0.5, high: 120 }, words, room, 1, box(20, 150, 380, 20)).between, true); // no tail through them
 });
 
-test('it stays within the window, and none stands below its lower edge', () => {
-    const spot = standOf(box(0, 400, 412, 100), { x: 0.02, high: 200 }, words, room), middle = spot.left + spot.width / 2;
-    assert.ok(middle - 200 * 0.45 >= 0);
+test('it stays within the window with its wings, and none stands below its lower edge', () => {
+    const middleOf = (x, behind) => { const spot = standOf(box(0, 400, 412, 100), { x, high: 200 }, words, room, 1, null, behind); return spot.left + spot.width / 2; };
+    for (const [species, look] of [['frostling'], ['farnfluegel'], ['skystorm', { wings: 'large' }]]) assert.ok(middleOf(0.02, behindOf(species, look)) - 200 * behindOf(species, look) >= 0);
+    assert.ok(behindOf('farnfluegel') > behindOf('frostling') && behindOf('skystorm', { wings: 'large' }) > behindOf('skystorm', { wings: 'small' }));
+    assert.ok(middleOf(0.98) + 200 * 0.45 <= 412);
     assert.equal(standOf(box(0, 700, 412, 100), { x: 0.5, y: 1.2, high: 150 }, words, room), null);
 });

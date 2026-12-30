@@ -20,6 +20,10 @@ const at = (values, growth) => {
     return values[next - 1] + share * (values[next] - values[next - 1]);
 };
 
+/** How far the picture of a standing dragon that looks to the right reaches to the left of its feet, wing and tail, in its own heights: measured on all kinds and 56 wild ones. */
+export const behindOf = (species, look) => (look?.wings === 'large' || LONG_WINGED.includes(species) ? 0.67 : 0.55);
+const LONG_WINGED = ['farnfluegel'];
+
 /** How a dragon of this look stands, for extentsOf(). */
 export const standOf = (look) => (look?.gait === 'four' ? 'four' : 'stand');
 /** growth: 0..1, pose: 'stand', 'four', 'sit', 'lie' or 'fly' -> { ahead, behind, long, wide, rump, tall } */
