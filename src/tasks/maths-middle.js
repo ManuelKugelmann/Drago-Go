@@ -95,7 +95,7 @@ export function areas(random) {
         if (way === 2) return amount(random, `Dreieck: ${of(all / 2, size)} groß, Grundseite ${of(base, unit)}.  Höhe = ?`, unit, h, [h / 2, h * 2, h + 1], `Das Rechteck darum ist doppelt so groß: ${all}. ${all} : ${base} = ${h}.`, drawn('triangle', base, h, 0, { asked: 'h' }));
         return amount(random, `Dreieck: Grundseite ${of(base, unit)}, Höhe ${of(h, unit)}. ${asks}`, size, all / 2, [all, base + h, all / 2 + base], `Es ist halb so groß wie das Rechteck darum: ${base} · ${h} = ${all}. ${all} : 2 = ${all / 2}.`, drawn('triangle', base, h));
     }
-    if (way === 3) return amount(random, `Parallelogramm: Grundseite ${of(a, unit)}, Höhe ${of(h, unit)}. ${asks}`, size, a * h, [(a * h) / 2, 2 * (a + h), a * h + a], `So groß wie ein Rechteck mit derselben Höhe: ${a} · ${h} = ${a * h}.`, drawn('parallelogram', a, h));
+    if (way === 3) return amount(random, `Parallelogramm: Grundseite ${of(a, unit)}, Höhe ${of(h, unit)}. ${asks}`, size, a * h, [(a * h) / 2, 2 * (a + h), a * h + a], `So groß wie ein Rechteck mit derselben Grundseite und Höhe: ${a} · ${h} = ${a * h}.`, drawn('parallelogram', a, h));
     const c = integer(random, 2, a - 1), both = a + c, high = both % 2 && h % 2 ? h + 1 : h;
     return amount(random, `Trapez: ${of(a, unit)} und ${of(c, unit)} sind parallel, Höhe ${of(high, unit)}. ${asks}`, size, (both * high) / 2, [both * high, a * high, a * c], `${a} + ${c} = ${both}. ${both} · ${high} = ${both * high}. Davon die Hälfte: ${both * high} : 2 = ${(both * high) / 2}.`, drawn('trapezoid', a, high, c));
 }

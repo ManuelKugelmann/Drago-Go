@@ -116,8 +116,8 @@ export function twoStepsOn(random) {
     return {
         key: `${one.seen.cells.join(';')} ${one.seen.blue}`,
         steps: [
-            { say: 'Das wird ein Würfel. Blau bleibt am Boden, das Feld daneben klappt hoch. Wohin kommt es?', draw: shown(one.seen), line: 'das Feld daneben: _', answer: 'an die Seite', wrong: ['nach oben'], help: 'Es hängt mit einer Kante am Boden fest.', once: true },
-            { say: 'Das nächste in derselben Reihe klappt noch einmal um. Wohin kommt das?', line: 'das übernächste: _', answer: 'nach oben', wrong: ['an die Seite'], help: 'Falte es in Gedanken: hoch und dann noch einmal um.', once: true },
+            { say: 'Das wird ein Würfel. Blau bleibt am Boden, das Feld daneben klappt hoch. Wohin kommt es?', draw: shown(one.seen), line: 'das Feld daneben: _', answer: 'an die Seite', wrong: ['als Deckel obendrauf'], help: 'Es hängt mit einer Kante am Boden fest.', once: true },
+            { say: 'Das nächste in derselben Reihe klappt noch einmal um. Wohin kommt das?', line: 'das übernächste: _', answer: 'als Deckel obendrauf', wrong: ['an die Seite'], help: 'Falte es in Gedanken: hoch und dann noch einmal um.', once: true },
             { say: 'Geh also vom blauen Feld zwei Schritte geradeaus. Bei welchem Buchstaben kommst du an?', line: 'gegenüber von Blau: _', answer: one.answer, wrong: wrong(one), help: 'Bleib in einer Reihe: ein Feld überspringen, dann bist du da.' },
         ],
         alone: { draw: shown(last.seen), line: 'gegenüber von Blau: _', answer: last.answer, wrong: wrong(last), help: 'Zwei Schritte geradeaus in einer Reihe.' },

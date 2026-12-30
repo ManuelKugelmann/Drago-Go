@@ -27,7 +27,7 @@ export function asManyTimes(random) {
             { say: `Alle Seiten werden mit derselben Zahl malgenommen. Die andere Seite war ${other} cm lang.`, line: `${by} · ${other} cm = _ cm`, answer: by * other, help: `Auch sie wird ${by}-mal so lang.` },
             { say: `Jetzt die Fläche: Das alte Bild passt ${by}-mal nebeneinander und ${by}-mal übereinander hinein.`, line: `${by} · ${by} = _`, answer: by * by, help: `${by} Reihen mit je ${by} Bildern.` },
             { say: `Schatten: Ein Stab von ${stick} m wirft ${shade} m Schatten, ein Baum ${shade * far} m. Wievielmal so lang ist das?`, line: `${shade * far} : ${shade} = _`, answer: far, help: 'Vergleich die beiden Schatten.', once: true },
-            { say: 'So viele Male so hoch wie der Stab ist dann auch der Baum.', line: `${far} · ${stick} m = _ m`, answer: far * stick, help: 'Höhe und Schatten werden mit derselben Zahl malgenommen.', once: true },
+            { say: 'Mit derselben Zahl nimmst du auch die Höhe mal. Wie hoch ist also der Baum?', line: `${far} · ${stick} m = _ m`, answer: far * stick, help: 'Höhe und Schatten werden mit derselben Zahl malgenommen.', once: true },
         ],
         alone: { given: `Seiten: ${by}-mal so lang`, say: 'Und jetzt ganz allein! Und die Fläche?', line: 'Fläche: _-mal so groß', answer: by * by, help: `${by}-mal nebeneinander und ${by}-mal übereinander.` },
     };
