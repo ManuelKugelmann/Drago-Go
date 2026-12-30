@@ -85,15 +85,31 @@ export function dragonSeen(id, camera, seen, width, height) {
 /** So far a stretch must be moved until it lies between two edges; is it longer than that, its end counts. */
 const into = (from, to, first, last) => (to > last ? last - to : Math.min(last - to, Math.max(0, first - from)));
 const awayFrom = (id, camera, seen, width, height) => { const [left, top, right, bottom] = dragonSeen(id, camera, seen, width, height); return [into(left, right, AIR, width - AIR), into(top, bottom, SIGNS_END + AIR, height - seen.front - AIR)]; };
-/** Where one comes in when dragons stand before these openings, the one that needs the child most first: if none of them would be seen, the view goes as far aside and up as it takes to see that one. */
+/** The first of these views with as few boards as possible behind the signs. */
+function clearest(looks, seen, width, height) {
+    let best = null, least = Infinity;
+    for (const look of looks) {
+        const cut = Object.keys(HOLLOW.doors).filter((id) => isCut(id, look, seen, width, height)).length;
+        if (cut < least) [best, least] = [look, cut];
+        if (!least) break;
+    }
+    return best;
+}
+const NEAR = SHIFTS.flatMap((x) => SHIFTS.map((y) => [x, y])).sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); // px, the nearest first
+/** This view and those a little aside, higher or lower, the nearest first, in which the dragon there is seen as well. */
+function around(look, id, seen, width, height) {
+    const hidden = (one) => awayFrom(id, one, seen, width, height).reduce((all, way) => all + Math.abs(way), 0), most = hidden(look) + 0.5;
+    return NEAR.map(([x, y]) => within(seen, { ...look, x: look.x + x / look.zoom, y: look.y + y / look.zoom }, width, height)).filter((one) => hidden(one) <= most);
+}
+/** Where one comes in when dragons stand before these openings, the one that needs the child most first: if none of them would be seen, the view goes as far aside and up as it takes to see that one, and a little on if a board would hang behind the signs there. */
 export function lookFor(ids, seen, width, height) {
     const start = firstLook(seen, width, height), ways = ids.map((id) => awayFrom(id, start, seen, width, height));
     if (!ids.length || ways.some(([x, y]) => !x && !y)) return start;
-    return within(seen, { ...start, x: start.x - ways[0][0] / start.zoom, y: start.y - ways[0][1] / start.zoom }, width, height);
+    const look = within(seen, { ...start, x: start.x - ways[0][0] / start.zoom, y: start.y - ways[0][1] / start.zoom }, width, height);
+    return clearest(around(look, ids[0], seen, width, height), seen, width, height);
 }
 /** Where one comes in: at its foot, a little higher or lower if a board would hang behind the signs there. */
 export function firstLook(seen, width, height) {
     const foot = within(seen, { x: seen.middle[0] + (START[0] - 0.5) * HOLLOW.unit[0] * seen.unit, y: seen.middle[1] + (START[1] - 0.5) * HOLLOW.unit[1] * seen.unit, zoom: seen.first }, width, height);
-    const up = (px) => within(seen, { ...foot, y: foot.y - px / seen.first }, width, height), cut = (look) => Object.keys(HOLLOW.doors).filter((id) => isCut(id, look, seen, width, height)).length;
-    return SHIFTS.map(up).reduce((best, look) => (cut(look) < cut(best) ? look : best));
+    return clearest(SHIFTS.map((px) => within(seen, { ...foot, y: foot.y - px / seen.first }, width, height)), seen, width, height);
 }
