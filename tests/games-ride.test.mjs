@@ -288,7 +288,7 @@ test('the rows of class 5 and the square numbers ride like the others: who knows
             assert.ok(won >= 56, `${row} with ${name}: ${won} of 60 won`);
         }
     }
-    // blind hands read no numbers, so every row is the same ride for them: one row stands for all
+    // blind hands read no numbers: the rows differ for them only by what chance lays on the hill, so one row is ridden
     for (const [name, play] of Object.entries(BLIND)) {
         let won = 0;
         for (let seed = 1; seed <= 60; seed++) if (isWon(ride(seed, SQUARES, 5, play))) won += 1;
@@ -348,7 +348,7 @@ test('cubes, powers of two and sequences ride like the rows: who knows them wins
             assert.ok(won >= 18, `${row} with ${name}: ${won} of 20 won`);
         }
     }
-    // blind hands read no numbers: one kind stands for all, with the pace of class 10
+    // blind hands read no numbers: one kind is ridden, with the pace of class 10
     for (const [name, play] of Object.entries(BLIND)) {
         let won = 0;
         for (let seed = 1; seed <= 80; seed++) if (isWon(ride(seed, CUBES, 10, play))) won += 1;
