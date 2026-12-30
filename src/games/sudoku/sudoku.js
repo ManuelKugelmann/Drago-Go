@@ -5,6 +5,7 @@ import '../../kit/weighed.css';
 import './sudoku.css';
 import { SUDOKU_TEXT as TEXT } from '../../data/sudoku.js';
 import { emit } from '../../events.js';
+import { answered } from '../counted.js';
 import { reply } from '../../kit/reply.js';
 import { again, arrive, hop, land } from '../../motion.js';
 import { closed } from '../../storage/learned.js';
@@ -148,7 +149,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
             write(cell);
             nod();
             emit('sudoku:right');
-            if (sum && !missed.has(cell) && counts(chapterOf(sum))) emit('task:right', { chapter: chapterOf(sum) }); // the sums are small ones
+            if (sum && !missed.has(cell) && counts(chapterOf(sum))) answered(chapterOf(sum), true); // the sums are small ones
             if (!full()) choose(nextCell(now(), filled), `${pick(random, TEXT.right)} `);
             return;
         }
@@ -159,7 +160,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
             choose(nextCell(now(), filled), null);
             return;
         }
-        if (sum && !before) emit('task:missed', { chapter: chapterOf(sum) });
+        if (sum && !before) answered(chapterOf(sum), false);
         slip(cell);
         if (before && why) { tell(cell, why); return; }
         if (line && !sum) {

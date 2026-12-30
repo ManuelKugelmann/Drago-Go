@@ -4,7 +4,7 @@
 // lights up and floats up written out on its own before its stones go. Nothing can be lost: there is no count of
 // moves, and after a long look a stone worth moving lights up.
 import './trio.css';
-import { emit } from '../../events.js';
+import { answered } from '../counted.js';
 import { again, fly, hop } from '../../motion.js';
 import { lights } from '../../kit/lights.js';
 import { boardRoom } from '../gems/room.js';
@@ -12,7 +12,7 @@ import { zoomOf } from '../zoom.js';
 import { dragOver } from '../hand.js';
 import { closed } from '../../storage/learned.js';
 import { nearest } from './near.js';
-import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, onStone, placeOf, swap, towards, written } from './rules.js';
+import { GOAL, SIZE, areNeighbours, boardsFor, cellsOf, grown, hintFor, newBoard, onStone, placeOf, readAs, swap, towards, written } from './rules.js';
 
 const STEP = 420; // ms for stones to go and new ones to grow
 const GLIDE = 300; // ms for two stones to glide to each other's place
@@ -74,6 +74,7 @@ export function start(stage, { friend, grade, random, say, glad, watch = () => {
     const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms);
 
     function draw(fresh = []) {
+        grid.classList.toggle('wide', board.writes === 'log');
         buttons.forEach((button, cell) => {
             button.textContent = onStone(board, values[cell]);
             button.dataset.look = 1 + ((Math.abs(values[cell]) >> 1) % 3); // a number keeps its stone wherever it goes
@@ -82,7 +83,7 @@ export function start(stage, { friend, grade, random, say, glad, watch = () => {
             button.classList.toggle('hint', hint.includes(cell));
             button.classList.toggle('fresh', fresh.includes(cell));
         });
-        $('.trio-ask').textContent = ASK[board.kind];
+        $('.trio-ask').textContent = ASK[readAs(board)];
         $('.trio-rule').textContent = written(board); // what counts on this board, as an example
         $('.trio-count').textContent = `${Math.min(have, GOAL)} von ${GOAL}`;
     }
@@ -170,7 +171,7 @@ export function start(stage, { friend, grade, random, say, glad, watch = () => {
             fly(buttons[now.cells[Math.floor(now.cells.length / 2)]], way.lamp(lamp), { delay: 250 }); // a star takes the sum to its lamp
         }
         have += 1;
-        if (have <= GOAL && have % 2 === 0) emit('task:right', { chapter: `math:${board.chapter ?? board.kind}` }); // two that are found count like one that is reckoned
+        if (have <= GOAL && have % 2 === 0) answered(`math:${board.chapter ?? board.kind}`, true); // two that are found count like one that is reckoned
         $('.trio-count').textContent = `${Math.min(have, GOAL)} von ${GOAL}`;
         after(first ? NAMED : NAMED_MORE, () => {
             for (const cell of now.cells) if (!rest.some((later) => later.cells.includes(cell))) buttons[cell].classList.add('gone');

@@ -7,6 +7,7 @@ import { spotAt } from '../spot.js';
 import './double.css';
 import { again, arrive, hop, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
+import { answered } from '../counted.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
 import { closed } from '../../storage/learned.js';
@@ -160,8 +161,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch = (
             hidden = null;
             relabel();
             emit(right ? 'double:right' : 'double:off');
-            if (right) emit('task:right', { chapter: round.band.chapter }); // every doubling reckoned right at the first go is an answer in the exercise book (owner: a right answer counts as one wherever it is one)
-            if (!right) emit('task:missed', { chapter: round.band.chapter }); // the dragons ask that chapter next (storage/chapters.js)
+            answered(round.band.chapter, right); // every doubling reckoned at the first go is an answer in the exercise book (owner: a right answer counts as one wherever it is one)
             if (right) delete screen.dataset.sum;
             say(TEXT.told(right ? oneOf(random, TEXT.right) : TEXT.wrong, a, shown(round, sum.sum)));
             pause(screen, right ? READ_RIGHT : READ_MISSED, () => {

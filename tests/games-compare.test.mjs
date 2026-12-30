@@ -4,7 +4,8 @@ import { PAIRS, NEEDED, newPair, newRound, difference, isRight, isWon } from '..
 import { seeded } from './seeded.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
-const SUPERSCRIPT = '⁰¹²³⁴⁵⁶';
+const SUPERSCRIPT = '⁰¹²³⁴⁵⁶', LOW = '₀₁₂₃₄₅₆₇₈₉';
+const SETTLED = { root: (value) => Math.sqrt(value), log: (value, { base }) => Math.log(value) / Math.log(base), angle: (value) => value }; // what a term is worth whose `value` is a step on the way there
 
 function pairs(grade, count = 800) {
     const random = seeded(grade * 13 + 1);
@@ -17,10 +18,11 @@ function worth(text) {
     let m;
     if ((m = /^(\d+)([⁰¹²³⁴⁵⁶])$/.exec(plain))) return m[1] ** SUPERSCRIPT.indexOf(m[2]);
     if ((m = /^(\d+)\/(\d+)$/.exec(plain))) return m[1] / m[2];
-    if ((m = /^(-?[\d.]+) ([+\-·:]) (-?[\d.]+)$/.exec(plain))) {
-        const [a, b] = [Number(m[1]), Number(m[3])];
-        return { '+': a + b, '-': a - b, '·': a * b, ':': a / b }[m[2]];
-    }
+    if ((m = /^(\d*)√(\d+)$/.exec(plain))) return (Number(m[1]) || 1) * Math.sqrt(m[2]);
+    if ((m = /^log([₀₁₂₃₄₅₆₇₈₉]+)(\d+)$/.exec(plain))) return Math.log(m[2]) / Math.log(Number([...m[1]].map((digit) => LOW.indexOf(digit)).join('')));
+    if ((m = /^(sin|cos)(\d+)°$/.exec(plain))) return Math[m[1]]((m[2] * Math.PI) / 180);
+    if ((m = /^(\d+)% von(\d+)$/.exec(plain))) return (m[1] * m[2]) / 100;
+    if (/^-?[\d.]+( [+\-·:] (-?\d+|\(-\d+\)))+$/.test(plain)) return new Function(`return ${plain.replaceAll('·', '*').replaceAll(':', '/')}`)(); // times before plus, as in school
     assert.match(plain, /^-?[\d.]+$/, `unexpected term: ${text}`);
     return Number(plain);
 }
@@ -30,10 +32,11 @@ test('both terms are worth what the rules say, and the larger one really is larg
         for (const pair of pairs(grade)) {
             for (const side of ['left', 'right']) {
                 const { text, value, shown } = pair[side];
-                assert.ok(Math.abs(worth(text) - value[0] / value[1]) < 1e-9, `grade ${grade}: ${text}`);
+                const { form } = pair[side], settled = SETTLED[form]?.(value[0] / value[1], pair[side]) ?? value[0] / value[1];
+                assert.ok(Math.abs(worth(text) - settled) < (form === 'angle' ? 0.006 : 1e-9), `grade ${grade}: ${text}`);
                 assert.ok(value[1] > 0);
                 if (shown !== null) assert.ok(Math.abs(worth(shown) - worth(text)) < 1e-9, `${text} = ${shown}`);
-                else assert.match(text, /^−?\d+([,/]\d+)?$/, `${text} needs its value shown`);
+                else if (!SETTLED[form]) assert.match(text, /^−?\d+([,/]\d+)?$/, `${text} needs its value shown`);
             }
             const gap = worth(pair.left.text) - worth(pair.right.text);
             assert.notEqual(difference(pair.left, pair.right), 0, `${pair.left.text} and ${pair.right.text} are equal`);
@@ -91,7 +94,7 @@ test('the same draws give the same round, and no other chance is used', (t) => {
 });
 
 test('the reason names both numbers in one form and the larger one', async () => {
-    const { reason } = await import('../src/games/compare/rules.js');
+    const rules = await import('../src/games/compare/rules.js'), reason = (pair) => rules.reason(pair).replaceAll('\u00a0', ' ');
     const fraction = (top, bottom) => ({ text: `${top}/${bottom}`, value: [top, bottom], shown: null, form: 'fraction' });
     const decimal = (text, hundredths) => ({ text, value: [hundredths, 100], shown: null, form: 'decimal' });
     const number = (text, value) => ({ text, value: [value, 1], shown: String(value) });
@@ -125,4 +128,26 @@ test('class 1 stays in the numbers it has had, and does not go over the ten befo
         }
         assert.ok(seen.size > 40, String(seen.size));
     }
+});
+
+test('every pair belongs to a chapter of the exercise book, most of them to one the class has', async () => {
+    const { chapterOf } = await import('../src/tasks/chapters.js');
+    for (const grade of GRADES) {
+        const all = pairs(grade, 400), known = all.filter(({ chapter }) => chapterOf(chapter, grade));
+        assert.ok(all.every(({ chapter }) => chapter && GRADES.some((one) => chapterOf(chapter, one))), `grade ${grade}`);
+        assert.ok(known.length > 200, `grade ${grade}: ${known.length} of 400`);
+    }
+});
+
+test('what the class has not had yet is not compared', () => {
+    const random = seeded(8), closed = ['math:times', 'math:percent', 'math:logValue'];
+    for (const grade of [2, 7, 10]) for (let n = 0; n < 200; n++) assert.ok(!closed.includes(newPair({ grade, random, closed }).chapter), `grade ${grade}`);
+});
+
+test('roots, logarithms and angles are told in one form', async () => {
+    const { reason } = await import('../src/games/compare/rules.js'), plain = (pair) => reason(pair).replaceAll('\u00a0', ' ');
+    const root = (text, value) => ({ text, value: [value, 1], form: 'root' }), log = (text, value) => ({ text, value: [value, 1], form: 'log', base: 2 }), angle = (text, value) => ({ text, value: [value, 100], form: 'angle' });
+    assert.equal(plain({ left: root('7', 49), right: root('√50', 50), larger: 'right' }), '7 = √49 und √50: √50 ist mehr.');
+    assert.equal(plain({ left: log('log₂\u00a030', 30), right: log('5', 32), larger: 'right' }), 'log₂ 30 und 5 = log₂ 32: log₂ 32 ist mehr.');
+    assert.equal(plain({ left: angle('sin 30°', 50), right: angle('cos 30°', 87), larger: 'right' }), 'sin 30° = 0,5 und cos 30° ≈ 0,87: 0,87 ist mehr.');
 });

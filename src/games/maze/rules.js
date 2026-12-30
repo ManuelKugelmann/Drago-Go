@@ -18,12 +18,15 @@ const DO = {
     times: (value, by) => value * by,
     divide: (value, by) => value / by,
     square: (value) => value * value,
+    root: (value) => Math.sqrt(value),
+    log: (value) => Math.log2(value),
 };
 const SIGN = { plus: '+', minus: MINUS, times: '·', divide: ':' };
-const BACK = { plus: 'minus', minus: 'plus', times: 'divide', divide: 'times' };
+const BACK = { plus: 'minus', minus: 'plus', times: 'divide', divide: 'times', square: 'root', root: 'square' };
+const ALONE = { square: 'hoch 2', root: '√', log: 'log₂' }; // signs without a number of their own
 
-/** What stands on a sign: '+ 5', '· 2', ': (−3)', 'hoch 2'. */
-export const signText = ({ kind, by }) => (kind === 'square' ? 'hoch 2' : `${SIGN[kind]} ${bracketed(by)}`);
+/** What stands on a sign: '+ 5', '· 2', ': (−3)', 'hoch 2', '√'. */
+export const signText = ({ kind, by }) => ALONE[kind] ?? `${SIGN[kind]} ${bracketed(by)}`;
 export const apply = (value, { kind, by }) => DO[kind](value, by);
 
 /** The row of a grade; closed: ids of topics the class has not had yet (src/storage/learned.js). */
@@ -44,11 +47,12 @@ function signsFor(level, value, last) {
     const signs = {};
     for (const [kind, weight] of Object.entries(level.kinds)) {
         if (!weight || (last && BACK[last.kind] === kind)) continue; // + 5 and then − 5 leads nowhere
-        const numbers = kind === 'square' ? [2] : kind === 'plus' || kind === 'minus' ? level[kind] : level.rows;
+        const numbers = kind in ALONE ? [2] : kind === 'plus' || kind === 'minus' ? level[kind] : level.rows;
         const fits = numbers.filter((by) => {
             const next = DO[kind](value, by);
             if (!allowed(level, next) || next === value || (last?.kind === kind && last.by === by)) return false;
             if (kind === 'square') return Math.abs(value) >= 2 && Math.abs(value) <= 12;
+            if (kind === 'root' || kind === 'log') return next >= 2;
             // done in the head: from the times table, with tens, or doubling and halving up to a hundred
             const easy = Math.abs(by) === 2 && Math.abs(value) <= 100;
             if (kind === 'times') return Math.abs(value) >= 2 && (Math.abs(value) <= 10 || easy || (value % 10 === 0 && Math.abs(value) <= 100));
@@ -60,12 +64,14 @@ function signsFor(level, value, last) {
     return signs;
 }
 
-/** The chapter of the exercise book a tunnel belongs to: that of its hardest step. */
-export function chapterOf({ from, signs }) {
-    const kinds = signs.map(({ kind }) => kind), below = from < 0 || signs.some(({ by, to }) => by < 0 || to < 0);
-    if (kinds.includes('square')) return 'math:power';
-    if (below) return kinds.some((kind) => kind === 'times' || kind === 'divide') ? 'math:negativeTimes' : 'math:negativeSums';
-    return `math:${['divide', 'times', 'minus', 'plus'].find((kind) => kinds.includes(kind))}`;
+/** The chapter of the exercise book a tunnel belongs to: that of its hardest step the class has a chapter for (has: tells that of an id), else of the hardest one. */
+export function chapterOf({ from, signs }, has = () => true) {
+    const uses = (...kinds) => signs.some(({ kind }) => kinds.includes(kind)), below = from < 0 || signs.some(({ by, to }) => by < 0 || to < 0);
+    const steps = Object.entries({
+        logValue: uses('log'), squareRoot: uses('root'), power: uses('square'), negativeTimes: below && uses('times', 'divide'), negativeSums: below && uses('plus', 'minus'),
+        divide: uses('divide'), times: uses('times'), minus: uses('minus'), plus: uses('plus'),
+    }).filter(([, is]) => is).map(([kind]) => `math:${kind}`);
+    return steps.find(has) ?? steps[0];
 }
 
 function drawChain(random, level, from, length) {
@@ -84,9 +90,10 @@ function drawChain(random, level, from, length) {
 
 // A good chain mixes its signs, multiplies or divides where the grade can, and leaves a number the next tunnel can do much with.
 function worth(level, signs, from) {
-    const kinds = new Set(signs.map(({ kind }) => kind)), end = signs.at(-1).to, points = ['times', 'divide', 'square'];
+    const kinds = new Set(signs.map(({ kind }) => kind)), end = signs.at(-1).to, points = ['times', 'divide', 'square', 'root', 'log'];
     let sum = kinds.size * 2;
     if (signs.some(({ kind }) => points.includes(kind))) sum += 3;
+    sum += 3 * new Set(signs.map(({ kind }) => kind).filter((kind) => kind === 'root' || kind === 'log')).size; // seldom possible, and what these classes come for
     if (Math.abs(end) >= 3 && Math.abs(end) <= 12 && level.rows) sum += 1.5;
     if (end === from) sum -= 4;
     if (new Set(signs.map(({ to }) => to)).size < signs.length) sum -= 2;
@@ -99,7 +106,8 @@ function slips(level, from, signs) {
     const end = signs.at(-1), run = (list) => list.reduce(apply, from), found = new Set();
     for (let left = 0; left < signs.length; left++) if (signs.length > 1) found.add(run(signs.filter((_, n) => n !== left)));
     signs.forEach((sign, n) => { if (sign.kind === 'plus' || sign.kind === 'minus') found.add(run(signs.map((one, m) => (m === n ? { ...one, kind: BACK[one.kind] } : one)))); });
-    const near = end.kind === 'times' ? [end.by, -end.by, 10, -10] : [1, -1, 2, -2, 10, -10];
+    const near = end.kind === 'times' ? [end.by, -end.by, 10, -10] : [1, -1, 2, -2, 10, -10], before = signs.at(-2)?.to ?? from;
+    if (end.kind === 'root' || end.kind === 'log') found.add(before / 2); // halved instead
     for (const by of near) found.add(end.to + by);
     if (level.lowest < 0) found.add(-end.to);
     for (const by of [3, -3, 5, -5]) if (found.size < 8) found.add(end.to + by);
@@ -142,7 +150,7 @@ export function newRound({ grade, random, closed = [] }) {
 export function reckoned({ from, signs }) {
     let value = from;
     return signs.map((sign) => {
-        const line = sign.kind === 'square' ? `${bracketed(value)} · ${bracketed(value)} = ${whole(sign.to)}` : `${whole(value)} ${signText(sign)} = ${whole(sign.to)}`;
+        const line = sign.kind === 'square' ? `${bracketed(value)} · ${bracketed(value)} = ${whole(sign.to)}` : sign.kind === 'root' ? `√${whole(value)} = ${whole(sign.to)}` : sign.kind === 'log' ? `log₂\u00a0${whole(value)} = ${whole(sign.to)}` : `${whole(value)} ${signText(sign)} = ${whole(sign.to)}`;
         value = sign.to;
         return line;
     });

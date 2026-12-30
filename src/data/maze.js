@@ -1,13 +1,19 @@
 // "Rechenhöhle" (src/games/maze): the signs in the tunnels, by grade.
 // steps: how many signs hang in each of the eight tunnels of a round, one after the other.
-// lowest, highest: the numbers a chain stays between. kinds: how often a sign adds, takes away, multiplies, divides, squares.
+// lowest, highest: the numbers a chain stays between. kinds: how often a sign adds, takes away, multiplies, divides, squares, takes the square root or the logarithm to the base 2
+//        (the last two only where a whole number comes out, which is seldom: hence their large numbers).
 // plus, minus: the numbers on such signs. rows: what is multiplied with and divided by.
 // needs: topics of the running year (src/data/topics.js) this row stands on; while the class has not had one of them,
 //        `without` is laid over the row.
 // Ranges follow LehrplanPLUS (see curriculum.js): 1 to 20; 2 to 100 with the rows of 2, 5 and 10; 3 and 4 all rows and larger
-// numbers; 5 numbers below zero and squares; 7 factors below zero. What is carried in the head stays small on purpose:
+// numbers; 5 numbers below zero and squares; 7 factors below zero; 9 square roots; 10 logarithms. What is carried in the head stays small on purpose:
 // the chain is the difficulty, not the single step.
 const range = (from, to, step = 1) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, index) => from + index * step);
+
+const HIGHER = {
+    steps: [2, 2, 3, 3, 2, 3, 3, 3], lowest: -100, highest: 200,
+    plus: [...range(2, 25), 40], minus: [...range(2, 30), 40, 60], rows: [...range(2, 10), ...range(-9, -2)],
+};
 
 export const MAZE_BY_GRADE = [
     { from: 1, steps: [1, 1, 1, 2, 1, 2, 2, 2], lowest: 1, highest: 20, kinds: { plus: 1, minus: 1 }, plus: range(1, 9), minus: range(1, 9), without: { 'math:range': { highest: 10 }, 'math:overTen': { highest: 10 } } },
@@ -35,6 +41,8 @@ export const MAZE_BY_GRADE = [
         plus: [...range(6, 25), 40], minus: [...range(6, 30), 40, 60], rows: [...range(2, 10), ...range(-9, -2)],
         without: { 'math:negativeTimes': { rows: range(2, 10) } },
     },
+    { from: 9, ...HIGHER, kinds: { plus: 3, minus: 3, times: 3, divide: 2, square: 2, root: 30 }, without: { 'math:squareRoot': { kinds: { root: 0 } } } },
+    { from: 10, ...HIGHER, kinds: { plus: 3, minus: 3, times: 3, divide: 2, square: 2, root: 20, log: 30 }, without: { 'math:logValue': { kinds: { log: 0 } } } },
 ];
 
 // What each cave looks like: the light in it (it comes from the things that are `lit`), and the painted things that stand in it (public/art/, at: where they stand on the

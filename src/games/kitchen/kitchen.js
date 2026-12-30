@@ -6,6 +6,7 @@ import './kitchen.css';
 import '../coins.css';
 import { artPath, artUrl } from '../../art.js';
 import { emit } from '../../events.js';
+import { answered } from '../counted.js';
 import { mountDragon } from '../../dragons/canvas.js';
 import { DRINKS, KITCHEN_TEXT as TEXT, SOUPS, orderChapter } from '../../data/kitchen.js';
 import { sightsOf } from '../../motion-steps.js';
@@ -194,7 +195,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             const first = stirred === 1;
             if (first) {
                 right += 1;
-                emit('task:right', { chapter: orderChapter(order().kind) });
+                answered(orderChapter(order().kind), true);
             }
             teach.done();
             potView.classList.add('good');
@@ -204,11 +205,11 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             return done(first, READ_RIGHT);
         }
         emit('kitchen:off');
+        if (stirred === 1) answered(orderChapter(order().kind), false);
         const have = inSmall(unit, order().target + off), by = inSmall(unit, Math.abs(off));
         const { how } = order(), tooMuch = off > 0;
         say(stirred === 1 && how ? `${TEXT.first[tooMuch ? 'much' : 'little'][step]} ${how}` : (tooMuch ? TEXT.much : TEXT.little)[step](have, by));
         if (stirred >= TRIES) {
-            emit('task:missed', { chapter: orderChapter(order().kind) });
             return pause(root, READ_MISSED, showWay);
         }
         busy = false;

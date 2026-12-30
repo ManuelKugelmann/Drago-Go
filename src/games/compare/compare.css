@@ -31,6 +31,8 @@
 .compare-stone span { position: absolute; left: 0; right: 0; white-space: nowrap; }
 .compare-text { top: 27%; font-size: 7.6cqw; font-weight: 700; }
 .compare-text.long { top: 31%; font-size: max(14px, 5.4cqw); }
+.compare-text.longer { font-size: max(12px, 4.7cqw); }
+.compare-stone .compare-text.two-lines { top: 17%; left: 12%; right: 12%; font-size: max(12px, 5.2cqw); line-height: 1.12; white-space: normal; }
 .compare-value { top: 60%; font-size: 6cqw; font-weight: 600; }
 
 /* after the tap: the heavier stone turns the green of moss, a wrong pick grows pale */

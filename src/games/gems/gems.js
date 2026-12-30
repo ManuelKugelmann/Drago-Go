@@ -4,7 +4,7 @@
 // every group of stones lights up and is named on its own before it goes. The rule of the board stands above it
 // all the time.
 import './gems.css';
-import { emit } from '../../events.js';
+import { answered } from '../counted.js';
 import { again, fly, hop } from '../../motion.js';
 import { BOARDS, COLLECT, GOALS, NEEDED, TRIES, areNeighbours, goalMoves, goalsFor, hintFor, isCalm, isWon, newCells, reshuffled, swap } from './rules.js';
 import { lights } from '../../kit/lights.js';
@@ -158,7 +158,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, finish, 
         way.set(index * GOALS + turn, wasReached ? 'lit' : 'low');
         if (wasReached) {
             reached += 1;
-            emit('task:right', { chapter: board.chapter });
+            answered(board.chapter, true);
         }
         turn += 1;
         if (turn < GOALS) return startGoal(wasReached ? 'Geschafft! Jetzt sammeln wir etwas anderes.' : 'Fast! Jetzt sammeln wir etwas anderes.');

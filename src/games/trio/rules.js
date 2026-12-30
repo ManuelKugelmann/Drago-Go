@@ -92,15 +92,26 @@ export function isOwn(board, { a, b, c }) {
     return c <= board.most && ((board.first.includes(a) && board.second.includes(b)) || (board.first.includes(b) && board.second.includes(a)));
 }
 
+const RAISED = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+const raised = (number) => (number < 0 ? '⁻' : '') + [...String(Math.abs(number))].map((digit) => RAISED[digit]).join('');
+// stone: how a number stands there. reads: what is done with such stones when the numbers behind them are added or multiplied.
+const WRITES = {
+    power: { stone: (value) => `2${raised(value)}`, reads: { plus: 'times', minus: 'divide' } },
+    root: { stone: (value) => `√${value}`, reads: {} },
+    log: { stone: (value) => `ln\u00a0${value}`, reads: { times: 'plus', divide: 'minus' } },
+};
+/** What the child does on this board: 'plus', 'minus', 'times' or 'divide'. */
+export const readAs = ({ kind, writes }) => WRITES[writes]?.reads[kind] ?? kind;
+
 /** A number as it stands on a stone of this board. */
-export const onStone = ({ tenths }, value) => (tenths ? decimal(value * 10) : whole(value));
+export const onStone = ({ tenths, writes }, value) => (writes ? WRITES[writes].stone(value) : tenths ? decimal(value * 10) : whole(value));
 
 const SIGNS = { plus: '+', minus: '−', times: '·', divide: ':' };
 const LIKE = { a: 3, b: 4 };
 /** The sum as a child writes it; without one the example that says what counts on this board. */
 export function written(board, sum = board.like ?? { ...LIKE, c: ADDS[board.kind] ? LIKE.a + LIKE.b : LIKE.a * LIKE.b }) {
     const { a, b, c } = sum, [first, second, out] = { plus: [a, b, c], times: [a, b, c], minus: [c, a, b], divide: [c, a, b] }[board.kind];
-    return `${onStone(board, first)} ${SIGNS[board.kind]} ${second < 0 ? bracketed(second) : onStone(board, second)} = ${onStone(board, out)}`;
+    return `${onStone(board, first)} ${SIGNS[readAs(board)]} ${second < 0 && !board.writes ? bracketed(second) : onStone(board, second)} = ${onStone(board, out)}`;
 }
 
 /** The sums that lie through one of `cells`: [{ cells: [three], a, b, c }]. Stones that are away (null) make none. */

@@ -109,6 +109,7 @@
 .game .trio-stone.lit { background: url(/art/kit/pebble-pick.webp) center / 100% 100%, radial-gradient(closest-side, #ffc23d 96%, transparent) center / 84% 84% no-repeat; box-shadow: 0 0 12px 3px #ffd66b; transform: scale(1.05); }
 .game .trio-stone.game-point { z-index: 1; } /* its ring lies over the stones around it */
 .game .trio-stone.near { box-shadow: 0 0 0 3px #f6e7bd, 0 2px 10px 4px rgb(45 30 15 / 0.45); } /* the three a wrong swap is explained with */
+.game .trio-board.wide .trio-stone { font-size: calc(var(--stone) * 0.33); letter-spacing: -0.05em; } /* "ln 27" on every stone */
 .game .trio-stone.moving { z-index: 2; }
 .game .trio-stone.gone { transform: scale(0.2); opacity: 0; }
 .game .trio-stone.fresh { animation: trio-grow 0.35s ease-out; }

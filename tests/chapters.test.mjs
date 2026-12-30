@@ -149,7 +149,7 @@ test('Rechenhöhle, Sudoku and "Was ist mehr?" count in chapters', () => {
     const all = new Set(everyChapter.map(({ chapter }) => chapter.id));
     for (let grade = 1; grade <= 10; grade++) for (let seed = 1; seed <= 4; seed++) {
         const round = () => ({ grade, random: seeded(grade * 10 + seed) });
-        const games = { maze: newTunnels(round()).map(chapterOfTunnel), sudoku: newSudokus(round()).flatMap(({ sums }) => sums.filter(Boolean).map(chapterOfSum)), compare: newPairs(round()).map(({ chapter }) => chapter).filter(Boolean) };
+        const games = { maze: newTunnels(round()).map((tunnel) => chapterOfTunnel(tunnel)), sudoku: newSudokus(round()).flatMap(({ sums }) => sums.filter(Boolean).map(chapterOfSum)), compare: newPairs(round()).map(({ chapter }) => chapter).filter(Boolean) };
         for (const [game, ids] of Object.entries(games)) {
             for (const id of ids) assert.ok(all.has(id), `${game} ${grade} ${id}`);
             if (grade < 6) assert.ok(ids.some((id) => chapterOf(id, grade)), `${game} counts nothing in grade ${grade}`);

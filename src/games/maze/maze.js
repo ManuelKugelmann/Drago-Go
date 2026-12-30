@@ -4,6 +4,7 @@
 import './maze.css';
 import { artPath, artUrl } from '../../art.js';
 import { emit } from '../../events.js';
+import { answered } from '../counted.js';
 import { glanceAt } from '../../kit/glances.js';
 import { lights } from '../../kit/lights.js';
 import { fidelity } from '../../fidelity.js';
@@ -13,6 +14,7 @@ import { mountDragon } from '../../dragons/canvas.js';
 import { CAVES, MAZE_TEXT as TEXT, SHINE, seenBehind } from '../../data/maze.js';
 import { WALL, WAYS_IN } from '../../data/mazeWalls.js';
 import { closed } from '../../storage/learned.js';
+import { chapterOf as chapterIn } from '../../tasks/chapters.js';
 import { pick } from '../../tasks/chance.js';
 import { boxOf } from '../zoom.js';
 import { whole } from '../../tasks/notation.js';
@@ -37,7 +39,7 @@ export const options = { ownDragon: true };
 const at = ([x, y]) => `--at-x:${x - SHEET.wide / 2};--at-y:${y}`;
 
 export function start(stage, { friend, grade, random, say, finish, count, teach = NO_TEACH, speaker, around: hall }) {
-    const round = newRound({ grade, random, closed: closed() });
+    const round = newRound({ grade, random, closed: closed() }), has = (id) => chapterIn(id, grade);
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const taught = teach.active; // the child plays this for the first time
     let current = 0, found = 0, state = 'asks'; // asks -> walks -> (missed: only the right opening goes on) -> leaves
@@ -120,7 +122,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         const size = (doorRoom(many) / 112).toFixed(2);
         seen.innerHTML = WAYS_IN[many].map(({ at: x, half, high }, index) => `<i style="${at([x, ROCK])};--half:${half};--high:${high}"><b></b></i>`).join('');
         kinds.forEach((kind, index) => { seen.children[index].style.setProperty('--view', artUrl(`base/view-cave-${kind}`)); seen.children[index].style.setProperty('--heap', artUrl(`base/heap-${kind}`)); });
-        signs.innerHTML = chain.map((sign, index) => `<li style="${at(places[index])};--size:${(0.6 + 0.4 * sizeAt(places[index][1])).toFixed(2)}"><b>${signText(sign).replace(/^[^h]/, '<em>$&</em>')}</b><span></span></li>`).join('');
+        signs.innerHTML = chain.map((sign, index) => `<li style="${at(places[index])};--size:${(0.6 + 0.4 * sizeAt(places[index][1])).toFixed(2)}"><b>${signText(sign).replace(/^[+−·:√]/, '<em>$&</em>')}</b><span></span></li>`).join('');
         doors.replaceChildren(...chambers.map((value, index) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -213,7 +215,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
                 lamps.set(lamp, 'lit');
                 fly(button, lamps.lamp(lamp));
                 emit('maze:lamp');
-                emit('task:right', { chapter: chapterOf(round[lamp]) });
+                answered(chapterOf(round[lamp], has), true);
                 live.action('happy');
                 enter(right);
             });
@@ -223,7 +225,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         button.classList.add('blocked');
         seen.children[door].classList.add('blocked');
         emit('maze:dead');
-        emit('task:missed', { chapter: chapterOf(round[lamp]) });
+        answered(chapterOf(round[lamp], has), false);
         say(pick(random, TEXT.dead));
         after(READ * 2, () => walk(LEG.wrong, () => {
             stand();

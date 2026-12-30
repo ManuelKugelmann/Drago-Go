@@ -2,12 +2,13 @@
 // close together, so the child has to work them out. Chance comes from the injected `random`.
 // A term is { text, value, shown, form? }: `value` is a fraction [top, bottom] so nothing is rounded;
 // `shown` is the worked-out value as text, or null when the term is already a plain number;
-// `form` says how a plain number is written when it is no whole number ('fraction', 'decimal').
+// `form` says how a plain number is written when it is no whole number ('fraction', 'decimal'; more in higher.js).
 import { COMPARE_BY_GRADE } from '../../data/curriculum.js';
 import { mathsLevel } from '../../tasks/maths.js';
 import { integer, pick, weighted } from '../../tasks/chance.js';
 import { whole, decimal, MINUS } from '../../tasks/notation.js';
 import { reachOf, within } from '../../tasks/reach.js';
+import { HIGHER, higherForm } from './higher.js';
 
 export const PAIRS = 10; // pairs in a round
 export const NEEDED = 8; // right answers to win – tapping at random wins about once in 18 rounds
@@ -57,6 +58,7 @@ function closePair(random, list, valueOf) {
 }
 
 const KINDS = {
+    ...HIGHER,
     sums(random, { max: largest }, reach) {
         const max = Math.min(largest, reach.most), apart = max <= 20 ? 3 : 10;
         const result = integer(random, 2 + apart, max - apart);
@@ -102,16 +104,24 @@ const KINDS = {
     },
 };
 
-// The chapter of the exercise book a pair belongs to; which of two fractions or decimals is more stands in none.
-const CHAPTERS = { sums: 'math:plus', products: 'math:times', productAndSum: 'math:times', quotients: 'math:divide', negatives: 'math:negativeSums', powers: 'math:power' };
+// The chapter of the exercise book a pair belongs to: two fractions are compared by writing them with the same lower number, decimals by their place on the line.
+const CHAPTERS = {
+    sums: 'math:plus', products: 'math:times', productAndSum: 'math:times', quotients: 'math:divide', negatives: 'math:negativeSums', powers: 'math:power', fractions: 'math:shortenFraction', decimals: 'math:decimalLine',
+    chains: 'math:linkedTerms', percents: 'math:percent', signs: 'math:negativeTimes', roots: 'math:squareRoot', logs: 'math:logValue', angles: 'math:angleValue',
+};
 
-// -> { left, right, larger: 'left' | 'right', chapter: of the exercise book, or null }
+/** The kinds of pairs of a class without those it has not had this year; where that leaves none, all of them. */
+function kindsOf(level, closed) {
+    const { kinds } = COMPARE_BY_GRADE.findLast((each) => each.from <= level.from), open = Object.entries(kinds).filter(([kind]) => !closed.includes(CHAPTERS[kind]));
+    return open.length ? Object.fromEntries(open) : kinds;
+}
+
+// -> { left, right, larger: 'left' | 'right', chapter: of the exercise book }
 export function newPair({ grade, random, closed = [] }) {
     const level = mathsLevel(grade);
-    const row = COMPARE_BY_GRADE.findLast((each) => each.from <= level.from);
-    const kind = weighted(random, row.kinds), terms = KINDS[kind](random, level, reachOf(grade, closed));
+    const kind = weighted(random, kindsOf(level, closed)), terms = KINDS[kind](random, level, reachOf(grade, closed));
     const [left, right] = either(random) ? terms : [terms[1], terms[0]];
-    return { left, right, larger: difference(left, right) > 0 ? 'left' : 'right', chapter: CHAPTERS[kind] ?? null };
+    return { left, right, larger: difference(left, right) > 0 ? 'left' : 'right', chapter: CHAPTERS[kind] };
 }
 
 /** closed: topics the class has not had yet (src/storage/learned.js). */
@@ -136,13 +146,15 @@ function inOneForm(pair) {
 
 /**
  * Why the larger term is more, in one short line with both numbers in the same form:
- * "2/5 = 4/10 und 1/2 = 5/10: 5/10 ist mehr." – "0,2 = 0,20 und 0,15: 0,20 ist mehr." – "38 ist mehr als 36."
+ * "2/5 = 4/10 und 1/2 = 5/10: 5/10 ist mehr." – "0,2 = 0,20 und 0,15: 0,20 ist mehr." – "38 ist mehr als 36." – "7 = √49 und √50: √50 ist mehr."
  */
 export function reason(pair) {
+    const higher = higherForm(pair);
+    if (higher) return `${higher.told.join(' und ')}: ${higher[pair.larger]} ist mehr.`;
     const [left, right] = inOneForm(pair);
     const more = pair.larger === 'left' ? left : right, less = pair.larger === 'left' ? right : left;
     if (pair.left.form) {
-        const told = (term, same) => (term.text === same ? same : `${term.text} = ${same}`);
+        const told = (term, same) => (term.text === same ? same : `${term.text}\u00a0=\u00a0${same}`);
         return `${told(pair.left, left)} und ${told(pair.right, right)}: ${more} ist mehr.`;
     }
     // below zero the number with the smaller digits is more, which is the trap

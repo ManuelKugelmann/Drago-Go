@@ -6,6 +6,7 @@ import { element } from '../../base/dom.js';
 import { calm } from '../../calm.js';
 import { ENDS, HIKE_CHAPTERS, HIKE_TEXT as TEXT, SIGNS } from '../../data/hike.js';
 import { emit } from '../../events.js';
+import { answered } from '../counted.js';
 import { lights } from '../../kit/lights.js';
 import { again, fly } from '../../motion.js';
 import { pause, toRead } from '../../pause.js';
@@ -135,7 +136,7 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
     }
 
     async function tapped(id) {
-        const task = tasks[current];
+        const task = tasks[current], chapter = HIKE_CHAPTERS[task.kind]?.(hike.grade);
         if (busy || !here()) return;
         teach.point(null);
         if (id !== task.to) {
@@ -144,6 +145,7 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
             again(ring);
             if (!counts) return tell(text, ask);
             misses += 1;
+            if (misses === 1) answered(chapter, false);
             emit('gears:off');
             lamps.set(current, 'low');
             return tell(text, misses < TRIES ? ask : show);
@@ -152,7 +154,7 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
         mark(id, 'right');
         emit('gears:right');
         nod();
-        if (!misses) { right += 1; const chapter = HIKE_CHAPTERS[task.kind]?.(hike.grade); if (chapter) emit('task:right', { chapter }); }
+        if (!misses) { right += 1; answered(chapter, true); }
         lamps.set(current, misses ? 'low' : 'lit');
         fly(ring, lamps.lamp(current));
         say(pick(random, TEXT.right));

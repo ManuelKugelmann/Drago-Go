@@ -81,7 +81,11 @@ export const COMPARE_BY_GRADE = [
     { from: 2, kinds: { sums: 2, products: 2, productAndSum: 1 } },
     { from: 3, kinds: { sums: 1, products: 2, productAndSum: 1, quotients: 1 } },
     { from: 5, kinds: { products: 1, quotients: 1, negatives: 2, powers: 2 } },
-    { from: 6, kinds: { negatives: 1, powers: 1, fractions: 3, decimals: 3 } },
+    { from: 6, kinds: { negatives: 1, powers: 1, fractions: 3, decimals: 2, chains: 2, percents: 1 } },
+    { from: 7, kinds: { signs: 2, fractions: 2, decimals: 1, chains: 2, percents: 3 } },
+    { from: 8, kinds: { signs: 2, fractions: 2, powers: 1, percents: 3 } },
+    { from: 9, kinds: { signs: 1, powers: 1, percents: 1, roots: 6 } },
+    { from: 10, kinds: { roots: 2, logs: 4, angles: 3 } },
 ];
 
 // "Uhrenturm" (src/games/clock): which times a grade meets. step: minutes between the times that come
