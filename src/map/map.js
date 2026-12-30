@@ -743,7 +743,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         return next && { ...next.spawn, distance: distanceMeters(me, next) };
     }
 
-    /** Brings the dragons on the map in line with place and time. New ones come the nearest first, as many as there is time for; the others follow a moment later. */
+    /** Brings the dragons on the map in line with place and time. New ones come the nearest first, before all others those in sight, as many as there is time for; the others follow a moment later. */
     let more = 0;
     function refresh() {
         if (!me || !view) return;
@@ -769,6 +769,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         for (const { dragon, away } of there) if ((dragon.until > now ? away <= VIEW_RADIUS_M : away <= NOTICES_M && crowd <= CROWD) && !spawns.some(({ id }) => id === dragon.id)) spawns.push(dragon);
         const arrival = nextArrival(now);
         if (arrival) spawns.unshift(arrival);
+        const later = new Map(spawns.map((spawn) => [spawn, shown.has(spawn.id) || view.sees(spawn) ? 0 : 1]));
+        spawns.sort((a, b) => later.get(a) - later.get(b));
         for (const spawn of spawns) {
             if (wasMet(spawn.id)) continue;
             let entry = shown.get(spawn.id);
