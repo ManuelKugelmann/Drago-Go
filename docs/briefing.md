@@ -18,6 +18,7 @@ State: 2026-12-20. **Code is English** (identifiers, file names, comments); **UI
 5. When a step is done and `npm test` + `npm run build` are green: rebase on `origin/dev`, then merge
    into `dev` (fast-forward or merge commit, never force-push `dev`). Never touch `main`.
 6. Record decisions you had to make alone under "Open decisions" below, with your default.
+- A finished build that is looked at on this machine needs its base: `MSYS_NO_PATHCONV=1 npx vite build --base=/`. Without it the base is `./`, and every painting a style sheet takes out of `var(--art)` is missing.
 
 ## The owner's answers of 2026-12-29 (these go first now)
 
