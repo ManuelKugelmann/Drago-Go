@@ -4,6 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seeded } from './seeded.mjs';
+import { DIG_BANDS, DIG_CHAPTERS } from '../src/data/dig.js';
+import { chapterOf as digChapter, newRound as digRound } from '../src/games/dig/rules.js';
 import { DOUBLE_BANDS } from '../src/data/double.js';
 import { chapterOf as clockChapter, newRound as clockRound } from '../src/games/clock/rules.js';
 import { ORDERS } from '../src/data/slice.js';
@@ -90,4 +92,13 @@ test('Uhrenturm: every clock counts for the clock or for spans of time, whicheve
         assert.equal(id, grade <= 3 && !item.how ? 'math:clock' : grade >= 2 && grade <= 4 ? 'math:timeSpans' : null, `grade ${grade}`);
         if (id) assert.ok(chapterOf(id, grade));
     }
+});
+
+test('Steinschatz: every find counts for the chapter of its clue, one the class its band begins in has', () => {
+    for (const band of DIG_BANDS) for (const kind of new Set(band.kinds)) {
+        const id = digChapter(band, { kind });
+        assert.equal(id, band.heights ? 'math:negativeSums' : DIG_CHAPTERS[kind], kind);
+        assert.ok(id && chapterOf(id, band.fromGrade), `${id} in class ${band.fromGrade}`);
+    }
+    for (const grade of GRADES) for (const clue of digRound({ grade, random: seeded(grade) }).clues) assert.ok(DIG_CHAPTERS[clue.kind], clue.kind);
 });

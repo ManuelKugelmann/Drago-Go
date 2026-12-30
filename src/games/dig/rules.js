@@ -2,7 +2,7 @@
 // says how far from the flag a find lies, the child sets the depth and digs. Depths are metres below the ground (above it:
 // below zero); a band with heights shows them the other way round, with their sign. Only the sums decide a round.
 import { pick, shuffled } from '../../tasks/chance.js';
-import { DIG_ALIKE, DIG_BANDS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../../data/dig.js';
+import { DIG_ALIKE, DIG_BANDS, DIG_CHAPTERS, DIG_FINDS, DIG_PLACES, DIG_TEXT } from '../../data/dig.js';
 import { DIG_FACTS, FACT_BANDS } from '../../data/digFacts.js';
 import { createFresh } from '../fresh.js';
 
@@ -124,6 +124,8 @@ export function newRound({ grade, random, fresh = createFresh(), closed = [] }) 
 }
 
 export const isRight = (clue, depth) => depth === clue.at;
+/** Of the exercise book (data/dig.js). */
+export const chapterOf = (band, clue) => (band.heights ? DIG_CHAPTERS.heights : DIG_CHAPTERS[clue.kind] ?? null);
 export const isWon = (right) => right >= NEEDED;
 /** The depth a marker may stand at that is nearest to `depth`. */
 export const snapped = (band, depth) => Math.min(band.bottom, Math.max(band.top, Math.round(depth / band.step) * band.step));
