@@ -49,8 +49,9 @@ export const DIRECTIONS = [
  *   sign: to a sign of the legend; side, sides: up, down, left, right, once or twice; way, ways: the same with the compass;
  *   sum: two ways that are so long together; rest: the way that is missing for a whole; short: the shorter one of two ways to a sign; far: a way that is so long in reality, by the scale;
  *   pace: the same by the time it takes; top: the highest place around; band: a place between two lines of height; climb: so much higher or lower;
- *   steep: the steepest way up or down; slope: a way that rises or falls by so many per cent, out of the lines it crosses and its length.
- * between: north-east and so on are named, too; lines: metres from one line of height to the next.
+ *   steep: the steepest way up or down; slope: a way that rises or falls by so many per cent, out of the lines it crosses and its length;
+ *   timed: the way that takes so many minutes, with more of them for every line uphill; angle: slope as an angle, by its tangent; mean: two ways that rise so much on the average.
+ * between: north-east and so on are named, too; lines: metres from one line of height to the next; turns: so many of the questions at most only name directions.
  * count: what the number at a way counts. per: so many of `unit` are one unit of the land, round: numbers go up in such steps, whole: what `rest` is part of; with scales: [metres of a centimetre, how the scale is written], the numbers are centimetres on the map.
  */
 export const HIKE_BANDS = [
@@ -60,9 +61,12 @@ export const HIKE_BANDS = [
     { from: 4, look: 'hike', kinds: ['ways', 'sum', 'rest', 'short', 'top'], between: true, count: { unit: 'metres', per: [600, 760], round: 50, whole: 2000 }, lines: 10 },
     { from: 5, look: 'topo', kinds: ['ways', 'far', 'sum', 'top', 'band'], between: true, count: { unit: 'scale', scales: [[100, '1 : 10 000'], [250, '1 : 25 000'], [500, '1 : 50 000']] }, lines: 20 },
     { from: 6, look: 'topo', kinds: ['ways', 'far', 'sum', 'band', 'climb', 'pace'], between: true, count: { unit: 'scale', scales: [[100, '1 : 10 000'], [250, '1 : 25 000'], [500, '1 : 50 000']] }, lines: 20 },
-    { from: 7, look: 'topo', kinds: ['slope', 'steep', 'pace', 'climb', 'ways'], between: true, count: { unit: 'scale', scales: [[100, '1 : 10 000'], [250, '1 : 25 000']] }, lines: 20 },
+    { from: 7, look: 'topo', kinds: ['slope', 'steep', 'pace', 'climb', 'ways'], between: true, count: { unit: 'scale', scales: [[100, '1 : 10 000'], [250, '1 : 25 000']] }, lines: 20, turns: 2 },
+    { from: 8, look: 'topo', kinds: ['timed', 'slope', 'steep', 'pace', 'climb', 'ways'], between: true, count: { unit: 'scale', scales: [[100, '1 : 10 000'], [250, '1 : 25 000']] }, lines: 20, turns: 2 },
+    { from: 9, look: 'topo', kinds: ['angle', 'timed', 'steep', 'slope', 'climb', 'ways'], between: true, count: { unit: 'scale', scales: [[50, '1 : 5 000'], [100, '1 : 10 000']] }, lines: 20, turns: 2 },
+    { from: 11, look: 'topo', kinds: ['mean', 'angle', 'timed', 'steep', 'climb', 'ways'], between: true, count: { unit: 'scale', scales: [[50, '1 : 5 000'], [100, '1 : 10 000']] }, lines: 20, turns: 2 },
 ];
-export const COUNTED = ['sum', 'rest', 'short', 'far', 'pace', 'steep', 'slope']; // these need the numbers at the ways
+export const COUNTED = ['sum', 'rest', 'short', 'far', 'pace', 'steep', 'slope', 'timed', 'angle', 'mean']; // these need the numbers at the ways
 export const CENTIMETRE = 0.3; // units of the land
 
 /** In a foreign language the words are the task: signs and directions only. */
@@ -80,10 +84,12 @@ export const HIKE_TOLD = [
 ];
 // The chapters of the exercise book a place can count for, the kinds that are not here for none.
 const LENGTHS = ['math:lengths', 'math:unitsComma', 'math:plus'], RISES = ['math:percent', 'math:slope'];
-const HIKE_CHAPTERS = { sum: LENGTHS, rest: LENGTHS, short: LENGTHS, far: ['math:lengths', 'math:ruleOfThree', 'math:similar'], pace: ['math:timeSpans', 'math:ruleOfThree'], steep: RISES, slope: RISES };
+const HIKE_CHAPTERS = { sum: LENGTHS, rest: LENGTHS, short: LENGTHS, far: ['math:lengths', 'math:ruleOfThree', 'math:similar'], pace: ['math:timeSpans', 'math:ruleOfThree'], steep: RISES, slope: RISES,
+    timed: ['math:functionValue', 'math:lineTerm', 'math:timeSpans'], angle: ['math:rightTriangleRatio', 'math:angleValue', 'math:slope'], mean: ['math:derivative', 'math:slope'] };
 /** The first of them the class has, or null. has: tells whether it has a chapter. */
 export const hikeChapter = (kind, has) => HIKE_CHAPTERS[kind]?.find(has) ?? null;
 export const PACES = [[4, 15], [4, 30], [3, 20], [3, 10], [3, 15], [3, 5], [5, 12], [5, 15], [5, 9], [6, 10], [6, 5], [6, 15], [4, 45], [5, 30]]; // km in an hour, minutes on the way
+export const CLIMBS = [[2, 3], [2, 4], [2, 5]]; // minutes for 100 m, and how many more for every line uphill
 
 export const HIKE_STEPS = { leg: 4, round: 7 }; // places to find on a way to the market, and in a whole game
 
@@ -112,6 +118,9 @@ export const HIKE_SAYS = {
         climb: (lines) => `Wir gehen ${Math.abs(lines) === 1 ? 'über eine Höhenlinie' : `über ${Math.abs(lines)} Höhenlinien`} ${lines > 0 ? 'bergauf' : 'bergab'}.`,
         steep: (share) => `Wir nehmen von hier den Weg, der am steilsten ${share > 0 ? 'bergauf' : 'bergab'} geht.`,
         slope: (share) => `Wir nehmen den Weg, der um etwa ${Math.abs(share)}\u00a0% ${share > 0 ? 'ansteigt' : 'abfällt'}.`,
+        timed: (flat, more, minutes) => `100\u00a0m schaffen wir in ${flat}\u00a0min. Jede Linie bergauf kostet ${more}\u00a0min mehr. Wo sind wir in ${minutes}\u00a0min?`,
+        angle: (degrees, tangent) => `Wir nehmen den Weg, der im Winkel von etwa ${Math.abs(degrees)}° ${degrees > 0 ? 'ansteigt' : 'abfällt'}. (tan ${Math.abs(degrees)}° ≈ ${tangent})`,
+        mean: (share) => `Wir gehen zwei Wege. Im Mittel ${share > 0 ? 'steigen' : 'fallen'} sie um ${Math.abs(share)}\u00a0% ${share > 0 ? 'an' : 'ab'}. Wo sind wir dann?`,
     },
     english: { sign: (to) => `Let’s go ${to}.`, one: (one) => `Let’s go ${one}.`, two: (one, two) => `First go ${one}, then go ${two}.` },
     italian: { sign: (to) => `Andiamo ${to}.`, one: (one) => `Andiamo ${one}.`, two: (one, two) => `Prima andiamo ${one}, poi ${two}.` },
@@ -142,6 +151,9 @@ export const HIKE_WHY = {
     climb: (lines) => `Dorthin geht es ${Math.abs(lines) === 1 ? 'über 1 Höhenlinie' : `über ${Math.abs(lines)} Höhenlinien`} ${lines > 0 ? 'bergauf' : 'bergab'}.`,
     rise: (lines, step, high, far, share) => `Hier: ${lines} · ${step}\u00a0m = ${high}\u00a0m Höhe auf ${far}\u00a0m Weg. ${high}\u00a0:\u00a0${far} = ${share}\u00a0%.`,
     steeper: 'Es geht noch steiler.',
+    timed: (far, lines, sum, minutes) => `Dieser Weg: ${far}, ${lines ? `${lines} ${lines === 1 ? 'Linie' : 'Linien'} bergauf` : 'keine Linie bergauf'}. ${sum} = ${minutes} Minuten.`,
+    angle: (lines, step, high, far, tangent, degrees) => `Hier: ${lines} · ${step}\u00a0m = ${high}\u00a0m Höhe auf ${far}\u00a0m Weg. ${high}\u00a0:\u00a0${far} = ${tangent}, das sind etwa ${degrees}°.`,
+    two: 'Das ist erst ein Weg. Es geht noch einen weiter.',
 };
 /** Where a direction lies on the sheet; the ones between: both. */
 export const ON_SHEET = ['oben', 'rechts oben', 'rechts', 'rechts unten', 'unten', 'links unten', 'links', 'links oben'];
@@ -160,6 +172,8 @@ export const HIKE_TEXT = {
         scale: 'Am Weg stehen Zentimeter. Der Maßstab sagt, wie viel das in Wirklichkeit ist.',
         lines: 'Die Zahlen an den Linien sagen, wie hoch es dort ist.',
         rise: 'Steigung ist Höhe geteilt durch Weg: 20\u00a0m hoch auf 250\u00a0m sind 8\u00a0%.',
+        angle: 'Beim Winkel hilft der Tangens: tan α ist Höhe geteilt durch Weg.',
+        mean: 'Im Mittel heißt: die ganze Höhe geteilt durch den ganzen Weg.',
         legend: 'Hier steht, was die Zeichen heißen.',
     },
     right: ['Genau, hier entlang!', 'Richtig, weiter geht’s!', 'Stimmt, hier sind wir richtig!', 'Gut gelesen!'],
