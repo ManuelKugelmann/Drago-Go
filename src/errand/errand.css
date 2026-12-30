@@ -16,7 +16,9 @@
 .errand-has > img { width: var(--piece); height: var(--piece); object-fit: contain; filter: drop-shadow(0 2px 2px rgb(20 12 6 / 0.55)); }
 /* what is said stands where the questions are: the list stays in sight */
 .errand:not(.across) > .market-says { top: auto; bottom: calc(max(16%, 84px) + 84px); }
+.errand.across > .market-says { top: auto; bottom: 38%; }
+.errand.across:has(> .errand-go) > .market-says { bottom: calc(18% + 76px); }
 .errand .errand-go { position: absolute; z-index: 3; left: 50%; bottom: max(16%, 84px); min-width: 180px; min-height: 60px; translate: -50% 0; font-size: 22px; white-space: nowrap; }
-.errand.across .errand-go { left: 76%; bottom: 38%; }
+.errand.across .errand-go { left: 76%; bottom: 18%; }
 /* words, list and board lie over the room, wherever somebody stands (dragons and basket: by their foot, in px) */
 .market.errand > :is(.market-header, .clear-ask, .market-says, .errand-go, .errand-sheet) { z-index: 2100; }
