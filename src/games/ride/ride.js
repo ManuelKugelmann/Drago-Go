@@ -22,6 +22,7 @@ import { placeOf, themeFor, themeInHour } from './themes.js';
 import { createSlider } from '../../dragons/slider.js';
 import { kitMark } from '../../kit/kit.js';
 import { lights } from '../../kit/lights.js';
+import { reply } from '../../kit/reply.js';
 import { RATIOS, createPacer } from '../pace.js';
 import { createDevicePace } from '../device-pace.js';
 
@@ -140,6 +141,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
             { on: post.querySelector('.ride-go'), line: 'Dann tippe auf „Los!“', way: tapOn(post.querySelector('.ride-go')) },
         ]));
     }
+    reply(post.querySelector('.ride-go'));
     post.querySelector('.ride-go').addEventListener('click', begin);
     // a desk: the slope has the keys from the first moment (no ring round a board on a phone) – arrows change the row, Enter or Space starts
     canvas.addEventListener('keydown', (event) => {

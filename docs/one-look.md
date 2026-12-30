@@ -19,6 +19,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | a toy of several pieces on the ground (stones, planks) | `data-lies` on its drawing (list `LYING` in `src/base/things.js`): each piece has its own close shade, no spot under all of them | `src/scene3d/lying.js`, `bubbles.css` |
 | what is chosen or meant | a ring of `var(--ring)`, 3 to 4 px | `outline` |
 | somebody speaks | a balloon inked by hand, cream inside, its bent tail leads to the mouth: `speaks(box)`; the words in a child of the box. It is drawn round the words, not round the box: they stand in its middle with the same air on all sides (owner, 2026-12-29), so the box needs no size of its own for each sentence | `src/kit/speaks.js`, `src/kit/balloon.js` |
+| the child answers, or says that it goes on ("Los!", "Nochmal", "Fertig") | a balloon, too, its paper warm (`.secondary`: plain), its tail out of the picture towards the child: `reply(button)`. The button's box takes the taps, at least 48 px high; no board, no ropes | `src/kit/reply.js`, `speaks.css` |
 | how a dragon is doing | a box of paper with an ink line under its name at the top (`src/base/status.js`, `.status-rows`); in the balloon stands only what it says; in a meeting the lamps for solved tasks hang under its name | home, meeting |
 
 - Words never lie loose on a picture: they stand on one of these.

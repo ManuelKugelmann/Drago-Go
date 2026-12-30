@@ -8,6 +8,7 @@ import { LEG } from '../../data/legs.js';
 import { emit } from '../../events.js';
 import { fitWords } from '../../fit-words.js';
 import { lights } from '../../kit/lights.js';
+import { reply } from '../../kit/reply.js';
 import { again, arrive, count as countTo, fly, land, right } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { dragOver } from '../hand.js';
@@ -212,6 +213,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
     for (const end of ['pointerup', 'pointercancel', 'pointerleave']) grid.addEventListener(end, () => { drawing = false; });
     // keyboard and switch access: a pressed cell is a step as well (a tap was already taken by pointerdown)
     grid.addEventListener('click', (event) => reach(numberOf(event.target.closest('.path-cell')?.dataset.cell), true));
+    reply($('.path-again'));
     $('.path-again').addEventListener('click', () => { if (!locked) { way = [round[current].start]; draw(); } });
 
     stage.append(screen);

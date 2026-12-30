@@ -7,6 +7,7 @@ import './dig.css';
 import { tapOn } from '../hand.js';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
+import { reply } from '../../kit/reply.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
 import { closed } from '../../storage/learned.js';
@@ -58,6 +59,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         </div>`;
     const $ = (selector) => screen.querySelector(selector);
     const [area, card, tools, afterwards, names, go, open] = [$('.dig-cut'), $('.dig-card'), $('.dig-tools'), $('.dig-after'), $('.dig-names'), $('.dig-go'), $('.dig-open')];
+    for (const button of [go, open, $('.dig-on')]) reply(button);
     const cut = drawCut(area, round);
     const after = (ms, work) => setTimeout(() => { if (screen.isConnected) work(); }, ms); // the game may be closed meanwhile
     const count = () => { open.textContent = TEXT.shelf(known.length); };
