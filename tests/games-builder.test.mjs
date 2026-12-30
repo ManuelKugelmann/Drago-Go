@@ -829,15 +829,17 @@ test('cart rounds take turns: the wagon is loaded, then struts are bought within
     assert.deepEqual([1, 2, 3, 6].map(piecesFor), [3, 4, 4, 4]);
     for (let seed = 1; seed <= 40; seed++) {
         const round = budgetRound({ random: seeded(seed), pieces: 4 }), ids = round.map(({ id }) => id);
-        assert.equal(round.length, BRIDGES);
-        assert.ok(ids.every((id) => BUILDER_BUDGET.levels.includes(id)) && new Set(ids).size === BRIDGES, String(ids));
+        const many = Math.min(BRIDGES, BUILDER_BUDGET.levels.length - 1); // never all of them: two rounds are seldom alike
+        assert.equal(round.length, many);
+        assert.ok(ids.every((id) => BUILDER_BUDGET.levels.includes(id)) && new Set(ids).size === many, String(ids));
         assert.ok(BUILDER_BUDGET.levels.indexOf(ids[0]) < BUILDER_BUDGET.levels.indexOf(ids[1]), 'the easier one comes first');
         for (const level of round) {
             assert.ok(level.room === 4 && level.struts < 4 && (level.wagons ?? 1) === 1, level.id);
             assert.ok(withPiles(PLACES_TO_BUILD.find(({ id }) => id === level.id)).some(({ pile }) => pile === level.pile));
         }
     }
-    // all of them come up
+    // all of them come up, and not the same ones every round
+    assert.ok(new Set(Array.from({ length: 40 }, (_, seed) => budgetRound({ random: seeded(seed + 1), pieces: 4 }).map(({ id }) => id).join())).size > 1);
     assert.equal(new Set(Array.from({ length: 40 }, (_, seed) => budgetRound({ random: seeded(seed + 1), pieces: 4 }).map(({ id }) => id)).flat()).size, BUILDER_BUDGET.levels.length);
 });
 
