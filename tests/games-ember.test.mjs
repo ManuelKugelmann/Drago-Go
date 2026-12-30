@@ -4,7 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LANGUAGE_BY_GRADE, SEVERAL_STEPS } from '../src/data/curriculum.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
-import { EMBER_BY_GRADE, EMBER_TEXT, GATE_GIFTS, MORE_NEEDS, SPARK_MAGIC } from '../src/data/ember.js';
+import { EMBER_BY_GRADE, EMBER_TEXT, GATE_GIFTS, MORE_NEEDS, SPARK_MAGIC, SPARK_SORTS } from '../src/data/ember.js';
+import { chapterOf } from '../src/tasks/chapters.js';
 import { CATEGORIES } from '../src/data/dragons.js';
 import { layoutOf, sluiceBoxes, writingRoom } from '../src/games/ember/layout.js';
 import { GATES, LONGEST_ANSWER, LONGEST_QUESTION, gatesFor, isClear, levelFor, nearMisses, newGates, solutionOf, valueOf } from '../src/games/ember/rules.js';
@@ -117,6 +118,19 @@ function polynomial(text) {
 /** "3 Rest 2" as a number of its own for every pair. */
 const remainder = (text) => { const [, whole, rest] = text.match(/^(\d+) Rest (\d+)$/) ?? []; return whole === undefined ? null : Number(whole) * 1000 + Number(rest) + 0.5; };
 
+// What a gate of "Wo werden es am meisten?" makes of the sparks, worked out here a second time: "· 4", "+ 30", "· 1,5", "· 3/2", "+ 20 %", "· 2³", "· √49", "· 1,2²".
+const HIGH = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function numberOn(text) {
+    const [, root] = text.match(/^√(\d+)$/) ?? [], [, base, high] = text.match(/^([\d,]+)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/) ?? [], [, top, bottom] = text.match(/^(\d+)\/(\d+)$/) ?? [];
+    if (root) return Math.sqrt(root);
+    if (high) return Number(base.replace(',', '.')) ** Number([...high].map((digit) => HIGH.indexOf(digit)).join(''));
+    return bottom ? top / bottom : /^\d+(,\d+)?$/.test(text) ? Number(text.replace(',', '.')) : NaN;
+}
+function sparksAfter(count, gate) {
+    const [, percent] = gate.match(/^\+ (\d+) %$/) ?? [], made = percent ? count * (1 + percent / 100) : gate.startsWith('· ') ? count * numberOn(gate.slice(2)) : gate.startsWith('+ ') ? count + numberOn(gate.slice(2)) : NaN;
+    return Math.round(made * 1e6) / 1e6;
+}
+
 test('maths gates in every grade: one right value, two to five that can be read, and the sum is right', () => {
     for (const grade of GRADES) {
         const random = seeded(grade * 31);
@@ -137,11 +151,13 @@ test('maths gates in every grade: one right value, two to five that can be read,
             if (isQuantity(quantity)) { assertQuantity(quantity); continue; }
             if (isMiddle(quantity)) { assertMiddle(quantity); continue; }
             const [, count] = set.question.match(/^(\d+) Funken/) ?? [];
-            const values = set.gates.map((text) => (count ? (text.startsWith('·') ? count * text.slice(2) : Number(count) + Number(text.slice(2))) : valueOf(text) ?? polynomial(text) ?? remainder(text)));
+            const values = set.gates.map((text) => (count ? sparksAfter(Number(count), text) : valueOf(text) ?? polynomial(text) ?? remainder(text)));
             assert.ok(values.every((each) => each !== null), `a gate that is no number: ${label}`);
             assert.equal(new Set(values).size, set.gates.length, label);
             if (count) {
                 more += 1;
+                assert.ok(values.every((each) => Number.isInteger(each) && each > count && each <= 999), `whole sparks, more than went in: ${label} -> ${values}`);
+                assert.equal(set.gates.filter((text) => !/^\+ \d+$/.test(text)).length, 1, `one gate that is no sum: ${label}`);
                 assert.equal(values[set.right], Math.max(...values), label);
             }
             const [, a, sign, b] = set.question.match(/^(\d+) ([·:+−]) (\d+) = \?$/) ?? [];
@@ -157,6 +173,46 @@ test('maths gates in every grade: one right value, two to five that can be read,
         }
         assert.equal(more > 0, Boolean(levelFor(grade).more), `grade ${grade}`);
     }
+});
+
+test('from class 7 on the gate that is no sum carries a number of the class, counts for its chapter, and is the best as often as any gate', () => {
+    const sorts = { 7: ['decimal', 'fraction', 'percent'], 8: ['decimal', 'fraction', 'percent'], 9: ['root', 'power', 'percent'], 11: ['growth', 'root', 'power'], 13: ['growth', 'root', 'power'] };
+    const sortOf = (text) => Object.keys(SPARK_SORTS).find((id) => SPARK_SORTS[id].gates.some(([sign]) => sign === text));
+    for (const [grade, wanted] of Object.entries(sorts)) {
+        const random = seeded(grade * 17), seen = new Set(), texts = new Set(), best = new Array(MOST + 1).fill(0), sets = new Array(MOST + 1).fill(0);
+        for (let i = 0; i < 6000; i++) {
+            const set = newGates({ subject: 'math', grade: Number(grade), random, many: MOST });
+            if (!/Funken/.test(set.question)) continue;
+            const other = set.gates.find((text) => !/^\+ \d+$/.test(text)), sort = sortOf(other);
+            assert.ok(sort, `grade ${grade}: ${other} is of no sort`);
+            seen.add(sort);
+            texts.add(other);
+            assert.equal(set.chapter, chapterOf(SPARK_SORTS[sort].chapter, Number(grade)) ? SPARK_SORTS[sort].chapter : undefined, `grade ${grade}, ${other}`);
+            sets[set.gates.length] += 1;
+            if (set.gates[set.right] === other) best[set.gates.length] += 1;
+            assert.match(set.solution, /^\d+ [·+] .+ = \d+\. Das ist am meisten\.$/);
+        }
+        assert.deepEqual([...seen].sort(), [...wanted].sort(), `grade ${grade}`);
+        assert.ok(texts.size >= 15, `grade ${grade}: ${texts.size} different gates`);
+        for (let many = 3; many <= 4; many++) {
+            assert.ok(sets[many] > 300, `grade ${grade}: ${sets[many]} sets of ${many}`);
+            assert.ok(best[many] > (sets[many] / many) * 0.75 && best[many] < (sets[many] / many) * 1.3, `grade ${grade}, ${many} gates: the other gate is best in ${best[many]} of ${sets[many]}`);
+        }
+    }
+    // every sign makes whole sparks out of every number of sparks that can go in
+    for (const { sparks, gates } of Object.values(SPARK_SORTS)) for (const [text, top, bottom] of gates) {
+        assert.ok(Math.abs(sparksAfter(bottom, text) - top) < 1e-9, `${text} is ${top}/${bottom}`);
+        assert.ok(top > bottom && Math.ceil(sparks[0] / bottom) * top <= 900 && text.length <= 7, text);
+    }
+    // a class that has not had a sort yet does not meet it; with all of them ahead there are only tasks of the engine
+    const ahead = ['math:decimalTimes', 'math:fractionTimes'];
+    const left = new Set();
+    for (let i = 0, random = seeded(3); i < 3000; i++) {
+        const set = newGates({ subject: 'math', grade: 7, random, closed: ahead, many: MOST });
+        if (/Funken/.test(set.question)) left.add(sortOf(set.gates.find((text) => !/^\+ \d+$/.test(text))));
+    }
+    assert.deepEqual([...left], ['percent']);
+    for (let i = 0, random = seeded(4); i < 2000; i++) assert.doesNotMatch(newGates({ subject: 'math', grade: 7, random, closed: [...ahead, 'math:percent'] }).question, /Funken/);
 });
 
 test('"am meisten" waits until the class has had times', () => {
