@@ -1,6 +1,7 @@
 // "Obstsalat": which orders a round has, what is written on the fruit, when a bowl is full. Pure: chance comes from the injected `random`.
 // An order is { sign, ask, items: [{ text, right, why? }] }; text may have two lines (\n). why: what the dragon says after a cut into a wrong one.
 import { ENGLISH_TOPICS, ORDERS, POWERS, POWERS_NEAR, ROOTS, ROOTS_NEAR, WHY_KIND } from '../../data/slice.js';
+import { VERDICT_WORDS } from '../../data/verdicts.js';
 import { ADJECTIVES, ARTICLE_NOUNS, NOUNS, VERBS } from '../../data/words.js';
 import { MORE_WORDS } from '../../data/english.js';
 import { IRREGULAR_PASTS } from '../../data/irregular.js';
@@ -170,7 +171,7 @@ const MAKERS = {
     match(random, order, grade, subject) {
         const field = subject === 'italian' ? 'it' : 'en', first = [NOUNS, VERBS, ADJECTIVES];
         const lists = field === 'it' ? first : [...(grade <= 5 ? first : []), ...(grade >= 5 ? MORE_WORDS.map((list) => list.filter((word) => (word.from ?? 1) <= grade)) : [])];
-        const short = lists.map((list) => list.filter((word) => word[field] && fits(word.de) && fits(word[field]))).filter((list) => list.length > 3);
+        const short = lists.map((list) => list.filter((word) => word[field] && !VERDICT_WORDS.includes(word.de) && fits(word.de) && fits(word[field]))).filter((list) => list.length > 3);
         const words = some(random, short.flat(), RIGHT + WRONG), written = (word, meaning) => `${word[field]}\n${meaning.de}`;
         return {
             sign: 'passt zusammen', ask: 'Schneide, wo beide Wörter dasselbe heißen!', right: words.slice(0, RIGHT).map((word) => right(written(word, word))),

@@ -5,6 +5,7 @@ import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { MORE_WORDS } from '../../data/english.js';
 import { ENGLISH_GAMES_UPPER_FROM } from '../../data/curriculum.js';
 import { LONGEST_ON_A_SIGN, SORTS, SORTS_BY_GRADE } from '../../data/sorts.js';
+import { VERDICT_WORDS } from '../../data/verdicts.js';
 import { LANGUAGE_KINDS } from '../../data/tasks/index.js';
 import { explained } from '../../tasks/language.js';
 import { pick, shuffled } from '../../tasks/chance.js';
@@ -47,7 +48,9 @@ const MODES = {
     // isNew(word): the words a round leans on; of the others only a few come, more if the new ones run out.
     translation(random, chance, lists, field, language, isNew = () => true) {
         // Each word comes with two other words of its own kind – new ones for a new word where the list has them.
-        const all = chance.order(random, lists.flatMap((list) => list.map((word) => ({ word, list }))), ({ word }) => word.de);
+        // no sign says "right" or "wrong": it would look like the verdict, not like a word
+        const told = lists.map((list) => list.filter((word) => !VERDICT_WORDS.includes(word.de)));
+        const all = chance.order(random, told.flatMap((list) => list.map((word) => ({ word, list }))), ({ word }) => word.de);
         const fresh = all.filter(({ word }) => isNew(word)), earlier = all.filter(({ word }) => !isNew(word));
         const chosen = [...fresh.slice(0, WORDS - EARLIER_WORDS), ...earlier, ...fresh.slice(WORDS - EARLIER_WORDS)].slice(0, WORDS);
         chance.saw(chosen.map(({ word }) => word.de));
