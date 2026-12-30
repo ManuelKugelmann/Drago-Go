@@ -21,6 +21,7 @@ WOODS = {
     'summit': dict(low=[(0, .95), (.16, .85), (.32, .6), (.5, .8), (.66, .58), (.8, .8), (1, .95)], much=.76, side=.55),
 }[NAME]
 INK, MARK = 7, (9, 14, 5)  # px: so thin are lines that go; the filter that takes small marks away
+TIP, DARKER = 110, 7  # px of half the size: so far a tip may reach over the tree the relief knows; so much darker than the hills (L) it is
 
 sys.argv = [sys.argv[0], NAME]; spec = importlib.util.spec_from_file_location('place', ROOT / 'scripts/build-place.py'); place = importlib.util.module_from_spec(spec); spec.loader.exec_module(place)
 before = lambda file: subprocess.run(['git', 'show', f'{BEFORE}:public/art/deep/{file}'], cwd=ROOT, capture_output=True, check=True).stdout
@@ -46,6 +47,13 @@ squares = [(c, r) for c, r, _ in place.CELLS]; outside = {at for at in squares i
 for _ in range(3): grown |= {(c, r) for c, r in squares if place.sign(c, r) == 'T' and any((c + a, r + b) in grown for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
 outside, grown = (np.array([at in kind for at in squares])[which] for kind in (outside, grown))
 
+# ---- the tips of the trees: thin and dark before the sky, the relief counts them as sky. They belong to the tree under them, and lie as far away as it does
+trees = cv2.morphologyEx(np.uint8((over > 1.2) & (D < BACK + 75)), cv2.MORPH_OPEN, np.ones((9, 5))) > 0; first = np.where(trees.any(0), trees.argmax(0), 0)
+seen = cv2.cvtColor(cv2.resize(whole, (W, H), interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2LAB)[..., 0]; dark = seen < np.median(seen[(D >= BACK + 75) & (D < BACK + 170)]) - DARKER
+over_them = (yy < first + 3) & (yy > first - TIP) & (first > 0); parts = cv2.connectedComponents(np.uint8((dark | trees) & (over_them | trees)))[1]; tips = over_them & dark & np.isin(parts, np.unique(parts[trees]))
+under = np.minimum(first + 6, H - 1).astype(int); D, high, over = (np.where(tips, q[under, np.arange(W)][None], q) for q in (D, high, over)); grown |= tips; trees |= tips
+first = np.where(trees.any(0), trees.argmax(0), 0)
+
 def aired(picture):
     small = cv2.resize(picture, (W, H), interpolation=cv2.INTER_AREA); lum = small @ np.float32([.3, .59, .11]); big = lambda q: cv2.resize(np.float32(q), (2 * W, 2 * H), interpolation=cv2.INTER_LINEAR)
     land = (D < BACK + 75) & (high > 4.2) & ((over > .8) | (D < BACK + 26)); hills = (D >= BACK + 75) & (D < BACK + 170)
@@ -58,8 +66,8 @@ def aired(picture):
 
 def lowered():
     """-> for every spot of the new picture the row (0 .. H) of the old one that is seen there. Under the foot of the woods nothing moves; the hills over them grow down, their peaks stay"""
-    trees = cv2.morphologyEx(np.uint8((over > 1.2) & (D < BACK + 75)), cv2.MORPH_OPEN, np.ones((9, 5))) > 0; first = np.where(trees.any(0), trees.argmax(0), 0); level = lambda line, wide: cv2.erode(np.float32(line)[None], np.ones((1, wide)))
-    top = soft(level(np.where(trees.any(0), first, H * .2), 61), 30)[0]; woods = cv2.morphologyEx(np.uint8(grown | (over > 1.2)), cv2.MORPH_CLOSE, np.ones((9, 9))) > 0
+    level = lambda line, wide: cv2.erode(np.float32(line)[None], np.ones((1, wide)))
+    top = soft(level(np.where(trees.any(0), first, H * .2), 121), 24)[0] - 4; woods = cv2.morphologyEx(np.uint8(grown | (over > 1.2)), cv2.MORPH_CLOSE, np.ones((9, 9))) > 0
     down = np.float32([first[n] + 6 + (~woods[first[n] + 6:, n]).argmax() for n in range(W)]); foot = np.clip(soft(level(cv2.medianBlur(down[None], 5)[0], 61), 22)[0], top + 20, H * .27)
     stays = np.interp(u[0], *zip(*WOODS['low'])); stays = soft(np.float32(stays)[None], W * .03)[0] + .04 * noise(u[:1] * 90, u[:1] * 0, 1.6)[0]; new = foot - (foot - top) * stays
     bend = np.minimum(1.8, .95 * new / np.maximum(new - top, 1e-3)); hill = yy - (new - top) * (np.minimum(yy, new) / new) ** bend
