@@ -49,9 +49,7 @@
 .game .clock-set .clock-done { grid-column: 1 / -1; min-height: 52px; font-size: 18px; }
 .game .clock-choice { flex: 0 0 calc(50% - 4px); min-width: 0; min-height: 52px; padding: 0 2px; white-space: nowrap; }
 .clock-choices[data-many="5"] .clock-choice { flex-basis: calc(33.3% - 6px); font-size: clamp(14px, 4.2 * var(--vw), 18px); }
-.clock-choice.reply.picked > .balloon .paper { fill: #ffd07a; }
-.clock-choice.right > .balloon { filter: drop-shadow(0 0 3px #fff3c4) drop-shadow(0 0 9px #ffe9a0); }
-.clock-choice.reply.right > .balloon .paper { fill: #cfe0a2; }
+.clock-choice.reply.picked:not(.right) > .balloon .paper { fill: #ffd07a; }
 
 /* Short phones: a smaller dial. */
 @container game (max-height: 660px) {
@@ -89,7 +87,7 @@
     .clock-why { grid-area: 2 / 3 / 6 / 4; align-self: center; justify-self: end; box-sizing: border-box; width: calc(50 * var(--vw) - 50 * var(--vh) + 50px); max-width: 100%; min-height: 0; font-size: 14px; line-height: 1.25; }
     .clock-set, .clock-choices { grid-area: 6 / 1 / 7 / -1; }
     .clock-setting .clock-set { grid-template-columns: 2fr 2fr 1fr; align-items: center; }
-    .clock-knob { --knob: 50px; }
+    .clock-knob { --knob: 48px; }
     .game .clock-set .clock-done { grid-column: auto; min-height: 48px; }
     .clock:not(.clock-setting) .clock-choices { min-height: 0; flex-wrap: nowrap; }
     .game .clock-choice { flex: 1; min-height: 48px; }

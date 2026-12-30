@@ -12,6 +12,7 @@ import { speak } from '../../dragons/speech.js';
 import { emit } from '../../events.js';
 import { fitWords } from '../../fit-words.js';
 import { kitMark } from '../../kit/kit.js';
+import { reply } from '../../kit/reply.js';
 import { speaks } from '../../kit/speaks.js';
 import { again, arrive, fly, hop, right } from '../../motion.js';
 import { asSignpost } from '../../signpost.js';
@@ -23,7 +24,7 @@ import { compare, forget, freeze } from './picture.js';
 import { goodGuess, guesses, newPlan, onPicture, onScreen, scattered, tripsOf } from './rules.js';
 
 const PAUSE = 1100; // ms a right answer is seen
-const GROUND = { high: { top: 0.47, deep: 0.2 }, wide: { top: 0.24, deep: 0.36 } }, SIDE = 0.06, FAR = 0.62; // where things lie when there is no picture, shares of a high and a wide window; so large are the ones at the back
+const GROUND = { high: { top: 0.45, deep: 0.22 }, wide: { top: 0.24, deep: 0.36 } }, SIDE = 0.06, FAR = 0.62, OVER = 34; // where things lie when there is no picture, shares of a high and a wide window; so large are the ones at the back; px from the nearest ones to the dragon's words
 const element = (tag, className = '', text) => { const node = document.createElement(tag); node.className = className; if (text != null) node.textContent = text; return node; };
 const button = (className, text) => Object.assign(element('button', className, text), { type: 'button' });
 
@@ -77,8 +78,8 @@ export async function openRoom(friend, { growth = 1 } = {}) {
             image.src = artPath(name);
             return image;
         }
-        const slab = (text, onTap) => { const node = button('', text); node.addEventListener('click', () => onTap(node)); return node; };
-        const slabs = (text, nodes) => lay(text, nodes, 'encounter-choices room-slabs');
+        const saying = (text, onTap) => { const node = button('', text); reply(node); node.addEventListener('click', () => onTap(node)); return node; };
+        const sayings = (text, nodes) => lay(text, nodes, 'encounter-choices room-answers');
         const later = (then) => { const now = step; setTimeout(() => { if (now === step && screen.isConnected) then(); }, PAUSE); };
 
         // ---------- the picture ----------
@@ -86,7 +87,8 @@ export async function openRoom(friend, { growth = 1 } = {}) {
         const shape = () => (first ? [first.width, first.height] : size());
         function put() {
             for (const one of things) {
-                const [width, height] = size(), { top, deep } = GROUND[width > height ? 'wide' : 'high'], { x, y } = first ? onScreen(one, shape(), size()) : { x: one.u * width, y: (top + one.y * deep) * height };
+                const [width, height] = size(), { top, deep } = GROUND[width > height ? 'wide' : 'high'], near = Math.min(deep * height, front.offsetTop + bubble.offsetTop - OVER - top * height);
+                const { x, y } = first ? onScreen(one, shape(), size()) : { x: one.u * width, y: top * height + one.y * near };
                 one.node.style.left = `${x}px`;
                 one.node.style.top = `${y}px`;
             }
@@ -121,7 +123,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
             if (!first) { first = picture; screen.classList.add('room-shot'); place.append(first); choose(); return; }
             second = picture;
             place.append(compare(first, second, TEXT));
-            lay(TEXT.wipe, [slab(TEXT.more, another), slab(TEXT.stop, close)], 'encounter-choices room-slabs');
+            sayings(TEXT.wipe, [saying(TEXT.more, another), saying(TEXT.stop, close)]);
         }
         function another() { // what is in the later picture is what the child goes on with
             place.querySelector('.room-compare')?.remove();
@@ -135,7 +137,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
 
         // ---------- the steps ----------
         const begin = () => lay(TEXT.hello, [...(hasCamera() ? [thing('camera', { shown: TEXT.camera }, ask)] : []), thing('things/toy-tidy', { shown: hasCamera() ? TEXT.bare : TEXT.open }, () => choose())]);
-        const ask = () => slabs(TEXT.ask, [slab(TEXT.asked, aim)]);
+        const ask = () => sayings(TEXT.ask, [saying(TEXT.asked, aim)]);
 
         function choose() {
             for (const { node } of things) node.remove();
@@ -143,16 +145,16 @@ export async function openRoom(friend, { growth = 1 } = {}) {
             lay(TEXT.first, ROOM_KINDS.map((one) => thing(one.picture, { said: one.many }, () => { kind = one; if (first) guess(); else count(); })), 'room-kinds');
         }
         function guess() {
-            slabs(TEXT.guess(kind.many), guesses.map((number) => slab(TEXT.about(number), () => mark(number))));
+            sayings(TEXT.guess(kind.many), guesses.map((number) => saying(TEXT.about(number), () => mark(number))));
         }
         /** The child taps on the things in its picture; a second tap takes a mark away. */
         function mark(guessed) {
-            const all = slab(TEXT.all, () => {
+            const all = saying(TEXT.all, () => {
                 screen.classList.remove('room-marking');
                 lay(TEXT.counted(things.length, kind.many, goodGuess(guessed, things.length)));
                 later(plan);
             });
-            slabs(TEXT.mark(kind.many), [all]);
+            sayings(TEXT.mark(kind.many), [all]);
             screen.classList.add('room-marking');
             const enough = () => { all.disabled = things.length < LEAST; };
             enough();
@@ -170,7 +172,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
         }
         /** Without a picture the child counts in its room; as many things lie down before the dragon. */
         function count() {
-            slabs(TEXT.count(kind.many), Array.from({ length: MOST - LEAST + 1 }, (_, i) => slab(String(LEAST + i), () => {
+            sayings(TEXT.count(kind.many), Array.from({ length: MOST - LEAST + 1 }, (_, i) => saying(String(LEAST + i), () => {
                 things = scattered(LEAST + i, Math.random).map(({ x, y }) => {
                     const node = markNode();
                     node.style.scale = FAR + (1 - FAR) * y;
@@ -200,7 +202,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
         }
         function question({ id, text, answer, choices, gone }, next) {
             things.forEach(({ node }, i) => node.classList.toggle('room-pale', id === 'left' && i < gone));
-            slabs(text, choices.map((choice) => slab(choice, (node) => {
+            sayings(text, choices.map((choice) => saying(choice, (node) => {
                 if (choice !== answer) {
                     node.disabled = true;
                     again(node);
@@ -246,7 +248,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
         function praise(total = tidied) {
             tidied = total;
             emit('room:done');
-            slabs(TEXT.done(total, kind.many), [...(first ? [slab(TEXT.after, aim)] : [slab(TEXT.more, choose)]), slab(TEXT.stop, close)]);
+            sayings(TEXT.done(total, kind.many), [...(first ? [saying(TEXT.after, aim)] : [saying(TEXT.more, choose)]), saying(TEXT.stop, close)]);
         }
 
         // ---------- the way out ----------

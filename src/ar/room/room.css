@@ -36,7 +36,7 @@
     content: attr(data-trip);
     position: absolute;
     right: 0;
-    bottom: 0;
+    top: 0; /* there the things before it leave it free */
     min-width: 22px;
     border-radius: 11px;
     background: #fffaf0;
@@ -86,10 +86,10 @@
 .room-thing .kit-mark { height: 68px; font-size: 66px; line-height: 1; -webkit-text-stroke: 0; }
 .room-kinds { gap: 4px; }
 .room .room-kinds .room-thing { min-height: 84px; justify-content: center; }
-.room .room-slabs { --slab: url(/art/kit/slab-1.webp); max-width: none; }
-.room .room-slabs button { flex: 0 1 200px; min-width: 0; min-height: 60px; font-size: 18px; line-height: 1.1; }
+.room .room-answers { max-width: none; }
+.room .room-answers button { flex: 0 1 200px; min-width: 0; min-height: 60px; padding: 4px 16px; line-height: 1.1; } /* balloons: kit/reply.js */
 .room .room-numbers { flex-wrap: wrap; align-content: center; gap: 6px; }
-.room .room-numbers button { flex: 0 1 min(76px, 18%); padding: 2px 4px 6px; font-size: 22px; min-height: 52px; }
+.room .room-numbers button { flex: 0 1 min(76px, 18%); padding: 2px 4px; font-size: 22px; min-height: 52px; }
 
 /* before and after: a rope that is pushed from side to side */
 .room-compare { touch-action: none; cursor: ew-resize; }
@@ -113,7 +113,7 @@
     .room-front { grid-template: 'dragon says' 92px 'row row' 112px / 70px 1fr; padding: 0 6px 4px; }
     .room-dragon { width: 122px; margin-left: -28px; }
     .room-says { height: 86px; font-size: 16px; padding: 4px 10px 6px; margin-left: 8px; }
-    .room .room-slabs button { font-size: 16px; padding: 2px 8px 6px; }
+    .room .room-answers button { font-size: 16px; padding: 2px 8px; }
     .room .room-numbers { gap: 4px 2px; }
     .room .room-numbers button { flex-basis: 48px; min-height: 48px; font-size: 18px; }
 }
