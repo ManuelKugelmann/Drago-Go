@@ -20,7 +20,7 @@ import { dragonSize } from './harness.js';
 import { createLooks } from './looks.js';
 import { PLACES, followerLoads, fullText, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured, supplyOf as supply, withCargo } from './load.js';
 import { dress, lookFor } from './planks.js';
-import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, budgetRound, crossingFor, isNovel, legCrossing, legNovel, legWork, roundFor, sellsSteel, showsGirder, tallyOf, workFor } from './rules.js';
+import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, deckChapter, loadChapter, budgetRound, crossingFor, isNovel, legCrossing, legNovel, legWork, roundFor, sellsSteel, showsGirder, tallyOf, workFor } from './rules.js';
 import { allThere } from './art.js';
 import { burst, createScene, drawScene, isPainted, isStripping, layoutScene, restrip } from './scene.js';
 import { fitSign } from './sign.js';
@@ -104,6 +104,12 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
     const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, weight: null, stock: null, freight: [], loading: false, starting: false, train: null, tumble: null, loads: [], dock: null, heap: [], tag: null };
 
+    // of the exercise book: once for each deck and each load (planks can be taken off and laid again)
+    function counts(record, chapter) {
+        if (!chapter || record.counted) return;
+        record.counted = true;
+        emit('task:right', { chapter });
+    }
     function open() {
         const { site, count, cargo, weight, bill } = round.sites[round.at];
         const afoot = round.crossing === 'walk', wagons = afoot ? 1 : weight?.wagons ?? site.level.wagons ?? 1; // on foot the one "wagon" is the drive itself, and not seen
@@ -302,6 +308,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
                 emit('builder:plank');
                 if (!braces() && isClosed(site)) { brace(site); emit('builder:strut'); }
                 edited();
+                if (isClosed(site) && !missed.length) counts(round.sites[round.at], deckChapter(friend.subject));
                 if (isClosed(site)) say(model.bill ? TEXT.budget(gapText(site), money(model.bill.budget), site.level.steel) : (weighing() ? TEXT.reckon : model.weight ? TEXT.closed : TEXT.braced)(gapText(site)));
                 else if (leadsOn(site)) say(equation(site));
                 else { miss(missed, step); say(TEXT.stuck); }
@@ -397,6 +404,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
                 return;
             }
             cargo.done = true;
+            if (!cargo.missed) counts(cargo, loadChapter(friend.subject, cargo));
             changed();
             model.sum = loadSum(cargo, cargo.loaded); // the load as it is, while the shore sinks for the drive
         }
