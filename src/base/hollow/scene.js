@@ -256,9 +256,10 @@ export async function createHollowScene(canvas) {
         else stage.panel(`vista-${id}`, corners, dark, [0, 0, 1, 1]);
         shadeIn(id, !stones);
         if (vista) await spill(id);
-        await heap(id, stones ? left : 0);
+        if (stage) await heap(id, stones ? left : 0);
+        if (!stage) return; // left meanwhile
         if (vista && !stones) await join(id); else if (joined.delete(id)) stage.remove(`way-in-${id}`); // stones lie on the sill, over all of it
-        burn(id, state);
+        if (stage) burn(id, state);
     }
     /** The light a child has chosen for a cavern shines in it. */
     function lightCaverns() {
