@@ -94,8 +94,8 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   nothing from a finger that only rests where it was. Keys 1–5 lead the river to a sluice and hold it. The right gate gives what the valley needs: "Breit!"
   while a lane's line is near the sun or the sun is tired (for 2.4 s the whole river goes up all three lanes at once), "Stark!"
   when all lanes are safe (for 1.5 s a narrow beam with 3.3 times what went in, up the lane the child points to); it also lets
-  the river grow for the round; a wrong one gives a trickle and the right one is shown. After 9 sets of gates the round ends
-  kindly. No clock: while gates stand and none is fed the void only holds, the sun neither tires nor rests and no cloud starts;
+  the river grow for the round; a wrong one gives a trickle and the right one is shown. After 16 sets of gates the round ends
+  kindly (a child gets to 9 or 10 of them in a round it wins). No clock: while gates stand and none is fed the void only holds, the sun neither tires nor rests and no cloud starts;
   after 90 s the answer is shown and new gates come, and only after two sets without a touch the round ends. Patches of void
   come down one lane now and then. Tasks come from the task engine; maths dragons from grade 2 also get "25 Funken. Wo werden es
   am meisten?" (times against plus). Exactly one gate is right (`src/tasks/oneRight.js`, as in Drachenflug), the test goes
@@ -186,7 +186,7 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   answered the number stands nowhere on the field. Three answers stand in the row below the field, built from real mistakes: a
   lost carry, only the front digit doubled, a neighbour's double, a lost minus. That row is for answers only: nothing that rolls
   balls is tapped there, or a child that taps on and on would answer unread. The largest ball ends the round; one of four sums
-  may be missed. Sliding cannot be lost: where nothing rolls, the dragon melts the small balls. Rows per grade are data
+  may be missed. Every sum that is right at the first go counts in the exercise book. Sliding cannot be lost: where nothing rolls, the dragon melts the small balls. Rows per grade are data
   (`starts` in `src/data/double.js`): 1 to 16 in grade 1, up to rows below zero (grade 5) and with a comma (grade 6).
 - **Räderwerk** (`gears`, maths, from grade 1; name is ours, open to change): Owner, 2026-12-27: "Lever and gear chain puzzles - hsu / nut". An old machine on a wall of
   boards in the cavern, 8 machines a round, 6 right at the first try win; each opens a little gate with something behind it. Kinds: which way the last wheel turns (wooden
@@ -301,7 +301,7 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   Simulated: a child who knows the pairs and slips once in twenty wins at least 97 % of rounds, blind tapping
   none. With `math:range` closed, a board beyond last year's numbers gives way to the largest board that fits
   them (grade 2: 20 and 20). Backdrop `game-lovers` by the artist.
-- **Brückenbauer** (`builder`): a construction game with real physics. A round is 2–3 bridges over calm water. The
+- **Brückenbauer** (`builder`): a construction game with real physics. A round is three bridges over calm water, four on foot; within a budget without steel two. The drive over a finished bridge takes about five seconds, a tap lets it go on at once. The
   number work is the building: planks carry lengths and have to add up to the gap (5 + 3 = 8), any sum and any
   order will do; the board on top shows the sum so far with a "?" for what is missing, and a plank that is too long is
   answered with the sum it would make, not with by how much.

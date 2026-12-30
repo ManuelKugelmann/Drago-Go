@@ -25,27 +25,27 @@ To the fifteen questions of the decision page, word for word, and the wishes tha
 
 | Question | Answer | Who | State |
 | --- | --- | --- | --- |
-| Landscape behind garden, farm and well | "Ja, so einbauen. More dysonsphere, soace stszikn hollpw world with magic sun" | map session | the hollow forest is in; the land that closes overhead round a magic sun first as a sample |
-| Composed dragon names | "Nein. 2 parts only, increase variety" | techartist | stays off; new list with names of exactly two parts, shown to the owner first |
+| Landscape behind garden, farm and well | "Ja, so einbauen. More dysonsphere, soace stszikn hollpw world with magic sun" | map session | the hollow forest is in; four samples of the land that closes overhead round a magic sun are with the owner |
+| Composed dragon names | "Nein. 2 parts only, increase variety" | techartist | about 2850 names of exactly two parts, still off; 48 of them on dragons are with the owner |
 | Heads after reptiles and mammals | "Zapfenzahn, Sandschnauz, Kieselkopf, Kaktuskralle, Plitschling, Flackerschweif, Glitzerfirn, Frostling, Felsenpurzel, Echohorn. The existing were also good. Mix." | techartist | in these ten kinds both heads occur, for newly met dragons; the others stay |
 | Dragon book like an old manuscript | "Ja, ersetzt das alte Buch. More medieval" | techartist (`src/book/`) | done: a page for every land and for every dragon the child has met, all drawn by code (`src/book/leaf/`) |
 | Tree house in the forest valley | "Ja, auch für die anderen Täler" | map session (`src/data/works.js`) | done, 2026-12-30: lighthouse, ice slide, observatory, sundial, windmill, smithy and sailing boat, each in three steps with sums of its own (`scripts/cut-works.py`) |
-| Landscape in Drachenflug | "Ja, alle Länder so" | artist | at work on the other six |
+| Landscape in Drachenflug | "Ja, alle Länder so" | artist | done, 2026-12-30 |
 | Old and wise dragons | "Ja, einbauen. Horn hair depth issue" | techartist (`src/care/growth.js`, `wild.js`, `src/dragons/form/parted.js`) | done, 2026-12-30: four of a hundred wild ones are old, never the first one met; a dragon gets old by very many tasks only; hair goes round horns |
 | Magic things | "A Wegzeichen, B Tor, C Quelle, D Herd. Herd missing something visual" | map session: A, B, C on the map (`src/map/wayside*.js`, `src/data/wayside.js`); artist: D | A, B, C done, 2026-12-30; D: a new picture of the hearth is with the owner |
 | Hungry creatures and stone guardian | "Weg damit"; "No star in adventure. Ember crystals to colkect, dragons to free, void to fight" | coder, artist | done, 2026-12-30: the pictures are deleted, too |
-| Desert cavern | "Nein, so lassen. Refine. Use desert river canyons as samples" | artist | the painting stays; a refined one first as a sample |
-| Reading voice | "Ja, laden und Probe zeigen. Lizenz in readme erwähnen, checken" | map session | open; nothing of it into the repo before the licence is read at its source |
-| Chapters about growing up | "Immer da. Komplexe Frage beantworten zum Freischalten?" | map session | always in the book; whether a harder question opens them is asked back; facts are checked first |
-| Unused pictures | "Ja, löschen" | techartist (heads, quarter views, puppets, done), artist (`sprites/bush-low`), map session (`things/scaffold`, done) | open |
+| Desert cavern | "Nein, so lassen. Refine. Use desert river canyons as samples" | artist | the painting stays; two refined ones after river canyons are with the owner |
+| Reading voice | "Ja, laden und Probe zeigen. Lizenz in readme erwähnen, checken" | map session | the licence is read (Apache 2.0, to be named in README and CREDITS), a sample is with the owner; nothing of it in the repo before the owner has listened |
+| Chapters about growing up | "Immer da. Komplexe Frage beantworten zum Freischalten?" | map session | chapter 1 is in the book, always open, 2026-12-30; 2 to 4 are written and wait for the answer whether a harder question opens them |
+| Unused pictures | "Ja, löschen" | techartist (heads, quarter views, puppets, done), artist (`sprites/bush-low`), map session (`things/scaffold`, done) | done, 2026-12-30 |
 | Painting over the 3D dragons | "Wie heute lassen" | – | stays |
-| Four dragons with manes | "Ja, schlagt Namen vor. Mehr varianten mit mähnen.mehr varianten von allem. Nutze das volle spektrum des drachengenerators." | techartist | names proposed to the owner first |
+| Four dragons with manes | "Ja, schlagt Namen vor. Mehr varianten mit mähnen.mehr varianten von allem. Nutze das volle spektrum des drachengenerators." | techartist | sixteen of them and names for the first four are with the owner |
 
 Further wishes of that evening: "Bahnhof in cavern ?" and "Monorail should show wheeks for recignizability of train" (done: the station has its own opening in the main cavern); "Previews through cave entranced jn main cavern shoukd fit scale"
 (done: `scripts/cut-views.py`, the garden's view follows); "Dracgenacker wie drachengarten" (done); "Varied garden crops. Use in kichen." (done, 2026-12-30: carrots, potatoes, tomatoes, wheat, strawberries, pumpkins on the farm, at the market and in the pot of the kitchen);
 "Fruchtsalat: zahlen direkt auf frucht, nicht mit hjntergrund. Location für spiel: küche" (coder). Measured on the owner's phone: 60 pictures a second everywhere, only the map takes 3.9 s to appear (map session).
 
-Typed into the other sessions' chats later that evening: "Seamless sunrise / sundown  / weather / season by blending ?" (techartist: one module for the light by the height of the sun, `src/map/three/sunlit.js`, no position in it: done for start, games, book, home, caverns, garden, farm, well, market, station, island and tasks, 2026-12-30, the map, too; open for meetings and the adventure places (coder); the map session
+Typed into the other sessions' chats later that evening: "Seamless sunrise / sundown  / weather / season by blending ?" (techartist: one module for the light by the height of the sun, `src/map/three/sunlit.js`, no position in it: done for start, games, book, home, caverns, garden, farm, well, market, station, island and tasks, 2026-12-30, the map, meetings, Drachenland and the adventure places, too; the map session
 lets map, start, home, garden, farm, market, station and lessons follow it); "Larger kitchen, larger library" (artist: wings to the left and right as files of their own; map session: how far they are panned, where things stand);
 "Mor painterly fruit" (artist: `public/art/slice/`, food and supplies); "Improve Text placement in inked baloons" (techartist: `src/kit/speaks.js`, `balloon.js`, the bubbles' css); "Drachenbuch = dragodex = medieval scripture" (techartist, with the book).
 
