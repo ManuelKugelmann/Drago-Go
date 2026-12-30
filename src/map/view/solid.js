@@ -19,6 +19,7 @@ import { SHORTEST } from '../../games/pace.js';
 import { createLoop } from '../../loop.js';
 import { watchCompass } from '../compass.js';
 import { FAIR, turning } from '../weather.js';
+import { seasonsNow } from '../../season.js';
 import { distanceMeters } from '../geo.js';
 import { landOf } from '../lands.js';
 import { showRealm } from './solid/realm-ground.js';
@@ -49,6 +50,7 @@ import { createOpening } from './solid/opening.js';
 import { plantSheet } from './solid/pictures.js';
 import { PIECE_ZOOM } from '../three/land.js';
 import { createRelief, hitLand } from '../three/relief.js';
+import { SUMMER, seasonMix } from '../three/seasons.js';
 import { shadowWay } from '../three/shadows.js';
 import { BUILT, COMING_UP_M, VIEW, lessNear, sizesOn } from '../three/scale.js';
 import { SEE_THROUGH } from '../three/sight.js';
@@ -87,6 +89,8 @@ const JUMP_M = 400;
 /** The land is shown when nothing new was put up for so long; or so long after the ground was there: then the houses and trees are seen growing. */
 const QUIET_MS = 200, GROWS_MS = 350;
 
+/** Outside it is the season of the calendar; the hollow world has none (three/seasons.js). */
+const seasonIn = (land) => (land.vault ? SUMMER : seasonMix(seasonsNow()));
 const ratioUpTo = (most) => Math.min(window.devicePixelRatio || 1, most);
 
 /**
@@ -115,7 +119,7 @@ export function createView(container, { at, metres, on }) {
     const touch = () => { dirty = true; drawing?.wake(); };
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const relief = createRelief(), landAt = (x, y) => relief.at(x, y);
-    const plants = plantSheet(touch), world = createWorld(scene, { skins: skins.texture, sheet: plants.texture, relief, still });
+    const plants = plantSheet(touch, seasonIn(landOf(at))[3] === 1), world = createWorld(scene, { skins: skins.texture, sheet: plants.texture, relief, still });
     const sky = new Mesh(new SphereGeometry(100, 24, 16), skyMaterial(skins.texture));
     sky.renderOrder = LAYER.sky;
     sky.frustumCulled = false;
@@ -219,6 +223,9 @@ export function createView(container, { at, metres, on }) {
         lit = null; // each has its own light
         clouds.show(!realm.vault);
         if (realm.vault) showRealm(shared, touch);
+        const season = seasonIn(realm);
+        shared.season.value.set(...season);
+        plants.undress(season[3] === 1);
         world.clear(realm);
         frame = createFrame(me);
         known = createKnown(frame, PIECE_ZOOM);

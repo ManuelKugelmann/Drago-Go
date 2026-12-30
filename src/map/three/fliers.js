@@ -35,8 +35,9 @@ export function flockAt(seconds) {
     return { nth, x: c * gone - s * aside, y: s * gone + c * aside, way: [Math.cos(angle + turn), Math.sin(angle + turn)], lean, birds: 3 + Math.floor(dice(nth, 5, 3) * (FLOCK.birds - 2)) };
 }
 
-/** Who is out: { butterflies, fireflies, birds: 0..1 }. In the wet, the cold and in fog they sit in the bushes. */
-export function whoFlies(daytime, { rain, snow, white, fog }) {
+/** Who is out: { butterflies, fireflies, birds: 0..1 }. In the wet, the cold and in fog they sit in the bushes. winter: 0..1, how much of it there is (seasons.js): butterflies and fireflies are gone then. */
+export function whoFlies(daytime, { rain, snow, white, fog }, winter = 0) {
     const bad = Math.max(rain, snow, white, fog), out = 1 - Math.min(1, Math.max(0, (bad - 0.2) / 0.3));
-    return { butterflies: daytime === 'day' ? out : 0, fireflies: daytime === 'day' ? 0 : out, birds: daytime === 'night' ? 0 : out };
+    const warm = out * (1 - winter);
+    return { butterflies: daytime === 'day' ? warm : 0, fireflies: daytime === 'day' ? 0 : warm, birds: daytime === 'night' ? 0 : out };
 }
