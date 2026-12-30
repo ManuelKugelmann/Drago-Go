@@ -17,11 +17,10 @@ ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / 'public/art/dragons'
 CELLS = 448
 TILE = 128  # px of an eye in the check picture
-# Read off by hand where the finder goes wrong. px of the tile in the check picture: middle x, y, half width, half height, and from which y on the snout lies over it
+# Read off by hand where the finder goes wrong. px of the tile in the check picture: middle x, y, half width, half height
 BY_HAND = {('duenenhuepfer', 'sit', 0): (83.5, 72, 17, 25), ('echohorn', 'sit', 0): (80, 68, 19.5, 30), ('flackerschweif', 'sit', 0): (84, 71, 16, 26),
            ('kaktuskralle', 'sit', 0): (76, 69, 21, 28), ('moosruecken', 'sit', 0): (76, 61, 20, 31), ('seerosenschweif', 'sit', 0): (83, 64, 19, 31), ('glutnase', 'sit', 0): (85, 66, 19, 32), ('felsenpurzel', 'hungry', 0): (75, 64, 19, 31),
-           ('flackerschweif', 'hungry', 0): (74, 63, 22, 32), ('moosruecken', 'hungry', 0): (81, 61, 19, 33), ('glutnase', 'hungry', 1): (55, 63, 17, 33),
-           ('pilzhuetchen', 'quarter', 1): (60, 62, 19, 33), ('wellenwusel', 'quarter', 1): (61, 57, 19, 30), ('kohlebauch', 'quarter', 1): (60, 64, 26, 31, 77)}
+           ('flackerschweif', 'hungry', 0): (74, 63, 22, 32), ('moosruecken', 'hungry', 0): (81, 61, 19, 33), ('glutnase', 'hungry', 1): (55, 63, 17, 33)}
 # The same for hungry ones, all eyes of the picture, px of the cell
 HUNGRY = {'farnfluegel': [(331, 196, 7.5, 10.5), (355, 189, 5, 8)], 'gipfelgucker': [(294, 207, 9.5, 11.5), (340, 200, 7, 10)], 'glitzerfirn': [(319.6, 198, 9, 12)],
           'kohlebauch': [(324, 197, 8, 10.5)], 'schneeflitz': [(302.6, 219, 8.5, 11.5)], 'seerosenschweif': [(327, 194, 11, 12)]}
@@ -43,8 +42,7 @@ def data(file, name):
 
 def eyes():
     """-> (species, view, which eye, picture, its box in px of the picture, px of a share)"""
-    seated, front, quarter, points = data('dragonSeatedEyes', 'SEATED_EYES'), data('dragonEyes', 'FRONT_EYES'), data('dragonQuarterHeads', 'QUARTER_HEADS'), data('dragonPoints', 'POINTS')
-    heads = data('dragonFrontHeads', 'FRONT_HEADS')
+    seated, front, points = data('dragonSeatedEyes', 'SEATED_EYES'), data('dragonEyes', 'FRONT_EYES'), data('dragonPoints', 'POINTS')
     for species in sorted(seated):
         sheet = Image.open(ART / f'{species}.webp').convert('RGBA')
         cell = sheet.width // 3
@@ -57,13 +55,6 @@ def eyes():
         strip = Image.open(ART / f'turns/{species}.webp').convert('RGBA')
         for i, box in enumerate(front[species]):
             yield species, 'front', i, strip.crop((0, 0, strip.height, strip.height)), box, (0, 0, strip.height)
-        for view, known, own in (('heads', heads, front[species]), ('quarter', quarter, None)):
-            if species not in known:
-                continue
-            head = Image.open(ART / f'{view}/{species}.webp').convert('RGBA')
-            left, top, side = known[species]['piece']
-            for i, box in enumerate(own or known[species]['eyes']):
-                yield species, view, i, head, box, (left, top, head.width / side)
 
 
 def opened(cell, at, like):
@@ -129,38 +120,6 @@ def find(picture, box, frame, rounder=1.25):
     return [left + cx * side, top + cy * side, rx * side, ry * side]
 
 
-RAYS = 16
-
-
-def covered(picture, box, frame, iris):
-    """How far a far eye is seen before the snout lies over it: for every ray from its middle, clockwise from the right, the share of its radius. only the lower half may be covered. [] where all of it is seen"""
-    seen, (left, top, side) = square(picture, box, frame)
-    pixels = cv2.cvtColor(np.asarray(seen), cv2.COLOR_RGB2LAB).astype(float)
-    light = np.asarray(seen).astype(float).max(2)
-    least = np.asarray(seen).astype(float).min(2)
-    skin = np.median(pixels[(light > (45 if np.median(light) < 90 else 95)) & (least < 215)], axis=0)
-    cx, cy, rx, ry = (iris[0] - left) / side * LARGE, (iris[1] - top) / side * LARGE, iris[2] / side * LARGE, iris[3] / side * LARGE
-    rays = []
-    for k in range(RAYS):
-        if not 0 < k < RAYS / 2:
-            rays.append(1.0)
-            continue
-        turn, far = 2 * np.pi * k / RAYS, 1.0
-        for r in np.arange(0.3, 1.2, 0.03):
-            x, y = int(cx + np.cos(turn) * rx * r), int(cy + np.sin(turn) * ry * r)
-            if not (0 <= x < LARGE and 0 <= y < LARGE):
-                break
-            if np.linalg.norm((pixels[y, x] - skin) * (0.6, 1, 1)) < 13 or least[y, x] > 135:
-                far = max(0.3, r - LINE)
-                break
-        rays.append(round(float(min(1.0, far)), 2))
-    rays = [min(one, (rays[k - 1] + rays[(k + 1) % RAYS]) / 2 + 0.12) if 0 < k < RAYS / 2 else one for k, one in enumerate(rays)]
-    return [round(one, 2) for one in rays] if min(rays) < 0.95 else []
-
-
-LINE = 0.2  # the snout ends in a line, so thick
-
-
 def main():
     found, looks = {}, []
     for species, view, i, picture, box, frame in eyes():
@@ -171,45 +130,35 @@ def main():
             iris = [left + by_hand[0] / TILE * side, top + by_hand[1] / TILE * side, by_hand[2] / TILE * side, by_hand[3] / TILE * side]
         if view == 'hungry' and species in HUNGRY:
             iris = [v / CELLS for v in HUNGRY[species][i]]
-        if by_hand:
-            _, y, _, h, snout = (*by_hand, 1e3)[:5]
-            rays = [round(min(1.0, (snout - y) / h / max(1e-3, np.sin(2 * np.pi * k / RAYS))), 2) for k in range(RAYS)]
-            cut = rays if min(rays) < 0.95 else []
-        else:
-            cut = covered(picture, box, frame, iris) if view == 'quarter' and i else []
-        found.setdefault(species, {}).setdefault(view, []).append([round(float(v), 4) for v in iris] + ([cut] if cut else []))
-        iris = [*iris, cut]
+        found.setdefault(species, {}).setdefault(view, []).append([round(float(v), 4) for v in iris])
         looks.append((species, view, i, picture, box, frame, iris))
     for species, views in FAR.items():
         for view, (*iris, lean) in views.items():
-            found[species].setdefault(view, []).append([round(v / CELLS, 4) for v in iris] + [None, lean])
+            found[species].setdefault(view, []).append([round(v / CELLS, 4) for v in iris] + [lean])
     if len(sys.argv) > 1:
         check(looks, sys.argv[1])
     lines = [f"    {species}: {{ " + ', '.join(f'{view}: {json.dumps(all_)}' for view, all_ in views.items()) + ' },' for species, views in found.items()]
     (ROOT / 'src/data/dragonIrises.js').write_text(
-        '// The iris in every painted eye: middle x, y and half its width and height, shares of the cell (heads and quarter: of the cell their head was cut from); after them, for an eye behind the snout, how far it is seen on 16 rays clockwise from the right (null: all of it), and how far it leans to the right on its way down.\n'
+        '// The iris in every painted eye: middle x, y and half its width and height, shares of the cell; for some far eyes also how far it leans to the right on its way down.\n'
         '// Written by scripts/find-irises.py, not by hand. The near eye of a standing dragon has its iris as a part of its own (public/art/dragons/rig/), stand and sitFar: the far one, where enough of it is seen; that one stays still.\n'
         'export const IRISES = {\n' + '\n'.join(lines) + '\n};\n', encoding='utf8', newline='\n')
 
 
 def check(looks, path):
-    views = ['sit', 'hungry', 'front', 'heads', 'quarter']
     kinds = sorted({one[0] for one in looks})
     size, half = TILE, 12
-    sheet = Image.new('RGB', (half * size, 2 * 8 * size), 'white')
-    rows = [('sit', 0), ('sit', 1), ('hungry', 0), ('hungry', 1), ('front', 0), ('heads', 0), ('quarter', 0), ('quarter', 1)]
+    sheet = Image.new('RGB', (half * size, 2 * 5 * size), 'white')
+    rows = [('sit', 0), ('sit', 1), ('hungry', 0), ('hungry', 1), ('front', 0)]
     for species, view, i, picture, box, frame, iris in looks:
         if (view, i) not in rows:
             continue
         seen, (left, top, side) = square(picture, box, frame)
         seen = seen.resize((size, size), Image.BICUBIC)
         x, y, rx, ry = [(iris[0] - left) / side, (iris[1] - top) / side, iris[2] / side, iris[3] / side]
-        rays = iris[4] or [1] * RAYS
         turns = np.linspace(0, 2 * np.pi, 64, endpoint=False)
-        far = np.interp(turns, np.arange(RAYS + 1) * 2 * np.pi / RAYS, [*rays, rays[0]])
-        ImageDraw.Draw(seen).polygon([((x + np.cos(t) * rx * f) * size, (y + np.sin(t) * ry * f) * size) for t, f in zip(turns, far)], outline=(255, 0, 200))
+        ImageDraw.Draw(seen).polygon([((x + np.cos(t) * rx) * size, (y + np.sin(t) * ry) * size) for t in turns], outline=(255, 0, 200))
         k = kinds.index(species)
-        sheet.paste(seen, (k % half * size, (k // half * 8 + rows.index((view, i))) * size))
+        sheet.paste(seen, (k % half * size, (k // half * 5 + rows.index((view, i))) * size))
     sheet.save(path)
 
 

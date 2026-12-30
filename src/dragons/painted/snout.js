@@ -13,7 +13,7 @@ export const snoutsFor = (species) => Object.keys(SNOUTS).filter((name) => !SNOU
 /** The spots for a dragon from the side, as in dragonShapes.js */
 export const snoutSpots = (look) => snoutOf(look).side.map((spot) => ({ at: 'snout', ...spot }));
 
-/** Between nose and mouth of a face that looks at the child, a head as of ahead.js. -> [x, y, how far it is from eye to eye] */
+/** Between nose and mouth of a face that looks at the child, a head of data/dragonFrontHeads.js with its eyes. -> [x, y, how far it is from eye to eye] */
 export function muzzleOf({ piece: [left, top, side], mouth: [from, to, a, b, c, d], eyes: [[x1, y1], [x2, y2]] }) {
     const t = 0.5, lips = top + side * (a + b * t + c * t * t + d * t ** 3); // t: 0 at the left end of the mouth, 1 at the right one
     return [left + side * (from + to) / 2, ((y1 + y2) / 2 + 2 * lips) / 3, Math.hypot(x2 - x1, y2 - y1)];

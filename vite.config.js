@@ -46,9 +46,7 @@ export default defineConfig(({ command }) => ({
                 // the map of the area is one large file (scripts/area/), that of the hollow world a small one; everything else stays far below
                 maximumFileSizeToCacheInBytes: 10_000_000,
                 globIgnores: [
-                    'art/dragons/{quarter,heads}/**', // heads turned to the child, no kind uses them (src/data/dragonTurnedFaces.js)
                     'art/game-{articles,compare,pyramid,sentence}.webp', // these games stand in other places now
-                    'art/puppets/**', // a dragon on trial (src/dragons/puppet/), not in the game yet
                     'art/dragons/form/!(*-coarse).*', // the bodies on the page ?form; the coarse ones walk on the map
                     'art/dragons/form/*-painted*' // painted over, a sample: only with ?painted (src/data/dragonForms.js)
                 ]

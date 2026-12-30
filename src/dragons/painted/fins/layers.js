@@ -26,7 +26,7 @@ function layerOf(dragon, picture) {
 export function finsOn(dragon) {
     if (!finsOf(dragon)) return null;
     return { grows: false, behind: false, on(picture) {
-        const layer = layerOf(dragon, picture === 'quarter' || TURNED.includes(picture) ? picture : 'stand');
+        const layer = layerOf(dragon, TURNED.includes(picture) ? picture : 'stand');
         return { image: layer.image, ...carriedBy(dragon.species, picture, layer.box), behind: layer.behind };
     } };
 }
