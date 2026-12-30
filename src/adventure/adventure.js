@@ -71,7 +71,7 @@ const quietly = (promise) => Promise.resolve(promise).catch((error) => console.w
 
 const KEPT_IN_SIGHT = new Set(['shrine', 'exit', 'chest', 'captive']); // what the words of the place do not lie on where they have the choice
 const COUNTED = ['', '', 'zwei', 'drei', 'vier', 'fünf']; // so many ember crystals a place gives at most (crystalsBrought)
-const EMBERS = { after: 250, apart: 180, above: 40 }; // on the summit: ms until the first ember of a run rises to the well and between two of them; px over the window's edge they fly to while the well is out of sight
+const EMBERS = { after: 250, apart: 180, above: 40, up: 0.5 }; // on the summit: ms until the first ember of a run rises to the well and between two of them; px over the window's edge they fly to while the well is out of sight; tiles over the ground of its tile the mouth of the well lies, and the middle of a thing
 const YOUNG = 0.5; // how grown the dragon is that the void holds: smaller than most that come to free it
 /** The two pictures of the dragon the void holds in this place, by the names thingsArt.js asks for: asleep while it is held, glad once it is free. They are made, not loaded; without them only the void is seen. */
 function heldPictures(island, friend, place) {
@@ -334,7 +334,8 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     }
     // Every solved task of the run sends an ember from its thing up to the well, now that the place is seen again.
     function embersRise(thing, many) {
-        const from = spotOf(scene, thing), well = spotOf(scene, island.things.find(({ kind }) => kind === 'shrine')), box = canvas.getBoundingClientRect();
+        const [from, well] = [thing, island.things.find(({ kind }) => kind === 'shrine')].map((each) => spotOf(scene, each)).map((spot) => spot && { x: spot.x, y: spot.y - spot.unit * EMBERS.up });
+        const box = canvas.getBoundingClientRect();
         if (!from) return;
         // a well that is out of sight lies somewhere up the mountain: the embers leave over the top edge, drawn a little towards the middle
         const inWindow = ({ x, y }) => ({ x: box.left + x, y: box.top + y }), seen = well && well.y > 0 && well.y < box.height && well.x > 0 && well.x < box.width;

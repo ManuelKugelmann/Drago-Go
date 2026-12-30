@@ -8,7 +8,7 @@ import { spotOf } from './view.js';
 
 const OVER = { dragon: 1.2, shrine: 1.05 }; // tiles above the ground of their tile
 const HALF = 56; // CSS px: half a row as it mostly is; a wider one is measured, so every row stays inside the picture at the edges
-const HANDFUL = 6; // more of a kind than this lie closer on each other (adventure.css), so the fullest bag of the summit is narrower than the smallest phone
+const HANDFUL = 6, STEP = 13; // more of a kind than a handful lie closer on each other, in the room a handful takes: so the fullest bag of the summit is narrower than the smallest phone, and nothing jumps with the seventh berry. STEP: CSS px from one of a handful to the next (adventure.css)
 const ASIDE = 16; // CSS px from the middle of the dragon to what floats beside the balloon's tail
 const APART = 150; // CSS px: nearer than this side by side, two rows would read as one
 export const HEAD = 64; // CSS px: under the name and the way back
@@ -50,7 +50,7 @@ export function createCarried(root, island) {
                 [state.gems, gem, `${state.gems} ${state.gems === 1 ? 'Glutkristall' : 'Glutkristalle'}`],
             ].filter(([count]) => count > 0);
             empty = !kinds.length;
-            bag.innerHTML = kinds.map(([count, mark, words]) => `<li${count > HANDFUL ? ' class="is-many"' : ''}>${many(count, mark)}<small>${words}</small></li>`).join('');
+            bag.innerHTML = kinds.map(([count, mark, words]) => `<li${count > HANDFUL ? ` class="is-many" style="--step: ${(((HANDFUL - 1) * STEP) / (count - 1)).toFixed(2)}px"` : ''}>${many(count, mark)}<small>${words}</small></li>`).join('');
             const hidden = bag.hidden; // measured as it would lie: only here, when what is carried has changed
             bag.hidden = false;
             wide = bag.offsetWidth;

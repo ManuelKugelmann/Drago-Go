@@ -55,7 +55,7 @@
 .adventure-seats[hidden] { display: none; }
 .adventure-bag li { display: flex; align-items: center; }
 .adventure-bag li > .kit-mark + .kit-mark { margin-left: -9px; } /* several of a kind lie on each other like a handful */
-.adventure-bag li.is-many > .kit-mark + .kit-mark { margin-left: -15px; } /* more than a handful (carried.js): closer, so the row fits the narrowest phone */
+.adventure-bag li.is-many > .kit-mark + .kit-mark { margin-left: calc(var(--step) - 22px); } /* more than a handful (carried.js): closer, in the room a handful takes */
 .adventure-bag small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* read out, not shown */
 /* an ember crystal: the egg's crystal in the warm light of the dragons' magic; without its picture that light alone */
 .adventure-ember {
