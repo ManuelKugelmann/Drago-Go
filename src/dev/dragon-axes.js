@@ -44,7 +44,7 @@ const MOOD_NAMES = { calm: 'ruhig', happy: 'froh', proud: 'stolz', curious: 'neu
 
 /** And of the elements and the ways to wear them. */
 const ELEMENT_NAMES = { fire: 'Feuer', ice: 'Eis', earth: 'Erde', light: 'Licht', lightning: 'Blitz', poison: 'Gift', metal: 'Metall', wood: 'Holz', plasma: 'Plasma', night: 'Nacht', rainbow: 'Regenbogen', tide: 'Wassermähne', blaze: 'Feuermähne', dune: 'Sandmähne', grove: 'Blütenmähne', lagoon: 'Lagune', abyss: 'Tiefsee', pearl: 'Perlmutt', cinder: 'Schlacke', amber: 'Bernstein', russet: 'Rostrot', salt: 'Salz', canyon: 'Schlucht', steppe: 'Steppe', autumn: 'Herbst', birch: 'Birke', pine: 'Kiefer' };
-const STYLE_NAMES = { soft: 'zart', deep: 'kräftig', forward: 'Farbton vor', backward: 'Farbton zurück' };
+const STYLE_NAMES = { soft: 'zart', deep: 'kräftig', forward: 'Farbton vor', backward: 'Farbton zurück', dark: 'dunkel', sandy: 'sandfarben', silver: 'silbergrau' };
 const SHAPE_NAMES = { sturdy: 'kräftig', slender: 'schlank', snouty: 'lange Schnauze', bigEyed: 'große Augen', longHorned: 'lange Hörner', roundCheeked: 'Pausbacken' };
 const SNOUT_NAMES = { fox: 'Fuchs', lizard: 'Echse', badger: 'Dachs', hooked: 'Schnabel', gecko: 'Gecko', ram: 'Widder', crocodile: 'Krokodil', platypus: 'Schnabeltier', seahorse: 'Seepferdchen', deer: 'Reh', upturned: 'Stupsnase', tapir: 'Tapir', falcon: 'Falkenschnabel', tortoise: 'Schildkrötenschnabel' };
 const MANE_NAMES = { water: 'Wasser', fire: 'Feuer', sand: 'Sand', forest: 'Wald' };
