@@ -125,7 +125,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
             write();
             glanceAt(live, $('.lessons-dragon'), [text]);
         }
-        function read() { lines = [...linesOf(subject, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }), ...(subject === NATURE_SUBJECT ? quietLines() : [])]; }
+        function read() { lines = [...linesOf(subject, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }), ...(subject === NATURE_SUBJECT ? quietLines(grade) : [])]; }
         function shelf() {
             for (const book of screen.querySelectorAll('.lessons-shelf .school-book')) { book.hidden = Boolean(chapter); book.setAttribute('aria-pressed', String(book.dataset.book === subject)); }
             $('.lessons-ways').hidden = !chapter;

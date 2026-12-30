@@ -36,12 +36,12 @@ export function linesOf(subject, grade, { rightIn, ...told }) {
 }
 
 const FOR_CHILDREN = ['mine'];
-/** The chapters on growing up (data/growing.js), at the end of the book about nature: only to be read, without lamps, and no dragon offers them. As linesOf() */
-export const quietLines = () => Object.entries(GROWING).filter(([kind]) => !(isAdult() && FOR_CHILDREN.includes(kind))).map(([kind, { name }]) => ({ chapter: { id: `${GROWING_SUBJECT}:${kind}`, subject: GROWING_SUBJECT, kind, name, topic: null, words: null }, lamps: null, state: 'read' }));
+/** The chapters on growing up (data/growing.js), at the end of the book about nature: only to be read, without lamps, and no dragon offers them; each from the class on in which school speaks of it (`from`). As linesOf() */
+export const quietLines = (grade) => Object.entries(GROWING).filter(([kind, { from = 1 }]) => (isAdult() ? !FOR_CHILDREN.includes(kind) : grade >= from)).map(([kind, { name }]) => ({ chapter: { id: `${GROWING_SUBJECT}:${kind}`, subject: GROWING_SUBJECT, kind, name, topic: null, words: null }, lamps: null, state: 'read' }));
 export const isQuiet = (chapter) => chapter?.subject === GROWING_SUBJECT;
 export const isReading = (chapter) => chapter?.kind === READING;
 /** Its questions in another order every time. -> [{ question, answer, choices, why }] */
-export const quietQuestions = ({ kind }, grade, random) => shuffled(random, GROWING[kind][partOf(grade)].asks).map(([question, answer, wrong, why]) => ({ question, answer, choices: shuffled(random, [answer, ...wrong]), why }));
+export const quietQuestions = ({ kind }, grade, random) => shuffled(random, growing(kind, grade).asks).map(([question, answer, wrong, why]) => ({ question, answer, choices: shuffled(random, [answer, ...wrong]), why }));
 
 /** The chapter a dragon would show next: what the class is at, with the fewest lamps; then what has to be shown once more. lines: of linesOf(). -> one of them, or null */
 export function nextNew(lines) {
@@ -56,8 +56,9 @@ const byGerman = new Map([...MORE_WORDS.flat(), ...NOUNS, ...VERBS, ...ADJECTIVE
 export const wordsOf = ({ subject, words }) => (words ?? []).map((de) => ({ de, other: byGerman.get(de)[FIELD[subject]] }));
 
 const partOf = (grade) => (grade < OLDER_FROM ? 'primary' : 'older');
+const growing = (kind, grade) => GROWING[kind][partOf(grade)] ?? GROWING[kind].older;
 /** The steps in which a dragon explains it. */
-export const stepsOf = ({ subject, kind }, grade) => (subject === GROWING_SUBJECT ? [...GROWING[kind][partOf(grade)].steps, ...HELP] : subject === NATURE_SUBJECT ? NATURE_CHAPTERS[kind][partOf(grade)] : kind === READING ? readingSteps(subject, grade) : (LESSONS[kind] ?? []).map((step) => explained(endings(step))));
+export const stepsOf = ({ subject, kind }, grade) => (subject === GROWING_SUBJECT ? [...growing(kind, grade).steps, ...HELP] : subject === NATURE_SUBJECT ? NATURE_CHAPTERS[kind][partOf(grade)] : kind === READING ? readingSteps(subject, grade) : (LESSONS[kind] ?? []).map((step) => explained(endings(step))));
 /** What stands on the book about nature. */
 export const natureName = (grade) => NATURE_NAME[partOf(grade)];
 
