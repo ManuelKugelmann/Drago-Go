@@ -23,8 +23,10 @@
 }
 
 /* the vault of the hollow world where the painting shows the sky, and before it what stands near (vault.js) */
-.encounter-vault, .encounter-near { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 100% 100%; }
-.encounter-vault { bottom: auto; background-blend-mode: multiply; -webkit-mask: var(--sky) 0 0 / 100% 100% no-repeat; mask: var(--sky) 0 0 / 100% 100% no-repeat; }
+.encounter-vault, .encounter-overcast, .encounter-near { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 100% 100%; }
+.encounter-vault { background-blend-mode: multiply; }
+/* there, too, the grey of an overcast sky (overcast.js) */
+.encounter-vault, .encounter-overcast { bottom: auto; -webkit-mask: var(--sky) 0 0 / 100% 100% no-repeat; mask: var(--sky) 0 0 / 100% 100% no-repeat; }
 
 /* the flat stone under the feet where the painted ground carries nothing (scene.js): left, top are the middle of its upper side */
 .encounter-stone { position: absolute; translate: -50% calc(-100% * var(--stands)); }

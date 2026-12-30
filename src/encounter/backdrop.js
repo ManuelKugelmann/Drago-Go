@@ -8,6 +8,7 @@ import { windowCamera } from '../scene3d/maths.js';
 import { edgeShifts, hangRelief, reliefSpots, unpackLayer } from '../scene3d/relief.js';
 import { hangInDepth } from '../ambient/deep.js';
 import { coverWith, shiftAtEdge } from './cover.js';
+import { overcast } from './overcast.js';
 import { underVault } from './vault.js';
 import { aroundOf } from '../scene3d/around.js';
 import { meanOf } from '../scene3d/rooted.js';
@@ -38,10 +39,11 @@ async function paintingsOf(id) {
 /** Which of them covers what the window sees (cover.js). known: [{ numbers }], the upright one first. -> one of them */
 export const bestFor = (known, sees) => known[covered(known.map(({ numbers }) => leastOf(numbers, sees)), sees).index];
 // One of them with its pictures; null where they are missing.
-async function loadBody(id, { name, numbers }, relit, vaulted) {
+async function loadBody(id, { name, numbers }, relit, vaulted, sky) {
     const pictures = await bodyPictures(name, relit);
     if (!pictures) return null;
     if (vaulted) pictures.behind = await underVault(pictures.behind, id, name !== id);
+    else if (sky) pictures.behind = await overcast(pictures.behind, id, name !== id, sky);
     return { name, numbers, pictures, moves: movesIn(`encounter-${name}`, vaulted) };
 }
 
@@ -100,8 +102,9 @@ const ROUND = 1; // so many points to each side of a spot say which colour the g
 /**
  * id: of data/scenes.js; art: its painting; sees: { wide: how wide the window sees in the plane of the dragon, across: how wide the
  * window is that the eye's lean goes by, top, bottom: the window's upper and lower edge }, all in world units;
- * relit: light may fall on it from elsewhere than in the painting; vaulted: the vault of the hollow world stands where it shows the sky. -> null where there is no picture, else {
+ * relit: light may fall on it from elsewhere than in the painting; vaulted: the vault of the hollow world stands where it shows the sky; sky: what covers it else (of light.js), null: nothing. -> null where there is no picture, else {
  *   deep                                 it has depth of its own
+ *   broad                                the painting for wide windows hangs there
  *   shaped                               it is known which way every spot of it faces
  *   hang(stage, { floor, lamps, changed }) -> { wide: how wide the painting is in the plane z = 0, lean: how far the eye may go to a side without seeing past the painting, things: triangles of what stands near in it (scene3d/apart.js), floor: triangles of its far layer with the painted ground, null for a flat painting (scene3d/under.js) }. floor: where the ground begins in the flat painting (0 top .. 1 bottom);
  *                                        lamps: { upright, wide }: pictures of what shines on it, for each of its paintings; none where nothing does
@@ -116,11 +119,11 @@ const ROUND = 1; // so many points to each side of a spot say which colour the g
  *   letGo()
  * }
  */
-export async function loadBackdrop(id, art, sees, relit = false, vaulted = false) {
+export async function loadBackdrop(id, art, sees, relit = false, vaulted = false, sky = null) {
     const known = await paintingsOf(id), missing = new Set(), first = known.length ? bestFor(known, sees) : null;
     let body = null;
     for (const one of first ? [first, ...known.filter((other) => other !== first)] : []) {
-        body = await loadBody(id, one, relit, vaulted);
+        body = await loadBody(id, one, relit, vaulted, sky);
         if (body) break;
         missing.add(one.name);
     }
@@ -139,7 +142,7 @@ export async function loadBackdrop(id, art, sees, relit = false, vaulted = false
         const best = body && bestFor(known, hungFor);
         if (!best || best.name === body.name || coming || missing.has(best.name)) return;
         coming = true;
-        loadBody(id, best, relit, vaulted).catch((error) => { console.warn(error); return null; }).then((next) => {
+        loadBody(id, best, relit, vaulted, sky).catch((error) => { console.warn(error); return null; }).then((next) => {
             coming = false;
             if (!next) missing.add(best.name);
             else if (gone) letBodyGo(next.pictures);
@@ -148,6 +151,7 @@ export async function loadBackdrop(id, art, sees, relit = false, vaulted = false
     }
     return {
         deep: Boolean(body),
+        get broad() { return Boolean(body?.name.endsWith('-wide')); },
         get shaped() { return Boolean(body && (body.pictures.nearShape || !body.pictures.near) && body.pictures.behindShape); },
         hang(stage, { floor, lamps, changed }) {
             floorLine = floor;

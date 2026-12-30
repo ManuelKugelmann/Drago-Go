@@ -85,6 +85,7 @@ test('who comes in sees a dragon: wherever the only one stands, it is in the win
             const look = lookFor([id], seen, width, height);
             assert.deepEqual(within(seen, look, width, height), look);
             assert.ok(isSeen(id, look), `${width}x${height} ${id}: ${dragonSeen(id, look, seen, width, height).map(Math.round)}`);
+            if ((width >= 360 && width < height) || ['nest', 'cave-forest', 'cave-water', 'play'].includes(id)) assert.deepEqual(ids.filter((one) => isCut(one, look, seen, width, height)), [], `${width}x${height}, a dragon at ${id}: a board hangs behind the signs at the upper edge`);
         }
         const there = ids.find((id) => lookFor([id], seen, width, height).x === start.x && lookFor([id], seen, width, height).y === start.y);
         if (there) assert.deepEqual(lookFor([ids.find((id) => id !== there), there], seen, width, height), start);

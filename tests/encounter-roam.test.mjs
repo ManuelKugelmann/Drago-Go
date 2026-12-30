@@ -205,6 +205,10 @@ test('the weather of the map lies on the meeting place, too', () => {
         }
         const { air } = weathered(fair, WEATHERS.fog), { air: thin } = weathered(fair, WEATHERS.rain);
         assert.ok(air.near < air.far && air.far < thin.far && air.near > 8, 'the dragon stands before the fog');
+        assert.deepEqual(air.color, weathered(lightOf('forest', time), WEATHERS.fog).air.color, 'the fog is the same everywhere, also where a place has a light of its own');
+        if (time !== 'day') assert.ok(sum(air.color) < 2.7 * Math.max(...fair.place.slice(0, 3)), 'and no bright wall in the dark');
+        assert.ok(weathered(fair, WEATHERS.grey).place[0] < weathered(fair, WEATHERS.grey).place[2] + 0.02, 'no golden light out of a grey sky');
+        assert.ok(weathered(fair, WEATHERS.grey).sky.share === 1 && sum(weathered(fair, WEATHERS.rain).sky.color) < sum(weathered(fair, WEATHERS.grey).sky.color) && weathered(fair, WEATHERS.white).sky === null, 'rain falls out of grey clouds');
         assert.equal(weathered(fair, WEATHERS.grey).air, null);
         assert.equal(weathered(fair, WEATHERS.white).white, 1);
     }
