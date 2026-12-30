@@ -56,6 +56,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     node.append(question, row, write);
     node.hidden = true;
     const drawn = speaks(node, () => mouth);
+    choice(board);
     host.append(node);
     let at = null, locked = false, spot = null, written = null, mouth; // written: see tasks/entry.js; mouth: of the dragon beside the bubble, from its corner; undefined: the style sheet says it
 
@@ -130,8 +131,8 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     window.addEventListener('keydown', onKey);
     /** The first time a wrong one is only taken away, like at a task sheet; with two to pick from, the other one would be the answer. */
     function choose(index, button) {
+        if (locked) return; // it is answered, and its question gone
         const one = waiting.get(at), right = index === one.right;
-        if (locked) return;
         if (right || one.missed || one.answers.length < AGAIN_FROM) return answer(right, row.children[one.right], button);
         one.missed = true;
         button.disabled = true;
