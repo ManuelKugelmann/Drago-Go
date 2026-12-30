@@ -56,6 +56,7 @@
     .clear-ask .encounter-choices:has(.long):has(:nth-child(3)) button { min-width: 0; padding: 4px 13px; font-size: 16px; line-height: 1.15; }
     .clear-ask .encounter-choices .long:nth-child(3):last-child { grid-column: 1 / -1; justify-self: center; }
 }
+@media (max-width: 300px) { .clear-ask .encounter-choices { gap: 6px; } .clear-ask .encounter-choices.encounter-choices:has(.long) button { padding: 4px 5px; font-size: 14px; } }
 @media (max-height: 480px) and (min-aspect-ratio: 1) { .garden > .world-bubble.clear-ask { width: min(330px, 50%); } } /* beside the dragon, not over it */
 
 /* what was gathered, on the sign with the name of the place (purse.js) */
