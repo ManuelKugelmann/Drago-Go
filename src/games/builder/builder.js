@@ -7,6 +7,7 @@ import { reply } from '../../kit/reply.js';
 import { BUILDER_TEXT as TEXT } from '../../data/builder.js';
 import { tallOf } from '../../dragons/canvas.js';
 import { emit } from '../../events.js';
+import { answered as counted } from '../counted.js';
 import { closed as closedTopics } from '../../storage/learned.js';
 import { load, save, update } from '../../storage/storage.js';
 import { integer, pick } from '../../tasks/chance.js';
@@ -106,9 +107,15 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
 
     // of the exercise book: once for each deck and each load (planks can be taken off and laid again)
     function counts(record, chapter) {
-        if (!chapter || record.counted) return;
+        if (record.counted) return;
         record.counted = true;
-        emit('task:right', { chapter });
+        counted(chapter, true);
+    }
+    // and its first miss, once: the dragons ask that chapter next
+    function off(record, chapter) {
+        if (record.practised) return;
+        record.practised = true;
+        counted(chapter, false);
     }
     function open() {
         const { site, count, cargo, weight, bill } = round.sites[round.at];
@@ -311,11 +318,11 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
                 if (isClosed(site) && !missed.length) counts(round.sites[round.at], deckChapter(friend.subject));
                 if (isClosed(site)) say(model.bill ? TEXT.budget(gapText(site), money(model.bill.budget), site.level.steel) : (weighing() ? TEXT.reckon : model.weight ? TEXT.closed : TEXT.braced)(gapText(site)));
                 else if (leadsOn(site)) say(equation(site));
-                else { miss(missed, step); say(TEXT.stuck); }
+                else { miss(missed, step); off(round.sites[round.at], deckChapter(friend.subject)); say(TEXT.stuck); }
             } else {
                 const fault = misfit(site, id);
                 emit('builder:off');
-                if (fault) miss(missed, step);
+                if (fault) { miss(missed, step); off(round.sites[round.at], deckChapter(friend.subject)); }
                 say(fault ? TEXT.long(fault.sum, gapText(site)) : TEXT.noRoom);
                 return;
             }
@@ -399,6 +406,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             const verdict = judgeLoad(cargo, cargo.loaded);
             if (verdict !== 'right') {
                 cargo.missed = true;
+                off(cargo, loadChapter(friend.subject, cargo));
                 emit(verdict === 'heavy' ? 'builder:creak' : 'builder:off');
                 say(verdict === 'heavy' ? TEXT.heavy[cargo.story](heldText(cargo, cargo.loaded), supply(cargo.kind)?.many) : TEXT.light[cargo.story]);
                 return;

@@ -1,5 +1,4 @@
-// Which chapter of the exercise book a right step in a game counts for (src/tasks/chapters.js): Zahlenweg, Obstsalat, Buchstaben-Brücke, Schneeball-Doppel, Reihen-Rutsch,
-// and from class 5 on Zahlenmauer and Verliebte Zahlen.
+// Which chapter of the exercise book an answer in a game counts for (src/tasks/chapters.js), game by game; the last test walks all games, so none is forgotten.
 // A chapter the child's grade does not have is dropped where it is counted (src/storage/chapters.js); here every id has to be one of the grade a line or band begins in.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,6 +20,7 @@ import { newPyramid } from '../src/games/pyramid/rules.js';
 import { SQUARES, chapterOf as rideChapter, rowsFor } from '../src/games/ride/rules.js';
 import { chapterOf as orderChapter, createOrders } from '../src/games/slice/rules.js';
 import { TREASURE_BANDS, TREASURE_CHAPTERS } from '../src/data/treasure.js';
+import { newRound as sentenceRound } from '../src/games/sentence/rules.js';
 import { chapterOf as treasureChapter, newRound as treasureRound } from '../src/games/treasure/rules.js';
 import { chapterOf } from '../src/tasks/chapters.js';
 import { unitsOf } from '../src/tasks/units.js';
@@ -158,4 +158,28 @@ test('Drachen-Paare: the two cards of a pair name the same chapter: a sum its ta
         if (boards[board.prompt]) assert.ok(GRADES.some((year) => year <= grade && chapterOf(boards[board.prompt], year)), `${board.prompt} in class ${grade}`);
     }
     for (const prompt of Object.keys(boards)) assert.ok(seen.has(prompt), prompt);
+});
+
+test('Satz-Baumeister: an English or Italian sentence counts for the sentences of that language, a German one nowhere', () => {
+    for (const grade of GRADES) {
+        assert.equal(sentenceRound({ subject: 'german', grade, random: seeded(grade) }).chapter, null);
+        assert.equal(sentenceRound({ subject: 'english', grade, random: seeded(grade) }).chapter, 'english:englishSentence');
+        assert.equal(sentenceRound({ subject: 'italian', grade, random: seeded(grade) }).chapter, 'italian:italianSentence');
+    }
+    assert.ok(chapterOf('english:englishSentence', 4) && chapterOf('italian:italianSentence', 4));
+});
+
+test('every game tells the exercise book of its answers, or is named here as one that does not', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { GAMES } = await import('../src/games/games.js');
+    const { GAME_CHAPTERS } = await import('../src/data/lessons.js');
+    const WHOLE = Object.keys(GAME_CHAPTERS); // a won round counts for what the game teaches beside its sums
+    const SILENT = ['story', 'tidy']; // reading a story and the widths of crates: no chapter is told yet
+    for (const { id } of GAMES) {
+        const source = readFileSync(new URL(`../src/games/${id}/${id}.js`, import.meta.url), 'utf8');
+        const tells = /\bcounted\(|'task:right'/.test(source);
+        assert.ok(tells || WHOLE.includes(id) || SILENT.includes(id), `${id} tells the exercise book nothing: count its answers (games/counted.js) or name it here`);
+        assert.ok(!(tells && SILENT.includes(id)), `${id} counts by now: take it out of the list`);
+    }
+    for (const id of [...WHOLE, ...SILENT]) assert.ok(GAMES.some((game) => game.id === id), id);
 });

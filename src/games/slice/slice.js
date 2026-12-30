@@ -7,6 +7,7 @@ import { dropPictures, fetchPictures } from './pictures.js';
 import { createScene, drawScene, fitScene, inSight, lanesFor, nextBowl, roomOn, seenAt, signOf, splash, spotOf, trace, warm } from './scene.js';
 import { again, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
+import { answered as counted } from '../counted.js';
 import { createLoop } from '../../loop.js';
 import { covered } from '../../dragons/painted/canvas.js';
 import { closed } from '../../storage/learned.js';
@@ -52,6 +53,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
         room.style.cssText = `top:${top}px;height:${bottom - top}px`;
     }
 
+    let off = -1; // the bowl a wrong fruit was cut for last
     function hear(note) {
         if (note.kind === 'order') {
             sign.textContent = signOf(run);
@@ -69,10 +71,13 @@ export function start(stage, { friend, grade, random, fresh, say, glad = () => {
             if (note.inStroke > 1) say(CHEERS[Math.min(note.inStroke, CHEERS.length - 1)]);
             if (note.full) glad(); else nod();
         }
-        if (note.kind === 'wrong') { emit('slice:off'); say(note.item.why); again(sign); }
+        if (note.kind === 'wrong') {
+            emit('slice:off'); say(note.item.why); again(sign);
+            if (off !== run.index) counted(run.orders[off = run.index].chapter ?? null, false); // the first wrong fruit of a bowl: the dragons ask that chapter next
+        }
         if (note.kind === 'bowl') {
             way.set(run.index, note.made ? 'lit' : 'low');
-            if (note.made) { emit('slice:bowl'); emit('task:right', { chapter: run.orders[run.index].chapter }); cheer(way.lamp(run.index)); }
+            if (note.made) { emit('slice:bowl'); counted(run.orders[run.index].chapter ?? null, true); cheer(way.lamp(run.index)); }
             if (note.missed.length) say(MISSED_LETTERS.map((most) => missedWords(note.missed, most)));
         }
         if (note.kind !== 'end') return;
