@@ -142,8 +142,8 @@
     .ember-ask, .ember-gate { animation: none; }
 }
 
-/* sixteen lamps, one for every set of gates a round can have: smaller ones, so the string is as long as other games' and stays beside the way back */
-.game .game-count .lights.ember-lamps { --lamp: clamp(8px, 3.3 * var(--vw), 12px); }
+/* sixteen lamps, one for every set of gates a round can have: smaller ones, so the string has room beside the bubble's tail on the narrowest phone */
+.game .game-count .lights.ember-lamps { --lamp: clamp(8px, 2.9 * var(--vw), 12px); }
 
 /* A low, wide window (a phone held sideways): the beam is lower, its writing smaller. */
 @container game (min-width: 560px) and (max-height: 480px) {
