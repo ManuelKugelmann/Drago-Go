@@ -9,15 +9,28 @@ const LEANS = 0.75, EASED = 0.7; // radians its trunk is laid back at the most; 
 const MOST = 0.9, DOWN = 0.35, BOWED = 0.45, LOW = 0.004; // radians a part is turned at the most, an arm down, a head; heights that count as nothing
 const PARTS = [['head', /^(neck2|head|jaw)$/], ['arms', /^fore/], ['wings', /^wing/], ['feet', /^hind[34]/], ['tail', /^tail[2-6]/], ['chest', /^(chest|neck1)$/], ['rump', /./]];
 
+/** Every corner an index names, once, in the order it names them. */
+function cornersOf(index, many) {
+    const seen = new Uint8Array(many), all = [];
+    for (const i of index) if (!seen[i]) { seen[i] = 1; all.push(i); }
+    return all;
+}
+
 /**
  * list: [{ key, up, at }], net: { positions, held, weights, index: only corners in there are seen } with four bones to a corner, large: how much larger its head is than at rest.
  * -> lowest(pose, up = [0, 1, 0], heading = 0, only: 'tail', with all that grows on it) -> { head, chin: the front half of that, arms, wings, feet, tail, chest, rump, trunk: the lower one of these two }: the lowest corner of each part along that way, heights;
  *    lowest.room(pose, heading) -> { left, right, top }: how much room it takes with all that grows on it, from where it stands
  */
 export function measureOf(list, { positions, held, weights, rough, index }, large = 1) {
-    const numbers = list.map((_, i) => i), up = list.map((bone) => list.findIndex(({ key }) => key === bone.up)), world = numbers.map(() => new Matrix4()), step = new Matrix4(), turn = new Quaternion(), place = new Vector3(), euler = new Euler(), spot = new Vector3(), sum = new Vector3(), corner = new Vector3();
-    const parts = list.map(({ key }) => PARTS.find(([, names]) => names.test(key))[0]), size = numbers.map((i) => new Vector3().setScalar(list[i].key === 'head' ? large : 1)), all = [...new Set(index)];
-    const strongest = (i) => { let most = i * 4; for (let k = most; k < i * 4 + 4; k++) if (weights[k] > weights[most]) most = k; return parts[held[most]]; };
+    const numbers = list.map((_, i) => i), up = list.map((bone) => list.findIndex(({ key }) => key === bone.up)), world = numbers.map(() => new Matrix4()), step = new Matrix4(), turn = new Quaternion(), place = new Vector3(), euler = new Euler(), sum = new Vector3();
+    const parts = list.map(({ key }) => PARTS.find(([, names]) => names.test(key))[0]), size = numbers.map((i) => new Vector3().setScalar(list[i].key === 'head' ? large : 1)), all = cornersOf(index, positions.length / 3), known = new Uint8Array(positions.length / 3); // its part, one more than its number
+    const strongest = (i) => {
+        if (known[i]) return parts[known[i] - 1];
+        let most = i * 4;
+        for (let k = most; k < i * 4 + 4; k++) if (weights[k] > weights[most]) most = k;
+        known[i] = held[most] + 1;
+        return parts[held[most]];
+    };
     const [nape, neckEnds] = ['neck2', 'head'].map((name) => list.find(({ key }) => key === name).at[0]), front = (neckEnds + all.reduce((most, i) => (rough[i] === 1 || rough[i] === 0 ? Math.max(most, positions[i * 3]) : most), 0)) / 2, onNape = (i) => rough[i] < 0 && positions[i * 3] < nape && strongest(i) === 'head';
     const body = all.filter((i) => i % EVERY === 0 && !(rough[i] <= CARD) && !onNape(i)); // hair and fins bend where it lies on them; spikes on its nape go into its back, its head does not lie on those
     let tails = null; // the corners of its tail
@@ -31,13 +44,20 @@ export function measureOf(list, { positions, held, weights, rough, index }, larg
             if (NECK.includes(key)) place.multiplyScalar(neck);
             step.compose(place, turn.setFromEuler(euler.set(x, y, z, order)), size[i]);
             if (from) world[i].multiplyMatrices(world[up[i]], step); else world[i].makeRotationY(heading).multiply(step);
-            return world[i].clone().multiply(step.makeTranslation(...at.map((value) => -value)));
+            return world[i].clone().multiply(step.makeTranslation(...at.map((value) => -value))).elements;
         });
-        for (const i of corners) {
-            corner.fromArray(positions, i * 3);
-            sum.set(0, 0, 0);
-            for (let k = i * 4; k < i * 4 + 4; k++) if (weights[k]) sum.addScaledVector(spot.copy(corner).applyMatrix4(rows[held[k]]), weights[k]);
-            visit(strongest(i), sum, i);
+        for (const i of corners) { // thousands of them, several times before a dragon is seen: in numbers, without a vector for each
+            const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
+            let ahead = 0, high = 0, aside = 0;
+            for (let k = i * 4; k < i * 4 + 4; k++) {
+                const weight = weights[k];
+                if (!weight) continue;
+                const m = rows[held[k]];
+                ahead += (m[0] * x + m[4] * y + m[8] * z + m[12]) * weight;
+                high += (m[1] * x + m[5] * y + m[9] * z + m[13]) * weight;
+                aside += (m[2] * x + m[6] * y + m[10] * z + m[14]) * weight;
+            }
+            visit(strongest(i), sum.set(ahead, high, aside), i);
         }
     }
 
