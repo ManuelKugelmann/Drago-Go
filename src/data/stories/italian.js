@@ -12,12 +12,12 @@ export const ITALIAN = [
             ['Welche Farbe hat Tito?', 1, 'schwarz', ['weiß', 'rot', 'grün', 'blau']],
             ['Welcher Satz sagt, wie der Freund heißt?', 2],
         ] },
-        { say: ['Oggi fa caldo.', 'Tito ha sete.', 'Nina porta l’acqua.'], asks: [
+        { say: ['Oggi fa caldo.', 'Tito ha sete.', 'Io porto l’acqua.'], asks: [
             ['Wie ist das Wetter?', 0, 'heiß', ['kalt', 'regnerisch', 'windig', 'neblig']],
             ['Was bringt Nina?', 2, 'Wasser', ['Milch', 'Brot', 'Eis', 'Saft']],
             ['Welcher Satz sagt, dass Tito Durst hat?', 1],
         ] },
-        { say: ['Tito beve.', 'Poi dorme sotto l’albero.', 'Nina legge un libro.', 'Che bella giornata!'], asks: [
+        { say: ['Tito beve.', 'Poi dorme sotto l’albero.', 'Io leggo un libro.', 'Che bella giornata!'], asks: [
             ['Wo schläft Tito?', 1, 'unter dem Baum', ['im Haus', 'auf dem Buch', 'im Wasser', 'auf dem Tisch']],
             ['Was macht Nina?', 2, 'Sie liest.', ['Sie schläft.', 'Sie singt.', 'Sie trinkt.', 'Sie malt.']],
             ['Welcher Satz sagt, dass es ein schöner Tag ist?', 3],
@@ -41,7 +41,7 @@ export const ITALIAN = [
         ] },
         { say: ['Luca prende due gelati.', 'Uno è per la nonna.', 'La nonna ride: “Grazie, tesoro!”'], asks: [
             ['Wie viele Eis nimmt Luca?', 0, 'zwei', ['eins', 'drei', 'vier', 'keins']],
-            ['Für wen ist das andere Eis?', 1, 'für die Oma', ['für den Drachen', 'für einen Freund', 'für die Mutter', 'für niemanden']],
+            ['Für wen kauft Luca ein Eis?', 1, 'für die Oma', ['für den Drachen', 'für einen Freund', 'für die Mutter', 'für niemanden']],
             ['In welchem Satz bedankt sich jemand?', 2],
         ] },
     ] },
@@ -80,10 +80,10 @@ export const ITALIAN = [
         ] },
         { say: ['Arriva un piccolo granchio.', 'Il granchio entra nel castello.', '“Questa è la tua casa!”, dice Sara.'], asks: [
             ['Wohin geht der kleine Krebs?', 1, 'in die Burg', ['ins Wasser', 'in den Eimer', 'zum Bruder', 'auf den Baum']],
-            ['Was sagt Sara zu ihm?', 2, 'Das ist dein Haus!', ['Geh weg!', 'Wie heißt du?', 'Guten Appetit!']],
+            ['Was sagt Sara zum Krebs?', 2, 'Das ist dein Haus!', ['Geh weg!', 'Wie heißt du?', 'Guten Appetit!']],
             ['Welcher Satz sagt, dass ein Tier kommt?', 0],
         ] },
-        { say: ['La sera tutti tornano a casa.', 'Un’onda porta via il castello.', 'Ma Sara lascia il secchio al granchio.', 'Adesso ha una casa nuova.'], asks: [
+        { say: ['La sera tutti tornano a casa.', 'Un’onda porta via il castello.', 'Ma Sara lascia il secchio al granchio.', 'Adesso il granchio ha una casa nuova.'], asks: [
             ['Wann gehen alle nach Hause?', 0, 'am Abend', ['am Morgen', 'am Mittag', 'in der Nacht']],
             ['Was bekommt der Krebs?', 2, 'den Eimer', ['einen Stein', 'das Eis', 'einen Ball', 'ein Boot']],
             ['Was passiert mit der Burg?', 1, 'Eine Welle nimmt sie mit.', ['Sara macht sie größer.', 'Der Bruder tritt darauf.', 'Sie bleibt stehen.']],
@@ -96,7 +96,7 @@ export const ITALIAN = [
             ['Quale frase dice quando comincia la costruzione?', 0],
         ] },
         { say: ['Gli architetti successivi cercano di correggere l’errore.', 'Costruiscono i piani nuovi un po’ più alti da un lato che dall’altro.', 'Per questo la torre non è solo storta: è anche leggermente curva.', 'Nel 1372 è finalmente finita, con la cella delle campane in cima.'], asks: [
-            ['Perché la torre è anche curva?', [1, 2], 'I piani nuovi hanno un lato più alto.', ['Il vento l’ha piegata con gli anni.', 'Le campane in cima pesano troppo.', 'È fatta di legno.']],
+            ['Perché la torre è anche curva?', [1, 2], 'I piani nuovi hanno un lato più alto.', ['Il vento l’ha piegata con gli anni.', 'L’ultimo piano pesa troppo.', 'È fatta di legno.']],
             ['Che cosa c’è in cima?', 3, 'le campane', ['un orologio', 'una statua', 'una bandiera']],
             ['In che anno è finita la torre?', 3, 'nel 1372', ['nel 1173', 'nel 1272', 'nel 1732', 'nel 1990']],
         ] },
@@ -105,7 +105,7 @@ export const ITALIAN = [
             ['Che cosa fanno gli ingegneri?', 2, 'Tolgono della terra.', ['Aggiungono un piano.', 'Costruiscono un muro.', 'Tolgono le campane.']],
             ['Quale frase dice quando la torre viene riaperta?', 3],
         ] },
-        { say: ['Gli ingegneri avrebbero potuto raddrizzarla ancora di più, ma non hanno voluto.', 'Una torre di Pisa dritta sarebbe solo una bella torre come tante.', 'Ogni giorno migliaia di persone fanno finta di sostenerla con le mani per una foto.', 'Nessuno di loro viene per vedere qualcosa di perfetto.'], asks: [
+        { say: ['Gli ingegneri avrebbero potuto raddrizzarla ancora di più, ma non hanno voluto.', 'Una torre di Pisa dritta sarebbe solo una bella torre come tante.', 'Ogni giorno migliaia di persone fanno finta di sostenerla con le mani per una foto.', 'Nessuna di loro viene per vedere qualcosa di perfetto.'], asks: [
             ['Perché non l’hanno raddrizzata del tutto?', 1, 'Non sarebbe più speciale.', ['Costava troppo.', 'Era troppo difficile.', 'Mancava il tempo.']],
             ['Che cosa fanno molti turisti?', 2, 'una foto divertente', ['un disegno', 'un corso di architettura', 'una gara di corsa']],
             ['Qual è il messaggio del testo?', 3, 'Anche un difetto può avere valore.', ['Gli errori si devono sempre correggere.', 'Le foto sono inutili.', 'Le torri alte sono pericolose.']],
@@ -118,7 +118,7 @@ export const ITALIAN = [
             ['Quale frase dice quanto è vecchio il biglietto?', 2],
         ] },
         { say: ['Sulla prima pagina Elena aveva scritto anche il suo cognome.', 'Nella mia città c’era una sola persona con quel nome, e aveva una farmacia in centro.', 'Sono passato tre volte davanti alla porta prima di entrare.', 'Che cosa si dice a una sconosciuta dopo tutti quegli anni?'], asks: [
-            ['Come ha trovato Elena?', [0, 1], 'Il suo cognome era nel libro.', ['Ha chiesto ad Andrea.', 'Ha letto il giornale.', 'L’ha vista al mercatino.']],
+            ['Come ha fatto il narratore a trovare Elena?', [0, 1], 'Il suo cognome era nel libro.', ['Ha chiesto ad Andrea.', 'Ha letto il giornale.', 'L’ha vista al mercatino.']],
             ['Dove lavora Elena?', 1, 'in una farmacia', ['in una libreria', 'in una scuola', 'alla posta', 'al mercatino']],
             ['Come si sente chi racconta?', [2, 3], 'È in imbarazzo.', ['Si annoia.', 'Ha molta fretta.', 'È arrabbiato.']],
         ] },
@@ -161,7 +161,7 @@ export const ITALIAN = [
             ['Wie ist das Wetter?', 1, 'Es schneit.', ['Es regnet.', 'Es ist warm.', 'Die Sonne scheint.']],
             ['Welcher Satz sagt, was Marta tut?', 2],
         ] },
-        { say: ['Marta mette la giacca, il cappello e i guanti.', 'I guanti sono gialli.', 'Suo fratello Pietro dorme ancora.', '“Pietro, vieni!”, dice Marta.'], asks: [
+        { say: ['Marta si mette la giacca, il cappello e i guanti.', 'I guanti sono gialli.', 'Suo fratello Pietro dorme ancora.', '“Pietro, vieni!”, dice Marta.'], asks: [
             ['Welche Farbe haben die Handschuhe?', 1, 'gelb', ['rot', 'blau', 'grün', 'schwarz']],
             ['Was macht Pietro?', 2, 'Er schläft.', ['Er isst.', 'Er liest.', 'Er spielt.', 'Er ruft.']],
             ['Welcher Satz sagt, was Marta anzieht?', 0],
@@ -181,7 +181,7 @@ export const ITALIAN = [
         { say: ['Tra le colline del Sud ci sono paesi con poche centinaia di persone.', 'Molti non hanno più una libreria.', 'Il maestro Vito, ormai in pensione, non voleva accettarlo.', 'Così ha messo i suoi libri su un vecchio motocarro a tre ruote.'], asks: [
             ['Che cosa manca in molti paesi?', 1, 'una libreria', ['una strada', 'una chiesa', 'un bar']],
             ['Che lavoro faceva Vito?', 2, 'il maestro', ['l’autista', 'il libraio', 'il contadino']],
-            ['Quale frase dice con che cosa viaggia?', 3],
+            ['Quale frase dice con che cosa viaggia Vito?', 3],
         ] },
         { say: ['Il motocarro sembra una casetta: ha un tetto, due finestre e perfino un camino.', 'Dentro ci sono centinaia di libri.', 'Quando arriva in piazza, si sente una musica.', 'Allora i bambini escono di casa e corrono.'], asks: [
             ['Che aspetto ha il motocarro?', 0, 'È come una piccola casa.', ['È come una nave.', 'È come un autobus.', 'È come un treno.']],
@@ -193,7 +193,7 @@ export const ITALIAN = [
             ['Quando torna Vito?', 1, 'dopo due settimane', ['ogni giorno', 'dopo due mesi', 'una volta all’anno']],
             ['Perché chiede il finale?', [2, 3], 'Vuole sapere se hanno letto davvero.', ['Non conosce la storia.', 'Ha dimenticato a casa il suo libro.', 'Vuole scrivere un libro.']],
         ] },
-        { say: ['Un giorno una bambina gli ha restituito un libro con un foglio dentro.', 'C’era scritto un altro finale, “perché il tuo era troppo triste”.', 'Vito l’ha letto due volte.', 'Poi ha rimesso il foglio nel libro, per il prossimo lettore.'], asks: [
+        { say: ['Un giorno una bambina gli ha restituito un libro con un foglio dentro.', 'C’era scritto un altro finale, “perché quello vero era troppo triste”.', 'Vito l’ha letto due volte.', 'Poi ha rimesso il foglio nel libro, per il prossimo lettore.'], asks: [
             ['Perché la bambina ha scritto un altro finale?', 1, 'Quello del libro era troppo triste.', ['Mancava l’ultima pagina.', 'Era un compito di scuola.', 'Non aveva capito la storia.']],
             ['Che cosa ha fatto Vito con il foglio?', 3, 'L’ha lasciato nel libro.', ['L’ha buttato via.', 'L’ha portato a casa.', 'L’ha dato alla bambina.']],
             ['Quale frase dice quante volte Vito ha letto il testo?', 2],
@@ -208,8 +208,8 @@ export const ITALIAN = [
         ] },
         { say: ['Dal 2020 la laguna ha una specie di porta.', 'Sul fondo del mare ci sono 78 paratoie gialle, alte come case.', 'Di solito sono piene d’acqua e nessuno le vede.', 'Quando serve, l’aria spinge fuori l’acqua e le paratoie si alzano.'], asks: [
             ['Dove sono le paratoie?', 1, 'sul fondo del mare', ['in piazza', 'sulla spiaggia', 'sotto i ponti']],
-            ['Perché di solito non si vedono?', 2, 'Sono piene d’acqua, là sotto.', ['Sono trasparenti.', 'Sono molto piccole.', 'Sono in un’altra città.']],
-            ['Quale frase spiega come si alzano?', 3],
+            ['Perché di solito le paratoie non si vedono?', 2, 'Sono piene d’acqua e restano giù.', ['Sono trasparenti.', 'Sono molto piccole.', 'Sono troppo lontane dalla città.']],
+            ['Quale frase spiega come si alzano le paratoie?', 3],
         ] },
         { say: ['Il 3 ottobre 2020 la porta si è chiusa per la prima volta con l’acqua alta.', 'Fuori il mare era alto, ma la piazza è rimasta asciutta.', 'Chi aveva preparato gli stivali li ha rimessi nell’armadio.'], asks: [
             ['Com’era la piazza quel giorno?', 1, 'asciutta', ['sott’acqua', 'chiusa', 'piena di neve']],

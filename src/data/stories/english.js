@@ -13,7 +13,7 @@ export const ENGLISH = [
             ['What is tall?', 2, 'the tree', ['the apple', 'Pip', 'the house', 'the bird']],
         ] },
         { say: ['A bird sits in the tree.', '“Can you help me, please?” asks Pip.', '“Yes, I can,” says the bird.', 'The bird pushes the apple.'], asks: [
-            ['Who helps Pip?', [0, 2], 'the bird', ['the cat', 'the tree', 'a girl', 'a fish']],
+            ['Where is the bird?', 0, 'in the tree', ['in the box', 'on the house', 'in the water', 'under the bed']],
             ['What does the bird push?', 3, 'the apple', ['Pip', 'the tree', 'a ball', 'a door']],
             ['Which sentence is a question?', 1],
         ] },
@@ -30,12 +30,12 @@ export const ENGLISH = [
             ['What has Ella got?', 2, 'an umbrella', ['a bike', 'a hat', 'a dog', 'a book']],
         ] },
         { say: ['At the bus stop there is a little dragon.', 'He is wet and cold.', 'He has got no umbrella.', '“Come here!” says Ella.'], asks: [
-            ['Where is the dragon?', 0, 'at the bus stop', ['at school', 'in the bus', 'in the park', 'at home']],
+            ['Where is the dragon?', 0, 'at the bus stop', ['at school', 'on the bus', 'in the park', 'at home']],
             ['How does the dragon feel?', 1, 'cold', ['hot', 'hungry', 'happy', 'angry']],
             ['Which sentence says why he is wet?', 2],
         ] },
         { say: ['Now they walk together.', 'The dragon breathes a little fire.', 'It is warm under the umbrella.', 'Ella’s hands are not cold any more.'], asks: [
-            ['Why is it warm?', 1, 'The dragon breathes fire.', ['The sun is shining.', 'Ella has got a jacket.', 'They are in the bus.']],
+            ['Why is it warm?', 1, 'The dragon breathes fire.', ['The sun is shining.', 'Ella has got a jacket.', 'They are on the bus.']],
             ['What is not cold any more?', 3, 'Ella’s hands', ['Ella’s feet', 'the rain', 'the bus', 'the school']],
             ['Which sentence says that they are not alone?', 0],
         ] },
@@ -62,7 +62,7 @@ export const ENGLISH = [
             ['Which sentence tells us that it worked?', 3],
         ] },
         { say: ['The next morning a fisherman knocked on the door.', 'He had a basket of fish and a drawing from his son.', 'It showed a tall tower with a girl on top.', 'Maya still keeps it above her desk.'], asks: [
-            ['Why did the fisherman come?', [0, 1], 'He wanted to say thank you.', ['He wanted to sell fish.', 'He was hungry.', 'He was lost.', 'He wanted to see the lamp.']],
+            ['Why did the fisherman come?', [1, 2], 'He wanted to say thank you.', ['He wanted to buy fish.', 'He was hungry.', 'He was lost.', 'He wanted to see the lamp.']],
             ['Who made the drawing?', 1, 'the fisherman’s son', ['Maya', 'the grandfather', 'the fisherman', 'a teacher']],
             ['Where is the drawing now?', 3, 'above Maya’s desk', ['in the lighthouse', 'on the ship', 'at school', 'in the basket']],
         ] },
@@ -71,17 +71,17 @@ export const ENGLISH = [
         { say: ['An octopus has eight arms, three hearts and blue blood.', 'It also has about 500 million nerve cells.', 'But most of them are not in its head.', 'They are in its arms, so every arm can almost think for itself.'], asks: [
             ['Where are most of the nerve cells?', [2, 3], 'in the arms', ['in the head', 'in the hearts', 'in the blood', 'in the skin']],
             ['How many hearts does an octopus have?', 0, 'three', ['one', 'two', 'eight', 'nine']],
-            ['How many nerve cells does it have?', 1, 'about 500 million', ['about 500', 'eight', 'about 5 million', 'nobody knows']],
+            ['How many nerve cells does an octopus have?', 1, 'about 500 million', ['about 500', 'eight', 'about 5 million', 'nobody knows']],
         ] },
         { say: ['Octopuses are also masters of disguise.', 'They can change their colour in less than a second.', 'Strangely, scientists believe that most of them are colour-blind.', 'Nobody knows exactly how they still find the right colour.'], asks: [
             ['What is strange about their colours?', 2, 'They probably can’t see colours.', ['They only change at night.', 'They have only one colour.', 'They need hours to change.']],
-            ['How fast can they change?', 1, 'in less than a second', ['in about ten minutes', 'in an hour', 'in about half a day', 'very slowly']],
+            ['How fast can octopuses change colour?', 1, 'in less than a second', ['in about ten minutes', 'in an hour', 'in about half a day', 'very slowly']],
             ['Which sentence shows that there is still an open question?', 3],
         ] },
         { say: ['In aquariums, octopuses have surprised their keepers many times.', 'Some open jars from the inside, and some squirt water at people they don’t like.', 'In New Zealand, an octopus called Inky squeezed out of his tank one night.', 'He crossed the floor and disappeared down a pipe that led to the sea.'], asks: [
             ['What did Inky do?', [2, 3], 'He escaped to the sea.', ['He opened a jar.', 'He bit a keeper.', 'He changed his colour.', 'He slept in a pipe.']],
             ['What do some octopuses do to people they don’t like?', 1, 'They squirt water at them.', ['They bite them.', 'They hide from them.', 'They open jars for them.']],
-            ['Where did Inky live before?', 2, 'in New Zealand', ['in Canada', 'in Ireland', 'in Japan', 'in a zoo in London']],
+            ['Where was Inky’s tank?', 2, 'in New Zealand', ['in Canada', 'in Ireland', 'in Japan', 'in a zoo in London']],
         ] },
         { say: ['Sadly, even clever octopuses don’t live long.', 'Most species reach an age of only one to three years.', 'A mother guards her eggs for weeks without eating, and dies soon after they hatch.', 'So every little octopus has to learn everything alone.'], asks: [
             ['Why do young octopuses have to learn alone?', 2, 'Their mother dies soon after they hatch.', ['Their mother leaves them for food.', 'They live in different seas.', 'They don’t like each other.']],
@@ -91,13 +91,13 @@ export const ENGLISH = [
     ] },
     { id: 'noise', from: 8, to: 13, place: 'encounter-forest', title: 'The Sound of Nothing', pages: [
         { say: ['When was the last time you heard nothing at all?', 'Not music, not traffic, not the hum of a fridge?', 'Acoustic ecologist Gordon Hempton has spent decades recording quiet places, and he says they are disappearing fast.', 'By silence he does not mean the absence of sound, but the absence of noise.'], asks: [
-            ['How does Hempton understand silence?', 3, 'as a place without man-made noise', ['as a place without any sound', 'as a kind of music', 'as something dangerous']],
+            ['How does Hempton understand silence?', 3, 'as freedom from man-made noise', ['as a complete lack of sound', 'as a kind of music', 'as something dangerous']],
             ['What is happening to quiet places?', 2, 'There are fewer and fewer of them.', ['They are getting louder at night only.', 'They are protected everywhere.', 'More are being built.']],
             ['Why does the text begin with questions?', [0, 1], 'to make readers think of their own lives', ['to test the readers’ hearing', 'because the author does not know the answer', 'to introduce Hempton']],
         ] },
         { say: ['Noise is more than a nuisance.', 'Studies link constant traffic noise to poor sleep, stress and heart disease.', 'Birds in cities have begun to sing at a higher pitch, simply to be heard above the engines.', 'Whales, on the other hand, have nowhere to raise their voices: ship propellers drown out the very frequencies they use.'], asks: [
             ['How have city birds adapted?', 2, 'They sing higher.', ['They sing at a lower pitch.', 'They have stopped singing.', 'They have moved to the sea.']],
-            ['What is the whales’ problem?', 3, 'Ships use the same frequencies.', ['They cannot sing.', 'They are afraid of birds.', 'The water is too warm.']],
+            ['What is the whales’ problem?', 3, 'Ship noise drowns out their calls.', ['They cannot sing.', 'They are afraid of birds.', 'The water is too warm for them.']],
             ['Which sentence deals with human health?', 1],
         ] },
         { say: ['Not everybody agrees that quiet is good for us.', 'In a famous experiment, people were left alone in a room for fifteen minutes with nothing but their thoughts and a button.', 'Pressing it gave them a mild electric shock.', 'A surprising number of them pressed it rather than just sit and think.'], asks: [
@@ -125,14 +125,14 @@ export const ENGLISH = [
             ['Which sentence is a question?', 1],
         ] },
         { say: ['It is a little dragon!', 'He is cold and hungry.', 'Mia gives him her blanket.', 'Tom gives him a sandwich.'], asks: [
-            ['Who looks into the tent?', 0, 'a dragon', ['a cat', 'an owl', 'a fox', 'a girl']],
+            ['What is the dragon like?', 0, 'He is little.', ['He is big.', 'He is loud.', 'He is fast.']],
             ['What does Tom give the dragon?', 3, 'a sandwich', ['a blanket', 'an apple', 'some milk', 'a torch']],
             ['Why does Mia give him a blanket?', [1, 2], 'He is cold.', ['He is big.', 'He is angry.', 'He is green.', 'He is old.']],
         ] },
         { say: ['They all sleep in the tent.', 'In the morning the dragon is not there.', 'But there is a green stone on the blanket.', 'It is still warm.'], asks: [
             ['Where do they sleep?', 0, 'in the tent', ['in the house', 'under a tree', 'in the car', 'on the stone']],
             ['What is on the blanket?', 2, 'a stone', ['an egg', 'a letter', 'a sandwich', 'a flower']],
-            ['Which sentence says that the stone is not cold?', 3],
+            ['Which sentence says that something is not cold?', 3],
         ] },
     ] },
     { id: 'repair', from: 9, to: 13, place: 'encounter-town', title: 'The Right to Repair', pages: [
@@ -153,7 +153,7 @@ export const ENGLISH = [
         ] },
         { say: ['Of course not everything deserves to be saved.', 'But mending something changes the way you look at it.', 'You find out how it works, who has opened it before you, and that it was made by somebody.', 'My toaster is in a drawer now, waiting for someone cleverer than me.'], asks: [
             ['What can you gain from mending things?', [1, 2], 'a better understanding of them', ['a lot of money in a short time', 'more space at home', 'a new guarantee from the shop']],
-            ['Which sentence admits a limit?', 0],
+            ['Which sentence admits that some things are not worth mending?', 0],
             ['What does the last sentence tell us about the writer?', 3, 'The writer has not given up hope.', ['The writer has bought a new toaster.', 'The writer is a skilled mechanic.', 'The writer dislikes old things.']],
         ] },
     ] },
@@ -165,8 +165,8 @@ export const ENGLISH = [
         ] },
         { say: ['It is cold today.', 'Sam puts a blanket on the egg.', 'He sings a song.', 'But the egg is still cold.'], asks: [
             ['What does Sam put on the egg?', 1, 'a blanket', ['a hat', 'a stone', 'snow', 'a book']],
-            ['What does Sam do next?', 2, 'He sings.', ['He sleeps.', 'He eats.', 'He runs away.', 'He reads.']],
-            ['Which sentence says that the blanket does not help?', 3],
+            ['What does Sam do?', 2, 'He sings.', ['He sleeps.', 'He eats.', 'He runs away.', 'He reads.']],
+            ['Which sentence says that the egg is not warm?', 3],
         ] },
         { say: ['Sam has got an idea.', 'He sits down next to the egg.', 'His tummy is very warm.', 'Listen! Knock, knock!'], asks: [
             ['Where does Sam sit?', 1, 'next to the egg', ['behind the door', 'in the water', 'on a chair', 'under a tree']],
@@ -185,7 +185,7 @@ export const ENGLISH = [
             ['What can’t Tom find?', 2, 'his gloves', ['his boots', 'his scarf', 'his hat', 'his bag']],
             ['What is red?', 1, 'the scarf', ['the boots', 'the gloves', 'the snow', 'the door']],
         ] },
-        { say: ['He goes to the hill behind his house.', 'His friend Amy is there with a sledge.', 'They go up and down again and again.', 'After ten times they are tired.'], asks: [
+        { say: ['He goes to the hill behind his house.', 'His friend Amy is there with a sledge.', 'They go up and down again and again.', 'After ten rides they are tired.'], asks: [
             ['Where is the hill?', 0, 'behind the house', ['next to the school', 'in the park', 'behind the shop', 'in the forest']],
             ['Who has got a sledge?', 1, 'Amy', ['Tom', 'Tom’s mum', 'a dragon', 'nobody']],
             ['Which sentence tells you how they feel?', 3],
@@ -207,8 +207,8 @@ export const ENGLISH = [
             ['How much was a big jar?', 2, 'five pounds', ['three pounds', 'ten pounds', 'two pounds', 'eight pounds']],
             ['Which sentence tells you that Ben had to work without help?', 3],
         ] },
-        { say: ['An old man bought two jars for eight pounds.', 'He gave Ben a ten-pound note.', 'Ben was so nervous that he gave him seven pounds back.', 'The man put the money in his pocket without looking and walked away.'], asks: [
-            ['How much money should Ben give back?', [0, 1], 'two pounds', ['seven pounds', 'three pounds', 'ten pounds', 'eight pounds']],
+        { say: ['An old man with a grey hat bought two jars for eight pounds.', 'He gave Ben a ten-pound note.', 'Ben was so nervous that he gave him seven pounds back.', 'The man put the money in his pocket without looking and walked away.'], asks: [
+            ['How much money should Ben have given back?', [0, 1], 'two pounds', ['seven pounds', 'three pounds', 'ten pounds', 'eight pounds']],
             ['Why did Ben make a mistake?', 2, 'He was nervous.', ['He was tired.', 'He was angry.', 'It was dark.', 'He was hungry.']],
             ['Which sentence shows that the man did not notice the mistake?', 3],
         ] },
@@ -253,8 +253,8 @@ export const ENGLISH = [
             ['Why does the writer mention a dinner?', 1, 'to show how cheap the offer is', ['to describe life on the Moon', 'to make fun of astronauts', 'to praise a restaurant']],
             ['Which sentence says most clearly that it is not a real purchase?', 3],
         ] },
-        { say: ['Since 1967 a treaty has ruled that no state may claim the Moon.', 'More than a hundred countries have joined it.', 'It was written at a time when only governments could dream of flying there.', 'Companies are hardly mentioned.'], asks: [
-            ['What does the treaty forbid?', 0, 'that a country claims the Moon', ['that people fly to the Moon', 'that companies build rockets', 'that stones are brought back']],
+        { say: ['Since 1967 a treaty has laid down that no state may claim the Moon.', 'More than a hundred countries have joined it.', 'It was written at a time when only governments could dream of flying there.', 'Companies are hardly mentioned.'], asks: [
+            ['What does the treaty forbid?', 0, 'claiming the Moon for a country', ['sending people to the Moon', 'building private rockets', 'bringing stones back to Earth']],
             ['Why is there a gap in the treaty?', 2, 'Nobody expected private flights at the time.', ['The countries spoke different languages.', 'It was written in a single night.', 'Part of the text was lost.']],
             ['Which sentence names the gap itself?', 3],
         ] },
