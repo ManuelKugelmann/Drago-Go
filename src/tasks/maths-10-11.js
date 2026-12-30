@@ -34,7 +34,7 @@ export function stages(random) {
     return fractions(random, `Beutel: ${some} ${one}e, ${rest} ${other}e. Zwei ${back ? 'mit' : 'ohne'} Zurücklegen.  P(beide ${one}) = ?`, right, known, `Erst ${some}/${all}, dann ${next[0]}/${next[1]}. Beides mal: ${shortened(...right)}.`, treeFigure([one, other], [`${some}/${all}`, `${next[0]}/${next[1]}`]));
 }
 
-const ARCS = [[30, 1, 6], [45, 1, 4], [60, 1, 3], [90, 1, 2], [120, 2, 3], [135, 3, 4], [150, 5, 6], [180, 1, 1], [270, 3, 2], [360, 2, 1]];
+const ARCS = [[30, 1, 6], [45, 1, 4], [60, 1, 3], [90, 1, 2], [120, 2, 3], [135, 3, 4], [150, 5, 6], [180, 1, 1], [210, 7, 6], [225, 5, 4], [240, 4, 3], [270, 3, 2], [300, 5, 3], [315, 7, 4], [330, 11, 6], [360, 2, 1]];
 const arc = ([, top, bottom]) => `${top > 1 ? top : ''}π${bottom > 1 ? `/${bottom}` : ''}`;
 export function radians(random) {
     const at = integer(random, 0, ARCS.length - 1), right = ARCS[at], near = [at - 1, at + 1, at + 2, at - 2].filter((one) => ARCS[one]).map((one) => ARCS[one]);

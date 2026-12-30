@@ -40,8 +40,9 @@ export function poleLine(random) {
 }
 
 export function waveTerm(random) {
-    const { term, numbers, why } = pick(random, WAVES);
-    return showing(tapped(random, 'Welcher Term gehört zum Graphen?', term, shuffled(random, WAVES.filter((one) => one.term !== term)).slice(0, 2).map((one) => one.term), `${why}: ${term}.`), { kind: 'curve', form: 'wave', numbers });
+    const { term, numbers, why } = pick(random, WAVES), apart = (one) => one.numbers.filter((number, i) => number !== numbers[i]).length;
+    const near = shuffled(random, WAVES.filter((one) => one.term !== term)).sort((a, b) => apart(a) - apart(b)); // one that differs in a single thing
+    return showing(tapped(random, 'Welcher Term gehört zum Graphen?', term, near.slice(0, 2).map((one) => one.term), `${why}: ${term}.`), { kind: 'curve', form: 'wave', numbers });
 }
 
 export function tangentSlope(random) {

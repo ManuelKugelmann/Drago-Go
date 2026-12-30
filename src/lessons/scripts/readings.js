@@ -178,6 +178,8 @@ export function vertexFirst(random) {
     };
 }
 
+// by the quarters of a wave it is ahead of sin(x)
+const STARTS = ['Höhe, Mitte, Länge und der Wert bei x = 0 verraten den Term.', 'Und bei x = 0? Dort ist sie ganz oben. Bei sin(x) wäre sie dort in der Mitte.', 'Rechts von x = 0 geht sie zuerst nach unten. Bei sin(x) ginge es dort nach oben.', 'Und bei x = 0? Dort ist sie ganz unten. Bei sin(x) wäre sie dort in der Mitte.'];
 export function highMiddleLong(random) {
     const [one, last] = shuffled(random, WAVES), wrong = ({ term }) => shuffled(random, WAVES.filter((other) => other.term !== term)).slice(0, 2).map((other) => other.term), [high, fast, up, ahead] = one.numbers;
     return {
@@ -187,7 +189,7 @@ export function highMiddleLong(random) {
             { say: 'Und wie tief?', line: 'tiefstes y = _', answer: whole(up - high), signs, help: 'Lies an der y‑Achse ab, wo die Täler enden.' },
             { say: 'Die Kurve sin(x) schwingt um die Null. Auf welcher Höhe liegt hier die Mitte?', line: 'Mitte: y = _', answer: whole(up), signs, help: 'Die Mitte liegt genau zwischen dem höchsten und dem tiefsten Wert.' },
             { say: 'Eine ganze Welle von sin(x) ist 2π lang, von Berg zu Berg. Wie lang ist sie hier?', line: 'eine Welle: _', answer: fast > 1 ? 'π' : '2π', wrong: [fast > 1 ? '2π' : 'π'], help: 'Such zwei Berge nebeneinander und lies an der x‑Achse ab.' },
-            { say: ahead ? 'Und bei x = 0? Dort ist sie ganz oben. Bei sin(x) wäre sie dort in der Mitte.' : 'Höhe, Mitte, Länge und der Wert bei x = 0 verraten den Term.', line: 'y = _', answer: one.term, wrong: wrong(one), help: 'Vergleich Höhe, Mitte und Länge mit sin(x).' },
+            { say: STARTS[ahead], line: 'y = _', answer: one.term, wrong: wrong(one), help: 'Vergleich Höhe, Mitte und Länge mit sin(x).' },
         ],
         alone: { draw: curve('wave', last.numbers), line: 'y = _', answer: last.term, wrong: wrong(last), help: 'Vergleich den höchsten Wert, die Mitte, die Länge einer Welle und die Höhe bei x = 0.' },
     };

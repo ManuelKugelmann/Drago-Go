@@ -26,14 +26,27 @@ export const URN_COLOURS = [
 // Right triangles with whole sides: the two legs, then the hypotenuse.
 export const TRIPLES = [[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17], [9, 12, 15], [12, 16, 20], [7, 24, 25], [20, 21, 29], [10, 24, 26], [15, 20, 25]];
 
-// A root written as a power: base, the exponent as the player reads it, its denominator, the root.
+// A root written as a power: base, the exponent as the player reads it, its denominator, the root; then how often the root is taken times itself, if more than once.
 export const ROOT_POWERS = [
     [16, '½', 2, 4], [25, '½', 2, 5], [36, '½', 2, 6], [49, '½', 2, 7], [64, '½', 2, 8], [81, '½', 2, 9], [100, '½', 2, 10],
     [8, '⅓', 3, 2], [27, '⅓', 3, 3], [64, '⅓', 3, 4], [125, '⅓', 3, 5], [1000, '⅓', 3, 10],
+    [16, '¼', 4, 2], [81, '¼', 4, 3], [256, '¼', 4, 4], [625, '¼', 4, 5], [10000, '¼', 4, 10],
+    [8, '⅔', 3, 2, 2], [27, '⅔', 3, 3, 2], [64, '⅔', 3, 4, 2], [125, '⅔', 3, 5, 2], [1000, '⅔', 3, 10, 2], [16, '¾', 4, 2, 3], [81, '¾', 4, 3, 3], [10000, '¾', 4, 10, 3],
 ];
 
 // sin and cos where the value is 0, ±0,5 or ±1: function, angle in degrees, the value in halves.
 export const ANGLE_VALUES = [
     ['sin', 0, 0], ['sin', 30, 1], ['sin', 90, 2], ['sin', 150, 1], ['sin', 180, 0], ['sin', 210, -1], ['sin', 270, -2], ['sin', 330, -1], ['sin', 360, 0],
     ['cos', 0, 2], ['cos', 60, 1], ['cos', 90, 0], ['cos', 120, -1], ['cos', 180, -2], ['cos', 240, -1], ['cos', 270, 0], ['cos', 300, 1], ['cos', 360, 2],
+];
+// tan where it is 0, 1 or −1: angle in degrees, the value, what is to be seen of y and x on the unit circle there.
+export const TANGENT_VALUES = [
+    [0, 0, 'ist y gleich 0'], [180, 0, 'ist y gleich 0'], [45, 1, 'sind y und x gleich groß'], [225, 1, 'sind y und x gleich, beide negativ'],
+    [135, -1, 'sind sie gleich groß, aber x ist negativ'], [315, -1, 'sind sie gleich groß, aber y ist negativ'],
+];
+// Where right triangles are met: what is said with the two known sides, which side is asked. most: how long the longest may be there, in metres
+export const TRIANGLE_PLACES = [
+    { says: (a, b) => `Rechteck: ${a}\u00a0cm breit, ${b}\u00a0cm hoch. Wie viele cm misst die Diagonale?`, asks: 'c' },
+    { says: (a, b) => `Eine Leiter lehnt ${b}\u00a0m hoch, unten ${a}\u00a0m von der Wand weg. Länge in m?`, asks: 'c', most: 13 },
+    { says: (a, _, c) => `Ein Papierdrachen an ${c}\u00a0m Schnur, ${a}\u00a0m weit weg: Wie viele m hoch?`, asks: 'b' },
 ];

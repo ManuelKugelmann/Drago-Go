@@ -51,4 +51,12 @@ export const WAVES = [
     { term: 'sin(2 · x)', numbers: [1, 2, 0, 0], why: 'Sie schwingt zwischen −1 und 1, und eine Welle ist nur π lang' }, { term: 'cos(x)', numbers: [1, 1, 0, 1], why: 'Bei x = 0 ist sie ganz oben, und eine Welle ist 2π lang' },
     { term: 'sin(x) + 2', numbers: [1, 1, 2, 0], why: 'Sie schwingt zwischen 1 und 3, ist also um 2 nach oben verschoben' }, { term: 'sin(x) + 1', numbers: [1, 1, 1, 0], why: 'Sie schwingt zwischen 0 und 2, ist also um 1 nach oben verschoben' },
     { term: 'sin(x) − 1', numbers: [1, 1, -1, 0], why: 'Sie schwingt zwischen −2 und 0, ist also um 1 nach unten verschoben' },
+    { term: 'sin(x) − 2', numbers: [1, 1, -2, 0], why: 'Sie schwingt zwischen −3 und −1, ist also um 2 nach unten verschoben' }, { term: '2 · cos(x)', numbers: [2, 1, 0, 1], why: 'Bei x = 0 ist sie ganz oben, und sie schwingt zwischen −2 und 2' },
+    { term: '3 · cos(x)', numbers: [3, 1, 0, 1], why: 'Bei x = 0 ist sie ganz oben, und sie schwingt zwischen −3 und 3' }, { term: 'cos(2 · x)', numbers: [1, 2, 0, 1], why: 'Bei x = 0 ist sie ganz oben, und eine Welle ist nur π lang' },
+    { term: 'cos(x) + 1', numbers: [1, 1, 1, 1], why: 'Bei x = 0 ist sie ganz oben, und sie schwingt zwischen 0 und 2' }, { term: 'cos(x) − 1', numbers: [1, 1, -1, 1], why: 'Bei x = 0 ist sie ganz oben, und sie schwingt zwischen −2 und 0' },
+    { term: '−sin(x)', numbers: [1, 1, 0, 2], why: 'Sie schwingt zwischen −1 und 1 und geht von x = 0 an zuerst nach unten' }, { term: '−cos(x)', numbers: [1, 1, 0, 3], why: 'Bei x = 0 ist sie ganz unten, und sie schwingt zwischen −1 und 1' },
+    { term: '2 · sin(x) + 1', numbers: [2, 1, 1, 0], why: 'Sie schwingt zwischen −1 und 3: Die Mitte liegt bei 1, und von dort geht es 2 hoch und 2 tief' },
+    { term: '2 · sin(x) − 1', numbers: [2, 1, -1, 0], why: 'Sie schwingt zwischen −3 und 1: Die Mitte liegt bei −1, und von dort geht es 2 hoch und 2 tief' },
+    { term: '2 · sin(2 · x)', numbers: [2, 2, 0, 0], why: 'Sie schwingt zwischen −2 und 2, und eine Welle ist nur π lang' }, { term: 'sin(2 · x) + 1', numbers: [1, 2, 1, 0], why: 'Sie schwingt zwischen 0 und 2, und eine Welle ist nur π lang' },
+    { term: 'sin(2 · x) − 1', numbers: [1, 2, -1, 0], why: 'Sie schwingt zwischen −2 und 0, und eine Welle ist nur π lang' },
 ];

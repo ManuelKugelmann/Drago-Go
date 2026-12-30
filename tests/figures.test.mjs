@@ -130,7 +130,7 @@ test('as a help before the answer is known the drawing does not say it', () => {
         const task = draw(random, n % 2 && ['placeValue', 'money', 'stories', 'riddle', 'neighbours'].includes(kind) ? { from: 2, max: 20 } : { from: 9, max: 1000 });
         if (!task.figure) continue;
         const svg = drawnFigure(hintOf(task.figure)), words = [...svg.matchAll(/<text[^>]*>([^<]+)</g)].map(([, one]) => one), known = numbersIn(task.question.replace(/[⁰¹²³⁴]/g, (small) => ` ${'⁰¹²³⁴'.indexOf(small)}`).replace(/[₀-₉]/g, (small) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(small))), name = `${kind}: ${task.question} ${words.join(' / ')}`;
-        for (const number of numbersIn(task.answer)) if (!known.includes(number) && kind !== 'logValue') assert.ok(!words.some((one) => one !== '100\u00a0%' && !/^(1|\d+x|: \d+)$/.test(one) && numbersIn(one).includes(number)), `${number} in ${name}`);
+        for (const number of numbersIn(task.answer)) if (!known.includes(number) && kind !== 'logValue' && !task.question.endsWith('hoch ?')) assert.ok(!words.some((one) => one !== '100\u00a0%' && !/^(1|\d+x|: \d+)$/.test(one) && numbersIn(one).includes(number)), `${number} in ${name}`);
         if (words.some((one) => one.includes('?'))) seen.add(kind);
         onPaper(hintOf(task.figure), name);
     }
@@ -161,7 +161,7 @@ test('again and again the same: every number is the one before times that, and t
         if (!figure) continue;
         const numbers = figure.numbers.map(number), [sign, by] = figure.by.split(' ');
         for (const [index, one] of numbers.slice(1).entries()) assert.equal(one, sign === ':' ? numbers[index] / by : numbers[index] * by, question);
-        assert.equal(kind === 'logValue' ? numbers.length - 1 : numbers.at(-1), Number(answer), question);
+        assert.equal(kind === 'logValue' ? numbers.length - 1 : question.endsWith('hoch ?') ? numbers.length : numbers.at(-1), Number(answer), question);
     }
     for (let n = 0; n < 200; n++) {
         const { question, answer, figure } = MATHS_GENERATORS.stages(random), [a, b, c, d] = figure.says.flatMap((one) => one.split('/')).map(Number), [top, bottom] = answer.split('/');

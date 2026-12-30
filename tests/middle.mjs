@@ -70,13 +70,22 @@ const WAYS = [
     [/^f\(x\) = \((\d)x ([-+]) (\d+)\)([²³]); {2}f′\((\d)\)(?: = \?)?$/, (m) => { const at = (x) => (m[1] * x + (m[2] === '-' ? -1 : 1) * m[3]) ** raised(m[4]), x = +m[5]; return Math.round((at(x + 1e-5) - at(x - 1e-5)) / 2e-5 * 100) / 100; }],
     [/^f\(x\) = (\d+) · e([²³⁴⁵])ˣ; {2}f′\(0\)(?: = \?)?$/, (m) => m[1] * raised(m[2])],
     [/^f\(x\) = \((\d)x \+ (\d)\) · eˣ; {2}f′\(0\)(?: = \?)?$/, (m) => +m[1] + +m[2]],
-    [/^f\(x\) = (\d+)x([²³⁴]?); {2}Stammfunktion F\(x\) = \?$/, (m) => ({ rises: (x) => m[1] * x ** raised(m[2] || '¹') })],
+    [/^f\(x\) = (\d+)x([²³⁴]?)(?: \+ (\d))?; {2}Stammfunktion F\(x\) = \?$/, (m) => ({ rises: (x) => m[1] * x ** raised(m[2] || '¹') + Number(m[3] ?? 0) })],
     [/^ln (\d) \+ ln (\d) = ln \?$/, (m) => m[1] * m[2]],
     [/^ln (\d+) - ln (\d) = ln \?$/, (m) => m[1] / m[2]],
     [/^(\d) · ln (\d) = ln \?$/, (m) => m[2] ** m[1]],
     [/^ln e([⁰-⁹²³])(?: = \?)?$/, (m) => raised(m[1])],
     [/^eˣ = e([⁰-⁹²³]) · e([⁰-⁹²³]); {2}x(?: = \?)?$/, (m) => raised(m[1]) + raised(m[2])],
-    [/^Binomialkoeffizient: (\d+) über (\d)(?: = \?)?$/, (m) => { let row = [1]; for (let n = 0; n < m[1]; n++) row = [1, ...row.slice(1).map((one, i) => one + row[i]), 1]; return row[m[2]]; }],
+    [/^(2?)x²(?: ([-+]) (\d+))? = (\d+); {2}x > 0; {2}x$/, (m) => Array.from({ length: 40 }, (_, i) => i + 1).find((x) => (m[1] || 1) * x * x + (m[2] === '-' ? -1 : 1) * (m[3] ?? 0) === +m[4])],
+    [/^((?:\d+ · )*\d+) = (\d+) hoch \?$/, (m) => { const value = m[1].split(' · ').reduce((product, one) => product * one, 1); return [1, 2, 3, 4, 5, 6, 7].find((high) => m[2] ** high === value); }],
+    [/^(\d+) hoch ([½⅓¼⅔¾]) = \?$/, (m) => { const [top, bottom] = { '½': [1, 2], '⅓': [1, 3], '¼': [1, 4], '⅔': [2, 3], '¾': [3, 4] }[m[2]]; return (one) => one > 0 && one ** bottom === m[1] ** top; }],
+    [/^(sin|cos) α = (-?0\.5); {2}(\d+)° < α < (\d+)°; {2}α in Grad$/, (m) => { const there = Array.from({ length: 360 }, (_, i) => i).filter((one) => one > m[3] && one < m[4] && Math.abs(Math[m[1]]((one * Math.PI) / 180) - m[2]) < 1e-9); assert.equal(there.length, 1); return there[0]; }],
+    [/^tan (\d+)° = \?$/, (m) => Math.round(Math.tan((m[1] * Math.PI) / 180) * 1e6) / 1e6],
+    [/^Du ziehst (\d) von (\d+) Karten auf einmal: Wie viele Möglichkeiten\?$/, (m) => { let hands = 0; for (let set = 0; set < 2 ** m[2]; set++) if ([...set.toString(2)].filter((one) => one === '1').length === +m[1]) hands++; return hands; }],
+    [/^Rechteck: (\d+) cm breit, (\d+) cm hoch\. Wie viele cm misst die Diagonale\?$/, (m) => Math.hypot(m[1], m[2])],
+    [/^Eine Leiter lehnt (\d+) m hoch, unten (\d+) m von der Wand weg\. Länge in m\?$/, (m) => Math.hypot(m[1], m[2])],
+    [/^Ein Papierdrachen an (\d+) m Schnur, (\d+) m weit weg: Wie viele m hoch\?$/, (m) => Math.sqrt(m[1] ** 2 - m[2] ** 2)],
+    [/^Binomialkoeffizient: (\d+) über (\d+)(?: = \?)?$/, (m) => { let row = [1]; for (let n = 0; n < m[1]; n++) row = [1, ...row.slice(1).map((one, i) => one + row[i]), 1]; return row[m[2]]; }],
     [/^Binomialverteilt mit n = (\d+), p = (0\.\d+); {2}(Varianz|Standardabweichung)(?: = \?)?$/, (m) => { const all = m[1] * m[2] * (1 - m[2]); return Math.round((m[3] === 'Varianz' ? all : Math.sqrt(all)) * 1e6) / 1e6; }],
     [/^Länge des Vektors \((-?\d+)\|(-?\d+)\|(-?\d+)\)(?: = \?)?$/, (m) => Math.sqrt(m[1] ** 2 + m[2] ** 2 + m[3] ** 2)],
     [/^Ebene: (\d?)x₁ [-+] (\d?)x₂ \+ (\d?)x₃ = (\d+)\. {2}Abstand vom Ursprung(?: = \?)?$/, (m) => m[4] / Math.sqrt((m[1] || 1) ** 2 + (m[2] || 1) ** 2 + (m[3] || 1) ** 2)],
@@ -169,7 +178,7 @@ export function assertMiddle(task) {
     if (task.input === 'number') return assert.equal(Number(task.answer), right, said);
     if (right.word) return assert.equal(task.answer, right.word, said);
     if (right.one) return assert.deepEqual(task.choices.filter(right.one), [task.answer], said);
-    if (right.rises) return assert.deepEqual(task.choices.filter((choice) => { const [, by, high] = /^(\d*)x([²³⁴⁵]?)$/.exec(choice), at = (x) => (by || 1) * x ** raised(high || '¹'); return [1, 2, 3].every((x) => Math.abs((at(x + 1e-4) - at(x - 1e-4)) / 2e-4 - right.rises(x)) < 1e-3); }), [task.answer], said);
+    if (right.rises) return assert.deepEqual(task.choices.filter((choice) => { const at = (x) => choice.split(' + ').reduce((all, part) => { const [, by, letter, high] = /^(\d*)(x?)([²³⁴⁵]?)$/.exec(part); return all + (by || 1) * (letter ? x ** raised(high || '¹') : 1); }, 0); return [1, 2, 3].every((x) => Math.abs((at(x + 1e-4) - at(x - 1e-4)) / 2e-4 - right.rises(x)) < 1e-3); }), [task.answer], said);
     if (right.pi) return assert.deepEqual(task.choices.filter((choice) => { const [, top, bottom] = /^(\d*)π(?:\/(\d))?$/.exec(choice); return Math.abs((top || 1) / (bottom ?? 1) - right.pi) < 1e-9; }), [task.answer], said);
     if (right.term) return assert.deepEqual(task.choices.filter((choice) => termAt(plain(choice)) === right.term), [task.answer], said);
     const [value, unit] = Array.isArray(right) ? right : [right, ''], fits = typeof value === 'function' ? value : (one) => Math.abs(one - value) < 1e-9;

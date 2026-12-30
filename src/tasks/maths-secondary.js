@@ -43,9 +43,12 @@ export function negativeTimes(random) {
 }
 
 export function power(random) {
-    const base = integer(random, 2, 10);
-    const highest = base === 2 ? 6 : base === 10 ? 4 : base <= 5 ? 3 : 2;
-    const exponent = integer(random, 2, highest);
+    const base = integer(random, 2, 13);
+    const highest = base === 2 ? 6 : base === 3 || base === 10 ? 4 : base <= 5 ? 3 : 2;
+    const exponent = integer(random, 2, highest), value = whole(base ** exponent), row = Array(exponent).fill(base).join(' · ');
+    if (exponent > 2 && integer(random, 0, 1)) return integer(random, 0, 1) // the small number itself is asked; for a square it would always be 2
+        ? typed(`${row} = ${base} hoch ?`, exponent, `Zähl, wie oft die ${base} dasteht: ${exponent}\u2011mal. Also ${base}${SUPERSCRIPT[exponent]}.`)
+        : typed(`${value} = ${base} hoch ?`, exponent, `Nimm die ${base} so oft mal, bis ${value} herauskommt: ${row}. Das sind ${exponent}.`, growFigure(base, base, exponent - 1, { counted: true }));
     return typed(`${base}${SUPERSCRIPT[exponent]}`, base ** exponent, `Die kleine Zahl sagt, wie oft die ${base} dasteht: ${Array(exponent).fill(base).join(' · ')} = ${whole(base ** exponent)}.`, growFigure(base, base, exponent - 1));
 }
 

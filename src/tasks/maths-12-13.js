@@ -20,7 +20,10 @@ export function chains(random) {
 
 export function antiderivative(random) {
     const n = integer(random, 1, 4), k = integer(random, 1, 5), c = k * (n + 1), power = (one, high) => `${many(one)}x${high > 1 ? HIGH[high] : ''}`, right = power(k, n + 1), f = power(c, n);
-    return tapped(random, `f(x) = ${f};  Stammfunktion F(x) = ?`, right, [power(c, n + 1), n > 1 ? power(c * n, n - 1) : power(2 * c, 2), power(k, n)], `Hochzahl um 1 größer, dann durch sie teilen: ${c} : ${n + 1} = ${k}. Zur Probe: ${right} abgeleitet ist wieder ${f}.`);
+    const wrong = [power(c, n + 1), n > 1 ? power(c * n, n - 1) : power(2 * c, 2), power(k, n)], rule = `Hochzahl um 1 größer, dann durch sie teilen: ${c} : ${n + 1} = ${k}.`;
+    if (integer(random, 0, 1)) return tapped(random, `f(x) = ${f};  Stammfunktion F(x) = ?`, right, wrong, `${rule} Zur Probe: ${right} abgeleitet ist wieder ${f}.`);
+    const d = integer(random, 2, 9); // a number that stands alone gets an x
+    return tapped(random, `f(x) = ${f} + ${d};  Stammfunktion F(x) = ?`, `${right} + ${d}x`, [`${wrong[0]} + ${d}x`, `${right} + ${d}`, `${wrong[1]} + ${d}x`], `${rule} Und aus ${d} wird ${d}x, denn ${d}x abgeleitet ist ${d}.`);
 }
 
 export function logRules(random) {
@@ -36,8 +39,10 @@ export function logRules(random) {
 }
 
 export function choose(random) {
-    const n = integer(random, 4, 10), k = integer(random, 2, 3), rest = [n, n - 1, n - 2].slice(0, k), top = rest.reduce((all, one) => all * one), by = k === 2 ? 2 : 6;
-    return typed(`Binomial\u00adkoeffizient: ${n} über ${k}`, top / by, `${rest.join(' · ')} = ${top}, geteilt durch ${k === 2 ? '1 · 2' : '1 · 2 · 3'}: ${top} : ${by} = ${top / by}. So oft kannst du ${k} aus ${n} wählen.`);
+    const n = integer(random, 4, 12), k = integer(random, 2, 3), rest = [n, n - 1, n - 2].slice(0, k), top = rest.reduce((all, one) => all * one), by = k === 2 ? 2 : 6, way = integer(random, 0, 2);
+    if (way === 0 && n > 5) return typed(`Binomial\u00adkoeffizient: ${n} über ${n - k}`, top / by, `Wer ${n - k} aus ${n} wählt, lässt ${k} weg. Also so viel wie ${n} über ${k}: ${rest.join(' · ')} : ${by} = ${top / by}.`);
+    const why = `${rest.join(' · ')} = ${top}, geteilt durch ${k === 2 ? '1 · 2' : '1 · 2 · 3'}: ${top} : ${by} = ${top / by}. So oft kannst du ${k} aus ${n} wählen.`;
+    return typed(way === 1 ? `Du ziehst ${k} von ${n} Karten auf einmal: Wie viele Möglichkeiten?` : `Binomial\u00adkoeffizient: ${n} über ${k}`, top / by, why);
 }
 
 const EVEN = [[16, 50], [25, 20], [25, 80], [36, 50], [64, 50], [100, 10], [100, 20], [100, 50], [100, 80], [100, 90], [150, 40], [150, 60], [225, 20], [400, 10], [400, 20], [400, 50], [600, 40], [900, 10], [900, 50]]; // n and p in hundredths, whose variance is a square
