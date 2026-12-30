@@ -189,14 +189,14 @@ test('check on a choice task wants exactly the right answer and never throws', (
     for (const wrong of ['cat', 'Dog', '', null, undefined, 1, {}]) assert.equal(check(task, wrong), false);
 });
 
-test('no noun asked for its article has a plural that reads the same ("die Fenster" would be right, too)', async () => {
+test('no noun asked for its article has a second one: a plural that reads the same ("die Fenster"), or another meaning ("das Junge")', async () => {
     const { NOUNS, ARTICLE_NOUNS } = await import('../src/data/words.js');
     const asked = new Set(ARTICLE_NOUNS.map((noun) => noun.de));
-    for (const word of ['Fenster', 'Zimmer', 'Messer', 'Teller', 'Löffel', 'Schlüssel', 'Lehrer', 'Himmel', 'Feuer', 'Käse', 'Kuchen', 'Knie', 'Rücken', 'Mädchen', 'Onkel', 'Kaninchen', 'Stiefel']) {
+    for (const word of ['Fenster', 'Zimmer', 'Messer', 'Teller', 'Löffel', 'Schlüssel', 'Lehrer', 'Himmel', 'Feuer', 'Käse', 'Kuchen', 'Knie', 'Rücken', 'Mädchen', 'Onkel', 'Kaninchen', 'Stiefel', 'Junge', 'Radiergummi', 'Stift']) {
         assert.ok(NOUNS.some((noun) => noun.de === word), `${word} is a noun of the game`);
         assert.ok(!asked.has(word), `${word} is not asked for its article`);
     }
-    assert.equal(ARTICLE_NOUNS.length, NOUNS.length - 17);
+    assert.equal(ARTICLE_NOUNS.length, NOUNS.length - 20);
     for (const article of ['der', 'die', 'das']) assert.ok(ARTICLE_NOUNS.filter((noun) => noun.article === article).length >= 20, article);
 });
 
