@@ -63,6 +63,7 @@ export const MARKET = {
     layOne: (goods, price) => `${goods}: ${price}. Leg das Geld genau hin!`,
     dear: 'Dafür reicht dein Geld noch nicht. Verkauf mir etwas, oder hilf an der Kasse!',
     full: 'Davon passt nichts mehr in deinen Korb.',
+    keep: (goods) => `Nur noch ${goods}? Die behalt lieber für deine Drachen!`,
     paid: ['Genau richtig!', 'Stimmt genau, danke!', 'Das passt genau!'],
     much: (have, off) => `Da liegen ${have}. Das sind ${off} zu viel.`,
     little: (have, off) => `Da liegen ${have}. Es fehlen noch ${off}.`,

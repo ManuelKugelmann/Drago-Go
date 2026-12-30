@@ -35,11 +35,13 @@ export function pricesOf(random, { prices, cents }) {
     }));
 }
 
-/** What can be sold at a stall: { [good]: how many at once }. goods: what it deals in; basket: { food, treats, materials } as stored */
-export function sellable({ food, treats, materials }, goods) {
-    const have = { ...treatsOf(treats), ...validMaterials(materials), berry: Math.max(0, (Number(food) || 0) - LAST_BERRIES) };
-    return Object.fromEntries(goods.map((id) => [id, Math.min(AT_ONCE, have[id] ?? 0)]).filter(([, many]) => many > 0));
+/** What of the goods of a stall the child has: { [good]: how many }. goods: what it deals in; basket: { food, treats, materials } as stored */
+export function owned({ food, treats, materials }, goods) {
+    const have = { ...treatsOf(treats), ...validMaterials(materials), berry: Number(food) || 0 };
+    return Object.fromEntries(goods.map((id) => [id, have[id] ?? 0]).filter(([, many]) => many > 0));
 }
+/** How many of a good are sold at once; none of the last berries, the dragons at home need them. */
+export const sellable = (basket, good) => Math.min(AT_ONCE, Math.max(0, (owned(basket, [good])[good] ?? 0) - (good === 'berry' ? LAST_BERRIES : 0)));
 /** How many of a good the child still has room for. */
 export function roomFor(id, { food, treats, materials }) {
     if (MATERIALS.includes(id)) return MOST_MATERIAL - validMaterials(materials)[id];

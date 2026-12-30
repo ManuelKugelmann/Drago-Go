@@ -38,7 +38,7 @@ import { load, update } from '../storage/storage.js';
 import { pick } from '../tasks/chance.js';
 import { euros, laidWith } from '../tasks/money.js';
 import { heldNumbers } from '../tasks/question.js';
-import { AT_ONCE, MONEY, counted, help, levelOf, priceHow, pricesOf, roomFor, sale, sellable, settle, starsLeft } from './deals.js';
+import { AT_ONCE, MONEY, counted, help, levelOf, owned, priceHow, pricesOf, roomFor, sale, sellable, settle, starsLeft } from './deals.js';
 import { flyGoods } from './flying.js';
 import { ASIDE, ROW, SQUARE, layoutOf } from './layout.js';
 import { artOf, createStall } from './stall.js';
@@ -107,9 +107,9 @@ export async function openMarket({ friend, grade, list = null }) {
                 weighing.rest();
                 return say(line ?? MARKET.choose);
             }
-            const have = sellable(basket, STALLS[name].goods);
+            const have = owned(basket, STALLS[name].goods);
             till.basket(have, money);
-            say(line ?? (purse && !dealt ? ERRAND.purse(euros(purse)) : Object.keys(have).length || money ? MARKET.hello : MARKET.empty));
+            say(line ?? (purse && !dealt ? ERRAND.purse(euros(purse)) : Object.keys(have).some((good) => sellable(basket, good)) || money ? MARKET.hello : MARKET.empty));
         }
         /** make() -> a question. What is sold, if anything: { good, many } */
         function put(make, sold = {}) {
@@ -145,7 +145,8 @@ export async function openMarket({ friend, grade, list = null }) {
         }
         function sell(good) {
             if (walk) return;
-            const many = sellable(basket, STALLS[name].goods)[good];
+            const many = sellable(basket, good);
+            if (!many) return say(MARKET.keep(counted(good, owned(basket, [good])[good])));
             let first = true;
             put(() => { const pays = first ? prices[good].pays : pick(random, level.pays(good)); first = false; return sale(random, { id: good, many, pays }, level); }, { good, many });
         }
