@@ -1,9 +1,8 @@
 // What is asked before the map opens (name, class, subjects, topics) is asked by a dragon on a hill in the meadow: it says the question in its bubble, and
-// the answers are things that lie there: stones of the way up, or what hangs and stands on a wooden wall. One question follows the other in the same
+// the answers are things there: what hangs and stands on a wooden wall. One question follows the other in the same
 // place. The place has depth (meadow.js); where that cannot be shown everything is flat. Head and world have fixed shares of the window.
 import './asking.css';
 import { artPath, setArt } from '../art.js';
-import { calm } from '../calm.js';
 import { hourColour } from '../base/ambience.js';
 import { LIGHTS } from '../data/light.js';
 import { BOARD_Z } from '../data/schoolway.js';
@@ -17,7 +16,7 @@ import { createMeadow } from './meadow.js';
 import { asSignpost } from '../signpost.js';
 import { darkNow } from '../sunset.js';
 
-const HOP_MS = 800, BACK_MS = 500, PLACE_RESTS = 33; // the last: from picture to picture while the dragon only breathes
+const PLACE_RESTS = 33; // ms from picture to picture while the dragon only breathes
 const TUFT_Z = 3; // the grass at the foot of the wall stands nearer than the wall itself
 const LOW = '(min-width: 480px) and (max-height: 480px)'; // a phone held sideways, as in asking.css
 
@@ -26,8 +25,8 @@ export const wall = (html, look = '') => `<div class="asking-wall ${look}"><div 
     <div class="asking-tufts" aria-hidden="true">${['encounter/grass', 'sprites/flowers-blue', 'sprites/grass-tall'].map((name) => `<img src="${artPath(name)}" alt="">`).join('')}</div>`;
 
 /**
- * -> { ask({ title, hint, world: html of the things, stones: those of the way (meadow.js), if they are the answers, back(): what the way out does, if there is one }) -> the element of the world, which lasts
- *      until the next question; say(hint): another line under the question; hop(element): the dragon hops onto a thing, resolves when it is there; close() }
+ * -> { ask({ title, hint, world: html of the things, back(): what the way out does, if there is one }) -> the element of the world, which lasts
+ *      until the next question; say(hint): another line under the question; close() }
  */
 export function openAsking() {
     const panel = document.createElement('div');
@@ -47,14 +46,13 @@ export function openAsking() {
     const spot = panel.querySelector('.asking-dragon'), bubble = panel.querySelector('.asking-say'), $world = () => panel.querySelector('.asking-world');
     const refit = new ResizeObserver(() => fitWords(bubble));
     refit.observe(bubble);
-    let live = null, place = null, stones = null, away = null; // away: in the flat picture, the hop that took it from its place
+    let live = null, place = null;
     document.body.append(panel);
 
-    /** Where the dragon stands while it asks: beside the way, or on top of the wall. px of its feet, its height, and what it stands on. */
+    /** Where the dragon stands while it asks: on top of the wall, or beside it on a phone held sideways. px of its feet, its height, and what it stands on. */
     function home() {
         const { clientWidth: wide, clientHeight: high } = panel, world = $world(), left = world.offsetLeft, across = world.offsetWidth;
         if (matchMedia(LOW).matches) return [{ x: wide * 0.17, y: high * 0.93, tall: high * 0.36 }, 'ground'];
-        if (stones) return [{ x: left + across * 0.2, y: high * 0.425, tall: high * 0.155 }, 'ground'];
         return [{ x: left + across * 0.18, y: world.offsetTop + 5, tall: high * 0.125 }, BOARD_Z];
     }
 
@@ -71,7 +69,6 @@ export function openAsking() {
         if (!made) return goFlat();
         if (!panel.isConnected) return made.leave();
         place = made;
-        if (stones) place.stones(stones);
         place.stand(...home());
         place.show(() => spot.querySelector('canvas'), parseFloat(getComputedStyle(spot).getPropertyValue('--dragon-floor')) / 100 || 0.91);
         place.painted();
@@ -100,7 +97,7 @@ export function openAsking() {
     };
     return {
         say,
-        ask({ title, hint = '', world, stones: next = null, back = null }) {
+        ask({ title, hint = '', world, back = null }) {
             const fresh = document.createElement('div');
             fresh.className = 'asking-world';
             fresh.innerHTML = world;
@@ -112,33 +109,10 @@ export function openAsking() {
                 fresh.append(way);
             }
             $world().replaceWith(fresh);
-            panel.classList.toggle('on-way', Boolean(next));
             bubble.querySelector('h2').textContent = title;
             say(hint);
-            const moves = Boolean(next) !== Boolean(stones);
-            stones = next;
             balloon.again();
-            if (place && moves) {
-                place.stones(stones);
-                if (calm()) place.stand(...home()); else place.hop(...home());
-            }
-            if (away) {
-                const from = getComputedStyle(spot).transform;
-                away.cancel();
-                away = null;
-                if (!calm()) spot.animate([{ transform: from }, { transform: 'none' }], { duration: BACK_MS, easing: 'ease-in-out' });
-            }
             return fresh;
-        },
-        async hop(element) {
-            if (!live || calm()) return;
-            const to = element.getBoundingClientRect(), x = to.x + to.width / 2;
-            live.action('happy');
-            if (place) return place.hop({ x, y: to.y + to.height * 0.5, tall: panel.clientHeight * 0.14 });
-            const from = spot.getBoundingClientRect(), floor = parseFloat(getComputedStyle(spot).getPropertyValue('--dragon-floor')) / 100 || 0.91;
-            const right = x - (from.x + from.width / 2), down = to.y + to.height * 0.45 - (from.y + from.height * floor);
-            away = spot.animate([{ transform: 'none' }, { transform: `translate(${right * 0.5}px, ${Math.min(0, down) - from.height * 0.45}px) scale(0.92)`, offset: 0.45, easing: 'ease-in' }, { transform: `translate(${right}px, ${down}px) scale(0.8)` }], { duration: HOP_MS, easing: 'ease-out', fill: 'forwards' });
-            await away.finished;
         },
         close() {
             refit.disconnect();

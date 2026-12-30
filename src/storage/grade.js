@@ -14,6 +14,7 @@ import { woodenSign } from './sign.js';
 import { schoolYearNow } from './today.js';
 
 const KEY = 'grade', YEAR_KEY = 'gradeYear'; // the class, and the school year in which the child said so
+const OLD_KEY = 'age'; // asked until 30 Dec 2026: what the game does not need it does not keep
 const keep = (grade) => Promise.all([save(KEY, grade), save(YEAR_KEY, schoolYearNow())]);
 
 const HINT = 'Dann passen die Aufgaben zu dir.';
@@ -89,6 +90,7 @@ async function isLastYears(grade) {
 
 // The stored grade, or the child's answer when none is stored yet.
 export async function ensureGrade() {
+    if (await load(OLD_KEY, null) !== null) await save(OLD_KEY, null);
     let stored = validGrade(await load(KEY, null));
     if (stored === null) {
         const scene = openAsking();
