@@ -28,7 +28,7 @@ function add(path, points, spot, soft) {
  *         left, top: where the nought lies)
  */
 export function createBuilt(pen, { seed, spotOf, line = LINE }) {
-    const kept = new Map();
+    const kept = new Map(), joined = new Map(); // the pieces of a cell; the paths of a whole course, as long as the same pieces are in sight
     function piecesOf(kind, x, y, kindAt) {
         const there = (dx, dy) => Boolean(kindAt(x + dx, y + dy)), corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([dx, dy]) => there(dx, 0) && there(0, dy) && there(dx, dy));
         const beside = { right: there(1, 0), below: there(0, 1), sameLeft: kindAt(x - 1, y) === kind, sameRight: kindAt(x + 1, y) === kind }, { shapes, soft } = KINDS[kind];
@@ -43,18 +43,26 @@ export function createBuilt(pen, { seed, spotOf, line = LINE }) {
             if (kept.size > KEPT) kept.clear();
             kept.set(key, pieces);
         }
-        return pieces;
+        return { key, pieces };
     }
-    /** One row of pieces, or all of them where none lies over another. */
-    function course(kind, cells, kindAt, { look, body, gleam = DAY }) {
-        const { tints, light, shade } = BLOCKS[kind], all = Object.fromEntries(LAYERS.map((layer) => [layer, new Path2D()])), toned = tints.map(() => new Path2D());
-        for (const [x, y] of cells) {
-            for (const { tone, paths } of piecesOf(kind, x, y, kindAt)) {
+    /** The pieces of a course joined layer by layer: made anew only when others come into sight or something is built beside them. */
+    function pathsOf(kind, row, cells, kindAt) {
+        const found = cells.map(([x, y]) => piecesOf(kind, x, y, kindAt)), key = found.map((one) => one.key).join(), last = joined.get(`${kind} ${row}`);
+        if (last?.key === key) return last;
+        const { tints } = BLOCKS[kind], all = Object.fromEntries(LAYERS.map((layer) => [layer, new Path2D()])), toned = tints.map(() => new Path2D());
+        for (const { pieces } of found) {
+            for (const { tone, paths } of pieces) {
                 for (const layer of LAYERS) all[layer].addPath(paths[layer]);
                 toned[Math.floor(tone * (tints.length + 1))]?.addPath(paths.body); // one in so many and one keeps the material's own tone
             }
         }
-        const paint = (colour, path) => { pen.fillStyle = colour; pen.fill(path); };
+        const made = { key, all, toned };
+        joined.set(`${kind} ${row}`, made);
+        return made;
+    }
+    /** One row of pieces, or all of them where none lies over another. */
+    function course(kind, row, cells, kindAt, { look, body, gleam = DAY }) {
+        const { tints, light, shade } = BLOCKS[kind], { all, toned } = pathsOf(kind, row, cells, kindAt), paint = (colour, path) => { pen.fillStyle = colour; pen.fill(path); };
         pen.globalAlpha = KINDS[kind].hangs ? CAST : 1;
         paint(look.joint, all.joint);
         pen.globalAlpha = 1;
@@ -73,7 +81,7 @@ export function createBuilt(pen, { seed, spotOf, line = LINE }) {
         if (KINDS[kind].hangs) { rows.clear(); for (const cell of cells) rows.set(cell[1], [...(rows.get(cell[1]) ?? []), cell]); }
         pen.save();
         pen.translate(left, top);
-        for (const [, row] of [...rows].sort(([a], [b]) => b - a)) course(kind, row, kindAt, colours); // the lowest first
+        for (const [row, of] of [...rows].sort(([a], [b]) => b - a)) course(kind, row, of, kindAt, colours); // the lowest first
         pen.restore();
     };
 }
