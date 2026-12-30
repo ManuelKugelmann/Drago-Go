@@ -101,6 +101,19 @@ test('typed sums with four and five gates: as many different numbers, none below
 // Every kind of language task that can come up in this game.
 const asked = [...new Set(Object.values(LANGUAGE_BY_GRADE).flat().flatMap((row) => Object.keys(row.kinds)))].filter((kind) => !KINDS_WITH_OVERLAP.includes(kind));
 
+test('a question whose answers cannot be read on the boards of the screen is not asked', () => {
+    const random = seeded(12), short = (gate) => gate.choices.every((text) => text.length <= 8);
+    let long = 0;
+    for (const subject of ['german', 'english']) for (const grade of [4, 8, 12]) for (let i = 0; i < 150; i++) {
+        if (!short(drawGate({ subject, grade, random }))) long += 1;
+        const gate = drawGate({ subject, grade, random, readable: short });
+        assert.ok(gate && short(gate) && gate.choices.length >= 3 && gate.choices[gate.right] === gate.answer, `${subject} ${grade}: ${gate?.choices}`);
+    }
+    assert.ok(long > 50, `${long} gates with a long answer where nobody measures`);
+    // the race of a screen that can read nothing still has all its gates: sums of the times tables
+    assert.ok(createGates({ subject: 'german', grade: 12, random, closed: [], readable: () => false }).every((gate) => gate.choices.length >= 2 && / · /.test(gate.question)));
+});
+
 test('language: nothing is the right answer in one place and a wrong one for the same question in another', () => {
     for (const id of asked) {
         const kind = LANGUAGE_KINDS[id];
