@@ -23,6 +23,7 @@ const seam = (side, art, z, height) => ({ art, seam: side, z, height });
 // It stands nearer to the child than the dragon's toes and covers them a little: the dragon is in the place, not in front of it.
 const byFeet = (x, art = 'encounter/grass', height = 0.3) => ({ art, x, z: 0.22, height });
 // far: the depth it runs off to, where something is painted at the one of STAGE.
+// sees: in thick fog one sees at least so far in the upright painting, where near trunks would else stand before a blank wall (encounter/light.js).
 // footing: the ground carries nothing; what the dragon wishes for stands on flat stones of its own (scene3d/props.js), like the first of `stones`.
 // To stand on: the painting of a flat stone, laid down as a real one (scene3d/slab.js). x, z: the middle of its upper side; wide: at its front
 // edge; top: so much of the painting's height, from above, shows the upper side.
@@ -40,7 +41,7 @@ const SNOW_BUSH = 'adventure/snow-bush'; // the berry bush with snow on it; its 
 export const IN_SNOW = {
     ...Object.fromEntries(['encounter/flowers', 'encounter/poppies', 'encounter/barley-low', 'garden/plant-1', 'garden/plant-2', 'garden/plant-3', 'garden/plant-4'].map((art) => [art, null])),
     'encounter/bush': { art: 'encounter/bush-snow' }, 'encounter/berry-bush': { art: SNOW_BUSH, taller: 1.34 }, 'encounter/barley': { art: SNOW_BUSH, taller: 1.2 },
-    'encounter/berry-tub': { art: 'encounter/berry-tub-snow' }, 'encounter/rock-2': { art: 'adventure/snow-rock-2' }, 'encounter/rock-3': { art: 'adventure/snow-rock-3' },
+    'encounter/berry-tub': { art: 'encounter/berry-tub-snow' }, 'encounter/rock': { art: 'encounter/rock-snow', taller: 299 / 285 }, 'encounter/rock-2': { art: 'adventure/snow-rock-2' }, 'encounter/rock-3': { art: 'adventure/snow-rock-3' },
     'sprites/tree-fir': { art: 'adventure/snow-fir' }, 'sprites/tree-spruce': { art: 'adventure/snow-fir-2' },
 };
 export const STRAW = ['encounter/grass', 'encounter/reeds', 'encounter/reeds-2', 'garden/things/reeds-green']; // straw-coloured then, with a little snow at the foot
@@ -49,6 +50,7 @@ export const PLACES = {
     forest: {
         wide: true,
         tufts: true,
+        sees: 95,
         light: { night: NIGHTS.wood },
         hides: [{ art: 'encounter/bush', x: -1.2, z: -1.7, height: 1.55, shade: WOODS }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
         cards: [{ ...tuft(-1), shade: WOODS }, tuft(1, 'garden/plant-3', 1.2), { ...byFeet(-0.5, 'encounter/grass', 0.36), shade: WOODS }, { ...byFeet(0.16, 'encounter/rock-2', 0.17), shade: WOODS }],

@@ -3,6 +3,7 @@
   python scripts/snow-bush.py      writes public/art/adventure/snow-bush.webp and snow-bush-empty.webp out of encounter/berry-bush.webp
   python scripts/snow-bush.py bush writes public/art/encounter/bush-snow.webp out of the green bush of the meeting places
   python scripts/snow-bush.py tub  writes public/art/encounter/berry-tub-snow.webp: the tub of the town with the finished snow bush in it
+  python scripts/snow-bush.py rock writes public/art/encounter/rock-snow.webp: the mossy boulder of the meeting places under a cap of snow
 """
 import sys
 from importlib.machinery import SourceFileLoader
@@ -62,7 +63,26 @@ def green():
     Image.fromarray((snowed(values, np.zeros(values.shape[:2]), 0.35) * 255 + 0.5).astype(np.uint8)).save(ART / 'encounter/bush-snow.webp', quality=88, method=6)
 
 
+def rock():
+    """One thick cap that hangs over the upper edge in tongues, with the line the painted snowy rocks have under it; the moss is cooler."""
+    own = np.asarray(Image.open(ART / 'encounter/rock.webp').convert('RGBA'), float) / 255; above = round(own.shape[0] * 0.05)
+    values = np.pad(own, ((above, 0), (0, 0), (0, 0))); high, wide = values.shape[:2]; lab, seen = to_lab(values[..., :3]), values[..., 3]
+    down, x = np.mgrid[:high, :wide].astype(float); x = x[0] / wide; aside = (x - 0.5) / 0.4
+    edge = ndi.gaussian_filter1d(np.where(seen > 0.5, down, high).min(0), 7, mode='nearest'); full = np.sqrt(np.clip(1 - aside ** 2, 0, 1))
+    tongues = 0.5 + 0.3 * np.sin(x * 21 + 0.6) + 0.2 * np.sin(x * 47 + 2)
+    upper, lower = edge - 0.045 * high * full, edge + high * full * (0.09 + 0.13 * tongues)
+    lies = np.clip(down - upper + 0.5, 0, 1) * np.clip(lower - down + 0.5, 0, 1) * (full > 0.02); deep = np.clip((down - upper) / np.maximum(lower - upper, 1), 0, 1)
+    green = np.clip((-lab[..., 1] - 0.01) / 0.04, 0, 1)[..., None]; lab[..., 1:] = lab[..., 1:] * (1 - 0.45 * green)
+    lab[..., 0] *= 1 - 0.3 * np.clip(ndi.gaussian_filter(np.roll(lies, 9, 0), 4) - lies, 0, 1)
+    line = np.clip(ndi.gaussian_filter(ndi.maximum_filter(lies, 3), 0.5) - lies, 0, 1)
+    snow = WHITE + (SHADE - WHITE) * np.clip((deep - 0.62 + 0.1 * np.sin(x * 30)) / 0.12, 0, 1)[..., None]
+    lab = lab + (snow - lab) * lies[..., None]; lab = lab + (np.array([0.3, 0, -0.01]) - lab) * line[..., None] * 0.8
+    made = np.dstack([np.clip(to_rgb(lab), 0, 1), np.maximum(seen, np.maximum(lies, line * 0.8))])
+    Image.fromarray((made * 255 + 0.5).astype(np.uint8)).save(ART / 'encounter/rock-snow.webp', quality=86, method=6)
+
+
 if __name__ == '__main__' and sys.argv[1:] == ['tub']: tub()
+elif __name__ == '__main__' and sys.argv[1:] == ['rock']: rock()
 elif __name__ == '__main__' and sys.argv[1:] == ['bush']: green()
 elif __name__ == '__main__':
     bush = SourceFileLoader('pick', str(HERE / 'pick-berries.py')).load_module()

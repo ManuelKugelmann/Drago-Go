@@ -97,7 +97,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     try { stage = createStage(canvas, { patient: true }); } catch (error) { console.warn(error); } // its programs are built while the pictures come
     if (!stage) return null;
     const orLeft = (coming) => coming.catch((error) => { stage.dispose(); throw error; });
-    const backdrop = await orLeft(loadBackdrop(id, scene.art, seesIn(frame), Boolean(place.forms) || light !== LIGHTS.day, vaulted));
+    const backdrop = await orLeft(loadBackdrop(id, scene.art, seesIn(frame), Boolean(place.forms) || light !== LIGHTS.day, vaulted, light.sky));
     if (!backdrop) { stage.dispose(); return null; }
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
     const listed = (list) => place[list].filter((card) => growsThere(card, list, place.ground)).map((card) => ({ ...card, role: roleOf(card, list) })); // what each is there for decides who gives way (room.js)
@@ -112,12 +112,16 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         await turn();
     }
     stage.light(light.place);
-    const lit = fidelity() !== 'light', { direct = 1, air: sight = null, white = 0 } = light, own = place.forms ?? FORMS, formsNow = { ...own, deep: own.deep * direct };
-    // what the stage knows of the painting itself: whether its spots face somewhere, and the colours around what stands in it
-    const ofPainting = () => { if (!lit) return; stage.forms({ sun: light.sun, painted: place.sun ?? PAINTED_SUN, ...formsNow, ...(backdrop.shaped ? {} : { sheen: 0 }) }); stage.around(backdrop.around(Boolean(place.glows))); };
+    const lit = fidelity() !== 'light', { direct = 1, white = 0 } = light, sight = light.air, own = place.forms ?? FORMS, formsNow = { ...own, deep: own.deep * direct };
+    // what the stage knows of the painting itself: how far one sees into it in fog, whether its spots face somewhere, and the colours around what stands in it
+    const ofPainting = () => {
+        if (sight) stage.air(sight.color, sight.near, backdrop.broad ? sight.far : Math.max(sight.far, place.sees ?? 0));
+        if (!lit) return;
+        stage.forms({ sun: light.sun, painted: place.sun ?? PAINTED_SUN, ...formsNow, ...(backdrop.shaped ? {} : { sheen: 0 }) });
+        stage.around(backdrop.around(Boolean(place.glows)));
+    };
     ofPainting();
     if (lit) stage.snow(white);
-    if (sight) stage.air(sight.color, sight.near, sight.far);
     // what grows out of the ground takes on its colour: that of its own foot, asked while its picture is at hand
     const footOf = new Map([...pictures].filter(([name, picture]) => picture && rootedIn(name, 1).takes).map(([name, picture]) => [name, meanOf(pointsOf([picture], 12, 12), 0.5)]));
     const formOf = new Map(lit ? [...pictures].filter(([, picture]) => picture).map(([name, picture]) => [name, formOfPicture(picture, name)]) : []);
@@ -212,7 +216,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             const width = wish.wide, { x, z } = spot, pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
             const at = [x, standsAt([...slabs, ...rests], x, z) || lowestUnder(ground, card.art, spot, width), z], { shade, takes, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade, tone: dark });
             if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]], lies: onStone(x, z) });
-            stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts, form: formOf.get(card.art), outside: !winter, light: takes && !winter ? shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(card.art), takes)) : card.shade && shaded(light.place, card.shade) });
+            stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts && !winter, form: formOf.get(card.art), outside: !winter, light: takes && !winter ? shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(card.art), takes)) : card.shade && shaded(light.place, card.shade) });
             // what the wind has blown up against its foot
             const { drift } = place, heap = drift && card.art !== drift.art && drift.at.includes(card.art) && pictures.get(drift.art);
             if (heap) stage.sheet(`drift${index}`, { ...rootedIn(drift.art, card.height * drift.high).sheet, at: [at[0] - width * drift.aside, at[1], at[2] + 0.04], width: width * drift.wide, height: card.height * drift.high, picture: heap, onTop: true, form: formOf.get(drift.art), light: shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(drift.art))) });

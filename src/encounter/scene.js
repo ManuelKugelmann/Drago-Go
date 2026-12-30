@@ -7,6 +7,7 @@ import { SCENES } from '../data/scenes.js';
 import { VAULT_SKY } from '../data/vault.js';
 import { hang, isWide } from './frame.js';
 import { floatingMotes } from './motes.js';
+import { overcastSheet } from './overcast.js';
 import { vaultSheets } from './vault.js';
 
 const { stones: [STONE], drift: WATER } = PLACES.water; // the flat stone of the meeting at the water, and the water round it
@@ -42,8 +43,9 @@ export function buildScene(id, light = LIGHTS.day, vaulted = false) {
     box.style.setProperty('--scene-ground', scene.ground);
     const backdrop = document.createElement('div');
     backdrop.className = 'encounter-backdrop';
-    backdrop.append(Object.assign(document.createElement('div'), { className: 'encounter-sheets' })); // what lies over the painting: the vault, and what stands near
+    backdrop.append(Object.assign(document.createElement('div'), { className: 'encounter-sheets' })); // what lies over the painting: the vault or grey clouds, and what stands near
     if (vaulted) box.dataset.vaulted = '';
+    else if (light.sky) box.dataset.sky = JSON.stringify(light.sky);
     if (scene.stone) backdrop.append(flatStone(scene.washed));
     if (light !== LIGHTS.day) {
         const [r, g, b, faded = 0] = light.place;
@@ -64,11 +66,11 @@ export function buildScene(id, light = LIGHTS.day, vaulted = false) {
 
 // The painting for a window of this shape, and what goes with it. scene: of data/scenes.js; broad: the one for wide windows
 function paint(box, scene, broad) {
-    const id = box.dataset.scene, backdrop = box.querySelector('.encounter-backdrop'), lamps = backdrop.querySelector('.encounter-lamps'), vaulted = 'vaulted' in box.dataset;
+    const id = box.dataset.scene, backdrop = box.querySelector('.encounter-backdrop'), lamps = backdrop.querySelector('.encounter-lamps'), vaulted = 'vaulted' in box.dataset, { sky } = box.dataset;
     const near = broad && scene.wide.near ? [Object.assign(document.createElement('div'), { className: 'encounter-near' })] : [];
     for (const sheet of near) sheet.style.backgroundImage = artUrl(`deep/${id}-wide-near`);
     if (broad || scene.art) backdrop.style.setProperty('--art', artUrl(broad ? scene.wide.art ?? `deep/${id}-wide-behind` : scene.art));
-    backdrop.querySelector('.encounter-sheets').replaceChildren(...(vaulted ? vaultSheets(id, broad) : []), ...near);
+    backdrop.querySelector('.encounter-sheets').replaceChildren(...(vaulted ? vaultSheets(id, broad) : [sky && overcastSheet(id, broad, JSON.parse(sky))].filter(Boolean)), ...near);
     lamps?.style.setProperty('--art', artUrl(`${lamps.dataset.lamps}${broad ? '-wide' : ''}`));
     box.dataset.painted = broad ? 'wide' : 'upright';
 }
