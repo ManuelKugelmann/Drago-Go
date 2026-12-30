@@ -40,7 +40,7 @@ test('a missed sum comes back after a few other tasks, then on another day, then
     practice.keep({ weak: {}, facts: {} }, ({ facts = kept }) => { kept = facts; });
     practice.missed('math:times', DAY, { question: '7 · 8', answer: '56', fact: SUM });
     assert.deepEqual(kept, { [SUM]: { left: 2, day: DAY } });
-    assert.deepEqual([take(), take()].map(({ fact }) => fact), [undefined, undefined]);
+    assert.deepEqual([take(), take(), take()].map(({ fact }) => fact), [undefined, undefined, undefined]);
     assert.equal(take().fact, SUM);
     practice.right('math:times', { first: true, day: DAY, fact: SUM });
     for (let n = 0; n < 40; n++) assert.notEqual(take()?.fact, SUM, 'enough for this day');

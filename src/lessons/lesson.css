@@ -34,7 +34,7 @@
 .lesson-lines small { display: block; margin-top: 0.3em; font-size: 0.64em; color: #4c3a26; }
 /* the place on the ruled line where something is missing */
 .lesson-gap { display: inline-block; min-width: 2.2em; padding: 0 0.3em; border-bottom: 2.5px solid #a34a33; color: #1f5a6b; text-align: center; white-space: pre; }
-.lesson-gap.right { min-width: 0; border-color: transparent; color: #3f6b2c; white-space: pre-line; }
+.lesson-gap.right { min-width: 0; padding: 0; border-color: transparent; color: #3f6b2c; white-space: pre-line; }
 .lesson-gap button.encounter-number { min-width: 1.6em; min-height: 1.5em; padding: 0 4px; background: rgb(163 74 51 / 0.1); color: inherit; }
 .lesson-gap button.encounter-number.on { background: #fff6de; }
 .lesson-gap.right button.encounter-number { background: none; }

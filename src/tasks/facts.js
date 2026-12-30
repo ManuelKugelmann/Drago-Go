@@ -35,7 +35,7 @@ export function createFacts() {
         keep(stored, onChange) { kept = stored; tell = onChange; waits.clear(); },
         missed(fact, day) {
             begin(day);
-            waits.set(fact, AFTER);
+            waits.set(fact, AFTER + 1);
             change(fact, { left: LEFT, day });
         },
         /** At the first try: one that was not is not known by heart, so it comes back like one that was missed. */
