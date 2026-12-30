@@ -9,7 +9,6 @@
     background-blend-mode: multiply, normal, normal; /* the light of the hour */
     color: var(--ink);
 }
-@property --pen { syntax: '<length>'; inherits: true; initial-value: 18px; } /* reckoned once, from the window: a shelf is a container of its own */
 /* --wide, --high: the world below the head; everything in it is reckoned from them. --pen: how large is written there, larger on a tablet; 18px on a phone, for which the numbers are given */
 .asking > * { --wide: min(100cqw, 60cqh); --high: 77cqh; --pen: clamp(18px, min(3.2cqw, 2cqh), 27px); --sign: calc(58 / 18 * var(--pen)); position: absolute; }
 .asking.deep { background: #a9c46c; }
