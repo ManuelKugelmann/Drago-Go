@@ -1,5 +1,6 @@
 // The endless land behind the garden (src/land/): the earth cut open and seen from the side. What it is made of, what lies in it, and what the child builds.
 // A cell is half a metre: a young dragon (1 m, data/sizes.js) is two cells high.
+import { backdropOf } from './backdrops.js';
 
 /** px of a cell on the screen: a cell is what is tapped. */
 export const CELL_PX = 48;
@@ -104,14 +105,14 @@ export const BLOCKS = {
 };
 
 /**
- * Behind the land: the garden's sky, its two rows of trees and its lawn with the wall. slow: how much of the land's way a row goes along; tall: cells;
+ * Behind the land: the valley that lies behind the garden (data/backdrops.js), the garden's two rows of trees and its lawn with the wall. slow: how much of the land's way a row goes along; tall: cells;
  * foot: cells its lower edge lies under the lawn's level; squeeze: of its width, so the two rows never repeat together.
  * lawn: a strip of the garden's wall and lawn that repeats; behind: the row whose feet it covers; edge: the share of its height above its wall;
  * over: cells the wall's top stands over that row's foot; below it its lowest colour goes on, as grass: the light and dark of a tile in that colour,
  * wide: px, strong: how much of its light and dark is left, fades: px under the strip over which it comes.
  */
 export const BEHIND = {
-    sky: { art: 'garden/sky' },
+    sky: { art: backdropOf('land').far },
     far: { art: 'garden/trees-far', slow: 0.1, tall: 4.2, foot: 0.4, squeeze: 0.8 },
     near: { art: 'garden/trees', slow: 0.22, tall: 6, foot: 1.2 },
     rows: ['far', 'near'],
@@ -121,7 +122,7 @@ export const BEHIND = {
 export const DEPTH = { rows: 40, dark: 0.34 };
 /** Sky and the ground under the two rows, by the hour (map/life.js): [top, bottom], far, near; what is seen where the pictures are missing. */
 export const SKIES = {
-    day: { sky: ['#8fcdf0', '#e4f4e6'], hills: ['#a9cdb0', '#8fb98a'] },
+    day: { sky: ['#dfe6cd', '#f4f0d8'], hills: ['#a9cdb0', '#8fb98a'] },
     dusk: { sky: ['#6f7fb8', '#f6c79a'], hills: ['#a48a8c', '#86806a'] },
     night: { sky: ['#141d3c', '#39456e'], hills: ['#2a3757', '#26384a'] },
 };

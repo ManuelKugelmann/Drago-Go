@@ -3,7 +3,7 @@
 import { FAR } from './schoolway.js';
 
 /** Place -> land. The yard of the well belongs to the field. */
-export const LIES_IN = { garden: 'forest', field: 'forest' };
+export const LIES_IN = { garden: 'forest', field: 'forest', land: 'forest' };
 
 /** Land -> far: the picture far back, wide: against its height; walls: what stands nearer at the left and at the right end; drawn: the colours of haze, rock and light where the picture is missing. */
 export const BACKDROPS = {
