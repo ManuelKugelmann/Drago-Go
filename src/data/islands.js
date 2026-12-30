@@ -249,8 +249,8 @@ export const FINALE = {
     id: 'summit',
     meets: 'mountain',
     bend: 5,
-    name: 'Der Sternengipfel',
-        parts: 'Der Sternen|gipfel',
+    name: 'Der Glutgipfel',
+    parts: 'Der Glut|gipfel',
     theme: 'snow',
     berry: 'Schneebeere',
     run: 2, // tasks in a run: there are twice as many things up here
