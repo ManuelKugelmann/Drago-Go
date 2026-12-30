@@ -7,6 +7,7 @@ import { NATURE_THINGS } from '../data/base.js';
 import { WELL } from '../data/well.js';
 import { berriesIn } from './basketful.js';
 import { crystalRow } from './crystals.js';
+import { hearth } from './hearth.js';
 import { NOTICES, written } from './notices.js';
 import { createLate } from './late.js';
 
@@ -14,7 +15,7 @@ const WAIT = 1500; // ms the home waits for the pictures; what comes later is pa
 // scripts/draw-toys.py; a game that is not here yet shows its drawn toy (toys.js)
 const TOYS = ['pyramid', 'compare', 'lovers', 'articles', 'trio', 'clock', 'gems', 'pairs', 'path', 'maze', 'kitchen', 'sudoku', 'bridge', 'sentence', 'story', 'builder', 'ride', 'race', 'ember', 'treasure', 'double', 'dig', 'hike', 'slice', 'tidy', 'gears', 'ball'];
 const FILES = {
-    ...Object.fromEntries(['basket', 'basket-front', 'pot', 'embers', 'lectern', 'lantern', 'ember-lantern', 'list', 'slate', 'book-red', 'book-blue', 'book-yellow', 'berry', 'map',
+    ...Object.fromEntries(['basket', 'basket-front', 'hearth', 'copper-pot', 'spoon', 'lectern', 'lantern', 'ember-lantern', 'list', 'slate', 'book-red', 'book-blue', 'book-yellow', 'berry', 'map',
         'nest', 'goals', 'kite', 'tunnel', ...[1, 2, 3, 4, 5].map((n) => `crystal-${n}`), ...TOYS.map((id) => `toy-${id}`), ...Object.keys(FOODS).map((id) => `food-${id}`)].map((id) => [id, `things/${id}`])),
     chest: 'adventure/chest-open',
     ...Object.fromEntries(Object.entries(NATURE_THINGS).map(([chapter, file]) => [`nature-${chapter}`, file])),
@@ -66,7 +67,7 @@ const PAINTED = {
             + treats.slice(0, BY_RIM.length).map((id, i) => (addresses.has(`food-${id}`) ? put(`food-${id}`, 20, ...BY_RIM[i]) : '')).reverse().join('') + put('basket-front', 78),
     },
     well: { needs: ['well', 'bucket-full'], svg: caveWell },
-    pot: { needs: ['pot', 'embers'], svg: () => `${put('embers', 88, 0, -4)}${put('pot', 74)}` },
+    pot: { needs: ['hearth', 'copper-pot', 'spoon'], svg: () => hearth(put) },
     chest: { needs: ['chest', 'toy-ball', 'kite'], svg: () => `${put('kite', 32, 34, 50)}${put('chest', 104)}${put('toy-ball', 30, 33, -2)}` },
     lectern: { needs: ['lectern'], svg: () => put('lectern', 104) },
     slate: {
