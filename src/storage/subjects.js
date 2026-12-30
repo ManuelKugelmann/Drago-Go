@@ -23,12 +23,14 @@ export async function ensureSubjects(grade) {
 const DROP_MS = 170; // until a book has reached the bottom of the bag
 const cover = (name) => `<span class="book-title">${name}</span>${kitMark('tick', '✓')}`;
 
-/** scene: see asking.js. Resolves with the choice. Grades without a choice are not asked. */
-export async function askSubjects(grade, scene) {
+/** scene: see asking.js; back: whether there is a way back. Resolves with the choice, or null for the way back. Grades without a choice are not asked. */
+export async function askSubjects(grade, scene, { back = false } = {}) {
     const subjects = await ensureSubjects(grade);
     if (grade < CHOICE_FROM_GRADE) return subjects;
+    let leave = null;
     const world = scene.ask({
         title: 'Was lernst du?',
+        back: back ? () => leave(null) : null,
         hint: isAdult() ? 'Tippe an, welche Sprachen du lernen möchtest.' : 'Tippe an, welche Sprachen du in der Schule hast.',
         world: `${wall(`<div class="books">
                 ${ALWAYS.map((id) => `<div class="school-book" data-book="${id}">${cover(SUBJECTS[id].name)}</div>`).join('')}
@@ -45,6 +47,7 @@ export async function askSubjects(grade, scene) {
     for (const { id } of SWITCHES) pack(id, subjects[id]);
     bag.focus({ preventScroll: true });
     return new Promise((resolve) => {
+        leave = resolve;
         world.addEventListener('click', async (event) => {
             const book = event.target.closest('[data-subject]');
             if (book) {

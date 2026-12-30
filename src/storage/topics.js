@@ -6,7 +6,7 @@ import { load, save, update } from './storage.js';
 import { setClosed } from './learned.js';
 import { SUBJECTS } from '../data/dragons.js';
 import { START_FOOD, addFood } from '../care/food.js';
-import { STAGES, answered, forTasks, nextQuestion, sampleOf, stageOf, topicsFor, topicsState, withGuess, withStages } from './topics-value.js';
+import { STAGES, answered, forTasks, nextQuestion, sampleOf, stageOf, topicsFor, topicsState, withGuess, withList, withStages } from './topics-value.js';
 import { artPath } from '../art.js';
 import { cornersOf, leaves, rowsFor, turnPage, wipeToTurn } from '../page-turn.js';
 import { openAsking, wall } from './asking.js';
@@ -46,17 +46,18 @@ const ROW = 62 / 18, LOW_ROW = 54 / 18; // a line is at least this high, in heig
 const FEWEST = 5; // a page is ruled for so many lines at least, if they fit: few topics are not spread over all of it
 const TWO_COLUMNS_PX = 410; // in a low window, where fewer fit, a page so wide has two columns
 
-/** The pages with this grade's topics. scene: see asking.js. Resolves when the child is through; no topics, no page. */
-export async function askTopics(grade, subjects, scene) {
-    const state = await ensureTopics(grade), likely = guessed(state);
+/** The pages with this grade's topics. scene: see asking.js; back: whether there is a way back from the first one. -> true when the child is through, false for the way back; no topics, no page. Stored at the end only: a class picked by mistake leaves nothing behind. */
+export async function askTopics(grade, subjects, scene, { back = false } = {}) {
+    const state = topicsState(await load(KEY, null), grade, today()), likely = guessed(state);
     const topics = topicsFor(grade, subjects);
-    if (!topics.length) return;
+    if (!topics.length) { await keep(state); return true; }
     const bySubject = [...new Set(topics.map(({ subject }) => subject))].map((subject) => topics.filter((topic) => topic.subject === subject)), stages = Object.fromEntries(topics.map(({ id }) => [id, stageOf(likely, id)]));
+    let leave = null;
     const world = scene.ask({
         title: 'Wie weit seid ihr?',
         hint: 'Stimmt das so? Tippe auf eine Zeile, um sie zu ändern.',
         world: pageOn('', { numbered: true }),
-        back: () => turn(false),
+        back: () => (at ? turn(false) : leave()),
     });
     const page = world.querySelector('.page'), lines = page.querySelector('.page-lines'), next = world.querySelector('.subjects-done');
     let pages = [], at = 0, rows = 0, columns = 1;
@@ -69,7 +70,7 @@ export async function askTopics(grade, subjects, scene) {
         rule(lines, rows, columns);
         lines.innerHTML = items.map(({ id, name }) => pageLine('topic', id, PRESSED[stages[id]], `${upper(name)}<small><i>${sampleOf(id, grade)}</i><b>${SAYS[stages[id]]}</b></small>`)).join('');
         for (const small of lines.querySelectorAll('small')) small.classList.toggle('tight', small.lastElementChild.offsetTop > small.firstElementChild.offsetTop); // both parts do not stand in one line
-        world.querySelector('.asking-back').style.visibility = at ? '' : 'hidden';
+        world.querySelector('.asking-back').style.visibility = at || back ? '' : 'hidden';
         next.textContent = isLast() ? 'Fertig' : 'Weiter';
         corners(at, pages.length);
     }
@@ -97,29 +98,30 @@ export async function askTopics(grade, subjects, scene) {
     const watcher = new ResizeObserver(fold);
     watcher.observe(lines);
     next.focus({ preventScroll: true });
-    await new Promise((resolve) => world.addEventListener('click', async (event) => {
-        const line = event.target.closest('[data-topic]');
-        if (line) {
-            const id = line.dataset.topic, stage = stages[id] = STAGES[(STAGES.indexOf(stages[id]) + 1) % STAGES.length];
-            line.setAttribute('aria-pressed', PRESSED[stage]);
-            line.querySelector('small b').textContent = SAYS[stage];
-            return;
-        }
-        if (!event.target.closest('.subjects-done') || world.dataset.done) return;
-        if (!isLast()) return turn(true);
-        world.dataset.done = 'yes';
-        watcher.disconnect();
-        await keep(withStages(state, stages, today()));
-        resolve();
-    }));
+    const through = await new Promise((resolve) => {
+        leave = () => resolve(false);
+        world.addEventListener('click', (event) => {
+            const line = event.target.closest('[data-topic]');
+            if (line) {
+                const id = line.dataset.topic, stage = stages[id] = STAGES[(STAGES.indexOf(stages[id]) + 1) % STAGES.length];
+                line.setAttribute('aria-pressed', PRESSED[stage]);
+                line.querySelector('small b').textContent = SAYS[stage];
+            } else if (event.target.closest('.subjects-done')) {
+                if (isLast()) resolve(true); else turn(true);
+            }
+        });
+    });
+    watcher.disconnect();
+    if (through) await keep(withList(state, stages, today()));
+    return through;
 }
 
 /** At the start of the game: one question when one is due: whether the class has had something (a "Ja" opens the topic and brings a berry), or whether the child can do it by now. */
-export async function askDueTopic(grade, subjects) {
+export async function askDueTopic(grade, subjects, scene = null) {
     const state = await ensureTopics(grade);
     const topic = nextQuestion(state, subjects, today());
     if (!topic) return;
-    const scene = openAsking();
+    scene ??= openAsking();
     const world = scene.ask({
         title: topic.can ? `Kannst du ${topic.name} schon gut?` : `Habt ihr in der Schule schon ${topic.name} gehabt?`,
         hint: `Zum Beispiel: ${sampleOf(topic.id, grade)}`,
@@ -130,8 +132,9 @@ export async function askDueTopic(grade, subjects) {
         if (event.target.closest('.topics-more')) resolve('more');
         else if (event.target.closest('[data-answer]')) resolve(event.target.closest('[data-answer]').dataset.answer);
     }));
-    if (answer === 'more') await askTopics(grade, subjects, scene);
-    else {
+    if (answer === 'more') {
+        if (!await askTopics(grade, subjects, scene, { back: true })) return askDueTopic(grade, subjects, scene);
+    } else {
         const { state: next, gift } = answered(state, topic, answer === 'yes', today());
         await keep(next);
         if (gift) await update('food', START_FOOD, (have) => addFood(have, 1));

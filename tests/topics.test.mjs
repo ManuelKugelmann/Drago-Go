@@ -8,7 +8,7 @@ import { KIND_NAMES, MATHS_RANGES, NEW_ITEMS } from '../src/data/topics.js';
 import { MATHS_LESSONS, USUAL_FROM } from '../src/data/schoolYear.js';
 import { topicsOf, levelOf, MATHS } from '../src/tasks/topics.js';
 import { newTask } from '../src/tasks/tasks.js';
-import { topicsFor, freshTopics, topicsState, closedTopics, forTasks, nextQuestion, answered, stageOf, withGuess, withStages, schoolYear, yearGone, EVERY_DAYS, AGAIN_DAYS, OLD_DAYS, sampleOf } from '../src/storage/topics-value.js';
+import { topicsFor, freshTopics, topicsState, closedTopics, forTasks, nextQuestion, answered, stageOf, withGuess, withList, withStages, schoolYear, yearGone, EVERY_DAYS, AGAIN_DAYS, OLD_DAYS, sampleOf } from '../src/storage/topics-value.js';
 
 const TABLES = { [MATHS]: MATHS_BY_GRADE, ...LANGUAGE_BY_GRADE };
 const GRADES = Array.from({ length: 13 }, (_, n) => n + 1);
@@ -259,6 +259,15 @@ test('what a language only goes on with is there from autumn to the end of the y
     const seven = withStages(freshTopics(7, 0), { 'english:grammar+': 'now', 'math:binomial': 'now' }, 0);
     assert.deepEqual(forTasks(seven).filter((id) => id.startsWith('+')), ['+math:binomial'], 'no more of it in the tasks than of the rest');
     for (const grade of GRADES) for (const { id, subject, usual } of topicsFor(grade)) if (subject !== MATHS) assert.ok(usual > 0 && usual < 1, `${grade} ${id}`);
+});
+
+test('after the whole list the next question waits as after any other answer', () => {
+    const due = { ...freshTopics(3, 0), next: 5 }, subjects = { english: false, italian: false };
+    assert.ok(nextQuestion(due, subjects, 8));
+    const state = withList(due, { 'math:range': 'can' }, 8);
+    assert.equal(stageOf(state, 'math:range'), 'can');
+    assert.equal(nextQuestion(state, subjects, 8), null);
+    assert.ok(nextQuestion(state, subjects, 8 + EVERY_DAYS));
 });
 
 test('what the child has said counts more than the time of the year, until it is old', () => {
