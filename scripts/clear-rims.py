@@ -65,6 +65,6 @@ if __name__ == '__main__':
             found = spots(picture, black, line) & box; print((left, top), int(found.sum()), 'px')
             if found.any(): picture = cleared(picture, found, black)
         if '--out' in sys.argv:
-            Image.fromarray(picture).save(path, quality=86, alpha_quality=100, method=6); print(path.name, path.stat().st_size // 1024, 'KB')
+            Image.fromarray(picture).save(path, quality=80, alpha_quality=100, method=6); print(path.name, path.stat().st_size // 1024, 'KB')
         else:
             REVIEW.mkdir(parents=True, exist_ok=True); Image.fromarray(picture).save(REVIEW / f'{name}.png')

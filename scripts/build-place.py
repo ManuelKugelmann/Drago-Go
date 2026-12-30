@@ -431,7 +431,7 @@ def plan(picture):
 def write(painting):
     """the files of the game, from the painting and the form that was kept"""
     import cv2
-    deep = ROOT / 'public' / 'art' / 'deep'; Image.open(painting).convert('RGB').save(deep / f'place-{NAME}.webp', quality=86, method=6); columns, rows = (132, 256) if TALL else (224, 168); SCALE = 32 if TALL else 64
+    deep = ROOT / 'public' / 'art' / 'deep'; Image.open(painting).convert('RGB').save(deep / f'place-{NAME}.webp', quality=80, method=6); columns, rows = (132, 256) if TALL else (224, 168); SCALE = 32 if TALL else 64
     form = np.load(REVIEW / 'form.npz'); sky = 0 if CAVE else round(float(np.median((form['kind'][:, WIDE // 3:WIDE * 2 // 3] != 0).argmax(0))) / HIGH, 3)  # from the top down to where the land begins
     far = form['far'].clip(0, SEA_ENDS); far = cv2.erode(far, np.ones((3, 3), np.uint8)); far = np.array([[far[min(HIGH - 1, round(r / rows * HIGH)), min(WIDE - 1, round(c / columns * WIDE))] for c in range(columns + 1)] for r in range(rows + 1)])
     (deep / f'place-{NAME}.json').write_text(json.dumps(dict(columns=columns, rows=rows, scale=SCALE, far=base64.b64encode((far * SCALE).round().clip(0, 65535).astype('<u2').tobytes()).decode())))

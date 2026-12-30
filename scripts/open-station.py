@@ -63,7 +63,7 @@ def put(path, row, after):
 
 wing, (left, top, right, foot) = opened(Image.open(ART / 'deep/home-left.webp').convert('RGBA')); wide, high = wing.size
 u = lambda x: FROM + (TO - FROM) * x / wide
-wing.save(ART / 'deep/home-left.webp', quality=86, alpha_quality=100, method=6)
+wing.save(ART / 'deep/home-left.webp', quality=80, alpha_quality=100, method=6)
 v, a, b = STANDS; middle = u((max(left, a) + min(right, b)) / 2); far = far_at(middle, v)
 at = [round((middle - .5) * UNIT * far / AWAY), round((.5 - v) * UNIT * far / AWAY), round(AWAY - far)]; near = far / AWAY
 half, up = round((u(right) - u(left)) / 2 * UNIT * near), round((v - top / high) * UNIT * near)
