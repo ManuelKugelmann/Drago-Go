@@ -5,9 +5,9 @@ import { integer, pick } from '../../tasks/chance.js';
 
 const jumps = (from, steps, asked) => ({ figure: { kind: 'line', from, jumps: steps, asked } });
 
-/** 33 + ? = 100: first to the next ten, then on in tens; from class 4 on also 330 + ? = 1000. */
+/** 33 + ? = 100: first to the next ten, then on in tens; in class 3 also 350 + ? = 1000, from class 4 on 330 + ? = 1000. */
 export function pairOfHundred(random, grade) {
-    const far = grade > 3 && random() < 0.5 ? 10 : 1, ones = integer(random, 1, 9), tens = integer(random, 1, 7), small = (10 - ones) * far, large = (9 - tens) * 10 * far, from = (10 * tens + ones) * far, next = from + small, all = whole(100 * far);
+    const far = grade > 2 && random() < (grade > 3 ? 0.5 : 0.3) ? 10 : 1, ones = far > 1 && grade < 4 ? 5 : integer(random, 1, 9), tens = integer(random, 1, 7), small = (10 - ones) * far, large = (9 - tens) * 10 * far, from = (10 * tens + ones) * far, next = from + small, all = whole(100 * far);
     return {
         key: `${from}/${far}`,
         given: `${from} + ? = ${all}`,

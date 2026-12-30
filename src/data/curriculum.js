@@ -10,8 +10,8 @@
 // 11: difference quotient and derivative of polynomials (4.1). 12: binomial distribution (2), vectors and the
 // dot product (5). 13: the definite integral (1).
 // `max` is the largest number in plus/minus tasks. `tensTimesTens`: 40 · 60 as well as 30 · 7.
-// `rows`: the times-table rows whose reversals a grade divides by – grade 2 has the core rows only
-// (LehrplanPLUS GS Mathematik 1/2, 1.2: rows 1, 2, 5, 10 and their reversals; 3/4, 1.2: all rows, division with
+// `rows`: the times-table rows whose reversals a grade divides by – grade 2 has the core rows and the squares only
+// (LehrplanPLUS GS Mathematik 1/2, 1.2: rows 1, 2, 5, 10, the squares, and their reversals; 3/4, 1.2: all rows, division with
 // remainder, and the tables carried to larger numbers, 6 · 4 -> 60 · 4).
 // `apart`: plus and minus stay on their side of the ten (13 + 4, 17 − 4); what goes over it (8 + 5, 13 − 5) is a kind of its own, overTen. In a school year of class 1 the numbers
 // to 20 come before Christmas, over the ten one goes in spring (yearly plan of a Grundschule: weeks 13 to 17 and 24 to 32). from 0: what class 1 asks before any of that.

@@ -31,11 +31,12 @@ import { picturesFor } from '../tasks/language.js';
 import { drawable } from '../tasks/nature.js';
 import { teach } from './lesson.js';
 import { SAYS, examplesOf, isQuiet, isReading, linesOf, natureName, nextNew, openingQuestion, quietLines, quietQuestions, readExamples, stepsOf, wordsOf } from './lines.js';
-import { lessonOf } from './plan.js';
+import { lessonInTurn, lessonOf } from './plan.js';
 import { askQuietly } from './quiet.js';
 import { scriptsOf } from './scripts/index.js';
 
 const ROW_PX = 52, PLACE = 'deep/library-behind', PAINTED = [768, 1344];
+const shownOf = new Map(), BEGUN = Math.floor(Math.random() * 420); // chapter id -> how many lessons of it there were since the game was opened; where their round begins (420: every number of scripts up to 7 divides it)
 const large = (name) => name[0].toUpperCase() + name.slice(1);
 
 function lamps(number) {
@@ -150,12 +151,18 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
         function turn(forward) {
             if (!lesson && pages[at + (forward ? 1 : -1)]) turnPage(page, forward, () => { at += forward ? 1 : -1; write(); });
         }
-        /** The dragon shows how it is done; every other time with other numbers and words. */
+        /** The lesson of this chapter whose turn it is. */
+        function nextOf(of) {
+            const had = shownOf.get(of.id) ?? 0;
+            shownOf.set(of.id, had + 1);
+            return lessonInTurn(scriptsOf(of, grade), { fresh: !rightIn(of.id), had, begun: BEGUN });
+        }
+        /** The dragon shows how it is done; every other time in another way, with other numbers and words. */
         function show() {
             if (lesson || busy) return;
             const language = SUBJECTS[subject]?.name;
             begin(teach({
-                steps: lessonOf({ kind: chapter.kind, grade, random: Math.random, scripts: scriptsOf(chapter, grade), steps: stepsOf(chapter, grade), words: wordsOf(chapter), language, deal: dealt(chapter, grade) }),
+                steps: lessonOf({ kind: chapter.kind, grade, random: Math.random, scripts: nextOf(chapter), steps: stepsOf(chapter, grade), words: wordsOf(chapter), language, deal: dealt(chapter, grade) }),
                 live, root: screen,
                 onStep: (done, all) => { $('.page-number').textContent = LESSON_TEXT.progress(done, all); },
                 onAlone: () => { emit('task:right', { chapter: chapter.id }); emit('lesson:done'); read(); head(); },

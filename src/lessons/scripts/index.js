@@ -1,9 +1,10 @@
-// Which chapter of the exercise book has lessons of its own; several for one chapter take turns by chance. Every other chapter is taught out of its steps and tasks (plan.js).
+// Which chapter of the exercise book has lessons of its own; several for one chapter take turns, the first ones first (lessonInTurn in plan.js). Every other chapter is taught out of its steps and tasks (plan.js).
 import { bothCommas, commaMoves, eachWithEach, inARow, minusOnTop, whatSuitsFirst, wholeFromPart, whatIsThereMost } from './amounts.js';
 import { asIfItWereANumber, backwards, besideAndLifted, levelThere, mostOfIt, outsideInside, placeByPlace, roundAndRound, sameSteepness, squaresThenRoot, topFirst, upperMinusLower } from './calculus.js';
 import { everySide, layerOnLayer, onceAroundWithMatches, onlyTheLids, platesRodsCubes, rowByRow, sixFields, towerByTower, twoStepsOn } from './blocks.js';
 import { alongTheBranches, countedOnce, newWhole, onAverage } from './chance.js';
 import { acrossEachOther, minusTheRest, normalsKnow, overTheNormal } from './distances.js';
+import { familyOfFour, fiveTimesAndOn, fromTheSquare, halfOfHalf, pairOfTwenty, roundAndBack, tenAndNine, tenLessOne, turnTheField, twiceAndOnce, twiceAndTwice, upToIt } from './derived.js';
 import { afterHave, ifItRained, justNow, neverHaveI, oneStepBack, smallS, threeInARow, yesterdayEd } from './english.js';
 import { backMoney, inThousands, pieceOfAUnit, smallLengths, smallLitres, smallWeights, twoRows, wayBack, whatHappens } from './everyday.js';
 import { askForIt, clapping, commaBefore, itIsDone, largeLetter, moreAndMost, moreThanOne, rightArticle, threeKinds, threeParts, twoInOne, whenItIs, whichOrThat, whoDoesIt } from './german.js';
@@ -45,17 +46,17 @@ const SCRIPTS = {
     'german:reading': germanReading,
     'english:reading': () => [inWhichEnglishSentence],
     'italian:reading': () => [inWhichItalianSentence],
-    'math:numberPairs': (grade) => [[pairOfTen], [pairOfTen, pairOfHundred]][grade - 1] ?? [pairOfHundred],
+    'math:numberPairs': (grade) => [[pairOfTen], [pairOfTen, pairOfTwenty, pairOfHundred, tenAndNine]][grade - 1] ?? [pairOfHundred, tenAndNine],
     'math:overTen': () => [overTheTen, backOverTheTen],
     'math:doubling': () => [twiceAndHalf],
     'math:neighbours': () => [nextDoor],
-    'math:plus': () => [plusInParts],
-    'math:minus': () => [minusInParts],
+    'math:plus': (grade) => (grade < 2 ? [plusInParts] : [plusInParts, roundAndBack]),
+    'math:minus': (grade) => (grade < 2 ? [minusInParts] : [minusInParts, upToIt]),
     'math:series': () => [goesOn],
     'math:largerSmaller': () => [openSide],
     'math:placeValue': (grade) => (grade < 3 ? [placesOf] : grade < 4 ? [placesOf, emptyPlace, tensInside] : [emptyPlace, tensInside]),
-    'math:times': (grade) => (grade < 3 ? [alikeRows, fromFive] : [fromFive]),
-    'math:divide': () => [sharedOut],
+    'math:times': (grade) => [...(grade < 3 ? [alikeRows, turnTheField] : []), twiceAndOnce, twiceAndTwice, fromFive, tenLessOne, fromTheSquare],
+    'math:divide': (grade) => [sharedOut, familyOfFour, ...(grade < 3 ? [] : [fiveTimesAndOn, halfOfHalf])],
     'math:remainder': () => [leftOver],
     'math:timesTens': (grade) => (grade < 4 ? [noughtAway] : [noughtAway, bothNoughts]),
     'math:writtenPlus': () => [onesFirst],
