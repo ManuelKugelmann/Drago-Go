@@ -1,8 +1,8 @@
 // What stands in a single cell of the land, and the small pictures of the things the child holds. Drawn by code.
 // spot(u, v): where a point of the cell is on the canvas, u and v from 0 to 1.
 import { artPath } from '../art.js';
-import { CELL_PX, LOOKS, PICTURES, PIECES } from '../data/land.js';
-import { toned } from './tiles.js';
+import { LOOKS, PICTURES, PIECES } from '../data/land.js';
+import { drawPiece } from './built/small.js';
 
 function line(pen, spot, points) {
     points.forEach(([u, v], n) => (n ? pen.lineTo(...spot(u, v)) : pen.moveTo(...spot(u, v))));
@@ -92,82 +92,7 @@ function shovel(pen, spot) {
     pen.stroke();
 }
 
-/** Light from the upper left on every piece of a path: its own outline, moved a little, drawn inside it. edge: px. */
-export function lightEdges(pen, pieces, edge) {
-    pen.save();
-    pen.clip(pieces);
-    pen.lineWidth = edge * 2;
-    for (const [by, colour] of [[-1, 'rgb(40 30 22 / 0.22)'], [1, 'rgb(255 252 244 / 0.4)']]) {
-        pen.translate(by * edge * 0.7, by * edge);
-        pen.strokeStyle = colour;
-        pen.stroke(pieces);
-        pen.translate(-by * edge * 0.7, -by * edge);
-    }
-    pen.restore();
-}
-
-/** One hewn stone as it lies in a cell of the land: four sides, none straight on the ruler, light from the upper left, a few strokes. */
-function hewn(pen, spot, look) {
-    const stone = new Path2D(), corners = [[0.15, 0.22], [0.87, 0.19], [0.85, 0.84], [0.12, 0.87]].map(([u, v]) => spot(u, v)), part = (a, b) => [a[0] + (b[0] - a[0]) * 0.2, a[1] + (b[1] - a[1]) * 0.2];
-    corners.forEach((corner, n) => {
-        const from = part(corner, corners[(n + 3) % 4]), to = part(corner, corners[(n + 1) % 4]);
-        if (n) stone.lineTo(...from); else stone.moveTo(...from);
-        stone.quadraticCurveTo(...corner, ...to);
-    });
-    stone.closePath();
-    pen.fillStyle = look.fill;
-    pen.fill(stone);
-    lightEdges(pen, stone, 2.5);
-    pen.strokeStyle = look.rim;
-    pen.lineWidth = 1.5;
-    pen.stroke(stone);
-    pen.beginPath();
-    for (const points of INSIDE.stone) line(pen, spot, points);
-    pen.strokeStyle = look.marks;
-    pen.lineWidth = 1.3;
-    pen.lineCap = 'round';
-    pen.stroke();
-}
-
-function block(pen, spot, look, strokes) {
-    pen.beginPath();
-    pen.roundRect(...spot(0.12, 0.2), spot(0.88, 0)[0] - spot(0.12, 0)[0], spot(0, 0.86)[1] - spot(0, 0.2)[1], 9);
-    pen.fillStyle = look.fill;
-    pen.fill();
-    pen.strokeStyle = look.rim;
-    pen.lineWidth = 1.5;
-    pen.stroke();
-    pen.beginPath();
-    for (const points of strokes) line(pen, spot, points);
-    pen.strokeStyle = look.marks;
-    pen.stroke();
-}
-const INSIDE = {
-    earth: [[[0.3, 0.44], [0.36, 0.46]], [[0.6, 0.62], [0.68, 0.6]], [[0.42, 0.72], [0.46, 0.7]]],
-    stone: [[[0.3, 0.52], [0.38, 0.42]], [[0.37, 0.56], [0.45, 0.46]], [[0.6, 0.7], [0.68, 0.6]]], // the strokes of the chisel on a hewn stone
-    plank: [[[0.12, 0.42], [0.88, 0.42]], [[0.12, 0.64], [0.88, 0.64]]],
-    thatch: [[[0.24, 0.3], [0.34, 0.76]], [[0.45, 0.28], [0.55, 0.78]], [[0.66, 0.3], [0.76, 0.76]]],
-};
-
 const SHARP = 2; // pixels per px of the pictures in the row of things: enough for a row shown larger in a large window (land.css)
-const BLOCK = [0.12, 0.2, 0.76, 0.66], BLOCK_TILE = 0.5; // of a piece on its picture: left, top, width, height in shares; its tile at half its width, so courses and boards show
-
-/** A piece as a small block of its painted tile, as large as in the land. */
-function tiled(pen, size, image, { fill, rim, tile }) {
-    const [left, top, wide, high] = BLOCK.map((share) => share * size), from = image.width * CELL_PX / (tile.wide * BLOCK_TILE); // px of the tile that the block shows across a cell
-    const crop = Object.assign(document.createElement('canvas'), { width: Math.round(from * wide / size), height: Math.round(from * high / size) });
-    crop.getContext('2d').drawImage(image, 0, 0);
-    pen.clearRect(0, 0, size, size);
-    pen.save();
-    pen.beginPath();
-    pen.roundRect(left, top, wide, high, 9);
-    pen.clip();
-    pen.drawImage(tile.plain ? crop : toned(crop, [1, 3, 5].map((at) => parseInt(fill.slice(at, at + 2), 16))), left, top, wide, high);
-    pen.restore();
-    pen.strokeStyle = rim;
-    pen.lineWidth = 1.5;
-    pen.stroke();
-}
 
 /** The place that turns the page of the row: a leaf with its corner turned up, and a dot for every page, the one that lies there filled. */
 export function drawTurn(canvas, page, pages, size = 44) {
@@ -207,15 +132,13 @@ export function pictureOf(name, size = 44) {
     else if (name === 'shovel') shovel(pen, spot);
     else if (name === 'ladder') drawLadder(pen, LOOKS.ladder, (u, v) => spot(0.14 + u * 0.72, 0.06 + v * 0.88));
     else if (name === 'lamp') drawLamp(pen, LOOKS.lamp, (u, v) => spot(0.1 + u * 0.8, 0.04 + v * 0.9));
-    else if (name === 'stone') return hewn(pen, spot, LOOKS.stone), canvas; // drawn even where its face is painted: a cut of that would be a flat square
-    else if (PIECES[name]) block(pen, spot, LOOKS[name], INSIDE[name]);
+    else if (PIECES[name]) drawPiece(pen, name, null, size);
     const art = PICTURES[name] ?? LOOKS[name]?.tile?.art;
     if (!art) return canvas;
     const image = new Image();
     image.onload = () => {
-        if (!PICTURES[name]) return tiled(pen, size, image, LOOKS[name]);
         pen.clearRect(0, 0, size, size);
-        pen.drawImage(image, 0, 0, size, size);
+        if (PICTURES[name]) pen.drawImage(image, 0, 0, size, size); else drawPiece(pen, name, image, size);
     };
     image.src = artPath(art);
     return canvas;

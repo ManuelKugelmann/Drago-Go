@@ -1,4 +1,4 @@
-// The endless land: the ground from a seed, what the child changes in it, building and the sum of a wall, soft corners.
+// The endless land: the ground from a seed, what the child changes in it, building and the sum of a wall.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SURROUNDINGS } from '../src/data/surroundings.js';
@@ -7,13 +7,11 @@ import { LAND_THINGS } from '../src/data/landThings.js';
 import { RUBBLE } from '../src/data/rubble.js';
 import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from '../src/land/build.js';
 import { cellAt, hitLump, isFree, isGround, lumpGone, validLand, withCell } from '../src/land/cells.js';
-import { cornerOf, rimsOf, shapesOf } from '../src/land/corners.js';
 import { chance, createGround } from '../src/land/ground.js';
 import { swayOf, unswayed } from '../src/land/sway.js';
 
 const SEEDS = [1, 777, 12345, 987654321];
 const FIXED = { root: 12, fibre: 7, vein: 6, rock: 96, mark: 412658 }; // what lies under seed 777 between the columns -100 and 100
-const areaOf = (shape) => Math.abs(shape.reduce((sum, [x, y], n) => { const [nextX, nextY] = shape[(n + 1) % shape.length]; return sum + x * nextY - nextX * y; }, 0)) / 2;
 const lumpsIn = (ground, from, to) => {
     const found = new Map();
     for (let x = from; x < to; x++) for (let y = -6; y < LAND.down; y++) { const lump = ground.lumpAt(x, y); if (lump) found.set(lump.id, lump); }
@@ -196,25 +194,6 @@ test('the push that makes the land uneven is small, smooth and the same every ti
     assert.notDeepEqual(swayOf(1)(3, 3), swayOf(2)(3, 3));
 });
 
-test('soft corners: 16 pieces from four cells; a full piece is whole, an empty one nothing, more cells never less ground, and turned pieces are alike', () => {
-    const has = (x, y) => x >= 0 && y >= 0;
-    assert.deepEqual([cornerOf(has, 0, 0), cornerOf(has, 1, 0), cornerOf(has, 0, 1), cornerOf(has, 1, 1), cornerOf(has, -1, -1)], [8, 12, 10, 15, 0]);
-    const area = (code) => shapesOf(code).reduce((sum, shape) => sum + areaOf(shape), 0);
-    assert.equal(area(0), 0);
-    assert.ok(Math.abs(area(15) - 1) < 1e-9);
-    for (const group of [[1, 2, 4, 8], [3, 5, 10, 12], [6, 9], [7, 11, 13, 14]]) for (const code of group) assert.ok(Math.abs(area(code) - area(group[0])) < 1e-9, `${code}`);
-    assert.ok(area(1) < 0.25 && area(1) > 0.2, 'a lone quarter has its corner rounded off');
-    assert.ok(Math.abs(area(3) - 0.5) < 1e-9, 'a straight edge');
-    assert.ok(Math.abs(area(6) - 2 * area(1)) < 1e-9, 'two that meet at a corner only stay two');
-    assert.ok(area(7) > 0.75 && area(7) < 0.8, 'the hollow between two is filled up round');
-    for (let code = 0; code < 16; code++) {
-        for (const bit of [1, 2, 4, 8]) if (!(code & bit)) assert.ok(area(code | bit) > area(code), `${code} + ${bit}`);
-        for (const shape of shapesOf(code)) for (const [x, y] of shape) assert.ok(x >= -1e-9 && x <= 1 + 1e-9 && y >= -1e-9 && y <= 1 + 1e-9);
-        const long = rimsOf(code).reduce((sum, line) => sum + line.slice(1).reduce((part, [x, y], n) => part + Math.hypot(x - line[n][0], y - line[n][1]), 0), 0);
-        assert.ok(code === 0 || code === 15 ? long === 0 : long > 0.8 && long < 2.1, `the free edge of ${code} is ${long} long`);
-    }
-});
-
 test('the dragon that goes along stands only where the ground bears it and it has room, and gets everywhere without falling', async () => {
     const { footing, settled, stands, wayBeside, wayTo } = await import('../src/land/roam.js');
     // a level lawn at row 0, a step up of one cell from column 4 on, a pit three deep and three wide at columns 8 to 10, a wall four high at column 14
@@ -339,13 +318,12 @@ test('seen from far there is always land in the window: the lawn stays in its up
     }
 });
 
-test('every piece that is built solid is a block of the net: it has its joint, its gap and its tones; a drawn one has several', () => {
+test('every piece that is built solid is a block of the net: it has its joint, its light and its tones', () => {
     for (const kind of Object.keys(PIECES).filter((one) => one !== 'earth' && !PIECES[one].open)) {
         assert.match(LOOKS[kind].joint ?? '', /^#[0-9a-f]{6}$/, kind);
-        assert.ok(BLOCKS[kind]?.gap > 0 && BLOCKS[kind].gap < 0.08 && BLOCKS[kind].tints.length >= 2 && BLOCKS[kind].tints.every((tint) => /^rgb\(\d+ \d+ \d+ \/ 0\.[012]\d?\)$/.test(tint)), kind);
+        assert.ok(BLOCKS[kind]?.light > 0 && BLOCKS[kind].light < 0.5 && BLOCKS[kind].shade > 0 && BLOCKS[kind].shade < 0.5 && BLOCKS[kind].tints.length >= 2 && BLOCKS[kind].tints.every((tint) => /^rgb\(\d+ \d+ \d+ \/ 0\.[012]\d?\)$/.test(tint)), kind);
     }
     assert.deepEqual(Object.keys(BLOCKS).filter((kind) => !PIECES[kind] || PIECES[kind].open), []);
-    assert.ok(BLOCKS.stone.tints.length >= 3 && BLOCKS.stone.edge > 0, 'a stone has no courses of its own: its tones and its light make it one');
 });
 
 test('a pushed point is found again: back from where it is drawn to its place in the grid, to a hundredth of a cell', () => {

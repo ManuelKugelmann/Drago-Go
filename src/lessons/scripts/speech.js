@@ -53,7 +53,7 @@ const dayAndColour = (language) => (random) => {
             { say: 'Sag die Woche der Reihe nach auf. Welcher Tag kommt als nächster?', line: `${days[at - 1]}, ${days[at]}, _`, answer: next, wrong: several(random, without(days, next, days[at], days[at - 1]), 2), help: `Fang vorne an: ${days[0]} …` },
             { say: 'Und die Farben? Misch zwei davon!', ...mixed(one) },
         ],
-        alone: { say: 'Und jetzt ganz allein! Was kommt heraus?', ...mixed(last) },
+        alone: { say: 'Und jetzt ganz allein! Was kommt heraus?', ...mixed(last), helped: null },
     };
 };
 export const englishDays = dayAndColour('english'), italianDays = dayAndColour('italian');

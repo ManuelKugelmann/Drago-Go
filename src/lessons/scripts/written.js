@@ -1,6 +1,6 @@
 // Lessons about written arithmetic, in the words and forms of the Bavarian primary school (ISB: "Einführung der schriftlichen Subtraktion", "Verbindliche Verfahren und Endformen des
 // schriftlichen Rechnens"). The sheet on the page (written-sheets.js) grows with every step; the child writes its last sum on it alone, the ones first. Pure.
-import { integer } from '../../tasks/chance.js';
+import { integer, pick } from '../../tasks/chance.js';
 import { MINUS, whole } from '../../tasks/notation.js';
 import { carried, divideSheet, divided, gives, minusSheet, plusSheet, rowsSheet, timesSheet } from '../../tasks/written-sheets.js';
 import { timesSteps, unbundled } from '../../tasks/written-why.js';
@@ -22,7 +22,7 @@ export function onesFirst(random) {
             { say: 'Einer stehen unter Einern, Zehner unter Zehnern. Wir fangen rechts an, bei den Einern.', draw: sheet(plusSheet(a, b, 0)), line: `${upper[0]} + ${lower[0]} = _`, answer: ones, help: 'Das sind die beiden Ziffern ganz rechts.' },
             { say: `An jeder Stelle ist nur Platz für eine Ziffer. Welche Ziffer von ${ones} kommt zu den Einern?`, line: 'Einer: _', answer: ones % 10, help: 'Der Zehner darf nicht mit hinein. Was steht dahinter?' },
             { say: 'Der Zehner wandert als kleine 1 nach links. Dort zählt er mit.', draw: sheet(plusSheet(a, b, 1)), line: `${upper[1]} + ${lower[1]} + 1 = _`, answer: tens, help: `Rechne erst ${upper[1]} + ${lower[1]}, dann noch 1 dazu.` },
-            { say: more ? 'Wieder zu viel für eine Stelle: Die Zehner schreibst du hin, eine 1 wandert zu den Hundertern.' : 'Das passt in eine Stelle. Jetzt fehlen nur noch die Hunderter.', draw: sheet(plusSheet(a, b, 2)), line: `${upper[2]} + ${lower[2]}${more ? ' + 1' : ''} = _`, answer: upper[2] + lower[2] + more, help: more ? 'Vergiss die kleine 1 nicht.' : 'Das sind die beiden Ziffern ganz links.' },
+            { say: more ? 'Wieder zu viel für eine Stelle: Die hintere Ziffer schreibst du hin, die 1 wandert zu den Hundertern.' : 'Das passt in eine Stelle. Jetzt fehlen nur noch die Hunderter.', draw: sheet(plusSheet(a, b, 2)), line: `${upper[2]} + ${lower[2]}${more ? ' + 1' : ''} = _`, answer: upper[2] + lower[2] + more, help: more ? 'Vergiss die kleine 1 nicht.' : 'Das sind die beiden Ziffern ganz links.' },
             { say: `Prüf mit runden Zahlen, ob ${a + b} stimmen kann.`, draw: sheet(plusSheet(a, b)), line: `${rounded(a)} + ${rounded(b)} = _`, answer: rounded(a) + rounded(b), help: 'Rechne nur mit den Hundertern.', once: true },
         ],
         alone: { line: `${c} + ${d} = _`, answer: c + d, places: 3, draw: sheet(plusSheet(c, d, 0)), helped: sheet(plusSheet(c, d, 1)), solved: sheet(plusSheet(c, d)), help: 'Die Einer kommen zuerst. Schau, wo die kleine 1 steht.' },
@@ -39,7 +39,7 @@ export function oneTenLess(random) {
         keep: 1,
         steps: [
             { say: `Wir fangen bei den Einern an: ${upper[0]} Einer minus ${lower[0]} Einer. Geht das?`, draw: sheet(minusSheet(a, b, 0)), line: `${upper[0]} ${MINUS} ${lower[0]} _`, answer: 'geht nicht', wrong: ['geht'], help: `Du hast ${upper[0]} und sollst ${lower[0]} weggeben.`, once: true },
-            { say: 'Dann entbündle 1 Zehner in 10 Einer. Der Strich sagt: Hier ist einer weg.', draw: sheet(minusSheet(a, b, 0, 1)), line: `10 + ${upper[0]} = _ Einer`, answer: has[0], help: `Zu den ${upper[0]} Einern kommen 10 dazu.` },
+            { say: 'Dann entbündle 1 Zehner in 10 Einer. Der Strich sagt: Hier ist einer weg.', draw: sheet(minusSheet(a, b, 0, 1)), line: `10 + ${upper[0]} = _ Einer`, answer: has[0], help: `Zu der ${upper[0]} bei den Einern kommen 10 dazu.` },
             { say: 'Jetzt reicht es.', line: `${has[0]} ${MINUS} ${lower[0]} = _`, answer: has[0] - lower[0], help: `Von ${lower[0]} bis ${has[0]}: Wie weit ist das?` },
             { say: 'Nun die Zehner. Denk an den Strich!', draw: sheet(minusSheet(a, b, 1, 1)), line: `${upper[1]} ${MINUS} 1 = _ Zehner`, answer: upper[1] - 1, help: 'Einen Zehner hast du schon in Einer getauscht.', once: true },
             more
@@ -92,7 +92,7 @@ export function keepInMind(random) {
 
 /** 64 · 35: a row for every digit of the second number */
 export function rowByDigit(random) {
-    const draw = () => [10 * integer(random, 3, 8) + integer(random, 2, 6), 10 * integer(random, 2, 4) + integer(random, 2, 6)];
+    const draw = () => { const tens = integer(random, 2, 4); return [10 * integer(random, 3, 8) + integer(random, 2, 6), 10 * tens + pick(random, [2, 3, 4, 5, 6].filter((ones) => ones !== tens))]; }; // two digits that differ: each is spoken of by its name
     const [a, b] = draw(), [c, d] = draw(), tens = Math.floor(b / 10), ones = b % 10;
     return {
         key: `${a}*${b}`,
@@ -117,7 +117,7 @@ export function digitByDigit(random) {
         given: `${whole(all)} : ${by}`,
         keep: 1,
         steps: [
-            { say: `Beim Teilen fängst du links an. In ${a} passt die ${by} nicht. Nimm die ${b} dazu: Wie oft passt sie in ${first.part}?`, draw: sheet(divideSheet(all, by, 0)), line: `in ${first.part}: _-mal`, answer: first.times, help: `Geh die ${by}er-Reihe entlang, bis es zu viel wird.` },
+            { say: `Fang links an. In ${a} passt die ${by} nicht. Nimm die nächste Ziffer dazu: Wie oft passt die ${by} in ${first.part}?`, draw: sheet(divideSheet(all, by, 0)), line: `in ${first.part}: _-mal`, answer: first.times, help: `Geh die ${by}er-Reihe entlang, bis es zu viel wird.` },
             { say: 'Das ist die erste Ziffer vom Ergebnis. Rechne nach: Wie viel ist damit verteilt?', draw: sheet(divideSheet(all, by, 1)), line: `${first.times} · ${by} = _`, answer: first.product, help: 'Das ist die Zahl aus der Reihe, die gerade noch passt.' },
             { say: 'Zieh es ab. Was bleibt übrig?', draw: sheet(divideSheet(all, by, 2)), line: `${first.part} ${MINUS} ${first.product} = _`, answer: first.left, help: 'Es muss weniger sein als die Zahl, durch die du teilst.' },
             { say: `Hol die nächste Ziffer herunter, die ${c}. Wie oft passt die ${by} in ${second.part}?`, draw: sheet(divideSheet(all, by, 3)), line: `in ${second.part}: _-mal`, answer: second.times, help: `Geh wieder die ${by}er-Reihe entlang.` },

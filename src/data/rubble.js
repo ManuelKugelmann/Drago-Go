@@ -19,14 +19,14 @@ export const HEAPS_IN = {
         { id: 'd', kind: 'boulder-3', x: 0.42, tall: 0.115 },
         { id: 'e', kind: 'boulder-3', x: 0.55, tall: 0.085 },
     ],
-    sea: [
-        { id: 'a', kind: 'boulder-1', x: 0.36, tall: 0.18 },
-        { id: 'b', kind: 'boulder-2', x: 0.66, tall: 0.15 },
-        { id: 'c', kind: 'log', x: 0.46, tall: 0.125 },
-        { id: 'd', kind: 'crystal', x: 0.62, tall: 0.105 },
-        { id: 'e', kind: 'reeds', x: 0.36, tall: 0.1 },
-        { id: 'f', kind: 'boulder-3', x: 0.52, tall: 0.085 },
-        { id: 'g', kind: 'boulder-1', x: 0.6, tall: 0.07 },
+    sea: [ // the last ones lie on the shore
+        { id: 'a', kind: 'boulder-1', x: 0.45, tall: 0.19, small: 0.8 },
+        { id: 'b', kind: 'boulder-2', x: 0.61, tall: 0.155 },
+        { id: 'c', kind: 'log', x: 0.43, tall: 0.125 },
+        { id: 'd', kind: 'crystal', x: 0.56, tall: 0.112 },
+        { id: 'e', kind: 'reeds', x: 0.445, tall: 0.088 },
+        { id: 'f', kind: 'boulder-3', x: 0.505, tall: 0.085 },
+        { id: 'g', kind: 'boulder-1', x: 0.575, tall: 0.086 },
     ],
     // what a dragon leads the child to: three right answers. It stands beside the first piece, towards the middle; the others lie where it does not hide them
     library: [{ id: 'a', kind: 'boulder-1', x: 0.4, tall: 0.15 }, { id: 'b', kind: 'log', x: 0.52, tall: 0.115 }],
@@ -56,13 +56,13 @@ export const COATS = {
 };
 export const SPOTS = {
     // on the way between the nests, one farther away and one nearer, but behind the dragon that comes to the child (flight.front in worlds.js)
-    'cave-fire': [{ x: 0.56, tall: 0.11 }, { x: 0.64, tall: 0.18 }],
+    'cave-fire': [{ x: 0.56, tall: 0.11 }, { x: 0.48, tall: 0.18 }],
     'cave-ice': [{ x: 0.55, tall: 0.12 }, { x: 0.47, tall: 0.16 }],
     'cave-water': [{ x: 0.54, tall: 0.12 }, { x: 0.47, tall: 0.16 }],
     'cave-desert': [{ x: 0.55, tall: 0.1 }, { x: 0.59, tall: 0.16 }],
     'cave-forest': [{ x: 0.55, tall: 0.11 }, { x: 0.5, tall: 0.17 }],
     'cave-mountain': [{ x: 0.56, tall: 0.1 }, { x: 0.6, tall: 0.14 }],
-    nests: [{ x: 0.5, tall: 0.1 }, { x: 0.61, tall: 0.16 }],
+    nests: [{ x: 0.5, tall: 0.1 }, { x: 0.57, tall: 0.16 }],
     pantry: [{ x: 0.5, tall: 0.15 }],
     play: [{ x: 0.54, tall: 0.15 }, { x: 0.36, tall: 0.15 }],
     nook: [{ x: 0.52, tall: 0.15 }], // before the hearth; elsewhere lanterns, lectern and slate are in the way

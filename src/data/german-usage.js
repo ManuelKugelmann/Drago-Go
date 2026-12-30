@@ -34,6 +34,25 @@ export const RELATIVES = [
         + 'Die Leute, ___ Hund bellt, sind nett./deren/dessen/denen|Das Dorf, ___ Kirche alt ist, ist klein./dessen/deren/dem'),
 ];
 
+// Attributes: the answer, then two other parts of the same sentence, so all three choices stand in it. What stands behind its noun must make no sense alone in front ("Aus Rom kam der Brief" does): the child is told to try that. What comes after "sein" (ist neu) is none.
+export const ATTRIBUTES = [
+    ...relative('attributeBefore', 6, 'Der kleine Drache schläft heute./kleine/heute/schläft|Mia isst gern süße Kirschen./süße/gern/isst|Ein lauter Knall weckte uns nachts./lauter/nachts/uns|Morgen wandern wir zum alten Schloss./alten/morgen/wandern'
+        + '|Die alte Uhr tickt leise./alte/leise/tickt|Papa kocht schnell eine heiße Suppe./heiße/schnell/kocht|Der neue Nachbar grüßt freundlich./neue/freundlich/grüßt|Ida trägt heute eine rote Mütze./rote/heute/trägt'
+        + '|Das müde Kind gähnt laut./müde/laut/gähnt|Im tiefen Wald ruft laut ein Uhu./tiefen/laut/ruft|Der Zug fährt durch einen langen Tunnel./langen/fährt/Tunnel|Opa repariert geduldig das kaputte Rad./kaputte/geduldig/repariert'
+        + '|Der Hund trinkt gierig frisches Wasser./frisches/gierig/trinkt|Der fleißige Biber arbeitet nachts./fleißige/nachts/arbeitet|Nachts leuchtet der volle Mond hell./volle/hell/leuchtet'),
+    ...relative('attributeOwner', 6, 'Das Fahrrad meiner Tante ist neu./meiner Tante/neu/das Fahrrad|Die Blätter des Baumes fallen bald./des Baumes/bald/die Blätter|Der Hund des Nachbarn bellt oft./des Nachbarn/oft/bellt'
+        + '|Wir hören das Rauschen des Meeres./des Meeres/wir/hören|Das Dach der Schule ist undicht./der Schule/undicht/das Dach|Morgen ist das Fest der Drachen./der Drachen/morgen/das Fest'
+        + '|Die Farbe der Blüte lockt Bienen an./der Blüte/Bienen/die Farbe|Der Anfang des Films war lustig./des Films/lustig/der Anfang|Tom kennt den Namen des Flusses./des Flusses/Tom/kennt'
+        + '|Die Stimme der Sängerin klingt hell./der Sängerin/hell/die Stimme|Am Ende des Weges steht ein Turm./des Weges/ein Turm/steht|Omas Kuchen schmeckt uns immer./Omas/immer/uns'),
+    ...relative('attributeBehind', 6, 'Das Haus am See gehört Oma./am See/Oma/gehört|Der Mann mit dem Bart winkt uns./mit dem Bart/uns/winkt|Die Brücke über den Fluss ist alt./über den Fluss/alt/die Brücke|Der Weg zur Burg endet am Tor./zur Burg/am Tor/endet'
+        + '|Die Tür zum Keller klemmt seit gestern./zum Keller/seit gestern/klemmt|Die Reise nach Rom beginnt am Montag./nach Rom/am Montag/beginnt|Das Buch über Wale liegt im Regal./über Wale/im Regal/liegt'
+        + '|Das Kleid mit Punkten gehört Mia./mit Punkten/Mia/gehört|Der Baum am Tor ist eine Eiche./am Tor/eine Eiche/ist|Die Angst vor Spinnen verging schnell./vor Spinnen/schnell/verging'
+        + '|Das Kind auf der Schaukel heißt Paul./auf der Schaukel/Paul/heißt|Der Vogel im Käfig ist ein Papagei./im Käfig/ein Papagei/ist|Die Lust auf Eis wächst im Sommer./auf Eis/im Sommer/wächst'),
+    ...relative('attributeClause', 6, 'Der Hund, der bellt, ist klein./der bellt/klein/der Hund|Das Kind, das lacht, heißt Emil./das lacht/Emil/heißt|Die Frau, die singt, ist berühmt./die singt/berühmt/die Frau'
+        + '|Der Apfel, den du isst, ist sauer./den du isst/sauer/der Apfel|Das Boot, das dort liegt, ist leck./das dort liegt/leck/das Boot|Die Stadt, in der wir wohnen, wächst./in der wir wohnen/wächst/die Stadt'
+        + '|Der Drache, der schläft, schnarcht./der schläft/schnarcht/der Drache|Das Lied, das Mia summt, ist alt./das Mia summt/alt/das Lied|Der Bus, der jetzt kommt, ist voll./der jetzt kommt/voll/der Bus'),
+];
+
 // Apart or together. Only what has one spelling: nothing like "infrage / in Frage".
 const written = (rule, list) => rowsOf(7, 'text', list, { rule });
 export const APART_OR_NOT = [

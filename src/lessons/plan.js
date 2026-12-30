@@ -13,7 +13,7 @@ const DRAWS = 40, WORDS = 3, GAP = '_';
 
 /** What one step of a lesson is, for the page (lesson.js):
  *  { say: the dragon's words, draw: { figure | seen, solved | picture | words } or null, given: what it is about, at the head of the page as long as that lasts, or null, above: lines that stand there already, line: { before, after, long, answer: already in its gap } or null, note: small below it, or null,
- *    ask: null (the child reads and goes on) or { answer, choices: or null, entry: how it is written (tasks/entry.js), help: said after the first miss, helped: drawn then, why and solved: said and drawn with the answer after the second }, alone: this one counts for the chapter } */
+ *    ask: null (the child reads and goes on) or { answer, choices: or null, entry: how it is written (tasks/entry.js), help: said after the first miss, helped: drawn then, why: said after the second, solved: drawn with the answer }, alone: this one counts for the chapter } */
 const made = ({ say, draw = null, given = null, above = [], line = null, note = null, ask = null, alone = false }) => ({ say: explained(say), draw, given: given && heldNumbers(explained(given)), above, line, note, ask, alone });
 
 const LONG = 24, WIDE = 17; // letters of a question that is no sum any more; WIDE: of a line that only fits on the page in smaller letters
@@ -41,13 +41,19 @@ function round(random, steps, given, keep = 2) {
     });
 }
 
-/** script(random, grade) -> { steps, given: the sum, function or equation all its steps are about (the last task has it too if it says something of its own), alone: { line, answer, wrong, … }, key: what tells it from another one } */
+/** Every step with the drawing that stands there just then: some of the steps before it may be left out. */
+function drawnAt(steps) {
+    let now = null;
+    return steps.map((step) => ({ ...step, draw: step.draw === undefined ? now : (now = step.draw) }));
+}
+
+/** script(random, grade) -> { steps, given: the sum, function or equation all its steps are about (the last task has it too if it says something of its own), alone: { line, answer, wrong, draw: a drawing of its own, helped: what is drawn after a miss (else its own drawing, else the last one of the steps; null: none), … }, key: what tells it from another one } */
 function taught(random, grade, script) {
     const rounds = [];
     for (let tries = 0; rounds.length < 3 && tries < DRAWS; tries++) { const one = script(random, grade); if (tries > DRAWS / 2 || !rounds.some(({ key }) => key === one.key)) rounds.push(one); }
-    const [first, second, last] = rounds, asked = second.steps.filter(({ answer, once }) => answer !== undefined && !once), end = last.steps.findLast(({ answer }) => answer !== undefined), alone = last.alone ?? end;
-    asked[0] = { ...asked[0], say: `${TEXT.again} ${asked[0].say}`, draw: asked[0].draw ?? second.steps.find(({ draw }) => draw)?.draw ?? null };
-    return [...round(random, first.steps, first.given, first.keep), ...round(random, asked, second.given, second.keep), made({ say: alone.say ?? TEXT.alone, given: alone.given ?? (alone.say ? last.given : null), line: cut(alone.line), draw: alone.draw ?? null, ask: askOf(random, { ...alone, help: alone.help ?? end.help, helped: alone.helped ?? last.steps.findLast(({ draw }) => draw)?.draw ?? null }), alone: true })];
+    const [first, second, last] = rounds, asked = drawnAt(second.steps).filter(({ answer, once }) => answer !== undefined && !once), end = last.steps.findLast(({ answer }) => answer !== undefined), alone = last.alone ?? end;
+    asked[0] = { ...asked[0], say: `${TEXT.again} ${asked[0].say}` };
+    return [...round(random, first.steps, first.given, first.keep), ...round(random, asked, second.given, second.keep), made({ say: alone.say ?? TEXT.alone, given: alone.given ?? (alone.say ? last.given : null), line: cut(alone.line), draw: alone.draw ?? null, ask: askOf(random, { ...alone, help: alone.help ?? end.help, helped: alone.helped !== undefined ? alone.helped : alone.draw ?? last.steps.findLast(({ draw }) => draw)?.draw ?? null }), alone: true })];
 }
 
 const drawOf = (task, solved) => (task.figure ? { figure: solved ? task.figure : hintOf(task.figure) } : task.seen ? { seen: task.seen, solved } : task.picture ? { picture: task.picture } : null);

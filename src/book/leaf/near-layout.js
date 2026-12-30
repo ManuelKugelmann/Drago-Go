@@ -3,9 +3,9 @@ const HOLDER = 1.5 / 0.85; // a live dragon's box: so many times as wide as a gr
 const FLOOR = 0.13; // of the picture's height: how far over its lower edge the dragon stands
 const TALLEST = 1.28; // the picture: height by width
 // most: px, how broad the picture is at the most (more would only be empty round the dragon) and how large the dragon
-export const NEAR_SMALL = { side: 17, top: 60, name: 26, words: 82, crystals: 30, things: 58, low: 8, most: [520, 300] }, NEAR_FULL = { ...NEAR_SMALL, side: 27, top: 64, name: 36, words: 98, crystals: 54, things: 92, low: 16 };
+const NEAR_SMALL = { side: 17, top: 60, name: 26, words: 82, crystals: 30, things: 58, low: 8, most: [520, 300] }, NEAR_FULL = { ...NEAR_SMALL, side: 27, top: 64, name: 36, words: 98, crystals: 54, things: 92, low: 16 };
 /** On an upright tablet the writing is larger, too (leaf.css, near.css). */
-export const NEAR_LARGE = { ...NEAR_FULL, name: 42, words: 138, crystals: 66, things: 116, most: [660, 420] };
+const NEAR_LARGE = { ...NEAR_FULL, name: 42, words: 138, crystals: 66, things: 116, most: [660, 420] };
 
 /** -> { box, arch, words, name, crystals, things: each { left, top, width, height }, dragon: { x, floor, size, holder }, small, plan: for borderOf (vines.js) } */
 export function nearLayout(width, height) {

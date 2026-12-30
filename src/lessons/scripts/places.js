@@ -53,7 +53,7 @@ export function tensInside(random) {
             { say: 'Dazu kommen die Zehner, die schon da sind.', line: `${10 * h} + ${t} = _`, answer: 10 * h + t, help: 'Schau auf die Ziffer in der Mitte.' },
             { say: 'So siehst du es auf einen Blick: Deck die Null ganz hinten zu.', line: `${h}${t}0 = _ Zehner`, answer: 10 * h + t, help: 'Was bleibt stehen, wenn die letzte Ziffer zugedeckt ist?', once: true },
         ],
-        alone: { line: `${h2}${t2}0 = _ Zehner`, answer: 10 * h2 + t2, help: 'Auch die Hunderter bestehen aus Zehnern.' },
+        alone: { line: `${h2}${t2}0 = _ Zehner`, answer: 10 * h2 + t2, help: 'Auch die Hunderter bestehen aus Zehnern.', helped: { seen: { kind: 'blocks', hundreds: h2, tens: t2, ones: 0, turned: false }, solved: false } },
     };
 }
 

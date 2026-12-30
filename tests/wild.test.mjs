@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { grow, growthOf } from '../src/care/growth.js';
 import { wildGrowth, wildLook, wildXp } from '../src/care/wild.js';
 import { AGES } from '../src/data/condition.js';
-import { STYLES, WILD_ELEMENTS } from '../src/data/dragonElements.js';
+import { COATS, STYLES, WILD_ELEMENTS } from '../src/data/dragonElements.js';
 import { BORN, KIND_BUILDS } from '../src/data/dragonBuilds.js';
 import { marksFor } from '../src/data/dragonMarks.js';
 import { paintingOf } from '../src/dragons/kinds.js';
@@ -52,7 +52,7 @@ test('a wild dragon keeps its age when it joins, and can still grow unless it is
 test('wild dragons of a kind differ in colours and shape, the same dragon always looks the same', () => {
     const styles = {}, shapes = {}, wings = {}, count = (many, name = 'painted') => { many[name] = (many[name] ?? 0) + 1; };
     for (const seed of seeds) { const look = wildLook(seed, 'frostling'); count(styles, look?.style); count(shapes, look?.shape); count(wings, look?.wings); assert.ok(!look?.wears, 'nothing on its head until the parts of a head grow together'); }
-    for (const [many, all, painted] of [[styles, STYLES, 0.475], [shapes, SHAPES, 0.5], [wings, WINGS, 0.7]]) {
+    for (const [many, all, painted] of [[styles, STYLES, 0.3525], [shapes, SHAPES, 0.5], [wings, WINGS, 0.7]]) {
         assert.deepEqual(Object.keys(many).sort(), ['painted', ...Object.keys(all)].sort());
         assert.ok(Math.abs(many.painted / seeds.length - painted) < 0.05);
         for (const name of Object.keys(all)) assert.ok(many[name] / seeds.length > 0.6 * (1 - painted) / Object.keys(all).length, name);
@@ -99,8 +99,9 @@ test('one wild dragon in five has a marking that suits its kind, by a choice of 
         assert.ok(Math.abs(found.length / seeds.length - 0.2) < 0.03, id);
         assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
     }
-    // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, claws, light eyes and muzzles, four legs, necks, mushrooms and sorts of leaves
-    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, wingType, wingClaws, gait, neck, horns, stature, eyes, lashes, tail, fins, back, claws, iris, snout, head, skin, mushroom, capTint, sort, sortTint, ...rest } = bare(wildLook(seed, id)); return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
+    const plainer = ({ style, ...rest }, seed, id) => (COATS.includes(wildLook(seed, id)?.style) || !style ? rest : { ...rest, style });
+    // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, claws, light eyes and muzzles, four legs, necks, mushrooms and sorts of leaves; a coat comes instead of its style
+    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, wingType, wingClaws, gait, neck, horns, stature, eyes, lashes, tail, fins, back, claws, iris, snout, head, skin, mushroom, capTint, sort, sortTint, ...rest } = bare(wildLook(seed, id)); return plainer(horns === 'big' ? { ...rest, horns } : rest, seed, id); }), BEFORE.map(([seed, id, look]) => plainer(look, seed, id)));
 });
 
 test('most of those without a set of horns have the head their kind starts from, but long painted horns stay', () => {

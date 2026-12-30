@@ -66,11 +66,11 @@ export function directionThenPoint(random) {
         key: `${u},${k}`,
         steps: [
             { say: 'Wie liegen zwei Geraden zueinander? Vergleiche zuerst ihre Richtungen.', line: `_ · ${triple(u)} = ${triple(same)}`, answer: k, help: 'Womit nimmst du jede der drei Zahlen mal?' },
-            { say: 'Ein Vielfaches: Sie laufen in dieselbe Richtung. Haben sie keinen Punkt gemeinsam, sind sie …', line: 'kein gemeinsamer Punkt: _', answer: 'parallel', wrong: ['gleich', 'windschief'], help: 'Wie zwei Schienen, die sich nie treffen.', once: true },
-            { say: 'Und wenn ein Punkt von g auch auf h liegt?', line: 'ein gemeinsamer Punkt: _', answer: 'gleich', wrong: ['parallel', 'windschief'], help: 'Beide gehen durch diesen Punkt und von da in dieselbe Richtung.', once: true },
+            { say: 'Ein Vielfaches: Sie laufen in dieselbe Richtung. Haben sie keinen Punkt gemeinsam, sind sie …', line: 'kein gemeinsamer Punkt: _', answer: 'echt parallel', wrong: ['identisch', 'windschief'], help: 'Wie zwei Schienen, die sich nie treffen.', once: true },
+            { say: 'Und wenn ein Punkt von g auch auf h liegt?', line: 'ein gemeinsamer Punkt: _', answer: 'identisch', wrong: ['echt parallel', 'windschief'], help: 'Beide gehen durch diesen Punkt und von da in dieselbe Richtung.', once: true },
             { say: `Jetzt ${triple(u)} und ${triple(other)}: Passt eine Zahl für alle drei Stellen?`, line: 'ein Vielfaches: _', answer: 'nein', wrong: ['ja'], help: `Vorne wäre es ${k}. Stimmt das auch hinten, mit dem Vorzeichen?` },
-            { say: 'Verschiedene Richtungen: Mit einem gemeinsamen Punkt schneiden sie sich. Ohne einen sind sie …', line: 'kein gemeinsamer Punkt: _', answer: 'windschief', wrong: ['parallel', 'gleich'], help: 'Sie laufen aneinander vorbei, eine über der anderen. So etwas gibt es nur im Raum.' },
+            { say: 'Verschiedene Richtungen: Mit einem gemeinsamen Punkt schneiden sie sich. Ohne einen sind sie …', line: 'kein gemeinsamer Punkt: _', answer: 'windschief', wrong: ['echt parallel', 'identisch'], help: 'Sie laufen aneinander vorbei, eine über der anderen. So etwas gibt es nur im Raum.' },
         ],
-        alone: { given: `Richtungen ${triple(u)}, ${triple(alike ? same : other)}`, line: 'kein gemeinsamer Punkt: _', answer: alike ? 'parallel' : 'windschief', wrong: [alike ? 'windschief' : 'parallel', 'gleich'], help: 'Ist die zweite Richtung ein Vielfaches der ersten, an allen drei Stellen?' },
+        alone: { given: `Richtungen ${triple(u)}, ${triple(alike ? same : other)}`, line: 'kein gemeinsamer Punkt: _', answer: alike ? 'echt parallel' : 'windschief', wrong: [alike ? 'windschief' : 'echt parallel', 'identisch'], help: 'Ist die zweite Richtung ein Vielfaches der ersten, an allen drei Stellen?' },
     };
 }

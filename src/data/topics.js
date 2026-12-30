@@ -217,6 +217,7 @@ export const KIND_NAMES = {
     wordBreak: 'das Trennen von Wörtern',
     idiom: 'Redewendungen',
     relativeWord: 'Relativsätze',
+    attribute: 'Attribute',
     apartOrNot: 'getrennt oder zusammen',
     argument: 'Behaupten und Begründen',
     textKind: 'Textsorten',

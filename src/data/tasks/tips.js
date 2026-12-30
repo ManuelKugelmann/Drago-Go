@@ -138,6 +138,7 @@ export const FITTING_STEPS = {
     joinWord: [[/\| (obwohl|aber|sondern)/, 1], [/\| (weil|damit|bevor|als)/, 0]],
     idiom: [[ELSE, 1]],
     relativeWord: [[/\| (dessen|deren)$/, 2], [/\| (den|dem|denen)$/, 1], [ELSE, 0]],
+    attribute: [[/\| \p{Ll}\S+$/u, 0], [ELSE, 1]],
     apartOrNot: [[/\| \S+ (fahren|spielen|haben|backen|hören|lesen|gehen|lernen|lassen|sein)$/, 0], [/\| \p{Lu}\S+$/u, 1], [/\| \p{Ll}\S+$/u, 2]],
     argument: [[/\| Beispiel/, 1], [ELSE, 0]],
     textKind: [[/\| (Märchen|Fabel)/, 0], [/\| (Sage|Ballade)/, 1], [ELSE, 2]],

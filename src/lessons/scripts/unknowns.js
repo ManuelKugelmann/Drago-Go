@@ -131,7 +131,7 @@ export function wherePitLies(random) {
             { say: 'Dieser Punkt heißt Scheitel. Zuerst kommt x, dann y.', line: 'Scheitel _', answer: point(x, y), wrong: [point(-x, y), point(y, x)], help: 'Achte auf das Vorzeichen: In der Klammer steht es andersherum.' },
             { say: 'Schau es dir an: Hier liegt er.', draw: { figure: vertexFigure(x, y, point(x, y)) }, line: `y = ${term} + ${y}`, once: true },
         ],
-        alone: { draw: null, line: `y = ${term} + ${y}\nScheitel _`, answer: point(x, y), wrong: [point(-x, y), point(y, x)], help: 'Wann wird die Klammer zu 0?' },
+        alone: { line: `y = ${term} + ${y}\nScheitel _`, answer: point(x, y), wrong: [point(-x, y), point(y, x)], help: 'Wann wird die Klammer zu 0?', helped: null },
     };
 }
 

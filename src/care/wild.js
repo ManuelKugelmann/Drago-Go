@@ -1,7 +1,7 @@
 // How old a wild dragon is, and how it differs from others of its kind: not all of them are children, and not all look the same. Both are told by its
 // own number, so the same dragon is as old on the map, when it is met, and when it joins: then this is the experience it brings along (growth.js). Pure.
 import { EYE_SHAPES } from '../data/dragonEyeShapes.js';
-import { STYLES, WILD_ELEMENTS } from '../data/dragonElements.js';
+import { COATS, STYLES, WILD_ELEMENTS } from '../data/dragonElements.js';
 import { BORN, wingTypesOf } from '../data/dragonBuilds.js';
 import { GROWN } from '../data/dragonHeads.js';
 import { BORN_HEADS, OTHER_HEADED } from '../data/dragonHeadShapes.js';
@@ -39,8 +39,8 @@ export function wildXp(seed, alone = false) {
 /** -> 0 a hatchling … 1 fully grown … 2 very old, for its picture */
 export const wildGrowth = (seed, alone) => growthOf({ xp: wildXp(seed, alone) }).growth;
 
-/** So many out of a hundred are a rare find in the colours of an element, so many of the others have the colours of their kind in one of the styles, so many another shape, so many large horns, so many of those without them another head (dragonHeads.js), so many of those that are left horns like an animal's, so many of the rest the head their kind starts from, with small buds instead of its painted horns, so many larger or smaller wings, so many another shape of wings, so many another stature, so many another shape of eyes, so many another end of the tail, so many fins (of the water dragons more), so many a fin along the back (of the water dragons more, and mostly a sail), so many other claws (of the water dragons more, and mostly webbed feet, which no other has; hooves have only the others), so many light eyes with an upright pupil, so many another muzzle, so many another skin, so many wear something, and so many have a marking on their skin. The rest is as painted. */
-const IN_ELEMENT = 12.5, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, ANIMAL = 40, BUDDED = 75, WINGED = 30, WING_SHAPED = 25, WING_TYPED = 33, WING_CLAWED = 30, BUILT = 45, EYED = 40, LASHED = 35, TAILED = 45, FINNED = { water: 50, others: 25 }, BACKED = { water: 45, others: 30 }, CLAWED = { water: 50, others: 30 }, IRISED = 20, SNOUTED = 45, SKINNED = 20, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
+/** So many out of a hundred are a rare find in the colours of an element, so many of the others another coat, so many of those without the colours of their kind in one of the other styles, so many another shape, so many large horns, so many of those without them another head (dragonHeads.js), so many of those that are left horns like an animal's, so many of the rest the head their kind starts from, with small buds instead of its painted horns, so many larger or smaller wings, so many another shape of wings, so many another stature, so many another shape of eyes, so many another end of the tail, so many fins (of the water dragons more), so many a fin along the back (of the water dragons more, and mostly a sail), so many other claws (of the water dragons more, and mostly webbed feet, which no other has; hooves have only the others), so many light eyes with an upright pupil, so many another muzzle, so many another skin, so many wear something, and so many have a marking on their skin. The rest is as painted. */
+const IN_ELEMENT = 12.5, IN_COAT = 35, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, ANIMAL = 40, BUDDED = 75, WINGED = 30, WING_SHAPED = 25, WING_TYPED = 33, WING_CLAWED = 30, BUILT = 45, EYED = 40, LASHED = 35, TAILED = 45, FINNED = { water: 50, others: 25 }, BACKED = { water: 45, others: 30 }, CLAWED = { water: 50, others: 30 }, IRISED = 20, SNOUTED = 45, SKINNED = 20, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
 /** Longer horns would pull at a cap and at a flower. */
 const UNFIT = { pilzhuetchen: ['longHorned'], kaktuskralle: ['longHorned'] };
 
@@ -57,7 +57,7 @@ export function wildLook(seed, kind, born = BORN) {
     const species = paintingOf(kind); // what suits it depends on the painting
     const typical = typicalAtBirth(seed, kind, born), grows = { ...mushroomAtBirth(seed, species), ...sortAtBirth(seed, species) };
     const element = pickOf(WILD_ELEMENTS, IN_ELEMENT, seed, 'element');
-    const style = element ? undefined : pickOf(Object.keys(STYLES), IN_STYLE, seed, 'style'); // an element is seen best in its own colours
+    const style = element ? undefined : pickOf(COATS, IN_COAT, seed, 'coat') ?? pickOf(Object.keys(STYLES).filter((name) => !COATS.includes(name)), IN_STYLE, seed, 'style'); // an element is seen best in its own colours
     const large = pickOf(hornsFor(species), HORNED, seed, 'horns');
     // large horns are not made longer still
     const shape = pickOf(Object.keys(SHAPES).filter((name) => !UNFIT[species]?.includes(name) && !(large && name === 'longHorned')), IN_SHAPE, seed, 'shape');

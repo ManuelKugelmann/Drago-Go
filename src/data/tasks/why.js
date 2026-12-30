@@ -128,6 +128,7 @@ export const WHY = {
     wordBreak: '{word}: {answer}. {rule}',
     idiom: '„{word}“ heißt: {answer}.',
     relativeWord: '„{full}“ {rule}',
+    attribute: 'Das Attribut ist „{answer}“. {rule}',
     apartOrNot: 'Man schreibt „{answer}“. {rule}',
     argument: {
         Behauptung: 'Er sagt, was jemand meint: eine Behauptung.',

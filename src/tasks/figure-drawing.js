@@ -51,7 +51,7 @@ function drawLine({ from, jumps, zero, asked, clock }) {
     const base = `<path d="M4 ${GROUND}H${WIDE - 4}"/>${number(xs[0], from)}${zero ? number(xs[0] + (xs[1] - xs[0]) * nought, 0) : ''}`;
     const hops = jumps.map((jump, index) => {
         const [a, b] = [xs[index], xs[index + 1]], tip = b - Math.sign(b - a) * 1.5, turn = Math.sign(b - a) * 5;
-        return step(`<path class="jump" d="M${at(a)} ${GROUND - 6}Q${at((a + b) / 2)} ${GROUND - 36} ${at(tip)} ${GROUND - 7}m${-turn} -7l${turn} 7l${-turn * 1.7} 0"/>${text((a + b) / 2, 13, asked === 'way' && jumps.length === 1 ? '?' : jumpName(jump), 'jump-name')}${number(b, asked === 'end' && index === jumps.length - 1 ? '?' : stops[index + 1])}`, index + 1);
+        return step(`<path class="jump" d="M${at(a)} ${GROUND - 6}Q${at((a + b) / 2)} ${GROUND - 36} ${at(tip)} ${GROUND - 7}m${-turn} -7l${turn} 7l${-turn * 1.7} 0"/>${text((a + b) / 2, 13, asked === index || (asked === 'way' && jumps.length === 1) ? '?' : jumpName(jump), 'jump-name')}${number(b, asked === 'end' && index === jumps.length - 1 ? '?' : stops[index + 1])}`, index + 1);
     });
     return svg(WIDE, GROUND + 24, base + hops.join(''));
 }
