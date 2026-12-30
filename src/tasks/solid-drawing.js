@@ -13,7 +13,7 @@ const BODIES = {
 function drawRound(form, says) {
     const { wide, top, shape } = BODIES[form], [body, ...more] = shape(MIDDLE, wide, top);
     return [path(body, 'shape') + more.map((one) => path(one)).join('') + path(round(MIDDLE, GROUND, wide), 'ghost'),
-        path(line(MIDDLE, GROUND, MIDDLE + wide, GROUND), 'height') + text(MIDDLE, GROUND + FLAT + 16, says.r) + path(line(MIDDLE, top, MIDDLE, GROUND), 'height') + text(MIDDLE + wide + 8, (top + GROUND) / 2, says.h, 'side')];
+        path(line(MIDDLE, GROUND, MIDDLE + wide, GROUND), 'height') + text(MIDDLE, GROUND + FLAT + 16, says.r) + (says.s ? '' : path(line(MIDDLE, top, MIDDLE, GROUND), 'height')) + text(MIDDLE + wide + (says.s ? -8 : 8), (top + GROUND) / 2, says.s ?? says.h, 'side')];
 }
 function drawBall(says) {
     const r = 42, y = 48;
@@ -21,14 +21,14 @@ function drawBall(says) {
 }
 function drawPyramid(says) {
     const [a, b, c, d] = [[28, 82], [94, 82], [120, 62], [54, 62]], tip = [MIDDLE, 8], points = (list) => `M${list.map((one) => one.join(' ')).join('L')}`;
-    return [path(`${points([a, b, c, tip])}Z`, 'shape') + path(points([b, tip])) + path(`${points([a, d, c])}${points([d, tip])}`, 'ghost'), path(line(...tip, MIDDLE, 72), 'height') + text(116, 34, says.h, 'side') + text(MIDDLE, 102, says.g)];
+    return [path(`${points([a, b, c, tip])}Z`, 'shape') + path(points([b, tip])) + path(`${points([a, d, c])}${points([d, tip])}`, 'ghost'), path(line(...tip, ...(says.s ? [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2] : [MIDDLE, 72])), 'height') + text(116, 34, says.s ?? says.h, 'side') + text(MIDDLE, 102, says.g)];
 }
 const drawnBody = (form, says) => (form === 'ball' ? drawBall(says) : form === 'pyramid' ? drawPyramid(says) : drawRound(form, says));
 /** Just the body, without its measures. */
 export const bodyAlone = (form) => drawnBody(form, { r: '', h: '', g: '' })[0];
 export function drawSolid({ form, says }) {
     const drawn = drawnBody(form, says);
-    return svg(130 + (says.h ?? says.r).length * LETTER, form === 'ball' ? 94 : 108, drawn.map(step).join(''));
+    return svg(130 + (says.s ?? says.h ?? says.r).length * LETTER, form === 'ball' ? 94 : 108, drawn.map(step).join(''));
 }
 
 /** names: what is drawn and what else there is; says: the share at the first and at the second draw */

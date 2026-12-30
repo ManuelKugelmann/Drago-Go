@@ -2,7 +2,8 @@
 import { LONGEST_SAMPLE, TOPIC_SAMPLES } from '../src/data/topicSamples.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MATHS_BY_GRADE, LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
+import { elsewhere } from './elsewhere.mjs';
+import { MATHS_BY_GRADE, MATHS_ELSEWHERE, LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { KIND_NAMES, MATHS_RANGES, NEW_ITEMS } from '../src/data/topics.js';
 import { MATHS_LESSONS, USUAL_FROM } from '../src/data/schoolYear.js';
@@ -39,7 +40,7 @@ test('a long word in the name of a topic may be broken on a narrow page', () => 
 });
 
 test('names without a use are not kept', () => {
-    const kinds = new Set(Object.values(TABLES).flatMap((rows) => rows.flatMap((row) => Object.keys(row.kinds))));
+    const kinds = new Set([...Object.values(TABLES).flatMap((rows) => rows.flatMap((row) => Object.keys(row.kinds))), ...Object.keys(MATHS_ELSEWHERE)]);
     for (const kind of [...Object.keys(KIND_NAMES), ...Object.keys(NEW_ITEMS)]) assert.ok(kinds.has(kind), `${kind} is no task kind`);
     for (const grade of Object.keys(MATHS_RANGES)) assert.ok(MATHS_BY_GRADE.some((row) => row.from === Number(grade)), `no maths row starts in ${grade}`);
     for (const kind of Object.keys(NEW_ITEMS)) assert.ok(LANGUAGE_KINDS[kind].items.some((item) => item.from > 1), `${kind} has no later items`);
@@ -331,7 +332,7 @@ test('with every topic closed a grade asks the very tasks of the grade below, in
 test('every topic a child is asked about has a short example', () => {
     const used = new Set();
     for (let grade = 1; grade <= 13; grade++) {
-        for (const { id, name } of topicsFor(grade, null)) {
+        for (const { id, name } of [...topicsFor(grade, null), ...elsewhere(MATHS, grade)]) {
             const sample = sampleOf(id, grade);
             assert.ok(sample, `${grade} ${id}: ${name}`);
             assert.ok(sample.length <= LONGEST_SAMPLE, `${sample}: ${sample.length}`);

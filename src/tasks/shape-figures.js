@@ -8,7 +8,8 @@
 //   { kind: 'cross', one, way }                                  lines that cross: which angles are as large, or complete each other
 //   { kind: 'thales', one } { kind: 'circle', says, across, round } { kind: 'box', sides, says } { kind: 'pie', part, says }
 //   { kind: 'sides', legs, says }                                a triangle with a right angle: along the ground, upwards, across, the angle at the far end
-//   { kind: 'solid', form, says: { r, h, g } }                  cylinder, cone, pyramid (g: its ground), ball
+//   { kind: 'solid', form, says: { r, h, g, s } }               cylinder, cone, pyramid (g: its ground), ball; s: how long its slope is, instead of its height
+//   { kind: 'kite', e, f, at, says: [e, f] }                    a kite by its diagonals: e upwards, f across at this share of e from above; 0.5 is a rhombus
 //   { kind: 'tree', names, says }                                two draws one after the other, and the way that is asked for
 //   { kind: 'strip', part, says: { part, whole }, found }        so much per cent of a whole
 const open = { hint: { open: true } };
@@ -26,6 +27,7 @@ export const circleFigure = (says, { across = false, round = false } = {}) => ({
 export const boxFigure = (sides, says, asked = -1) => ({ kind: 'box', sides, says, ...asking(says, asked) });
 export const pieFigure = (part, says) => ({ kind: 'pie', part, says, ...asking(says, 0) });
 export const sidesFigure = (legs, says, asked = -1) => ({ kind: 'sides', legs, says, ...asking(says, asked) });
+export const kiteFigure = (e, f, at, says, asked = -1) => ({ kind: 'kite', e, f, at, says, ...asking(says, asked) });
 /** What is inside the square is known, its side is asked. */
 export const rootFigure = (side, inside) => flatFigure('rectangle', { a: side, h: side }, { a: String(side), h: String(side), inside }, { sides: true });
 export const solidFigure = (form, says) => ({ kind: 'solid', form, says });

@@ -7,6 +7,7 @@ test('a gap stays with the word behind it, a sum with its question mark', () => 
     assert.equal(questionText({ input: 'choice', question: 'der, die oder das? ___ Eis' }), 'der, die oder das? ___\u00a0Eis');
     assert.equal(questionText({ input: 'choice', question: 'Wie heißt das Wort: Ha___' }), 'Wie heißt das Wort: Ha___');
     assert.equal(questionText({ input: 'number', question: '7 · 8' }), '7 · 8\u00a0=\u00a0?');
+    assert.equal(questionText({ input: 'number', chapter: 'math:binary', question: 'Zweiersystem 10011.  Zehnersystem = ?' }).split('\n')[0], 'Zweiersystem 10011.', 'no thousands');
 });
 
 test('what is asked and the sentence it is about have a line each', () => {

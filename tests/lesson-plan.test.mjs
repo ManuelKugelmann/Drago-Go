@@ -1,6 +1,7 @@
 // Lessons of the exercise book: every chapter can be taught, what is asked has one right answer among those offered, and the dragon's help never says it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { elsewhere } from './elsewhere.mjs';
 import { NATURE_SUBJECT } from '../src/data/natureLessons.js';
 import { stepsOf, wordsOf } from '../src/lessons/lines.js';
 import { lessonOf } from '../src/lessons/plan.js';
@@ -16,7 +17,7 @@ import { seeded } from './seeded.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, n) => n + 1), SUBJECTS = ['math', 'german', 'english', 'italian', NATURE_SUBJECT];
 /** The chapters whose tasks a dragon asks, and reading. */
-const chaptersOf = (subject, grade) => [...asked(subject, grade), readingChapter(subject, grade)].filter(Boolean);
+const chaptersOf = (subject, grade) => [...asked(subject, grade), ...elsewhere(subject, grade), readingChapter(subject, grade)].filter(Boolean);
 const SAID = 116, HELPED = 135, LINE = 60, STEPS = 12;
 
 const lesson = (chapter, grade, random, scripts) => lessonOf({ kind: chapter.kind, grade, random, scripts, steps: stepsOf(chapter, grade), words: wordsOf(chapter), language: 'Englisch',

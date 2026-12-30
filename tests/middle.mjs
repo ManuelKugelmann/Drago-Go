@@ -66,6 +66,46 @@ const WAYS = [
     [/^([IVXLCDM]+) = \?$/, (m) => romanWorth(m[1])],
     [/^Welche Zahl ist (\d+)\?$/, (m) => ({ one: (choice) => romanWorth(choice) === +m[1] })],
     [/^Größter gemeinsamer Teiler von (\d+) und (\d+)$/, (m) => countdown(+m[1]).find((one) => m[1] % one === 0 && m[2] % one === 0)],
+    [/^Zehnersystem (\d+)\. {2}Zweiersystem = \?$/, (m) => countdown(99999).find((one) => /^[01]+$/.test(one) && fromBits(one) === +m[1])],
+    [/^Zweiersystem: Nach ([01]+) kommt \?$/, (m) => countdown(99999).find((one) => /^[01]+$/.test(one) && fromBits(one) === fromBits(m[1]) + 1)],
+    [/^Zweiersystem ([01]+)\. {2}Zehnersystem = \?$/, (m) => fromBits(m[1])],
+    [/^Welche Dezimalzahl ist (\d+)\/(\d+)\?$/, (m) => ({ one: (choice) => endless(choice) === longhand(m[1], m[2]) })],
+    [/^Welcher Bruch ist ([\d.]+)…\?$/, (m) => ({ one: (choice) => longhand(...choice.split('/')) === endless(`${m[1]}…`) })],
+    [/^\d+\/\d+ = ([\d.]+)… {2}Die (\d+)\. Stelle nach dem Komma = \?$/, (m) => +endless(`${m[1]}…`)[1 + +m[2]]],
+    [/^(\d+)\/(\d+) auf Hundertstel gerundet = \?$/, (m) => Math.round((100 * m[1]) / m[2]) / 100],
+    [/^Welcher Bruch gibt eine Dezimalzahl, die nie aufhört\?$/, () => ({ one: (choice) => { const [top, bottom] = choice.split('/'); return (top * 10 ** 9) % bottom > 0; } })],
+    [/^(?:Raute|Drachenviereck): Diagonalen (\d+) cm und (\d+) cm\. {2}Flächeninhalt = \?$/, (m) => [2 * (m[1] / 2) * (m[2] / 2), 'cm²']],
+    [/^(?:Raute|Drachenviereck): (\d+) cm² groß, eine Diagonale (\d+) cm\. {2}Die andere = \?$/, (m) => [m[1] / (m[2] / 2), 'cm']],
+    [/^Raute: Seite (\d+) cm, Höhe (\d+) cm\. {2}Flächeninhalt = \?$/, (m) => [m[1] * m[2], 'cm²']],
+    [/^Raute: Seite (\d+) cm\. {2}Umfang = \?$/, (m) => [m[1] * 4, 'cm']],
+    [/^Drachenviereck: Seiten (\d+) cm und (\d+) cm\. {2}Umfang = \?$/, (m) => [+m[1] + +m[1] + +m[2] + +m[2], 'cm']],
+    [/^Kreisring: außen (\d+) cm, innen (\d+) cm Radius\. {2}Fläche = \? · π cm²$/, (m) => (+m[1] + +m[2]) * (m[1] - m[2])],
+    [/^Kreisbogen: Radius (\d+) cm, Winkel (\d+)°\. {2}Länge = \? · π cm$/, (m) => (m[1] * m[2]) / 180],
+    [/^Kreisausschnitt: Radius (\d+) cm, Winkel (\d+)°\. {2}Fläche = \? · π cm²$/, (m) => (m[1] ** 2 * m[2]) / 360],
+    [/^Kreisausschnitt: Radius (\d+) cm, Fläche (\d+) · π cm²\. {2}Winkel = \?$/, (m) => [(360 * m[2]) / m[1] ** 2, '°']],
+    [/^Kegel: Radius (\d+) cm, Mantellinie (\d+) cm\. {2}Mantelfläche = \? · π cm²$/, (m) => m[1] * m[2]],
+    [/^Kegel: Radius (\d+) cm, Mantellinie (\d+) cm\. {2}Oberfläche = \? · π cm²$/, (m) => m[1] * (+m[1] + +m[2])],
+    [/^Kegel: Radius (\d+) cm, Höhe (\d+) cm\. {2}Mantellinie = \?$/, (m) => [Math.hypot(m[1], m[2]), 'cm']],
+    [/^Kugel: Oberfläche (\d+) · π cm²\. {2}Radius in cm$/, (m) => Math.sqrt(m[1]) / 2],
+    [/^Quadratische Pyramide: a = (\d+) cm, Seitenhöhe (\d+) cm\. {2}(Mantel|Oberfläche) = \?$/, (m) => [2 * m[1] * m[2] + (m[3] === 'Mantel' ? 0 : m[1] ** 2), 'cm²']],
+    [/^A\((-?\d+)\|(-?\d+)\) und B\((-?\d+)\|(-?\d+)\)\. {2}Abstand = (√?)\?$/, (m) => (m[5] ? (m[3] - m[1]) ** 2 + (m[4] - m[2]) ** 2 : Math.hypot(m[3] - m[1], m[4] - m[2]))],
+    [/^Senkrecht zu einer Geraden mit Steigung (-?[\d.]+)(?:\/(\d+))?\. {2}Steigung = \?$/, (m) => -1 / (m[1] / (m[2] ?? 1))],
+    [/^Welche Gerade ist parallel zu y = (.*)x ([-+]) (\d+)\?$/, (m) => ({ one: (choice) => steepness(choice) === steepness(`y = ${m[1]}x`) })],
+    [/^Welche Gerade steht senkrecht auf y = (.*)x ([-+]) (\d+)\?$/, (m) => ({ one: (choice) => Math.abs(steepness(choice) * steepness(`y = ${m[1]}x`) + 1) < 1e-9 })],
+    [/^(\d*)x² ([-+]) (\d*)x ([-+]) (\d+) = 0\. {2}b² - 4ac = \?$/, (m) => under(m)],
+    [/^Wie viele Lösungen hat (\d*)x² ([-+]) (\d*)x ([-+]) (\d+) = 0\?$/, (m) => 1 + Math.sign(under(m))],
+    [/^Wie viele Lösungen hat \(x [-+] \d+\)² = (-?\d+)\?$/, (m) => 1 + Math.sign(m[1])],
+    [/^x² [-+] (\d+)x \+ c = 0 hat genau eine Lösung\. {2}c = \?$/, (m) => m[1] ** 2 / 4],
+    [/^(\d+) kg zu (\d+) € und (\d+) kg zu (\d+) € gemischt\. {2}Preis für 1 kg = \?$/, (m) => [(m[1] * m[2] + m[3] * m[4]) / (+m[1] + +m[3]), '€']],
+    [/^(\d+) kg zu (\d+) € und \? kg zu (\d+) €\. {2}1 kg kostet dann (\d+) €$/, (m) => (m[1] * m[4] - m[1] * m[2]) / (m[3] - m[4])],
+    [/^(\S+) und (\S+) (\d+) : (\d+), zusammen (\d+) ml\. {2}(\S+) = \?$/, (m) => [(m[5] / (+m[3] + +m[4])) * (m[6] === m[1] ? m[3] : m[4]), 'ml']],
+    [/^(\S+) und (\S+) (\d+) : (\d+), davon sind (\d+) ml (\S+)\. {2}(\S+) = \?$/, (m) => { assert.notEqual(m[6], m[7]); return [m[7] === m[1] ? (m[5] / m[4]) * m[3] : (m[5] / m[3]) * m[4], 'ml']; }],
+    [/^Brutto (\d+) kg, Tara (\d+) kg\. {2}Netto = \?$/, (m) => [m[1] - m[2], 'kg']],
+    [/^Netto (\d+) kg, Tara (\d+) kg\. {2}Brutto = \?$/, (m) => [+m[1] + +m[2], 'kg']],
+    [/^Brutto (\d+) kg, Netto (\d+) kg\. {2}Tara = \?$/, (m) => [m[1] - m[2], 'kg']],
+    [/^(\d+) Kisten, jede brutto (\d+) kg, Tara (\d+) kg\. {2}Netto zusammen = \?$/, (m) => [m[1] * m[2] - m[1] * m[3], 'kg']],
+    [/^Brutto (\d+) kg, Tara (\d+) %\. {2}Netto = \?$/, (m) => [(m[1] * (100 - m[2])) / 100, 'kg']],
+    [/^Brutto (\d+) kg, Netto (\d+) kg\. {2}Tara in Prozent = \?$/, (m) => [100 - (100 * m[2]) / m[1], '%']],
     [/^Kleinstes gemeinsames Vielfaches von (\d+) und (\d+)$/, (m) => countdown(m[1] * m[2]).reverse().find((one) => one % m[1] === 0 && one % m[2] === 0)],
     [/^Welche Zahl teilt (\d+) und (\d+)\?$/, (m) => ({ one: (choice) => m[1] % choice === 0 && m[2] % choice === 0 })],
     [/^Welche Zahl ist durch 2 und durch 3 teilbar\?$/, () => (one) => one % 6 === 0],
@@ -276,6 +316,21 @@ const WAYS = [
     [/^f\(x\) = (-?)(\d?)x² [-+] (\d+)x \+ \d; {2}(Tief|Hoch)punkt bei x(?: = \?)?$/, (m) => { assert.equal(m[4], m[1] ? 'Hoch' : 'Tief'); return m[3] / (2 * (m[2] || 1)); }],
     [/^y = (\d+)x und x \+ y = (\d+); {2}x(?: = \?)?$/, (m) => m[2] / (1 + +m[1])],
 ];
+
+const fromBits = (text) => [...String(text)].reduce((all, bit) => 2 * all + +bit, 0);
+const PLACES_DRAWN = 14;
+/** 5/12 divided on paper, place after place: "0.41666666666666" */
+const longhand = (top, bottom) => { let rest = +top, text = '0.'; for (let n = 0; n < PLACES_DRAWN; n++) { rest *= 10; text += Math.floor(rest / bottom); rest %= bottom; } return text; };
+/** "0.41666…" goes on with the shortest row of digits that stands there at least twice at its end; without the dots it is over. */
+const endless = (choice) => {
+    const text = plain(choice).replace('…', '');
+    if (!choice.includes('…')) return text;
+    const digits = text.slice(2), many = [1, 2, 3].find((one) => digits.length >= 2 * one && digits.slice(-one) === digits.slice(-2 * one, -one)), again = digits.slice(-many);
+    return `0.${(digits + again.repeat(PLACES_DRAWN)).slice(0, PLACES_DRAWN)}`;
+};
+/** y = -0.5x + 3 -> -0.5 */
+const steepness = (line) => { const [, by] = /^y = (-?[\d.]*)x/.exec(plain(line)); return /\d/.test(by) ? +by : by === '-' ? -1 : 1; };
+const under = (m) => { const at = m.length - 5, [a, b, c] = [m[at] || 1, (m[at + 1] === '-' ? -1 : 1) * (m[at + 2] || 1), (m[at + 3] === '-' ? -1 : 1) * m[at + 4]]; return b * b - 4 * a * c; };
 
 function rightOf(question) {
     const known = [...QUADRILATERALS, ...CHARTS, ...CONGRUENT, ...TRIANGLE_RULES, ...SIGNIFICANCE].find(({ text }) => text === question);
