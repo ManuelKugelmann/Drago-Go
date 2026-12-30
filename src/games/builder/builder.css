@@ -46,7 +46,7 @@
         --low-top: max(8px, env(safe-area-inset-top));
     }
     .game:has(> .game-stage:not([hidden]) > .builder) > .game-head { max-width: 760px; }
-    .game.game-counts:has(> .game-stage:not([hidden]) > .builder) { --count-high: 0px; --count-wide: 48px; --count-side: 56px; --count-foot: auto; } /* the lamps beside the words */
+    .game.game-counts:has(> .game-stage:not([hidden]) > .builder) { --count-high: 0px; --count-wide: 56px; --count-side: 64px; --count-foot: auto; } /* the lamps beside the words: four of them at the most */
     .game:has(> .game-stage:not([hidden]) > .builder) .game-say { font-size: 15px; }
     .game .game-count .lights.builder-dots { --lamp: 12px; }
     .game:has(> .game-stage:not([hidden]) > .builder) > .game-stage { max-width: 760px; }

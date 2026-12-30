@@ -1,5 +1,6 @@
 /* The flight is the whole window; the head and what is counted lie on its sky. */
 .game:has(.race) { --tail: 46%; }
+.game.game-counts:has(.race) { --count-wide: calc(100% - 20px); } /* gates and place take the bubble's whole width: beside a tail in its middle there is no room for them */
 
 .race {
     position: absolute;
