@@ -2,6 +2,8 @@
 // light: every colour is multiplied by it, and faded: so much of its own colour each one loses before, 0–1; evening and night are those of all painted places (LIGHTS in data/light.js),
 // a little lighter, so that the child finds its way. haze: what far things fade into. sky: its blue overhead.
 // mist: the same over the land, below the horizon, so that far land does not look like a lake. lamps: how brightly the windows shine (0–1). The night is blue and friendly, never black.
+import { blend, mix } from './sunlit.js';
+
 export const DAYLIGHT = {
     day: { light: [1.02, 1, 0.94], faded: 0, haze: [0.72, 0.83, 0.82], mist: [0.64, 0.77, 0.79], sky: [0.22, 0.50, 0.68], glow: [1.0, 0.91, 0.66], lamps: 0 },
     dusk: { light: [1.02, 0.90, 0.76], faded: 0.2, haze: [0.95, 0.74, 0.60], mist: [0.78, 0.68, 0.62], sky: [0.55, 0.54, 0.64], glow: [1.0, 0.80, 0.48], lamps: 0.7 },
@@ -21,14 +23,13 @@ const DULL = [0.86, 0.90, 0.95], PALE = [0.97, 1.0, 1.03];
 /** Snow keeps white in warm light: this much of the yellow is taken out of it, or a snowy evening looks like a desert. */
 const COOLER = 0.5;
 
-const mix = (a, b, part) => a.map((one, i) => one + (b[i] - one) * part);
 const grey = (color) => { const tone = 0.3 * color[0] + 0.55 * color[1] + 0.15 * color[2]; return PALE.map((part) => tone * part); };
 
 /**
- * The light of a time of day in a weather (map/weather.js), under the open sky or under the vault. -> as above, and weather: how sharp shadows are, clouds, fog and lying snow, each 0–1
+ * dark: of darkNow() in sunset.js, or 'day', 'dusk', 'night'. The light of that hour in a weather (map/weather.js), under the open sky or under the vault. -> as above, and weather: how sharp shadows are, clouds, fog and lying snow, each 0–1
  */
-export function lightOf(daytime, { clouds, fog, white }, vault = false) {
-    const hours = vault ? VAULTLIGHT : DAYLIGHT, day = hours[daytime] ?? hours.day, dull = Math.max(Math.min(1, Math.max(0, (clouds - 0.45) / 0.5)), fog);
+export function lightOf(dark, { clouds, fog, white }, vault = false) {
+    const hours = vault ? VAULTLIGHT : DAYLIGHT, day = blend(dark, (time) => hours[time]), dull = Math.max(Math.min(1, Math.max(0, (clouds - 0.45) / 0.5)), fog);
     const haze = mix(day.haze, grey(day.haze), 0.7 * dull), sky = mix(day.sky, haze, Math.min(1, 0.72 * dull + 0.28 * fog));
     const [red, green, sea] = mix(day.light, day.light.map((part, i) => part * DULL[i]), dull * (1 - 0.6 * white));
     return {

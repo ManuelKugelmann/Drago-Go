@@ -3,6 +3,7 @@
 import './builder.css';
 import { createAsk } from '../../clear/ask.js';
 import { lights } from '../../kit/lights.js';
+import { reply } from '../../kit/reply.js';
 import { BUILDER_TEXT as TEXT } from '../../data/builder.js';
 import { tallOf } from '../../dragons/canvas.js';
 import { emit } from '../../events.js';
@@ -91,6 +92,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         <button type="button" class="builder-go act"></button>`;
     const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
     const go = root.querySelector('.builder-go');
+    reply(go);
     let seen = null; // called when the site is painted
     const there = new Promise((done) => { seen = done; });
     const way = lights(round.sites.length); // a lamp for every bridge of the round

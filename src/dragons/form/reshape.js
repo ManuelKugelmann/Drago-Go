@@ -12,8 +12,9 @@ import { bodyOf, NO_MORE } from '../painted/body.js';
 import { agedBody, oldOf } from './ages.js';
 import { eyeballOf } from '../../data/dragonEyeballs.js';
 import { ballsOf, EYEBALL, eyeOf, hollowed, lidsOf } from './eyeballs.js';
-import { givenUp, grownOn } from './grown.js';
+import { givenUp, grownOn, PLACED } from './grown.js';
 import { bonesOf, HANDS_FROM, PIECE } from './rig.js';
+import { coreOf, parted } from './parted.js';
 import { CARD, HIDE } from './shade.js';
 import { ROOTED } from './rooted.js';
 import { skinOf } from './skin.js';
@@ -208,7 +209,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     const seated = (point, deep) => { const i = nearest(point) * 3, out = surface.normals.subarray(i, i + 3), high = [0, 1, 2].reduce((sum, k) => sum + (point[k] - surface.positions[i + k]) * out[k], 0); return add(point, out, -high - deep); };
     const [horn] = rig.grow.horns, root = seated(horn?.line[0] ?? add(rig.sockets.eyeL.at, [-0.14, 0.12, 0]), SEAT * 0.8), tip = rig.sockets.tailTip.at, way = add(tip, at.tail6, -1), size = Math.hypot(...way);
     const spotted = look?.wingClaws && !look.wingType && Object.hasOwn(WRISTS, dragon.species) ? WRISTS[dragon.species] : null, held0 = spotted && onSheet(spotted), bends = held0?.bends, wrist = held0 && [...spotted, held0.depth]; // of its painted wing
-    const { pieces, hides } = wornBy(dragon, { seat: { root, line: horn && [root, horn.line[1]], wide: horn?.wide[0] }, brow, snout, crown: rig.grow.crown, tail: { end: tip, way: way.map((value) => value / size), wide: 0.026 }, eye: rig.sockets.eyeL.at, claws, wing: { root: at.wing1L, wrist, way: spread, long: long / ELBOW } }, colours);
+    const { pieces, hides } = wornBy(dragon, { under: seated, seat: { root, line: horn && [root, horn.line[1]], wide: horn?.wide[0] }, brow, snout, crown: rig.grow.crown, tail: { end: tip, way: way.map((value) => value / size), wide: 0.026 }, eye: rig.sockets.eyeL.at, claws, wing: { root: at.wing1L, wrist, way: spread, long: long / ELBOW } }, colours);
 
     const gone = givenUp(dragon), holds1 = (seat) => { let best = seat * 4; for (let k = best + 1; k < seat * 4 + 4; k++) if (pulls[k] > pulls[best]) best = k; return bones[holds[best]].key.replace(/[LR]$/, ''); }, end = nearest(tip);
     const grown = grownOn(dragon, skinOf(surface), { at, back: rig.grow.back, brow, brows: rig.brow, eye: rig.sockets.eyeL.at, tail: { end: tip, way: way.map((value) => value / size), seat: end, uv: [...surface.uvs.subarray(end * 2, end * 2 + 2)] }, holds: holds1 }, colours, byAge(SPROUTS, growth) * (1 + OLD.sprouts * oldOf(growth)), oldOf(growth));
@@ -218,17 +219,21 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
         const [i, share, slope] = [bent[n] * 3, bent[n + 1], bent[n + 2]], [a, b, c] = out.normals.subarray(i, i + 3), side = c / share, way = [a + stands[1] * slope * side, b - stands[0] * slope * side, side];
         out.normals.set(unit(way), i);
     }
-    const near = pieces.filter(({ piece }) => piece.rounds).map(({ piece }) => piece.at.slice(0, 3)); // where hide has grown up round a root
+    const near = pieces.filter(({ piece }) => piece.rounds).map(({ piece }) => coreOf(piece.at.slice(0, piece.ring * 3), piece.ring)[0].at); // where hide has grown up round a root
     for (let i = 0; i < count; i++) for (const root of near) { const a = was[i * 3] - root[0], b = was[i * 3 + 1] - root[1], c = was[i * 3 + 2] - root[2], off = a * a + b * b + c * c; if (off < ROOTS * ROOTS) out.tones[i * 4] = Math.max(out.tones[i * 4], 1 - Math.sqrt(off) / ROOTS); }
     for (let i = 0; i < count; i++) if (belongs[i] === PIECE.wing) out.tones[i * 4 + 1] = 1 - Math.min(1, Math.max(0, dotted(add([was[i * 3], was[i * 3 + 1], Math.abs(was[i * 3 + 2])], at.wing1L, -1), spread)) / ROOTED);
     const hide = HIDE_AT.map((off) => nearest(add(at.wing1L, off)));
     let from = count;
+    const worn = hides.horns ? [] : rig.grow.horns.flatMap(({ line, wide }) => [1, -1].map((side) => { // its horns, where they are now: what grows beside them keeps clear
+        const root = swollen([line[0][0], line[0][1], line[0][2] * side]), move = [...along(add(root, shiftAt[order.head]))];
+        return line.map(([x, y, z], i) => { horned(x, y, z * side); return { at: add([...spot], move), wide: wide[i] * Math.min(1, hornLong) }; });
+    }));
     const folds = { from: Infinity, at: [], out: [] }; // the wings that fold, as they lie on foot
     const root0 = root, small = Math.min(hides.horns ? 1.3 : 1, look?.horns === 'buds' ? 1 : hides.horns ? byAge(AGES.horns, growth) * body.horns : hornLong);
     for (const { piece, bone, root, foot, grows, wing } of pieces) {
-        const many = piece.at.length / 3;
+        const many = piece.at.length / 3, first = beginOf(piece);
         for (let i = 0; i < many; i++) {
-            const as = piece.at.slice(i * 3, i * 3 + 3), k = from + i, base = grows && baseOf(piece, i, root0), point = grows ? add(base, add(as, base, -1), small) : as;
+            const as = piece.at.slice(i * 3, i * 3 + 3), k = from + i, base = grows && baseOf(piece, i, root0, first), point = grows ? add(base, add(as, base, -1), small) : as;
             let held = [order[bone ?? 'hip'], 0, 0, 0], weights = [1, 0, 0, 0];
             if (wing) {
                 const side = point[2] < 0 ? 'R' : 'L', from1 = at[`wing1${side}`], far2 = wing === 'stiff' ? 0 : wing === 'painted' ? bends : smooth((dotted(add(point, from1, -1), spread) / long - BENDS[0]) / (BENDS[1] - BENDS[0]));
@@ -237,11 +242,12 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
             } else if (foot) held = [order[`${root[1] > HANDS_FROM ? 'fore' : 'hind'}4${point[2] < 0 ? 'R' : 'L'}`], 0, 0, 0];
             // it goes where its root goes, in one piece
             if (wing) winged(...point);
-            const own = wing ? null : bone === 'head' ? root ?? rootOf(piece, i) : bone ? tip : root, moved = wing ? add(spot, point, -1) : add(swollen(own), own, -1), move = bone === 'head' && !wing ? along(add(swollen(own), shiftAt[order.head])).slice() : [0, 0, 0];
+            const own = wing ? null : bone === 'head' ? root ?? rootOf(piece, i, first) : bone ? tip : root, moved = wing ? add(spot, point, -1) : add(swollen(own), own, -1), move = bone === 'head' && !wing ? along(add(swollen(own), shiftAt[order.head])).slice() : [0, 0, 0];
             held.forEach((one, j) => shiftAt[one].forEach((value, n) => { move[n] += value * weights[j]; }));
             out.positions.set(add(add(point, moved), move), k * 3);
             out.normals.set(piece.out.slice(i * 3, i * 3 + 3), k * 3);
-            out.made.set([9, 9, 9], k * 3); // far from eyes, mouth and markings
+            if (grows && piece.rounds) { const under = nearest(as) * 2; out.made.set([PLACED + surface.uvs[under], PLACED + surface.uvs[under + 1], 9], k * 3); } // hide has the colour of the skin it grew out of
+            else out.made.set([9, 9, 9], k * 3); // far from eyes, mouth and markings
             out.tones.set([...piece.tone.slice(i * 4, i * 4 + 3), 1 + piece.tone[i * 4 + 3]], k * 4);
             if (piece.folded) {
                 const shut = piece.folded.at.slice(i * 3, i * 3 + 3);
@@ -257,6 +263,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
             out.weights.set(weights, k * 4);
         }
         for (const corner of piece.corners) corners.push(from + corner);
+        if (grows && piece.ring && !piece.rounds) worn.push(coreOf(out.positions.subarray(from * 3, (from + many) * 3), piece.ring));
         from += many;
     }
     for (const { piece, seat, right } of grown) { // goes where the skin at its root goes, with all of that
@@ -272,6 +279,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
             out.weights.set(pulls.subarray(root * 4, root * 4 + 4), k * 4);
             out.rough[k] = CARD;
         }
+        parted(out.positions.subarray(from * 3, (from + many) * 3), piece.columns, worn, piece.joined);
         for (const corner of piece.corners) corners.push(from + corner);
         from += many;
     }
@@ -303,13 +311,16 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     const lift = [0, -soleOf(out, surface, order), 0]; // smaller paws of a grown one would hang in the air, the large ones of a young one go into the ground
     for (const all of [out.positions, folds.at]) for (let i = 1; i < all.length; i += 3) all[i] += lift[1];
     for (let i = 0; i < count; i++) if (belongs[i] === PIECE.body && out.positions[i * 3 + 1] < 0) out.positions[i * 3 + 1] *= FLAT; // the round heels of a baby
-    return { ...out, hide: hide.flatMap((i) => [...surface.uvs.subarray(i * 2, i * 2 + 2)]), hideFrom: hide[0], folds: folds.at.length ? folds : null, sewn: { from: sewn, of: lids.from }, lids: lids.tones, body, bones: bones.map((bone) => ({ ...bone, at: add(add(bone.key === 'jaw' && hinge ? hinge : bone.at, shifts[bone.key]), lift) })), index: Uint16Array.from([...balls.corners.map((corner) => from + corner), ...lids.corners.map((corner) => sewn + corner), ...keptOf(rig, surface, hides, gone, fins, lids.gone), ...corners]) };
+    for (const line of worn) for (const { at: point } of line) point[1] += lift[1];
+    return { ...out, horns: worn, hide: hide.flatMap((i) => [...surface.uvs.subarray(i * 2, i * 2 + 2)]), hideFrom: hide[0], folds: folds.at.length ? folds : null, sewn: { from: sewn, of: lids.from }, lids: lids.tones, body, bones: bones.map((bone) => ({ ...bone, at: add(add(bone.key === 'jaw' && hinge ? hinge : bone.at, shifts[bone.key]), lift) })), index: Uint16Array.from([...balls.corners.map((corner) => from + corner), ...lids.corners.map((corner) => sewn + corner), ...keptOf(rig, surface, hides, gone, fins, lids.gone), ...corners]) };
 }
 
 /** What a horn grows out of: branches too come out of the one root in the skull, only the one on the brow has its own, and thorns come out of the skin. */
-const baseOf = (piece, i, [x, y, z]) => piece.skin ?? (Math.abs(piece.at[2]) < 0.02 ? rootOf(piece, i) : [x, y, piece.at[i * 3 + 2] < 0 ? -z : z]);
+const baseOf = (piece, i, [x, y, z], first) => piece.skin ?? (Math.abs(first[2]) < 0.02 ? rootOf(piece, i, first) : [x, y, piece.at[i * 3 + 2] < 0 ? -z : z]);
+/** The place a piece begins at: the middle of the first ring of a tube. */
+const beginOf = ({ at, ring }) => (ring ? coreOf(at.slice(0, ring * 3), ring)[0].at : at.slice(0, 3));
 /** A horn moves with the place it begins at. */
-const rootOf = (piece, i) => [piece.at[0], piece.at[1], Math.abs(piece.at[2])].map((value, k) => (k === 2 && piece.at[i * 3 + 2] < 0 ? -value : value));
+const rootOf = (piece, i, first) => [first[0], first[1], Math.abs(first[2])].map((value, k) => (k === 2 && piece.at[i * 3 + 2] < 0 ? -value : value));
 
 /** How high the soles of its hind paws lie, heights. */
 function soleOf({ positions }, { pieces, bones, weights }, order) {

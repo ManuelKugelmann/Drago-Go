@@ -169,7 +169,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                 one.mesh.frustumCulled = false;
                 if (one.door) one.mesh.material.uniforms.turn.value = look.turn; else if (!one.thrown) one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
                 one.mesh.material.uniforms.seen.value = still || one.thrown ? 1 : 0; // it comes softly
-                one.tall = size[one.kind] * (look.dragon ? YOUNG + (1 - YOUNG) * 2 * (look.dragon.growth ?? 0) : 1);
+                one.tall = size[one.kind] * (look.dragon ? YOUNG + (1 - YOUNG) * 2 * Math.min(1, look.dragon.growth ?? 0) : 1);
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
                 (look.ready ?? stillPainted(look.canvas)).then(() => redrawn(one, look));

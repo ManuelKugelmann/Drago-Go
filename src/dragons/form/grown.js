@@ -32,7 +32,7 @@ function net(rows, columns, cell, tone, spot, out = spot.out) {
             if (i && j) { const a = (j - 1) * columns + i - 1, b = a + columns; corners.push(a, a + 1, b, a + 1, b + 1, b); }
         }
     });
-    return { at, out: outs, tone: tones, corners, grain, places };
+    return { at, out: outs, tone: tones, corners, grain, places, columns };
 }
 
 /** One that stands on the skin. spot: { at, out, uv, seat } of skin.js, up: where it grows to, way: where it leans to, lean: degrees, across: the way of its width, faces: where its light comes from, if not from where its skin looks */
@@ -58,9 +58,10 @@ function ribbon(ends, nth, lean, cell, tone) {
         grain.push([(column + ROOM + (((nth % RAYS) + i) / RAYS) * (1 - 2 * ROOM)) / CELLS, (row + 1 - ROOM - t * (1 - 2 * ROOM)) / ROWS]);
         places.push([PLACED + spot.uv[0], PLACED + spot.uv[1], t]);
     });
-    return { at, out, tone: tones, corners: [0, 1, 2, 1, 3, 2], grain, places };
+    return { at, out, tone: tones, corners: [0, 1, 2, 1, 3, 2], grain, places, columns: 2, joined: true };
 }
 
+const CLEARS = 0.45; // so much the hair at its cheeks stands off, or its jaw would cover it
 const SLOPES = 0.45; // so far its rims come down at the tip, or a deep ear would look cut off from the side
 /** An ear: a hollow leaf that grows out of the side of its head. */
 function ear({ cell, long, wide, up, face, bend, cup, falls = 0 }, spot, tone, small) {
@@ -84,7 +85,7 @@ function laid({ cell, long, wide }, spot, skin, tone, small) {
     return { ...piece, corners: piece.corners.map((_, i) => piece.corners[i - (i % 3) + [0, 2, 1][i % 3]]), places: piece.places.map(([u, v]) => [u, v, FLAT]) }; // its face looks out of the head
 }
 
-const mirroredCard = (piece) => ({ ...mirrored(piece), places: piece.places });
+const mirroredCard = (piece) => ({ ...mirrored(piece), places: piece.places, columns: piece.columns, joined: piece.joined });
 
 /** Its colour, and how much of that is the colour of the painting at its root: hide goes on in it, a green takes on a little of it. */
 function toneOf({ of = 'hide', tone: own, tints, hide = 0.15, pale = 0 }, colours, tint) {
@@ -103,8 +104,8 @@ export const givenUp = (dragon) => new Set(['tooth', ...Object.keys(growthsOf(dr
 export function grownOn(dragon, skin, places, colours, small = 1, old = 0) {
     const list = [], chance = seeded((hashText(dragon.species) ^ 0x51ed) >>> 0), half = (much) => (chance() - 0.5) * 2 * much, own = growthsOf(dragon, old), tint = dragon.look?.sortTint, { at: bones } = places;
     const put = (piece, seat, alone) => { list.push({ piece, seat, right: false }); if (!alone) list.push({ piece: mirroredCard(piece), seat, right: true }); };
-    /** What is hide or hair gets pale with age; leaves and moss stay green. */
-    const toned = (material) => { const { tone, tints } = MATERIALS[material], [r, g, b, hide] = toneOf(MATERIALS[material], colours, tint); return tone || tints ? [r, g, b, hide] : [...mix([r, g, b], PALE, 0.6 * old), hide * (1 - 0.6 * old)]; };
+    /** What is hide or hair gets pale with age; leaves and moss stay green, thorns as dark as its horns. */
+    const toned = (material) => { const { tone, tints, of } = MATERIALS[material], [r, g, b, hide] = toneOf(MATERIALS[material], colours, tint); return tone || tints || of === 'horns' ? [r, g, b, hide] : [...mix([r, g, b], PALE, 0.6 * old), hide * (1 - 0.6 * old)]; };
     /** One card, and its mirror image unless it stands in the middle. */
     function grow(material, { spot, up = spot.out, way, across, lean, long, alone = false, bend, faces, slim = 1, sweeps }) {
         const { cell, broad, wild } = MATERIALS[material], turn = half(wild * TURNED), size = small * (1 + half(wild * 0.25));
@@ -167,12 +168,13 @@ export function grownOn(dragon, skin, places, colours, small = 1, old = 0) {
             for (const [share, aside, long, lean] of chin) {
                 const turn = aside * DEGREE, spot = skin.last([jaw + (nose - jaw) * share, eye[1] - 0.08, 0.002], [0, -Math.cos(turn), Math.sin(turn)], 0.2);
                 if (!spot) continue;
-                const down = unit([0, -1, aside ? 0.12 : 0]), back = [-1, 0, 0];
-                for (const across of aside ? [unit([-0.8, 0, 0.6])] : [back, [0, 0, 1]]) grow(material, { spot, up: down, way: back, across, lean, long: long * size, bend: 22, alone: !aside, faces: unit([0.35, 0.3, aside ? 0.8 : 0]) }); // it hangs under its chin, but catches the light
+                const down = unit(add([0, -1, 0], spot.out, aside ? CLEARS : 0)), back = beside([-1, 0, 0], down);
+                for (const across of aside ? [unit(add(back, [0, 0, 1], 0.6))] : [back, [0, 0, 1]]) grow(material, { spot, up: down, way: back, across, lean, long: long * size, bend: 22, alone: !aside, faces: unit([0.35, 0.3, aside ? 0.8 : 0]) }); // it hangs under its chin, but catches the light
             }
             for (const [share, long, lean, droop] of places.brows ? brows : []) {
                 const [x, y] = along(places.brows, share), spot = skin.last([x, y - 0.012, 0.002], unit([0, 0.2, 1]), THROUGH);
-                if (spot) grow(material, { spot, up: unit([-0.35, 0.75, 0.55]), way: unit([-0.95, 0.05, 0.3]), across: unit([-0.2, 0.75, -0.6]), lean, long: long * size, bend: droop, slim: 0.42 });
+                const way = spot && beside(add(along(places.brows, share + 0.12), along(places.brows, share - 0.12), -1), spot.out); // it lies over the skin along the brow, towards its ear
+                if (spot) grow(material, { spot, way, across: unit(cross(spot.out, way)), lean, long: long * size, bend: droop, slim: 0.42 });
             }
         },
         coat({ on, apart, up: least, long, lean }, material) {

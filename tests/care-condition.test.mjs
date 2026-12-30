@@ -26,8 +26,8 @@ test('days with the child: the first day is day one, also with a wrong clock', (
 
 test('age and nature have a word at every size and for every nature', () => {
     for (const nature of NATURES) assert.ok(NATURE_WORDS[nature], nature);
-    const words = [0, 0.5, 1].map((growth) => conditionOf({ food: 80, learning: 20, growth, friend: { since: 0 } }, 'shy', DAY));
-    assert.equal(new Set(words.map((one) => one.age)).size, 3);
+    const words = [0, 0.5, 1, 2].map((growth) => conditionOf({ food: 80, learning: 20, growth, friend: { since: 0 } }, 'shy', DAY));
+    assert.equal(new Set(words.map((one) => one.age)).size, 4);
     assert.equal(words[0].nature, 'schüchtern');
 });
 

@@ -13,12 +13,14 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | the name of a thing or a place in a picture | bright letters only, no box | `#fff4dc`, `var(--lettering)`, `var(--breath)` |
 | what happens at a tap | `button`: honey-coloured wood; `button.secondary`: weathered wood for what stands beside it. In a game add the class `act`, it gets the painted letters | `src/style.css` |
 | a question, a task, a rule | a box of paper with a line of ink, as the captions in a graphic novel, plain letters | `.sheet` (`b` its heading, `small` its second line); in games also `.game-slip`; for a box of its own `var(--paper)`, `var(--boxed)`, `border-radius: 3px` |
+| a notice that nobody says | the same box of paper, its words lettered: a caption | `.map-toast`, `.map-hint`, `.base-board` in `src/style.css` |
 | what is learned with: digits, letters, words, answers | plain letters, never the painted ones | the game's own stones, cards, tiles |
 | how far one is | small paper lamps on a string: dark, `lit`, `low` (done, but not right the first time), `now` | `src/kit/lights.js` |
 | a map, a sheet with a drawing on it, in a place seen from above | `weighed`: it lies on the ground, its shade close, a pebble on two corners | `src/kit/weighed.css` |
 | a toy of several pieces on the ground (stones, planks) | `data-lies` on its drawing (list `LYING` in `src/base/things.js`): each piece has its own close shade, no spot under all of them | `src/scene3d/lying.js`, `bubbles.css` |
 | what is chosen or meant | a ring of `var(--ring)`, 3 to 4 px | `outline` |
 | somebody speaks | a balloon inked by hand, cream inside, its bent tail leads to the mouth: `speaks(box)`; the words in a child of the box. It is drawn round the words, not round the box: they stand in its middle with the same air on all sides (owner, 2026-12-29), so the box needs no size of its own for each sentence | `src/kit/speaks.js`, `src/kit/balloon.js` |
+| the child answers, or says that it goes on ("Los!", "Nochmal", "Fertig") | a balloon, too, its paper warm (`.secondary`: plain), its tail out of the picture towards the child: `reply(button)`. The button's box takes the taps, at least 48 px high; no board, no ropes | `src/kit/reply.js`, `speaks.css` |
 | how a dragon is doing | a box of paper with an ink line under its name at the top (`src/base/status.js`, `.status-rows`); in the balloon stands only what it says; in a meeting the lamps for solved tasks hang under its name | home, meeting |
 
 - Words never lie loose on a picture: they stand on one of these.

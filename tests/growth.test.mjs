@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { growthText } from '../src/data/base.js';
-import { EARNS, TOP_LEVEL, earn, growthOf } from '../src/care/growth.js';
+import { EARNS, OLD_FROM, OLDEST, TOP_LEVEL, earn, growthOf } from '../src/care/growth.js';
 import { bookPages } from '../src/book/pages.js';
 import { CATEGORIES, SPECIES } from '../src/data/dragons.js';
 
@@ -26,6 +26,14 @@ test('growing never goes backwards and ends fully grown at the top level', () =>
     }
     assert.deepEqual(last, { level: TOP_LEVEL, progress: 1, tasksLeft: 0, growth: 1 });
     assert.equal(TOP_LEVEL, 10);
+});
+
+test('a grown dragon stays as it is for some 2000 tasks and is very old after some 10 000, at the same level', () => {
+    assert.ok(OLD_FROM / EARNS.task >= 2000 && OLDEST / EARNS.task >= 10000);
+    for (const xp of [1220, OLD_FROM]) assert.equal(growthOf({ xp }).growth, 1);
+    for (let xp = 0, last = 0; xp <= OLDEST * 1.2; xp += 500) { const { growth } = growthOf({ xp }); assert.ok(growth >= last && growth <= 2, `${xp}`); last = growth; }
+    assert.equal(growthOf({ xp: (OLD_FROM + OLDEST) / 2 }).growth, 1.5);
+    assert.deepEqual(growthOf({ xp: OLDEST * 9 }), { level: TOP_LEVEL, progress: 1, tasksLeft: 0, growth: 2 });
 });
 
 test('a child may practise with one dragon all day: every task counts, and some 120 of them make it grown up', () => {

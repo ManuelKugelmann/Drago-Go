@@ -38,6 +38,7 @@ import { createDiscovery } from './discover.js';
 import { SAVE_VERSION, approach, complete, crystalsBrought, levelChoices, readIsland, restore, savedFinished, savedSecrets, savedSights, savedStates, tasksLeft, thingAt, withSecretTaken } from './rules.js';
 import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from './story.js';
 import { appear, drawn } from '../kit/appear.js';
+import { reply } from '../kit/reply.js';
 import { createScene, drawScene, isPainted, joyScene, leaveScene, notePace, resizeScene, spotOf, stirScene, tileAt, useArt, wakeDragon } from './view.js';
 
 
@@ -128,6 +129,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         <div class="adventure-talk"><p role="status"></p><button type="button" class="adventure-do act" hidden></button></div>`;
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('.adventure-map'), doButton = $('.adventure-do');
+    reply(doButton);
     $('h2').textContent = island.name;
     let dressedFor = null; // whether the pictures that were asked for are those of a painted landscape; null: none yet
     const fit = () => {

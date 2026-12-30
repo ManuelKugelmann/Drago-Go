@@ -67,7 +67,7 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - *Aufräumen*: Geröll und Gestrüpp in Höhle und Garten wegschaffen, Regale einräumen
 - *Sammeln*: Stein, Kristall, Holz und Gras in den Tälern der Hohlwelt
 - *Wegzeichen, Tore und Quellen* an den Wegen der Hohlwelt: mit richtigen Antworten wecken, dann zeigen sie den Weg, führen in ein fernes Tal oder geben Wasser für den Acker
-- *Bauen*: frei im Drachenland; im Waldtal ein Baumhaus für die Drachen dort
+- *Bauen*: frei im Drachenland; in jedem Tal der Hohlwelt etwas Großes für die Drachen dort: Baumhaus, Leuchtturm, Eisrutsche, Sternwarte, Sonnenuhr, Windmühle, Schmiede, Segelboot
 - *Drachenei wärmen*: Glut und Kristalle dafür finden
 
 **Spiele** – 26 mit den eigenen Drachen

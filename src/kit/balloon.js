@@ -64,6 +64,6 @@ export function towards(wide, high, [x, y]) {
 /** The whole balloon as SVG, drawn a little beyond its box. mouth: [x, y] from its upper left corner, or null for words that nobody says. line: px at the thin side; full: as in outline(). */
 export function balloon(wide, high, { mouth = null, seed = 1, line = 1.7, full } = {}) {
     const way = mouth && towards(wide, high, mouth), shapes = [softly(outline(wide, high, seed, full)), ...(way ? [tail(way.root, way.tip)] : [])];
-    const drawn = (fill, stroke) => shapes.map((d) => `<path d="${d}" fill="${fill}"${stroke ? ` stroke="${fill}" stroke-width="${stroke}" stroke-linejoin="round"` : ''}/>`).join('');
+    const drawn = (fill, stroke) => shapes.map((d) => `<path d="${d}"${stroke ? '' : ' class="paper"'} fill="${fill}"${stroke ? ` stroke="${fill}" stroke-width="${stroke}" stroke-linejoin="round"` : ''}/>`).join('');
     return `<svg class="balloon" xmlns="http://www.w3.org/2000/svg" width="${wide}" height="${high}" aria-hidden="true"><g transform="translate(0.7 0.9)">${drawn(INK, (line + 0.7) * 2)}</g>${drawn(INK, line * 2)}${drawn(PAPER, 0)}</svg>`;
 }

@@ -19,7 +19,6 @@
     /* painted frames (public/art/kit/, made by scripts/cut-kit.py) for `border-image`: where in the picture its corners
        end / how large they are shown / how far they reach over the box, whose own ground must not show outside the edge.
        They lie over the plain box, which stays as it is where a picture is missing. */
-    --frame-board: url(/art/kit/board.webp) 60 fill / 26px / 2px;
     --frame-main: url(/art/kit/main.webp) 60 fill / 20px / 2px;
     --frame-main-good: url(/art/kit/main-good.webp) 60 fill / 20px / 2px;
     --frame-plain: url(/art/kit/plain.webp) 60 fill / 20px / 2px;
@@ -273,24 +272,29 @@ body:has(> [role='dialog']) { overflow: hidden; }
     pointer-events: none;
 }
 
+/* what nobody says: a caption, as in a graphic novel */
+.map-hint,
+.map-toast,
+.base-board {
+    position: absolute;
+    border-radius: 3px;
+    background: var(--paper);
+    box-shadow: var(--boxed);
+    color: var(--ink);
+    font: 700 15px/1.3 var(--lettering);
+    font-variant-numeric: lining-nums;
+    text-align: center;
+    text-wrap: balance;
+    pointer-events: none;
+}
 .map-hint,
 .map-toast {
-    position: absolute;
     left: 12px;
     right: 12px;
     margin: 0 auto;
-    max-width: 30em;
-    padding: 9px 20px 11px;
-    border: 0 solid transparent;
-    border-image: var(--frame-board);
-    border-radius: 8px;
-    background: #c79f69 padding-box;
-    color: #2f1c10;
-    font: 700 15px/1.3 var(--lettering);
-    text-align: center;
-    text-shadow: var(--worn);
-    text-wrap: balance;
-    pointer-events: none;
+    width: fit-content;
+    max-width: min(30em, 100% - 24px);
+    padding: 7px 16px 9px;
 }
 
 .map-hint { top: max(12px, env(safe-area-inset-top)); }

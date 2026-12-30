@@ -3,6 +3,7 @@
 import './clock.css';
 import { fitWords } from '../../fit-words.js';
 import { lights } from '../../kit/lights.js';
+import { reply } from '../../kit/reply.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { createFace } from './face.js';
@@ -36,6 +37,7 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
         <div class="clock-choices"></div>`;
     board.classList.toggle('clock-reckons', round.some(({ ask }) => ask)); // long questions: they get a sheet of one height
     const $ = (selector) => board.querySelector(selector), slip = $('.clock-ask');
+    reply($('.clock-done'));
     new ResizeObserver(() => fitWords(slip)).observe(slip); // the phone is turned: the slip has another size, its words are fitted to that one
     const way = lights(round.length); // a lamp for every clock
     way.node.classList.add('clock-dots');

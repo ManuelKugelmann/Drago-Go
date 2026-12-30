@@ -29,16 +29,20 @@ const seeds = Array.from({ length: 4000 }, (_, i) => (i * 2654435761) >>> 0), ag
 test('wild dragons come in all ages, half of them children, and the same dragon is always as old', () => {
     const many = {};
     for (const seed of seeds) many[ageOf(wildGrowth(seed))] = (many[ageOf(wildGrowth(seed))] ?? 0) + 1;
-    const [child, young, grown] = AGES.map(({ name }) => many[name] / seeds.length);
-    assert.ok(child > 0.45 && child < 0.55 && young > 0.27 && young < 0.37 && grown > 0.13 && grown < 0.23, `${child} ${young} ${grown}`);
+    const [child, young, grown, old] = AGES.map(({ name }) => many[name] / seeds.length);
+    assert.ok(child > 0.45 && child < 0.55 && young > 0.27 && young < 0.37 && grown > 0.1 && grown < 0.18 && old > 0.02 && old < 0.06, `${child} ${young} ${grown} ${old}`);
     for (const seed of seeds.slice(0, 50)) assert.equal(wildXp(seed), wildXp(seed));
 });
 
-test('a wild dragon keeps its age when it joins, and can still grow', () => {
+test('a child without a dragon meets none that is old, and all others are as old as ever', () => {
+    for (const seed of seeds) assert.ok(wildGrowth(seed) > 1 ? wildGrowth(seed, true) < 0.34 : wildGrowth(seed, true) === wildGrowth(seed));
+});
+
+test('a wild dragon keeps its age when it joins, and can still grow unless it is old and wise', () => {
     for (const seed of seeds.slice(0, 300)) {
         const book = grow({}, 'friend', wildXp(seed)), { growth, level, tasksLeft } = growthOf(book.friend);
         assert.equal(growth, wildGrowth(seed));
-        assert.ok(level < 10 && tasksLeft > 0);
+        assert.ok(growth > 1.5 || (level < 10 && tasksLeft > 0));
     }
 });
 

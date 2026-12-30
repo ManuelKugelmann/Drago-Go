@@ -14,16 +14,25 @@ import { HANDS_FROM } from './rig.js';
 import { clawsAt, wingsOfType } from './wings.js';
 
 const DEGREE = Math.PI / 180, THICK = 0.006;
+const HIDDEN = SEAT * 1.15; // so much of a horn its hide goes along, heights
+const UNDER = 0.012, FOLLOWS = [[0, 1], [1, 0.5]]; // so deep in the skin the lowest corners of the hide round a horn lie, heights; [row of its corners, how much of that way it goes along]
 const both = (pieces) => [...pieces, ...pieces.map(mirrored)];
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-/** The hide round a horn that begins with this line. */
-const seated = (line, wide, hide, edge = COLLAR.horn) => collar([line[0], line.reduce((best, point) => (far(point, line[0]) <= SEAT * 1.15 ? point : best))], wide, edge, hide);
+/** The hide round the root of a horn. under(point, deep): that place, but so deep under the skin: its lowest corners lie there all around, so it rises out of the skin and nowhere stands off it */
+function seated(line, wide, hide, under, edge = COLLAR.horn) {
+    const piece = collar([line[0], line.reduce((best, point) => (far(point, line[0]) <= HIDDEN * 1.001 ? point : best))], wide, edge, hide), { at, ring } = piece;
+    if (edge.foot) for (let k = 0; k < ring; k++) {
+        const side = at[k * 3 + 2] < 0 ? -1 : 1, to = under([at[k * 3], at[k * 3 + 1], at[k * 3 + 2] * side], UNDER), move = [to[0] - at[k * 3], to[1] - at[k * 3 + 1], to[2] * side - at[k * 3 + 2]];
+        for (const [row, much] of FOLLOWS) for (let n = 0; n < 3; n++) at[(row * ring + k) * 3 + n] += move[n] * much;
+    }
+    return piece;
+}
 /** seat: { root, line, wide } of the horn it was painted with, brow: (x) -> a point on the middle of its forehead. */
-function hornsOf(name, species, seat, brow, { lit, dark }, hide) {
+function hornsOf(name, species, { seat, brow, under }, { lit, dark }, hide) {
     const { one, shield } = GROWN[name], pair = GROWN[name].pair && { ...GROWN[name].pair, ...FORM_PAIRS[name] }, misses = MISSING[species] ?? [], pieces = [];
     const made = ({ long, wide, bend, turn = 0, blunt, grain, tines }, root, spread, size) => horn({ root, lean: 12 + turn, bend, long: long * SKULL * size + SEAT, wide: (long * wide * SKULL * size) / 2 + 0.006, spread, seat: SEAT, blunt, grain, tines, lit, dark });
-    const grown = (one, wide) => [...one.pieces, seated(one.line, wide, hide, pair?.collar)], thick = ({ long, wide }, size) => (long * wide * SKULL * size) / 2 + 0.006;
+    const grown = (one, wide) => [...one.pieces, seated(one.line, wide, hide, under, pair?.collar)], thick = ({ long, wide }, size) => (long * wide * SKULL * size) / 2 + 0.006;
     if (pair && !misses.includes('pair')) pieces.push(...both(grown(made(pair, seat.root, SPREAD[name] ?? SPREAD.others, 1), thick(pair, 1))));
     if (one && !misses.includes('one')) pieces.push(...grown(made(one, brow(seat.root[0] + BROW.ahead), [0, 0], BROW.size), thick(one, BROW.size)));
     if (shield && !misses.includes('shield')) {
@@ -78,8 +87,8 @@ function feetWear(name, claws, { lit, dark }, bright) {
 export function wornBy({ species, look, seed }, places, colours) {
     const pieces = [], hides = { horns: false, claws: false, tail: false, back: false, ear: false, wing: false, necklace: true, cap: false }, mushroom = mushroomOf({ species, look }); // a necklace is nothing that grows
     if (mushroom) { hides.cap = true; for (const piece of capOn(mushroom, colours.cap, CAP_SEAT, seeded((seed ^ hashText('mushroom')) >>> 0))) pieces.push({ piece, bone: 'head', root: CAP_SEAT.middle }); }
-    if (look?.horns && GROWN[look.horns]) { hides.horns = true; for (const piece of hornsOf(look.horns, species, places.seat, places.brow, colours.horns, colours.hide)) pieces.push({ piece, bone: 'head', grows: true }); }
-    else if (places.seat.line) for (const piece of both([collar([places.seat.line[0], mix(places.seat.line[0], places.seat.line[1], Math.min(1, (SEAT * 1.15) / far(...places.seat.line)))], places.seat.wide * 0.94, COLLAR.horn, colours.hide)])) pieces.push({ piece, bone: 'head', grows: true });
+    if (look?.horns && GROWN[look.horns]) { hides.horns = true; for (const piece of hornsOf(look.horns, species, places, colours.horns, colours.hide)) pieces.push({ piece, bone: 'head', grows: true }); }
+    else if (places.seat.line) for (const piece of both([seated([places.seat.line[0], mix(places.seat.line[0], places.seat.line[1], Math.min(1, HIDDEN / far(...places.seat.line)))], places.seat.wide * 0.94, colours.hide, places.under)])) pieces.push({ piece, bone: 'head', grows: true });
     if (places.crown && !hides.horns) for (const piece of crownOf(places.crown, species, colours.horns)) pieces.push({ piece, bone: 'head', grows: true });
     if (look?.eggTooth) { const tip = places.snout(EGG_TOOTH.faces); for (const piece of eggTooth(tip)) pieces.push({ piece, bone: 'head', root: tip.at }); }
     hides.tail = Boolean(look?.tail);
