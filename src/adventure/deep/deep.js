@@ -18,7 +18,7 @@ import { lookOf, speck, tileFor } from '../look.js';
 import { thingAt } from '../rules.js';
 import { drawStandingTile, roomBehind, standingNames } from '../standing.js';
 import { variedStands } from '../stands.js';
-import { drawThing } from '../things.js';
+import { drawThing, shownOf } from '../things.js';
 import { hangDrift } from './drifting.js';
 import { asideFrom, asideIn, eyeOn, horizonOf, liftTo, screenOf, slantOf, tileUnder, uprightTall } from './eye.js';
 import { createLean } from '../../encounter/lean.js';
@@ -175,7 +175,7 @@ export function createDeep(scene, { lost, ready, inSight }) {
     // A thing is painted again only when something about it has changed.
     function dressThings(state) {
         for (const thing of island.things) {
-            const now = [state.done[thing.id], state.steps[thing.id], thing.kind === 'shrine' || thing.kind === 'exit' ? state.placed : 0, Boolean(scene.ending || scene.found)].join();
+            const now = `${shownOf(island, state, thing)},${Boolean(scene.ending || scene.found)}`;
             if (shown.get(thing.id) === now) continue;
             shown.set(thing.id, now);
             if (thing.kind === 'void' && state.done[thing.id]) { stage.remove(thing.id); upright.delete(thing.id); continue; } // nothing of it is left

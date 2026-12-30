@@ -5,7 +5,7 @@ import { CATEGORIES } from '../src/data/dragons.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
 import { STORY } from '../src/data/story.js';
 import { pathNextTo } from '../src/adventure/path.js';
-import { SAVE_VERSION, approach, complete, crystalsBrought, newState, readIsland, restore, savedFinished } from '../src/adventure/rules.js';
+import { SAVE_VERSION, WELL_LEVELS, approach, complete, crystalsBrought, newState, readIsland, restore, savedFinished, wellLevel } from '../src/adventure/rules.js';
 import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from '../src/adventure/story.js';
 
 const IDS = ISLANDS.map((level) => level.id);
@@ -92,6 +92,31 @@ test('the finale has one spot for every kind of dragon and is finished by each o
         const minutes = (tasks * 25 + order.length * 4 + steps * 2 * 0.17) / 60;
         assert.ok(minutes >= 25 && minutes <= 32, `with ${category}: ${tasks} tasks, ${steps} steps, about ${minutes.toFixed(1)} minutes`);
     }
+});
+
+test('the well of embers on the summit fills with the solved tasks and reaches its rim when all ember crystals are found', () => {
+    assert.equal(summit.well, true);
+    assert.equal(ISLANDS.some((level) => readIsland(level).well), false);
+    assert.equal(wellLevel(summit, newState(summit)), 0);
+    const found = (state) => state.gems + state.placed >= summit.gems;
+    for (const category of [undefined, ...Object.keys(CATEGORIES)]) {
+        const dragon = category && { name: 'Testdrache', category }, seen = new Set();
+        let state = newState(summit), before = 0;
+        for (let turns = 1; !state.finished && turns < 400; turns++) { // one visit at a time
+            state = play(summit, dragon, state, 1).state;
+            const level = wellLevel(summit, state);
+            assert.ok(level >= before, `with ${category}: the well never sinks (${before} -> ${level})`);
+            assert.equal(level === WELL_LEVELS, found(state), `with ${category}: at the rim exactly when all crystals are found`);
+            seen.add(before = level);
+        }
+        assert.ok(state.finished);
+        assert.deepEqual([...seen].sort(), Array.from({ length: WELL_LEVELS + 1 }, (_, level) => level), `with ${category}: every step of the well is seen on the way`);
+        assert.equal(wellLevel(summit, restore(summit, JSON.parse(JSON.stringify(state)))), 0); // played again, it begins empty
+    }
+    // a thing that is done counts with all its tasks, whatever is stored of its steps; more than a run is never counted
+    const chest = summit.things.find((each) => each.kind === 'chest'), all = Object.fromEntries(summit.things.map((each) => [each.id, 99]));
+    assert.equal(wellLevel(summit, { ...newState(summit), steps: all }), WELL_LEVELS - 1);
+    assert.equal(wellLevel(summit, { ...newState(summit), done: { [chest.id]: true } }), wellLevel(summit, { ...newState(summit), steps: { [chest.id]: summit.run } }));
 });
 
 test('the finale can be left mid-way and finished from the save', () => {

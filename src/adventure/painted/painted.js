@@ -30,7 +30,7 @@ import { KEPT, drawLight, fadeOf, lightTowards } from '../light.js';
 import { lookOf } from '../look.js';
 import { approach, passable, thingAt } from '../rules.js';
 import { sightAt } from '../sights.js';
-import { drawThing } from '../things.js';
+import { drawThing, shownOf } from '../things.js';
 import { createDusk } from './dusk.js';
 import { NEARER as LOW, RESTS, aboveWords, cameraOver, cameraUp, crossingAt, fliesAside, freeMiddle, fromPainting, groundAt, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, opensAt, placeOn, restsOver, rowsCloser, seenAt, spotSeen, wordsFrom } from './place.js';
 import { createStill } from './still.js';
@@ -185,7 +185,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
     function dressThings(state) {
         if (dressed !== scene.art) { dressed = scene.art; shown.clear(); }
         for (const thing of island.things) {
-            const now = [state.done[thing.id], state.steps[thing.id], thing.kind === 'shrine' || thing.kind === 'exit' ? state.placed : 0, Boolean(scene.ending || scene.found)].join();
+            const now = `${shownOf(island, state, thing)},${Boolean(scene.ending || scene.found)}`;
             if (shown.get(thing.id) === now) continue;
             shown.set(thing.id, now);
             const at = groundOf(thing), px = PIECE_PX[fidelity()];

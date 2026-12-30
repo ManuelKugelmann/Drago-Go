@@ -9,32 +9,17 @@ import { drawStanding } from './art.js';
 import { buildsOf } from './builds.js';
 import { SEAT } from './farewell.js';
 import { drawFunkel } from './funkel.js';
+import { ellipse } from './look.js';
+import { wellLevel, WELL_LEVELS } from './rules.js';
+import { INK, STONE, STONE_DARK, STONE_LIT, box, shadow } from './shapes.js';
+import { drawShrine, drawWell, sockets } from './shrine.js';
 import { thingPicture } from './thingsArt.js';
 
 const WOOD = '#a8703f';
 const WOOD_DARK = '#8a5830';
 const PLANK = '#c79a62';
 const GOLD = '#f2c84b';
-const STONE = '#a9a79c';
-const STONE_LIT = '#c9c7bb';
-const STONE_DARK = '#8d8b80';
-const EMBER = { rim: '#c2581c', glow: '#ff9a3c', heart: '#ffe3a8' }; // an ember crystal in the shrine: the warm light of the dragons' magic (as the egg's crystal, src/hatch/shell.js)
 const BERRY = '#a3303f'; // the dark red of the painted berry, as the home draws it without a picture
-const INK = '#4a3a2a';
-
-function ellipse(ctx, x, y, rx, ry, color) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-}
-function box(ctx, x, y, w, h, r, color) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, r);
-    ctx.fill();
-}
-const shadow = (ctx, px, py, T, wide = 0.36) => ellipse(ctx, px + T / 2, py + T * 0.86, T * wide, T * 0.11, 'rgb(40 60 40 / 0.26)');
 
 // The light a crystal gives: soft, without an edge.
 function glow(ctx, x, y, r) {
@@ -44,23 +29,6 @@ function glow(ctx, x, y, r) {
     light.addColorStop(1, 'rgb(236 248 255 / 0)');
     ctx.fillStyle = light;
     ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
-}
-
-// The places for the gems on the front of the shrine, the ones already laid in shining. y: height on the tile.
-function sockets(ctx, px, py, T, placed, wanted, y) {
-    const apart = Math.min(0.19, 0.62 / Math.max(1, wanted - 1));
-    for (let n = 0; n < wanted; n++) {
-        const x = px + T * (0.5 + (n - (wanted - 1) / 2) * apart);
-        ellipse(ctx, x, py + T * y, T * 0.088, T * 0.088, INK);
-        if (n >= placed) {
-            ellipse(ctx, x, py + T * y, T * 0.068, T * 0.068, '#6f6a60');
-            ellipse(ctx, x, py + T * (y + 0.022), T * 0.052, T * 0.044, STONE_DARK); // the light falls on its lower half
-            continue;
-        }
-        ellipse(ctx, x, py + T * y, T * 0.07, T * 0.07, EMBER.rim);
-        ellipse(ctx, x - T * 0.008, py + T * (y - 0.012), T * 0.052, T * 0.05, EMBER.glow);
-        ellipse(ctx, x - T * 0.025, py + T * (y - 0.03), T * 0.022, T * 0.022, EMBER.heart);
-    }
 }
 
 // A ring in the colour of the kind of dragon a power spot is for.
@@ -279,13 +247,10 @@ const DRAW = {
             for (let n = 0; n < 3; n++) box(ctx, px + T * 0.24, py + T * (0.62 + n * 0.1), T * 0.52, T * 0.05, T * 0.02, '#d9b86a');
         } else for (const [x, y, r] of [[0.38, 0.74, 0.13], [0.6, 0.78, 0.11], [0.5, 0.56, 0.12]]) ellipse(ctx, px + T * x, py + T * y, T * r, T * r * 0.85, STONE_DARK);
     },
-    shrine(ctx, px, py, T, { placed, wanted, left }) {
-        shadow(ctx, px, py, T, 0.46);
-        box(ctx, px + T * 0.04, py + T * 0.62, T * 0.92, T * 0.24, T * 0.05, STONE_DARK);
-        box(ctx, px + T * 0.1, py + T * 0.2, T * 0.8, T * 0.5, T * 0.1, STONE);
-        box(ctx, px + T * 0.16, py + T * 0.24, T * 0.68, T * 0.12, T * 0.05, STONE_LIT);
-        sockets(ctx, px, py, T, placed, wanted, 0.5);
-        if (!left) drawFunkel(ctx, px + T * 0.5, py + T * 0.06, T * 0.2);
+    shrine(ctx, px, py, T, view) {
+        if (view.full === null) drawShrine(ctx, px, py, T, view);
+        else drawWell(ctx, px, py, T, view);
+        if (!view.left) drawFunkel(ctx, px + T * 0.5, py + T * (view.full === null ? 0.06 : SEAT), T * 0.2);
     },
 };
 
@@ -374,18 +339,22 @@ function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under,
     if (kind === 'power' && !view.done && view.ringed) ring(ctx, px, py, T, view.needs);
 }
 
+/** What the look of a thing hangs on, as one word: whoever keeps its picture paints it again only when this changes. */
+export const shownOf = (island, state, thing) => [state.done[thing.id], state.steps[thing.id], thing.kind === 'shrine' || thing.kind === 'exit' ? state.placed : 0, island.well && thing.kind === 'shrine' ? wellLevel(island, state) : 0].join();
+
 /**
  * Draws one thing at its tile. `T` is the tile size in CSS px. art: the pictures that have loaded. left: Funkel no longer sits on the shrine.
  * ringed: a ring in the colour of its kind lies round a spot for a dragon's power; without it whoever shows the place marks the spot itself.
  */
 export function drawThing(ctx, island, state, thing, T, art, left = false, ringed = true) {
-    const look = buildsOf(island).get(thing.id);
+    const look = buildsOf(island).get(thing.id), well = island.well && thing.kind === 'shrine'; // the well has no picture yet: it is drawn
     const view = {
         art, left, ringed, build: look?.build,
         done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, run: island.run, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', theme: island.theme, needs: thing.needs,
         turned: island.tiles[thing.y][thing.x - 1] === 'river',
+        full: well ? wellLevel(island, state) / WELL_LEVELS : null,
     };
-    const painted = thingPicture(thing.kind, view, art), foot = [(thing.x + 0.5) * T, (thing.y + 0.96) * T];
+    const painted = well ? null : thingPicture(thing.kind, view, art), foot = [(thing.x + 0.5) * T, (thing.y + 0.96) * T];
     if (look) { // it grows and turns about its foot
         ctx.save();
         ctx.translate(...foot);

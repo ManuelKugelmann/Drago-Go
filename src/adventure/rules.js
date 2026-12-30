@@ -33,7 +33,7 @@ export function readIsland(data) {
         things.push(thing);
         return kind === 'bridge' ? 'river' : kind === 'power' ? ABILITIES[thing.needs].ground : 'grass';
     }));
-    return { id: data.id, bend: data.bend, name: data.name, parts: data.parts, meets: data.meets, theme: data.theme ?? 'island', rocks: data.rocks ?? 'stone', berry: data.berry ?? 'Beere', run: data.run ?? RUN, gems: data.gems, wish: data.wish, held: data.held, width: data.rows[0].length, height: data.rows.length, tiles, things, start };
+    return { id: data.id, bend: data.bend, name: data.name, parts: data.parts, meets: data.meets, theme: data.theme ?? 'island', rocks: data.rocks ?? 'stone', berry: data.berry ?? 'Beere', run: data.run ?? RUN, gems: data.gems, wish: data.wish, held: data.held, width: data.rows[0].length, height: data.rows.length, tiles, things, start, well: Boolean(data.well) };
 }
 
 export function newState(island) {
@@ -49,6 +49,25 @@ export function passable(island, state, x, y) {
     if (thing?.kind === 'power') return thing.berries === 0 && Boolean(state.done[thing.id]); // a spot with berries is a dead end
     if (thing) return OPENS.has(thing.kind) && Boolean(state.done[thing.id]);
     return WALKABLE.has(island.tiles[y][x]);
+}
+
+/** Steps in which a well of embers fills, the last one to its rim. */
+export const WELL_LEVELS = 6;
+// tasks of a thing that are solved: all of them once it is done
+const solvedAt = (island, state, thing) => (state.done[thing.id] ? tasksOf(island, thing.kind) : Math.min(tasksOf(island, thing.kind), state.steps[thing.id] ?? 0));
+/**
+ * How full the well of embers of a place is, 0 .. WELL_LEVELS: every solved task adds to it, measured by what the way to the shrine asks for at most
+ * (every run, and the berries the held dragons wish for). It stays a step under the rim until all ember crystals are found: whoever picks more
+ * berries than are wished for does not fill it early, and whoever takes a short way with a dragon's power still fills it.
+ */
+export function wellLevel(island, state) {
+    if (state.gems + state.placed >= island.gems) return WELL_LEVELS;
+    let solved = 0, asked = 0;
+    for (const thing of island.things) {
+        solved += solvedAt(island, state, thing);
+        if (RUNS.has(thing.kind)) asked += tasksOf(island, thing.kind) + (thing.kind === 'captive' ? island.wish : 0);
+    }
+    return Math.min(WELL_LEVELS - 1, Math.floor((WELL_LEVELS * solved) / Math.max(1, asked)));
 }
 
 /** How many tasks the thing still asks for: the length of its run. */

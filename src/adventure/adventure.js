@@ -16,6 +16,7 @@ import { dragonSvg } from '../dragons/sprite.js';
 import { emit } from '../events.js';
 import { earnStars } from '../garden/earn.js';
 import { calm } from '../calm.js';
+import { ember } from '../motion.js';
 import { askTask } from '../home/task.js';
 import { watchSpeed } from '../speed.js';
 import { darkNow } from '../sunset.js';
@@ -70,6 +71,7 @@ const quietly = (promise) => Promise.resolve(promise).catch((error) => console.w
 
 const KEPT_IN_SIGHT = new Set(['shrine', 'exit', 'chest', 'captive']); // what the words of the place do not lie on where they have the choice
 const COUNTED = ['', '', 'zwei', 'drei', 'vier', 'fünf']; // so many ember crystals a place gives at most (crystalsBrought)
+const EMBERS = { after: 250, apart: 180, above: 40 }; // on the summit: ms until the first ember of a run rises to the well and between two of them; px over the window's edge they fly to while the well is out of sight
 const YOUNG = 0.5; // how grown the dragon is that the void holds: smaller than most that come to free it
 /** The two pictures of the dragon the void holds in this place, by the names thingsArt.js asks for: asleep while it is held, glad once it is free. They are made, not loaded; without them only the void is seen. */
 function heldPictures(island, friend, place) {
@@ -330,6 +332,13 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         offer('', null);
         return result.text;
     }
+    // Every solved task of the run sends an ember from its thing up to the well, now that the place is seen again.
+    function embersRise(thing, many) {
+        const from = spotOf(scene, thing), well = spotOf(scene, island.things.find(({ kind }) => kind === 'shrine')), box = canvas.getBoundingClientRect();
+        if (!from) return;
+        const inWindow = ({ x, y }) => ({ x: box.left + x, y: box.top + y }), to = well && well.y > 0 ? well : { x: well?.x ?? from.x, y: -EMBERS.above - box.top };
+        for (let n = 0; n < many; n++) ember(inWindow(from), inWindow(to), { delay: EMBERS.after + n * EMBERS.apart });
+    }
     /** The thing's run of tasks, in one sheet: every right answer counts at once, so a run that is put away goes on later where it stopped. */
     async function solveFor(thing) {
         const plan = approach(island, state, thing, friend);
@@ -337,15 +346,17 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         asking = true;
         held = null; // the key's end is heard by the task
         offer('', null);
+        let solved = 0;
         await askTask(friend, plan.hard ? Math.min(TOP_GRADE, (Number(grade) || 1) + 1) : grade, {
             many: tasksLeft(island, state, thing),
             hello: plan.text,
             missed: missTask,
             ...taskPlace(island, darkNow()), // in this place and at its hour, not in the dragon's own cave
-            solved() { payTask(); return happen(thing); }, // what the task did to the thing is what the dragon says before the next one
+            solved() { solved += 1; payTask(); return happen(thing); }, // what the task did to the thing is what the dragon says before the next one
         });
         asking = false;
         if (!root.isConnected) return;
+        if (island.well) embersRise(thing, solved);
         canvas.focus({ preventScroll: true }); // the task's sheet took the focus along
         const rest = approach(island, state, thing, friend);
         if (!rest.ask) return;
