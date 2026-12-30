@@ -2,6 +2,20 @@
 // {root}: the word or the part of it that helps, named by the row. By subject, then by the `rule` of a row in data/{german,german-secondary,english,italian}.js. At most 62 letters, so that sentence and rule stay together in the dragon's bubble.
 export const RULES = {
     german: {
+        quoteBefore: 'Wer spricht, steht vorn. Danach kommt ein Doppelpunkt.',
+        quoteAfter: 'Wer spricht, steht dahinter. Davor kommt ein Komma.',
+        quoteSplit: 'Wer spricht, steht mittendrin. Davor und dahinter ist ein Komma.',
+        quoteAsked: 'Das Gesagte ist eine Frage. Das Fragezeichen gehört dazu.',
+        quoteCalled: 'Hier wird gerufen. Das Ausrufezeichen gehört dazu.',
+        breakVowel: 'Ein einzelner Konsonant kommt in die neue Zeile.',
+        breakDouble: 'Zwischen zwei gleichen Buchstaben wird getrennt.',
+        breakLast: 'Nur der letzte Konsonant kommt in die neue Zeile.',
+        breakSt: 'Auch s und t werden getrennt.',
+        breakCk: 'Das ck bleibt zusammen und kommt in die neue Zeile.',
+        breakCh: 'Die Buchstaben ch, sch und ph bleiben zusammen.',
+        breakJoint: 'Zwei Wörter in einem: Dazwischen wird getrennt.',
+        breakSingle: 'Ein Buchstabe allein bleibt nie in einer Zeile stehen.',
+        breakOne: 'Das Wort hat nur eine Silbe.',
         nounUng: 'Aus vielen Verben wird ein Nomen auf -ung: hoffen, die Hoffnung.',
         nounHeit: 'Zu vielen Adjektiven gibt es ein Nomen auf -heit: frei, die Freiheit.',
         nounKeit: 'Nach -bar, -ig, -lich und -sam steht -keit, oft auch nach -er.',

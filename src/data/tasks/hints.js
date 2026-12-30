@@ -35,6 +35,13 @@ export const HINTS = {
     figure: ['Steht „wie“ da? Oder tut ein Ding etwas, das sonst Menschen tun?'],
     register: ['Wer redet so: Leute im Beruf, Jugendliche oder Leute aus einer Gegend?'],
     nominalisation: ['{rule}', 'Sprich alle laut. Welches Wort gibt es wirklich?'],
+    alphabet: ['Sag das ABC auf. Fang bei {start} an.', 'Sag das ABC von vorn auf.'],
+    dictionary: ['Schau auf den {nth}n Buchstaben und sag das ABC auf.'],
+    endMark: ['Lies es laut. Wird da erzählt, gefragt oder gerufen?'],
+    sentenceKind: ['Wird erzählt? Will jemand etwas wissen? Soll jemand etwas tun? Staunt jemand?'],
+    joinWord: ['Lies den Satz mit jedem der drei Wörter. Welches ergibt einen Sinn?'],
+    wordField: ['{tip}'],
+    wordBreak: ['{rule}', 'Sprich es langsam in Silben.'],
     numberWord: ['{made}'],
     grammar: ['{rule}'],
     irregularPast: ['Dieses Verb ist unregelmäßig: Es endet nicht auf -ed.'],
@@ -48,6 +55,11 @@ export const HINTS = {
 
 // By rule (data/tasks/rules.js), where the rule itself would name the answer: a question that leads to it.
 export const RULE_HINTS = {
+    quoteBefore: 'Wer spricht, steht vorn. Was kündigt an, dass gleich etwas gesagt wird?',
+    quoteAfter: 'Wer spricht, steht dahinter. Was trennt die beiden Teile?',
+    quoteSplit: 'Wer spricht, steht mittendrin. Vorn ist schon ein Zeichen: Welches?',
+    quoteAsked: 'Lies nur, was gesagt wird. Wird da erzählt, gefragt oder gerufen?',
+    quoteCalled: 'Lies nur, was gesagt wird. Wird da erzählt, gefragt oder gerufen?',
     whoWhich: 'Geht es um einen Menschen oder um ein Ding?',
     sinceFor: 'Ist es der Anfang, eine Dauer, oder wird zurückgezählt?',
     doQuestion: 'Um wen geht es? Bei he, she und it ändert sich das Hilfsverb.',

@@ -7,6 +7,8 @@ import { acrossEachOther, minusTheRest, normalsKnow, overTheNormal } from './dis
 import { afterHave, ifItRained, justNow, neverHaveI, oneStepBack, smallS, threeInARow, yesterdayEd } from './english.js';
 import { backMoney, inThousands, pieceOfAUnit, smallLengths, smallLitres, smallWeights, twoRows, wayBack, whatHappens } from './everyday.js';
 import { askForIt, clapping, commaBefore, itIsDone, largeLetter, moreAndMost, moreThanOne, rightArticle, threeKinds, threeParts, twoInOne, whenItIs, whichOrThat, whoDoesIt } from './german.js';
+import { endOfLine, nearlyTheSame, sayItOn, whichLetterDecides } from './lookup.js';
+import { lastMark, whatItWants, whatJoins, whoIsTalking } from './sentences.js';
 import { bracketsFirst, numbersThenX, xBelowBoth } from './fraction-terms.js';
 import { moreByWay, shorterAndShorter } from './rates.js';
 import { backToBefore, forAYear, interestOnInterest, monthByMonth, taxOnTop } from './money.js';
@@ -228,6 +230,14 @@ const SCRIPTS = {
     'german:clauseKind': () => [whatItTells],
     'german:subjunctive': () => [toldOn, onlyThought],
     'german:nominalisation': () => [madeIntoNouns],
+    'german:alphabet': () => [sayItOn],
+    'german:dictionary': () => [whichLetterDecides],
+    'german:endMark': () => [lastMark],
+    'german:sentenceKind': () => [whatItWants],
+    'german:quoteMarks': () => [whoIsTalking],
+    'german:joinWord': () => [whatJoins],
+    'german:wordField': () => [nearlyTheSame],
+    'german:wordBreak': () => [endOfLine],
     'german:pictureWord': () => [readToTheEnd],
     'german:pictureSentence': () => [tryEveryWord],
     'german:vowel': () => [oneSoundInside],

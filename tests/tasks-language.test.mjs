@@ -98,15 +98,15 @@ test('the lists are complete, have no doubles, and every entry has one right and
 });
 
 test('German grows with the grade: articles first, then plural, word kinds, spelling, tenses, cases', () => {
-    assert.deepEqual(kindsIn('german', 1), ['article', 'rhyme', 'syllables', 'vowel']);
-    assert.deepEqual(kindsIn('german', 2), ['article', 'compound', 'opposite', 'personForm', 'plural', 'rhyme', 'spelling', 'syllables', 'vowel', 'wordKind']);
+    assert.deepEqual(kindsIn('german', 1), ['alphabet', 'article', 'rhyme', 'syllables', 'vowel']);
+    assert.deepEqual(kindsIn('german', 2), ['alphabet', 'article', 'compound', 'dictionary', 'endMark', 'opposite', 'personForm', 'plural', 'rhyme', 'spelling', 'syllables', 'vowel', 'wordKind']);
     // grades 3 and 4 say when it happens; the names of the tenses start in grade 5
-    assert.deepEqual(kindsIn('german', 3), ['article', 'capital', 'comparison', 'compound', 'opposite', 'personForm', 'plural', 'spelling', 'tenseTime', 'verbForm', 'wordFamily', 'wordKind']);
-    assert.deepEqual(kindsIn('german', 4), ['capital', 'caseGap', 'comparison', 'compound', 'opposite', 'sentencePart', 'spelling', 'tenseTime', 'verbForm', 'wordFamily', 'wordKind']);
+    assert.deepEqual(kindsIn('german', 3), ['article', 'capital', 'comparison', 'compound', 'dictionary', 'endMark', 'joinWord', 'opposite', 'personForm', 'plural', 'quoteMarks', 'sentenceKind', 'spelling', 'tenseTime', 'verbForm', 'wordBreak', 'wordFamily', 'wordField', 'wordKind']);
+    assert.deepEqual(kindsIn('german', 4), ['capital', 'caseGap', 'comparison', 'compound', 'dictionary', 'joinWord', 'opposite', 'quoteMarks', 'sentenceKind', 'sentencePart', 'spelling', 'tenseTime', 'verbForm', 'wordBreak', 'wordFamily', 'wordField', 'wordKind']);
     for (const task of tasks('german', 4)) if (task.question.startsWith('Wann')) assert.deepEqual(task.choices, ['jetzt', 'früher', 'später']);
-    assert.deepEqual(kindsIn('german', 5), ['caseGap', 'comma', 'sentencePartMore', 'spelling', 'tense', 'verbForm', 'wordKind', 'wordKindMore']);
-    assert.deepEqual(kindsIn('german', 6), ['caseGap', 'clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'passive', 'sentencePartMore', 'spelling', 'tense', 'wordKindMore']);
-    assert.deepEqual(kindsIn('german', 7), ['clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'passive', 'sentencePartMore', 'spelling', 'subjunctive', 'tense', 'wordKindMore']);
+    assert.deepEqual(kindsIn('german', 5), ['caseGap', 'comma', 'dictionary', 'joinWord', 'quoteMarks', 'sentenceKind', 'sentencePartMore', 'spelling', 'tense', 'verbForm', 'wordBreak', 'wordField', 'wordKind', 'wordKindMore']);
+    assert.deepEqual(kindsIn('german', 6), ['caseGap', 'clauseKind', 'comma', 'dasDass', 'dictionary', 'figure', 'foreignWord', 'joinWord', 'passive', 'quoteMarks', 'sentencePartMore', 'spelling', 'tense', 'wordBreak', 'wordKindMore']);
+    assert.deepEqual(kindsIn('german', 7), ['clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'joinWord', 'passive', 'quoteMarks', 'sentencePartMore', 'spelling', 'subjunctive', 'tense', 'wordKindMore']);
     assert.deepEqual(kindsIn('german', 8), ['clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'passive', 'spelling', 'subjunctive', 'tense']);
     assert.deepEqual(kindsIn('german', 9), ['clauseKind', 'comma', 'dasDass', 'figure', 'foreignWord', 'passive', 'spelling', 'styleDevice', 'subjunctive', 'tense', 'term']);
     for (const grade of [10, 13]) assert.deepEqual(kindsIn('german', grade), ['clauseKind', 'comma', 'figure', 'foreignWord', 'nominalisation', 'passive', 'register', 'spelling', 'styleDevice', 'subjunctive', 'tense', 'term']);

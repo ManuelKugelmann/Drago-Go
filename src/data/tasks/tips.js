@@ -130,6 +130,13 @@ export const FITTING_STEPS = {
     clauseKind: [[/\| (Kausal|Konditional|Konzessiv)/, 0], [/\| (Final|Konsekutiv|Temporal)/, 1], [/\| Relativ/, 2]],
     figure: [[/\| Personifikation/, 1], [ELSE, 0]],
     styleDevice: [[/\| (Ironie|Ellipse)/, 1], [/\| (Anapher|Antithese|Alliteration|Übertreibung)/, 0]],
+    alphabet: [[/ABC (nach|vor) [A-G]\?/, 0], [ELSE, 1]],
+    dictionary: [[/vor „(\p{L}).*\| (?!\1)/u, 0], [ELSE, 1]],
+    endMark: [[/\| Ausrufezeichen/, 1], [ELSE, 0]],
+    sentenceKind: [[/\| (Aussage|Frage)$/, 0], [ELSE, 1]],
+    quoteMarks: [[/\| Doppelpunkt/, 0], [/\| Komma/, 1], [ELSE, 2]],
+    joinWord: [[/\| (obwohl|aber|sondern)/, 1], [/\| (weil|damit|bevor|als)/, 0]],
+    wordBreak: [[/\| gar nicht/, 2], [/\| .*(ck|ch)/, 1], [ELSE, 0]],
     // English
     colourDay: [[/day$/, 0], [/\| (red|blue|green|yellow|black|white|brown|orange|pink|purple|grey)$/, 1]],
     phrase: [[/\| (am|are|is)$/, 1], [ELSE, 0]],
