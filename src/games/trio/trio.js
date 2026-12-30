@@ -26,7 +26,7 @@ const PUSH = 16; // px a finger moves before a touch is a push towards the neigh
 const ASK = { plus: 'Finde Plus-Aufgaben!', minus: 'Finde Minus-Aufgaben!', times: 'Finde Mal-Aufgaben!', divide: 'Finde Geteilt-Aufgaben!' };
 const AT_ONCE = ['', '', 'Zwei Aufgaben auf einmal!', 'Drei Aufgaben auf einmal!'];
 
-export const options = { confirmLeave: true, stands: [{ x: 0.2, y: 0.88, high: 165, sideways: true, under: '.trio .lights' }] };
+export const options = { confirmLeave: true, stands: [{ x: 0.1, y: 0.88, high: 165, sideways: true, under: '.trio .lights' }] };
 
 export function start(stage, { friend, grade, random, say, glad, watch = () => {}, finish, teach }) {
     const boards = boardsFor(grade, closed());

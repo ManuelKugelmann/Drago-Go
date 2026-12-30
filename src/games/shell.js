@@ -127,7 +127,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         // its width changes with the window, with the game that moves in, and at the end of a round
         const refit = new ResizeObserver(() => fitWords(words));
         refit.observe(words);
-        const balloon = speaks(words);
+        const balloon = speaks(words, () => company.mouth()); // a game that shows the dragon itself says where in its style (--tail)
         const say = (text) => { said = text; if (!asking && !explaining) show(text); };
         const count = (...things) => { $('.game-count').replaceChildren(...things); overlay.classList.toggle('game-counts', things.length > 0); fitWords(words); };
         const hand = createHand(frame);
@@ -189,7 +189,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         asSignpost($('.game-close'));
 
         let inScene = null; // the live dragon of a game that shows its own (speaker): its mouth moves with the bubble
-        const company = createCompany(overlay, friend, options.stands, around), { watch } = company;
+        const company = createCompany(overlay, friend, options.stands, around, () => balloon.again()), { watch } = company;
         const glad = () => (company.live() ?? inScene)?.action('happy'); // before say(): any other action shuts a talking mouth
         const nod = () => (company.live() ?? inScene)?.action('nod'); // a small yes; it runs beside talking and cheering
 

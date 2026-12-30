@@ -85,7 +85,7 @@
     font: 600 clamp(15px, 4.3 * var(--vw), 19px)/1.22 var(--lettering);
     text-wrap: balance;
 }
-:is(.game-apart, .game-with, .game-over, .game-asked) .game-say::after {
+:is(.game-apart, .game-over, .game-asked) .game-say::after {
     content: '';
     position: absolute;
     z-index: -1;
