@@ -41,7 +41,7 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - Durch das große Tor geht es in die Hohlwelt: acht erfundene Täler zum Herumlaufen, auch ohne Standort.
 
 **Lernen**
-- Beim ersten Start fragt ein Drache nach Alter, Klasse und danach, wie weit die Klasse ist; danach richten sich die Aufgaben.
+- Beim ersten Start fragt ein Drache nach Namen, Klasse und danach, wie weit die Klasse ist; danach richten sich die Aufgaben.
 - Aufgaben nach dem bayerischen LehrplanPLUS: Mathe für die Klassen 1–13, dazu Deutsch, Englisch und Italienisch, Lesen mit
   Geschichten und Fragen zu Natur, Technik und Gestein.
 - Aufgaben kommen in Runden, Zahlen werden getippt statt angekreuzt. Nach dem ersten Fehler hilft ein Tipp, nach dem zweiten eine Erklärung, oft mit Zeichnung.

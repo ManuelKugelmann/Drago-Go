@@ -1,6 +1,6 @@
 // "Schulheft": the exercise book in the library. A book of the shelf opens the chapters of its subject, every line with five lamps that light up with the right answers;
 // a line opens its chapter: how it is done in a few steps, two tasks that are worked out, or the words of a list. "Zeig es mir" teaches it step by step on the same page (lesson.js), "Üben" asks tasks of just this chapter.
-import '../storage/topics.css';
+import '../storage/page.css';
 import '../storage/subjects.css';
 import './lessons.css';
 import { hangAmbient } from '../ambient/hang.js';

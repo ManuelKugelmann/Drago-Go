@@ -13,7 +13,7 @@ const OVER = 1; // px that a word may stand out over its thing at each side: two
 const LETTERS = 0.94; // of the letters of the row, under the things (bubbles.css)
 
 /**
- * wishes: [{ kind, id?, name?, food?, treats?, wanted?, eats?: what the dragon would get out of the basket, null: nothing }]. onWish(wish, button, from): from: where a berry was let go, that was taken out of the basket.
+ * wishes: [{ kind, id?, name?, food?, treats?, eats?: what the dragon would get out of the basket, null: nothing }]. onWish(wish, button, from): from: where a berry was let go, that was taken out of the basket.
  * screen: where a berry is shown on its way; dragon: the element that lies over the dragon; mouth(open): it holds its mouth open for a berry. -> one button for each
  */
 export function wishBubbles(wishes, onWish, { screen, dragon, mouth }) {

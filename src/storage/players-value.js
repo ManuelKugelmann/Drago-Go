@@ -1,32 +1,20 @@
-// Players on this device – the game's "accounts". Pure rules. A player is an id and a name, picked or typed
-// (named: true; the very first one gets a proposal until then); each player has its own save on the device (see idb.js).
+// Players on this device – the game's "accounts". Pure rules. A player is an id and a name
+// (named: true when it was given on the wall of names; the very first one has the default until then); each player has its own save on the device (see idb.js).
 // Nothing here is sent anywhere.
-import { ADJECTIVE_ENDING, MAX_PLAYERS, NAME_LETTERS, PLAYER_ADJECTIVES, PLAYER_ANIMALS } from '../data/players.js';
+import { DEFAULT_NAMES, MAX_PLAYERS, NAME_LETTERS } from '../data/players.js';
 
 /** The first player keeps the save that existed before there were players. */
 export const FIRST_PLAYER = 'a';
 
 const isPlayer = (p) => p && typeof p.id === 'string' && /^[a-z]$/.test(p.id) && typeof p.name === 'string' && p.name.length > 0;
 
-/** -> a valid record { current, list } from whatever was stored; with nothing stored: one player with this name. */
-export function playersFrom(stored, firstName) {
+/** -> a valid record { current, list } from whatever was stored; with nothing stored: one player. A first player who was never asked is called by the default, too. */
+export function playersFrom(stored) {
     const list = Array.isArray(stored?.list) ? stored.list.filter(isPlayer).slice(0, MAX_PLAYERS) : [];
     const unique = list.filter((p, i) => list.findIndex((q) => q.id === p.id) === i);
-    if (unique.length === 0) return { current: FIRST_PLAYER, list: [{ id: FIRST_PLAYER, name: firstName }] };
+    if (unique.length === 0) return { current: FIRST_PLAYER, list: [{ id: FIRST_PLAYER, name: DEFAULT_NAMES[0] }] };
     const current = unique.some((p) => p.id === stored.current) ? stored.current : unique[0].id;
-    return { current, list: unique };
-}
-
-/** -> count different names made with random() (0..1); names already taken on this device are left out. */
-export function proposeNames(random, count, taken = []) {
-    const names = [];
-    for (let tries = 0; names.length < count && tries < 200; tries++) {
-        const animal = PLAYER_ANIMALS[Math.floor(random() * PLAYER_ANIMALS.length)];
-        const adjective = PLAYER_ADJECTIVES[Math.floor(random() * PLAYER_ADJECTIVES.length)];
-        const name = `${adjective}${ADJECTIVE_ENDING[animal.g]} ${animal.name}`;
-        if (!names.includes(name) && !taken.includes(name)) names.push(name);
-    }
-    return names;
+    return { current, list: unique.map((p) => (p.id === FIRST_PLAYER && !p.named ? { ...p, name: DEFAULT_NAMES[0] } : p)) };
 }
 
 /** What the child has typed, as a name: single spaces, no line breaks or hidden characters, not too long. '' when there is no letter, number or picture in it. */
@@ -41,6 +29,9 @@ export function isTaken(players, name, id = null) {
     const plain = (one) => one.toLocaleLowerCase('de');
     return players.list.some((p) => p.id !== id && plain(p.name) === plain(name));
 }
+
+/** What a new player is called until it writes something else: the first default nobody here has. */
+export const nextDefault = (players) => DEFAULT_NAMES.find((name) => !isTaken(players, name));
 
 /** -> the record with a new name for the one who is playing. Their save is found by the id, so it stays theirs. */
 export function renameCurrent(players, name) {
@@ -86,9 +77,10 @@ export function saveSuffix(playerId) {
     return playerId === FIRST_PLAYER ? '' : `#${playerId}`;
 }
 
-/** Whether the one who is playing has chosen the name, not the game. */
+/** Whether the one who is playing has a name of its own, not a default. */
 export function hasChosenName(players) {
-    return Boolean(players.list.find((p) => p.id === players.current)?.named);
+    const own = players.list.find((p) => p.id === players.current);
+    return Boolean(own?.named) && !DEFAULT_NAMES.includes(own.name);
 }
 
 /** A line with the child's name in it: '{name}' becomes ', Mia', or nothing as long as the child has not chosen one. */

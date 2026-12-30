@@ -184,7 +184,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         let game = one(gamesFor(dragon, grade));
         function showWishes() {
             const wishes = joined || asking || state.peeps ? [] : [
-                { kind: 'basket', food: berries, wanted: !fed },
+                { kind: 'basket', food: berries },
                 { kind: 'task' },
                 ...(game ? [{ kind: 'game', id: game.id, name: game.name }] : []),
             ];
