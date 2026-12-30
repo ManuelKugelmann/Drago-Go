@@ -1,8 +1,9 @@
 """Mends flaws in finished paintings of the meeting places, each at its place only:
   mountain-wide  a second, faint outline over the highest peak: cloud from around it stands there
   ice-wide       its lines had stairs: they are smoothed along their own way, what glitters stays; loose ends of lines in the openings are gone
+  desert-wide    where the sides are joined on: one horizon without a step, lines of dunes run out instead of stopping, no wedge of another tone
 
-  python scripts/mend-paintings.py [folder] [name …]     writes public/art/deep/<name>.webp and its sum in one-tone.json, or only pictures to look at into the folder
+  python scripts/mend-paintings.py [folder] [place …]     writes public/art/deep/<place>-*.webp and their sums in one-tone.json, or only pictures to look at into the folder
 The paintings are taken from the commit BEFORE, so it can be run again. After carry_by_seam.py or one-tone.py made one of them anew, BEFORE is that commit.
 """
 import hashlib, io, json, subprocess, sys
@@ -19,6 +20,13 @@ PEAK = dict(  # px of the painting
     ridge=((664, 422), (673, 418), (681, 402.5), (701, 394), (712.5, 380.5), (722.5, 375), (726.5, 375), (731, 360.5), (738.5, 349.5), (753.5, 337), (771, 330.5), (774, 331.2), (779, 344)),
     ghost=((664, 422), (664, 396), (682, 380), (702, 372), (716, 356), (728, 354), (730, 340), (742, 326), (756, 318), (768, 311), (779, 311), (782, 344)),
 )
+STEP = dict(begins=330, at=572, down=6.5, row=611, full=30, fades=110)  # the horizon left of the join comes down to the right one: columns, px, its row, px above and below that go along, and in which that fades
+RUNS_OUT = (((534, 782), (636, 783)), ((524, 826), (578, 848)), ((2180, 743), (2235, 729), (2293, 715)))  # lines of dunes, from where they grow fainter to their end
+STAINS = (  # the wedge of another tone, and what is left of the step beside the horizon
+    (((2212, 640), (2247, 634), (2285, 627), (2330, 617), (2360, 640), (2345, 692), (2212, 692)), (2130, 641, 2430, 760)),
+    (((562, 596), (582, 596), (582, 610), (562, 610)), (536, 585, 606, 610)), (((562, 619), (580, 619), (580, 629), (562, 629)), (536, 619, 606, 645)),
+)
+WATER, PATCH = 26, 50  # px: so deep into a layer remains of water are looked for; px in all: a patch between stems is water from this size on
 REACH, SOFT = 6, 2.4  # px along a line that are taken together; px over which its way is measured
 # remains of a cave wall that looked out past the front layer: their outline, and the box the sky or the slope is taken from
 LOOSE = (
@@ -47,8 +55,14 @@ def area(like, points): return cv2.fillPoly(np.zeros(like.shape[:2], np.uint8), 
 def wider(mask, px): return cv2.dilate(mask, np.ones((2 * px + 1, 2 * px + 1), np.uint8))
 
 
-def filled(colour, gap, around, keep=0):
+def filled(colour, gap, around, keep=None):
     """What is around a gap goes on in it, softly; keep: where nothing changes."""
+    left, top, wide, high = cv2.boundingRect(np.uint8(gap)); there = np.s_[max(0, top - 125):top + high + 125, max(0, left - 125):left + wide + 125]; done = colour.copy()
+    done[there] = filled_here(colour[there], gap[there], around[there], 0 if keep is None else keep[there])
+    return done
+
+
+def filled_here(colour, gap, around, keep):
     around = np.float32(around); fill = np.zeros_like(colour); share = np.zeros(colour.shape[:2], np.float32)
     for px in (5, 9, 16, 30):  # from near by where there is something near by
         weight = soft(around, px); more = np.clip(weight * 6, 0, 1) * (1 - share); fill += soft(colour * around[..., None], px) / np.maximum(weight, 1e-4)[..., None] * more[..., None]; share += more
@@ -61,10 +75,23 @@ def without_ghost(colour):
     return filled(colour, ghost, (ghost == 0) & (wider(mountain, 4) == 0), mountain)
 
 
-def without_loose(colour):
-    for points, (left, top, right, bottom) in LOOSE:
+def without(colour, spots):
+    for points, (left, top, right, bottom) in spots:
         gap = area(colour, points); around = np.zeros(gap.shape, bool); around[top:bottom, left:right] = True; colour = filled(colour, gap, around & (gap == 0))
     return colour
+
+
+def one_horizon(colour):
+    ys, xs = np.mgrid[0:colour.shape[0], 0:colour.shape[1]].astype(np.float32); ease = lambda t: (lambda u: u * u * (3 - 2 * u))(np.clip(t, 0, 1))
+    down = STEP['down'] * ease((xs - STEP['begins']) / (STEP['at'] - STEP['begins'])) * (xs < STEP['at']) * ease(1 - (np.abs(ys - STEP['row']) - STEP['full']) / STEP['fades'])
+    return cv2.remap(colour, xs, ys - down, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+
+
+def run_out(colour, line):
+    line = np.float32(line); thick = np.zeros(colour.shape[:2], np.uint8); cv2.polylines(thick, [np.round(line * 16).astype(np.int32)], False, 1, 9, cv2.LINE_8, 4)
+    ys, xs = np.mgrid[0:colour.shape[0], 0:colour.shape[1]].astype(np.float32); way = line[-1] - line[0]; gone = np.clip(((xs - line[0][0]) * way[0] + (ys - line[0][1]) * way[1]) / (way @ way), 0, 1)
+    near = wider(thick, 14) > 0
+    return colour + (filled(colour, thick, near & (wider(thick, 2) == 0)) - colour) * gone[..., None]
 
 
 def smoothed(layer, seen):
@@ -80,20 +107,39 @@ def smoothed(layer, seen):
     return layer + (out / all_ - layer) * soft(np.float32(much), 1)[..., None]
 
 
-def mended():
-    yield 'mountain-wide-behind', without_ghost(painting('mountain-wide-behind'))
-    behind, near = without_loose(painting('ice-wide-behind')), painting('ice-wide-near'); there = near[..., 3:]
+def mountains(): yield 'mountain-wide-behind', without_ghost(painting('mountain-wide-behind'))
+
+
+def desert():
+    colour = one_horizon(painting('desert-wide-behind'))
+    for line in RUNS_OUT: colour = run_out(colour, line)
+    yield 'desert-wide-behind', without(colour, STAINS)
+
+
+def without_water(near):
+    """Round the reeds stood a rim of the lighter water they were painted on: what is pale and between green and blue goes, as far as it hangs together with the edge, and so do whole patches of it between stems. Petals are far less green."""
+    light, a, b = cv2.split(cv2.cvtColor(near[..., :3], cv2.COLOR_RGB2LAB)); pale = np.uint8((light > 47) & (a < -10) & (b < 9) & (b > -16)); outside = np.uint8(near[..., 3] < 0.6); rim = outside.copy()
+    for _ in range(WATER): rim = cv2.dilate(rim, cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3))) & (pale | outside)
+    count, which, sizes, _ = cv2.connectedComponentsWithStats(np.uint8(pale & (light > 58))); patches = [one for one in range(1, count) if sizes[one][4] > PATCH]
+    rim |= wider(np.uint8(np.isin(which, patches)), 2) & (pale | outside)
+    return np.dstack([near[..., :3], near[..., 3] * (1 - np.clip(soft(np.float32(rim), 0.7) * 1.6 - 0.2, 0, 1))])
+
+
+def layers(place, spots=(), cut=lambda near: near):
+    behind, near = without(painting(f'{place}-behind'), spots), cut(painting(f'{place}-near')); there = near[..., 3:]
     laid = np.dstack([near[..., :3] * there, there]); seen = behind * (1 - there) + laid[..., :3]
-    for name, layer in (('ice-wide-behind', behind), ('ice-wide-near', laid)):
-        done = smoothed(layer, seen if name.endswith('near') else behind)
-        yield name, done if done.shape[2] == 3 else np.dstack([done[..., :3] / np.maximum(done[..., 3:], 1 / 255), done[..., 3:]])
+    yield f'{place}-behind', smoothed(behind, behind)
+    done = smoothed(laid, seen); yield f'{place}-near', np.dstack([done[..., :3] / np.maximum(done[..., 3:], 1 / 255), done[..., 3:]])
+
+
+PLACES = {'mountain-wide': mountains, 'desert-wide': desert, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
 
 
 if __name__ == '__main__':
     folder = next((Path(one) for one in sys.argv[1:] if Path(one).is_dir()), None); only = [one for one in sys.argv[1:] if not Path(one).is_dir()]; sums = json.loads(NOTES.read_text())
-    for name, values in mended():
-        if only and name not in only: continue
-        picture = Image.fromarray((values.clip(0, 1) * 255).round().astype(np.uint8))
-        if folder: picture.save(folder / f'{name}.png'); continue
-        file = ART / f'deep/{name}.webp'; picture.save(file, quality=88, method=6); sums[f'deep/{name}'] = hashlib.sha1(file.read_bytes()).hexdigest(); print(name, file.stat().st_size)
+    for place in only or PLACES:
+        for name, values in PLACES[place]():
+            picture = Image.fromarray((values.clip(0, 1) * 255).round().astype(np.uint8))
+            if folder: picture.save(folder / f'{name}.png', compress_level=1); continue
+            file = ART / f'deep/{name}.webp'; picture.save(file, quality=84, method=6); sums[f'deep/{name}'] = hashlib.sha1(file.read_bytes()).hexdigest(); print(name, file.stat().st_size)
     if not folder: NOTES.write_text(json.dumps(sums, indent=1) + '\n', newline='\n')
