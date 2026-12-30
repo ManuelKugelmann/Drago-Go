@@ -33,7 +33,7 @@ export function nearEnough(random) {
             { say: 'Überschlagen heißt: Du rechnest mit runden Zahlen. Runde die erste auf Hunderter.', line: `${a} ≈ _`, answer: 100 * front, help: 'Zwischen welchen Hundertern liegt sie? Nimm den näheren.' },
             { say: 'Und die zweite auf Zehner.', line: `${b} ≈ _`, answer: 10 * behind, help: 'Zwischen welchen Zehnern liegt sie? Nimm den näheren.' },
             { say: 'Das geht leicht im Kopf.', line: `${100 * front} · ${10 * behind} = _`, answer: whole(rough), help: `Rechne ${front} · ${behind} und häng drei Nullen an.` },
-            { say: 'Das genaue Ergebnis muss in der Nähe liegen. Welches kann es nur sein?', line: `${a} · ${b} = _`, answer: whole(right), wrong, help: `Zähl die Stellen: Wie viele hat ${whole(rough)}?` },
+            { say: 'Das genaue Ergebnis muss in der Nähe liegen. Welches kann es nur sein?', line: `${a} · ${b} = _`, answer: whole(right), wrong, help: `Welches liegt am nächsten bei ${whole(rough)}?` },
         ],
         alone: { say: 'Überschlag im Kopf. Welches Ergebnis passt?', line: `${a} · ${b} = _`, answer: whole(right), wrong, help: `Rechne ${100 * front} · ${10 * behind}.` },
     };
