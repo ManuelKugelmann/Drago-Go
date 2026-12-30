@@ -79,7 +79,7 @@ void main() {
         color *= smoothstep(0.0, u_foot.z, (1.0 - v_uv.y - u_foot.w) / u_foot.x - tuft * (1.0 - u_foot.z));
     }
     if (color.a < 0.02) discard;
-    if (u_season.x + u_season.y + u_season.z > 0.0) color.rgb = inSeason(color.rgb, color.a, u_season.w, u_season.w);
+    if (u_season.x + u_season.y + u_season.z > 0.0) color.rgb = inSeason(color.rgb, color.a, u_season.w);
     vec3 seen = color.rgb, lamps = vec3(0.0);
     if (u_much > 0.0) {
         vec3 faces = u_shaped > 0.5 ? facesOf(texture2D(u_shape, v_uv).rg) : normalize(vec3((v_uv.x - 0.5) * 1.5, (0.5 - v_uv.y) * 0.8, 0.8));
@@ -167,7 +167,7 @@ varying vec3 v_at;
 void main() {
     vec4 color = texture2D(u_picture, v_uv) * v_color;
     if (color.a < u_solid) discard;
-    if (u_season.x + u_season.y + u_season.z > 0.0) color.rgb = inSeason(color.rgb, color.a, 1.0 - smoothstep(0.3, 1.0, v_at.y), 1.0); // near the ground it is grass;
+    if (u_season.x + u_season.y + u_season.z > 0.0) color.rgb = inSeason(color.rgb, color.a, 1.0 - smoothstep(0.3, 1.0, v_at.y)); // near the ground it is grass;
     vec3 seen = lit(color, formed(color, v_uv, v_at));
     if (u_shaped > 0.5 && u_forms.x > 0.0) {
         vec3 shape = texture2D(u_shape, v_uv).rgb;

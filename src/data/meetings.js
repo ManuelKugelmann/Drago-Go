@@ -45,7 +45,8 @@ export const IN_SNOW = {
     'sprites/tree-fir': { art: 'adventure/snow-fir' }, 'sprites/tree-spruce': { art: 'adventure/snow-fir-2' },
 };
 export const STRAW = ['encounter/grass', 'encounter/reeds', 'encounter/reeds-2', 'garden/things/reeds-green']; // straw-coloured then, with a little snow at the foot
-export const GRASSES = [...STRAW, 'encounter/barley']; // these turn with the season as meadows do, all else that grows as trees
+/** After summer, without snow: grass where something was in blossom, a bush where the corn stood (its picture has a poppy in it). */
+export const PAST_BLOOM = { ...Object.fromEntries(Object.keys(IN_SNOW).filter((art) => !IN_SNOW[art]).map((art) => [art, 'encounter/grass'])), 'encounter/barley': 'encounter/bush' };
 export const PAINTED_SUN = [-0.45, 0.6, 0.66], FORMS = { deep: 0.8, sheen: 0.04, gloss: 10 };
 export const PLACES = {
     forest: {

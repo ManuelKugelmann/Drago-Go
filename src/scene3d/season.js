@@ -17,18 +17,17 @@ const YELLOW = [0.06, 0.4], RED = [-0.02, 0.14];
 const SHADE = [0.15, 0.5]; // how light a leaf is that lies in the shade, and one in the light
 const HAZY = { from: [0.28, 0.4], much: 0.6 }; // hills in the haze are less yellow than the trees before them: they take so much of the autumn, or the whole slope is as loud as a tree
 const FADES = { from: [0.01, 0.08], much: 0.85 }; // so much more red and blue than green has what blossoms; how far it goes over into winter grass
-const POPPY = [0.62, 0.78]; // so much more red than all else, as a share of its red, has a poppy; no roof, no wood
 
 const step = ([from, to], value) => { const t = Math.max(0, Math.min(1, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
 const mix = (from, to, share) => from.map((one, i) => one + (to[i] - one) * share);
 
-/** color: red, green, blue, 0 .. 1; grass: 0 .. 1, else it is a leaf; season: of seasonMix(); wild: 0 .. 1, whether what is bright red there is a poppy, no berry. -> the colour it has then */
-export function inSeason(color, grass, [spring, autumn, winter], wild = grass) {
+/** color: red, green, blue, 0 .. 1; grass: 0 .. 1, else it is a leaf; season: of seasonMix(). -> the colour it has then */
+export function inSeason(color, grass, [spring, autumn, winter]) {
     const [red, green, blue] = color, most = Math.max(green, 0.001), light = brightness(color);
     const leaf = step(YELLOW, (green - blue) / most) * (1 - step(RED, (red - green) / most)), blossom = step(FADES.from, (Math.min(red, blue) - green) / most) * FADES.much;
-    const near = HAZY.much + (1 - HAZY.much) * step(HAZY.from, (green - blue) / most), poppy = step(POPPY, (red - Math.max(green, blue)) / Math.max(red, 0.001)) * wild;
+    const near = HAZY.much + (1 - HAZY.much) * step(HAZY.from, (green - blue) / most);
     const over = (now, { leaves, shade = leaves, grass: ground, much }, share) => mix(now, mix(mix(shade, leaves, step(SHADE, light)), ground, grass).map((one) => one * light), leaf * share * (much[0] + (much[1] - much[0]) * grass));
-    return mix(over(over(over(color, TONES.spring, spring), TONES.autumn, autumn * near), TONES.winter, winter), TONES.winter.grass.map((one) => one * light), Math.max(blossom * winter, poppy * Math.min(1, autumn + winter)));
+    return mix(over(over(over(color, TONES.spring, spring), TONES.autumn, autumn * near), TONES.winter, winter), TONES.winter.grass.map((one) => one * light), blossom * winter);
 }
 
 const STEPS = 32, WIDE = 256 / STEPS; // so many steps of every colour the table for whole pictures has
@@ -52,13 +51,13 @@ const over = ({ leaves, shade = leaves, grass, much }, share) => `own = mix(own,
 /** own: the painted colour, times its alpha. Needs brightness() of shine.js. u_season: the first three of seasonMix(), nothing in summer and in the hollow world; the fourth: 1 for a sheet that is grass. */
 export const TURNING = `
 uniform vec4 u_season;
-vec3 inSeason(vec3 own, float alpha, float grass, float wild) {
+vec3 inSeason(vec3 own, float alpha, float grass) {
     float most = max(own.g, 0.001), light = brightness(own), sunny = smoothstep(${between(SHADE)}, light / max(alpha, 0.01));
     float leaf = smoothstep(${between(YELLOW)}, (own.g - own.b) / most) * (1.0 - smoothstep(${between(RED)}, (own.r - own.g) / most));
     float blossom = smoothstep(${between(FADES.from)}, (min(own.r, own.b) - own.g) / most) * ${number(FADES.much)};
-    float near = mix(${number(HAZY.much)}, 1.0, smoothstep(${between(HAZY.from)}, (own.g - own.b) / most)), poppy = smoothstep(${between(POPPY)}, (own.r - max(own.g, own.b)) / max(own.r, 0.001)) * wild;
+    float near = mix(${number(HAZY.much)}, 1.0, smoothstep(${between(HAZY.from)}, (own.g - own.b) / most));
     ${over(TONES.spring, 'u_season.x')}
     ${over(TONES.autumn, 'u_season.y * near')}
     ${over(TONES.winter, 'u_season.z')}
-    return mix(own, light * ${vec(TONES.winter.grass)}, max(blossom * u_season.z, poppy * min(1.0, u_season.y + u_season.z)));
+    return mix(own, light * ${vec(TONES.winter.grass)}, blossom * u_season.z);
 }`;

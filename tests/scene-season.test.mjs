@@ -16,7 +16,7 @@ test('in summer, and where there are no seasons, every colour stays as it is', (
 });
 
 test('sky, water, wood, stone, roofs, corn and berries never turn', () => {
-    for (const [name, color] of Object.entries(STAYS)) for (const [season, mix] of Object.entries(SEASONS)) for (const grass of [0, 1]) assert.ok(apart(inSeason(color, grass, mix, 0), color) < 0.03, `${name} in ${season}`);
+    for (const [name, color] of Object.entries(STAYS)) for (const [season, mix] of Object.entries(SEASONS)) for (const grass of [0, 1]) assert.ok(apart(inSeason(color, grass, mix), color) < 0.03, `${name} in ${season}`);
 });
 
 test('leaves turn to gold in autumn, more than the meadow does, and lose their green in winter', () => {
@@ -35,13 +35,6 @@ test('one season goes over into the next without a jump', () => {
     for (let share = 0.05; share <= 1; share += 0.05) { const now = inSeason(TREE, 0, [0, 1 - share, share, 0]); assert.ok(apart(now, last) < 0.05, `at ${share}`); last = now; }
 });
 
-test('a poppy is gone from the corn after summer, and stays in it until then', () => {
-    const poppy = [0.8, 0.15, 0.12];
-    assert.deepEqual(inSeason(poppy, 1, SEASONS.spring), poppy);
-    for (const season of ['autumn', 'winter']) { const [red, green] = inSeason(poppy, 1, SEASONS[season]); assert.ok(red - green < 0.05, season); }
-    assert.deepEqual(inSeason(poppy, 0, SEASONS.autumn), poppy); // no berry on a tree
-});
-
 test('a whole picture turns as each of its colours does', () => {
     for (const mix of Object.values(SEASONS)) for (const grass of [0, 0.5, 1]) {
         const turn = turning(mix), points = [TREE, MEADOW, STAYS.sky].flatMap((color) => [...color.map((one) => one * 255), 255]), before = [...points];
@@ -53,8 +46,8 @@ test('a whole picture turns as each of its colours does', () => {
 
 test('the shader is the same text whatever the season', () => assert.ok(!/undefined|NaN|\$\{/.test(TURNING)));
 
-test('where something was in blossom there is grass in autumn and winter', () => {
-    const cards = Object.values(PLACES).flatMap(({ cards }) => cards), changed = cards.filter((card) => pastBloom(card) !== card);
+test('where something was in blossom there is grass in autumn and winter, and a bush for the corn', () => {
+    const cards = Object.values(PLACES).flatMap(({ hides, cards }) => [...hides, ...cards]), changed = cards.filter((card) => pastBloom(card) !== card);
     assert.ok(changed.some(({ art }) => art === 'encounter/flowers'));
-    for (const card of changed) assert.deepEqual(pastBloom(card), { ...card, art: 'encounter/grass' });
+    for (const card of changed) assert.deepEqual(pastBloom(card), { ...card, art: card.art === 'encounter/barley' ? 'encounter/bush' : 'encounter/grass' });
 });
