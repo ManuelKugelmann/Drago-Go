@@ -2,7 +2,7 @@
 import { sizeOf } from '../unpacked.js';
 
 const WIDE = 1024, HIGH = 128, STEP = 26; // px; so far apart stand the tufts
-export const TURF = ['sprites/grass', 'encounter/grass', 'sprites/grass-tall'], LIT = [1.62, 1.34, 1.3], TUFT = [1.12, 1.1, 0.96]; // the last two: what makes the row, and one tuft beside the path, as light as the grass of the field
+export const TURF = ['sprites/grass', 'encounter/grass', 'sprites/grass-tall'], LIT = [1.2, 1.1, 0.98], TUFT = [1.12, 1.1, 0.96]; // the last two: what makes the row, and one tuft beside the path, as light as the grass of the field
 const chance = (n) => { const far = Math.sin(n * 127.1 + 4.3) * 43758.5453; return far - Math.floor(far); };
 
 /** The tufts of the row, the high ones first: [{ x: of its middle, tall: px, kind, turned }]. Pure. */
