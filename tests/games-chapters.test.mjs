@@ -125,7 +125,7 @@ test('Schatzkarte: a treasure counts for the task of its way (what is missing, d
         for (const [index, clue] of round.clues.entries()) {
             const id = treasureChapter(clue);
             if (clue.kind === 'way') assert.equal(id, index === 0 ? null : TREASURE_CHAPTERS[clue.sort], `grade ${grade}`); // the first way shows how it goes: plain steps
-            else assert.equal(id, TREASURE_CHAPTERS[clue.kind]);
+            else assert.equal(id, TREASURE_CHAPTERS[clue.kind] ?? null); // vectors have no chapter yet
             if (id) { seen.add(id); assert.ok(GRADES.some((year) => year <= grade && chapterOf(id, year)), `${id} up to class ${grade}`); } // a later class may have left the chapter behind: nothing is counted then
         }
     }
