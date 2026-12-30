@@ -1,4 +1,6 @@
 /* The page of an exercise book on the wall (page.js): the topics, a subject begins on a new page (topics.js), and the classes (grade.js). Its lines fill the page. */
+/* how large is written on it: asking.css reckons it from the window, once (a shelf is a container of its own); in the exercise book (src/lessons/) it stays as it is here */
+@property --pen { syntax: '<length>'; inherits: true; initial-value: 18px; }
 .page {
     position: absolute;
     inset: 9px calc(0.025 * var(--wide)) 9px;
