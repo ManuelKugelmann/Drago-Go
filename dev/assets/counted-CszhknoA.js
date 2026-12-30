@@ -1,0 +1,1 @@
+import{Oi as e,oc as t}from"./index-CfpCOpYs.js";function n(n,r,i=``){n&&t(r?`task:right`:`task:missed`,{chapter:n,fact:e(i)})}export{n as t};
