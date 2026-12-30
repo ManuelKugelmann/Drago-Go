@@ -78,6 +78,7 @@
 }
 @media (min-width: 301px) { .encounter-top { grid-template-columns: minmax(var(--way), 1fr) minmax(0, auto) minmax(var(--way), 1fr); } } /* the name in the middle, whether the camera hangs there or not */
 .encounter-top button { min-height: 48px; margin-top: var(--at-top); }
+@media (max-width: 620px) { .encounter .encounter-top:has(.sign-row) { grid-template-columns: var(--way) minmax(0, 1fr); } } /* the name stays where it is when the way out is gone */
 .encounter-top > .sign-board { pointer-events: none; }
 .encounter-category { margin: 0; font-size: clamp(12px, 3.5vw, 14.5px); font-weight: 600; line-height: 18px; text-align: center; }
 /* the camera picture as the place: the camera itself is the switch, at the right; a warm light lies round it while it is on */
@@ -96,7 +97,7 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 .encounter-asking .encounter-bubble { width: max-content; max-width: min(340px, calc(100% - 24px)); padding: 5px 16px 7px; }
 .encounter-asking .encounter-bubble > :not(.encounter-question) { display: inline; margin: 0 2px; font-size: 17px; }
 .encounter-asking .encounter-bubble > .world-says:empty { display: none; } /* beside a tip nothing else is said */
-.encounter-question { white-space: pre-line; margin: 2px 0 3px; font-size: clamp(28px, 9vw, 40px); font-weight: 700; line-height: 1.15; }
+.encounter-question { white-space: pre-line; margin: 2px 0 3px; font-family: var(--lettering); font-size: clamp(28px, 9vw, 40px); font-weight: 700; line-height: 1.15; }
 .encounter-question.long { font-size: clamp(21px, 6vw, 26px); line-height: 1.2; }
 .encounter-question.wordy { font-size: clamp(18px, 5.2vw, 22px); line-height: 1.25; }
 .encounter-why { display: block; margin-top: 4px; font-size: 17px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
@@ -125,8 +126,11 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 /* narrower than any phone (a phone whose writing is set large): the camera stands under the signpost, so the name has the row to itself;
    while a task is asked the camera waits, as the category does */
 @media (max-width: 300px) {
-    .encounter-top button.encounter-camera { grid-area: auto; position: absolute; top: calc(var(--at-top) + 40px); left: var(--at-left); width: 40px; min-height: 40px; margin: 0; font-size: 28px; }
+    .encounter-top button.encounter-camera { grid-area: auto; position: absolute; top: calc(var(--at-top) + 48px); left: var(--at-left); width: 40px; min-height: 40px; margin: 0; font-size: 28px; }
     .encounter-asking .encounter-camera { display: none; }
+    /* what it wishes for: every thing as wide as a finger, its word large enough to be read (NARROW in wished.js) */
+    .encounter .world-wishes { right: 3px; gap: 2px; }
+    .encounter .world-wishes .world-other { flex: 0 0 56px; }
 }
 
 /* a small phone with large writing: the dragon needs the height more than its category does; the lamps stay, small, under the name */
@@ -136,6 +140,8 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
     .encounter-question:has(.encounter-why) { font-size: 24px; }
     .encounter-question:has(.encounter-why):is(.long, .wordy) { font-size: 16px; }
     .encounter-why { font-size: 14px; line-height: 1.2; }
+    .encounter-question.long { font-size: 18px; }
+    .encounter-question.wordy { font-size: 16px; }
     .encounter-asking .encounter-stars { height: 14px; }
     .encounter-asking .encounter-stars .lights { --lamp: 12px; }
 }

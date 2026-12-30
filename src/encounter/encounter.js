@@ -19,7 +19,7 @@ import { TASK_TEXT } from '../data/taskWords.js';
 import { RIGGED } from '../data/dragonArt.js';
 import { mountDragon, solidOf } from '../dragons/canvas.js';
 import { sightsOf } from '../motion-steps.js';
-import { standOf } from '../dragons/extents.js';
+import { extentsOf, standOf } from '../dragons/extents.js';
 import { speak } from '../dragons/speech.js';
 import { emit } from '../events.js';
 import { blend } from '../map/three/sunlit.js';
@@ -80,6 +80,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         let progress = startProgress(), state = null, stage = null, live = null, frame = null;
         let berries = basket, fed = false, busy = true, playing = false, asking = false, joined = false, closed = false, waiting = 0, peeking = 0, run = 0;
         const nextOf = inTurn(Math.random); // of lines that come again and again
+        const tall = Math.min(1, extentsOf(dragon.growth ?? 0).tall); // also one on four legs gets up when it is happy
         let speech = 0; // px of the bubble while it asks; it only grows, so the dragon does not jump with every word
 
         const sheet = document.createElement('div');
@@ -142,7 +143,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (!frame) return;
             const { x, y, height } = standing();
             const width = sheet.clientWidth;
-            hangBubble(bubble, { x, y, height, top: named(), right: asking && isWide(width, sheet.clientHeight) ? panel.node.offsetLeft : width });
+            hangBubble(bubble, { x, y, height, tall, top: named(), right: asking && isWide(width, sheet.clientHeight) ? panel.node.offsetLeft : width });
             const { left, top, words, picture, letters } = frame.wished.row;
             sheet.classList.toggle('encounter-low', words > 0); // beside the dragon: the words stand over the things (encounter.css)
             row.style.left = `${left}px`;
@@ -338,7 +339,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             putAway();
             live?.action('happy');
             showHearts(tap);
-            say(returning ? exploreLine('found', dragon.name) : `${dragon.name} mag dich und kommt mit!`, { told: true });
+            if (returning) say(exploreLine('found', dragon.name), { told: true }); else say('Ich mag dich und komme mit!');
             $('.encounter-close').hidden = true;
             $('.encounter-done').hidden = false;
             $('.encounter-done').focus();

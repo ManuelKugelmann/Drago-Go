@@ -1,6 +1,7 @@
 /* Words that somebody says, in a balloon drawn with ink (balloon.js). The words' own box has no edge and no ground then; the tail it had (::after) is not seen, but says where the new one goes. */
 .speaks.speaks { isolation: isolate; overflow: visible; border-color: transparent; background: none; box-shadow: none; text-align: center; text-wrap: balance; font-variant-numeric: lining-nums; } /* lines of even length; figures as high as letters: they are read as numbers */
 .speaks.speaks::after { visibility: hidden; }
+.speaks .figure { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; } /* what is written in a drawing is small: it keeps its plain letters */
 .speaks > .balloon { position: absolute; z-index: -1; overflow: visible; pointer-events: none; }
 
 /* What the child says (reply.js): a button without its board. */
