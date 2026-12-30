@@ -82,7 +82,7 @@ export const KIND_WORDS = {
     echohorn: { first: 'Echo', last: 'horn', own: ['Berg', 'Wald', 'Alpen', 'Morgen', 'Höhlen', 'Klang', 'Nebel', 'Jubel'] },
     wogenlocke: { first: 'Wogen', last: 'locke', own: ['Gischt', 'Ufer', 'Meeres', 'See', 'Schaum', 'Wellen', 'Regen', 'Fluss'] },
     flammenlocke: { first: 'Flammen', last: 'locke', own: ['Zunder', 'Funken', 'Glut', 'Fackel', 'Feuer', 'Kerzen', 'Kometen', 'Abend'] },
-    sandlocke: { first: 'Sand', last: 'locke', own: ['Dünen', 'Wirbel', 'Wüsten', 'Wind', 'Wander', 'Strand', 'Steppen', 'Oasen', 'Sommer', 'Staub'] },
+    sandlocke: { first: 'Sand', last: 'locke', own: ['Dünen', 'Wirbel', 'Wüsten', 'Wind', 'Wander', 'Strand', 'Steppen', 'Oasen', 'Sommer', 'Staub', 'Mittags'] },
     laubschopf: { first: 'Laub', last: 'schopf', own: ['Moos', 'Blüten', 'Wald', 'Linden', 'Klee', 'Hasel', 'Wiesen', 'Sommer'] },
     skystorm: { first: 'Wolken', last: 'wuschel', own: ['Wind', 'Berg', 'Luft', 'Sturm', 'Nebel', 'Gewitter', 'Flausch', 'Regen'] },
     skymoon: { first: 'Mond', last: 'hörnchen', own: ['Nacht', 'Silber', 'Sichel', 'Glanz', 'Traum', 'Stern', 'Blau', 'Abend'] },
