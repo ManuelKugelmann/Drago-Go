@@ -23,7 +23,10 @@ import { BUILDS, STATURES } from '../src/data/dragonStatures.js';
 import { hornsFor, WINGS } from '../src/data/dragonWears.js';
 import { skinsFor } from '../src/data/dragonSkins.js';
 import { SPECIES } from '../src/data/dragons.js';
+import { OFTEN } from '../src/data/dragonVaried.js';
 
+/** Without what grows on it, its ears and its face, which have a test of their own (dragon-varied.test.mjs). */
+const bare = (look) => Object.fromEntries(Object.entries(look ?? {}).filter(([key]) => !Object.hasOwn(OFTEN, key.replace(/Of$/, ''))));
 const seeds = Array.from({ length: 4000 }, (_, i) => (i * 2654435761) >>> 0), ageOf = (growth) => AGES.find((one) => growth < one.below).name;
 
 test('wild dragons come in all ages, half of them children, and the same dragon is always as old', () => {
@@ -97,7 +100,7 @@ test('one wild dragon in five has a marking that suits its kind, by a choice of 
         assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
     }
     // as they were before there were markings, other heads, statures, eyes, tails and fins, on the cheeks and on the back, claws, light eyes and muzzles, four legs, necks, mushrooms and sorts of leaves
-    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, wingType, wingClaws, gait, neck, horns, stature, eyes, lashes, tail, fins, back, claws, iris, snout, head, skin, mushroom, capTint, sort, sortTint, ...rest } = wildLook(seed, id) ?? {}; return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
+    assert.deepEqual(BEFORE.map(([seed, id]) => { const { marks, wingShape, wingType, wingClaws, gait, neck, horns, stature, eyes, lashes, tail, fins, back, claws, iris, snout, head, skin, mushroom, capTint, sort, sortTint, ...rest } = bare(wildLook(seed, id)); return horns === 'big' ? { ...rest, horns } : rest; }), BEFORE.map(([, , look]) => look));
 });
 
 test('most of those without a set of horns have the head their kind starts from, but long painted horns stay', () => {
@@ -196,14 +199,14 @@ test('one in three of a kind that may have other wings is born with them, and no
     const by = (shown) => seeds.map((seed) => wildLook(seed, 'plitschling', { ...BORN, shown, typical: 0, four: { others: 0 }, neck: 0 })), own = by(false), other = by(true);
     assert.ok(own.every((look) => !look?.wingType));
     assert.ok(Math.abs(other.filter((look) => look?.wingType).length / seeds.length - 0.33) < 0.03 && other.some((look) => look?.wingType === 'dragonfly') && other.some((look) => look?.wingType === 'fins'));
-    assert.deepEqual(other.map((look) => { const { wingType, wingClaws, ...rest } = look ?? {}; return rest; }), own.map((look, i) => sameHead(look ?? {}, other[i])));
+    assert.deepEqual(other.map((look) => { const { wingType, wingClaws, ...rest } = bare(look); return rest; }), own.map((look, i) => sameHead(look ?? {}, other[i])));
 });
 
 test('some are born on four legs, some with another neck, some with another skin, and nothing else about them changes', () => {
     for (const kind of ['frostling', 'felsenpurzel', 'skymoon']) {
         const [off, on] = [false, true].map((shown) => seeds.map((seed) => wildLook(seed, kind, { ...BORN, shown, typical: 0 }) ?? {}));
         assert.ok(off.every((look) => !look.gait && !look.neck) && on.some((look) => look.gait === 'four') && on.some((look) => look.neck));
-        assert.deepEqual(on.map(({ gait, neck, wingType, wingClaws, skin, marks, ...rest }) => rest), off.map(({ marks, ...rest }, i) => sameHead(rest, on[i])));
+        assert.deepEqual(on.map(bare).map(({ gait, neck, wingType, wingClaws, skin, marks, ...rest }) => rest), off.map(({ marks, ...rest }, i) => sameHead(rest, on[i])));
         assert.ok(on.every(({ skin, marks }) => !skin || (skinsFor(kind).includes(skin) && !(skin === 'chameleon' && marks))), kind);
     }
 });

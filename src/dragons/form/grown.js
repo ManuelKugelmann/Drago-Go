@@ -1,5 +1,6 @@
 // What grows on the skin of one dragon, as cards (data/dragonGrowths.js): each has its root at a place of the skin, takes its colour from there, and goes where that goes. Pure.
 import { CELLS, earsOf, GROWTHS, growthsOf, INSTEAD_OF, MATERIALS, RAYS, ROOM, ROWS, TINTS } from '../../data/dragonGrowths.js';
+import { MANE_TINTS } from '../../data/dragonManes.js';
 import { hashText, seeded } from '../random.js';
 import { along, mirrored, mix, unit } from './parts.js';
 
@@ -87,9 +88,10 @@ function laid({ cell, long, wide }, spot, skin, tone, small) {
 
 const mirroredCard = (piece) => ({ ...mirrored(piece), places: piece.places, columns: piece.columns, joined: piece.joined });
 
+const COLOURS = { ...TINTS, ...MANE_TINTS };
 /** Its colour, and how much of that is the colour of the painting at its root: hide goes on in it, a green takes on a little of it. */
 function toneOf({ of = 'hide', tone: own, tints, hide = 0.15, pale = 0 }, colours, tint) {
-    const tone = tints ? TINTS[Object.hasOwn(TINTS, tint ?? '') ? tint : tints[0]] : own;
+    const tone = tints ? COLOURS[Object.hasOwn(COLOURS, tint ?? '') ? tint : tints[0]] : own;
     if (tone) return [...tone, hide];
     return of === 'hide' ? [...PALE, 1 - pale] : [...mix(mix(colours[of].lit, colours[of].dark, 0.12), PALE, pale), 0];
 }

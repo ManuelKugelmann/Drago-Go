@@ -26,7 +26,7 @@ To the fifteen questions of the decision page, word for word, and the wishes tha
 | Question | Answer | Who | State |
 | --- | --- | --- | --- |
 | Landscape behind garden, farm and well | "Ja, so einbauen. More dysonsphere, soace stszikn hollpw world with magic sun" | map session | the hollow forest is in; four samples of the land that closes overhead round a magic sun are with the owner |
-| Composed dragon names | "Nein. 2 parts only, increase variety" | techartist | about 2850 names of exactly two parts, still off; 48 of them on dragons are with the owner |
+| Composed dragon names | "Nein. 2 parts only, increase variety" | techartist | built, 2026-12-30: one word that is true of the dragon, the other from the name of its kind or its land, about 2800 names (`src/data/dragonNames.js`); stays off (`NAMING.shown`) until the owner has seen them |
 | Heads after reptiles and mammals | "Zapfenzahn, Sandschnauz, Kieselkopf, Kaktuskralle, Plitschling, Flackerschweif, Glitzerfirn, Frostling, Felsenpurzel, Echohorn. The existing were also good. Mix." | techartist | in these ten kinds both heads occur, for newly met dragons; the others stay |
 | Dragon book like an old manuscript | "Ja, ersetzt das alte Buch. More medieval" | techartist (`src/book/`) | done: a page for every land and for every dragon the child has met, all drawn by code (`src/book/leaf/`) |
 | Tree house in the forest valley | "Ja, auch für die anderen Täler" | map session (`src/data/works.js`) | done, 2026-12-30: lighthouse, ice slide, observatory, sundial, windmill, smithy and sailing boat, each in three steps with sums of its own (`scripts/cut-works.py`) |
@@ -39,7 +39,7 @@ To the fifteen questions of the decision page, word for word, and the wishes tha
 | Chapters about growing up | "Immer da. Komplexe Frage beantworten zum Freischalten?" | map session | chapter 1 is in the book, always open, 2026-12-30; 2 to 4 are written and wait for the answer whether a harder question opens them |
 | Unused pictures | "Ja, löschen" | techartist (heads, quarter views, puppets, done), artist (`sprites/bush-low`), map session (`things/scaffold`, done) | done, 2026-12-30 |
 | Painting over the 3D dragons | "Wie heute lassen" | – | stays |
-| Four dragons with manes | "Ja, schlagt Namen vor. Mehr varianten mit mähnen.mehr varianten von allem. Nutze das volle spektrum des drachengenerators." | techartist | sixteen of them and names for the first four are with the owner |
+| Four dragons with manes | "Ja, schlagt Namen vor. Mehr varianten mit mähnen.mehr varianten von allem. Nutze das volle spektrum des drachengenerators." | techartist | names and pictures are with the owner; four of each family as data (`MANED_KINDS` in `src/data/dragonManes.js`); wild dragons are born with ears, crests, ridges, spurs, ruffs, pupils, teeth and tongues of their own (`src/data/dragonVaried.js`), 2026-12-30 |
 
 Further wishes of that evening: "Bahnhof in cavern ?" and "Monorail should show wheeks for recignizability of train" (done: the station has its own opening in the main cavern); "Previews through cave entranced jn main cavern shoukd fit scale"
 (done: `scripts/cut-views.py`, the garden's view follows); "Dracgenacker wie drachengarten" (done); "Varied garden crops. Use in kichen." (done, 2026-12-30: carrots, potatoes, tomatoes, wheat, strawberries, pumpkins on the farm, at the market and in the pot of the kitchen);

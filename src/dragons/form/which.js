@@ -13,5 +13,6 @@ export function formFor({ species, look }, forms = KIND_FORMS) {
     return PAINTED.shown && PAINTED.forms.includes(forms[species]) ? `${forms[species]}-painted` : forms[species];
 }
 
-/** Whether no painting shows it as it is, so that none may stand in for its form: no painting has another type of wings, goes on four legs, holds its neck otherwise, has a beak of horn or the bands of a chameleon, the skull of an animal, wears another mushroom, other leaves and crystals than the painted ones or a ribbon, or is old (growth over 1). */
-export const isUnpainted = ({ look, ribbon }, growth = 1) => growth > 1 || ribbon === true || Boolean(look?.wingType || look?.wingClaws || look?.eggTooth) || look?.gait === 'four' || Boolean(look?.neck || look?.head || look?.mushroom || look?.capTint || look?.sort) || isBeaked(look) || look?.skin === 'chameleon';
+const GROWN_PARTS = [...Object.keys(GROWTHS), 'ears'];
+/** Whether no painting shows it as it is, so that none may stand in for its form: no painting has another type of wings, goes on four legs, holds its neck otherwise, has a beak of horn or the bands of a chameleon, the skull of an animal, wears another mushroom, other leaves and crystals than the painted ones or a ribbon, has ears, a crest or a ruff of its own, or is old (growth over 1). */
+export const isUnpainted = ({ look, ribbon }, growth = 1) => growth > 1 || ribbon === true || Boolean(look?.wingType || look?.wingClaws || look?.eggTooth) || look?.gait === 'four' || Boolean(look?.neck || look?.head || look?.mushroom || look?.capTint || look?.sort) || isBeaked(look) || look?.skin === 'chameleon' || GROWN_PARTS.some((part) => look?.[part]);

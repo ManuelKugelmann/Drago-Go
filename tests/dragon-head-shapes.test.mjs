@@ -9,7 +9,9 @@ import { BORN_HEADS, HEAD_SHAPES, headShapeOf, OTHER_HEADED } from '../src/data/
 import { SPECIES } from '../src/data/dragons.js';
 import { heldBy, skulled, skullOf } from '../src/dragons/form/cranium.js';
 import { muzzled, muzzleOf } from '../src/dragons/form/muzzle.js';
+import { reshaped } from '../src/dragons/form/reshape.js';
 import { surfaceOf } from '../src/dragons/form/rig.js';
+import { tintOf } from '../src/dragons/form/tint.js';
 import { isUnpainted } from '../src/dragons/form/which.js';
 
 const formOf = (kind) => { const file = (end) => new URL(`../public/art/dragons/form/${KIND_FORMS[kind]}-coarse.${end}`, import.meta.url), raw = readFileSync(file('bin')), rig = JSON.parse(readFileSync(file('json'))); return { rig, surface: surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)) }; };
@@ -74,5 +76,16 @@ test('head shapes: ahead of the eyes every muzzle goes forward all the way, its 
                 before = ahead;
             }
         }
+    }
+});
+
+test('head shapes: another skull moves nothing but the head: claws stay on the paws and tips on the tail', () => {
+    for (const [kind, { rig, surface }] of Object.entries(forms)) for (const claws of ['long', 'webbed']) {
+        const [own, other] = [{}, { head: BORN_HEADS[kind] }].map((head) => { const dragon = { species: kind, seed: 7, look: { claws, tail: 'spade', horns: 'buds', ...head } }; return reshaped(rig, surface, dragon, { growth: 1, colours: tintOf(dragon) }); });
+        const far = own.bones.map(({ key }) => /^(fore|hind|tail)/.test(key)); // what hangs on these alone is no part of the head
+        const limbs = ({ positions, weights, held }) => Array.from({ length: positions.length / 3 }, (_, i) => i).filter((i) => [0, 1, 2, 3].every((k) => !weights[i * 4 + k] || far[held[i * 4 + k]])).flatMap((i) => [...positions.subarray(i * 3, i * 3 + 3)]);
+        const [was, is] = [limbs(own), limbs(other)];
+        assert.ok(was.length > 1000 && is.length === was.length, `${kind}: ${was.length} ${is.length}`);
+        assert.ok(was.every((value, k) => Math.abs(value - is[k]) < 1e-5), `${kind} with ${claws} claws`);
     }
 });
