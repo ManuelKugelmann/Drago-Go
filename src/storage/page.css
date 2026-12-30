@@ -59,7 +59,7 @@
 .page-lines.classes { column-gap: 8px; }
 .asking .page-lines.classes .page-line { gap: 8px; padding: 0; white-space: nowrap; }
 .page-lines.classes i { font-style: normal; }
-.page-lines.many i { position: absolute; clip-path: inset(50%); }
+.page-lines.many :is(i, small) { position: absolute; clip-path: inset(50%); }
 
 @media (max-width: 400px) { .asking .page-line { gap: 9px; padding: 0 2px; } }
 @media (max-width: 300px) {

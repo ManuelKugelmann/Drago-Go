@@ -2,15 +2,18 @@
 // grade, and on the dragon: the little ones are tired first, the old ones last, but all of them wake with the sun.
 // The hours leave a child nine to eleven hours of sleep before a morning of school, eight for the oldest.
 
+import { isAdult } from '../tasks/school.js';
+
 /** Bedtime of a child in grade 1..13. */
 const CHILD = [19.5, 19.5, 20, 20, 20.5, 20.5, 21, 21, 21.5, 21.5, 22, 22, 22.5];
+const ADULTS = 23;
 const WAKES = 6.5;
 const LITTLE = 1.25; // so many hours before the child a hatchling falls asleep
 const OLD = 0.5; // so long after the child the oldest one is still up
 const YAWNS = 0.75; // so long before it falls asleep it yawns
 
 const within = (value, from, to) => Math.min(to, Math.max(from, value));
-export const childsBedtime = (grade) => CHILD[within(Math.round(Number(grade)) || 1, 1, CHILD.length) - 1];
+export const childsBedtime = (grade) => isAdult() ? ADULTS : CHILD[within(Math.round(Number(grade)) || 1, 1, CHILD.length) - 1];
 
 /** growth: 0 (hatchling) .. 1 (fully grown). */
 export function bedtimeOf(grade, growth) {

@@ -189,14 +189,21 @@ playerButton.addEventListener('click', async () => {
     const { askPlayer } = await import('./storage/playersPanel.js');
     await askPlayer();
     showPlayer();
+    await showGrade(); // each has their own
 });
 
-// Nothing to change before the first start has asked for it.
+// Nothing to change before the first start has asked for it. An adult has a level instead of a class (data/schools.js).
 const gradeButton = document.getElementById('grade');
-import('./storage/storage.js').then(({ load }) => load('grade', null)).then((grade) => { gradeButton.hidden = !grade; }).catch((error) => console.warn(error)).finally(() => gradeButton.parentElement.removeAttribute('data-waits'));
+async function showGrade() {
+    const { load } = await import('./storage/storage.js'), [grade, school] = await Promise.all([load('grade', null), load('school', null)]);
+    gradeButton.hidden = !grade;
+    gradeButton.lastElementChild.textContent = school === 'adult' ? 'Meine Stufe' : 'Meine Klasse';
+}
+showGrade().catch((error) => console.warn(error)).finally(() => gradeButton.parentElement.removeAttribute('data-waits'));
 gradeButton.addEventListener('click', async () => {
     const { askGrade } = await import('./storage/grade.js');
     await askGrade();
+    await showGrade();
 });
 
 // a finger that rests on a picture does not open the browser's menu; words in a field and in "Über das Spiel" can be copied

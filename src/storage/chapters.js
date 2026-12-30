@@ -7,12 +7,13 @@ import { closed, practice, setClosedWords } from './learned.js';
 import { GAME_CHAPTERS, GAME_RIGHT } from '../data/lessons.js';
 import { emit, on } from '../events.js';
 import { FULL, chapterOf } from '../tasks/chapters.js';
+import { isAdult } from '../tasks/school.js';
 import { dayOf } from '../quests/rules.js';
 
 const KEY = 'chapters';
 let state = null;
 
-const tell = () => setClosedWords(wordsForTasks(state, goneNow()));
+const tell = () => setClosedWords(wordsForTasks(state, isAdult() ? 1 : goneNow())); // no school year holds an adult back
 
 const store = () => save(KEY, state).catch((error) => console.warn(error));
 

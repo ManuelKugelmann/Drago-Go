@@ -14,20 +14,21 @@ import { unlike } from './alike.js';
 import { givesAway } from './help.js';
 import { endings } from './notation.js';
 import { articleTip, lastPartTip, pluralTip, syllablesTip } from './noun-why.js';
-import { AT_IT, levelOf, MATHS } from './topics.js';
+import { MATHS, classesFor, onSchool, wordsClass } from './school.js';
+import { AT_IT, levelOf } from './topics.js';
 import { isWords, unitId } from './units.js';
 import { compoundTip, familyTip, numberTip } from './word-why.js';
 
-const LAST_GRADE = 13;
 const CHOICES = 3;
 
-const inBand = (grade) => (item) => (item.from ?? 1) <= grade && grade <= (item.to ?? LAST_GRADE);
+const inBand = (kind, grade) => (item) => { const [from, to] = classesFor(kind, item); return from <= grade && grade <= to; };
 // The items a kind has for a grade, for `translate` list by list: every single task asks for them, so they are looked for once.
 const bands = new Map();
+onSchool(() => bands.clear());
 function bandOf(kind, grade) {
     if (!bands.has(kind)) bands.set(kind, new Map());
     const grades = bands.get(kind);
-    if (!grades.has(grade)) grades.set(grade, kind.lists ? kind.lists.map((list) => list.filter(inBand(grade))) : kind.items.filter(inBand(grade)));
+    if (!grades.has(grade)) grades.set(grade, kind.lists ? kind.lists.map((list) => list.filter(inBand(kind, grade))) : kind.items.filter(inBand(kind, grade)));
     return grades.get(grade);
 }
 const filled = (question, item) => question.replace(/\{(\w+)\}/g, (_, field) => item[field]);
@@ -156,9 +157,10 @@ export function languageTask(subject, grade, random, closed = [], only = null, s
     const chapterOf = (id, word) => (isWords(id) ? unitId(subject, id, word) : `${subject}:${id}`);
     const isOpen = (id) => (closed.length ? (word) => chapterOf(id, word) === only?.id || !closed.includes(chapterOf(id, word)) : null); // null: every word is
     const isAtIt = (id) => (word) => (only ? chapterOf(id, word) === only.id : closed.includes(AT_IT + chapterOf(id, word)));
+    const yearOf = (id, grade) => (isWords(id) && subject === 'english' ? wordsClass(grade) : grade);
     // a kind whose items are all outside this grade is not asked
     const wanted = only ? { [only.kind]: 1 } : level.kinds;
-    const pools = new Map(Object.keys(wanted).map((id) => [id, SHAPES[LANGUAGE_KINDS[id].shape].pool(LANGUAGE_KINDS[id], level.past.has(id) ? number - 1 : number, isOpen(id), shown)]));
+    const pools = new Map(Object.keys(wanted).map((id) => [id, SHAPES[LANGUAGE_KINDS[id].shape].pool(LANGUAGE_KINDS[id], yearOf(id, level.past.has(id) ? number - 1 : number), isOpen(id), shown)]));
     const kinds = Object.fromEntries(Object.entries(wanted).filter(([id]) => pools.get(id).length));
     if (!Object.keys(kinds).length) return null;
     const id = weighted(random, kinds), all = pools.get(id), alike = only?.rule ? all.filter((item) => item.rule === only.rule) : [], pool = alike.length > 1 ? alike : all, isAt = only || closed.some((one) => one.startsWith(AT_IT));

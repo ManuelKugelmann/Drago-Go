@@ -4,6 +4,7 @@
 import './subjects.css';
 import { load, save } from './storage.js';
 import { setLearned } from './learned.js';
+import { isAdult } from '../tasks/school.js';
 import { SUBJECTS } from '../data/dragons.js';
 import { ALWAYS, SWITCHES, CHOICE_FROM_GRADE, subjectsFor } from './subjects-value.js';
 import { kitMark } from '../kit/kit.js';
@@ -28,7 +29,7 @@ export async function askSubjects(grade, scene) {
     if (grade < CHOICE_FROM_GRADE) return subjects;
     const world = scene.ask({
         title: 'Was lernst du?',
-        hint: 'Tippe an, welche Sprachen du in der Schule hast.',
+        hint: isAdult() ? 'Tippe an, welche Sprachen du lernen möchtest.' : 'Tippe an, welche Sprachen du in der Schule hast.',
         world: `${wall(`<div class="books">
                 ${ALWAYS.map((id) => `<div class="school-book" data-book="${id}">${cover(SUBJECTS[id].name)}</div>`).join('')}
                 <i class="ledge"></i>

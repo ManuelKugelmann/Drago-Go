@@ -8,6 +8,7 @@ import { LAMPS, chaptersOf, lampsOf } from '../tasks/chapters.js';
 import { shuffled } from '../tasks/chance.js';
 import { endings } from '../tasks/notation.js';
 import { answeredText, explained, questionText, whyText } from '../tasks/question.js';
+import { isAdult } from '../tasks/school.js';
 import { taskKey } from '../tasks/tasks.js';
 import { AT_IT } from '../tasks/topics.js';
 
@@ -32,8 +33,9 @@ export function linesOf(subject, grade, { rightIn, ...told }) {
     return [...lines.filter(({ state }) => state !== 'not'), ...lines.filter(({ state }) => state === 'not')];
 }
 
+const FOR_CHILDREN = ['mine'];
 /** The chapters on growing up (data/growing.js), at the end of the book about nature: only to be read, without lamps, and no dragon offers them. As linesOf() */
-export const quietLines = () => Object.entries(GROWING).map(([kind, { name }]) => ({ chapter: { id: `${GROWING_SUBJECT}:${kind}`, subject: GROWING_SUBJECT, kind, name, topic: null, words: null }, lamps: null, state: 'read' }));
+export const quietLines = () => Object.entries(GROWING).filter(([kind]) => !(isAdult() && FOR_CHILDREN.includes(kind))).map(([kind, { name }]) => ({ chapter: { id: `${GROWING_SUBJECT}:${kind}`, subject: GROWING_SUBJECT, kind, name, topic: null, words: null }, lamps: null, state: 'read' }));
 export const isQuiet = (chapter) => chapter?.subject === GROWING_SUBJECT;
 /** Its questions in another order every time. -> [{ question, answer, choices, why }] */
 export const quietQuestions = ({ kind }, grade, random) => shuffled(random, GROWING[kind][partOf(grade)].asks).map(([question, answer, wrong, why]) => ({ question, answer, choices: shuffled(random, [answer, ...wrong]), why }));

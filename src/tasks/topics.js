@@ -2,19 +2,19 @@
 // A topic is closed until the child says the class has had it (src/storage/topics.js keeps that).
 // With every topic of a subject closed, the subject asks exactly what the grade below asks.
 // What the class is at just now comes more often than the rest.
-import { MATHS_BY_GRADE, LANGUAGE_BY_GRADE } from '../data/curriculum.js';
 import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 import { KIND_NAMES, MATHS_RANGES, NEW_ITEMS, NOT_ASKED, TOPICS_FROM } from '../data/topics.js';
+import { MATHS, classesFor, isAdult, onSchool, rowsOf } from './school.js';
 
-export const MATHS = 'math';
+export { MATHS };
 /** Stands before the id of a topic the class is at, in the list of what is closed. */
 export const AT_IT = '+';
 const MORE = 2; // so many times as often it comes
 
-const rowsOf = (subject) => (subject === MATHS ? MATHS_BY_GRADE : LANGUAGE_BY_GRADE[subject]) ?? [];
 const rowFor = (rows, grade) => rows.findLast((row) => row.from <= grade);
 const startOf = (rows, kind) => rows.find((row) => kind in row.kinds).from;
 const known = new Map(); // subject -> grade -> its topics: every single task asks for them
+onSchool(() => known.clear());
 const itemsOf = (kind) => LANGUAGE_KINDS[kind]?.items ?? LANGUAGE_KINDS[kind]?.lists?.flat() ?? [];
 
 /**
@@ -23,7 +23,7 @@ const itemsOf = (kind) => LANGUAGE_KINDS[kind]?.items ?? LANGUAGE_KINDS[kind]?.l
  *   range  larger numbers for the maths kinds from below
  *   kind   a task kind that starts in this grade
  *   items  new items of this grade inside a kind from below
- * None in the first grade of a subject: there is nothing below to ask instead. Word lists are never a topic.
+ * None in the first grade of a subject: there is nothing below to ask instead. Word lists are never a topic. None for adults: they are in no class.
  */
 export function topicsOf(subject, grade) {
     if (!known.has(subject)) known.set(subject, new Map());
@@ -34,13 +34,13 @@ export function topicsOf(subject, grade) {
 
 function topicsIn(subject, grade) {
     const rows = rowsOf(subject);
-    if (!rows.length || grade <= rows[0].from || grade < (TOPICS_FROM[subject] ?? 0)) return [];
+    if (isAdult() || !rows.length || grade <= rows[0].from || grade < (TOPICS_FROM[subject] ?? 0)) return [];
     const topics = [];
     if (subject === MATHS && MATHS_RANGES[grade]) topics.push({ id: `${subject}:range`, sort: 'range', name: MATHS_RANGES[grade] });
     for (const kind of Object.keys(rowFor(rows, grade).kinds)) {
         if (NOT_ASKED.includes(kind)) continue;
         if (startOf(rows, kind) === grade) topics.push({ id: `${subject}:${kind}`, sort: 'kind', kind, name: KIND_NAMES[kind] });
-        else if (NEW_ITEMS[kind] && itemsOf(kind).some((item) => item.from === grade)) topics.push({ id: `${subject}:${kind}+`, sort: 'items', kind, name: NEW_ITEMS[kind] });
+        else if (NEW_ITEMS[kind] && itemsOf(kind).some((item) => item.from && classesFor(LANGUAGE_KINDS[kind], item)[0] === grade)) topics.push({ id: `${subject}:${kind}+`, sort: 'items', kind, name: NEW_ITEMS[kind] });
     }
     return topics;
 }

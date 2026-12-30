@@ -1,6 +1,6 @@
 // Zahlenmauer (number pyramid), pure rules. Every brick is the sum of the two bricks below it.
 // Bricks are addressed as [row, index], row 0 is the top. Chance comes from the injected `random`.
-import { MATHS_BY_GRADE } from '../../data/curriculum.js';
+import { MATHS, rowsOf } from '../../tasks/school.js';
 import { mathsLevel } from '../../tasks/maths.js';
 import { integer } from '../../tasks/chance.js';
 import { MINUS, bracketed, whole } from '../../tasks/notation.js';
@@ -15,7 +15,7 @@ const RANGE_TOPIC = 'math:range', OVER_TEN = 'math:overTen'; // of src/tasks/top
 
 /** The largest number of a wall: the one of the grade; while the class has not had this year's larger numbers (in class 1: not gone over the ten either), the one of the year before. */
 export function largestFor(grade, closed = []) {
-    const level = mathsLevel(grade), before = MATHS_BY_GRADE.findLast((row) => row.from < level.from);
+    const level = mathsLevel(grade), before = rowsOf(MATHS).findLast((row) => row.from < level.from);
     return before && (closed.includes(RANGE_TOPIC) || (level.from === 1 && closed.includes(OVER_TEN))) ? before.max : level.max;
 }
 

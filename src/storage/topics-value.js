@@ -6,6 +6,7 @@
 // which the next question may come, gifts: [ids that already brought a berry] }.
 import { GOES_ON, USUAL_FROM } from '../data/schoolYear.js';
 import { TOPIC_SAMPLES } from '../data/topicSamples.js';
+import { notYet, orderIn, samplesHere } from '../tasks/school.js';
 import { AT_IT, topicsOf, MATHS } from '../tasks/topics.js';
 import { GRADES } from './grade-value.js';
 import { SWITCHES } from './subjects-value.js';
@@ -27,7 +28,8 @@ const learnedSubjects = (subjects) => ALL_SUBJECTS.filter((id) => subjects?.[id]
 
 /** The topics of a subject in the order a class usually comes to them, each with the share of the school year at which it does: usual. */
 function inTurn(subject, grade) {
-    const topics = topicsOf(subject, grade), from = USUAL_FROM[grade] ?? {}, spread = topics.filter(({ id, sort }) => sort !== 'items' && !(id in from));
+    const order = subject === MATHS ? orderIn(grade) : null, place = ({ id }) => order.indexOf(id); // at another school than the Gymnasium
+    const topics = order ? topicsOf(subject, grade).sort((a, b) => place(a) - place(b)) : topicsOf(subject, grade), from = order ? {} : USUAL_FROM[grade] ?? {}, spread = topics.filter(({ id, sort }) => sort !== 'items' && !(id in from));
     const usualOf = (topic) => from[topic.id] ?? (topic.sort === 'items' ? GOES_ON : (spread.indexOf(topic) + 0.5) / spread.length);
     return topics.map((topic) => ({ subject, ...topic, usual: usualOf(topic) })).sort((a, b) => a.usual - b.usual);
 }
@@ -36,7 +38,7 @@ function inTurn(subject, grade) {
 export const topicsFor = (grade, subjects) => learnedSubjects(subjects).flatMap((subject) => inTurn(subject, grade));
 
 /** A finished example of a topic, as this grade has it. */
-export const sampleOf = (id, grade) => { const sample = TOPIC_SAMPLES[id]; return typeof sample === 'string' ? sample : sample?.[grade] ?? ''; };
+export const sampleOf = (id, grade) => { const sample = samplesHere()[id] ?? TOPIC_SAMPLES[id]; return typeof sample === 'string' ? sample : sample?.[grade] ?? ''; };
 
 /** A child who just entered the grade: nothing of it has come up yet. The first question waits a few days. */
 export function freshTopics(grade, day) {
@@ -77,9 +79,9 @@ export function withGuess(state, gone, day) {
     return { ...state, had: [...state.had, ...ids(usual)], now: [...state.now, ...ids(now)] };
 }
 
-/** The ids the task engine must leave out: every topic of the grade that is not had, in all subjects. */
+/** The ids the task engine must leave out: every topic of the grade that is not had, in all subjects, and what this school has later or never: a game may ask it by the class alone. */
 export function closedTopics(state) {
-    return ALL_SUBJECTS.flatMap((subject) => topicsOf(subject, state.grade)).map(({ id }) => id).filter((id) => !state.had.includes(id));
+    return ALL_SUBJECTS.flatMap((subject) => topicsOf(subject, state.grade)).map(({ id }) => id).filter((id) => !state.had.includes(id)).concat(notYet(state.grade));
 }
 
 /** What the task engine is told: the closed topics, and with a + before it what the class is at (tasks/topics.js), so there is more of it; not what goes on all year long. */

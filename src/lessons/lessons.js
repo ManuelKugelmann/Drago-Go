@@ -20,8 +20,10 @@ import { cornersOf, leaves, runOn, turnPage, wipeToTurn } from '../page-turn.js'
 import { asSignpost } from '../signpost.js';
 import { rightIn } from '../storage/chapters.js';
 import { asked, closed, practice } from '../storage/learned.js';
+import { className } from '../storage/grade-value.js';
 import { stagesNow } from '../storage/topics.js';
 import { LAMPS } from '../tasks/chapters.js';
+import { schoolNow } from '../tasks/school.js';
 import { newTask } from '../tasks/tasks.js';
 import { picturesFor } from '../tasks/language.js';
 import { drawable } from '../tasks/nature.js';
@@ -92,7 +94,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
             return line;
         }
         function head() {
-            title.replaceChildren(chapter ? large(chapter.name) : `${nameOf(subject)}, ${grade}. Klasse`);
+            title.replaceChildren(chapter ? large(chapter.name) : `${nameOf(subject)}, ${className(schoolNow(), grade)}`);
             if (chapter && !isQuiet(chapter)) title.append(lamps(lines.find((line) => line.chapter.id === chapter.id).lamps));
         }
         function write() {

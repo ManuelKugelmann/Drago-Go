@@ -1,9 +1,10 @@
 // Picks a maths task for a grade from the table in src/data/curriculum.js.
-import { MATHS_BY_GRADE, HIGHEST_GRADE } from '../data/curriculum.js';
+import { HIGHEST_GRADE } from '../data/curriculum.js';
 import { weighted } from './chance.js';
 import { entryOf } from './entry.js';
 import { stepHelp } from './help.js';
-import { levelOf, MATHS } from './topics.js';
+import { MATHS, rowsOf } from './school.js';
+import { levelOf } from './topics.js';
 import * as primary from './maths-primary.js';
 import * as quantities from './maths-quantities.js';
 import * as secondary from './maths-secondary.js';
@@ -31,7 +32,7 @@ export const MATHS_GENERATORS = { ...primary, ...numbers, ...quantities, ...seco
 const clamped = (grade) => Math.min(Math.max(Math.round(Number(grade)) || 1, 1), HIGHEST_GRADE);
 
 export function mathsLevel(grade) {
-    return MATHS_BY_GRADE.findLast((level) => level.from <= clamped(grade));
+    return rowsOf(MATHS).findLast((level) => level.from <= clamped(grade));
 }
 
 const RANGE = `${MATHS}:range`; // the larger numbers of the year: until they have come up, what is new is asked with the smaller ones
