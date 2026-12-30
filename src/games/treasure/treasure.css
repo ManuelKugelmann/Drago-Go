@@ -88,20 +88,24 @@
 .treasure-meadows, .treasure-heights, .treasure-floors { mix-blend-mode: multiply; }
 .treasure-meadows path { fill: url(#treasure-meadow); opacity: 0.17; }
 .treasure-heights path { fill: #a8703e; opacity: 0.09; }
-.treasure-floors circle, .treasure-drawn .floor { fill: url(#treasure-floor); }
+.treasure-floors circle, .treasure-ink .floor { fill: url(#treasure-floor); }
 .treasure-river { fill: #9cc3c6; stroke: #46707e; stroke-width: 1.3; stroke-linejoin: round; }
-.treasure-woods { opacity: 0.88; }
 .treasure-drawn { opacity: 0.86; }
-.treasure-drawn .ink { fill: none; stroke: #573a20; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
-.treasure-drawn .fine { stroke-width: 0.8; }
-.treasure-drawn .rock { fill: url(#treasure-wash-rock); }
-.treasure-drawn .green { fill: url(#treasure-wash-green); }
-.treasure-drawn .sand { fill: url(#treasure-wash-sand); }
-.treasure-drawn .shade { fill: url(#treasure-wash-shade); }
-.treasure-drawn .pale { fill: #fbf0cf; }
-.treasure-drawn .dark { fill: #6d4a2a; }
-.treasure-drawn .dry { fill: rgb(176 130 70 / 0.35); }
-.treasure-drawn .water { fill: #9cc3c6; }
+.treasure-ink .ink { fill: none; stroke: #573a20; stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+.treasure-ink .fine { stroke-width: 0.8; }
+.treasure-ink .small .ink { stroke-width: 0.8; }
+.treasure-ink .small .fine { stroke-width: 0.6; }
+.treasure-ink .rock { fill: url(#treasure-wash-rock); }
+.treasure-ink .green { fill: url(#treasure-wash-green); }
+.treasure-ink .sand { fill: url(#treasure-wash-sand); }
+.treasure-ink .shade { fill: url(#treasure-wash-shade); }
+.treasure-ink .pale { fill: #fbf0cf; }
+.treasure-ink .dark { fill: #6d4a2a; }
+.treasure-ink .dry { fill: rgb(176 130 70 / 0.35); }
+.treasure-ink .leaf { fill: #b7c888; }
+.treasure-ink .needle { fill: #9db389; }
+.treasure-ink .dusk { fill: rgb(66 74 38 / 0.32); }
+.treasure-ink .water { fill: #9cc3c6; }
 .treasure-shore { fill: none; stroke: #5b3d22; stroke-width: 2; }
 .treasure-lines { fill: none; stroke: rgb(96 66 32 / 0.36); stroke-width: 1.5; }
 .treasure-spots circle { fill: rgb(110 82 44 / 0.55); }

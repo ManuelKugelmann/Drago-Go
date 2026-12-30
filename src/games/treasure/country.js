@@ -30,7 +30,7 @@ function squaresOf({ pad, pitch, columns, rows, free = () => true }) {
 }
 
 /**
- * -> { meadows, heights: paths of washes, things: [{ kind, n, x, y, size }], trees: [{ kind: 'firs' or 'leafy', n, x, y, high }] the ones behind first,
+ * -> { meadows, heights: paths of washes, things: [{ kind, n, x, y, size }], trees: the same, of kind 'firs' or 'leafy'. The ones behind come first in both,
  *      river: [[x, y]] from the mountains to beyond the shore, or null }
  * squares: { pad, pitch, columns, rows, free(column, row): whether a square may have something }.
  */
@@ -65,16 +65,16 @@ export function country(width, height, squares) {
     const green = ({ x, y }) => MEADOWS.some(([mx, my, wide, high]) => Math.hypot((x / width - mx) / wide, (y / height - my) / high) < 1);
     for (const square of list.filter(bare)) { const kind = green(square) ? 'grass' : 'dunes'; if (random() < SHARE[kind]) square.kind = kind; }
 
-    const wood = list.filter(({ kind }) => kind === 'firs' || kind === 'leafy'), trees = [];
+    const size = pitch / FULL, wood = list.filter(({ kind }) => kind === 'firs' || kind === 'leafy'), trees = [];
     for (const { kind, x, y } of wood) {
         const here = [];
         for (let tries = 0; tries < 40 && here.length < TREES; tries++) {
             const [u, v] = [random() - 0.5, random() - 0.5];
             if (Math.hypot(0.5 - Math.abs(u), 0.5 - Math.abs(v)) > OFF && here.every((one) => Math.hypot(one.u - u, one.v - v) > TREE_ROOM)) here.push({ u, v });
         }
-        for (const { u, v } of here) trees.push({ kind, n: Math.floor(random() * 2), x: x + u * pitch, y: y + v * pitch, high: pitch * (0.4 + 0.1 * random()) });
+        for (const { u, v } of here) trees.push({ kind, n: Math.floor(random() * 2), x: x + u * pitch, y: y + v * pitch, size: size * (0.95 + 0.25 * random()) });
     }
-    const size = pitch / FULL, middle = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+    const middle = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
     const bent = (square) => [square.x + BEND * pitch * (2 * random() - 1), square.y + BEND * pitch * (2 * random() - 1)];
     const out = ({ column, row, x, y }) => (!column ? [0, y] : column === columns - 1 ? [width, y] : !row ? [x, 0] : [x, height]);
     const source = way && beside(way[0]).find(({ kind }) => kind === 'peaks');
