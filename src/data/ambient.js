@@ -2,6 +2,7 @@
 // kind: what it is and how it moves (ambient/kinds.js draws it, ambient/timing.js says where it is).
 // at: places in shares of the painting's width and height, the real ones in it (a painted lantern, a painted star); one of them is taken each time.
 // way: how far it goes from there. every: seconds from one time to the next. takes: how long one is to be seen. size: share of the painting's width.
+// petal: it falls only while something blooms (encounter/backdrop.js).
 // away: only for scenes in depth (ambient/deep.js): how far from the painter's eye, in units of that world; without it close before what is painted there.
 // A lamp has a light round it (ambient/shine.js). hangs: and a cone of light downwards. burns: a fire, the same at every hour. outside: larger and softer in fog.
 const LAMP = { kind: 'lamp', size: 0.3 };
@@ -251,13 +252,13 @@ export const AMBIENT = {
         { ...BIRD, at: [[-0.04, 0.4], [-0.04, 0.34]], way: [1.08, -0.04], every: 33, takes: 21, size: 0.08 * WIDE, tint: '#56606e' },
         { ...DUST, at: [[0.45, 0.72], [0.7, 0.68], [0.25, 0.74]], way: [0.04, -0.05], size: 0.3 * WIDE, tint: '#fffbe0' },
     ],
-    'encounter-town': [ // petals from the roses
+    'encounter-town': [
         { ...BIRD, at: [[-0.08, 0.12], [-0.08, 0.06]], tint: '#6a6470' },
-        { ...LEAF, at: [[0.76, 0.37], [0.27, 0.37], [0.68, 0.38]], way: [-0.05, 0.3], every: 8.4, takes: 6, size: 0.045, tint: '#dc8f98' },
+        { ...LEAF, petal: true, at: [[0.76, 0.37], [0.27, 0.37], [0.68, 0.38]], way: [-0.05, 0.3], every: 8.4, takes: 6, size: 0.045, tint: '#dc8f98' },
     ],
     'encounter-town-wide': [
-        { ...LEAF, at: [[0.347, 0.42], [0.653, 0.42], [0.291, 0.44]], way: [0.021, 0.26], every: 8.4, takes: 6, size: 0.05 * WIDER, tint: '#dc8f98' },
-        { ...LEAF, at: [[0.709, 0.44], [0.396, 0.44]], way: [-0.021, 0.24], every: 10.8, takes: 6, size: 0.042 * WIDER, tint: '#e6a5a6', seed: 3 },
+        { ...LEAF, petal: true, at: [[0.347, 0.42], [0.653, 0.42], [0.291, 0.44]], way: [0.021, 0.26], every: 8.4, takes: 6, size: 0.05 * WIDER, tint: '#dc8f98' },
+        { ...LEAF, petal: true, at: [[0.709, 0.44], [0.396, 0.44]], way: [-0.021, 0.24], every: 10.8, takes: 6, size: 0.042 * WIDER, tint: '#e6a5a6', seed: 3 },
         { ...GLINT, at: [[0.5, 0.63], [0.479, 0.64], [0.521, 0.64]], size: 0.09 * WIDER },
     ],
     'deep/nests-wide-behind': [ // the cavern at the station (src/station/)

@@ -37,6 +37,13 @@ test('no bird of the sky flies under the vault, everything else moves on', () =>
     }
 });
 
+test('petals fall while roses bloom, and nothing of summer flies over snow', () => {
+    const kinds = (light, season) => movesIn('encounter-town-wide', false, { light, season }).map(({ kind }) => kind);
+    assert.deepEqual(kinds({ white: 0 }, [1, 0, 0, 0]), ['leaf', 'leaf', 'glint']);
+    assert.deepEqual(kinds({ white: 0 }, [0, 1, 0, 0]), ['glint']);
+    assert.ok(movesIn('encounter-mountain', false, { light: { white: 1 }, season: [0, 0, 1, 0] }).every(({ kind }) => !['leaf', 'dust'].includes(kind)));
+});
+
 test('every sky that gives way to the vault is known for the upright and for the wide painting', () => {
     const sizeOf = (name) => { const url = new URL(`../public/art/${name}.webp`, import.meta.url); assert.ok(existsSync(url), name); return packedSize(readFileSync(url).subarray(0, 32)); };
     sizeOf('encounter/vault');

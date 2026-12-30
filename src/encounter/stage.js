@@ -100,7 +100,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     try { stage = createStage(canvas, { patient: true }); } catch (error) { console.warn(error); } // its programs are built while the pictures come
     if (!stage) return null;
     const orLeft = (coming) => coming.catch((error) => { stage.dispose(); throw error; });
-    const backdrop = await orLeft(loadBackdrop(id, scene.art, seesIn(frame), Boolean(place.forms) || light !== LIGHTS.day, vaulted, light.sky));
+    const backdrop = await orLeft(loadBackdrop(id, scene.art, seesIn(frame), Boolean(place.forms) || light !== LIGHTS.day, vaulted, light.sky, { light, season }));
     if (!backdrop) { stage.dispose(); return null; }
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
     const listed = (list) => place[list].filter((card) => growsThere(card, list, place.ground)).map((card) => ({ ...card, role: roleOf(card, list) })); // what each is there for decides who gives way (room.js)

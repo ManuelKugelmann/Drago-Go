@@ -65,6 +65,9 @@ async function roof(picture) {
 }
 const HOW = { far, place, land: (picture, art) => place(picture, art, true), roof, thing: (picture) => snowOn(picture) };
 
+/** The picture `art` with snow on it; how: as in addressIn. -> a promise of a canvas */
+export const snowedOn = (picture, art, how) => HOW[how](picture, art);
+
 /** make(picture): what is made out of this one, which is unpacked beside the page: a large <img> would hold it when it is painted first. -> a promise of what make gives */
 export async function madeOf(art, make) {
     const picture = await unpacked(artPath(art));
