@@ -10,7 +10,7 @@ import { STEP, STRENGTH, createTruss, stepTruss } from '../src/games/builder/tru
 import { REACH, STEEL, WOOD, blueprint, createSite, isClosed, join, joints, laidPlanks, lay, madeOf, openings, reachOf, slotFor, strutFault, strutsLeft, takePlank, takeStrut, turnStrut } from '../src/games/builder/site.js';
 import { billFor, budgetOf, canBill, cellsBetween, costsFor, money, piecesFor, piecesOf, spentOn } from '../src/games/builder/budget.js';
 import { WATER, advance, causeOf, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
-import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, budgetRound, crossingFor, isNovel, sellsSteel, showsGirder, workFor, BRIDGES } from '../src/games/builder/rules.js';
+import { FALLS, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, roundFor, tallyOf, stagesFor, pilesOf, bridgesFor, deckChapter, loadChapter, budgetRound, crossingFor, isNovel, sellsSteel, showsGirder, workFor, BRIDGES } from '../src/games/builder/rules.js';
 import { LONGEST, dress, lookFor, numberText } from '../src/games/builder/planks.js';
 import { PLACES, SACK, SUM_MOST, fullText, heldOf, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured } from '../src/games/builder/load.js';
 import { BED_MOST } from '../src/games/builder/train.js';
@@ -1049,4 +1049,13 @@ test('a round with a question keeps room for its bubble between deck and board: 
 
 test('numbers of the building site are written as on the task sheet: a comma, and a gap from a thousand on', () => {
     assert.deepEqual([999, 1000, 1250.5, 0.125, 12000].map(numberText), ['999', '1\u00a0000', '1\u00a0250,5', '0,125', '12\u00a0000']);
+});
+
+test('a deck and a load that are right at the first go count in the exercise book, each in a chapter the classes that get it have', async () => {
+    const { chapterOf } = await import('../src/tasks/chapters.js');
+    assert.equal(deckChapter('math'), 'math:plus');
+    assert.equal(deckChapter('english'), null, 'number words on planks are no sum');
+    assert.deepEqual(['count', 'rows', 'sum'].map((story) => loadChapter('math', { story })), ['math:numberPairs', 'math:times', 'math:plus']);
+    assert.equal(loadChapter('german', { story: 'count' }), null);
+    for (const grade of [1, 2, 3, 4]) assert.ok(chapterOf('math:plus', grade) && chapterOf('math:numberPairs', grade), String(grade));
 });

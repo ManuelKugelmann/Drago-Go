@@ -21,6 +21,11 @@ export const BRIDGES = 3; // a round
 const CROSSINGS = ['walk', 'cart', 'train'];
 export const crossingFor = (built) => CROSSINGS[built % CROSSINGS.length];
 export const bridgesFor = (crossing) => (crossing === 'walk' ? BRIDGES + 1 : BRIDGES);
+
+// Of the exercise book (src/storage/chapters.js): a deck whose planks fill the gap at the first go, and a wagon loaded right at the first go, are right answers.
+// Planks with number words are no sum of a chapter. -> the chapter, or null
+export const deckChapter = (subject) => (subject === 'math' ? 'math:plus' : null);
+export const loadChapter = (subject, load) => (subject !== 'math' ? null : load.story === 'rows' ? 'math:times' : load.story === 'count' ? 'math:numberPairs' : 'math:plus');
 // What a round with the cart asks besides the planks, in turn: its wagon is loaded ('load'), or struts and ropes are chosen within a budget and
 // what they cost is reckoned ('budget'). The first one is loading. billed: whether the class can work out such a bill (budget.js); else it loads.
 export const workFor = (built, billed = true) => (crossingFor(built) !== 'cart' ? null : billed && Math.floor(built / CROSSINGS.length) % 2 === 1 ? 'budget' : 'load');
