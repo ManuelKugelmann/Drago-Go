@@ -32,16 +32,8 @@ function flame(ctx, x, y, r, large) {
     ctx.closePath();
 }
 
-/** Its middle at x, y; r: from there to its tip. */
-export function drawFunkel(ctx, x, y, r) {
-    const light = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 2);
-    light.addColorStop(0, 'rgb(255 214 140 / 0.7)');
-    light.addColorStop(0.4, 'rgb(244 160 80 / 0.26)');
-    light.addColorStop(1, 'rgb(244 160 80 / 0)');
-    dot(ctx, x, y, r * 2, r * 2, light);
-    if (painted) { ctx.drawImage(painted, x - r / (2 * REACH), y - r / (2 * REACH), r / REACH, r / REACH); return; }
-
-    // one flame in the other, each lighter, with a thin line in its own deep tone round the outermost
+/** A flame without a face, drawn: one in the other, each lighter, with a thin line in its own deep tone round the outermost. Its middle at x, y; r: from there to its tip. */
+export function drawFlame(ctx, x, y, r) {
     for (const [color, large] of [['#d9682a', 1], ['#f0a044', 0.84], ['#fbd890', 0.64]]) {
         flame(ctx, x, y, r, large);
         if (large === 1) {
@@ -53,7 +45,18 @@ export function drawFunkel(ctx, x, y, r) {
         ctx.fillStyle = color;
         ctx.fill();
     }
+}
 
+/** Its middle at x, y; r: from there to its tip. */
+export function drawFunkel(ctx, x, y, r) {
+    const light = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 2);
+    light.addColorStop(0, 'rgb(255 214 140 / 0.7)');
+    light.addColorStop(0.4, 'rgb(244 160 80 / 0.26)');
+    light.addColorStop(1, 'rgb(244 160 80 / 0)');
+    dot(ctx, x, y, r * 2, r * 2, light);
+    if (painted) { ctx.drawImage(painted, x - r / (2 * REACH), y - r / (2 * REACH), r / REACH, r / REACH); return; }
+
+    drawFlame(ctx, x, y, r);
     const middle = y + r * DOWN;
     for (const side of [-1, 1]) {
         const eye = x + side * r * 0.22;

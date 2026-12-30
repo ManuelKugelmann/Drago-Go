@@ -95,6 +95,9 @@
 
 /* buying: the goods at the back of the table, the tray, the coins in their places, and what settles it */
 .market-goods { left: 3cqw; right: 3cqw; top: -4cqh; height: 17cqh; display: flex; justify-content: center; }
+.market:not(.across) .market-table[data-shows='sell'] > .market-goods { justify-content: flex-start; }
+.market:not(.across) .market-table[data-shows='sell'] .market-piece { flex: 0 0 9.2cqw; } /* nine at most (deals.js: AT_ONCE): five before the tail of the bubble under them, the others behind it */
+.market:not(.across) .market-table[data-shows='sell'] .market-piece:nth-child(5) { margin-right: 11cqw; }
 .market .market-piece { flex: 0 1 46px; min-width: 0; height: 100%; padding: 0; }
 .market-piece > img { height: 100%; max-width: none; margin-left: 50%; translate: -50% 0; filter: var(--light-things, brightness(1)) drop-shadow(0 3px 2px rgb(30 16 8 / 0.5)); }
 .market-tray { left: 50%; top: 14cqh; height: 32cqh; aspect-ratio: 440 / 190; max-width: 96cqw; translate: -50% 0; background: url(/art/market/tray.webp) center / 100% 100% no-repeat; }
@@ -148,7 +151,7 @@
 .market.across .market-laid-text { top: 57.5cqh; }
 .market.across .market-weights { top: 63cqh; height: 20cqh; }
 .market.across .market-weight > img { width: calc(var(--wide) * min(var(--row) / 410, 0.2cqh)); }
-@media (min-width: 700px) and (min-height: 600px) { .market > .market-says { font-size: 23px; padding-inline: 26px; } .market .clear-ask .clear-question, .market .clear-ask .clear-question.long { font-size: 24px; } .market-own > b { font-size: 27px; } .market-help > b { font-size: 19px; } .market-table { --coin: clamp(48px, 9cqw, 84px); } .market-money { font-size: 25px; } .market .market-pay { font-size: 26px; } }
+@media (min-width: 700px) and (min-height: 600px) { .market > .market-says { font-size: 23px; padding-inline: 26px; } .market .clear-ask .clear-question, .market .clear-ask .clear-question.long { font-size: 24px; } .market-own > b { font-size: 27px; } .market-help > b { font-size: 19px; } .market-table { --coin: clamp(48px, 9cqw, 84px); } .market-money { font-size: 25px; } .market .market-pay { font-size: 26px; } .market .market-piece { flex-basis: 86px; } }
 @media (min-width: 700px) and (min-height: 900px) and (max-aspect-ratio: 11/10) { /* a tablet held upright: the table is as large as on a phone, so what lies on it is, too */
     .market > .market-says { width: min(500px, 80%); }
     .market > .clear-ask { bottom: 7vh; width: 560px; padding: 16px 18px 20px; }

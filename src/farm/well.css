@@ -6,12 +6,13 @@
 .well-dragon > canvas { display: block; width: 100% !important; height: auto !important; }
 .well.deep > .well-dragon { opacity: 0; }
 .well .well-tap { position: absolute; padding: 0; border: 0; border-image: none; border-radius: 24px; background: none; box-shadow: none; touch-action: manipulation; }
-.market.well > .market-says { white-space: pre-line; text-wrap: balance; }
+.market.well > .market-says > :is(span, b) { display: block; text-wrap: balance; }
 .market.well > .market-says > b { font-weight: 800; }
 .market.well.across > .market-says { left: auto; right: max(8px, env(safe-area-inset-right)); width: min(600px, 52%); translate: none; }
 .market.well:not(.across) > .market-says::after { left: 24%; } /* at the dragon, which stands at the left of the well */
 .well .well-go { position: absolute; z-index: 3; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); min-width: 180px; min-height: 60px; translate: -50% 0; font-size: 22px; white-space: nowrap; }
 .well.across .well-go { left: auto; right: max(8px, 3%, env(safe-area-inset-right)); bottom: 10%; min-width: 150px; translate: none; } /* beside the two rows of buckets, which are counted */
+@media (min-width: 760px) and (min-height: 760px) { .well .well-go { min-width: 250px; min-height: 84px; font-size: 31px; } }
 @media (max-width: 660px) and (max-height: 400px) { /* no room beside them: under the well */
     .well.across .well-go { left: 20%; right: auto; bottom: 4px; min-width: 120px; min-height: 48px; }
     .market.well.across > .market-says { font-size: 15px; }

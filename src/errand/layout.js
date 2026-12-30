@@ -26,7 +26,7 @@ export function cookIn(width, height, { across, spots, basket: { unit } }) {
     const piece = Math.min(unit * LAID.share, wide / 8.4, (to - from) / 5.8), gap = piece * LAID.gap, first = to - (LAID.rows - 1) * gap, foot = first - piece * 0.95, pot = Math.min(unit * 0.95, Math.max(piece * 2, (foot - from) / 0.86));
     const beside = (way, size) => ({ x: middle + way * wide * 0.36, foot: foot + piece * 0.2, width: size * piece });
     return {
-        pot: { x: middle, foot, width: pot }, wood: beside(across ? 1 : -1, 2.3), water: beside(across ? -1 : 1, 2.5), piece, // across: a barrel is painted at the right there
+        pot: { x: middle, foot, width: pot }, wood: { ...beside(across ? 1 : -1, 2.3), ...(across && { foot: to }) }, water: beside(across ? -1 : 1, 2.5), piece, // across: a barrel is painted at the right there, the wood lies on the floor before it
         spots: Array.from({ length: LAID.rows * LAID.inARow }, (_, i) => ({ x: middle + ((i % LAID.inARow) - (LAID.inARow - 1) / 2) * piece * 1.12, foot: first + Math.floor(i / LAID.inARow) * gap })),
     };
 }
