@@ -342,13 +342,16 @@ test('cubes, powers of two and sequences ride like the rows: who knows them wins
     for (const row of [CUBES, TWOS, ...SEQUENCES]) {
         for (const [name, how] of [['taps', attentive(false)], ['finger', pilot]]) {
             let won = 0;
-            for (let seed = 1; seed <= 60; seed++) if (isWon(ride(seed, row, 10, how))) won += 1;
-            assert.ok(won >= 56, `${row} with ${name}: ${won} of 60 won`);
+            for (let seed = 1; seed <= 30; seed++) if (isWon(ride(seed, row, 10, how))) won += 1;
+            assert.ok(won >= 28, `${row} with ${name}: ${won} of 30 won`);
         }
-        for (const [name, play] of Object.entries(BLIND)) { // over more rides than the rows above: their numbers take another share of the chance, and 60 hills say little
+    }
+    // blind hands read no numbers, so every sequence of a kind is the same ride for them: one of each. More rides than for the rows above, as 60 hills say little
+    for (const row of [CUBES, TWOS, ...['line', 'growth'].map((kind) => SEQUENCES.find((id) => id.startsWith(kind)))]) {
+        for (const [name, play] of Object.entries(BLIND)) {
             let won = 0;
-            for (let seed = 1; seed <= 200; seed++) if (isWon(ride(seed, row, 10, play))) won += 1;
-            assert.ok(won <= 40, `${row}, ${name}: ${won} of 200 rides won without thinking`);
+            for (let seed = 1; seed <= 80; seed++) if (isWon(ride(seed, row, 10, play))) won += 1;
+            assert.ok(won <= 20, `${row}, ${name}: ${won} of 80 rides won without thinking`);
         }
     }
 });

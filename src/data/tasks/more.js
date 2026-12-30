@@ -173,7 +173,7 @@ export const MORE = {
         ['Loro ___ il giornale.', 'leggo', 'legge'], ['Il treno ___ alle nove.', 'partono', 'partite'], ['Lui ___ l’acqua.', 'beviamo', 'bevono'],
         ['Voi ___ i compiti?', 'faccio', 'fa'], ['Tu ___ nuotare?', 'sappiamo', 'sanno'], ['Loro ___ giocare.', 'voglio', 'vuole'],
         ['Noi ___ una pizza.', 'voglio', 'vuole'], ['Noi ___ in piscina.', 'vado', 'va'],
-        ['Il gatto ___ nero.', 'siamo', 'siete'], ['I bambini ___ stanchi.', 'sei', 'siete'], ['Dove ___ il gatto?', 'siamo', 'hai'], ['Marta ___ due fratelli.', 'abbiamo', 'hanno'], ['I nonni ___ un giardino.', 'abbiamo', 'hai'],
+        ['Il gatto ___ nero.', 'siamo', 'siete'], ['I bambini ___ stanchi.', 'sei', 'siete'], ['Dove ___ il gatto?', 'siamo', 'sono'], ['Marta ___ due fratelli.', 'abbiamo', 'hanno'], ['I nonni ___ un giardino.', 'abbiamo', 'hai'],
         ['Luca ___ al parco.', 'vanno', 'andiamo'], ['Dove ___ voi?', 'vai', 'va'], ['Che cosa ___ la nonna?', 'fanno', 'fate'], ['Loro ___ una torta.', 'faccio', 'fai'], ['Marco ___ un cane.', 'vogliono', 'volete'],
         ['Voi ___ un tè?', 'vuoi', 'vuole'], ['Io ___ un tè.', 'beviamo', 'bevono'], ['Loro ___ il latte.', 'bevo', 'beve'], ['Lei ___ cucinare.', 'sanno', 'sapete'], ['Voi ___ nuotare?', 'sai', 'sa'],
         ['Lui ___ venire domani.', 'possono', 'potete'], ['Noi ___ entrare?', 'posso', 'può'], ['Anna ___ studiare.', 'devono', 'dovete'], ['Voi ___ andare a casa.', 'devi', 'deve'], ['Come ___ la nonna?', 'stanno', 'state'],
