@@ -3,6 +3,7 @@
 import './story.css';
 import { artUrl } from '../../art.js';
 import { calm } from '../../calm.js';
+import { READING } from '../../data/reading.js';
 import { earnStars } from '../../garden/earn.js';
 import { lights } from '../../kit/lights.js';
 import { reply } from '../../kit/reply.js';
@@ -11,6 +12,7 @@ import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { canListen, startListening } from '../../voice/listen.js';
 import { countWords, createFollower } from '../../voice/follow.js';
 import { bonusOf, listenTo } from '../../voice/reading.js';
+import { answered } from '../counted.js';
 import { tapOn } from '../hand.js';
 import { paintingFor } from '../place.js';
 import { EACH, isRight, isWon, newRound } from './rules.js';
@@ -200,6 +202,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
         teach.done();
         const good = isRight(question, answer), number = open.questions.indexOf(question);
         right += good ? 1 : 0;
+        if (good) answered(`${story.subject}:${READING}`, true); // a miss is not told: no dragon asks tasks of that chapter
         way.set(asked, good ? 'lit' : 'low');
         open.text.classList.remove('story-choose');
         for (const one of open.sentences) { one.onclick = one.onkeydown = null; one.removeAttribute('role'); one.removeAttribute('tabindex'); }

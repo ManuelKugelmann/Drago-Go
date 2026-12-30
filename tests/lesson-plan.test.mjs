@@ -7,7 +7,7 @@ import { lessonOf } from '../src/lessons/plan.js';
 import { TAUGHT, scriptsOf } from '../src/lessons/scripts/index.js';
 import { drawnFigure } from '../src/tasks/figure-drawing.js';
 import { drawnSeen } from '../src/tasks/seen-drawing.js';
-import { chaptersOf } from '../src/tasks/chapters.js';
+import { chaptersOf as asked, readingChapter } from '../src/tasks/chapters.js';
 import { fits } from '../src/tasks/entry.js';
 import { givesAway } from '../src/tasks/help.js';
 import { drawable } from '../src/tasks/nature.js';
@@ -15,6 +15,8 @@ import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, n) => n + 1), SUBJECTS = ['math', 'german', 'english', 'italian', NATURE_SUBJECT];
+/** The chapters whose tasks a dragon asks, and reading. */
+const chaptersOf = (subject, grade) => [...asked(subject, grade), readingChapter(subject, grade)].filter(Boolean);
 const SAID = 116, HELPED = 135, LINE = 60, STEPS = 12;
 
 const lesson = (chapter, grade, random, scripts) => lessonOf({ kind: chapter.kind, grade, random, scripts, steps: stepsOf(chapter, grade), words: wordsOf(chapter), language: 'Englisch',

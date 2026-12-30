@@ -228,6 +228,7 @@ export const GERMAN_PRIMARY = [
             ['Womit hilft man dem Igel?', 3, 'mit einem Laubhaufen', ['mit Milch', 'mit einer Decke', 'mit Nüssen', 'mit einer Lampe']],
         ] },
     ] },
+    // checked 2026-12-30: the glaciers of the last ice age reached furthest about 20 000 years ago; in the Alps ice moves at most about 40 cm a day
     { id: 'findling', from: 4, to: 6, place: 'encounter-field', title: 'Der Stein, der gewandert ist', pages: [
         { say: ['Mitten auf einem Acker vor den Alpen liegt ein Stein, so groß wie ein Auto.', 'Weit und breit gibt es dort keinen Felsen, von dem er gefallen sein könnte.', 'Früher erzählten sich die Leute, ein Riese habe ihn im Zorn geworfen.', 'Solche Steine nennt man Findlinge.'], asks: [
             ['Warum wunderten sich die Leute über den Stein?', 1, 'Es gibt dort keinen Felsen.', ['Er war ganz weich.', 'Er lag jeden Tag woanders.', 'Er leuchtete in der Nacht.', 'Er war hohl.']],
@@ -239,7 +240,7 @@ export const GERMAN_PRIMARY = [
             ['Woher stammt der Stein?', 2, 'aus einem Tal in den Alpen', ['aus dem Meer', 'aus einer Burgmauer', 'vom Mond', 'aus dem Acker']],
             ['In welchem Satz zieht die Forscherin einen Schluss?', 3],
         ] },
-        { say: ['Vor etwa 20 000 Jahren war es viel kälter als heute.', 'Aus den Tälern der Alpen schoben sich Gletscher weit ins flache Land.', 'Ein Gletscher ist ein Strom aus Eis und fließt langsamer als eine Schnecke, oft nur einige Zentimeter am Tag.', 'Er trägt Steine mit, die von den Bergen auf ihn gefallen sind.'], asks: [
+        { say: ['Vor etwa 20 000 Jahren war es viel kälter als heute.', 'Aus den Tälern der Alpen schoben sich Gletscher weit ins flache Land.', 'Ein Gletscher ist ein Strom aus Eis und fließt bei uns langsamer als eine Schnecke, oft nur einige Zentimeter am Tag.', 'Er trägt Steine mit, die von den Bergen auf ihn gefallen sind.'], asks: [
             ['Wie weit fließt ein Gletscher oft an einem Tag?', 2, 'einige Zentimeter', ['einige Kilometer', 'einen halben Kilometer', 'hundert Meter', 'gar nicht']],
             ['Woher hat der Gletscher die Steine?', 3, 'Sie fielen von den Bergen.', ['Menschen legten sie darauf.', 'Er fand sie im Meer.', 'Sie wuchsen im Eis.', 'Der Wind trug sie her.']],
             ['Was ist ein Gletscher?', 2, 'ein Strom aus Eis', ['ein Berg aus Sand', 'ein tiefer See', 'eine Schnecke', 'ein großer Stein']],

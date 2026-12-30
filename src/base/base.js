@@ -13,6 +13,7 @@ import { nowAndThen } from '../kit/now-and-then.js';
 import { setArt } from '../art.js';
 import { topScreen } from '../back.js';
 import { count, fly } from '../motion.js';
+import { READING } from '../data/reading.js';
 import { STORY } from '../data/story.js';
 import { ISLANDS } from '../data/islands.js';
 import { RIBBON_TEXT } from '../data/ribbons.js';
@@ -755,10 +756,15 @@ export async function openBase({ berry = false, to = null } = {}) {
             });
             return { solved, says };
         }
+        /** The chapter on reading is practised with a story. -> as learnTogether() */
+        async function readStory(id, subject) {
+            const { won } = await playGame(STORY_GAME.id, { friend: { ...residentOf(id).friend, subject }, grade: keeper.grade });
+            return won ? { solved: 1, says: await keeper.learned(id, 'game', now(), STORY_GAME.id) } : { solved: 0, says: '' };
+        }
         /** The exercise book: chapters, how they are done, and tasks of just one of them. how: `fresh` or `taught` of openLessons(). -> as learnTogether() */
         async function readTogether(id, how) {
             const all = { solved: 0, says: '' };
-            await openLessons({ friend: residentOf(id).friend, grade: keeper.grade, ...how, async practise(chapter) { const { solved, says } = await learnTogether(id, chapter); all.solved += solved; all.says = says || all.says; } });
+            await openLessons({ friend: residentOf(id).friend, grade: keeper.grade, ...how, async practise(chapter) { const { solved, says } = await (chapter.kind === READING ? readStory(id, chapter.subject) : learnTogether(id, chapter)); all.solved += solved; all.says = says || all.says; } });
             return all;
         }
         const learnWith = (id, chapter = proposed) => once(async () => {

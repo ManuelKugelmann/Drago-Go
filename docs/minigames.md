@@ -404,8 +404,9 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   comprehension?"): an open book. A story has four pages of two to four sentences under a painting that is in the game already; the child reads a page, then it asks two
   things that stand on it, eight a round, six of them right at the first choice. The answers are two to five strips of paper under the text (never more than three
   lines of them), or the sentence itself is tapped in the text ("Welcher Satz sagt …?"). After every answer the sentence that proves it is marked with
-  a yellow pen, so a wrong one teaches, too. The text stays in sight: it is read again, not remembered. 51 stories, all written for the game, and one put together anew out of the dragon book for classes 1 to 4: 20 in German (1–2,
-  2–3, 3–5, 5–8, 8–11, 10–13; tales, factual texts, an essay), 12 in English from grade 3, 10 in Italian from grade 3 (asked in German up to grade 7).
+  a yellow pen, so a wrong one teaches, too. The text stays in sight: it is read again, not remembered. 51 stories, all written for the game, and one put together anew out of the dragon book for classes 1 to 4: 26 in German (1–2,
+  2–3, 3–5, 5–8, 8–11, 10–13; tales, factual texts, an essay), 15 in English from grade 3, 10 in Italian from grade 3 (asked in German up to grade 7); every class has at least four.
+  Right answers light the lamps of the chapter "Texte verstehen" in the exercise book (`src/data/reading.js`), which shows how to find an answer in a text and is practised with a story.
   What a factual one says is looked up; the comment above it says when, and which figures.
   Every page has three questions and asks two, and a story comes again only after the others (`fresh.js`).
 - **Reading aloud** (`src/voice/`; owner, 25 Dec 2026: "Speech to text to monitor reading. Grade fluidity and intonation with bonuses?"): "Ich lese vor" turns the microphone

@@ -22,6 +22,7 @@ export const GERMAN_SECONDARY_2 = [
             ['Was will Emre wohl bei Yara?', 3, 'sich mit ihr vertragen', ['seine Schuhe abholen', 'ihr das Turnier verbieten', 'die Torhüterin treffen', 'ihr den Zettel wegnehmen']],
         ] },
     ] },
+    // checked 2026-12-30: straight water runs faster and floods rise higher further down; trout spawn in stony ground, kingfishers dig into steep banks. The brook itself is made up
     { id: 'bach', from: 6, to: 9, place: 'encounter-river', title: 'Ein Bach bekommt Kurven zurück', pages: [
         { say: ['Auf alten Karten schlängelt sich der Bach durch die Wiesen wie eine hingeworfene Schnur.', 'Auf den Karten von 1960 ist er ein gerader Strich.', 'Dazwischen hatten Bagger ihm ein neues Bett gegraben, damit die Felder trocken blieben und die Bauern bis ans Ufer pflügen konnten.', 'Man nannte das damals Verbesserung.'], asks: [
             ['Wozu wurde der Bach begradigt?', 2, 'um mehr und trockenere Felder zu haben', ['um Schiffe fahren zu lassen', 'um Fische anzusiedeln', 'um Karten leichter zu zeichnen', 'um eine Brücke zu sparen']],
@@ -44,6 +45,7 @@ export const GERMAN_SECONDARY_2 = [
             ['Wie ist der letzte Satz zu verstehen?', 3, 'Ein lebendiger Bach verändert sich immer.', ['Das Geld hat nicht gereicht.', 'Die Bagger kommen jedes Jahr.', 'Der Plan war schlecht.', 'Niemand hat zu Ende gebaut.']],
         ] },
     ] },
+    // checked 2026-12-30: the way through the bones favours the low notes; who works with recordings gets used to the own voice
     { id: 'stimme', from: 8, to: 11, place: 'base/view-nook', title: 'Wer spricht da?', pages: [
         { say: ['Fast jeder kennt den Schreck: Man hört eine Aufnahme der eigenen Stimme und meint, da spreche ein Fremder.', 'Zu hoch, zu dünn, irgendwie albern klingt sie.', 'Die anderen zucken mit den Schultern und sagen, so höre man sich eben an.', 'Beide Seiten haben recht, und das ist das Merkwürdige.'], asks: [
             ['Wer sind die „beiden Seiten“?', [0, 2, 3], 'man selbst und die anderen', ['zwei fremde Stimmen', 'das Mikrofon und das Radio', 'die Hohen und die Tiefen']],
@@ -66,6 +68,7 @@ export const GERMAN_SECONDARY_2 = [
             ['Welcher Satz leitet diese Übertragung ein?', 2],
         ] },
     ] },
+    // checked 2026-12-30: Ebbinghaus, chapter VII: after an hour half of the work had to be done again, after six days and after a month nearly the same was left
     { id: 'vergessen', from: 10, to: 13, place: 'encounter-sky', title: 'Vom Nutzen des Vergessens', pages: [
         { say: ['Der Psychologe Hermann Ebbinghaus lernte um 1880 im Selbstversuch endlose Reihen sinnloser Silben auswendig.', 'Dann maß er, wie viel Mühe es ihn nach einer Stunde, einem Tag, einem Monat kostete, sie aufzufrischen.', 'Das Ergebnis war ernüchternd: Schon nach einer Stunde war rund die Hälfte der Arbeit umsonst gewesen.', 'Danach aber wurde die Kurve flach, und was die erste Woche überstand, hielt sich hartnäckig.'], asks: [
             ['Warum wählte er wohl sinnlose Silben?', 0, 'Vorwissen sollte nicht helfen.', ['Er hatte keine Bücher.', 'Sie sind leichter zu merken.', 'Er wollte dichten.']],

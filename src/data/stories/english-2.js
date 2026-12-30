@@ -22,6 +22,7 @@ export const ENGLISH_2 = [
             ['Why does Ellie probably go to the last stop sometimes?', [2, 3], 'to visit her new friends', ['because she falls asleep', 'because she likes the rain', 'to look for her phone', 'to sell eggs']],
         ] },
     ] },
+    // checked 2026-12-30: begun in 1927, opened in 1930, first drop in 1938, the ninth in 2014; drops missed in 1988 and 2000; about 230 billion times as thick as water
     { id: 'pitch', from: 8, to: 11, place: 'game-clock', at: 10, title: 'Waiting for a Drop', pages: [
         { say: ['In 1927 a professor in Brisbane poured hot pitch into a glass funnel.', 'Pitch looks like black stone, and if you hit it with a hammer, it breaks.', 'Professor Parnell wanted to show his students that it is really a liquid.', 'He let it settle for three years, opened the funnel and began to wait.'], asks: [
             ['What did Parnell want to prove?', 2, 'that pitch is a liquid', ['that glass can melt', 'that hammers are useless', 'that pitch is a kind of stone']],
@@ -44,6 +45,7 @@ export const ENGLISH_2 = [
             ['What is the tone of the last sentence?', 3, 'humorous', ['angry', 'sad', 'threatening']],
         ] },
     ] },
+    // checked 2026-12-30: Wegener 1912; widely accepted in the 1960s, by what was found on the ocean floor
     { id: 'wrong', from: 11, to: 13, place: 'encounter-mountain', title: 'In Praise of “I\u00a0Was\u00a0Wrong”', pages: [
         { say: ['There are three words that politicians, experts and older brothers find almost impossible to pronounce.', 'They are not long, and they contain no difficult sounds.', '“I was wrong” simply tastes of defeat.', 'Yet much of what we know today was found by somebody who was willing to say it.'], asks: [
             ['What effect does mentioning “older brothers” have?', 0, 'It adds humour.', ['It proves a theory.', 'It insults the reader.', 'It gives a date.']],

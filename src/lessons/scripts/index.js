@@ -19,6 +19,7 @@ import { bothNoughts, centsBehind, emptyPlace, pairOfHundred, tensInside } from 
 import { doTheyMeet, everyWithEvery, fromBelowToAbove, heightAndSide, inTheirOrder, lookIntoTheBag, oneOverX, onlyByChance, rightOrWrong, rootBelow, threeQuestions, whatIsLeftOfAMetre } from './reasons.js';
 import { asManyTimes, onlyAThird, partOfPi, piStays, whichSide } from './solids.js';
 import { asFarBothWays, halfAndHalf, orderDoesNotMatter, pointsOrPercent, productTells, rootOfVariance, whatItStandsFor } from './spreads.js';
+import { germanReading, inWhichEnglishSentence, inWhichItalianSentence } from './reading.js';
 import { closerAndCloser, noughtTimes, oneFallsOut, rootOnTop, sameHeight, signTurns, signsToo, squareFirst, timesBecomesPlus, timesOver, twoSolutions, upFromBelow, whatYouKnowGoesIn, wherePitLies } from './unknowns.js';
 import { acrossNought, firstForOne, firstThings, longestSide, sameBottom, steepness, tenPerCent, timesItself, xAlone } from './upper.js';
 import { allGoodWishes, diciOrAnta, englishAnswers, englishDays, englishFields, englishRelatives, englishTrying, italianAnswers, italianDays, italianFields, italianRelatives, italianTrying, teenOrTy, whoIsIt } from './speech.js';
@@ -26,6 +27,9 @@ import { digitByDigit, keepInMind, noTensThere, noughtInTheResult, oneTenLess, o
 import { askInOrder, atTheOtherEnd, beforeTheLink, leaveItOut, oneSoundInside, partAndPlace, readToTheEnd, theOneSign, tryEveryWord, whatTheSentenceDoes, whereItIsHeard, whereVerbsMeet, withoutTheFront } from './words.js';
 
 const SCRIPTS = {
+    'german:reading': germanReading,
+    'english:reading': () => [inWhichEnglishSentence],
+    'italian:reading': () => [inWhichItalianSentence],
     'math:numberPairs': (grade) => [[pairOfTen], [pairOfTen, pairOfHundred]][grade - 1] ?? [pairOfHundred],
     'math:overTen': () => [overTheTen, backOverTheTen],
     'math:doubling': () => [twiceAndHalf],

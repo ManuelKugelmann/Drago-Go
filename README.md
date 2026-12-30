@@ -49,6 +49,7 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
   Schritt für Schritt durch das Kapitel, und das Kind rechnet oder schreibt mit: in Mathe und Deutsch, bei den ersten Wörtern und Sätzen
   in Englisch und Italienisch und in der Grammatik ist jedes Kapitel eigens ausgearbeitet, von Klasse 1 bis 13. Schriftlich gerechnet wird
   untereinander wie im Heft, mit den Einern zuerst.
+- Kapitel „Texte verstehen“ in Deutsch, Englisch und Italienisch: Ein Drache zeigt, wie man die Antwort in einem Text findet, geübt wird mit den Geschichten.
 - Kapitel „Mein Körper gehört mir“ im Schulheft: sachlich, nur zum Lesen, mit der Nummer des Kinder- und Jugendtelefons. Antworten darin werden nicht gezählt und nicht gespeichert.
 - Was nicht geklappt hat, kommt später noch einmal dran.
 

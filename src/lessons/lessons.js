@@ -28,7 +28,7 @@ import { newTask } from '../tasks/tasks.js';
 import { picturesFor } from '../tasks/language.js';
 import { drawable } from '../tasks/nature.js';
 import { teach } from './lesson.js';
-import { SAYS, examplesOf, isQuiet, linesOf, natureName, nextNew, quietLines, quietQuestions, stepsOf, wordsOf } from './lines.js';
+import { SAYS, examplesOf, isQuiet, isReading, linesOf, natureName, nextNew, quietLines, quietQuestions, readExamples, stepsOf, wordsOf } from './lines.js';
 import { lessonOf } from './plan.js';
 import { askQuietly } from './quiet.js';
 import { scriptsOf } from './scripts/index.js';
@@ -51,7 +51,7 @@ function piecesOf(chapter, grade) {
     if (words.length) return words.map(({ de, other }) => { const row = element('p', 'lessons-word'); row.append(element('span', '', de), element('b', '', other)); return row; });
     const steps = stepsOf(chapter, grade).map((text) => element('p', 'lessons-step', text));
     if (isQuiet(chapter)) return steps;
-    const examples = examplesOf(dealt(chapter, grade)).map(({ text, answer, why, figure, picture, seen }) => {
+    const examples = (isReading(chapter) ? readExamples(chapter, grade, Math.random) : examplesOf(dealt(chapter, grade))).map(({ text, answer, why, figure, picture, seen }) => {
         const piece = element('div', 'lessons-example'), sum = element('p', '', text);
         if (answer) sum.append(' ', element('b', '', answer));
         piece.append(...(picture ? [pictureOf(picture)] : []), ...(seen ? [seenOf(seen, true)] : []), sum, element('small', '', why), ...(figure ? [figureOf(figure)] : []));

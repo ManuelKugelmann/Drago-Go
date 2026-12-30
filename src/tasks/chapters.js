@@ -2,6 +2,7 @@
 // right in it. Pure; src/storage/chapters.js keeps it on the device.
 import { LANGUAGE_BY_GRADE } from '../data/curriculum.js';
 import { NATURE_CHAPTERS, NATURE_SUBJECT } from '../data/natureLessons.js';
+import { READING, READING_FROM, READING_NAME } from '../data/reading.js';
 import { KIND_NAMES } from '../data/topics.js';
 import { MATHS, levelOf, topicsOf } from './topics.js';
 import { isWords, unitsOf } from './units.js';
@@ -22,8 +23,14 @@ export function chaptersOf(subject, grade) {
     return [...all.filter(({ topic }) => topic), ...all.filter(({ topic }) => !topic), ...unitsOf(subject, grade).map((unit) => ({ ...unit, subject, topic: null }))];
 }
 
+/** Reading is a chapter, too, but not one of chaptersOf(): no dragon asks tasks of it, its lamps light up with the answers in the stories (games/story/). null where a class has none */
+export const readingChapter = (subject, grade) => (grade >= READING_FROM[subject] ? { id: `${subject}:${READING}`, subject, kind: READING, name: READING_NAME, topic: null, words: null } : null);
+
 /** The chapter of an id if this grade has it, else null. */
-export const chapterOf = (id, grade) => chaptersOf(String(id).split(':')[0], grade).find((chapter) => chapter.id === id) ?? null;
+export function chapterOf(id, grade) {
+    const [subject] = String(id).split(':'), all = [...chaptersOf(subject, grade), readingChapter(subject, grade)];
+    return all.find((chapter) => chapter?.id === id) ?? null;
+}
 
 /** For games with small sums, or where a right answer may be a lucky one: only every second right answer of a chapter counts. -> (id) => does this one count? */
 export function everySecond() {
