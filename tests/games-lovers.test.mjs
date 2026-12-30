@@ -149,7 +149,8 @@ test('from class 5 on: couples up to 1000, couples below 0, and from class 6 on 
             assert.equal(board.heart, '1');
             assert.equal(board.target, 100);
             const kinds = new Set(board.texts.map(ways));
-            seen.add([...kinds].sort().join('+'));
+            seen.add([...board.writes].sort().join('+')); // the writings of the board: on six couples one of three may happen not to come
+            assert.ok([...kinds].every((kind) => board.writes.includes(kind)), `${board.texts} on a board of ${board.writes}`);
             board.stones.forEach((number, at) => {
                 const text = board.texts[at], partner = board.stones.findIndex((other, where) => where !== at && isPair(board, at, where) && (kinds.size === 1 || ways(board.texts[where]) !== ways(text)));
                 assert.ok(number > 0 && number < 100 && text.length <= 5, text);
