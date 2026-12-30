@@ -1,5 +1,5 @@
 // Lessons about bodies and figures: what goes in, what is all round, what angles and triangles are called, figures with many corners. A script draws its own numbers and gives the steps in which a dragon shows it (plan.js: round). Pure.
-import { boxFigure } from '../../tasks/shape-figures.js';
+import { angleFigure, boxFigure, cornersFigure, polygonFigure } from '../../tasks/shape-figures.js';
 import { MINUS, whole } from '../../tasks/notation.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 
@@ -59,12 +59,12 @@ export function likeACorner(random) {
     return {
         key: `${sharp},${blunt},${over}`,
         steps: [
-            { say: 'Nimm die Ecke von einem Blatt Papier. Sie ist ein rechter Winkel. Wie viel Grad hat er?', line: 'rechter Winkel: _°', answer: 90, help: 'Vier davon sind einmal ganz herum, also 360°.', once: true },
-            { say: 'Ein Winkel, der kleiner ist als die Ecke, heißt spitz. Welcher ist das?', line: 'spitz: _°', answer: sharp, wrong: [blunt, over], help: 'Such den, der unter 90° bleibt.' },
-            { say: 'Größer als die Ecke, aber noch keine gerade Linie: Das heißt stumpf.', line: 'stumpf: _°', answer: blunt, wrong: [sharp, over], help: 'Er liegt zwischen 90° und 180°.' },
-            { say: 'Eine gerade Linie hat 180° und heißt gestreckt. Was ist mit einem Winkel, der noch weiter offen ist?', line: `${over}° heißt _`, answer: OVER, wrong: [BLUNT, SHARP], help: 'Er geht über den gestreckten Winkel hinaus.' },
+            { say: 'Nimm die Ecke von einem Blatt Papier. Sie ist ein rechter Winkel. Wie viel Grad hat er?', draw: { figure: { ...angleFigure(90), unsaid: true } }, line: 'rechter Winkel: _°', answer: 90, help: 'Vier davon sind einmal ganz herum, also 360°.', once: true },
+            { say: 'Ein Winkel, der kleiner ist als die Ecke, heißt spitz. Welcher ist das?', draw: { figure: { ...angleFigure(sharp), unsaid: true } }, line: 'spitz: _°', answer: sharp, wrong: [blunt, over], help: 'Such den, der unter 90° bleibt.' },
+            { say: 'Größer als die Ecke, aber noch keine gerade Linie: Das heißt stumpf.', draw: { figure: { ...angleFigure(blunt), unsaid: true } }, line: 'stumpf: _°', answer: blunt, wrong: [sharp, over], help: 'Er liegt zwischen 90° und 180°.' },
+            { say: 'Eine gerade Linie hat 180° und heißt gestreckt. Was ist mit einem Winkel, der noch weiter offen ist?', draw: { figure: angleFigure(over) }, line: `${over}° heißt _`, answer: OVER, wrong: [BLUNT, SHARP], help: 'Er geht über den gestreckten Winkel hinaus.' },
         ],
-        alone: { line: `${size}° heißt _`, answer: name, wrong: [SHARP, BLUNT, OVER].filter((one) => one !== name), help: 'Vergleich ihn mit 90° und mit 180°.' },
+        alone: { draw: { figure: angleFigure(size) }, line: `${size}° heißt _`, answer: name, wrong: [SHARP, BLUNT, OVER].filter((one) => one !== name), help: 'Vergleich ihn mit 90° und mit 180°.' },
     };
 }
 
@@ -72,32 +72,32 @@ const BY_ANGLE = ['spitzwinklig', 'rechtwinklig', 'stumpfwinklig'];
 /** First the sides, then the largest angle. */
 export function twoNames(random) {
     const long = integer(random, 5, 9), short = pick(random, [3, 4, 5, 6].filter((one) => one !== long)), [a, b, c] = pick(random, [[30, 50, 100], [40, 60, 80], [35, 55, 90], [25, 35, 120], [45, 65, 70], [20, 70, 90], [50, 55, 75], [30, 40, 110]]), name = BY_ANGLE[Math.sign(c - 90) + 1], others = BY_ANGLE.filter((one) => one !== name);
-    const mixed = shuffled(random, [a, b, c]);
+    const mixed = shuffled(random, [a, b, c]), draw = { figure: cornersFigure(mixed, []) };
     return {
         key: `${long},${short},${c}`,
         steps: [
             { say: `Ein Dreieck hat die Seiten ${long} cm, ${long} cm und ${short} cm. Wie viele sind gleich lang?`, line: 'gleich lang: _ Seiten', answer: 2, help: 'Vergleich die drei Zahlen.' },
             { say: 'Zwei gleiche Seiten nennt man auch Schenkel, wie bei einem Zirkel. Wie heißt das Dreieck?', line: 'Es ist _', answer: 'gleichschenklig', wrong: ['gleichseitig'], help: 'Alle drei Seiten sind es ja nicht.' },
-            { say: `Der andere Name kommt von den Winkeln: ${mixed.map((one) => `${one}°`).join(', ')}. Welcher ist der größte?`, line: 'der größte: _°', answer: c, wrong: [a, b], help: 'Nur auf ihn kommt es an.' },
+            { say: `Der andere Name kommt von den Winkeln: ${mixed.map((one) => `${one}°`).join(', ')}. Welcher ist der größte?`, draw, line: 'der größte: _°', answer: c, wrong: [a, b], help: 'Nur auf ihn kommt es an.' },
             { say: 'Vergleich ihn mit einem rechten Winkel, also mit 90°.', line: 'Es ist _', answer: name, wrong: others, help: c === 90 ? 'Er ist weder kleiner noch größer.' : c < 90 ? 'Er bleibt darunter.' : 'Er geht darüber hinaus.' },
         ],
-        alone: { given: `Dreieck mit ${mixed.map((one) => `${one}°`).join(', ')}`, line: 'Es ist _', answer: name, wrong: others, help: 'Der größte Winkel sagt es.' },
+        alone: { given: `Dreieck mit ${mixed.map((one) => `${one}°`).join(', ')}`, draw, line: 'Es ist _', answer: name, wrong: others, help: 'Der größte Winkel sagt es.' },
     };
 }
 
 const REGULAR = [[5, 'Fünfeck'], [6, 'Sechseck'], [8, 'Achteck'], [9, 'Neuneck'], [10, 'Zehneck'], [12, 'Zwölfeck']];
 /** Lines from one corner to all others: triangles, whose sum everybody knows. */
 export function fromOneCorner(random) {
-    const [n, name] = pick(random, REGULAR), all = 180 * (n - 2), middle = random() < 0.3;
+    const [n, name] = pick(random, REGULAR), all = 180 * (n - 2), middle = random() < 0.3, seen = (way) => ({ figure: polygonFigure(n, way, []) });
     return {
         key: name,
         given: `Regelmäßiges ${name}`,
         steps: [
-            { say: `Zieh von einer Ecke Linien zu allen anderen. Wie viele Dreiecke entstehen im ${name}?`, line: `${n} ${MINUS} 2 = _ Dreiecke`, answer: n - 2, help: 'Zu den Ecken gleich daneben gibt es keine neue Linie.' },
+            { say: `Zieh von einer Ecke Linien zu allen anderen. Wie viele Dreiecke entstehen im ${name}?`, draw: seen('fan'), line: `${n} ${MINUS} 2 = _ Dreiecke`, answer: n - 2, help: 'Zu den Ecken gleich daneben gibt es keine neue Linie.' },
             { say: 'In jedem Dreieck sind die Winkel zusammen 180°.', line: `${n - 2} · 180° = _°`, answer: whole(all), help: `Rechne ${n - 2} · 18 und häng eine Null an.` },
-            { say: 'Regelmäßig heißt: Alle Winkel sind gleich groß. Wie groß ist einer?', line: `${whole(all)}° : ${n} = _°`, answer: all / n, help: `Verteil es auf ${n} Ecken.` },
-            { say: 'Jetzt von der Mitte aus: Einmal ganz herum sind es 360°.', line: `360° : ${n} = _°`, answer: 360 / n, help: `Auch in der Mitte sind es ${n} gleiche Winkel.` },
+            { say: 'Regelmäßig heißt: Alle Winkel sind gleich groß. Wie groß ist einer?', draw: seen('corner'), line: `${whole(all)}° : ${n} = _°`, answer: all / n, help: `Verteil es auf ${n} Ecken.` },
+            { say: 'Jetzt von der Mitte aus: Einmal ganz herum sind es 360°.', draw: seen('middle'), line: `360° : ${n} = _°`, answer: 360 / n, help: `Auch in der Mitte sind es ${n} gleiche Winkel.` },
         ],
-        alone: middle ? { line: 'ein Winkel in der Mitte: _°', answer: 360 / n, help: 'Einmal ganz herum, verteilt auf alle.' } : { line: 'ein Winkel innen: _°', answer: all / n, help: 'Erst die Dreiecke, dann alle Winkel, dann einer.' },
+        alone: middle ? { draw: seen('middle'), line: 'ein Winkel in der Mitte: _°', answer: 360 / n, help: 'Einmal ganz herum, verteilt auf alle.' } : { draw: seen('corner'), line: 'ein Winkel innen: _°', answer: all / n, help: 'Erst die Dreiecke, dann alle Winkel, dann einer.' },
     };
 }

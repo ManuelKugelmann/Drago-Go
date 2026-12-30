@@ -4,8 +4,8 @@ import { cornersOf } from './shape-figures.js';
 
 const ROOM = { wide: 150, high: 70 }, LETTER = 7.4; // the largest a shape gets; about the width of a letter
 const RAD = Math.PI / 180;
-const outline = (points) => `M${points.map(([x, y]) => `${at(x)} ${at(y)}`).join('L')}Z`;
-const line = ([x, y], [u, v]) => `M${at(x)} ${at(y)}L${at(u)} ${at(v)}`;
+export const outline = (points) => `M${points.map(([x, y]) => `${at(x)} ${at(y)}`).join('L')}Z`;
+export const line = ([x, y], [u, v]) => `M${at(x)} ${at(y)}L${at(u)} ${at(v)}`;
 const between = (a, b, part = 0.5) => a.map((one, n) => one + (b[n] - one) * part);
 
 /** Points in the measures of the task, y upwards -> a function that puts them on the paper, as large as the room allows. */
@@ -29,7 +29,7 @@ function drawFlat({ form, says, round, ...sizes }) {
     return svg(Math.max(left + wide + 8, side + long), top + high + 21, step(path(outline(put(shape)), round ? 'shape round' : 'shape') + words.join('') + (height ? path(line(...put(height)), 'height') : ''), 0) + (ghost ? step(path(outline(put(ghost)), 'ghost'), 1) : ''));
 }
 
-const wedge = ([x, y], from, to, r) => `M${at(x)} ${at(y)}L${at(x + r * Math.cos(from * RAD))} ${at(y - r * Math.sin(from * RAD))}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 0 ${at(x + r * Math.cos(to * RAD))} ${at(y - r * Math.sin(to * RAD))}Z`;
+export const wedge = ([x, y], from, to, r) => `M${at(x)} ${at(y)}L${at(x + r * Math.cos(from * RAD))} ${at(y - r * Math.sin(from * RAD))}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 0 ${at(x + r * Math.cos(to * RAD))} ${at(y - r * Math.sin(to * RAD))}Z`;
 
 function drawCorners({ angles, found, open }) {
     const points = cornersOf(angles);

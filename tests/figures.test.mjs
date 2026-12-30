@@ -93,7 +93,7 @@ test('shapes, angles and per cent: every number written at them stands in the ta
         for (const [, words] of svg.matchAll(/<text[^>]*>([^<]+)</g)) for (const number of numbersIn(words.replace(/(\d)\s(?=\d{3})/g, '$1'))) assert.ok(said.includes(number) || number === 100 || (number === 1 && words === '1') || made.includes(number), `${words} in ${name}`);
         onPaper(task.figure, name);
     }
-    assert.deepEqual([...seen].sort(), ['box', 'circle', 'column', 'corners', 'cross', 'flat', 'graph', 'grow', 'parts', 'pie', 'sides', 'solid', 'square', 'steps', 'strip', 'thales', 'tree', 'turn', 'twice']);
+    assert.deepEqual([...seen].sort(), ['angle', 'box', 'circle', 'column', 'corners', 'cross', 'flat', 'graph', 'grow', 'parts', 'pie', 'polygon', 'sides', 'solid', 'square', 'steps', 'strip', 'thales', 'tree', 'turn', 'twice']);
 });
 
 test('a shape has the angles that are written into it', () => {

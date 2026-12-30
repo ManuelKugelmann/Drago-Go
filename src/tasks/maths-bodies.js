@@ -4,7 +4,7 @@ import { amount, of } from './amount.js';
 import { tapped } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
 import { MINUS, whole } from './notation.js';
-import { boxFigure } from './shape-figures.js';
+import { angleFigure, boxFigure, cornersFigure, polygonFigure } from './shape-figures.js';
 
 const AROUND = 'Oberfläche = ?', cm = (number) => of(number, 'cm'), square = (number) => of(number, 'cm²');
 
@@ -22,13 +22,13 @@ export function surfaces(random, { from }) {
 const CORNERS = [[5, 'Fünfeck'], [6, 'Sechseck'], [8, 'Achteck'], [9, 'Neuneck'], [10, 'Zehneck'], [12, 'Zwölfeck']];
 const CUT_UP = [[5, 10, 7], [6, 7, 6], [6, 8, 7], [8, 5, 6], [8, 10, 12], [9, 8, 11], [10, 13, 20]]; // corners, side, height of the triangles towards the middle: as near to the truth as whole numbers come
 export function polygons(random, { from }) {
-    const way = integer(random, 0, from < 9 ? 3 : 4), [n, name] = pick(random, CORNERS), all = (n - 2) * 180, about = (question, right, wrong, why) => amount(random, question, '°', right, wrong, why);
-    if (way === 0) return about(`${name}: alle Winkel innen zusammen = ?`, all, [n * 180, all - 180, 360], `Von einer Ecke aus zerfällt es in ${n - 2} Dreiecke: ${n - 2} · 180 = ${whole(all)}.`);
-    if (way === 1) return about(`Regelmäßiges ${name}: ein Winkel in der Mitte = ?`, 360 / n, [180 / n, all / n, 720 / n], `Rund um die Mitte sind es 360°, verteilt auf ${n} gleiche Dreiecke: 360 : ${n} = ${360 / n}.`);
-    if (way === 2) return about(`Regelmäßiges ${name}: ein Winkel innen = ?`, all / n, [360 / n, 180 - 180 / n, all / n - 10], `Alle zusammen ${n - 2} · 180 = ${whole(all)}. ${whole(all)} : ${n} = ${all / n}.`);
-    if (way === 3) { const side = integer(random, 2, 15); return amount(random, `Regelmäßiges ${name}: Seite ${cm(side)}.  Umfang = ?`, 'cm', n * side, [n + side, side * side, (n - 1) * side], `Alle ${n} Seiten sind gleich lang: ${n} · ${side} = ${n * side}.`); }
+    const way = integer(random, 0, from < 9 ? 3 : 4), [n, name] = pick(random, CORNERS), all = (n - 2) * 180, about = (question, right, wrong, why, figure) => amount(random, question, '°', right, wrong, why, figure);
+    if (way === 0) return about(`${name}: alle Winkel innen zusammen = ?`, all, [n * 180, all - 180, 360], `Von einer Ecke aus zerfällt es in ${n - 2} Dreiecke: ${n - 2} · 180 = ${whole(all)}.`, polygonFigure(n, 'fan', [`${n - 2} · 180°`, `= ${whole(all)}°`]));
+    if (way === 1) return about(`Regelmäßiges ${name}: ein Winkel in der Mitte = ?`, 360 / n, [180 / n, all / n, 720 / n], `Rund um die Mitte sind es 360°, verteilt auf ${n} gleiche Dreiecke: 360 : ${n} = ${360 / n}.`, polygonFigure(n, 'middle', [`360° : ${n}`, `= ${360 / n}°`]));
+    if (way === 2) return about(`Regelmäßiges ${name}: ein Winkel innen = ?`, all / n, [360 / n, 180 - 180 / n, all / n - 10], `Alle zusammen ${n - 2} · 180 = ${whole(all)}. ${whole(all)} : ${n} = ${all / n}.`, polygonFigure(n, 'corner', [`${whole(all)}° : ${n}`, `= ${all / n}°`]));
+    if (way === 3) { const side = integer(random, 2, 15); return amount(random, `Regelmäßiges ${name}: Seite ${cm(side)}.  Umfang = ?`, 'cm', n * side, [n + side, side * side, (n - 1) * side], `Alle ${n} Seiten sind gleich lang: ${n} · ${side} = ${n * side}.`, polygonFigure(n, 'round', [`${n} · ${cm(side)}`, `= ${cm(n * side)}`])); }
     const [corners, side, high] = pick(random, CUT_UP), one = (side * high) / 2;
-    return amount(random, `Regelmäßiges ${corners}-Eck: Seite ${cm(side)}, Abstand zur Mitte ${cm(high)}.  Fläche = ?`, 'cm²', corners * one, [corners * side * high, one, corners * side], `Ein Dreieck: ${side} · ${high} : 2 = ${one}. Es sind ${corners}: ${corners} · ${one} = ${whole(corners * one)}.`);
+    return amount(random, `Regelmäßiges ${corners}-Eck: Seite ${cm(side)}, Abstand zur Mitte ${cm(high)}.  Fläche = ?`, 'cm²', corners * one, [corners * side * high, one, corners * side], `Ein Dreieck: ${side} · ${high} : 2 = ${one}. Es sind ${corners}: ${corners} · ${one} = ${whole(corners * one)}.`, polygonFigure(corners, 'slice', [`${corners} · ${square(one)}`, `= ${square(corners * one)}`]));
 }
 
 const ANGLES = [['spitz', 10, 88], ['stumpf', 92, 178], ['überstumpf', 182, 350], ['rechter Winkel', 90, 90], ['gestreckt', 180, 180]];
@@ -38,13 +38,13 @@ export function triangleKinds(random, { from }) {
     const way = from < 6 ? 0 : integer(random, 0, 4);
     if (way < 2) {
         const [name, least, most] = pick(random, [...ANGLES, ...ANGLES.slice(0, 3)]), size = integer(random, least, most);
-        return tapped(random, `Ein Winkel hat ${size}°.  Wie heißt er?`, name, shuffled(random, ANGLES.map(([one]) => one).filter((one) => one !== name)), `${SAID[name]}. Hier sind es ${size}°.`);
+        return tapped(random, `Ein Winkel hat ${size}°.  Wie heißt er?`, name, shuffled(random, ANGLES.map(([one]) => one).filter((one) => one !== name)), `${SAID[name]}. Hier sind es ${size}°.`, angleFigure(size));
     }
     if (way === 2) {
         const equal = integer(random, 0, 2) === 0, a = integer(random, 3, 12), b = equal ? a : a + pick(random, a > 4 ? [-2, -1, 1, 2] : [1, 2]), sides = shuffled(random, [a, a, b]);
         return tapped(random, `Dreieck mit den Seiten ${cm(sides[0])}, ${cm(sides[1])} und ${cm(sides[2])}.  Es ist …`, equal ? 'gleichseitig' : 'gleichschenklig', equal ? ['rechtwinklig', 'stumpfwinklig'] : ['gleichseitig', 'rechtwinklig'], equal ? `Alle drei Seiten sind gleich lang: ${cm(a)}.` : `Zwei Seiten sind gleich lang: ${cm(a)}. Die dritte ist es nicht.`);
     }
-    const largest = pick(random, [90, 5 * integer(random, 13, 17), 5 * integer(random, 19, 28)]), left = 180 - largest, one = 5 * integer(random, Math.max(2, Math.ceil((left - 80) / 5)), Math.floor((left - 10) / 5)), other = left - one, top = Math.max(largest, one, other), right = cornered(top), wrong = CORNERED.filter((name) => name !== right);
-    if (way === 3) return tapped(random, `Dreieck mit den Winkeln ${shuffled(random, [largest, one, other]).map((size) => `${size}°`).join(', ')}.  Es ist …`, right, wrong, `Der größte Winkel sagt es: ${top}° ist ${top === 90 ? 'genau' : top < 90 ? 'kleiner als' : 'größer als'} 90°.`);
-    return tapped(random, `Dreieck: Zwei Winkel haben ${one}° und ${other}°.  Es ist …`, right, wrong, `Der dritte: 180 ${MINUS} ${one} ${MINUS} ${other} = ${largest}. Der größte Winkel hat ${top}°, das ist ${right}.`);
+    const largest = pick(random, [90, 5 * integer(random, 13, 17), 5 * integer(random, 19, 28)]), left = 180 - largest, one = 5 * integer(random, Math.max(4, Math.ceil((left - 80) / 5)), Math.floor((left - 20) / 5)), other = left - one, top = Math.max(largest, one, other), right = cornered(top), wrong = CORNERED.filter((name) => name !== right);
+    if (way === 3) return tapped(random, `Dreieck mit den Winkeln ${shuffled(random, [largest, one, other]).map((size) => `${size}°`).join(', ')}.  Es ist …`, right, wrong, `Der größte Winkel sagt es: ${top}° ist ${top === 90 ? 'genau' : top < 90 ? 'kleiner als' : 'größer als'} 90°.`, cornersFigure([largest, one, other], []));
+    return tapped(random, `Dreieck: Zwei Winkel haben ${one}° und ${other}°.  Es ist …`, right, wrong, `Der dritte: 180 ${MINUS} ${one} ${MINUS} ${other} = ${largest}. Der größte Winkel hat ${top}°, das ist ${right}.`, cornersFigure([one, other, largest]));
 }
