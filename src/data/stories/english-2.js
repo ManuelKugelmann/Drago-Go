@@ -44,7 +44,7 @@ export const ENGLISH_2 = [
             ['What is the tone of the last sentence?', 3, 'humorous', ['angry', 'sad', 'threatening']],
         ] },
     ] },
-    { id: 'wrong', from: 11, to: 13, place: 'encounter-mountain', title: 'In Praise of “I Was Wrong”', pages: [
+    { id: 'wrong', from: 11, to: 13, place: 'encounter-mountain', title: 'In Praise of “I\u00a0Was\u00a0Wrong”', pages: [
         { say: ['There are three words that politicians, experts and older brothers find almost impossible to pronounce.', 'They are not long, and they contain no difficult sounds.', '“I was wrong” simply tastes of defeat.', 'Yet much of what we know today was found by somebody who was willing to say it.'], asks: [
             ['What effect does mentioning “older brothers” have?', 0, 'It adds humour.', ['It proves a theory.', 'It insults the reader.', 'It gives a date.']],
             ['Why do people avoid the phrase?', 2, 'It feels like losing.', ['It is hard to pronounce.', 'It is bad grammar.', 'It is out of fashion.']],
