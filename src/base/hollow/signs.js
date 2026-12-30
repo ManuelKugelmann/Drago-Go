@@ -38,7 +38,7 @@ export const spotOn = (world, relief, id, s, t) => { const [u, v] = onBoard(id, 
 
 // ---------- the words ----------
 
-const HIGH = 96, LETTERS = 0.76, SIDES = 0.3; // px of the board's height, share of it a letter takes, wood that stays free at either end (in heights of the board)
+const HIGH = [48, 96], LETTERS = 0.76, SIDES = 0.3; // px of the board's height where the scene is drawn with one point for every px and with two or more (much larger than it is seen the letters get jagged), share of it a letter takes, wood that stays free at either end (in heights of the board)
 const GAP = 0.5, STAR = 1; // between the word and what it costs, and room for the star, in letters
 const INKS = { day: ['#38230f', 'rgba(255,232,190,0.5)'], night: ['#ffe9b0', 'rgba(20,12,16,0.7)'] }; // burnt into the wood, light on its lower edge; at night they gleam a little
 
@@ -54,21 +54,21 @@ function star(ctx, x, y, r) {
     ctx.fill();
 }
 
-/** cost: stars it costs, or 0; shape: boardShape(). -> { picture: canvas as large as the board, star: how far across the star is, 0 .. 1 } */
-export function wordsPicture(text, { cost = 0, shape, night = false }) {
-    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(HIGH * shape), height: HIGH }), ctx = canvas.getContext('2d'), [ink, edge] = INKS[night ? 'night' : 'day'];
+/** cost: stars it costs, or 0; shape: boardShape(); ratio: points of the scene for every px. -> { picture: canvas as large as the board, star: how far across the star is, 0 .. 1 } */
+export function wordsPicture(text, { cost = 0, shape, night = false, ratio = 2 }) {
+    const high = Math.round(Math.min(HIGH[1], Math.max(HIGH[0], HIGH[0] * ratio))), canvas = Object.assign(document.createElement('canvas'), { width: Math.round(high * shape), height: high }), ctx = canvas.getContext('2d'), [ink, edge] = INKS[night ? 'night' : 'day'];
     const font = (px) => { ctx.font = `700 ${px}px Georgia, 'Noto Serif', 'Droid Serif', serif`; }, wide = (px) => ctx.measureText(text).width + (cost ? ctx.measureText(String(cost)).width + (GAP + STAR) * px : 0);
-    let px = HIGH * LETTERS;
+    let px = high * LETTERS;
     font(px);
-    px *= Math.min(1, (canvas.width - 2 * SIDES * HIGH) / wide(px)); // a long name is written a little smaller
+    px *= Math.min(1, (canvas.width - 2 * SIDES * high) / wide(px)); // a long name is written a little smaller
     font(px);
-    const all = wide(px), x = (canvas.width - all) / 2, y = HIGH / 2 + px * 0.34, word = ctx.measureText(text).width;
-    for (const [down, colour] of [[HIGH * 0.03, edge], [0, ink]]) {
+    const all = wide(px), x = (canvas.width - all) / 2, y = high / 2 + px * 0.34, word = ctx.measureText(text).width;
+    for (const [down, colour] of [[high * 0.03, edge], [0, ink]]) {
         ctx.fillStyle = colour;
         ctx.fillText(text, x, y + down);
         if (cost) ctx.fillText(String(cost), x + word + GAP * px, y + down);
     }
     const at = x + all - 0.42 * px;
-    if (cost) star(ctx, at, HIGH / 2, 0.42 * px);
+    if (cost) star(ctx, at, high / 2, 0.42 * px);
     return { picture: canvas, star: at / canvas.width };
 }
