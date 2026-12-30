@@ -38,11 +38,11 @@
  "deep/mountain-behind": "7173fddb06eb38207ce7425c74494f97c75a06c8",
  "deep/place-cavern": "14b49ea87b0f427e725a87e33a7fbb8e5e0020e9",
  "deep/place-crystal": "a58b3c8f74d660c6c83e604b4260e45ae246fbf6",
- "deep/place-forest": "324d30fc09d5f11276cd7eb86c3fc11977ce03d8",
- "deep/place-four-stones": "8cc1cd858b9edfd18835281aabede108e00313c8",
- "deep/place-oasis": "a53f4944ea59b5c9c1cfdbf40922de67e49034be",
+ "deep/place-forest": "8b6364ef8c3dd86c86505db57bd8c3367d27d802",
+ "deep/place-four-stones": "207855fcffa8cf8838059c4bf2cfa8d7d96408e9",
+ "deep/place-oasis": "5b6d36471a361b77ca400790ee0e84f0c827c06e",
  "deep/place-sea": "496b43a3eae13c1268119158205d0c845fbfc88b",
- "deep/place-snow": "326bbfc62f9a65ca64d87e8f12df6156e181ef20",
+ "deep/place-snow": "cd8ccb20c74aada6cc3b7186694c7436c13fcce7",
  "deep/river-behind": "9517f0176c9e926060941c1146fd0b2bfdb2343a",
  "deep/town-behind": "57994259f8ad7cb44a85bde891b69fbfe229f3bf",
  "encounter-fire": "e741128a90abbe2e5d6042e0a8f6caeba1bc5e11",
@@ -60,5 +60,6 @@
  "race/forest-way": "87b1dab8145280517e86d26fe8cd1697f799c1e6",
  "race/water-way": "34c397a2870e7cf59d2d0ac6262e83c3c5f6cdd9",
  "start-dusk": "12e1f67248506fdc04a2f169bbe47c9848e84641",
- "world-nests": "f2d3d0f65a3aa66f899d48c8978bfa4693a08534"
+ "world-nests": "f2d3d0f65a3aa66f899d48c8978bfa4693a08534",
+ "deep/place-summit": "9f909b0850affbdce3cc034d8d770657143a598a"
 }

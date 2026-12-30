@@ -15,7 +15,7 @@ export function drawPiece(pen, name, image, size) {
     pen.translate(size / 2, size / 2);
     pen.rotate(TILT);
     pen.translate(left - size / 2, top - size / 2);
-    if (BLOCKS[name]) createBuilt(pen, { seed: SEED, spotOf: (x, y) => [x * wide, y * high], line: LINE })(name, [[0, 0]], () => null, { look, body }, 0, 0);
+    if (BLOCKS[name]) createBuilt(pen, { seed: SEED, spotOf: (x, y) => [x * wide, y * high], line: LINE }).draw(name, [[0, 0]], () => null, { look, body }, 0, 0);
     else clod();
     pen.restore();
 

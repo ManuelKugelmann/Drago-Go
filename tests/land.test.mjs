@@ -318,10 +318,10 @@ test('seen from far there is always land in the window: the lawn stays in its up
     }
 });
 
-test('every piece that is built solid is a block of the net: it has its joint, its light and its tones', () => {
+test('every piece that is built solid is a block of the net: it has its joint, its light and, but for the roof that is one, its tones', () => {
     for (const kind of Object.keys(PIECES).filter((one) => one !== 'earth' && !PIECES[one].open)) {
         assert.match(LOOKS[kind].joint ?? '', /^#[0-9a-f]{6}$/, kind);
-        assert.ok(BLOCKS[kind]?.light > 0 && BLOCKS[kind].light < 0.5 && BLOCKS[kind].shade > 0 && BLOCKS[kind].shade < 0.5 && BLOCKS[kind].tints.length >= 2 && BLOCKS[kind].tints.every((tint) => /^rgb\(\d+ \d+ \d+ \/ 0\.[012]\d?\)$/.test(tint)), kind);
+        assert.ok(BLOCKS[kind]?.light > 0 && BLOCKS[kind].light < 0.5 && BLOCKS[kind].shade > 0 && BLOCKS[kind].shade < 0.5 && BLOCKS[kind].tints.length >= (kind === 'thatch' ? 0 : 2) && BLOCKS[kind].tints.every((tint) => /^rgb\(\d+ \d+ \d+ \/ 0\.[012]\d?\)$/.test(tint)), kind);
     }
     assert.deepEqual(Object.keys(BLOCKS).filter((kind) => !PIECES[kind] || PIECES[kind].open), []);
 });

@@ -1,6 +1,6 @@
 // Which school the child goes to, kept for the running game (src/storage/grade.js sets it), and the tables of the curriculum as they are there. Pure but for that one word.
 // A topic that comes in another class than at the Gymnasium (data/schools.js) brings its whole course along: how often it is asked in its first, second, third year.
-import { LANGUAGE_BY_GRADE, MATHS_BY_GRADE } from '../data/curriculum.js';
+import { LANGUAGE_BY_GRADE, MATHS_BY_GRADE, MATHS_ELSEWHERE } from '../data/curriculum.js';
 import { ADULT_ROWS, LANGUAGES_COME_IN, MATHS_YEARS, RULES_COME_IN, SCHOOLS, SCHOOL_SAMPLES, WORDS_OF } from '../data/schools.js';
 import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 
@@ -33,7 +33,7 @@ function comesIn(subject) {
     return { ...Object.fromEntries(later.map((kind) => [kind, null])), ...Object.fromEntries(Object.entries(years).flatMap(([grade, kinds]) => kinds.map((kind) => [kind, Number(grade)]))) };
 }
 
-function moved(rows, here, classes) {
+function moved(rows, here, classes, elsewhere) {
     const all = [...new Set(rows.flatMap((row) => Object.keys(row.kinds)))];
     const own = classes.map((grade) => {
         const kinds = {};
@@ -42,6 +42,7 @@ function moved(rows, here, classes) {
             const weight = from !== null && grade >= from && rowFor(rows, usual + grade - from)?.kinds[kind];
             if (weight) kinds[kind] = weight;
         }
+        for (const [kind, years] of Object.entries(elsewhere)) if (grade >= here[kind]) kinds[kind] = years[Math.min(grade - here[kind], years.length - 1)];
         return { ...rowFor(rows, grade), from: grade, kinds };
     });
     return [...rows.filter(({ from }) => from < FIRST_AFTER_PRIMARY), ...own];
@@ -58,7 +59,7 @@ export function rowsOf(subject) {
 function rowsHere(subject) {
     const rows = TABLES[subject] ?? [], adult = isAdult() && ADULT_ROWS[subject], here = comesIn(subject);
     if (adult) return [...rows.filter(({ from }) => from < adult[0].from), ...adult];
-    return rows.length && here ? moved(rows, here, SCHOOLS.find(({ id }) => id === school).classes) : rows;
+    return rows.length && here ? moved(rows, here, SCHOOLS.find(({ id }) => id === school).classes, subject === MATHS ? MATHS_ELSEWHERE : {}) : rows;
 }
 
 /** What games may ask by the number of the class alone although it comes later at this school, or never: ids for `closed`. */

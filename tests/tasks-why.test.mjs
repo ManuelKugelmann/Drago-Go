@@ -1,7 +1,7 @@
 // An explanation that is wrong is worse than none: every sum in it is worked out again here, for many draws of every kind of task.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LANGUAGE_BY_GRADE, MATHS_BY_GRADE } from '../src/data/curriculum.js';
+import { LANGUAGE_BY_GRADE, MATHS_BY_GRADE, MATHS_ELSEWHERE } from '../src/data/curriculum.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { RULES } from '../src/data/tasks/rules.js';
 import { WHY } from '../src/data/tasks/why.js';
@@ -44,7 +44,7 @@ test('plus, minus, times, dividing: every way of explaining is right and reaches
 
 test('every maths kind of every grade says why, and what it says is right', () => {
     const random = seeded(7);
-    for (const { from, kinds, ...level } of MATHS_BY_GRADE) for (const kind of Object.keys(kinds)) for (let draw = 0; draw < 150; draw++) {
+    for (const { from, kinds, ...level } of [...MATHS_BY_GRADE, { from: 9, max: 1000, kinds: MATHS_ELSEWHERE }]) for (const kind of Object.keys(kinds)) for (let draw = 0; draw < 150; draw++) {
         const task = MATHS_GENERATORS[kind](random, { from, kinds, ...level });
         assert.ok(task.why, `${kind}: ${task.question}`);
         assert.ok(!/undefined|NaN|\d\.\d/.test(task.why), task.why);

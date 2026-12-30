@@ -27,7 +27,7 @@ import { board } from './sim.js';
 const FOCUS = 0.585;         // how wide the eye sees, as a share of the width: at the dragon the way fills the screen
 const HORIZON = 0.385, SPAN = 3.75; // where the horizon lies; metres from wing tip to wing tip
 // css px; widest: of one board, on a wide screen; far: of their size, how large the boards are over a gate that is still far away; letters: px they keep at least
-const BOARD = { tall: 50, widest: 170, above: 8, gap: 5, far: 0.75, letters: 14 };
+const BOARD = { tall: 50, widest: 170, above: 8, gap: 1, far: 0.75, letters: 14 };
 /** How wide a board is where `many` hang side by side in a picture `width` px wide. */
 export const boardWide = (width, many) => Math.min(BOARD.widest, width / many - BOARD.gap * 2);
 /** The question's box above the boards: css px it is tall at most, and the gap around it. */

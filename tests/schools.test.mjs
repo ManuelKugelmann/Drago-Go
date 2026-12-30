@@ -1,6 +1,6 @@
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { LANGUAGE_BY_GRADE, MATHS_BY_GRADE } from '../src/data/curriculum.js';
+import { LANGUAGE_BY_GRADE, MATHS_BY_GRADE, MATHS_ELSEWHERE } from '../src/data/curriculum.js';
 import { ADULT_ROWS, LANGUAGES_COME_IN, MATHS_YEARS, RULES_COME_IN, SCHOOLS, SCHOOL_SAMPLES } from '../src/data/schools.js';
 import { LONGEST_SAMPLE, TOPIC_SAMPLES } from '../src/data/topicSamples.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
@@ -28,7 +28,7 @@ test('at Grundschule and Gymnasium nothing is different from the tables of the c
 });
 
 test('the plans name kinds and rules there are, each once', () => {
-    const maths = new Set(MATHS_BY_GRADE.flatMap(({ kinds }) => Object.keys(kinds))), rules = new Set(LANGUAGE_KINDS.grammar.items.map(({ rule }) => rule));
+    const maths = new Set([...MATHS_BY_GRADE.flatMap(({ kinds }) => Object.keys(kinds)), ...Object.keys(MATHS_ELSEWHERE)]), rules = new Set(LANGUAGE_KINDS.grammar.items.map(({ rule }) => rule));
     for (const id of OWN) {
         const all = Object.values(MATHS_YEARS[id]).flat();
         assert.equal(new Set(all).size, all.length, id);

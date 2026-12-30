@@ -96,7 +96,7 @@ const natureLists = Object.entries(NATURE).map(([work, bands]) => ({
 
 const growingLists = Object.entries(GROWING).map(([kind, { name, ...parts }]) => ({
     id: `growing-${kind}`, subject: 'nature', whole: true, name: `Großwerden: ${name}`, note: 'Nur im Schulheft, im Heft über Natur. Keine Antwort wird gezählt oder gespeichert.', source: 'LehrplanPLUS und Richtlinien für die Familien- und Sexualerziehung',
-    rows: () => Object.entries({ primary: [1, 4], older: [5, 13] }).flatMap(([part, grades]) => parts[part].asks.map(([question, right, wrong, why]) => ({ ref: `growing/${kind}/${part}/${question}`, question, right, wrong, also: [], why, grades: band(...grades) }))),
+    rows: () => Object.entries({ primary: [1, 4], older: [5, 13] }).flatMap(([part, grades]) => (parts[part]?.asks ?? []).map(([question, right, wrong, why]) => ({ ref: `growing/${kind}/${part}/${question}`, question, right, wrong, also: [], why, grades: band(...grades) }))),
 }));
 
 const numberLists = Object.entries(NUMBER_WORDS).map(([subject, words]) => ({

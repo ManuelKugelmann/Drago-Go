@@ -5,7 +5,7 @@ import { beginOrder } from '../unlock/unlock.js';
 import { className, goesOn, schoolOf, validGrade } from './grade-value.js';
 import { askSchool, ensureSchool, keepSchool } from './school.js';
 import { getPlayers } from './players.js';
-import { hasChosenName } from './players-value.js';
+import { wasAsked } from './players-value.js';
 import { askPlayer } from './playersPanel.js';
 import { askSubjects, ensureSubjects } from './subjects.js';
 import { CHOICE_FROM_GRADE } from './subjects-value.js';
@@ -90,7 +90,7 @@ export async function ensureGrade() {
     if (stored === null) {
         await beginOrder(); // before the first question: who stops in the middle of them goes on as a new child
         const scene = openAsking();
-        if (!hasChosenName(getPlayers())) await askPlayer({ onlyName: true, scene });
+        if (!wasAsked(getPlayers())) await askPlayer({ onlyName: true, scene });
         return askGrade(scene);
     }
     const moves = await isLastYears(stored, await ensureSchool(stored));

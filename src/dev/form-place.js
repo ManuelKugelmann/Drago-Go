@@ -134,7 +134,7 @@ export function openFormPlace(asked) {
     }
     const copy = Object.assign(make('button', 'secondary', 'Kopieren'), { type: 'button' }), leave = Object.assign(make('button', 'lineup-close secondary', 'Zurück'), { type: 'button' });
     copy.addEventListener('click', async () => {
-        try { await navigator.clipboard.writeText([`Drago-Go ${__VERSION__} (${__BUILD__}), Drache in 3D, ${now.id}, ${now.many}`, ...deviceNote(), note.textContent].join('\n')); copy.textContent = 'Kopiert'; } catch { copy.textContent = 'Bitte markieren'; }
+        try { await navigator.clipboard.writeText([`DraGo ${__VERSION__} (${__BUILD__}), Drache in 3D, ${now.id}, ${now.many}`, ...deviceNote(), note.textContent].join('\n')); copy.textContent = 'Kopiert'; } catch { copy.textContent = 'Bitte markieren'; }
     });
     const telling = setInterval(() => { const lines = panes.map((pane) => pane.line()).filter(Boolean); if (lines.length) note.textContent = lines.join('\n'); }, 500);
     leave.addEventListener('click', () => { clearInterval(telling); turn++; for (const pane of panes.splice(0)) pane.leave(); page.remove(); });

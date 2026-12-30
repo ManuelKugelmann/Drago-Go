@@ -1,12 +1,13 @@
 // What stands on the pages of the exercise book (lessons.js): a line for every chapter of a subject, and what a chapter teaches. Pure.
 import { MORE_WORDS } from '../data/english.js';
-import { GROWING, GROWING_SUBJECT, HELP } from '../data/growing.js';
+import { GROWING, GROWING_SUBJECT, HELP, OPENING_WORKS } from '../data/growing.js';
 import { LESSONS } from '../data/lessons.js';
 import { NATURE_CHAPTERS, NATURE_NAME, NATURE_SUBJECT, OLDER_FROM } from '../data/natureLessons.js';
 import { READING, readingRows, readingSteps } from '../data/reading.js';
 import { ADJECTIVES, NOUNS, VERBS } from '../data/words.js';
 import { LAMPS, chaptersOf, lampsOf, readingChapter } from '../tasks/chapters.js';
-import { shuffled } from '../tasks/chance.js';
+import { pick, shuffled } from '../tasks/chance.js';
+import { MOST, natureQuestion } from '../tasks/nature.js';
 import { endings } from '../tasks/notation.js';
 import { answeredText, explained, questionText, whyText } from '../tasks/question.js';
 import { isAdult } from '../tasks/school.js';
@@ -14,7 +15,7 @@ import { taskKey } from '../tasks/tasks.js';
 import { AT_IT } from '../tasks/topics.js';
 
 /** How far a chapter is, in the words of the page. 'again': known from the years before, or words that were open earlier; 'weak': it had to be explained lately. */
-export const SAYS = { full: 'geschafft', not: 'kommt noch', now: 'gerade dran', can: 'kann ich', again: 'zum Üben', weak: 'nochmal üben', read: 'zum Lesen' };
+export const SAYS = { full: 'geschafft', not: 'kommt noch', now: 'gerade dran', can: 'kann ich', again: 'zum Üben', weak: 'nochmal üben', read: 'zum Lesen', shut: 'öffnet sich mit einer Frage' };
 
 function stateOf({ id, topic, words }, lamps, { stageOf, closed, isWeak }) {
     if (isWeak(id)) return 'weak';
@@ -36,8 +37,9 @@ export function linesOf(subject, grade, { rightIn, ...told }) {
 }
 
 const FOR_CHILDREN = ['mine'];
-/** The chapters on growing up (data/growing.js), at the end of the book about nature: only to be read, without lamps, and no dragon offers them. As linesOf() */
-export const quietLines = () => Object.entries(GROWING).filter(([kind]) => !(isAdult() && FOR_CHILDREN.includes(kind))).map(([kind, { name }]) => ({ chapter: { id: `${GROWING_SUBJECT}:${kind}`, subject: GROWING_SUBJECT, kind, name, topic: null, words: null }, lamps: null, state: 'read' }));
+/** The chapters on growing up (data/growing.js), at the end of the book about nature: only to be read, without lamps, and no dragon offers them. opened: the kinds this child has opened; without `from` a chapter is open, and for adults all are. As linesOf() */
+export const quietLines = (grade, opened = []) => Object.entries(GROWING).filter(([kind, parts]) => parts[partOf(grade)] && !(isAdult() && FOR_CHILDREN.includes(kind)))
+    .map(([kind, { name, from }]) => ({ chapter: { id: `${GROWING_SUBJECT}:${kind}`, subject: GROWING_SUBJECT, kind, name, topic: null, words: null }, lamps: null, state: from && !isAdult() && !opened.includes(kind) ? 'shut' : 'read' }));
 export const isQuiet = (chapter) => chapter?.subject === GROWING_SUBJECT;
 export const isReading = (chapter) => chapter?.kind === READING;
 /** Its questions in another order every time. -> [{ question, answer, choices, why }] */
@@ -56,6 +58,8 @@ const byGerman = new Map([...MORE_WORDS.flat(), ...NOUNS, ...VERBS, ...ADJECTIVE
 export const wordsOf = ({ subject, words }) => (words ?? []).map((de) => ({ de, other: byGerman.get(de)[FIELD[subject]] }));
 
 const partOf = (grade) => (grade < OLDER_FROM ? 'primary' : 'older');
+/** The one question that opens it: about nature, of the class the chapter is first meant for or of the child's own if that is higher, with all its answers. seen: as in natureQuestion() */
+export const openingQuestion = ({ kind }, grade, random, seen) => natureQuestion({ work: pick(random, OPENING_WORKS), grade: Math.max(grade, GROWING[kind].from), random, seen, least: MOST });
 /** The steps in which a dragon explains it. */
 export const stepsOf = ({ subject, kind }, grade) => (subject === GROWING_SUBJECT ? [...GROWING[kind][partOf(grade)].steps, ...HELP] : subject === NATURE_SUBJECT ? NATURE_CHAPTERS[kind][partOf(grade)] : kind === READING ? readingSteps(subject, grade) : (LESSONS[kind] ?? []).map((step) => explained(endings(step))));
 /** What stands on the book about nature. */

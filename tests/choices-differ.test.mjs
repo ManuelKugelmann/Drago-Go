@@ -1,6 +1,7 @@
 // A choice that counts as wrong must not be worth the same as the right one: "4 · 4" beside "2 · 2 · 2 · 2" for 2⁴.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { elsewhere } from './elsewhere.mjs';
 import { scriptsOf } from '../src/lessons/scripts/index.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
 import { newTask } from '../src/tasks/tasks.js';
@@ -18,7 +19,7 @@ test('what a choice is worth', () => {
 test('no wrong choice is worth as much as the right one', () => {
     let reckoned = 0;
     const differ = (answer, wrong, where) => { if (worth(wrong, 2) === null) return; reckoned++; assert.ok(!alike(answer, wrong), `${where}: ${answer} = ${wrong}`); };
-    for (const grade of GRADES) for (const chapter of chaptersOf('math', grade)) {
+    for (const grade of GRADES) for (const chapter of [...chaptersOf('math', grade), ...elsewhere('math', grade)]) {
         if (ORDER.includes(chapter.id)) continue;
         for (let draw = 0; draw < DRAWS; draw++) {
             const { question, answer, choices = [] } = newTask({ grade, random: seeded(draw * 77 + grade), closed: [], only: chapter, shown: () => true });
