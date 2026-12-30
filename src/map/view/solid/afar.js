@@ -42,7 +42,7 @@ function houseMaterial(skins, up) {
                 vAt = spot.xy + (across * at.x + along * at.y) * times;
                 vec3 place = vec3(vAt, modelMatrix[3].z + spot.z * up + (z * high - foot * ${CELLAR_M}.0) * times); ${PLACE}
             }`,
-        fragmentShader: `uniform float lamps; varying vec3 vColor, vOn; varying vec2 vAt; ${HAZE} ${SKIN} ${CLOUDS}
+        fragmentShader: `varying vec3 vColor, vOn; varying vec2 vAt; ${HAZE} ${SKIN} ${CLOUDS}
             void main() {
                 vec3 by = hand(vOn.xy * vec2(1.0, 1.3) + vAt * 0.05), c = vColor * (1.0 + 0.55 * (by.r - 0.5));
                 float lamp = 0.0;

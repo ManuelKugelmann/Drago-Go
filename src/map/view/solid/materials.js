@@ -257,15 +257,15 @@ const SET_BACK = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUni
 
 // Shadows of clouds drift over land and houses: soft patches some hundred metres wide.
 /** Long bands of light lie over land and houses, and drift: a cool shade, the plain light, and warm stripes. Along: the way they run on the ground. Far off, where they would lie
- * one behind the other as stripes, the light is even. Under the vault they are wide pools: it falls in through its openings. Goes after HAZE. */
+ * one behind the other as stripes, the light is even. By moonlight they are faint. Under the vault they are wide pools: it falls in through its openings. Goes after HAZE. */
 const BANDS = { along: [0.92, 0.39], long: 260, broad: 74, shade: [0.64, 0.76, 0.80], sunny: [1.15, 1.08, 0.80],
     snowy: { shade: [0.79, 0.86, 0.93], sunny: [1.07, 1.05, 0.98] } }; // over snow, or it lies there in yellow and green stripes
-export const CLOUDS = `uniform float time; vec3 clouds(vec2 at, float snow) {
+export const CLOUDS = `uniform float time, lamps; vec3 clouds(vec2 at, float snow) {
         vec2 way = vec2(${BANDS.along.join(', ')}), p = vec2(dot(at, way) / ${BANDS.long}.0, dot(at, vec2(-way.y, way.x)) / ${BANDS.broad}.0) * (1.0 - vault.w * vec2(0.60, 0.80)) - vec2(time * 0.018, time * 0.012);
         p.y += 0.55 * sin(p.x * 2.1 + 0.7) + 0.16 * sin(p.x * 7.3 + p.y);
         float n = 0.62 * sin(p.y * 1.9 + 0.8 * sin(p.x * 1.3)) + 0.38 * sin(p.y * 4.3 + p.x * 2.6 + 1.0) + (0.05 - 0.04 * vault.w) * sin(at.x * 0.9 + at.y * 0.35) * sin(at.y * 0.7), even = smoothstep(0.035, 0.13, fwidth(p.y));
         vec3 shade = mix(vec3(${BANDS.shade.join(', ')}), vec3(${BANDS.snowy.shade.join(', ')}), snow), warm = mix(vec3(${BANDS.sunny.join(', ')}), vec3(${BANDS.snowy.sunny.join(', ')}), snow);
-        return mix(vec3(1.0), mix(mix(shade, vec3(1.0), smoothstep(-0.50, -0.18, n)), warm, smoothstep(0.34, 0.46, n)), (0.25 + 0.75 * weather.x) * (1.0 - even));
+        return mix(vec3(1.0), mix(mix(shade, vec3(1.0), smoothstep(-0.50, -0.18, n)), warm, smoothstep(0.34, 0.46, n)), (0.25 + 0.75 * weather.x) * (1.0 - 0.6 * smoothstep(0.7, 1.0, lamps)) * (1.0 - even));
     }
     vec3 clouds(vec2 at) { return clouds(at, weather.w); }`;
 // Snow that lies. bed: the painting under it, 1 in the middle; what is dark there shows through. bare: how much of it is trodden or slides off.
@@ -388,7 +388,7 @@ export function houseMaterial(skins, opens = false) {
                 vec3 place = vec3(position.xy, base + foot + position.z * grown() * stands(stand)); ${PLACE}
                 if (stands(stand) < 0.01) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
             }`,
-        fragmentShader: `uniform float lamps; uniform vec3 trims[${TRIMS.length}]; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; varying vec4 vMark; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW} ${opens ? OPENING : ''}
+        fragmentShader: `uniform vec3 trims[${TRIMS.length}]; varying vec3 vColor; varying vec2 vUv; varying vec2 vAt; varying float vSurface; varying vec4 vMark; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW} ${opens ? OPENING : ''}
             const float WINDOW = ${WINDOW_M}.0;
             // the thin line of a drawing along an edge that is so far away, metres, in a deep tone of the colour beside it
             vec3 drawnLine(vec3 c, float off) { float px = off / max(fwidth(off), 0.0001); return mix(c, c * vec3(0.36, 0.38, 0.46), 0.8 * (1.0 - smoothstep(0.9, 1.9, px)) * (1.0 - smoothstep(180.0, 420.0, length(vSeen)))); }
