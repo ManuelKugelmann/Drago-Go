@@ -1,6 +1,7 @@
 // The child's dragon in a game that shows none itself: it stands in the game's picture on what the screen names in options.stands (stand.js), as large as there is room.
 // A board seen from above has no place for it: there it comes at the end of the round.
 import { mountDragon, tallOf } from '../dragons/canvas.js';
+import { behindOf } from '../dragons/extents.js';
 import { fidelity } from '../fidelity.js';
 import { LOOK_REACH, lookAt, sightsOf } from '../motion-steps.js';
 import { standOf } from './stand.js';
@@ -16,7 +17,7 @@ const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 export function createCompany(overlay, friend, stands = [], place, placed = () => {}) {
     const node = overlay.querySelector('.game-dragon'), words = overlay.querySelector('.game-say');
     let live = null, looking = 0, here = false, between = false;
-    const sizes = new ResizeObserver(soon), parts = new MutationObserver(soon), grown = tallOf(friend.growth);
+    const sizes = new ResizeObserver(soon), parts = new MutationObserver(soon), grown = tallOf(friend.growth), behind = behindOf(friend.species, friend.look);
     let due = 0;
 
     /** Once in a picture of the screen, however much changes in the game. */
@@ -31,7 +32,7 @@ export function createCompany(overlay, friend, stands = [], place, placed = () =
             if (!on || (each.sideways ?? lies) !== lies) continue;
             sizes.observe(on);
             const hangs = each.under && overlay.querySelector(each.under);
-            spot = standOf(boxOf(on), each, boxOf(words), all, grown, hangs && boxOf(hangs));
+            spot = standOf(boxOf(on), each, boxOf(words), all, grown, hangs && boxOf(hangs), behind);
             if (spot) { at = each; break; }
         }
         node.hidden = !spot;

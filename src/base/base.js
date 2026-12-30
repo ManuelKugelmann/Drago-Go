@@ -545,6 +545,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             showCavern();
             await cavern.open();
             hollow.rest(true);
+            front.inert = true; // the cavern covers it: the Tab key must not find the basket there, which would open a second one
             if (!knows.look) hand.show(toLookRound, 1600);
             return true;
         }
@@ -553,11 +554,11 @@ export async function openBase({ berry = false, to = null } = {}) {
         /** Who is tired is in its bed and stays there. */
         const poseOf = (resident) => (isTired(resident) ? 'lie' : 'stand');
         /** A dragon of the cavern the child is in comes to the front; one that is in bed hears its story there. */
-        async function meet(id) {
+        async function meet(id, from) {
             goDeeper(id);
             chosen = id;
             name.textContent = residentOf(id).friend.name;
-            partner = await cavern.come(guestOf(id));
+            partner = await cavern.come({ ...guestOf(id), from });
             if (!partner) { chosen = null; name.textContent = roomOf(inside).name; await cavern.back(); return; }
             await greet();
         }
@@ -600,6 +601,7 @@ export async function openBase({ berry = false, to = null } = {}) {
                 const leaving = cavern;
                 cavern = null;
                 hollow.rest(false);
+                front.inert = false;
                 settle();
                 showLedge();
                 await leaving.leave();
@@ -880,7 +882,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             },
             missed: () => keeper.missed(friend.id, now()), onQuiet: () => tell(EGG_TEXT.asleep),
             onPlay: async () => { await playWith(friend.id, GAMES.find(({ id }) => id === 'ember')); await hatchery.reload(); clearing?.come(); },
-            onHatched: () => once(async () => {
+            onHatched: (lands) => once(async () => {
                 const child = await hatchery.hatch(now());
                 await keeper.adopt(child);
                 await earnStars('dragon');
@@ -888,8 +890,8 @@ export async function openBase({ berry = false, to = null } = {}) {
                 await readPurse();
                 staying.set(child.id, inside);
                 settle();
-                clearing = cavern.clear(null);
-                await meet(child.id);
+                clearing = null; // the cavern puts the egg away itself, once the child stands there
+                await meet(child.id, lands);
                 answer(child.id, EGG_TEXT.born(child.name));
             }),
         }, createEgg);
