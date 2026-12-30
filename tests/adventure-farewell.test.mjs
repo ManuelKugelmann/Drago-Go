@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FAREWELL, GROWING, LAMP_SHAPE, SEAT, SETTLED, asideAt, dragonAside, funkelAt, gazeAt, giftAt, lampAt, lampRoom, sparksAt, treeAside } from '../src/adventure/farewell.js';
+import { FAREWELL, FIRE, GROWING, LAMP_SHAPE, SEAT, SETTLED, asideAt, dragonAside, fireAt, firelight, funkelAt, gazeAt, giftAt, lampAt, lampBeside, lampRoom, sparksAt, treeAside } from '../src/adventure/farewell.js';
 import { FINALE } from '../src/data/islands.js';
 
 test('Funkel starts on the shrine, goes up in one smooth way and stays in the sky, still in the picture', () => {
@@ -32,6 +32,33 @@ test('the dragon makes room for the lantern, on free ground; where the void lay 
     // the trees in front part: none is left before the dragon and the shrine
     const trees = [...rows[y + 2]].flatMap((tile, x) => (tile === 'T' ? [x + treeAside({ x, y: y + 2 }, shrine).x] : []));
     assert.ok(trees.length > 4 && trees.every((x) => Math.abs(x - shrine.x) > 2), trees.join());
+});
+
+test('the great fire grows out of nothing in one go, never flares up, and burns as it is when all is told', () => {
+    assert.ok(fireAt(0).every(({ high }) => high === 0));
+    let before = fireAt(0);
+    for (let s = 0; s <= FAREWELL + 1; s += 1 / 60) {
+        const now = fireAt(s);
+        now.forEach(({ at, high, lean }, n) => {
+            assert.ok(Math.abs(high - before[n].high) < 0.05 && Math.abs(lean - before[n].lean) < 0.03, `it jumps after ${s.toFixed(2)} s`);
+            assert.ok(high <= FIRE.high * 1.06 && Math.abs(at) + high * 0.26 < 0.6, 'it stays over the shrine, in the room adventure.js keeps free');
+        });
+        before = now;
+    }
+    assert.deepEqual(fireAt(FAREWELL), fireAt(FAREWELL + 5));
+    assert.equal(Math.max(...fireAt(FAREWELL).map(({ high }) => high)), FIRE.high);
+    const glow = { reach: 2.2, color: [1, 0.94, 0.72] };
+    assert.deepEqual(firelight(glow, 0), glow);
+    const late = firelight(glow, FAREWELL);
+    assert.ok(late.reach > glow.reach && late.color[2] < glow.color[2] && late.color.every((part) => part > 0.5 && part <= 1));
+});
+
+test('the lantern waits beside the fire, never where the dragon stands', () => {
+    const shrine = { x: 7, y: 1 };
+    for (const x of [6, 7, 8]) {
+        const goes = x + dragonAside({ x, y: 2 }, shrine).x, lamp = shrine.x + lampBeside({ x }, shrine).x;
+        assert.ok(Math.abs(lamp - (goes + 0.5)) > 1, `dragon at ${x}`);
+    }
 });
 
 test('the lantern stands when Funkel has left the shrine, and grows once', () => {

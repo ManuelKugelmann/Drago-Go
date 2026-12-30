@@ -41,10 +41,10 @@ export function lightTowards(light, later, share) {
     return { dark: mix(light?.dark ?? white, later.dark), pool: { reach: later.pool.reach, color: mix(light?.pool.color ?? white, later.pool.color) } };
 }
 
-/** What glows in a level, for good: -> [{ x, y: in tiles, reach: how far, in tiles, color }]. Pure. */
+/** What glows in a level, for good: -> [{ kind, x, y: in tiles, reach: how far, in tiles, color }]. Pure. */
 export const glowsOf = (pieces) => pieces.flatMap((piece) => {
     const glow = ADVENTURE_LIGHTS.glows[piece.kind];
-    return glow ? [{ x: piece.x, y: piece.y, ...glow }] : [];
+    return glow ? [{ kind: piece.kind, x: piece.x, y: piece.y, ...glow }] : [];
 });
 
 const css = (color, share = 1) => `rgb(${color.map((part) => Math.round(part * 255)).join(' ')} / ${share})`;

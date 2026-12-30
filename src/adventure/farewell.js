@@ -1,5 +1,5 @@
-// The end of the story as numbers, pure: the way Funkel, the small ember spark, takes from the last shrine up to the
-// great fire that burns again, and the lantern it leaves there. All in tiles, up is positive, seconds count from the moment the last gem is laid.
+// The end of the story as numbers, pure: the great fire that burns again on the last shrine, the way Funkel, the small
+// ember spark, takes from there up into the sky, and the lantern it leaves beside it. All in tiles, up is positive, seconds count from the moment the last gem is laid.
 
 const HOPS = 1, HIGH = 0.3; // seconds of hopping for joy, and how high
 const WAY = 2.6; // seconds of the way up
@@ -36,6 +36,27 @@ export function sparksAt(seconds) {
         .map((ago) => { const { right, up } = funkelAt(seconds - ago); return { right, up, light: 1 - ago / 0.9 }; });
 }
 
+/** The great fire on the shrine, in tiles. high: its largest flame; wide: the embers it stands on; foot: so far below the upper edge of the shrine's tile; grows: seconds until it burns as high as it will. */
+export const FIRE = { high: 1.4, wide: 0.8, foot: 0.32, grows: 1.4 };
+// its flames, those behind first. at: to the right of the middle; high: share of the largest one; lean: radians; pace, from: how it sways
+const TONGUES = [
+    { at: -0.17, high: 0.62, lean: -0.2, pace: 2.3, from: 0.4 }, { at: 0.18, high: 0.54, lean: 0.24, pace: 2.7, from: 2.1 },
+    { at: 0, high: 1, lean: 0, pace: 1.9, from: 0 }, { at: 0.09, high: 0.36, lean: 0.1, pace: 3.1, from: 1.2 },
+];
+/** Its flames after so many seconds: [{ at, high: in tiles, lean }]. It sways softly while it grows and comes to rest with everything else. */
+export function fireAt(seconds) {
+    const grown = eased(share(seconds, FIRE.grows)), lively = 1 - eased(share(seconds - FIRE.grows, FAREWELL - FIRE.grows));
+    return TONGUES.map(({ at, high, lean, pace, from }) => {
+        const sway = Math.sin(seconds * pace + from) * lively;
+        return { at: at * grown, high: FIRE.high * high * grown * (1 + 0.05 * sway), lean: lean * grown + 0.05 * sway };
+    });
+}
+/** The light it throws, as a glow of light.js, out of the one the shrine has anyway: it reaches farther and is warmer. */
+export function firelight({ reach, color }, seconds) {
+    const grown = eased(share(seconds, FIRE.grows)), warm = [1, 0.84, 0.58];
+    return { reach: reach * (1 + 0.7 * grown), color: color.map((part, n) => part + (warm[n] - part) * grown) };
+}
+
 /** How far the eye has looked up to the sky and the evening has come, 0..1 (only where the level is seen at a slant). */
 export const gazeAt = (seconds) => eased(share(seconds - HOPS + 0.4, WAY));
 
@@ -50,10 +71,13 @@ export const treeAside = ({ x, y }, shrine) => (y === shrine.y + 2 && Math.abs(x
 /** ... and the dragon to the left when it stands before the shrine. */
 export const dragonAside = (dragon, shrine) => ({ x: dragon.x === shrine.x ? -1 : 0, y: 0 });
 
+/** Where the lantern stands before the child has read on, its middle in tiles from the upper left corner of the shrine's tile: on the ground beside the fire, on the side the dragon is not. */
+export const lampBeside = (dragon, shrine) => ({ x: 0.5 + (dragon.x > shrine.x + 0.5 ? -0.8 : 0.8), y: 0.62 });
+
 /** How far the lantern has come: 0 before it is there, 1 when it stands. Funkel puts it down as soon as it leaves. */
 export const lampAt = (seconds) => eased(share(seconds - HOPS - 0.25, 0.6));
 
-/** The lantern after the child has read on: from its place on the shrine to large in the picture, 0..1. */
+/** The lantern after the child has read on: from its place beside the shrine to large in the picture, 0..1. */
 export const giftAt = (seconds) => eased(share(seconds, GROWING));
 
 /** Width by height of the lantern's picture. */

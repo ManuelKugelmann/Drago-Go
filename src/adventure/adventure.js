@@ -23,10 +23,11 @@ import { load, update } from '../storage/storage.js';
 import { artNames, loadPictures, picture, wholeArt } from './art.js';
 import { HELD } from './thingsArt.js';
 import { funkelReady } from './funkel.js';
+import { FIRE_ART } from './fire.js';
 import { heldDragon } from './held.js';
 import { asSignpost } from '../signpost.js';
 import { chooseLevel } from './chooser.js';
-import { FAREWELL, GROWING, SETTLED, lampRoom } from './farewell.js';
+import { FAREWELL, FIRE, GROWING, SETTLED, firelight, lampRoom } from './farewell.js';
 import { taskPlace, thrownBack } from './light.js';
 import { FOUND } from './found.js';
 import { pathNextTo, pathTo } from './path.js';
@@ -111,7 +112,8 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     const finale = island.id === FINALE.id;
     // does the child already have what this place gives (its piece of the map, or the keepsake)? then the story is not told again
     const pieces = mapPieces(book, LEVEL_IDS), told = finale ? finaleChoice(book, friend.id, MAP_IDS, FINALE).finished : Boolean(pieces[island.id]);
-    if (!finale && !told) quietly(picture(EMBER_MAP.art)); // it is wanted at the end, at once
+    if (finale) Object.values(FIRE_ART).forEach((name) => quietly(picture(name))); // wanted at the end, at once
+    else if (!told) quietly(picture(EMBER_MAP.art));
     let secrets = savedSecrets(saved);
     let state = restore(island, savedStates(saved)[island.id]);
     const begun = Object.keys(state.done).length > 0 || state.x !== island.start.x || state.y !== island.start.y;
@@ -240,18 +242,20 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
             draw();
         }
     }
-    /** Funkel flies up to the great fire and leaves its lantern. -> { give(): the lantern becomes large } */
+    /** The great fire burns again, Funkel flies up into the sky and leaves its lantern. -> { give(): the lantern becomes large } */
     function farewell(lamp) {
-        const ending = scene.ending = { seconds: 0, lamp, image: null, gift: null };
+        const ending = scene.ending = { seconds: 0, lamp, image: null, gift: null, fire: null }, glow = scene.glows?.find(({ kind }) => kind === 'shrine'), first = glow && { ...glow };
         const play = moving((dt) => {
             ending.seconds += dt;
+            if (glow) Object.assign(glow, firelight(first, ending.seconds));
             if (ending.gift !== null) ending.gift += dt;
             return ending.seconds < FAREWELL || (ending.gift !== null && ending.gift < GROWING);
         }, FAREWELL);
         play();
+        quietly(Promise.all(Object.values(FIRE_ART).map(picture)).then(([flame, embers]) => { ending.fire = { flame, embers }; play(); }));
         if (lamp) quietly(picture('things/ember-lantern').then((image) => { ending.image = image; play(); }));
         return {
-            async give() { // a child that reads on at once: the lantern waits on the shrine until the eye has looked up, else it would hang on the dragon
+            async give() { // a child that reads on at once: the lantern waits beside the fire until the eye has looked up, else it would hang on the dragon
                 for (let waited = 0; ending.seconds < SETTLED && waited < SETTLED * 1500 && root.isConnected; waited += RESTS.every) await new Promise((done) => setTimeout(done, RESTS.every));
                 await rested();
                 if (!root.isConnected) return;
@@ -261,7 +265,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     }
     // Where the lantern and the map hang large: in the room that the words, the dragon and the shrine leave free.
     const RESTS = { every: 120, most: 1500, px: 0.5 }; // ms between two looks at where the dragon is seen, ms waited at most, px it may still have moved
-    const STANDS = [{ half: 0.9, up: 1.5 }, { half: 0.6, up: 1.1 }]; // tiles the dragon and the shrine take, from the middle of their tile
+    const STANDS = [{ half: 0.9, up: 1.5 }, { half: 0.6, up: finale ? FIRE.high + 0.55 : 1.1 }]; // tiles the dragon and the shrine take, on the summit with its fire, from the middle of their tile
     const lampPlace = () => freeRoom((box, unit) => ({ most: Math.min(unit * 2.4, box.height * 0.6), wish: { x: box.width / 2, y: box.height * 0.6 } }));
     const chartPlace = () => freeRoom((box) => ({ most: Math.min(CHART, box.height * 0.62), shape: EMBER_MAP.shape, wish: { x: box.width / 2, y: box.height * 0.32 } }));
     function freeRoom(wanted) {
