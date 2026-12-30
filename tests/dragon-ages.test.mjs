@@ -2,13 +2,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { EYE_SHAPES } from '../src/data/dragonEyeShapes.js';
 import { BEARDS, growthsOf, MATERIALS } from '../src/data/dragonGrowths.js';
 import { KIND_FORMS } from '../src/data/dragonForms.js';
 import { STATURES } from '../src/data/dragonStatures.js';
 import { agedBody, oldOf } from '../src/dragons/form/ages.js';
 import { reshaped } from '../src/dragons/form/reshape.js';
 import { bonesOf, surfaceOf } from '../src/dragons/form/rig.js';
-import { eyesOf, outOf, tintOf } from '../src/dragons/form/tint.js';
+import { eyesFor, eyesOf, outOf, tintOf } from '../src/dragons/form/tint.js';
 import { isUnpainted } from '../src/dragons/form/which.js';
 import { bodyOf, hatchlingOf } from '../src/dragons/painted/body.js';
 
@@ -65,6 +66,13 @@ test('ages: milk teeth are short, an old one looks out from under heavy lids and
     assert.ok(every === grown[0] && first === grown[1] && long < grown[2] * 0.6);
     const eye = { size: 1, slant: 0, fierce: 0, lid: 0.1, brow: 0.5, thin: 1, blush: 0, lash: 0 }, [one, old] = [1, 2].map((growth) => eyesOf(eye, {}, growth));
     assert.ok(old.lid > one.lid && old.browLong > one.browLong && old.size < one.size && one.grey === 0 && old.grey > 0.5);
+});
+
+test('ages: no lid hangs so low that its dragon looks annoyed, whatever the shape of its eyes and however old it is', () => {
+    for (const eyes of [undefined, ...Object.keys(EYE_SHAPES)]) for (const species of Object.keys(KIND_FORMS)) {
+        const lids = [1, 1.5, 2].map((growth) => eyesFor(formOf(species).rig, { species, look: { eyes } }, growth).lid);
+        assert.ok(Math.max(...lids) < 0.32 && lids[0] <= lids[1] && lids[1] <= lids[2], `${species} ${eyes}: ${lids}`);
+    }
 });
 
 test('ages: every kind has a beard when it is old and none before; it stays within what a phone can draw', () => {

@@ -15,7 +15,7 @@ const reachOf = ({ reach, growth, node, friend }) => { const { ahead, behind } =
 const laidOut = ({ node }, seen) => seen * (node.offsetWidth / node.getBoundingClientRect().width || 1);
 
 /**
- * row() -> those who could play now: [{ live: of mountDragon or like it, node: its box, facing, pose, and friend, growth or pace: px a second }] from left to right, those that are well.
+ * row() -> those who could play now: [{ live: of mountDragon or like it, node: its box, facing, pose, look: where it looks when nobody plays, and friend, growth or pace: px a second }] from left to right, those that are well.
  * growth (else a grown one) or reach: px from its middle to its snout: they come no nearer to each other than that, and run only where there is room for it.
  * They stand up for a game and are as before when it is over. Nothing happens with "reduce motion" or while the page is hidden.
  * -> { breakOff(): they stop at once and play again later, stop() }
@@ -49,7 +49,7 @@ export function playTogether(row, chance = Math.random) {
         for (const mate of pair.splice(0)) {
             mate.other = mate.at = 0;
             mate.live.action('stand');
-            mate.live.set({ facing: mate.facing, pose: mate.pose, look: null });
+            mate.live.set({ facing: mate.facing, pose: mate.pose, look: mate.look ?? null });
         }
     }
 

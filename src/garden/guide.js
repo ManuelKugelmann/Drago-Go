@@ -22,7 +22,7 @@ export function createGuide({ scene, viewport, unit }, friend, below, thrown, ot
     scene.append(node, bubble);
     scene.querySelector('.garden-things')?.before(skin); // what can be chosen in the garden lies over it
     let live = null, at = [0, 0], middle = 0, walking = 0;
-    try { live = mountDragon(node, friend, { growth: friend.growth, mood: 'happy', ground: true, lively: true, place: { name: 'meadow', much: thrown } }); } catch (error) { console.warn(error); }
+    try { live = mountDragon(node, friend, { growth: friend.growth, mood: 'happy', ground: true, look: 'child', lively: true, place: { name: 'meadow', much: thrown } }); } catch (error) { console.warn(error); }
     live?.feel(skin, undefined, { quiet: () => bubble.hidden || bubble.classList.contains('garden-asks') }); // poked and stroked, but not while a riddle or a choice is open
     /** The bubble stays on the screen when the place in the middle is the one spoken of; its tip points at the dragon. */
     function place() {

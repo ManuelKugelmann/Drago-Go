@@ -20,6 +20,7 @@ import { asSignpost, lightSigns } from '../signpost.js';
 import { sayTo } from '../storage/players.js';
 import { load } from '../storage/storage.js';
 import { appear, pictures } from '../kit/appear.js';
+import { glanceAt } from '../kit/glances.js';
 import { lights } from '../kit/lights.js';
 import { speaks } from '../kit/speaks.js';
 import { drawing } from './drawing.js';
@@ -101,7 +102,7 @@ function lantern(goal, which, many, friends) {
 const MOUTH = [0.62, 0.42]; // of the first dragon, which looks to the right, as shares of its picture
 const EVENING = [0.62, 0.62, 0.8, 0.3]; // the light on the painted hill: what stands on it is seen in it (quests.css: .quests-dragon)
 
-/** The dragons that are at home, a few of them; without any there is another one (greeter.js). -> { node, start(), stop(), cheer() } */
+/** The dragons that are at home, a few of them; without any there is another one (greeter.js). -> { node, start(), sees(things): what they glance at, stop(), cheer() } */
 async function company() {
     const node = element('div', 'quests-company'), lives = [], mates = [];
     let game = null;
@@ -116,13 +117,14 @@ async function company() {
                 node.append(stand);
                 try {
                     const growth = visits ? visits.growth : growthOf(book[friend.id]).growth, sick = mood === 'sick', pose = index === 1 ? 'sit' : 'stand', facing = index === here.length - 1 && index > 0 ? 'left' : 'right';
-                    const live = mountDragon(stand, friend, { growth, mood: sick ? 'tired' : 'happy', pose, facing, ground: true, gap: COMPANY_GAP[detail('scene')], place: { name: 'start', much: LIGHTS.dusk.thrown } });
+                    const live = mountDragon(stand, friend, { growth, mood: sick ? 'tired' : 'happy', pose, facing, look: 'child', ground: true, gap: COMPANY_GAP[detail('scene')], place: { name: 'start', much: LIGHTS.dusk.thrown } });
                     lives.push(live);
-                    if (!sick) mates.push({ live, node: stand, friend, growth, facing, pose });
+                    if (!sick) mates.push({ live, node: stand, friend, growth, facing, pose, look: 'child' });
                 } catch (error) { console.warn(error); }
             }
             game = playTogether(() => mates);
         },
+        sees(things) { for (const { live, node: stand } of mates) glanceAt(live, stand, things); },
         cheer: () => lives.forEach((live) => live.action('happy')),
         stop: () => { game?.stop(); lives.splice(0).forEach((live) => live.destroy()); },
     };
@@ -165,7 +167,7 @@ export function openQuests() {
         });
 
         let lanterns = [], goals = [], friends = null, open = true;
-        const after = (ms, work) => setTimeout(() => { if (open) work(); }, ms);
+        const after = (ms, work) => setTimeout(() => { if (open) work(); }, ms), look = () => friends?.sees([hearth, ...lanterns.map(({ node }) => node)]);
         const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         function leave(to) {
             open = false;
@@ -197,6 +199,7 @@ export function openQuests() {
                     string.append(node);
                 });
                 Promise.all(lanterns.map(({ ready }) => ready)).then(hung);
+                look();
             }
             // they take their light one after the other
             lanterns.forEach((one, index) => {
@@ -225,6 +228,7 @@ export function openQuests() {
             friends = here;
             hearth.before(here.node);
             here.start();
+            look();
             balloon.again();
         }).catch((error) => console.warn(error));
     });

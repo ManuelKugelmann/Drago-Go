@@ -17,6 +17,7 @@ import { blend } from '../map/three/sunlit.js';
 import { FAIR } from '../map/weather.js';
 import { buildScene, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
+import { glanceAt } from '../kit/glances.js';
 import { lights } from '../kit/lights.js';
 import { speaks } from '../kit/speaks.js';
 import { goalNews } from '../quests/telling-now.js';
@@ -98,6 +99,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             standLive(holder, frame);
             standOn(place, frame);
             hangBubble(bubble, { x: frame.x, y: frame.y, height: frame.unit * TALL, top, right: isWide(width, height) ? beside : width });
+            glanceAt(live, holder, [under, panel.question, ...(lamps ? [lamps.node] : [])]);
         }
         const sizes = new ResizeObserver(measure);
 

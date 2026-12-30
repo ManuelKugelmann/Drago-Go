@@ -10,6 +10,7 @@ import { WAYS, WAY_PAINTINGS } from '../data/ways.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { emit } from '../events.js';
 import { appear } from '../kit/appear.js';
+import { glanceAt } from '../kit/glances.js';
 import { gripPicture } from '../kit/grip.js';
 import { createNearer } from '../kit/nearer.js';
 import { speaks } from '../kit/speaks.js';
@@ -65,7 +66,7 @@ export function openWays({ friend, travel }) {
             view = paintingIn(painting, painting.wide / painting.high, width, height);
             Object.assign(flat.style, Object.fromEntries(Object.entries(view.box).map(([side, px]) => [side, `${px}px`])));
             for (const { id, place } of places) Object.assign(place.style, Object.fromEntries(Object.entries(placeIn(view, painting.places[id], width, height)).map(([side, px]) => [side, `${px}px`])));
-            if (!walks) stand(painting.stand);
+            if (!walks) { stand(painting.stand); glanceAt(live, spot, places.map(({ place }) => place)); }
             if (!anew) return;
             flat.src = artPath(`deep/${painting.art}-behind`);
             hill?.leave();
