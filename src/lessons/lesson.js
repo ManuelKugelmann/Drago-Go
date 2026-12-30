@@ -28,7 +28,7 @@ function wordsOf(rows) {
     table.append(...rows.map((row) => { const line = element('p', ''); line.append(...row.map((word) => { const cell = element('span', ''); cell.append(...word.split('*').map((part, n) => (n % 2 ? element('b', '', part) : part))); return cell; })); return line; }));
     return table;
 }
-const GRAPHS = ['plane', 'curve', 'turn', 'written']; // drawings something is read off or worked out on, square by square: they get more of the page
+const GRAPHS = ['plane', 'curve', 'turn', 'written', 'dial']; // drawings something is read off or worked out on, square by square: they get more of the page
 const drawn = (draw) => (!draw ? [] : draw.figure ? [figureOf(draw.figure)] : draw.seen ? [seenOf(draw.seen, draw.solved)] : draw.picture ? [pictureOf(draw.picture)] : [wordsOf(draw.words)]);
 
 /**
@@ -49,7 +49,9 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
     hand.querySelector('.encounter-write').remove();
     reply(on);
     hand.classList.toggle('signed', signs);
-    hand.classList.toggle('high', signs || steps.some(({ ask }) => ask?.choices));
+    const high = signs || steps.some(({ ask }) => ask?.choices);
+    hand.classList.toggle('high', high);
+    board.classList.toggle('low', high);
     const praise = inTurn(Math.random);
     let at = -1, step = null, gap = null, written = null, misses = 0, open = false;
 
