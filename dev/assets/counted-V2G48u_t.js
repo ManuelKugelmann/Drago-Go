@@ -1,0 +1,1 @@
+import{ns as e}from"./index-BarTN-Mt.js";function t(t,n){t&&e(n?`task:right`:`task:missed`,{chapter:t})}export{t};
