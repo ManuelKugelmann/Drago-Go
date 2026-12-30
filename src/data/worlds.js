@@ -76,7 +76,7 @@ export const WORLDS = {
         art: 'cave-water', deep: 'cave-water', horizon: 0.477, air: [0.76, 0.77, 0.65], light: POOLSIDE,
         glows: POOL_LAMPS,
         nests: [[0.235, 0.71, 0.1], [0.802, 0.724, 0.098], [0.717, 0.564, 0.046], [0.325, 0.569, 0.046]],
-        stands: { 'toy-pairs': { x: 1.45, y: 0.79, size: 'toy', ledge: true, aside: true }, 'nature-pond': { x: -0.2, y: 0.8, size: 'toys', ledge: true, aside: true } }, sideLamps: { left: lamp([-2, 1.7, 0], POOL, 0.5, 5), right: lamp([2.4, 1.6, 0.2], POOL, 0.5, 5) },
+        stands: { 'toy-pairs': { x: 1.55, y: 0.802, size: 'toy', ledge: true, aside: true }, 'nature-pond': { x: -0.2, y: 0.8, size: 'toys', ledge: true, aside: true } }, sideLamps: { left: lamp([-2, 1.7, 0], POOL, 0.5, 5), right: lamp([2.4, 1.6, 0.2], POOL, 0.5, 5) },
         things: [
             byFeet(-0.52, 'plants/iris', 0.38), byFeet(0.12, 'encounter/rock', 0.16),
             grows('encounter/reeds', -1.25, -17.5, 1.25), grows('plants/iris', 1.55, -13, 0.95), grows('encounter/reeds-2', -1.3, -2.6, 0.75),

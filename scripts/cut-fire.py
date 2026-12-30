@@ -1,8 +1,8 @@
 """The fire of learning (src/quests/flame-view.js) out of its painted pictures: python scripts/cut-fire.py <folder with bowl.png, flame.png, ice.png>
--> public/art/things/{fire-bowl,flame,ice}.webp
+-> public/art/things/{fire-bowl,fire-bowl-bare,flame,ice}.webp
 
 Painted with FLUX.2 klein 4B (Apache 2.0) on our own computer: the bowl on plain pale grey, flame and ice on black. What shines or is clear is cut by how bright it is, so it is
-see-through where it is dark; the bowl by its own outline."""
+see-through where it is dark; the bowl by its own outline, once with the turf it stands on (the evening hill) and once without (a cavern's floor)."""
 import sys
 from pathlib import Path
 
@@ -12,6 +12,8 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 OUT = Path(__file__).resolve().parent.parent / 'public/art/things'
+# the lower edge of the bowl, along its ink line, as [x, y] of the original
+EDGE = [[97, 340], [102, 380], [115, 418], [135, 454], [162, 506], [192, 534], [231, 554], [254, 559], [270, 557], [296, 568], [340, 575], [384, 577.5], [428, 577], [466, 571], [486, 561], [500, 559.5], [527, 556], [566, 542], [602, 512], [628, 485], [654, 447], [671, 404], [678, 345]]
 CALM = .86  # of the colour of the flame: warm, not a sweet
 
 
@@ -25,6 +27,14 @@ def save(name, colour, alpha, wide):
     done = fitted(rgba, wide)
     done.save(OUT / f'{name}.webp', quality=86, method=6)
     print(name, done.size, (OUT / f'{name}.webp').stat().st_size)
+
+
+def above(edge, shape):
+    """What lies above that line, with a soft end; the line itself still belongs to it."""
+    fine = 8
+    body = np.zeros((shape[0] * fine, shape[1] * fine), np.uint8)
+    cv2.fillPoly(body, [np.round(np.float32([[edge[0][0], 0], *edge, [edge[-1][0], 0]]) * fine).astype(np.int32)], 255)
+    return cv2.GaussianBlur(cv2.resize(body, shape[::-1], interpolation=cv2.INTER_AREA).astype(np.float32) / 255, (0, 0), .8)
 
 
 def read(folder, name):
@@ -47,6 +57,7 @@ solid = names == np.bincount(names[solid]).argmax()
 alpha = cv2.GaussianBlur(ndi.binary_erosion(solid, iterations=1).astype(np.float32), (0, 0), .9)
 near = ndi.distance_transform_edt(~ndi.binary_erosion(solid, iterations=3), return_distances=False, return_indices=True)
 save('fire-bowl', bowl[near[0], near[1]], alpha, 260)
+save('fire-bowl-bare', bowl[near[0], near[1]], np.minimum(alpha, above(EDGE, alpha.shape)), 260)
 
 flame = read(folder, 'flame')
 bright = flame.max(-1)
