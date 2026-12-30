@@ -11,7 +11,7 @@ from cel import EDGE, body, edge, mix, painted, painting, surface
 ART = Path(__file__).resolve().parent.parent / 'public/art/things'
 RIGS = ART.parent / 'dragons/rig'
 PX = 200
-RED, WOOD, PAPER = '#bf5340', '#b98648', '#ecdcb8'
+RED, PAPER = '#bf5340', '#ecdcb8'
 keys = count()
 
 def solid(path, colour, extra=''):
@@ -33,15 +33,6 @@ def ball():
     band = lambda tone, wide, more='': f'<path d="{seam}" fill="none" stroke="{tone}" stroke-width="{wide}"{more}/>'
     stitches = lambda move: f'<path d="{seam}" fill="none" stroke="{edge(PAPER)}" stroke-width="1.1" stroke-dasharray="3 2.6" opacity="0.7" transform="translate(0 {move})"/>'
     return solid(oval(50, 55, 41), RED, band(edge(RED), 15) + band(PAPER, 13) + stitches(-4.6) + stitches(4.6) + grain(0.5, 0.5, 0.22, 4)) + '<ellipse cx="33" cy="32" rx="9" ry="5" fill="#fff4dc" opacity="0.35" transform="rotate(-35 33 32)"/>'
-
-def ride():
-    """A slide of painted boards."""
-    post = lambda x: solid(box(x, 12, 6.5, 84, 2.5), WOOD, grain(0.5, 0.03, 0.4, x))
-    rungs = ''.join(solid(box(12, y, 25, 5.5, 2), WOOD, grain(0.03, 0.5, 0.4, y)) for y in (35, 52, 69))
-    far = 'M34 11Q44 10 52 20Q66 38 71 58Q76 74 96 75L96 82Q72 83 64 62Q57 42 47 28Q41 22 34 22Z'
-    near = 'M34 21Q41 20 47 28Q60 46 65 68Q71 87 96 87Q99 91 96 95Q64 97 56 71Q50 48 40 37Q37 33 34 33Z'
-    track = 'M34 15Q42 14 50 24Q63 42 68 62Q74 81 96 80L96 90Q70 90 62 67Q55 46 45 32Q39 25 34 27Z'
-    return post(12) + rungs + solid(far, RED, grain(0.4, 0.4, 0.2, 2)) + solid(track, '#d9bd8c', grain(0.3, 0.3, 0.2, 6)) + solid(near, RED, grain(0.4, 0.4, 0.2, 3)) + post(31) + solid(box(8, 8, 35, 8, 2.5), WOOD, grain(0.03, 0.5, 0.4, 8))
 
 def race():
     """The wings of a painted dragon over a painted cloud."""
@@ -69,7 +60,7 @@ def embers():
     light = lambda y, high: f'<ellipse cx="50" cy="{y}" rx="42" ry="{high}" fill="url(#warm)"/>'
     return glow + light(82, 14) + log(22, 77, 46, 7, 2) + log(34, 78, 44, -9, 4) + log(28, 84, 44, 2, 6) + light(84, 9) + ''.join(stone(*one) for one in ((3, 12, 92, 18), (1, 88, 92, 18), (5, 27, 97, 17), (2, 73, 97, 17), (6, 50, 98, 16)))
 
-TOYS = [ball, ride, race, ember]
+TOYS = [ball, race, ember]
 def finds():
     """The toy of the game Steinschatz: two of its own finds (public/art/dig/), the snail of stone before the crystals."""
     out = Image.new('RGBA', (PX, PX))
