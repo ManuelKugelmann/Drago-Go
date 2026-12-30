@@ -14,7 +14,7 @@ import { ORDERS } from '../src/data/slice.js';
 import { newRound as bridgeRound } from '../src/games/bridge/rules.js';
 import { newRound as doubleRound } from '../src/games/double/rules.js';
 import { LOVERS_BY_GRADE } from '../src/data/lovers.js';
-import { newRound as loversRound } from '../src/games/lovers/rules.js';
+import { chapterOf as loversChapter, newRound as loversRound } from '../src/games/lovers/rules.js';
 import { CHAPTER_OF, COUNTED, TRIES, newRound as pathRound } from '../src/games/path/rules.js';
 import { COUNTS, newPyramid } from '../src/games/pyramid/rules.js';
 import { SQUARES, chapterOf as rideChapter, rowsFor } from '../src/games/ride/rules.js';
@@ -131,5 +131,13 @@ test('Wörter sortieren: a German round counts for the chapter of its sign, one 
         const german = sortRound({ subject: 'german', grade, random: seeded(seed) });
         assert.ok(SORTS_BY_GRADE.findLast(({ from }) => from <= grade).kinds.some((kind) => german.chapter === `german:${kind}`), `grade ${grade}: ${german.chapter}`);
         if (grade >= 3) for (const subject of ['english', 'italian']) assert.equal(sortRound({ subject, grade, random: seeded(seed) }).chapter, undefined);
+    }
+});
+
+test('Verliebte Zahlen: every pair counts for the chapter of its board, in classes 1 to 4 for the number pairs', () => {
+    for (const grade of GRADES) for (let seed = 1; seed <= 20; seed++) for (const board of loversRound({ grade, random: seeded(seed) }).boards) {
+        const id = loversChapter(board);
+        assert.equal(id, board.chapter ?? 'math:numberPairs');
+        if (grade <= 4) assert.ok(id === 'math:numberPairs' && chapterOf(id, grade), `grade ${grade}`);
     }
 });
