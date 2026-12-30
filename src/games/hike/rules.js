@@ -1,12 +1,12 @@
 // "Wanderkarte", pure: a map with a way to the market on it, the dragon's words from crossing to crossing, and what is said about a wrong place. Chance is handed in.
-import { CENTIMETRE, COUNTED, DIRECTIONS, ENDS, HIKE_BANDS, HIKE_NEEDED, HIKE_SAYS, HIKE_STEPS, HIKE_TOLD, HIKE_WHY as WHY, HIKE_WORDS, ON_SHEET, PACES, SIGNS } from '../../data/hike.js';
+import { CENTIMETRE, CLIMBS, COUNTED, DIRECTIONS, ENDS, HIKE_BANDS, HIKE_NEEDED, HIKE_SAYS, HIKE_STEPS, HIKE_TOLD, HIKE_WHY as WHY, HIKE_WORDS, ON_SHEET, PACES, SIGNS } from '../../data/hike.js';
 import { pick, shuffled, integer } from '../../tasks/chance.js';
 import { whole } from '../../tasks/notation.js';
 import { reachOf, within } from '../../tasks/reach.js';
 import { grown, seats, tagsOf } from './grown.js';
 import { edgeOf, newLand } from './land.js';
 
-const GAP = '\u00a0', LENGTHS = 'math:lengths', SPANS = 'math:timeSpans';
+const GAP = '\u00a0', LENGTHS = 'math:lengths', SPANS = 'math:timeSpans', SHARES = 'math:percent';
 const MOST_SIGNS = 8; // of a map, home and market with them: so many the legend holds
 const TRIES = 120, WALKS = 8; // lands, and ways over each of them
 const FEWER = 25, LEAST_STEPS = 3; // lands tried for each shorter way, where a very small window holds none of the full length; and the shortest there is
@@ -16,8 +16,8 @@ export function bandOf(grade, subject, closed = []) {
     const row = (list) => list.findLast(({ from }) => from <= Math.max(1, Number(grade) || 1)), maths = row(HIKE_BANDS);
     if (subject === 'english' || subject === 'italian') return { ...row(HIKE_WORDS), language: subject };
     const own = subject === 'german' ? { ...maths, ...row(HIKE_TOLD), from: maths.from } : maths, reach = reachOf(grade, closed);
-    const shut = (kind) => closed.includes({ pace: SPANS }[kind]) || (COUNTED.includes(kind) && maths.from > 1 && closed.includes(LENGTHS)), kinds = own.kinds.filter((kind) => !shut(kind));
-    return { ...own, kinds, reach, count: kinds.some((kind) => COUNTED.includes(kind)) ? own.count : null, language: 'german' };
+    const shut = (kind) => closed.includes({ pace: SPANS, steep: SHARES, slope: SHARES, timed: 'math:functionValue', angle: 'math:rightTriangleRatio', mean: 'math:derivative' }[kind]) || (COUNTED.includes(kind) && maths.from > 1 && closed.includes(LENGTHS)), kinds = own.kinds.filter((kind) => !shut(kind));
+    return { ...own, kinds, reach, turns: subject !== 'german' && kinds.length > 3 ? own.turns : null, count: kinds.some((kind) => COUNTED.includes(kind)) ? own.count : null, language: 'german' };
 }
 
 /** What the numbers at the ways of a map say. -> { of(way): steps or metres, tag(way): as it is printed there, per: metres or steps of a unit, metres: of a centimetre, scale }, or null for a map without */
@@ -53,6 +53,16 @@ const linesTo = (hike, from, to) => stepOf(hike, to) - stepOf(hike, from);
 /** Whether a way only climbs or only falls: then its lines can be counted. */
 const steady = ({ land }, { way }) => { const steps = way.points.map((point) => Math.floor(land.level(point))), up = steps.every((step, i) => !i || step >= steps[i - 1]); return up || steps.every((step, i) => !i || step <= steps[i - 1]); };
 
+/** By how many per cent a way rises (below 0: falls), as it is reckoned with the map: lines times metres by length. */
+const rise = (hike, from, { to, way }) => (linesTo(hike, from, to) * hike.band.lines * 100) / hike.counts.of(way);
+
+const comma = (value, digits) => value.toFixed(digits).replace(/\.?0+$/, '').replace('.', ',');
+const degrees = (share) => (Math.atan(share / 100) * 180) / Math.PI;
+/** How many minutes a way takes. flat: for 100 metres, more: for every line uphill */
+const minutes = (hike, from, { to, way }, [flat, more]) => (hike.counts.of(way) / 100) * flat + Math.max(0, linesTo(hike, from, to)) * more;
+/** By how many per cent two ways after each other rise on the average. */
+const meanRise = (hike, from, { path: [, to], parts: [one, two] }) => (linesTo(hike, from, to) * hike.band.lines * 100) / (one + two);
+
 const roseOf = ({ band }) => (band.between ? 8 : 4);
 const all = ({ land }, from) => land.near.get(from).map((edge) => ({ path: [edge.to], edge }));
 /** Everywhere two ways lead to from here; how long both are together. */
@@ -67,6 +77,8 @@ const twice = (hike, from, before) => called(hike, from, before).flatMap(({ path
 /** Whether no other way from here has the same: then the answer is clear. */
 const alone = ({ land }, from, edge, of) => land.near.get(from).every((other) => other.to === edge.to || of(other) !== of(edge));
 
+const PLAINLY = 1.25, APART = 1.5; // so many times steeper is the steepest way than the next; per cent, minutes or degrees between a way asked for and any other
+const ROUNDED = 0.25;               // degrees: as near as this an angle is to the whole number that is said
 /** All that can be asked from a crossing, by kind: [{ path: the crossings on the way, … }]. tap: the crossing to be tapped, if that is not the last one */
 const FROM = {
     sign: ones,
@@ -92,11 +104,36 @@ const FROM = {
     },
     band: (hike, from, before) => ones(hike, from, before).filter(({ edge }) => stepOf(hike, edge.to) >= 1 && alone(hike, from, edge, ({ to }) => stepOf(hike, to))),
     climb: (hike, from, before) => ones(hike, from, before).filter(({ edge }) => linesTo(hike, from, edge.to) !== 0 && steady(hike, edge) && alone(hike, from, edge, ({ to }) => linesTo(hike, from, to))),
+    steep(hike, from, before) {
+        const ways = hike.land.near.get(from), best = (up) => { const [first, second] = ways.map((edge) => rise(hike, from, edge)).filter((share) => share * up > 0).sort((a, b) => (b - a) * up); return second && first * up > second * up * PLAINLY ? [first] : []; };
+        const shares = ways.every((edge) => steady(hike, edge)) ? [...best(1), ...best(-1)] : [];
+        return ones(hike, from, before).filter(({ edge }) => shares.includes(rise(hike, from, edge)));
+    },
+    slope(hike, from, before) {
+        const ways = hike.land.near.get(from), shares = ways.map((edge) => rise(hike, from, edge));
+        if (!ways.every((edge) => steady(hike, edge))) return [];
+        return ones(hike, from, before).filter(({ edge }) => { const share = rise(hike, from, edge); return share !== 0 && Number.isInteger(share) && shares.filter((other) => Math.abs(other - share) < APART).length === 1; });
+    },
+    timed(hike, from, before) {
+        const ways = hike.land.near.get(from);
+        if (!ways.every((edge) => steady(hike, edge))) return [];
+        return ones(hike, from, before).filter(({ edge }) => linesTo(hike, from, edge.to) > 0).flatMap((one) => CLIMBS.map((pace) => ({ ...one, pace })))
+            .filter(({ edge, pace }) => { const all = minutes(hike, from, edge, pace); return Number.isInteger(all) && ways.every((other) => other.to === edge.to || Math.abs(minutes(hike, from, other, pace) - all) >= APART); });
+    },
+    angle(hike, from, before) {
+        const ways = hike.land.near.get(from), angles = ways.map((edge) => degrees(rise(hike, from, edge)));
+        if (!ways.every((edge) => steady(hike, edge))) return [];
+        return ones(hike, from, before).filter(({ edge }) => { const angle = degrees(rise(hike, from, edge)); return Math.abs(Math.round(angle)) > 1 && Math.abs(angle - Math.round(angle)) <= ROUNDED && angles.filter((other) => Math.abs(other - angle) < APART).length === 1; });
+    },
+    mean(hike, from, before) {
+        const every = routes(hike, from), plainly = ({ path: [by, to] }) => steady(hike, edgeOf(hike.land, from, by)) && steady(hike, edgeOf(hike.land, by, to));
+        return every.filter((route) => { const share = meanRise(hike, from, route); return !route.path.includes(before) && plainly(route) && share !== 0 && Number.isInteger(share) && every.every((other) => other.path[1] === route.path[1] || Math.abs(meanRise(hike, from, other) - share) >= APART); });
+    },
 };
 
 /** The dragon's words for one of these. */
-function wordsFor(random, hike, kind, spot) {
-    const { path, directions = [], edge, paces } = spot, { band: { language }, counts, signs } = hike, says = HIKE_SAYS[language], way = directions.map((direction) => named(direction, kind, language)), to = (id) => (SIGNS[signs.get(id)] ?? ENDS.market)[language][1];
+function wordsFor(random, hike, { kind, spot, from }) {
+    const { path, directions = [], edge, paces, pace } = spot, { band: { language }, counts, signs } = hike, says = HIKE_SAYS[language], way = directions.map((direction) => named(direction, kind, language)), start = edge && (edge.way.from === path[0] ? edge.way.to : edge.way.from), to = (id) => (SIGNS[signs.get(id)] ?? ENDS.market)[language][1];
     if (kind === 'sign') return says.sign(to(path[0]));
     if (kind === 'side' || kind === 'way') return says.one(way[0]);
     if (kind === 'sides' || kind === 'ways') return says.two(...way);
@@ -107,8 +144,12 @@ function wordsFor(random, hike, kind, spot) {
     if (kind === 'far') return says.far(much(hike, counts.of(edge.way)));
     if (kind === 'pace') return says.pace(...pick(random, paces));
     if (kind === 'top') return says.top();
+    if (kind === 'steep' || kind === 'slope') return says[kind](rise(hike, start, edge));
+    if (kind === 'timed') return says.timed(...pace, minutes(hike, start, edge, pace));
+    if (kind === 'angle') { const angle = Math.round(degrees(rise(hike, start, edge))); return says.angle(angle, comma(Math.tan((Math.abs(angle) * Math.PI) / 180), 3)); }
+    if (kind === 'mean') return says.mean(meanRise(hike, from, spot));
     if (kind === 'band') return says.band(...heights(hike, stepOf(hike, path[0])));
-    return says.climb(Math.round(linesTo(hike, edge.way.from === path[0] ? edge.way.to : edge.way.from, path[0])));
+    return says.climb(Math.round(linesTo(hike, start, path[0])));
 }
 
 /** A way to the market over one land. ground: { land, counts, tags } */
@@ -133,6 +174,7 @@ function attempt(random, { grade, band, steps }, { land, counts, tags }) {
         before = spot.path.at(-2) ?? from;
         from = end;
     }
+    if (hike.tasks.filter(({ kind }) => kind === 'ways').length > (band.turns ?? Infinity)) return null;
     hike.market = from;
     if (hike.tasks.slice(0, -1).some(({ spot }) => spot.path.includes(from))) return null; // the market is not passed on the way
     hike.seats = seats(land, [home, hike.market, ...signs.keys()], tags);
@@ -143,14 +185,14 @@ function attempt(random, { grade, band, steps }, { land, counts, tags }) {
         const more = seats(land, [...hike.seats.keys(), id], tags);
         if (more) { hike.seats = more; signs.set(id, left.pop()); }
     }
-    for (const task of hike.tasks) task.text = wordsFor(random, hike, task.kind, task.spot);
+    for (const task of hike.tasks) task.text = wordsFor(random, hike, task);
     return hike;
 }
 
 /** The same class without numbers at the ways: for a window in which they find no room. */
 function plain(band) {
     const kinds = band.kinds.filter((kind) => !COUNTED.includes(kind));
-    return { ...band, count: null, kinds: kinds.length ? kinds : ['way', 'told'] };
+    return { ...band, count: null, turns: null, kinds: kinds.length ? kinds : ['way', 'told'] };
 }
 
 /**
@@ -172,6 +214,9 @@ export function newHike({ random, grade, subject = 'math', closed = [], size, le
 /** What stands at a crossing: the id of its sign, home or market, or null. */
 export const signAt = ({ signs, home, market }, id) => (id === home ? 'home' : id === market ? 'market' : signs.get(id) ?? null);
 export const nameOf = (sign, language) => (SIGNS[sign] ?? ENDS[sign])[language][0];
+
+/** So many lines over so many metres, worked out as per cent; null where there are none. */
+const riseOf = ({ band: { lines: step } }, climbs, far) => { const lines = Math.abs(climbs), high = lines * step; return lines ? WHY.rise(lines, step, high, far, comma((high * 100) / far, 1)) : null; };
 
 /** What there is to say about a wrong place. -> { text, counts: whether it was a try: a place no way leads to is none } */
 export function whyNot(hike, { kind, from, to, spot }, given) {
@@ -195,8 +240,13 @@ export function whyNot(hike, { kind, from, to, spot }, given) {
         const [route] = routes(hike, from).filter((one) => one.path[1] === given).sort((a, b) => Math.abs(total(a) - total(spot)) - Math.abs(total(b) - total(spot)));
         return miss(WHY.sum(...route.parts.map((one) => part(hike, one)), part(hike, total(route)), part(hike, total(spot))));
     }
+    if (kind === 'mean') {
+        if (edge) return miss(WHY.two);
+        const asked = meanRise(hike, from, spot), off = (route) => Math.abs(meanRise(hike, from, route) - asked), [route] = routes(hike, from).filter((one) => one.path[1] === given).sort((a, b) => off(a) - off(b));
+        return miss(riseOf(hike, linesTo(hike, from, given), total(route)) ?? WHY.level);
+    }
     const word = (direction) => (kind === 'side' || kind === 'sides' ? DIRECTIONS[direction].side.german : DIRECTIONS[direction].german);
-    if (path.length === 2) return miss(given === path[0] ? WHY.half(word(directions[1])) : WHY.after(...directions.map(word)));
+    if (path.length === 2) return miss(given === path[0] ? WHY.half(...directions.map(word)) : WHY.after(...directions.map(word)));
     if (kind === 'side' || kind === 'way') {
         const { [language]: way, german, side } = DIRECTIONS[directions[0]], there = word(edge.seen[roseOf(hike)].direction);
         if (language !== 'german') return miss(kind === 'side' ? WHY.means(side[language], side.german) : WHY.means(way, german));
@@ -206,6 +256,16 @@ export function whyNot(hike, { kind, from, to, spot }, given) {
     if (kind === 'far' || kind === 'pace') {
         const says = WHY.scale(longWords(counts.metres, hike.grade), String(counts.long(edge.way)).replace('.', ','), much(hike, counts.of(edge.way)));
         return miss(kind === 'pace' ? `${says} ${WHY.pace(much(hike, counts.of(spot.edge.way)))}` : says);
+    }
+    if (kind === 'timed') {
+        const [flat, more] = spot.pace, far = counts.of(edge.way), lines = Math.max(0, linesTo(hike, from, given)), sum = `${comma(far / 100, 2)} · ${flat}${lines ? ` + ${lines} · ${more}` : ''}`;
+        return miss(WHY.timed(longWords(far, hike.grade), lines, sum, comma(minutes(hike, from, edge, spot.pace), 1)));
+    }
+    if (kind === 'steep' || kind === 'slope' || kind === 'angle') {
+        const climbs = linesTo(hike, from, given), lines = Math.abs(climbs), high = lines * hike.band.lines, far = counts.of(edge.way);
+        if (climbs * linesTo(hike, from, to) <= 0) return miss(climbs ? WHY.climb(climbs) : WHY.level);
+        if (kind === 'angle') return miss(WHY.angle(lines, hike.band.lines, high, far, comma(high / far, 3), Math.round(degrees((high * 100) / far))));
+        return miss(`${riseOf(hike, climbs, far)}${kind === 'steep' ? ` ${WHY.steeper}` : ''}`);
     }
     if (kind === 'climb') { const climbs = linesTo(hike, from, given); return miss(climbs ? WHY.climb(climbs) : WHY.level); }
     const step = stepOf(hike, given), [low, high] = heights(hike, step), lies = step ? WHY.band(low, high) : WHY.low(high);

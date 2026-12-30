@@ -14,6 +14,7 @@ import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause, READ_RIGHT, toRead } from '../../pause.js';
 import { tapOn } from '../hand.js';
+import { answered as counted } from '../counted.js';
 import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
 
 export const options = { ownDragon: true, quiet: true };
@@ -28,7 +29,7 @@ const stand = (thing, place) => SHAPES.forEach((shape) => {
 const longestWord = (text) => Math.max(...text.split(' ').map((word) => word.length));
 
 export function start(stage, { friend, grade, random, fresh, say, finish, count, teach, onDragon = null, around }) {
-    const { prompt, items } = newRound({ subject: friend.subject, grade, random, fresh });
+    const { prompt, items, chapter = null } = newRound({ subject: friend.subject, grade, random, fresh });
     let current = 0;
     let right = 0;
     let locked = false;
@@ -68,16 +69,24 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         way.now(current);
         showFitted(word, item.word);
         word.classList.remove('solved');
-        bins.replaceChildren(...item.bins.map((text, index) => {
+        bins.replaceChildren(...item.bins.map((_, index) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'sort-bin';
-            button.textContent = text;
-            button.style.setProperty('--len', Math.max(4, longestWord(text)));
             stand(button, (meadow) => meadow.ends[index]);
             return button;
         }));
-        for (const button of bins.children) showFitted(button, button.textContent);
+        const texts = [...item.bins], write = (index) => {
+            bins.children[index].style.setProperty('--len', Math.max(4, longestWord(texts[index])));
+            return showFitted(bins.children[index], texts[index]);
+        };
+        const fits = texts.map((_, index) => write(index));
+        // the second sign stands further away and is narrower: a word that has no room on it changes places with the shorter word of a near sign
+        if (fits[1] === false) {
+            const near = texts.length > 2 && texts[2].length < texts[0].length ? 2 : 0;
+            [texts[1], texts[near]] = [texts[near], texts[1]];
+            for (const index of [1, near]) write(index);
+        }
         arrive([...bins.children]);
         say(current === 0 ? `${prompt} Schaffst du ${NEEDED} von ${items.length}?` : `${prompt} (${current + 1} von ${items.length})`);
         teach.steps(() => [
@@ -91,6 +100,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         const correct = isRight(item, button.textContent);
         teach.done();
         if (correct) right += 1;
+        counted(chapter, correct); // every word has one go
         way.set(current, correct ? 'lit' : 'low');
         button.classList.add('picked');
         const home = [...bins.children].find((each) => each.textContent === item.right);

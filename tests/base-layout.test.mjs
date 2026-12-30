@@ -6,9 +6,13 @@ import { GAMES } from '../src/games/games.js';
 import { HOLLOW } from '../src/data/hollow.js';
 import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { bedsFirst } from '../src/base/world/room.js';
-import { heapInside, lampInside, vistaBehind } from '../src/base/hollow/relief.js';
+import { lying } from '../src/base/hollow/heap.js';
+import { heapBefore, heapInside, lampInside, vistaBehind } from '../src/base/hollow/relief.js';
+import { FEET, HEAPS, LEDGE, LEDGES } from '../src/data/heaps.js';
+import { STONES } from '../src/data/heapStones.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
-import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isCut, lookFor, placeBefore } from '../src/base/hollow/window.js';
+import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isBehind, isCut, isSeen, lookFor, placeBefore, standsAt } from '../src/base/hollow/window.js';
+import { FLOORS } from '../src/data/hollowFloors.js';
 import { SPILLS } from '../src/data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
 import { farAt, knotAt, netMesh, placeOf, unpackFar } from '../src/kit/net.js';
@@ -20,6 +24,10 @@ const dragons = (count, kindOf = (i) => KINDS[i % KINDS.length], moodOf = (i) =>
 const where = (rooms) => Object.fromEntries(rooms.flatMap((room) => room.friends.map((id) => [id, room.id])));
 
 const [FIRST, LAST] = [Math.min(...HOLLOW.wings.map(({ across }) => across[0])), Math.max(...HOLLOW.wings.map(({ across }) => across[1]))]; // shares of the painting: as far as its wings go
+
+test('a dragon out of the window, or behind the basket or the notice board, is not seen', () => {
+    assert.deepEqual([[180, 300], [180, 700], [20, 700], [340, 700], [180, 30], [-4, 300], [364, 300], [180, 744]].map(([x, y]) => isSeen(x, y, 360, 740)), [true, true, false, false, false, false, false, false]);
+});
 
 test('every cavern has its opening in the main cavern (what is seen through it: vista.test.mjs)', () => {
     const ids = ROOMS.map((room) => room.id).sort();
@@ -85,6 +93,7 @@ test('who comes in sees a dragon: wherever the only one stands, it is in the win
             const look = lookFor([id], seen, width, height);
             assert.deepEqual(within(seen, look, width, height), look);
             assert.ok(isSeen(id, look), `${width}x${height} ${id}: ${dragonSeen(id, look, seen, width, height).map(Math.round)}`);
+            if ((width >= 360 && width < height) || ['nest', 'cave-forest', 'cave-water', 'play'].includes(id)) assert.deepEqual(ids.filter((one) => isCut(one, look, seen, width, height)), [], `${width}x${height}, a dragon at ${id}: a board hangs behind the signs at the upper edge`);
         }
         const there = ids.find((id) => lookFor([id], seen, width, height).x === start.x && lookFor([id], seen, width, height).y === start.y);
         if (there) assert.deepEqual(lookFor([ids.find((id) => id !== there), there], seen, width, height), start);
@@ -221,18 +230,58 @@ test('who is visited stays where it is, however it feels meanwhile, and keeps it
     assert.deepEqual(homeLayout([...fed].reverse()).map((room) => room.friends), homeLayout(fed).map((room) => room.friends));
 });
 
-test('the stones that shut a cavern lie behind the rock round about, fill its opening, and sink the more is cleared away', () => {
-    const net = JSON.parse(readFileSync(new URL('../public/art/deep/home.json', import.meta.url))), relief = { ...net, far: unpackFar(net) };
-    const seen = ([x, y, z]) => { const share = HOLLOW.away / (HOLLOW.away - z); return [(x * share) / HOLLOW.unit[0] + 0.5, 0.5 - (y * share) / HOLLOW.unit[1], HOLLOW.away - z]; };
-    const boxOf = (id, left = 1) => { const [[x0, foot, deep], , , [x1, head]] = heapInside(HOLLOW, relief, id, left, 2).corners.map(seen); return { x0, x1, foot, head, deep }; };
+/** The net of the main cavern, and where a place in the world is seen in its painting: [across, down, how far away]. */
+function hollowRelief() {
+    const net = JSON.parse(readFileSync(new URL('../public/art/deep/home.json', import.meta.url)));
+    return { ...net, far: unpackFar(net) };
+}
+const seenIn = ([x, y, z]) => { const share = HOLLOW.away / (HOLLOW.away - z); return [(x * share) / HOLLOW.unit[0] + 0.5, 0.5 - (y * share) / HOLLOW.unit[1], HOLLOW.away - z]; };
+
+test('the far stones that shut a cavern lie behind the rock round about and fill its opening, and are seen through no other', () => {
+    const relief = hollowRelief();
     for (const [id, { box: [left, top, right, bottom] }] of Object.entries(HOLLOW.doors)) {
-        const { x0, x1, foot, head, deep } = boxOf(id), { uv } = heapInside(HOLLOW, relief, id, 1, 2), high = foot - head;
+        const { corners, uv } = heapInside(HOLLOW, relief, id, 2), [[x0, foot, deep], , , [x1, head]] = corners.map(seenIn);
         assert.ok(x0 < left + 0.01 && x1 > right - 0.01 && foot > bottom && head < top, id);
-        for (const [u, v] of [[left, top], [right, top], [left, bottom], [right, bottom]]) assert.ok(deep > knotAt(relief, Math.round(u * net.columns), Math.round(v * net.rows)), id);
-        assert.ok(uv[0] >= -1e-9 && uv[2] <= 1 + 1e-9 && Math.abs(((x1 - x0) * HOLLOW.unit[0]) / (high * HOLLOW.unit[1]) / (uv[2] - uv[0]) - 2) < 0.01, `${id}: its picture is cut, not squeezed`);
+        for (const [u, v] of [[left, top], [right, top], [left, bottom], [right, bottom]]) assert.ok(deep > knotAt(relief, Math.round(u * relief.columns), Math.round(v * relief.rows)), id);
+        assert.ok(uv[0] >= -1e-9 && uv[2] <= 1 + 1e-9 && Math.abs(((x1 - x0) * HOLLOW.unit[0]) / ((foot - head) * HOLLOW.unit[1]) / (uv[2] - uv[0]) - 2) < 0.01, `${id}: its picture is cut, not squeezed`);
         for (const [other, { box }] of Object.entries(HOLLOW.doors)) if (other !== id && box[1] < foot && box[3] > head) assert.ok(Math.min(x1, box[2]) - Math.max(x0, box[0]) < 0.012, `${id} is seen through ${other}`);
-        const half = boxOf(id, 0.5).head;
-        assert.ok(half > head + 0.2 * (bottom - top) && half < bottom, id);
+    }
+});
+
+test('the near stones stand on the ledge before the opening: nearer than the ground at their feet, upright, and gone where the rock stands before them', () => {
+    const relief = hollowRelief();
+    for (const id of Object.keys(HOLLOW.doors)) {
+        const { positions, uvs, colors } = heapBefore(HOLLOW, relief, id, 2, 3, 1);
+        assert.equal(positions.length / 3, uvs.length / 2);
+        assert.equal(positions.length / 3, colors.length / 4);
+        for (let n = 0; n < positions.length / 3; n++) {
+            const [u, v, away] = seenIn(positions.slice(3 * n, 3 * n + 3)), rock = farAt(relief, u, v);
+            assert.ok(colors[4 * n] >= 0 && colors[4 * n] <= 1 && uvs[2 * n] >= -1e-6 && uvs[2 * n] <= 1 + 1e-6, id);
+            if (rock < away - 26) assert.ok(colors[4 * n] < 1e-6, `${id}: a stone is seen through the rock before it`);
+        }
+    }
+});
+
+test('what has been cleared away is gone from the farthest on, and the near stones go last', () => {
+    for (const id of ['cave-ice', 'cave-forest']) {
+        const counts = [1, 0.75, 0.5, 0.25, 0.01, 0].map((left) => { const { far, near } = lying(id, left, [0, 1]); return [far.length, near.length]; });
+        for (let i = 1; i < counts.length; i++) assert.ok(counts[i][0] < counts[i - 1][0] && counts[i][1] <= counts[i - 1][1], id);
+        assert.equal(counts[2][1], counts[0][1], `${id}: half way every near stone still lies there`);
+        assert.deepEqual(counts.slice(-2), [[1, 1], [0, 0]], id);
+        assert.ok(lying(id, 1, [0.4, 0.6]).near.length < counts[0][1], `${id}: none lies beside the opening`);
+    }
+});
+
+test('the stones that stay at the feet of an open arch leave the way free and lie where no dragon stands', () => {
+    const [wide, high] = HOLLOW.unit;
+    for (const [id, feet] of Object.entries(FEET)) for (const [group, middle, across] of feet) {
+        const { box: [first, , last, bottom] } = HOLLOW.doors[id], { from: left = first, to: right = last } = LEDGES[id] ?? {}, ground = bottom + (LEDGES[id]?.out ?? LEDGE), stones = STONES[HEAPS[id] === 'forest' ? 'forest' : 'stone'].filter((one) => one.group === group);
+        assert.ok(stones.length && stones.every(({ front }) => front), `${id}: ${group}`);
+        assert.ok(middle < left + 0.4 * (right - left) || middle > right - 0.4 * (right - left), `${id}: ${group} lies in the way`);
+        for (const place of [0, 1, 2, 3]) {
+            const { at: [x, y, z], tall } = placeBefore(id, place), share = HOLLOW.away / (HOLLOW.away - z), u = 0.5 + (x * share) / wide, v = 0.5 - (y * share) / high, half = (0.3 * tall * share) / wide;
+            assert.ok(Math.abs(u - middle) > half + 0.35 * across || v > ground + 0.012, `${id}, place ${place}: a dragon stands in the stones (${u.toFixed(3)}, ${v.toFixed(3)}; stones ${middle}, ${ground.toFixed(3)})`);
+        }
     }
 });
 
@@ -254,6 +303,20 @@ test('nobody who stands before an opening hides the name of the cavern, and who 
     }
 });
 
+test('every dragon before an opening is known where it is seen: the first in its middle, the others beside it', () => {
+    const seen = hollowOn(360, 640);
+    for (const id of Object.keys(HOLLOW.doors)) {
+        const [first, second, third] = [0, 1, 2].map((place) => standsAt(seen, id, place)), { foot, tall } = seen.doors[id];
+        assert.ok(Math.abs(first.x - foot.x) < 0.1 * tall && Math.abs(first.y - foot.y) < 0.1 * tall && first.tall < tall, id);
+        assert.ok(second.x < first.x && third.x > first.x && third.tall < first.tall, id);
+    }
+});
+
+test('a thought behind the name, the way out, the basket or the notice board is left out, one beside, above or below them is shown', () => {
+    assert.deepEqual([[390, 10], [40, 20], [390, 60], [700, 10], [390, -60]].map(([x, y]) => isBehind(x, y, 780, 360)), [true, true, false, false, false]);
+    assert.deepEqual([[755, 275], [40, 300], [390, 300], [755, 200]].map(([x, y]) => isBehind(x, y, 780, 360)), [true, true, false, false]);
+});
+
 test('a dragon in the kitchen asks for cooking only when cooking is among its wishes', () => {
     const { pantry } = PASTIMES, basket = { kind: 'basket' };
     assert.match(pastimeLine(pantry, [basket, { kind: 'game', id: 'pairs' }, { kind: 'game', id: 'kitchen' }]), /kochen/);
@@ -261,6 +324,16 @@ test('a dragon in the kitchen asks for cooking only when cooking is among its wi
     assert.equal(pastimeLine(pantry, [basket, { kind: 'task' }]), pantry.says);
     assert.doesNotMatch(pantry.says, /kochen/);
     assert.equal(pastimeLine(PASTIMES.play, [basket]), PASTIMES.play.says);
+});
+
+test('every opening is joined to the cavern behind it, all round and no farther than its rim', () => {
+    assert.deepEqual(Object.keys(FLOORS).sort(), Object.keys(HOLLOW.doors).sort());
+    for (const [id, [left, top, right, bottom]] of Object.entries(FLOORS)) {
+        const { box } = HOLLOW.doors[id], air = 0.021;
+        assert.ok(existsSync(new URL(`../public/art/deep/things/way-in-${id}.webp`, import.meta.url)), id);
+        assert.ok(left < box[0] && left > box[0] - air && right > box[2] && right < box[2] + air, `${id}: from side to side`);
+        assert.ok(top < box[1] + air && bottom > box[3] - 0.03 && bottom < box[3] + air, `${id}: from the arch to the sill, ${top} to ${bottom}`);
+    }
 });
 
 test('the ground that has run out of a cavern lies on the sill of its opening and nowhere else', () => {

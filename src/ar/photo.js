@@ -6,6 +6,8 @@ import './photo.css';
 import { artPath } from '../art.js';
 import { PHOTO_LOOKS, PHOTO_TEXT, photoBackdrop } from '../data/photo.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
+import { createHand, goOver } from '../games/hand.js';
+import { zoomOf } from '../games/zoom.js';
 import { kitMark } from '../kit/kit.js';
 import { asSignpost } from '../signpost.js';
 import { cameraBackdrop, FRONT, hasCamera } from './camera.js';
@@ -14,6 +16,7 @@ import { takePhoto } from './snapshot.js';
 
 const FILE_NAME = 'drachenfoto.jpg';
 const SMALL = 66; // px, a dragon on the shelf
+const WHEEL = 800; // px turned until the dragon is e times as large
 const BESIDE = '(orientation: landscape) and (max-height: 480px)'; // what is tapped lies at the right side (photo.css)
 
 const element = (tag, className, text) => {
@@ -76,11 +79,12 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         }
         layout();
 
+        document.body.append(screen);
         // the looks: the same dragon in small, in a row on a shelf
         const shelf = element('div', 'photo-shelf');
         const looks = PHOTO_LOOKS.map(({ label, pose, mood }, index) => {
             const look = button('photo-look', '');
-            look.append(dragonImage(dragon, SMALL, { pose, mood, growth, compact: true }), element('span', '', label));
+            look.append(dragonImage(dragon, SMALL, { pose, mood, growth, compact: true, larger: zoomOf(tools) }), element('span', '', label));
             look.setAttribute('aria-pressed', String(index === 0));
             look.addEventListener('click', () => {
                 live.set({ pose, mood });
@@ -95,7 +99,8 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
             live.set({ facing }); // the dragon turns round on its spot
         });
 
-        // one finger moves the dragon, two change its size
+        // one finger moves the dragon, two (or the wheel of a mouse) change its size; a hand shows the first until the child has done it
+        const hand = createHand(screen), drag = goOver(holder, [[0.5, 0.6], [1, 0.52], [0.5, 0.6]]);
         const fingers = new Map();
         const spread = () => {
             const [a, b] = [...fingers.values()];
@@ -112,13 +117,14 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
             const box = stage.getBoundingClientRect();
             const far = fingers.size === 2 ? spread() : 0;
             fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-            if (fingers.size === 1) place = moved(place, (event.clientX - before.x) / box.width, (event.clientY - before.y) / box.height);
+            if (fingers.size === 1) { place = moved(place, (event.clientX - before.x) / box.width, (event.clientY - before.y) / box.height); hand.stop(); }
             else if (far > 0) place = pinched(place, spread() / far);
             layout();
         });
         const lift = (event) => fingers.delete(event.pointerId);
         stage.addEventListener('pointerup', lift);
         stage.addEventListener('pointercancel', lift);
+        stage.addEventListener('wheel', (event) => { event.preventDefault(); place = pinched(place, Math.exp(-event.deltaY / WHEEL)); layout(); }, { passive: false });
 
         function cameraOff() {
             camera?.stop();
@@ -210,20 +216,21 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
 
         back.addEventListener('click', () => {
             document.removeEventListener('visibilitychange', hidden);
+            hand.stop();
             cameraOff();
             forget();
             live.destroy();
             screen.remove();
             done();
         });
-        document.body.append(screen);
-        const beside = window.matchMedia(BESIDE).matches;
+        const beside = window.matchMedia(BESIDE).matches, box = tools.getBoundingClientRect();
         place = startPlace(stage.clientWidth, stage.clientHeight, {
             top: beside ? 0 : say.offsetTop + say.offsetHeight,
-            right: beside ? stage.clientWidth - tools.offsetLeft : 0,
-            bottom: beside ? 0 : stage.clientHeight - tools.offsetTop,
+            right: beside ? stage.clientWidth - box.left : 0,
+            bottom: beside ? 0 : stage.clientHeight - box.top,
         });
         layout();
+        hand.show(() => (shown || (asked && !camera) ? null : drag())); // not while something else is to be read
         back.focus({ preventScroll: true });
     });
 }

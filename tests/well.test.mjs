@@ -8,10 +8,10 @@ import { chapterOf } from '../src/tasks/chapters.js';
 import { waterSum } from '../src/tasks/water.js';
 import { seeded } from './seeded.mjs';
 
-const solve = (how) => how.split(/, |\. | und /).filter((part) => /^\d.*=/.test(part)).map((part) => part.replaceAll(' Liter', '').replaceAll('·', '*').replaceAll(':', '/').replace(/ für ein Beet$/, '').split(' = '));
+const solve = (how) => how.split(/, |\. | und /).filter((part) => /^\d.*=/.test(part)).map((part) => part.replaceAll(' Liter', '').replace('\u00b3', '**3').replaceAll('·', '*').replaceAll(':', '/').replace(/ für ein Beet$/, '').split(' = '));
 
 test('for every grade and every number of beds there is a sum that comes out even, fits the yard and is worked out rightly', () => {
-    for (let grade = 0; grade <= 10; grade++) for (let beds = 1; beds <= BEDS.length; beds++) for (let seed = 0; seed < 60; seed++) {
+    for (let grade = 0; grade <= 13; grade++) for (let beds = 1; beds <= BEDS.length; beds++) for (let seed = 0; seed < 60; seed++) {
         const closed = [[], ['math:times'], ['math:divide']][seed % 3], sum = waterSum({ thirsty: beds, grade, closed, random: seeded(seed * 31 + grade * 7 + beds) }), where = `${grade} ${beds}: ${sum.text} ${sum.how}`;
         assert.ok(Number.isInteger(sum.buckets) && sum.buckets >= 2 && sum.buckets <= MOST_BUCKETS && sum.beds >= 1 && sum.beds <= beds, where);
         assert.ok(sum.text.length <= 96 && sum.how.length <= 90 && !/undefined|NaN|\.\d/.test(`${sum.text} ${sum.how}`), where);

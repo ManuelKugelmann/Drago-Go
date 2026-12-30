@@ -25,10 +25,12 @@ const put = (key, value) => {
 const note = (message) => put(KEY, JSON.stringify(withEntry(read(), new Date().toISOString().slice(0, 16).replace('T', ' '), message)));
 
 /** -> [{ at, what }], oldest first. */
+const LATER = /^ResizeObserver loop/; // no fault: the browser tells a changed size one picture later
+
 export const diaryEntries = read;
 
 export function startDiary() {
-    window.addEventListener('error', (event) => note(event.error?.stack ?? event.message));
+    window.addEventListener('error', (event) => { if (!LATER.test(event.message)) note(event.error?.stack ?? event.message); });
     window.addEventListener('unhandledrejection', (event) => note(event.reason?.stack ?? event.reason));
     // does not bubble, but it can be caught on its way down
     document.addEventListener('webglcontextlost', () => note('Die Grafik der Karte ist ausgefallen.'), true);

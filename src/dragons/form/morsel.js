@@ -3,7 +3,7 @@ import { AddEquation, BufferAttribute, BufferGeometry, Color, CustomBlending, Do
 import { puffed } from '../../map/three/puffed.js';
 import { pointsOf, sizeOf } from '../../unpacked.js';
 import { seeded } from '../random.js';
-import { LAMP } from './shade.js';
+import { LAMPS_ON } from './shade.js';
 
 const CELLS = 14, LOOKS = 57, THERE = 90; // its net; px a side of the copy its shape is taken from, and how much alpha is something
 const NIBBLES = [[1, 0.08, 0.29], [0.72, -0.17, 0.35]]; // the first two bites: how far from its middle to its rim on the side of the mouth, then up from there and how large, shares of its width
@@ -13,8 +13,8 @@ const CRUMBS = 7, LARGE = 0.011, FLIES = [0.3, 0.45, 0.24], PULL = 1.9, LIES = 0
 const WARM = [1.05, 1.03, 1], COOL = [0.66, 0.62, 0.72];
 
 const LIGHT = `uniform vec3 sun, lampAt[2], lampTone[2]; varying vec3 vP;
-${LAMP}
-vec3 lit(vec3 c, vec3 n) { return airOver(c * (mix(vec3(${COOL}), vec3(${WARM}), smoothstep(.24, .62, dot(n, sun) * .5 + .5)) + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]))); }`;
+${LAMPS_ON}
+vec3 lit(vec3 c, vec3 n) { return airOver(lampsOn(c * mix(vec3(${COOL}), vec3(${WARM}), smoothstep(.24, .62, dot(n, sun) * .5 + .5)), c, n)); }`;
 const BODY = {
     vertexShader: 'varying vec3 vP, at, face; varying vec2 spot; void main() { at = position; spot = uv; face = mat3(modelMatrix) * normal; vec4 there = modelMatrix * vec4(position, 1.); vP = there.xyz; gl_Position = projectionMatrix * viewMatrix * there; }',
     fragmentShader: `${LIGHT}
@@ -47,7 +47,7 @@ const bodies = new WeakMap(); // picture -> { geometry, texture, core: [x, y] wh
 function bodyOf(image) {
     if (!bodies.has(image)) {
         const [wide, high] = sizeOf(image), side = Math.max(wide, high), canvas = Object.assign(document.createElement('canvas'), { width: side, height: side });
-        canvas.getContext('2d').drawImage(image, (side - wide) / 2, (side - high) / 2);
+        canvas.getContext('2d', { willReadFrequently: true }).drawImage(image, (side - wide) / 2, (side - high) / 2); // else reading its points waits for all the graphics chip has to do just then: up to 0.4 s
         const points = pointsOf([canvas], LOOKS, LOOKS), pixel = (share) => Math.min(LOOKS - 1, Math.floor(share * LOOKS)), covers = (u, v) => u >= 0 && v >= 0 && u <= 1 && v <= 1 && points[(pixel(1 - v) * LOOKS + pixel(u)) * 4 + 3] > THERE, net = puffed(covers, CELLS), geometry = new BufferGeometry();
         const upright = (list) => list.map((_, i) => (i % 3 === 0 ? list[i] : i % 3 === 1 ? list[i + 1] : -list[i - 1])); // there up is z, here it is y
         geometry.setAttribute('position', new BufferAttribute(upright(net.positions), 3));

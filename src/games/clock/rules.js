@@ -3,6 +3,7 @@
 // three times. Chance comes from the injected `random`.
 import { CLOCK_BY_GRADE } from '../../data/curriculum.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
+import { chapterOf as inYear } from '../../tasks/chapters.js';
 import { howMany } from '../how-many.js';
 import { journeyToRead, journeyToSet } from './journeys.js';
 
@@ -110,6 +111,11 @@ function reckoned(random, level, mode, write, many) {
     return { mode, time: end, step: level.step, shown: ask, ask, how, answer: write(end), start: level.back ? elsewhere(random, end) : dialOf(start) }; // the clock stands at the time that is told, later it is no help
 }
 
+const CLOCK = 'math:clock', SPANS = 'math:timeSpans';
+/** Of the exercise book: a clock set or read counts for the clock, one whose time is reckoned first (from when to when) for spans of time; in a class that has
+ *  left the clock behind, its clocks count for the spans of time, too. -> the chapter, or null where the class has neither */
+export const chapterOf = (item, grade) => [item.how ? SPANS : CLOCK, SPANS].find((id) => inYear(id, grade)) ?? null;
+
 /**
  * One round. -> [{ mode: 'set' | 'read', time, step, shown, answer, choices?, start? }]
  * set: `shown` is the time to set (words or digits), `start` the dial the clock stands at before.
@@ -164,3 +170,6 @@ export function setMissLine(item, dial) {
 }
 
 export const readMissLine = (item, choice) => item.how ?? `Du hast ${choice} getippt. Es ist ${item.answer}.`;
+
+/** What the dragon says about a miss, the longest wording first (say() in the shell takes the first that is readable); the last leaves out what clock and slip show. */
+export const wordingsOf = (line) => [...new Set([`Fast! ${line}`, line, line.replace(/ So sieht .+? aus\./, '')])];

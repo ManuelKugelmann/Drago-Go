@@ -62,6 +62,9 @@ const row = (band, kind, pinned, tiles, end, de, also) => {
     return { from, ...(to < 13 ? { to } : {}), tiles, end, ...(pinned ? { pinned } : {}), ...(also ? { also } : {}), ...(de ? { de } : {}), kind, source: SOURCE[kind] };
 };
 
+// Of the exercise book: where a sentence the child lays right itself counts, the first of them its class has: word order is grammar, and before Italian has that chapter its sentences. German has no chapter for word order (it is the game's own, see SOURCE).
+export const SENTENCE_CHAPTERS = { english: ['english:grammar'], italian: ['italian:italianSentence', 'italian:italianGrammar'] };
+
 export const SENTENCE_HINTS = {
     statement: 'Im Aussagesatz steht das Verb an zweiter Stelle.',
     question: 'Nach dem Fragewort kommt gleich das Verb.',

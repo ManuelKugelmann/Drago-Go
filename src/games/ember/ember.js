@@ -9,10 +9,11 @@ import { dayOf } from '../../quests/rules.js';
 import { emit } from '../../events.js';
 import { pick } from '../../tasks/chance.js';
 import { grouped } from '../../tasks/question.js';
-import { showFitted } from '../fit.js';
+import { SMALLEST, showFitted } from '../fit.js';
 import { MOST } from '../how-many.js';
 import { ASKED, advance, createRound, sluiceX, steer } from './sim.js';
-import { gatesAcross, writingRoom, keptOnScreen, layoutOf, rowOf, sluiceBoxes } from './layout.js';
+import { gatesAcross, writingOn, keptOnScreen, layoutOf, rowOf, sluiceBoxes } from './layout.js';
+import { piecesOf } from './rules.js';
 import { attachInput } from './input.js';
 import { placeDragon } from './dragon.js';
 import { RATIOS, createPacer } from '../pace.js';
@@ -34,8 +35,7 @@ const SIDES = ['left', 'top', 'width', 'height'];
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const VALLEY_RATIO = 1.5, WIDE = 960; // the painted valley is soft anyway; a window wider than so many px gets its land at 1
 const LONG_QUESTION = 16; // letters; longer ones are written smaller
-const WORDS = /\p{L}{3}/u; // a sign with a word on it may be written in two lines
-const SMALLEST = 11; // px of the letters on a gate at the least, where a word would be cut otherwise
+const TURNED = 9; // px: the smallest letters of a sign whose gate became narrower while it stood (the phone was turned)
 const GIFT_OVER = 20; // px over the beam the word of a right gate begins to rise
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
 const DANCE = 2.9, SIGH = 1; // seconds the end is shown: the star rises, or the dragon looks at what they reached
@@ -67,7 +67,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     const sheet = drawSprites(magic.shape), tints = tintsFor(CATEGORIES[friend.category]?.color ?? '#ffcf66');
     root.style.setProperty('--ember', CATEGORIES[friend.category]?.color ?? '#ffcf66');
     const dragon = placeDragon($('.ember-dragon'), friend, around);
-    let canvas = $('.ember-view'), painter = null, layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
+    let canvas = $('.ember-view'), painter = null, layout = null, hung = false, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
     let hill = null, hillKnown = false; // the painted hill, and whether it has come or will not come
     const hour = forQuickEyes(lit, time) ?? [1, 1, 1, 0]; // the light of the hour on the painted hill
     const gifts = {};
@@ -95,14 +95,16 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         if (!root.isConnected) return;
         renewCanvas();
         painter = createPlainPainter(canvas, sheet, tints);
-        if (valley) show();
+        if (hung) hangValley(); // painted once more: its canvas went back when the graphics card had it
     }
 
     const ratio = () => sharpnessOf(root, RATIOS[pace.level]);
-    const show = () => painter.resize(layout, ratio(), valley, hill ? hour : undefined); // the valley drawn in code has its own evening
+    const show = (valley = null) => painter.resize(layout, ratio(), valley, hill ? hour : undefined); // without a valley: the one it has; the valley drawn in code has its own evening
     function hangValley() {
-        valley = paintValley({ ...layout, width: layout.across, sunX: layout.across / 2 }, layout.across > WIDE ? 1 : VALLEY_RATIO, hill); // the land fills the window
-        show();
+        const valley = paintValley({ ...layout, width: layout.across, sunX: layout.across / 2 }, layout.across > WIDE ? 1 : VALLEY_RATIO, hill); // the land fills the window
+        show(valley);
+        if (painter.holds) valley.width = valley.height = 0; // 2.5 MB of a phone's memory
+        hung = true;
     }
     function resize() {
         const { clientWidth: width, clientHeight: height } = root;
@@ -113,7 +115,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         if (painter && hillKnown) hangValley();
         Object.assign(round.row, rowOf(layout)); // the sparks fly to where the gates stand
         round.most = gatesAcross(layout, MOST); // so many of them have room there
-        round.room = writingRoom(layout); // and so much narrower than usual the writing on them is
         for (const side of SIDES) ask.style[side] = `${layout.beam[side]}px`;
         const standing = (round.gates ?? round.shown)?.texts;
         if (standing) placeGates(standing.length, (round.gates ?? round.shown).lane);
@@ -140,12 +141,24 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     }
 
     function writeSign(gate, written) {
-        const sign = gate.lastElementChild, text = WORDS.test(written) ? written : written.replaceAll(' ', '\u00a0'); // '+ 21' and '1 550 g' are never broken
-        sign.classList.remove('two');
-        if (showFitted(sign, text) && sign.scrollHeight <= sign.clientHeight) return;
-        sign.classList.add('two'); // two lines need smaller letters, and so does a word too long for the sign ("understanded")
-        showFitted(sign, text, SMALLEST); // rather small than a word cut in two
+        // what belongs together is never broken ('+ 21', '1 550 g', 'y-Achse'); the rules gave the answer a gate it has room on (round.signs).
+        // Only a set that stood while the window changed its shape may meet a gate too narrow: rather smaller letters once than a word cut off
+        const text = piecesOf(written).map((piece) => piece.replaceAll(' ', '\u00a0').replaceAll('-', '\u2011')).join(' ');
+        if (!showFitted(gate.lastElementChild, text)) showFitted(gate.lastElementChild, text, TURNED);
     }
+
+    // How wide a line is on a gate in the smallest writing: the rules ask before a set gets its gates.
+    const pen = document.createElement('canvas').getContext('2d');
+    let spacing = null; // px between two letters in that writing
+    function lineWide(line) {
+        if (spacing === null) {
+            const { fontFamily, fontWeight, fontSize, letterSpacing } = getComputedStyle(gates[0].lastElementChild);
+            pen.font = `${fontWeight} ${SMALLEST}px ${fontFamily}`;
+            spacing = (parseFloat(letterSpacing) || 0) / parseFloat(fontSize) * SMALLEST;
+        }
+        return pen.measureText(line).width + line.length * spacing;
+    }
+    round.signs = { rooms: (many, lane) => writingOn(layout, many, lane), measure: lineWide };
 
     // What the round has to tell: words, sounds and what the gates look like.
     // The game explains itself: how the river is led, and with gates in the valley what they are for (toGates: the hand's way to them).
@@ -179,7 +192,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             const { row, sunY, sunX, width, height } = layout, y = (row.top + row.height / 2) / height;
             explain(goOver(root, [[sunX / width, sunY / height], [(row.left + row.width * 0.2) / width, y], [(row.left + row.width * 0.8) / width, y]]));
         },
-        right({ picked, streak, gift: found, chapter }) {
+        right({ picked, streak, gift: found, chapter, task }) {
             closeGates();
             ask.classList.add('gone'); // the beam leaves with the gate that opened
             gates[picked].classList.add('right');
@@ -190,7 +203,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             say(gifts[found.id] <= 2 ? EMBER_TEXT.gift[found.id] : streak > 1 && streak % 2 === 0 ? EMBER_TEXT.streak(streak) : pick(random, EMBER_TEXT.right));
             emit('gate:right');
             emit('task:right', { chapter });
-            if (chapter) practice.right(chapter, { first: true, day: dayOf(Date.now()) });
+            if (chapter) practice.right(chapter, { first: true, day: dayOf(Date.now()), fact: task?.fact }); // fact: a sum to know by heart that was missed and has now come back right
             teach.done();
         },
         wrong({ picked, solution, why, chapter, task }) {
@@ -269,7 +282,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             making.shift()();
             return requestAnimationFrame(frame);
         }
-        if (!valley) return requestAnimationFrame(frame); // the picture of the hill is on its way
+        if (!hung) return requestAnimationFrame(frame); // the picture of the hill is on its way
         const dt = pacer.due(ms);
         if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the game needs
         if (pace.add(pacer.gap)) {
@@ -292,7 +305,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         } else fed = -1;
         strew(scene, round, layout, dt);
         painter.draw(scene, round.flow);
-        if (valley) seen();
+        if (hung) seen();
         if (round.done) {
             ending -= dt;
             if (ending <= 0) {

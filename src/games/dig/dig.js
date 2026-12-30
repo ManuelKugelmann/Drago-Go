@@ -7,7 +7,7 @@ import './dig.css';
 import { tapOn } from '../hand.js';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
-import { reply } from '../../kit/reply.js';
+import { judged, reply } from '../../kit/reply.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
 import { closed } from '../../storage/learned.js';
@@ -19,7 +19,8 @@ import { paintPit } from './pit.js';
 import { openShelf } from './shelf.js';
 import { boxOf } from '../zoom.js';
 import { fidelity } from '../../fidelity.js';
-import { CLUES, factFor, isRiddle, isRight, isWon, keptWith, knownOf, namesFor, newRound, said, snapped, told } from './rules.js';
+import { answered as counted } from '../counted.js';
+import { CLUES, chapterOf, factFor, isRiddle, isRight, isWon, keptWith, knownOf, namesFor, newRound, said, snapped, told } from './rules.js';
 
 const KEPT = 'finds'; // storage key: { [find id]: true }, only ever added to
 const DIG = 450; // ms the shaft takes
@@ -110,6 +111,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         cut.dig(depth, hit ? find.id : null);
         after(DIG, () => {
             if (hit) { right += 1; teach.done(); } else teach.point(null);
+            counted(chapterOf(band, now), hit); // every find has one dig
             emit(hit ? 'dig:right' : 'dig:off');
             if (hit) nod(); else again(go);
             say(hit ? oneOf(random, TEXT.right) : told(band, now));
@@ -147,9 +149,8 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
             const button = Object.assign(document.createElement('button'), { type: 'button', textContent: nameOf(id).name });
             button.addEventListener('click', () => {
                 if (names.classList.contains('waiting') || button.disabled) return;
-                for (const each of names.children) { each.disabled = true; each.className = each === button ? 'chosen' : ''; }
                 const named = names.children[choices.indexOf(find.id)];
-                named.className = 'right';
+                judged(names.children, named, button);
                 screen.classList.remove('earthy');
                 if (riddle) card.querySelector('b').textContent = find.name;
                 if (id === find.id) { cheer(button); nod(); } else { again(button); hop(named, { delay: 250 }); }
@@ -157,6 +158,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
                 say(id === find.id ? TEXT.named(find.name) : TEXT.misnamed(find.name));
                 pause(screen, id === find.id ? READ_RIGHT : READ_MISSED, onward);
             });
+            reply(button);
             return button;
         }));
         arrive([...names.children]);

@@ -46,7 +46,7 @@
         --low-top: max(8px, env(safe-area-inset-top));
     }
     .game:has(> .game-stage:not([hidden]) > .builder) > .game-head { max-width: 760px; }
-    .game.game-counts:has(> .game-stage:not([hidden]) > .builder) { --count-high: 0px; --count-wide: 48px; --count-side: 56px; --count-foot: auto; } /* the lamps beside the words */
+    .game.game-counts:has(> .game-stage:not([hidden]) > .builder) { --count-high: 0px; --count-wide: 56px; --count-side: 64px; --count-foot: auto; } /* the lamps beside the words: four of them at the most */
     .game:has(> .game-stage:not([hidden]) > .builder) .game-say { font-size: 15px; }
     .game .game-count .lights.builder-dots { --lamp: 12px; }
     .game:has(> .game-stage:not([hidden]) > .builder) > .game-stage { max-width: 760px; }
@@ -58,7 +58,6 @@
 /* what the train carries is asked in a bubble at the dragon, the number is written in it (clear/ask.js places it); a finger goes past it to the picture */
 .builder-asks { position: absolute; inset: 0; pointer-events: none; }
 .builder-asks > .clear-ask {
-    --slab: url(/art/kit/slab-1.webp);
     z-index: 3;
     left: 0;
     width: min(330px, calc(100% - 16px));

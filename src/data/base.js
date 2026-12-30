@@ -40,7 +40,7 @@ const AT_THE_SIDE = { fire: 'ember', ice: 'double', water: 'pairs', desert: 'dig
 /** And at its other side something out of nature: the chapter a dragon asks about there (data/natureLessons.js), and its picture. */
 const NATURE_THERE = { fire: 'light', ice: 'weather', water: 'pond', desert: 'seeds', forest: 'soil', mountain: 'stones' };
 export const NATURE_THINGS = {
-    light: 'things/fire-bowl', weather: 'plants/frost-grass', pond: 'plants/iris', seeds: 'farm/cactus-tall', soil: 'dig/find-humus', stones: 'adventure/cave-crystal-violet',
+    light: 'things/fire-bowl-bare', weather: 'plants/frost-grass', pond: 'plants/iris', seeds: 'farm/cactus-tall', soil: 'dig/find-humus', stones: 'adventure/cave-crystal-violet',
     eggs: 'things/nest', bees: 'farm/hive',
 };
 
@@ -76,9 +76,14 @@ const LIGHTS = [
 // kind 'room': a cavern is cleared and lit, the child chooses its light. kind 'passage': a way is dug that
 // leads somewhere else (target: 'adventure'); the way to the garden is open from the first day. room: the cavern of ROOMS it opens.
 // cost: stars, paid for its light when all is cleared away. What lies there is in data/rubble.js.
-// after: discoveries that must be done first. line: what the dragon says at the end.
+// after: discoveries that must be done first. line: what the dragon says at the end. brings: something of data/unlocks.js that is known with it.
+// shown: a dragon leads the child to it when there are stars enough (data/unlocks.js, by the same id); it costs nothing, and for a child from before that order it is open.
 export const DISCOVERIES = [
-    { id: 'play', kind: 'room', room: 'play', name: 'Spielwiese freiräumen', cost: 2, after: [], looks: LIGHTS, line: 'So viel Platz zum Toben! Schau, die Spielkiste!' },
+    { id: 'play', kind: 'room', room: 'play', name: 'Spielwiese freiräumen', cost: 2, after: [], looks: LIGHTS, brings: 'chest', line: 'So viel Platz zum Toben! Schau, die Spielkiste!' },
+    { id: 'library', kind: 'room', room: 'nook', name: 'Bücherei freiräumen', cost: 0, after: [], looks: [], shown: true, line: 'Unsere Bücherei! Hier steht alles über uns Drachen.' },
+    { id: 'garden', kind: 'passage', room: 'gate', name: 'Weg in den Garten freiräumen', cost: 0, after: [], looks: [], shown: true, line: 'Der Weg in den Garten ist frei! Mit Sternen machen wir ihn schön.' },
+    { id: 'market', kind: 'passage', room: 'station', name: 'Bahnhof freiräumen', cost: 0, after: [], looks: [], shown: true, line: 'Der Bahnhof ist frei! Mit dem Zug fahren wir zum Markt.' },
+    { id: 'hollow', kind: 'passage', room: 'world', name: 'Tor zur Hohlwelt freiräumen', cost: 0, after: [], looks: [], shown: true, line: 'Das große Tor ist frei! Dahinter liegt die Hohlwelt.' },
     { id: 'sea', kind: 'passage', room: 'sea', target: 'adventure', name: 'Tunnel in die Tiefe graben', cost: 12, after: ['play'], looks: [], line: 'Hörst du das Rauschen? Dahinter liegt ein Meer mit einer Insel. Komm, wir gehen auf ein Abenteuer!' },
 ];
 

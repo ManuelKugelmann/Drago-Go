@@ -7,6 +7,7 @@ import { reply } from '../../kit/reply.js';
 import { BUILDER_TEXT as TEXT } from '../../data/builder.js';
 import { tallOf } from '../../dragons/canvas.js';
 import { emit } from '../../events.js';
+import { answered as counted } from '../counted.js';
 import { closed as closedTopics } from '../../storage/learned.js';
 import { load, save, update } from '../../storage/storage.js';
 import { integer, pick } from '../../tasks/chance.js';
@@ -20,13 +21,13 @@ import { dragonSize } from './harness.js';
 import { createLooks } from './looks.js';
 import { PLACES, followerLoads, fullText, heldText, judgeLoad, loadFor, loadSum, longestLoadSum, measured, supplyOf as supply, withCargo } from './load.js';
 import { dress, lookFor } from './planks.js';
-import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, budgetRound, crossingFor, isNovel, legCrossing, legNovel, legWork, roundFor, sellsSteel, showsGirder, tallyOf, workFor } from './rules.js';
+import { FALLS, HINT_AFTER, equation, gapText, leadsOn, longestSum, misfit, miss, neededOf, bridgesFor, deckChapter, loadChapter, budgetRound, crossingFor, isNovel, legCrossing, legNovel, legWork, roundFor, sellsSteel, showsGirder, tallyOf, workFor } from './rules.js';
 import { allThere } from './art.js';
 import { burst, createScene, drawScene, isPainted, isStripping, layoutScene, restrip } from './scene.js';
 import { fitSign } from './sign.js';
 import { ROPE, STEEL, WOOD, cellOf, createSite, isClosed, join, joints, laidPlanks, lay, madeOf, openings, strutFault, strutsLeft, takePlank, takeStrut, turnStrut } from './site.js';
 import { placeOf, themeFor } from './themes.js';
-import { LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
+import { LEAD, backFor, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
 import { weightFor } from './weight.js';
 import { advanceTumble, createTumble, fadeOut, spill } from './tumble.js';
 import { hourOfPlace } from '../hour.js';
@@ -40,11 +41,15 @@ export const options = { ownDragon: true, quiet: true, homeLand: true };
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const MOVE_ON = 0.8; // seconds from one bridge to the next
+// The drive is shown faster than its physics reckon it (the same steps, so the same bridge still ends the same way): about five seconds instead of
+// eight; a tap while it runs lets it go on at once (owner: short, never waited for).
+const DRIVE = { pace: 1.7, hurried: 5 };
 const TAIL = 8; // css px the point of the speech bubble reaches below it
 const AT_REST = 30; // ms between two pictures while nothing is built or driven: the water alone needs no more
 const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
 const CARTED_KEY = 'builderCarted'; // a cart was pulled over a bridge on a way once: how it is loaded is not shown again
 const WEIGHT = 'weight'; // the one question of clear/ask.js here
+const ASK = { wide: 330, edge: 8, clear: 6 }; // px: its bubble (builder.css), the air it keeps from the window (clear/where.js), and from the dragon
 const SHORT = 480; // px of height: a phone held sideways, or a small one with its writing set large
 const ASKED = 264; // px a question's bubble takes under the dragon's feet with a line of help: words in two lines, that line, the board and two rows of pebbles
 
@@ -96,11 +101,23 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     way.node.classList.add('builder-dots');
     if (round.sites.length > 1) inBubble(way.node); // in the bubble's lower edge; one bridge alone needs no lamp
     const bubble = root.closest('.game')?.querySelector('.game-say');
-    let scene = null, view = null, moving = null, stripped = '', wanted = { size: 0, sharp: '' }, signs = 0; // signs: px from the top that the bubble takes
+    let scene = null, view = null, moving = null, stripped = '', wanted = { size: 0, sharp: '' }, signs = 0, hurried = false; // signs: px from the top that the bubble takes; hurried: a tap has told the drive to go on
     const looks = createLooks({ friend, others: round.others, time, canvas }); // the dragons' moving pictures
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
-    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, weight: null, stock: null, freight: [], loading: false, starting: false, train: null, tumble: null, loads: [], dock: null, heap: [], tag: null };
+    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, weight: null, stock: null, freight: [], loading: false, starting: false, aside: false, train: null, tumble: null, loads: [], dock: null, heap: [], tag: null };
 
+    // of the exercise book: once for each deck and each load (planks can be taken off and laid again)
+    function counts(record, chapter) {
+        if (record.counted) return;
+        record.counted = true;
+        counted(chapter, true);
+    }
+    // and its first miss, once: the dragons ask that chapter next
+    function off(record, chapter) {
+        if (record.practised) return;
+        record.practised = true;
+        counted(chapter, false);
+    }
     function open() {
         const { site, count, cargo, weight, bill } = round.sites[round.at];
         const afoot = round.crossing === 'walk', wagons = afoot ? 1 : weight?.wagons ?? site.level.wagons ?? 1; // on foot the one "wagon" is the drive itself, and not seen
@@ -149,6 +166,11 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             stripped = wanted.sharp;
         }
         if (!model.train.afoot) model.train.lead = Math.max(LEAD, 2 + (0.3 * scene.tall * dragonSize(view.cell)) / view.cell); // a dragon that is large beside a small wagon stands further in front of it
+        // Held sideways the bubble with the sum hangs at the far side of the window (clear/where.js): the train does not come up to the bridge for it, and
+        // waits so far from it that the dragon stands clear of the bubble.
+        const room = asks.clientWidth, taken = room - Math.min(ASK.wide, room - 2 * ASK.edge) - ASK.edge;
+        model.aside = low && Boolean(model.weight);
+        model.train.back = model.aside ? backFor(canvas.offsetLeft + toX(view, START) + size / 2 + ASK.clear, taken, view.cell) : 0;
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
         placeAsk();
     }
@@ -214,7 +236,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     // ---------- the wagon's load ----------
     // Asked for at the first "Los!" over a closed deck: the pile's places hold supplies then, and the next "Los!" judges what is in the wagon.
     const docked = () => model.loading && !model.cargo.done && isClosed(model.site); // loading: only ever in a round with a load
-    const up = () => docked() || weighing(); // the train stands at the bridge: what its wagons carry is being laid in, or reckoned
+    const up = () => docked() || (weighing() && !model.aside); // the train stands at the bridge: what its wagons carry is being laid in, or reckoned (held sideways it waits meanwhile: fit)
     const aboard = () => model.cargo.loaded.filter(Boolean).length;
     const weighed = (text) => measured(model.cargo, text);
     const story = () => TEXT.load[model.cargo.story](fullText(model.cargo), supply(model.cargo.kind)?.many); // how much may come along; the rest is seen
@@ -299,13 +321,14 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
                 emit('builder:plank');
                 if (!braces() && isClosed(site)) { brace(site); emit('builder:strut'); }
                 edited();
+                if (isClosed(site) && !missed.length) counts(round.sites[round.at], deckChapter(friend.subject));
                 if (isClosed(site)) say(model.bill ? TEXT.budget(gapText(site), money(model.bill.budget), site.level.steel) : (weighing() ? TEXT.reckon : model.weight ? TEXT.closed : TEXT.braced)(gapText(site)));
                 else if (leadsOn(site)) say(equation(site));
-                else { miss(missed, step); say(TEXT.stuck); }
+                else { miss(missed, step); off(round.sites[round.at], deckChapter(friend.subject)); say(TEXT.stuck); }
             } else {
                 const fault = misfit(site, id);
                 emit('builder:off');
-                if (fault) miss(missed, step);
+                if (fault) { miss(missed, step); off(round.sites[round.at], deckChapter(friend.subject)); }
                 say(fault ? TEXT.long(fault.sum, gapText(site)) : TEXT.noRoom);
                 return;
             }
@@ -365,6 +388,8 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     }
 
     // ---------- the drive ----------
+    root.addEventListener('pointerdown', () => { if (model.run) hurried = true; });
+    root.addEventListener('keydown', (event) => { if (model.run && (event.key === 'Enter' || event.key === ' ')) hurried = true; });
     go.addEventListener('click', () => {
         if (model.run || model.starting || moving) return;
         if (!isClosed(model.site)) { model.call = 'gap'; say(TEXT.open); return; }
@@ -387,11 +412,13 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             const verdict = judgeLoad(cargo, cargo.loaded);
             if (verdict !== 'right') {
                 cargo.missed = true;
+                off(cargo, loadChapter(friend.subject, cargo));
                 emit(verdict === 'heavy' ? 'builder:creak' : 'builder:off');
                 say(verdict === 'heavy' ? TEXT.heavy[cargo.story](heldText(cargo, cargo.loaded), supply(cargo.kind)?.many) : TEXT.light[cargo.story]);
                 return;
             }
             cargo.done = true;
+            if (!cargo.missed) counts(cargo, loadChapter(friend.subject, cargo));
             changed();
             model.sum = loadSum(cargo, cargo.loaded); // the load as it is, while the shore sinks for the drive
         }
@@ -475,6 +502,8 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     });
     sizes.observe(root);
     if (bubble) sizes.observe(bubble); // when it grows, the site gives way
+    const grown = new ResizeObserver(() => { if (ask.at() !== null) placeAsk(); }); // a line of help makes the bubble with the sum taller: it is hung anew, clear of the lower edge
+    grown.observe(asks.firstElementChild);
 
     const loop = createLoop(frame, () => false);
     /** -> for how long nothing new is wanted, ms */
@@ -482,6 +511,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         if (!canvas.isConnected) { // the game was closed
             loop.stop();
             sizes.disconnect();
+            grown.disconnect();
             ask.drop();
             return 0;
         }
@@ -494,9 +524,9 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             restrip(scene, looks.strips(wanted.size));
             stripped = wanted.sharp;
         }
-        if (model.starting && isUp(model.train)) { reload(model.train); Object.assign(model, { starting: false, run: createCrossing(model.site) }); }
+        if (model.starting && isUp(model.train)) { reload(model.train); hurried = false; Object.assign(model, { starting: false, run: createCrossing(model.site) }); }
         if (model.run) {
-            advance(model.run, dt);
+            advance(model.run, dt * (hurried ? DRIVE.hurried : DRIVE.pace));
             for (const event of model.run.events.splice(0)) heard(event);
         }
         trained(dt);

@@ -3,11 +3,13 @@ import { MORE_WORDS } from '../data/english.js';
 import { GROWING, GROWING_SUBJECT, HELP } from '../data/growing.js';
 import { LESSONS } from '../data/lessons.js';
 import { NATURE_CHAPTERS, NATURE_NAME, NATURE_SUBJECT, OLDER_FROM } from '../data/natureLessons.js';
+import { READING, readingRows, readingSteps } from '../data/reading.js';
 import { ADJECTIVES, NOUNS, VERBS } from '../data/words.js';
-import { LAMPS, chaptersOf, lampsOf } from '../tasks/chapters.js';
+import { LAMPS, chaptersOf, lampsOf, readingChapter } from '../tasks/chapters.js';
 import { shuffled } from '../tasks/chance.js';
 import { endings } from '../tasks/notation.js';
 import { answeredText, explained, questionText, whyText } from '../tasks/question.js';
+import { isAdult } from '../tasks/school.js';
 import { taskKey } from '../tasks/tasks.js';
 import { AT_IT } from '../tasks/topics.js';
 
@@ -23,18 +25,21 @@ function stateOf({ id, topic, words }, lamps, { stageOf, closed, isWeak }) {
 }
 
 /** rightIn(id): how often the child was right; stageOf(topic id): 'not', 'now', 'can'; closed: what the task engine leaves out; isWeak(id): tasks/practice.js. -> [{ chapter, lamps, state: a key of SAYS }]
- *  What the class has not come to yet stands at the end. */
+ *  Reading comes first, all year long; what the class has not come to yet stands at the end. */
 export function linesOf(subject, grade, { rightIn, ...told }) {
-    const lines = chaptersOf(subject, grade).map((chapter) => {
+    const chapters = chaptersOf(subject, grade), reading = chapters.length ? readingChapter(subject, grade) : null;
+    const lines = [...(reading ? [reading] : []), ...chapters].map((chapter) => {
         const lamps = lampsOf(rightIn(chapter.id));
         return { chapter, lamps, state: stateOf(chapter, lamps, told) };
     });
     return [...lines.filter(({ state }) => state !== 'not'), ...lines.filter(({ state }) => state === 'not')];
 }
 
-/** The chapters on growing up (data/growing.js), at the end of the book about nature: only to be read, without lamps, and no dragon offers them. As linesOf() */
-export const quietLines = () => Object.entries(GROWING).map(([kind, { name }]) => ({ chapter: { id: `${GROWING_SUBJECT}:${kind}`, subject: GROWING_SUBJECT, kind, name, topic: null, words: null }, lamps: null, state: 'read' }));
+const FOR_CHILDREN = ['mine'];
+/** The chapters on growing up (data/growing.js), at the end of the book about nature: only to be read, without lamps, and no dragon offers them; each from the class on in which school speaks of it (`from`). As linesOf() */
+export const quietLines = (grade) => Object.entries(GROWING).filter(([kind, { from = 1 }]) => (isAdult() ? !FOR_CHILDREN.includes(kind) : grade >= from)).map(([kind, { name }]) => ({ chapter: { id: `${GROWING_SUBJECT}:${kind}`, subject: GROWING_SUBJECT, kind, name, topic: null, words: null }, lamps: null, state: 'read' }));
 export const isQuiet = (chapter) => chapter?.subject === GROWING_SUBJECT;
+export const isReading = (chapter) => chapter?.kind === READING;
 /** Its questions in another order every time. -> [{ question, answer, choices, why }] */
 export const quietQuestions = ({ kind }, grade, random) => shuffled(random, growing(kind, grade).asks).map(([question, answer, wrong, why]) => ({ question, answer, choices: shuffled(random, [answer, ...wrong]), why }));
 
@@ -53,7 +58,7 @@ export const wordsOf = ({ subject, words }) => (words ?? []).map((de) => ({ de, 
 const partOf = (grade) => (grade < OLDER_FROM ? 'primary' : 'older');
 const growing = (kind, grade) => GROWING[kind][partOf(grade)] ?? GROWING[kind].older;
 /** The steps in which a dragon explains it. */
-export const stepsOf = ({ subject, kind }, grade) => (subject === GROWING_SUBJECT ? [...growing(kind, grade).steps, ...HELP] : subject === NATURE_SUBJECT ? NATURE_CHAPTERS[kind][partOf(grade)] : (LESSONS[kind] ?? []).map((step) => explained(endings(step))));
+export const stepsOf = ({ subject, kind }, grade) => (subject === GROWING_SUBJECT ? [...growing(kind, grade).steps, ...HELP] : subject === NATURE_SUBJECT ? NATURE_CHAPTERS[kind][partOf(grade)] : kind === READING ? readingSteps(subject, grade) : (LESSONS[kind] ?? []).map((step) => explained(endings(step))));
 /** What stands on the book about nature. */
 export const natureName = (grade) => NATURE_NAME[partOf(grade)];
 
@@ -68,3 +73,7 @@ export function examplesOf(draw) {
         return { text, answer: text === questionText(task) ? task.answer : '', why: whyText(task), figure: task.figure ?? null, picture: task.picture ?? null, seen: task.seen ?? null };
     });
 }
+
+/** The same for the chapter on reading: two short texts with a question about each. */
+export const readExamples = ({ subject }, grade, random) => shuffled(random, readingRows(subject, grade)).slice(0, EXAMPLES)
+    .map(({ text, ask, answer, at, why = `Das steht im ${at} Satz.` }) => ({ text: `${text} ${ask}`, answer, why, figure: null, picture: null, seen: null }));

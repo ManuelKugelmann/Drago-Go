@@ -4,8 +4,10 @@ import { MAX_FOOD } from '../care/food.js';
 import { MATERIALS, validMaterials } from '../care/materials.js';
 import { MOST_TREATS, treatsOf } from '../care/treats.js';
 import { GOODS, TILL } from '../data/market.js';
+import { OLDER } from '../data/olderSums.js';
 import { PRICES } from '../data/prices.js';
 import { integer, pick } from '../tasks/chance.js';
+import { typedSum } from '../tasks/drawn.js';
 import { euros, laidWith, moneyEntry, shareWhy } from '../tasks/money.js';
 import { reachOf, within } from '../tasks/reach.js';
 import { divideWhy, minusWhy, plusWhy, timesWhy } from '../tasks/why.js';
@@ -18,11 +20,11 @@ const TIMES = 'math:times', DIVIDE = 'math:divide', PERCENT = 'math:percent';
 /** Which prices a good has: the cheap ones their own, as far as the grade reckons with cents or they are whole euros. */
 const listOf = (id, prices, cents) => (GOODS[id].small && prices.small && (cents || prices.small.whole) ? prices.small : prices);
 
-/** What a grade reckons with. closed: topics the class has not had yet (storage/learned.js). -> { prices: of data/prices.js, rows: whether it multiplies, cents, shares: whether it divides, percent, till, pays(good): what the stall may pay, reach: how far class 1 reckons } */
+/** What a grade reckons with. closed: topics the class has not had yet (storage/learned.js). -> { prices: of data/prices.js, open: whether it has had a chapter, rows: whether it multiplies, cents, shares: whether it divides, percent, till, pays(good): what the stall may pay, reach: how far class 1 reckons } */
 export function levelOf(grade, closed = []) {
     const number = Math.max(1, Math.round(Number(grade)) || 1), rows = number > 1 && !closed.includes(TIMES), cents = number > 2 && !closed.includes(MONEY);
     const prices = PRICES.findLast(({ from }) => from <= (rows ? cents ? number : Math.min(number, 4) : 1));
-    return { grade: number, prices, rows, cents, shares: rows && number > 1 && !closed.includes(DIVIDE), percent: number > 5 && cents && !closed.includes(PERCENT), till: cents ? TILL.cents : TILL.euros, reach: reachOf(number, closed), pays: (id) => listOf(id, prices, cents).pays };
+    return { grade: number, prices, rows, cents, shares: rows && number > 1 && !closed.includes(DIVIDE), percent: number > 5 && cents && !closed.includes(PERCENT), open: (chapter) => !closed.includes(chapter), till: cents ? TILL.cents : TILL.euros, reach: reachOf(number, closed), pays: (id) => listOf(id, prices, cents).pays };
 }
 
 /** The prices of the day. -> { [good]: { pays, asks } }, in cents */
@@ -33,11 +35,13 @@ export function pricesOf(random, { prices, cents }) {
     }));
 }
 
-/** What can be sold at a stall: { [good]: how many at once }. goods: what it deals in; basket: { food, treats, materials } as stored */
-export function sellable({ food, treats, materials }, goods) {
-    const have = { ...treatsOf(treats), ...validMaterials(materials), berry: Math.max(0, (Number(food) || 0) - LAST_BERRIES) };
-    return Object.fromEntries(goods.map((id) => [id, Math.min(AT_ONCE, have[id] ?? 0)]).filter(([, many]) => many > 0));
+/** What of the goods of a stall the child has: { [good]: how many }. goods: what it deals in; basket: { food, treats, materials } as stored */
+export function owned({ food, treats, materials }, goods) {
+    const have = { ...treatsOf(treats), ...validMaterials(materials), berry: Number(food) || 0 };
+    return Object.fromEntries(goods.map((id) => [id, have[id] ?? 0]).filter(([, many]) => many > 0));
 }
+/** How many of a good are sold at once; none of the last berries, the dragons at home need them. */
+export const sellable = (basket, good) => Math.min(AT_ONCE, Math.max(0, (owned(basket, [good])[good] ?? 0) - (good === 'berry' ? LAST_BERRIES : 0)));
 /** How many of a good the child still has room for. */
 export function roomFor(id, { food, treats, materials }) {
     if (MATERIALS.includes(id)) return MOST_MATERIAL - validMaterials(materials)[id];
@@ -77,6 +81,8 @@ export function sale(random, { id, many, pays }, { rows, cents, shares, percent,
 /** The help at the till: so nobody who has nothing to sell stands there in vain. goods: what the stall deals in; `lies`: coins that lie on the table and are counted */
 export function help(random, level, goods) {
     const old = level.grade > 4 && level.shares; // whoever knows more than to count and to give change
+    const older = old && level.cents ? typedSum(OLDER.till, { grade: level.grade, open: level.open, random, about: { good: GOODS[pick(random, goods)] } }) : null;
+    if (older) return { ...older, gives: 500 };
     const kinds = old ? ['change', 'three', 'three', ...(level.percent ? ['less', 'less'] : [])] : ['count', ...(level.grade > 1 ? ['change', 'change'] : []), ...(level.shares ? ['one', 'one'] : [])];
     return { ...HELP[pick(random, kinds)](random, level, GOODS[pick(random, goods)]), gives: 500 };
 }
@@ -101,7 +107,7 @@ const HELP = {
         const have = integer(random, 2, 6), want = pick(random, [2, 3, 4, 5, 6, 7, 8, 9].filter((many) => many !== have)), one = cents ? integer(random, 3, 15) * 50 : integer(random, 2, 9) * 100, all = want * one;
         return {
             text: `${have} ${pack[1]} ${loose} kosten ${euros(have * one)}. Was kosten ${want} ${pack[1]}?`, entry: moneyEntry(all), shown: `${want} · ${euros(one)} = ${euros(all)}`,
-            how: `1 ${pack[0]}: ${euros(have * one)} : ${have} = ${euros(one)}. ${want} ${pack[1]}: ${want} · ${euros(one)} = ${euros(all)}.`, key: `three:${have}:${want}x${one}`, chapter: DIVIDE,
+            how: `1 ${pack[0]}: ${euros(have * one)} : ${have} = ${euros(one)}.\n${want} ${pack[1]}: ${want} · ${euros(one)} = ${euros(all)}.`, key: `three:${have}:${want}x${one}`, chapter: DIVIDE,
         };
     },
     less(random, level, { loose }) {

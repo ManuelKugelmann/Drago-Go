@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ROWS, SQUARES, NEEDED, rowsFor, defaultRow, paceFor, chapterOf, wordsOf, inRow, goodNumber, badNumber, explain, isWon, advice } from '../src/games/ride/rules.js';
+import { ROWS, SQUARES, CUBES, TWOS, SEQUENCES, NEEDED, rowsFor, defaultRow, paceFor, chapterOf, wordsOf, inRow, goodNumber, badNumber, explain, isWon, advice } from '../src/games/ride/rules.js';
 import { createTrack, extendTrack, groundAt, slopeAt, riseAt, splitAt, atFork, RAMP } from '../src/games/ride/track.js';
 import { walkSpeed, walksNow } from '../src/games/ride/gait.js';
 import { createRun, advance, press, tap, release, aim, chooseLane } from '../src/games/ride/sim.js';
@@ -25,7 +25,7 @@ test('right numbers are in the row, wrong ones never, for every row', () => {
 test('from class 5 on the signpost offers the rows of 11 to 19 and the square numbers, and a ride starts with one of them', () => {
     for (const grade of [1, 2, 3, 4]) assert.deepEqual(rowsFor(grade), ROWS, `class ${grade} keeps the times tables`);
     const larger = [11, 12, 13, 14, 15, 16, 17, 18, 19];
-    for (const grade of [5, 7, 10, 13]) {
+    for (const grade of [5, 7]) {
         assert.deepEqual(rowsFor(grade), [...ROWS, ...larger, SQUARES]);
         assert.deepEqual(rowsFor(grade, ['math:power']), [...ROWS, ...larger], 'no squares before the class has had powers');
         const starts = new Set(), without = new Set();
@@ -287,11 +287,72 @@ test('the rows of class 5 and the square numbers ride like the others: who knows
             for (let seed = 1; seed <= 60; seed++) if (isWon(ride(seed, row, 5, how))) won += 1;
             assert.ok(won >= 56, `${row} with ${name}: ${won} of 60 won`);
         }
-        for (const [name, play] of Object.entries(BLIND)) {
+    }
+    // blind hands read no numbers: the rows differ for them only by what chance lays on the hill, so one row is ridden
+    for (const [name, play] of Object.entries(BLIND)) {
+        let won = 0;
+        for (let seed = 1; seed <= 60; seed++) if (isWon(ride(seed, SQUARES, 5, play))) won += 1;
+        assert.ok(won <= 10, `${name}: ${won} of 60 rides won without thinking`);
+    }
+});
+
+test('from class 8 on cubes and powers of two, from class 10 on the terms of sequences: offered, started with, and counted where they belong', () => {
+    const larger = [11, 12, 13, 14, 15, 16, 17, 18, 19], startsOf = (grade, closed) => { const all = new Set(); for (let seed = 0; seed < 400; seed++) all.add(defaultRow(grade, seeded(seed), null, closed)); return [...all].sort(); };
+    for (const grade of [8, 9]) {
+        assert.deepEqual(rowsFor(grade), [...ROWS, ...larger, SQUARES, CUBES, TWOS]);
+        assert.deepEqual(startsOf(grade), [CUBES, TWOS].sort(), 'a ride starts with what is new');
+        assert.deepEqual(startsOf(grade, ['math:power']), larger.map(String).sort().map(Number), 'before powers: the larger rows');
+    }
+    for (const grade of [10, 13]) {
+        assert.deepEqual(rowsFor(grade), [...ROWS, ...larger, SQUARES, CUBES, TWOS, ...SEQUENCES]);
+        assert.deepEqual(startsOf(grade), [CUBES, TWOS, ...SEQUENCES].sort());
+        assert.deepEqual(rowsFor(grade, ['math:functionValue', 'math:growth']), [...ROWS, ...larger, SQUARES, CUBES, TWOS], 'no sequence before the class has had its chapter');
+        assert.deepEqual(startsOf(grade, ['math:power']), [...SEQUENCES].sort());
+    }
+    assert.ok(SEQUENCES.length >= 5 && new Set(SEQUENCES).size === SEQUENCES.length);
+    for (const row of [CUBES, TWOS, ...SEQUENCES]) {
+        const random = seeded(11), good = new Set(), bad = new Set();
+        for (let i = 0; i < 3000; i++) { good.add(goodNumber(row, random)); bad.add(badNumber(row, random)); }
+        for (const edge of [() => 0, () => 0.999999]) { good.add(goodNumber(row, edge)); bad.add(badNumber(row, edge)); }
+        assert.ok(good.size >= 7, `${row}: ${good.size} different right numbers`);
+        for (const number of good) assert.ok(inRow(number, row) && number >= 1 && number <= 999 && Number.isInteger(number), `${number} in ${row}`);
+        for (const number of bad) assert.ok(!inRow(number, row) && number > 0 && number <= 999 && Number.isInteger(number), `${number} not in ${row}`);
+        assert.ok(bad.size >= 8, `${row}: ${bad.size} different wrong numbers`);
+        const words = wordsOf(row);
+        assert.ok(words.name.length <= 13 && words.sign.length <= 4, `${words.name}, ${words.sign}`);
+        assert.ok(paceFor(10, row) < paceFor(4));
+        for (const number of good) assert.match(explain(number, row), new RegExp(`^${number} = `));
+        for (const number of bad) assert.match(explain(number, row), new RegExp(`^${number} (ist keine|gehört nicht)`));
+    }
+    assert.equal(explain(64, CUBES), '64 = 4 · 4 · 4');
+    assert.equal(explain(64, TWOS), '64 = 2⁶');
+    assert.equal(explain(100, TWOS), '100 ist keine Potenz von 2.');
+    assert.equal(explain(17, 'line:3:2'), '17 = 3 · 5 + 2');
+    assert.equal(explain(15, 'line:4:-1'), '15 = 4 · 4 − 1');
+    assert.equal(explain(16, 'line:3:2'), '16 gehört nicht zur Folge 3 · n + 2.');
+    assert.equal(explain(48, 'growth:3:2'), '48 = 3 · 2⁴');
+    assert.deepEqual(wordsOf('line:4:-1'), { sign: '4n−1', name: '4 · n − 1', example: '3, 7, 11 … 39', all: 'die Zahlen der Folge 4 · n − 1', some: 'Zahlen der Folge 4 · n − 1', others: 'die nicht zur Folge 4 · n − 1 gehören' });
+    assert.equal(wordsOf('growth:5:2').example, '10, 20, 40 … 640');
+    assert.equal(wordsOf(CUBES).example, '1, 8, 27 … 729');
+    assert.equal(wordsOf(TWOS).example, '2, 4, 8 … 512');
+    assert.deepEqual([chapterOf(CUBES), chapterOf(TWOS), chapterOf('line:3:2'), chapterOf('growth:3:2')], ['math:power', 'math:power', 'math:functionValue', 'math:growth']);
+    assert.match(advice({ good: 7, bad: 3 }, CUBES), /die keine Kubikzahlen sind\./);
+});
+
+test('cubes, powers of two and sequences ride like the rows: who knows them wins, blind hands win one ride in five at the most', () => {
+    // one sequence of each kind: which numbers belong to every one of them is tried number by number above
+    for (const row of [CUBES, TWOS, ...['line', 'growth'].map((kind) => SEQUENCES.find((id) => id.startsWith(kind)))]) {
+        for (const [name, how] of [['taps', attentive(false)], ['finger', pilot]]) {
             let won = 0;
-            for (let seed = 1; seed <= 60; seed++) if (isWon(ride(seed, row, 5, play))) won += 1;
-            assert.ok(won <= 10, `${row}, ${name}: ${won} of 60 rides won without thinking`);
+            for (let seed = 1; seed <= 20; seed++) if (isWon(ride(seed, row, 10, how))) won += 1;
+            assert.ok(won >= 18, `${row} with ${name}: ${won} of 20 won`);
         }
+    }
+    // blind hands read no numbers: one kind is ridden, with the pace of class 10
+    for (const [name, play] of Object.entries(BLIND)) {
+        let won = 0;
+        for (let seed = 1; seed <= 80; seed++) if (isWon(ride(seed, CUBES, 10, play))) won += 1;
+        assert.ok(won <= 20, `${name}: ${won} of 80 rides won without thinking`);
     }
 });
 

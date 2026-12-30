@@ -86,7 +86,7 @@ const PAINTED = {
             ? put(`crystal-${1 + (index % 5)}`, wide, x, -foot)
             : `<ellipse cx="${x}" cy="${foot - 1}" rx="7" ry="2.2" fill="#2a1a12" opacity="0.3"/>`)).join(''),
     },
-    nature: { needs: [], svg: ({ chapter } = {}) => (addresses.has(`nature-${chapter}`) ? put(`nature-${chapter}`, 64) : null) },
+    nature: { needs: [], svg: ({ chapter } = {}) => (addresses.has(`nature-${chapter}`) ? `<image href="${addresses.get(`nature-${chapter}`)}" x="-32" y="-68" width="64" height="68" preserveAspectRatio="xMidYMax meet"/>` : null) }, // as large as its box lets it be: a cactus is taller than wide
     toy: { needs: [], svg: ({ game } = {}) => (addresses.has(`toy-${game}`) ? put(`toy-${game}`, 64) : null) },
 };
 

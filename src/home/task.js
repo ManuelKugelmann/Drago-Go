@@ -17,7 +17,9 @@ import { blend } from '../map/three/sunlit.js';
 import { FAIR } from '../map/weather.js';
 import { buildScene, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
+import { glanceAt } from '../kit/glances.js';
 import { lights } from '../kit/lights.js';
+import { reply } from '../kit/reply.js';
 import { speaks } from '../kit/speaks.js';
 import { goalNews } from '../quests/telling-now.js';
 import { asSignpost, lightSigns, signLine } from '../signpost.js';
@@ -25,6 +27,7 @@ import { likes } from '../storage/learned.js';
 import { darkNow } from '../sunset.js';
 import { inTurn } from '../tasks/chance.js';
 import { chapterOf } from '../tasks/chapters.js';
+import { heldNumbers } from '../tasks/question.js';
 
 const TRIES_PER_TASK = 2;
 const RIGHT_SHOWN = 900; // ms the right answer is seen before the next task comes
@@ -59,7 +62,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         const $ = (selector) => sheet.querySelector(selector);
         const { id, vaulted } = placeOf(scene), hour = blend(time, (name) => lightOf(id, name, weather)), place = buildScene(id, weathered(hour, weather), vaulted);
         const holder = $('.encounter-picture'), bubble = $('.encounter-bubble');
-        const panel = createTaskPanel({ subject: friend.subject, grade, only, onAnswer: answered, onClose: () => close() });
+        const panel = createTaskPanel({ subject: friend.subject, grade, only, onAnswer: answered });
         const onwards = document.createElement('div'), more = document.createElement('button'), show = document.createElement('button');
         onwards.className = 'home-onward';
         onwards.hidden = true;
@@ -67,6 +70,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         more.type = show.type = 'button';
         more.textContent = TASK_TEXT.more(many);
         show.textContent = LESSON_TEXT.show;
+        for (const each of [show, more]) reply(each);
         show.addEventListener('click', () => { teach(hard); close(); });
         more.addEventListener('click', () => { run = 0; hard = null; onwards.hidden = true; panel.node.hidden = panel.question.hidden = false; showLamps(); next(one(TASK_TEXT.onward)); });
         sheet.prepend(place);
@@ -74,7 +78,6 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         bubble.append(panel.question);
         speaks(bubble);
         panel.node.hidden = false;
-        panel.node.querySelector('.encounter-away').remove(); // there are only tasks here: the way out is the wooden sign, as everywhere
         asSignpost($('.encounter-close'));
         lightSigns(sheet, time);
         $('.encounter-close').addEventListener('click', () => close());
@@ -89,7 +92,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             $('.encounter-stars').setAttribute('aria-label', TASK_TEXT.runLabel(run, many));
         }
 
-        const say = (text) => { $('.world-says').textContent = text; speak(live, text); };
+        const say = (text) => { $('.world-says').textContent = heldNumbers(text); speak(live, text); };
         function measure() {
             const width = sheet.clientWidth, height = sheet.clientHeight, top = $('.encounter-top').offsetHeight - UNDER;
             if (!width || !height) return;
@@ -99,6 +102,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             standLive(holder, frame);
             standOn(place, frame);
             hangBubble(bubble, { x: frame.x, y: frame.y, height: frame.unit * TALL, top, right: isWide(width, height) ? beside : width });
+            glanceAt(live, holder, [under, panel.question, ...(lamps ? [lamps.node] : [])]);
         }
         const sizes = new ResizeObserver(measure);
 

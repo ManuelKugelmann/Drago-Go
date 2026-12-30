@@ -8,8 +8,8 @@
     flex-direction: column;
     justify-content: space-evenly;
     gap: 6px;
-    /* three rows of signs under the field for the name always fit */
-    --sign: clamp(32px, calc((var(--high) - 190px) / 3 - 26px), 58px);
+    /* three rows of signs always fit */
+    --sign: clamp(32px, calc((var(--high) - 190px) / 3 - 26px), 58 / 18 * var(--pen));
 }
 .name-signs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 5%; }
 
@@ -24,47 +24,26 @@
 .shelf-stands canvas:nth-child(2) { z-index: 1; }
 .shelf-nest { width: min(70cqw, 150cqh); height: auto; margin-bottom: -3px; }
 .shelf-ledge { flex: none; height: 9px; margin: 0 -2%; background: linear-gradient(#c39461, #8b613a 45%, #64421f); border-radius: 2px; box-shadow: 0 4px 4px rgb(20 12 4 / 0.5); }
-.asking .name-shelf .name-sign { flex: none; display: grid; place-content: center; height: calc(0.82 * var(--sign)); margin-top: -2px; padding: 0 5%; background-position: center; background-size: 100% 100%, 96% 84%; font-size: max(12.5px, min(18px, 138cqw / var(--letters))); line-height: 1.02; text-wrap: balance; white-space: normal; pointer-events: none; }
+.asking .name-shelf .name-sign { flex: none; display: grid; place-content: center; height: calc(0.82 * var(--sign)); margin-top: -2px; padding: 0 5%; background-position: center; background-size: 100% 100%, 96% 84%; font-size: max(12.5px, min(var(--pen), 138cqw / var(--letters))); line-height: 1.02; text-wrap: balance; white-space: normal; pointer-events: none; }
 .name-shelf .name-sign::before { content: none; }
 .asking .name-shelf[aria-pressed='true'] .name-sign { filter: drop-shadow(0 0 6px #ffd66b) drop-shadow(0 0 3px #ffd66b); }
 
-/* a name of one's own: written on a sheet that is pinned to the wall. High up, so the keyboard of the phone does not cover it */
-.players-own { flex: none; display: flex; gap: 8px; }
-.players-own input {
-    flex: 1;
-    min-width: 0;
-    height: 52px;
+/* the name is written on the first line of a page (page.js): high up, so the keyboard of the phone does not cover it. The other lines stay empty */
+.name-line { --line: calc(62 / 18 * var(--pen)); display: block; overflow: hidden; background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), rgb(150 140 120 / 0.6) calc(var(--line) - 1px) var(--line)); }
+.name-line form { height: var(--line); display: grid; align-items: center; }
+.name-line input {
+    width: 100%;
+    height: calc(50 / 18 * var(--pen));
     box-sizing: border-box;
     padding: 0 12px;
-    border: 2px solid #5a4a3a;
-    border-radius: 3px 6px 4px 7px;
+    border: 2.5px solid #5a4a3a; /* drawn by hand, as the boxes of the other pages */
+    border-radius: 5px 8px 4px 7px;
     background: #fffdf6;
     color: var(--ink);
-    font: inherit;
-    font-size: 19px;
-    font-weight: 700;
+    font: 700 calc(21 / 18 * var(--pen))/1.2 var(--lettering);
 }
-.players-own button { /* the same wood as the names, nailed to the wall beside the sheet */
-    flex: none;
-    min-width: 88px;
-    min-height: 52px;
-    margin: 0;
-    padding: 0 12px;
-    border: 0 solid transparent;
-    border-image: none;
-    border-radius: 6px;
-    background: url(/art/school/name-sign.webp) center / 100% 100% no-repeat, linear-gradient(#c79a62, #b58449) center / 96% 84% no-repeat;
-    box-shadow: none;
-    filter: drop-shadow(0 4px 2px rgb(30 16 4 / 0.45));
-    color: #2b190f;
-    font-size: 18px;
-    text-shadow: 0 1px 0 rgb(255 232 200 / 0.6);
-}
-.name-wall p { margin: 0; color: #fff3da; font-size: 18px; font-weight: 600; text-align: center; }
 
 @media (max-width: 300px) {
     .name-wall { padding: 8px 4%; }
-    .players-own { gap: 5px; }
-    .players-own input { padding: 0 6px; font-size: 16px; }
-    .players-own button { min-width: 62px; padding: 0 6px; font-size: 14px; }
+    .name-line input { padding: 0 6px; font-size: 16px; }
 }

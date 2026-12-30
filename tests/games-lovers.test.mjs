@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PAIRS, WRONG_ALLOWED, boardsFor, newBoard, newRound, isPair, choose, isWon, saidOf } from '../src/games/lovers/rules.js';
+import { PAIRS, WRONG_ALLOWED, boardsFor, newBoard, newRound, isPair, choose, isReckoned, isWon, saidOf, sumOf } from '../src/games/lovers/rules.js';
+import { factIn } from '../src/tasks/facts.js';
 import { LOVERS_BY_GRADE, LOVERS_TEXT } from '../src/data/lovers.js';
 import { createFresh } from '../src/games/fresh.js';
 import { seeded } from './seeded.mjs';
@@ -149,7 +150,8 @@ test('from class 5 on: couples up to 1000, couples below 0, and from class 6 on 
             assert.equal(board.heart, '1');
             assert.equal(board.target, 100);
             const kinds = new Set(board.texts.map(ways));
-            seen.add([...kinds].sort().join('+'));
+            seen.add([...board.writes].sort().join('+')); // the writings of the board: on six couples one of three may happen not to come
+            assert.ok([...kinds].every((kind) => board.writes.includes(kind)), `${board.texts} on a board of ${board.writes}`);
             board.stones.forEach((number, at) => {
                 const text = board.texts[at], partner = board.stones.findIndex((other, where) => where !== at && isPair(board, at, where) && (kinds.size === 1 || ways(board.texts[where]) !== ways(text)));
                 assert.ok(number > 0 && number < 100 && text.length <= 5, text);
@@ -162,6 +164,8 @@ test('from class 5 on: couples up to 1000, couples below 0, and from class 6 on 
         assert.deepEqual([...seen].sort(), ['decimal', 'decimal+fraction', 'decimal+fraction+percent', 'decimal+percent', 'fraction']);
         const shut = ['math:negativeSums', 'math:decimalSums', 'math:fractionSums', 'math:percent', 'math:power'];
         assert.ok(rounds(grade, shut).every((board) => board.target === 1000 && !board.writes), 'with every topic still ahead the couples make 1000');
+        assert.equal(all.some((board) => board.target === 1000), grade < 7, 'from class 7 on the couples up to 1000 are left to the younger ones');
+        for (const topic of ['math:negativeSums', 'math:decimalSums', 'math:fractionSums']) assert.ok(rounds(grade, shut.filter((each) => each !== topic)).every((board) => grade < 7 || board.target !== 1000), `with ${topic} had nothing makes 1000`);
         // no writing before the class has had its topic, on the walls with two writings either
         for (const [topic, sign] of [['math:percent', '%'], ['math:fractionSums', '/'], ['math:decimalSums', ',']]) {
             const left = rounds(grade, [topic]);
@@ -198,4 +202,35 @@ test('the lines name the numbers and never the answer to a wrong pair', () => {
 test('the rules stay pure', () => {
     const source = readFileSync(new URL('../src/games/lovers/rules.js', import.meta.url), 'utf8');
     assert.ok(!/Math\.random|Date\.now|document\.|window\./.test(source));
+});
+
+test('in the exercise book the first half of a board counts: the last pairs are found without reckoning', () => {
+    let state = newRound({ grade: 3, random: seeded(4) });
+    const counted = [];
+    while (!state.done) {
+        const board = state.boards[state.current], left = board.stones.map((_, index) => index).filter((index) => !state.gone.includes(index)), a = left[0];
+        counted.push(isReckoned(state));
+        state = choose(state, a, left.find((b) => b !== a && isPair(board, a, b))).state;
+    }
+    assert.deepEqual(counted, state.boards.flatMap(() => Array.from({ length: PAIRS }, (_, n) => n < PAIRS / 2)));
+});
+
+test('a stone names the sum reckoned for it; where it is a pair to know by heart, the practice finds its key', () => {
+    assert.equal(factIn(sumOf({ target: 100, stones: [30, 70] }, 0)), 'pair 30 70');
+    assert.equal(factIn(sumOf({ target: 100, stones: [30, 70] }, 1)), 'pair 30 70');
+    assert.equal(factIn(sumOf({ target: 10, stones: [4, 6] }, 0)), 'pair 4 6');
+    assert.equal(sumOf({ target: 100, stones: [25, 75], writes: ['percent'] }, 0), ''); // "25 %" is no number pair
+    let pairs = 0, none = 0;
+    for (let grade = 1; grade <= 13; grade++) {
+        const random = seeded(grade * 17);
+        for (let i = 0; i < 40; i++) for (const board of newRound({ grade, random }).boards) board.stones.forEach((_, at) => {
+            const key = factIn(sumOf(board, at));
+            if (!key) { none += 1; return; }
+            pairs += 1;
+            assert.match(key, /^pair \d+ \d+$/);
+            assert.equal(key.split(' ').slice(1).reduce((sum, part) => sum + Number(part), 0), board.target, key);
+            assert.ok(!board.writes, key);
+        });
+    }
+    assert.ok(pairs > 1000 && none > 1000, `${pairs} stones of pairs to know by heart, ${none} of others`);
 });

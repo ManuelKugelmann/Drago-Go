@@ -41,18 +41,18 @@
     border-radius: 4px;
     background: rgb(240 228 200 / 0.6);
     color: #2a1a00;
-    font-size: max(9.5px, var(--book) * 0.098); /* "Italienisch" keeps clear of the edges */
-    font-weight: 700;
-    line-height: 1;
+    font: 700 max(12px, var(--book) * 0.1)/1 var(--lettering);
 }
+/* a small book: its field is wider than the painted one, for "Italienisch" is */
+@media (max-width: 300px), (max-height: 480px) { .book-title { left: 52%; width: max(64%, 72px); translate: -50% 0; background: #ebdfc0; box-shadow: 0 0 0 1px rgb(70 48 26 / 0.45); } }
 /* the tick beside the title: this one is learned */
 .school-book .kit-mark { position: absolute; left: 40%; top: 54%; font-size: calc(var(--book) * 0.24); filter: drop-shadow(0 0 3px #fff6da) drop-shadow(0 0 2px #fff6da); }
-.asking .school-book[aria-pressed='false'] { rotate: -9deg; translate: 0 5%; filter: saturate(0.45) brightness(0.86); }
+.asking .school-book[aria-pressed='false'] { rotate: -7deg; translate: 0 1%; filter: saturate(0.45) brightness(0.86); }
 .school-book[aria-pressed='false'] .kit-mark { visibility: hidden; }
 
 /* The bag with what the child takes along: books stand between its open lid and its front. */
 .asking-foot .subjects-done.school-bag {
-    --bag: min(var(--high) * 0.215, var(--high) * 0.5 - var(--book) * 1.333 + 25px); /* its height: as much as is free under the books */
+    --bag: min(var(--high) * 0.215, var(--high) * 0.5 - var(--book) * 1.333 + 14px); /* its height: as much as is free under the books */
     flex: none;
     width: calc(var(--bag) * 300 / 380);
     min-width: 0;

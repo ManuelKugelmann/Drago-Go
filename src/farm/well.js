@@ -6,7 +6,7 @@ import './well.css';
 import { topScreenLately } from '../back.js';
 import { element } from '../base/dom.js';
 import { calm } from '../calm.js';
-import { createSettle, lines } from '../clear/settle.js';
+import { createSettle, lines, tellIn } from '../clear/settle.js';
 import { PATH } from '../data/farmFields.js';
 import { DRAWING, MOST_BUCKETS, WELL, YARDS } from '../data/well.js';
 import { farBehind } from '../data/backdrops.js';
@@ -16,7 +16,8 @@ import { mountDragon } from '../dragons/canvas.js';
 import { emit } from '../events.js';
 import { createHand } from '../games/hand.js';
 import { appear } from '../kit/appear.js';
-import { speaks } from '../kit/speaks.js';
+import { reply } from '../kit/reply.js';
+import { mouthIn, speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
 import { blend } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
@@ -27,11 +28,12 @@ import { closed } from '../storage/learned.js';
 import { waterSum } from '../tasks/water.js';
 import { sizeOf } from '../unpacked.js';
 import { pathMesh, rowsBetween, stepped, tuftsAlong } from './ground.js';
-import { TUFT, TURF } from './turf.js';
-import { WALL, WALL_ARTS, layWalls } from './walls.js';
+import { layGrass, TUFT, TURF, turfRow } from './turf.js';
+import { WALL_ARTS, layWalls } from './walls.js';
 import { yardIn } from './well-layout.js';
 import { wellPictures } from './well-picture.js';
 
+const MOUTH = [0.21, 0.58]; // of the dragon, from where it stands, to the right and up: shares of its height
 const COMES_MS = 640, HURRY = 0.4, FLIES_MS = 380, QUICK_MS = 33, HOPS = 0.5; // a bucket comes up, and so much faster for each that is still wanted; it goes to its place; units: how high on its way
 const DRAGON = 1.9, FINGER = 56, NET = 0.36; // units high; px; how fine the net of the ground is, units
 const SOIL = PATH.art, BEHIND = -3.4; // the trodden earth; z from where on the plants of the farm are seen here, too
@@ -51,7 +53,8 @@ export async function openWell({ friend, grade, thirsty }) {
         crank.setAttribute('aria-label', DRAWING.crank);
         out.setAttribute('aria-label', DRAWING.back);
         says.setAttribute('role', 'status');
-        speaks(says);
+        const balloon = speaks(says, () => mouth ? [mouth[0] - says.getBoundingClientRect().left, mouth[1] - says.getBoundingClientRect().top] : mouthIn(spot, says));
+        reply(go);
         header.append(title, back);
         asSignpost(back);
         const light = blend(dark, (name) => LIGHTS[name]);
@@ -59,12 +62,12 @@ export async function openWell({ friend, grade, thirsty }) {
         screen.append(canvas, spot, row, crank, out, header, says, go);
         document.body.append(screen);
 
-        let place = null, live = null, loop = null, yard = null, over = false;
+        let turf = null, place = null, live = null, loop = null, yard = null, over = false, mouth = null; // px in the scene; null: the dragon lies on the screen
         let full = 0, waiting = 0, up = null, seen = 0, drawn = -1; // buckets that stand there; how many are still wanted; how far the next one has come, 0 .. 1; when that was; how many are laid
         const flying = new Map(); // number of a bucket -> since when it is on its way
         const hand = createHand(screen);
 
-        const told = (...said) => { says.replaceChildren(said.slice(0, -1).map((line) => `${line}\n`).join(''), element('b', '', said.at(-1))); };
+        const told = (...said) => tellIn(says, said);
         const ask = () => told(DRAWING.thirsty[sum.beds], ...lines(sum.text), DRAWING.ask);
 
         /** A bucket with its shadow; at: [x, z], lifted: units over the ground. */
@@ -95,6 +98,7 @@ export async function openWell({ friend, grade, thirsty }) {
             const { stage, height } = place.land, { x, z, high } = yard.well;
             stage.sheet('well-shadow', { at: [x, height(x, z), z - 0.02], width: high * 0.9, height: high * 0.24, below: 0.42, picture: place.land.shadow, onTop: true, shared: true });
             stage.sheet('well', { at: [x, height(x, z), z], width: high * WELL.shape, height: high, below: 0.03, picture: pictures.well, onTop: true, light: light.things });
+            layGrass(place.land, 'well', { at: [x, z], wide: high * WELL.shape * 0.86, seed: 3 }, turf ??= turfRow(TURF.map((name) => place.land.picture(name))), light);
         }
         const boxOf = ([x, z], wide, high) => { const { x: left, y, unit } = place.land.pxOf([x, place.land.height(x, z), z]), width = Math.max(FINGER, wide * unit), tall = Math.max(FINGER, high * unit); return { left: left - width / 2, top: y - tall, width, height: tall }; };
         const lay = (node, box) => { for (const [side, px] of Object.entries(box)) node.style[side] = `${px}px`; };
@@ -110,10 +114,10 @@ export async function openWell({ friend, grade, thirsty }) {
             drawn = 0;
             layBuckets(performance.now());
             lay(crank, boxOf([yard.well.x, yard.well.z], yard.well.high * WELL.shape, yard.well.high));
-            const first = boxOf(yard.spots[0], yard.bucket * 1.2, yard.bucket), last = boxOf(yard.spots.at(-1), yard.bucket * 1.2, yard.bucket), right = boxOf(yard.spots[4], yard.bucket * 1.2, yard.bucket);
-            lay(out, { left: first.left, top: first.top, width: right.left + right.width - first.left, height: last.top + last.height - first.top });
+            const all = yard.spots.map((spot) => boxOf(spot, yard.bucket * 1.2, yard.bucket)), left = Math.min(...all.map((box) => box.left)), top = Math.min(...all.map((box) => box.top));
+            lay(out, { left, top, width: Math.max(...all.map((box) => box.left + box.width)) - left, height: Math.max(...all.map((box) => box.top + box.height)) - top });
         }
-        function standDragon() { const [x, z] = yard.dragon, { x: left, y, unit } = place.land.pxOf([x, place.land.height(x, z), z]); place.stand({ x: left, y, tall: DRAGON * unit }); }
+        function standDragon() { const [x, z] = yard.dragon, { x: left, y, unit } = place.land.pxOf([x, place.land.height(x, z), z]); const tall = DRAGON * unit; place.stand({ x: left, y, tall }); mouth = [left + MOUTH[0] * tall, y - MOUTH[1] * tall]; balloon.again(); }
         function layFlat() {
             row.replaceChildren(...Array.from({ length: full }, () => { const one = Object.assign(document.createElement('canvas'), { width: 120, height: 120 }); one.getContext('2d').drawImage(pictures.full, 0, 0, 120, 120); return one; }));
             lay(out, { left: row.offsetLeft, top: row.offsetTop, width: row.offsetWidth, height: row.offsetHeight });
@@ -161,10 +165,10 @@ export async function openWell({ friend, grade, thirsty }) {
         out.addEventListener('click', () => { if (settle.locked() || over || up !== null || waiting || !full) return; full--; flying.delete(full); emit('well:pour'); shown(); });
         go.addEventListener('click', () => { if (!over && count() === full) settle.check(full); });
         back.addEventListener('click', () => leave(0));
-        const goFlat = () => { place = null; screen.classList.remove('deep'); crank.replaceChildren(pictures.well); lay(crank, { left: screen.clientWidth * 0.5, top: screen.clientHeight * 0.28, width: 150, height: 207 }); layFlat(); };
+        const goFlat = () => { place = mouth = null; screen.classList.remove('deep'); crank.replaceChildren(pictures.well); lay(crank, { left: screen.clientWidth * 0.5, top: screen.clientHeight * 0.28, width: 150, height: 207 }); layFlat(); };
         const plants = FIELD_PLANTS.filter(({ art, z }) => z < BEHIND && art !== 'farm/well'), grown = Object.values(YARDS).flatMap((one) => one.plants).map(({ art }) => art);
         const shape = (hill, seen, low, ends) => { const { steps } = yardIn(seen); return { height: stepped(hill, steps), step: NET, rowsAt: rowsBetween(steps, { ...ends, step: NET }) }; };
-        const ready = createHillside(canvas, { light, plants, arts: [...new Set([SOIL, TURF[1], ...WALL_ARTS, ...grown])], far: farBehind('field'), shape, laid, lost: goFlat }).then((made) => {
+        const ready = createHillside(canvas, { light, plants, arts: [...new Set([SOIL, ...TURF, ...WALL_ARTS, ...grown])], far: farBehind('field'), shape, laid, lost: goFlat }).then((made) => {
             if (over) return made?.leave();
             if (!made) return goFlat();
             place = made;

@@ -10,7 +10,7 @@
     position: absolute;
     inset: 0;
     isolation: isolate; /* some games lay their picture behind everything else in here */
-    overflow: hidden auto; /* what reaches over the glass at the sides is cut: a game is never moved sideways */
+    overflow: clip; /* what reaches over the glass is cut, a painted ground under the board as well: a game is never moved by a wiping finger */
     --game-side: 16px; /* the free edge left and right; a game that reaches to the glass takes it back by this */
     padding: max(12px, env(safe-area-inset-top)) var(--game-side) max(16px, env(safe-area-inset-bottom));
     display: flex;
@@ -85,7 +85,7 @@
     font: 600 clamp(15px, 4.3 * var(--vw), 19px)/1.22 var(--lettering);
     text-wrap: balance;
 }
-:is(.game-apart, .game-with, .game-over, .game-asked) .game-say::after {
+:is(.game-apart, .game-over, .game-asked) .game-say::after {
     content: '';
     position: absolute;
     z-index: -1;
@@ -102,7 +102,10 @@
 .game-say:empty { visibility: hidden; }
 .game-say[data-few] { font-size: 26px; font-weight: 800; } /* a short call like "Super!" stands out (FEW in shell.js) */
 
-/* What a game counts (count() in shell.js: the lamps of its rounds, a place) lies in the bubble's own lower edge, so there is one thing to look at.
+/* What a game counts (count() in shell.js: the lamps of its rounds, a place) hangs under the bubble, so there is one thing to look at: at one place whatever
+   is said, just below the lowest line a balloon can have there (--count-foot: the balloon reaches 3 px over the words' room, its ink a little more). Where
+   the bubble points down to the dragon (.game-apart) it hangs beside that tail (--tail), from there to the bubble's right end; lamps that need more reach
+   back under the tail.
    The row (--count-high) is there from the start: the lower bubble of a game that shows the dragon itself is higher by it (--count-more), the
    other has the room. The row is the head's last part, drawn back over the bubble.
    Where a bubble must not be higher (a low window) a game lays the row beside the words instead, at the bubble's right end:
@@ -110,6 +113,7 @@
    it hangs under the whole head: --count-high: 0px; --count-wide: 100%; --count-foot: minus the row's height. */
 .game-count { display: none; }
 .game-counts { --count-high: 22px; --count-more: var(--count-high); --count-wide: calc(100% - 20px); }
+.game-apart.game-counts { --count-wide: calc(100% - var(--tail, 18%) - 34px); }
 .game-counts:not(.game-apart) { --count-more: 0px; }
 .game-counts:is(.game-over, .game-asked) { --count-high: 0px; }
 .game-counts:not(.game-over, .game-asked) .game-count {
@@ -119,7 +123,7 @@
     box-sizing: border-box;
     width: var(--count-wide);
     min-height: var(--count-high);
-    margin: auto 10px var(--count-foot, calc(var(--line) + 3px)) calc(-10px - var(--head-gap) - var(--count-wide));
+    margin: auto 10px var(--count-foot, -7px) calc(-10px - var(--head-gap) - var(--count-wide));
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -128,6 +132,7 @@
 }
 .game-counts:not(.game-over, .game-asked) .game-say { padding-bottom: calc(5.5px + var(--count-high)); padding-right: calc(10.5px + var(--count-side, 0px)); }
 .game-count > :only-child { margin: 0 auto; } /* lamps alone hang in the middle */
+.game-counts:not(.game-over, .game-asked) .game-count:has(> :only-child) { justify-content: flex-end; } /* and too many for the row begin further left, not beyond the bubble's end */
 .game .game-count .lights { --lamp: clamp(11px, 4.4 * var(--vw), 16px); flex: none; }
 
 .game-close { position: absolute; z-index: 2; top: var(--at-top); left: var(--at-left); }
@@ -164,7 +169,7 @@
     .game { --head-gap: 9px; }
     .game-say { padding: 3px 6px; }
     .game-counts { --count-wide: calc(100% - 12px); }
-    .game-counts:not(.game-over, .game-asked) .game-count { margin: auto 6px var(--count-foot, calc(var(--line) + 2px)) calc(-6px - var(--head-gap) - var(--count-wide)); }
+    .game-counts:not(.game-over, .game-asked) .game-count { margin: auto 6px var(--count-foot, -7px) calc(-6px - var(--head-gap) - var(--count-wide)); }
     .game-counts:not(.game-over, .game-asked) .game-say { padding-bottom: calc(3px + var(--count-high)); padding-right: 6px; }
 }
 
@@ -174,6 +179,9 @@
 }
 
 /* at the end, and when it asks about leaving, the bubble stands over the large dragon; there is no way out beside it */
+/* The end of a round and the question about leaving are words and answers only: on a phone whose writing is set large they may be higher than the
+   window, and then they are moved up and down. */
+.game:is(.game-over, .game-asked) { overflow: hidden auto; }
 :is(.game-over, .game-asked) .game-head { margin-top: auto; padding-left: 0; justify-content: center; }
 :is(.game-over, .game-asked) .game-say { --tail: calc(50% - 7px); flex: 0 1 320px; }
 :is(.game-over, .game-asked) .game-cheer { margin-top: 0; }
@@ -205,6 +213,22 @@
 .game-cheer { --wide: min(100%, 340px, 60 * var(--vh)); position: relative; z-index: 1; flex: none; width: var(--wide); margin: auto 0 calc(-0.068 * var(--wide) - 4px); line-height: 0; pointer-events: none; }
 .game-cheer[hidden] { display: none; }
 .game-skin { position: absolute; inset: 0 0 calc(0.068 * var(--wide) + 4px); pointer-events: auto; }
+/* where the painting is all water (options.water) it stands on the flat stone of the meetings, the water round its foot; that reaches so far down that the answers need more room */
+.game-water .game-cheer { margin-bottom: calc(0.02 * var(--wide)); }
+.game-water .game-cheer::before, .game-water .game-cheer::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 17%;
+    bottom: calc(-0.021 * var(--wide));
+    width: 66%;
+    height: calc(0.185 * var(--wide)); /* its lowest fifth lies under water */
+    background: url(/art/encounter/stone-flat.webp) 50% 0 / 100% auto no-repeat;
+    -webkit-mask: linear-gradient(#000 66%, transparent 96%);
+    mask: linear-gradient(#000 66%, transparent 96%);
+    filter: var(--light-dragon, none);
+}
+.game-water .game-cheer::after { background: url(/art/encounter/waterline.webp) 50% calc(0.043 * var(--wide)) / 108% auto no-repeat; }
 @container game (min-width: 600px) and (min-height: 700px) { .game-cheer { --wide: 560px; } }
 .game-end, .game-asked .game-leave { position: relative; z-index: 0; flex: none; margin-bottom: clamp(18px, 6cqh, 64px); }
 :is(.game-end, .game-leave) button { padding: 0 24px; font-size: 20px; }
@@ -322,7 +346,7 @@
         padding-right: max(var(--game-side), env(safe-area-inset-right));
     }
     .game-strips > .game-head { grid-area: 1 / 2; max-width: none; padding-left: 0; }
-    .game-strips.game-counts { --count-high: 16px; } /* the strip is low: a lower row */
+    .game-strips.game-counts { --count-high: 16px; --count-foot: -8px; } /* the strip is low: a lower row */
     .game-strips .game-count .lights { --lamp: 12px; }
     .game-strips > .game-stage:not([hidden]) {
         grid-area: 1 / 1 / -1 / -1;
@@ -334,22 +358,30 @@
     }
     .game-strips > .game-stage > * { display: contents; }
 }
-/* the end of a round and the question about leaving, held sideways: the words on the left, on the right the dragon and the answers */
+/* the end of a round and the question about leaving, held sideways: on the right the dragon, its feet near the lower edge, where every painting has its ground (--foot: how high);
+   on the left what it says, as high as its mouth (--grown: how tall it is, shell.js), and the answers under that */
 @container game (min-width: 560px) and (max-height: 480px) {
     .game:has(.game-cheer:not([hidden])) {
+        --wide: min(50 * var(--vw) - 22px, 400px, (100 * var(--vh) - 92px) * 1.45);
+        --foot: calc(6 * var(--vh));
+        --answers: 74px;
         display: grid;
-        grid-template: auto auto / repeat(2, minmax(0, 400px));
-        place-content: center;
+        grid-template: minmax(0, 1fr) var(--answers) / repeat(2, minmax(0, 400px));
+        justify-content: center;
         justify-items: center;
+        align-items: end;
+        row-gap: 0;
     }
-    :is(.game-over, .game-asked) > .game-head { grid-area: 1 / 1; align-self: center; margin: 0; }
-    .game > .game-cheer { --wide: min(100%, (100 * var(--vh) - 92px) * 1.45); grid-area: 1 / 2; margin-top: 0; }
-    .game > .game-end, .game-asked > .game-leave { grid-area: 2 / 2; margin: 0 0 18px; }
+    .game-water:has(.game-cheer:not([hidden])) { --foot: calc(0.09 * var(--wide)); } /* there the stone has to have its room */
+    :is(.game-over, .game-asked) > .game-head { grid-area: 1 / 1; margin: 0 0 max(4px, 0.36 * var(--wide) * var(--grown, 1) - var(--answers) - 36px); }
+    .game > .game-cheer { --wide: inherit; grid-area: 1 / 2 / 3 / 3; margin: 0 0 calc(var(--foot) - 0.068 * var(--wide)); }
+    .game > .game-end, .game-asked > .game-leave { grid-area: 2 / 1; align-self: start; margin: 0; }
     :is(.game-over, .game-asked) .game-say::after { left: 100%; top: 44%; } /* the dragon stands on the right */
 }
 /* a small phone held sideways */
 @container game (min-width: 560px) and (max-width: 700px) and (max-height: 480px) {
     .game { --head-gap: 9px; }
+    :is(.game-over, .game-asked) > :is(.game-end, .game-leave) { z-index: 2; flex-wrap: nowrap; justify-self: start; width: max-content; max-width: none; } /* two long answers reach in under the dragon's wing; they are what is tapped there */
 }
 /* a window nearly as high as wide: beside such a board the words need more height */
 @container game (min-width: 560px) and (max-width: 605px) and (min-height: 440px) and (max-height: 480px) {

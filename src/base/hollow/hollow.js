@@ -7,12 +7,14 @@ import { GLIMPSES } from '../../data/glimpse.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { dragonImage, soonestStill, stillPainted } from '../../dragons/canvas.js';
 import { createLean } from '../../encounter/lean.js';
-import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
+import { detail, PLAIN_FROM } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
 import { drawn, pictures } from '../../kit/appear.js';
 import { gripPicture } from '../../kit/grip.js';
 import { kitMark } from '../../kit/kit.js';
 import { needMark } from '../../kit/outlines.js';
+import { thinksOf } from '../../kit/thinks.js';
+import { speaks as inBalloon } from '../../kit/speaks.js';
 import { asideOf, gripped, pointAt, within } from '../../kit/pan.js';
 import { isWinter } from '../../kit/winter.js';
 import { createLoop } from '../../loop.js';
@@ -24,11 +26,13 @@ import { createHollowScene } from './scene.js';
 import { boardBox } from './signs.js';
 import { createTravellers } from './travellers.js';
 import { vistaOf } from './vista.js';
-import { SIGNS_END, doorAt, hollowOn, lookFor } from './window.js';
+import { SIGNS_END, doorAt, hollowOn, isBehind, isSeen, lookFor, standsAt } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
 const BESIDE_EACH = [0, -0.75, 0.75]; // where they stand on a flat painting, in shares of their size
-const NEEDS = { at: 0.06, under: 80 }; // what they need is shown at this share of the opening's height, but so many px below the upper edge: the signpost is there
+const MOUTH = 0.3, OVER = 24; // of a dragon's height, from the top; px from its head to the words over it
+const NEEDS = { at: 0.06, under: 80, over: 52 }; // what they need is shown at this share of the opening's height, but so many px below the upper edge: the signpost is there; over one that lies: so many px above its head
+const HEAD = { up: { aside: 0.1, high: 1 }, lies: { aside: 0.27, high: 0.36 } }; // shares of a dragon's height: how far before the middle of its picture its head is, and how high it reaches
 const BESIDE = 6; // px that stay free beside what one calls
 const SHARP = 160; // px: a small dragon is painted no larger
 const GAP = 83, ON_THE_WAY = 42; // ms from picture to picture: it moves on twos, as a drawn film does; twice as often while a dragon is on its way
@@ -109,7 +113,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     function travel(seconds) {
         const most = calm() ? 0 : TRAVELLERS[detail('scene')] ?? 0, relief = scene.relief();
         if (!relief || camera) return;
-        const free = [...stands].filter(([, one]) => one.picture && !one.state.asleep && !one.state.needs.length).map(([id, one]) => ({ id, room: one.room, place: one.place, friend: one.state.friend, look: optionsOf(one.state.resident) }));
+        const free = [...stands].filter(([, one]) => one.picture && !one.state.asleep && !one.state.needs.length && doors.get(one.room).room.state === 'open').map(([id, one]) => ({ id, room: one.room, place: one.place, friend: one.state.friend, look: optionsOf(one.state.resident) }));
         away = travellers.step(seconds, { dragons: free, doors: [...doors.values()].filter(({ room }) => room.state === 'open').map(({ room }) => room.id), relief, size: SHARP, most });
         scene.travel(away);
     }
@@ -133,6 +137,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         const { x, y, zoom } = look, [width, height] = size();
         signs.style.transform = `translate(${width / 2 - x * zoom}px, ${height / 2 - y * zoom}px) scale(${zoom})`;
         signs.style.setProperty('--near', zoom);
+        hideBehind();
         if (!scene) flat();
         held = performance.now();
         loop.wake();
@@ -147,7 +152,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         button.type = 'button';
         need.hidden = true;
         button.append(need, sign);
-        const door = { button, need, sign, drawn: '', needs: '', speaks: null, asks: undefined, room };
+        const door = { button, need, sign, drawn: '', needs: '', speaks: null, balloon: null, asks: undefined, room };
         button.addEventListener('click', (event) => {
             event.stopPropagation();
             const asks = need.contains(event.target) ? door.speaks?.id ?? door.asks : undefined;
@@ -167,15 +172,32 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     }
 
     /** The bubble at an opening: the marks of what is needed there, or what one of them calls out. */
-    function writeNeed({ need, needs, speaks }) {
-        need.innerHTML = (speaks ? [speaks.want] : needs.split(' ').filter(Boolean)).map(needMark).join('');
+    function writeNeed(door) {
+        const { need, needs, speaks } = door;
+        door.balloon?.stop();
+        door.balloon = null;
+        need.innerHTML = speaks ? needMark(speaks.want) : thinksOf(needs.split(' ').filter(Boolean));
         if (speaks) need.append(speaks.text);
         need.hidden = !needs && !speaks;
-        need.classList.toggle('base-says', Boolean(speaks));
+        for (const one of ['base-says', 'speaks']) need.classList.toggle(one, Boolean(speaks)); // as wide as it will be in its balloon, before it is measured
         need.style.translate = '';
+        need.classList.remove('base-unseen');
         if (!speaks) return;
-        const box = need.getBoundingClientRect(), all = node.getBoundingClientRect(), aside = Math.max(0, all.left + BESIDE - box.left) - Math.max(0, box.right - all.right + BESIDE);
-        need.style.translate = `calc(-50% + ${aside / look.zoom}px) ${Math.max(0, all.top + SIGNS_END - box.top) / look.zoom}px`; // neither over the edge of the window nor behind the signs at the top
+        placeWords(door);
+        door.balloon = inBalloon(need, () => {
+            const seen = speakerIn(door), at = need.getBoundingClientRect(), scale = at.width / need.offsetWidth || 1;
+            return seen && [(seen.left + seen.width * (scene ? 0.5 + placed(speakerOf(door)).aside : 0.5) - at.left) / scale, (seen.top + seen.height * MOUTH - at.top) / scale];
+        });
+    }
+    const speakerOf = ({ speaks }) => stands.get(speaks.id) ?? [...stands.values()].find(({ room }) => room === speaks.room);
+    const speakerIn = (door) => { const seen = speakerOf(door)?.node.getBoundingClientRect(); return seen?.width ? seen : null; };
+    /** What one calls hangs over its head, neither over the edge of the window nor behind the signs at the top; also while the picture is moved. Is the dragon out of sight, so are its words. */
+    function placeWords(door) {
+        const { need } = door, all = node.getBoundingClientRect(), dragon = speakerIn(door), [wide, high] = [need.offsetWidth, need.offsetHeight].map((side) => side * look.zoom);
+        const { left: from, top } = door.button.getBoundingClientRect(), middle = from + (need.offsetLeft * look.zoom), over = top + need.offsetTop * look.zoom, left = middle - wide / 2;
+        const lift = dragon ? dragon.top - OVER - over - high : 0, aside = Math.max(0, all.left + BESIDE - left) - Math.max(0, left + wide - all.right + BESIDE);
+        need.style.translate = `calc(-50% + ${aside / look.zoom}px) ${Math.max(lift, all.top + SIGNS_END - over) / look.zoom}px`;
+        need.classList.toggle('base-unseen', Boolean(dragon) && !isSeen(dragon.left + dragon.width / 2 - all.left, dragon.top + dragon.height / 2 - all.top, all.width, all.height));
     }
 
     // Their pictures one after the other: all at once would hold the page up.
@@ -202,10 +224,26 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         paint(turn).catch((error) => console.warn(error));
         return furnished;
     }
+    const thoughts = new Map(); // room id -> where its thought hangs: the middle of its upper edge, px as in hollowOn(), and so many px of the window higher
+    /** What hangs behind the signs at the upper edge or the things in the lower corners is not shown until the picture is moved. */
+    function hideBehind() {
+        const [width, height] = size();
+        for (const [id, { x, y, lift }] of thoughts) doors.get(id).need.classList.toggle('base-behind', isBehind((x - look.x) * look.zoom + width / 2, (y - look.y) * look.zoom + height / 2 - lift, width, height));
+        for (const door of doors.values()) if (door.speaks) placeWords(door);
+    }
+    /** Where a dragon is seen in the scene, px as in hollowOn(); aside: how far to the right of its middle its head is, as a share of its width. */
+    function placed({ room, place: at, state }) {
+        const { x, y, tall } = standsAt(now, room, at), lies = optionsOf(state.resident).mood === 'sleepy', { high, ...head } = lies ? HEAD.lies : HEAD.up, aside = at === 2 ? -head.aside : head.aside;
+        return { left: x - tall / 2, top: y - tall * high, wide: tall, high: tall * high, aside, lies };
+    }
     function place() {
-        for (const [id, { button, need, sign, name }] of doors) {
+        for (const [id, { button, need, sign, name, asks }] of doors) {
             const box = now.doors[id], [wide, high] = HOLLOW.unit.map((side) => side * now.unit);
-            need.style.top = `${Math.max(box.height * NEEDS.at, NEEDS.under - (box.y - now.top))}px`;
+            const thinker = scene && stands.get(asks), over = thinker && placed(thinker), least = NEEDS.under - (box.y - now.top);
+            need.style.left = over ? `${over.left + over.wide * (0.5 + over.aside) - box.x}px` : '';
+            const top = over?.lies ? over.top - box.y : Math.max(box.height * NEEDS.at, least), lift = over?.lies ? NEEDS.over : 0;
+            need.style.top = lift ? `max(${least}px, ${top}px - ${lift}px / var(--near, 1))` : `${top}px`;
+            thoughts.set(id, { x: over ? over.left + over.wide * (0.5 + over.aside) : box.x + box.width / 2, y: box.y + top, lift });
             if (scene && name) {
                 const [left, top, right, bottom] = boardBox(id);
                 sign.style.cssText = `left:${now.middle[0] + (left - 0.5) * wide - box.x}px;top:${now.middle[1] + (top - 0.5) * high - box.y}px;width:${(right - left) * wide}px;height:${(bottom - top) * high}px`;
@@ -213,9 +251,15 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             button.style.cssText = `left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px`;
         }
         for (const one of stands.values()) {
+            if (scene) {
+                const { left, top, wide, high } = placed(one), { x, y } = now.doors[one.room];
+                one.node.style.cssText = `left:${left + wide / 2 - x}px;top:${top - y}px;width:${wide}px;height:${high}px`;
+                continue;
+            }
             const { foot, tall, x, y } = now.doors[one.room], size = Math.max(24, tall * 0.8);
             one.node.style.cssText = `left:${foot.x - x + (plain ? BESIDE_EACH[one.place] * size : 0)}px;top:${foot.y - y - size}px;width:${size}px;height:${size}px`;
         }
+        if (look) hideBehind();
     }
 
     return {
@@ -245,7 +289,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
                 if (door.drawn !== look) {
                     door.drawn = look;
                     door.sign.textContent = name;
-                    if (room.state === 'work') door.sign.insertAdjacentHTML('beforeend', ` · ${cost} ${kitMark('star', '⭐')}`);
+                    if (cost) door.sign.insertAdjacentHTML('beforeend', ` · ${cost} ${kitMark('star', '⭐')}`);
                 }
                 const atHome = room.friends.map(facts.friendOf).filter((one) => !one.gone), needs = [...new Set(atHome.flatMap((one) => one.needs))].join(' ');
                 door.asks = atHome.find((one) => one.needs.length)?.friend.id;
@@ -284,6 +328,9 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         egg(picture) { opening.then(() => { scene?.egg(picture); loop.wake(); }); },
         fly(to) { camera = to; host.classList.toggle('base-flying', Boolean(to)); if (to) loop.wake(); },
         camera: () => look,
+        /** Where the view is when whoever stands before this opening is seen; and from now on it is there. */
+        viewOf: (id) => lookFor([id], now, ...size()),
+        lookAt(to) { this.fly(null); look = to; follow(); },
         /** How much of the picture's width and height the window shows, 0 .. 1. */
         seenPart: () => size().map((side, i) => Math.min(1, side / (now.size[i] * now.unit * look.zoom))),
         doorAt: (x, y, reach) => doorAt(now.doors, ...pointAt(look, [x, y], ...size()), reach),

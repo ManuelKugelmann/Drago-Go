@@ -122,7 +122,6 @@ export function drawDragon(ctx, d, view) {
   const addTube = (Gr, sm, i0, i1, k, fill, o) => { let r = 0; for (let i = i0; i <= i1; i++) r = Math.max(r, sm[i].r);
     Gr.sh.push({ k, f: fill, nol: o && o.nol, sm, i0, i1, r, scales: o && o.scales, plates: o && o.plates, limb: o && o.limb, edge: o && o.edge, ramp: o && o.ramp, core: o && o.core, p: c => { c.beginPath(); tubePath(c, sm, i0, i1, 0, 0, 1, true); } }); };
   const tube = (Gr, p3, radii, fill, k, o) => { const sm = smoothPath(p3.map(PR), radii.map(r => r * s), 4); addTube(Gr, sm, 0, sm.length - 1, k, fill, o); return sm; };
-  const cap = (Gr, a, b, ra, rb, fill, kk, nol) => tube(Gr, [a, b], [ra, rb], fill, (key(a) + key(b)) / 2 + (kk || 0), { nol });
   const ball = (Gr, a, r, fill, kk, nol) => tube(Gr, [a], [r], fill, key(a) + (kk || 0), { nol });
   const cone = (Gr, b, t, hw, fill, kk) => { const B = PR(b), Tp = PR(t), dx = Tp[0] - B[0], dy = Tp[1] - B[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * hw * s, ny = dx / l * hw * s;
     Gr.sh.push({ k: key(b) + (kk || 0), f: fill, cone: [B[0], B[1], Tp[0], Tp[1]], p: c => { c.beginPath(); c.moveTo(B[0] + nx, B[1] + ny); c.lineTo(Tp[0], Tp[1]); c.lineTo(B[0] - nx, B[1] - ny); c.closePath(); } }); };

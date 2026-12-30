@@ -1,37 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FIRST_PLAYER, addPlayer, addressed, canAdd, canRemove, choosePlayer, removePlayer, currentName, hasChosenName, isTaken, onShelf, playersFrom, proposeNames, renameCurrent, saveSuffix, tidyName } from '../src/storage/players-value.js';
-import { MAX_PLAYERS, NAME_LETTERS, PLAYER_ADJECTIVES, PLAYER_ANIMALS } from '../src/data/players.js';
-
-function seeded(seed) {
-    let s = seed >>> 0;
-    return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-}
+import { FIRST_PLAYER, addPlayer, addressed, canAdd, canRemove, choosePlayer, removePlayer, currentName, hasChosenName, isTaken, nextDefault, onShelf, playersFrom, renameCurrent, saveSuffix, tidyName } from '../src/storage/players-value.js';
+import { DEFAULT_NAMES, MAX_PLAYERS, NAME_LETTERS } from '../src/data/players.js';
 
 test('players: the first player keeps the old save, every other gets a save of their own', () => {
     assert.equal(saveSuffix(FIRST_PLAYER), '');
     assert.equal(saveSuffix('b'), '#b');
-    const fresh = playersFrom(null, 'Flinker Fuchs');
-    assert.deepEqual(fresh, { current: FIRST_PLAYER, list: [{ id: FIRST_PLAYER, name: 'Flinker Fuchs' }] });
+    const fresh = playersFrom(null);
+    assert.deepEqual(fresh, { current: FIRST_PLAYER, list: [{ id: FIRST_PLAYER, name: 'Player One' }] });
     const two = addPlayer(fresh, 'Mutige Eule');
     assert.equal(two.current, 'b', 'the new player plays at once');
     assert.equal(currentName(two), 'Mutige Eule');
-    assert.equal(currentName(choosePlayer(two, FIRST_PLAYER)), 'Flinker Fuchs');
+    assert.equal(currentName(choosePlayer(two, FIRST_PLAYER)), 'Player One');
     assert.equal(choosePlayer(two, 'z'), two, 'an unknown player changes nothing');
 });
 
 test('players: a broken or foreign record never loses the first save', () => {
     for (const broken of [undefined, 'text', { list: 'no' }, { current: 'b', list: [] }, { current: 'a', list: [{ id: 'A1', name: 'x' }, { id: 'b' }] }]) {
-        const players = playersFrom(broken, 'Schlaues Wiesel');
+        const players = playersFrom(broken);
         assert.equal(players.current, FIRST_PLAYER, JSON.stringify(broken));
         assert.equal(players.list.length, 1);
     }
-    const kept = playersFrom({ current: 'q', list: [{ id: 'a', name: 'Eins' }, { id: 'b', name: 'Zwei' }, { id: 'b', name: 'Doppelt' }] }, 'x');
-    assert.deepEqual(kept, { current: 'a', list: [{ id: 'a', name: 'Eins' }, { id: 'b', name: 'Zwei' }] });
+    const kept = playersFrom({ current: 'q', list: [{ id: 'a', name: 'Eins', named: true }, { id: 'b', name: 'Zwei' }, { id: 'b', name: 'Doppelt' }] });
+    assert.deepEqual(kept, { current: 'a', list: [{ id: 'a', name: 'Eins', named: true }, { id: 'b', name: 'Zwei' }] });
 });
 
 test('players: the device holds a handful of players, then no more', () => {
-    let players = playersFrom(null, 'Eins');
+    let players = playersFrom(null);
     for (let i = 1; i < MAX_PLAYERS; i++) players = addPlayer(players, `Name ${i}`);
     assert.equal(players.list.length, MAX_PLAYERS);
     assert.equal(canAdd(players), false);
@@ -40,7 +35,7 @@ test('players: the device holds a handful of players, then no more', () => {
 });
 
 test('players: another player can be taken off the device, the one who is playing never', () => {
-    let players = addPlayer(addPlayer(playersFrom(null, 'Flinker Fuchs'), 'Mutige Eule'), 'Schlauer Dachs');
+    let players = addPlayer(addPlayer(playersFrom(null), 'Mutige Eule'), 'Schlauer Dachs');
     assert.equal(players.current, 'c');
     assert.equal(canRemove(players, 'c'), false, 'not oneself');
     assert.equal(removePlayer(players, 'c'), players);
@@ -54,20 +49,15 @@ test('players: another player can be taken off the device, the one who is playin
     assert.deepEqual(removePlayer(players, 'a').list.map((p) => p.id), ['c']);
 });
 
-test('players: names are picked from proposals – different ones, none that is taken, with the right ending', () => {
-    const names = proposeNames(seeded(7), 6, ['Flinker Fuchs']);
-    assert.equal(names.length, 6);
-    assert.equal(new Set(names).size, 6);
-    assert.ok(!names.includes('Flinker Fuchs'));
-    const endings = { m: 'er', f: 'e', n: 'es' };
-    for (const name of proposeNames(seeded(3), 40)) {
-        const [adjective, animal] = name.split(' ');
-        const found = PLAYER_ANIMALS.find((each) => each.name === animal);
-        assert.ok(found, name);
-        const stem = PLAYER_ADJECTIVES.find((each) => adjective === each + endings[found.g]);
-        assert.ok(stem, `${name}: the adjective must agree with the animal`);
-        assert.ok(name.length <= 18, `${name}: fits on a button`);
-    }
+test('players: who has written no name is called Player One, a new player the next number that is free', () => {
+    assert.equal(DEFAULT_NAMES[0], 'Player One');
+    let players = playersFrom(null);
+    assert.equal(nextDefault(players), 'Player Two');
+    players = addPlayer(renameCurrent(players, 'Mia'), 'player two');
+    assert.equal(nextDefault(players), 'Player One', 'hers is free again');
+    assert.equal(nextDefault(addPlayer(players, 'Player One')), 'Player Three');
+    for (const name of DEFAULT_NAMES) assert.equal(tidyName(name), name, 'fits on its sign');
+    assert.equal(currentName(playersFrom({ current: 'a', list: [{ id: 'a', name: 'Lustige Robbe' }] })), 'Player One', 'a name the game had made up is gone');
 });
 
 test('players: a typed name is tidied up, and nothing but spaces or marks is none', () => {
@@ -82,16 +72,16 @@ test('players: a typed name is tidied up, and nothing but spaces or marks is non
 });
 
 test('players: a new name keeps the player and the save; two of the same name are told apart', () => {
-    const two = addPlayer(playersFrom(null, 'Flinker Fuchs'), 'Mia'), renamed = renameCurrent(two, 'Drachenmia');
-    assert.deepEqual(renamed, { current: 'b', list: [{ id: 'a', name: 'Flinker Fuchs' }, { id: 'b', name: 'Drachenmia', named: true }] });
+    const two = addPlayer(playersFrom(null), 'Mia'), renamed = renameCurrent(two, 'Drachenmia');
+    assert.deepEqual(renamed, { current: 'b', list: [{ id: 'a', name: 'Player One' }, { id: 'b', name: 'Drachenmia', named: true }] });
     assert.ok(hasChosenName(renamed) && hasChosenName(two), 'a new player has chosen a name');
-    assert.ok(!hasChosenName(playersFrom(null, 'Flinker Fuchs')), 'the very first one is asked at the first start');
+    assert.ok(!hasChosenName(playersFrom(null)), 'the very first one is asked at the first start');
     assert.equal(addressed('Hallo{name}! Komm mit.', renamed), 'Hallo, Drachenmia! Komm mit.');
     assert.equal(addressed('Hallo{name}!', renameCurrent(two, 'A $& B')), 'Hallo, A $& B!', 'whatever a child types');
-    assert.equal(addressed('Hallo{name}! Komm mit.', playersFrom(null, 'Flinker Fuchs')), 'Hallo! Komm mit.', 'the game does not call a child by a name it has not chosen');
+    assert.equal(addressed('Hallo{name}! Komm mit.', playersFrom(null)), 'Hallo! Komm mit.', 'nobody is called Player One to the face');
     assert.equal(currentName(two), 'Mia', 'the old record is left alone');
-    assert.deepEqual(playersFrom(JSON.parse(JSON.stringify(renamed)), 'x'), renamed, 'and it is read back like that');
-    assert.ok(isTaken(two, 'flinker fuchs') && isTaken(two, 'MIA'));
+    assert.deepEqual(playersFrom(JSON.parse(JSON.stringify(renamed))), renamed, 'and it is read back like that');
+    assert.ok(isTaken(two, 'player one') && isTaken(two, 'MIA'));
     assert.ok(!isTaken(two, 'mia', 'b'), 'one may keep the own name');
 });
 

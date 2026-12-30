@@ -42,7 +42,7 @@ const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (
 const CLOSES = { kinds: ['gate', 'void'], fills: 0.75, least: 0.6, most: 1.3, look: 2 }; // what closes a gap in the rock is as wide as its gap: so much of it, in squares; at most so many squares the gap is looked for
 const FOOT = 0.1; // share of a thing's picture that lies under its foot
 const ROOTS = 0.12; // squares over which a thing's lower edge runs out into the ground: its picture ends in a straight line; a bush in tufts, as into grass, where the place is not of rock
-const NEARER = { thing: 1, dragon: 1.6 }; // metres before its place on the ground: nothing stands in the ground
+const NEARER = { thing: 1, dragon: 1.6, across: 3.5 }; // metres before its place on the ground: nothing stands in the ground, nor lies what leads to a higher bank in its rock
 const LIFT = 0.25; // metres what lies on the ground is above it
 const SHADE = { wide: 1.1, deep: 0.62, dragon: 1.25 }; // squares: the shade on the ground under what stands there, darkest at its foot
 const TONE = { share: 0.12, px: 64 }; // so much of the colour of the painted ground under it a thing takes on; the painting made so small, on its shorter side, to ask it
@@ -167,7 +167,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
             ctx.fillStyle = tone;
             ctx.fillRect(0, 0, 64, 64);
         }));
-        lie(`${thing.id} kind`, done ? null : at, KIND.wide, KIND.wide, lights.get(colour), KIND.lift);
+        lie(`${thing.id} kind`, done ? null : LYING(thing) ? before(at, NEARER.across) : at, KIND.wide, KIND.wide, lights.get(colour), KIND.lift);
         stage.lightOn(`${thing.id} kind`, OWN); // it shines by night as by day
     }
 
@@ -192,9 +192,12 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
             if (!at) continue;
             if (thing.kind === 'void' && state.done[thing.id]) { stage.remove(thing.id); upright.delete(thing.id); continue; } // nothing of it is left
             const paint = (ctx, T) => { ctx.translate(-thing.x * T, -thing.y * T); drawThing(ctx, island, state, thing, T, scene.art, Boolean(scene.ending || scene.found), false); };
-            // a bridge reaches from bank to bank; ice or shallow water lies level, at the height of its spot
-            if (LYING(thing)) stage.mesh(thing.id, thing.kind === 'bridge' ? crossingAt(place, thing.x, thing.y, FLAT, LIFT) : lyingAt(above(at, LIFT), up, FLAT * cell), flatPicture(px, paint), { soft: true });
-            else stand(thing, at, thing.kind === 'power' && !state.done[thing.id] ? litFromBelow(uprightPicture(px, paint), kindOf(thing)) : uprightPicture(px, paint));
+            // a bridge and a cloud over a gap reach from bank to bank; ice and stones lie level on the water, before the rock of a higher bank
+            if (LYING(thing)) {
+                const floats = thing.needs === 'ice' || thing.needs === 'water';
+                stage.mesh(thing.id, floats ? lyingAt(above(at, LIFT), up, FLAT * cell) : crossingAt(place, thing.x, thing.y, FLAT, LIFT), flatPicture(px, paint), { soft: true });
+                if (thing.kind === 'power') stage.move(thing.id, before([0, 0, 0], NEARER.across));
+            } else stand(thing, at, thing.kind === 'power' && !state.done[thing.id] ? litFromBelow(uprightPicture(px, paint), kindOf(thing)) : uprightPicture(px, paint));
             if (thing.kind === 'power') shine(thing, at, state.done[thing.id]);
         }
     }
@@ -252,8 +255,10 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
         const near = rests * chosen, over = cameraOver(place, seen, foot, free, up && !place.sky ? near - (near - 1) * up : near, width, height, place.sky ? 0 : up * 4);
         // at the end the story's last words lie over the lower part of the window: who stands in the lowest rows is seen over them (looked up now and then: they change)
         const ended = drawn?.finished && !scene.ending; // the finale looks up after Funkel instead (cameraUp)
-        if (ended && (!wordsAt || now - wordsSeen > WORDS_MS)) { wordsAt = wordsBox(); wordsSeen = now; }
-        const own = ended && wordsAt ? aboveWords(seen, over, foot, wordsAt, DRAGON * cell, width, height) : up || chosen !== 1 ? over : aboveWords(seen, over, foot, { left: 0, right: width, top: wordsFrom(width, height) }, DRAGON * cell, width, height, LOW);
+        // upright they lie over the whole lower edge while one plays, too, and with a button under them they begin higher than a few lines do
+        const upright = height > width, begin = wordsFrom(width, height);
+        if ((ended || upright) && (!wordsAt || now - wordsSeen > WORDS_MS)) { wordsAt = wordsBox(); wordsSeen = now; }
+        const own = ended && wordsAt ? aboveWords(seen, over, foot, wordsAt, DRAGON * cell, width, height) : up || chosen !== 1 ? over : aboveWords(seen, over, foot, { left: 0, right: width, top: upright && wordsAt ? Math.min(begin, wordsAt.top) : begin }, DRAGON * cell, width, height, LOW);
         // there the painting is seen up to its very top, where the sky is
         const shrine = up && groundOf(island.things.find(({ kind }) => kind === 'shrine')), high = shrine && cameraUp(place, seen, shrine, near, width, height, under), hangs = high ? { ...seen, above: seen.above * (1 - up) } : seen;
         if (high && flies === null) flies = fliesTo(high, shrine);
@@ -303,8 +308,8 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
 
     // What can be used right now and is in sight glints, one after the other. (A spot for a kind of dragon has its own light.)
     function glints(state, now) {
-        const inWindow = (thing) => { const at = groundOf(thing), spot = at && sees(at); return spot && spot.x > 0 && spot.x < size.width && spot.y > 0 && spot.y < size.height; };
-        const open = scene.walker && !calm() && detail('scene') < PLAIN_FROM && !scene.ending ? island.things.filter((thing) => approach(island, state, thing, null).can && inWindow(thing)) : [];
+        const onGlass = (thing) => { const at = groundOf(thing), spot = at && sees(at); return spot && spot.x > 0 && spot.x < size.width && spot.y > 0 && spot.y < size.height; };
+        const open = scene.walker && !calm() && detail('scene') < PLAIN_FROM && !scene.ending ? island.things.filter((thing) => approach(island, state, thing, null).can && onGlass(thing)) : [];
         const turn = Math.floor(now / GLINT.every), part = (now % GLINT.every) / GLINT.lasts, at = open.length && part < 1 ? groundOf(open[turn % open.length]) : null;
         if (!at) return stage.remove('glint');
         const strong = Math.sin(part * Math.PI);

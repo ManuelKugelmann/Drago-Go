@@ -2,6 +2,7 @@
 // A chapter of words is closed until the school year or the child has come to it (src/storage/chapters.js keeps that). Its id stands in the same list as the topics (topics.js).
 import { MORE_WORDS } from '../data/english.js';
 import { UNITS } from '../data/units.js';
+import { isAdult, wordsClass } from './school.js';
 
 const SIZE = 12; // words of a later chapter, about
 const FIRST_LATER = 5;
@@ -26,10 +27,11 @@ export const unitId = (subject, kind, word) => `${subject}:unit:${byWord.get(OF_
 
 /**
  * The chapters of words a subject brings in a grade, in the order in which they are opened: [{ id, name, kind, words: German }]
- * Italian begins in another year at every school: it always has all of the first words.
+ * Italian begins in another year at every school: it always has all of the first words. Adults have those of all classes up to their level.
  */
 export function unitsOf(subject, grade) {
     const kind = subject === 'italian' ? 'italianWords' : subject !== 'english' ? null : grade < FIRST_LATER ? 'words' : 'moreWords';
     if (!kind) return [];
-    return OF_KIND[kind].filter((unit) => subject === 'italian' || unit.grade === grade).map(({ id, name, words }) => ({ id: `${subject}:unit:${id}`, name, words, kind: kind === 'moreWords' && grade >= 9 ? 'upperWords' : kind }));
+    const own = wordsClass(grade), isOwn = isAdult() ? (unit) => unit.grade <= own : (unit) => unit.grade === own;
+    return OF_KIND[kind].filter((unit) => subject === 'italian' || isOwn(unit)).map(({ id, name, words }) => ({ id: `${subject}:unit:${id}`, name, words, kind: kind === 'moreWords' && own >= 9 ? 'upperWords' : kind }));
 }

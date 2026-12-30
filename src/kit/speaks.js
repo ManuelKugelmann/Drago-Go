@@ -16,7 +16,7 @@ function tailOf(node, wide, high) {
     return sides.sort((a, b) => a[0] - b[0])[0][1];
 }
 
-const THINGS = 'svg, img, canvas, button, input'; // what stands between words
+const THINGS = 'svg, img, canvas, button, input, .money, .reply'; // what stands between words
 
 /** Every line of the words in the box, and every thing among them, [left, top, right, bottom], px from its upper left corner; also while it pops up and is smaller than it will be. */
 function linesOf(node, wide) {
@@ -27,22 +27,31 @@ function linesOf(node, wide) {
         return one.matches('.balloon') ? NodeFilter.FILTER_REJECT : one.matches(THINGS) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
     });
     while (walk.nextNode()) {
-        if (walk.currentNode.nodeType === Node.ELEMENT_NODE) { add(walk.currentNode.getBoundingClientRect()); continue; }
+        if (walk.currentNode.nodeType === Node.ELEMENT_NODE) { for (const one of [walk.currentNode, ...walk.currentNode.querySelectorAll('text')]) add(one.getBoundingClientRect()); continue; } // the words of a drawing may stand beside it
         range.selectNodeContents(walk.currentNode);
         for (const line of range.getClientRects()) add(line);
     }
     return lines;
 }
 
-/** node: a placed box with its words in a child. mouthOf(): where the mouth is, [x, y] px from the box's upper left corner; without it the tail goes where the style sheet has one.
- * The balloon is drawn round the words themselves, so they stand in its middle, however large the box is (balloon.js, around). The style sheet may say --mouth-far. -> { again(): look anew, stop(): for a box that goes on without it; one that is taken away needs nothing } */
-export function speaks(node, mouthOf = null) {
+const MOUTH = [0.62, 0.42]; // of a dragon that looks to the right, as shares of its picture
+/** Where the mouth of the dragon in this box is, [x, y] px from the upper left corner of its words; undefined while there is no picture of it. */
+export function mouthIn(box, words) {
+    const dragon = box?.querySelector('canvas')?.getBoundingClientRect(), from = words.getBoundingClientRect();
+    return dragon && [dragon.left + dragon.width * MOUTH[0] - from.left, dragon.top + dragon.height * MOUTH[1] - from.top];
+}
+
+/** node: a placed box with its words in a child. mouthOf(): where the mouth is, [x, y] px from the box's upper left corner, null: no tail; without it, or where it says undefined, the tail goes where the style sheet has one.
+ * The balloon is drawn round the words themselves, so they stand in its middle, however large the box is (balloon.js, around). The style sheet may say --mouth-far.
+ * whole: round the whole box instead, whose size stays while the words in it change. -> { again(): look anew, stop(): for a box that goes on without it; one that is taken away needs nothing } */
+export function speaks(node, mouthOf = null, { whole = false } = {}) {
     let drawn = '';
     const draw = () => {
         const wide = node.offsetWidth, high = node.offsetHeight;
         if (!wide || !high) return;
-        if (!node.textContent) { node.querySelector(':scope > .balloon')?.remove(); return; } // nothing is said
-        const mouth = (mouthOf ? mouthOf() : tailOf(node, wide, high))?.map(Math.round) ?? null, { x, y, full, ...size } = around(linesOf(node, wide), wide, high);
+        const lines = whole ? [] : linesOf(node, wide);
+        if (!node.textContent || (!whole && !lines.length)) { drawn = ''; node.querySelector(':scope > .balloon')?.remove(); return; } // nothing is said, or it is not seen
+        const at = mouthOf?.(), mouth = (at === undefined ? tailOf(node, wide, high) : at)?.map(Math.round) ?? null, { x, y, full, ...size } = around(lines, wide, high);
         const [left, top, broad, tall] = [x, y, size.wide, size.high].map(Math.round), key = [left, top, broad, tall, full, mouth].join(' '), old = node.querySelector(':scope > .balloon');
         if (old && key === drawn) return; // a screen that sets new words may have taken it away
         drawn = key;

@@ -16,6 +16,6 @@ export const TASK_TEXT = {
     repeat: (chapter) => `Üben wir nochmal „${chapter}“?`, // at home, of what had to be explained lately
     full: (chapter) => `Geschafft: „${chapter}“! Im Schulheft leuchten alle fünf Lampen.`, // a chapter of the exercise book is full
     hard: (chapter) => `„${chapter[0].toUpperCase()}${chapter.slice(1)}“ war knifflig. Soll ich dir zeigen, wie es geht?`, // after a run in which it had to be explained
-    more: (many) => `Noch ${many} Aufgaben`,
+    more: (many) => (many === 1 ? 'Noch eine Aufgabe' : `Noch ${many} Aufgaben`),
     runLabel: (lit, of) => `${lit} von ${of} Aufgaben gelöst`,
 };

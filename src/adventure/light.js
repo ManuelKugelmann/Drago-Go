@@ -5,10 +5,15 @@ import { blend } from '../map/three/sunlit.js';
 
 const COARSE = 8; // CSS px to one of its points: light has no edges
 
-/** time: of timeNow() in sunset.js. -> { dark, pool }, or null where it is full day. Pure. */
-export const lightOf = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cave' : theme === 'snow' && time === 'dusk' ? 'snowDusk' : time] ?? null;
+const named = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cave' : theme === 'snow' && time === 'dusk' ? 'snowDusk' : time];
+const DAY = { dark: [1, 1, 1], pool: { reach: ADVENTURE_LIGHTS.dusk.pool.reach, color: [1, 1, 1] } }; // full day as a light that changes nothing, for what lies between it and dusk
+/** dark: of darkNow() in sunset.js, or 'day', 'dusk', 'night'. -> { dark, pool }, gliding from one hour to the next, or null where it is full day. Pure. */
+export function lightOf(theme, dark) {
+    const light = blend(dark, (time) => named(theme, time) ?? DAY);
+    return light === DAY ? null : light;
+}
 
-/** Where a task of a level is asked and at which hour (home/task.js): in the painted place that looks like it. A cave has no hour, its light is always the same. Pure. */
+/** Where a task of a level is asked and at which hour (home/task.js; time: of darkNow(), or a name): in the painted place that looks like it. A cave has no hour, its light is always the same. Pure. */
 export const taskPlace = (island, time) => ({ scene: island.meets, time: island.theme === 'cave' ? 'day' : time });
 
 /** What a painting of the adventure throws back on the dragon that walks in it (options.place of mountDragon): name as in data/surroundings.js; a cave does at every hour. dark: of darkNow() in sunset.js, or a name. Pure. */
@@ -19,7 +24,7 @@ export const thrownBack = (name, theme, dark) => ({ name, much: theme === 'cave'
  * (data/light.js). A cave keeps its colours. around: the rock around a desert and its air lose most of it, as sand does everywhere,
  * or they would turn olive under the blue; the oasis itself keeps its green. Pure.
  */
-export const fadeOf = (theme, time, around = false) => (theme === 'cave' || time !== 'night' ? 0 : around && theme === 'desert' ? NIGHTS.sand[3] : LIGHTS.night.place[3]);
+export const fadeOf = (theme, dark, around = false) => blend(dark, (time) => (theme === 'cave' || time !== 'night' ? 0 : around && theme === 'desert' ? NIGHTS.sand[3] : LIGHTS.night.place[3]));
 
 /** What the things to tap keep of their colour where the place loses ade: as much more as in a painted place by night. */
 export const KEPT = LIGHTS.night.things[3] / LIGHTS.night.place[3];
@@ -36,10 +41,10 @@ export function lightTowards(light, later, share) {
     return { dark: mix(light?.dark ?? white, later.dark), pool: { reach: later.pool.reach, color: mix(light?.pool.color ?? white, later.pool.color) } };
 }
 
-/** What glows in a level, for good: -> [{ x, y: in tiles, reach: how far, in tiles, color }]. Pure. */
+/** What glows in a level, for good: -> [{ kind, x, y: in tiles, reach: how far, in tiles, color }]. Pure. */
 export const glowsOf = (pieces) => pieces.flatMap((piece) => {
     const glow = ADVENTURE_LIGHTS.glows[piece.kind];
-    return glow ? [{ x: piece.x, y: piece.y, ...glow }] : [];
+    return glow ? [{ kind: piece.kind, x: piece.x, y: piece.y, ...glow }] : [];
 });
 
 const css = (color, share = 1) => `rgb(${color.map((part) => Math.round(part * 255)).join(' ')} / ${share})`;

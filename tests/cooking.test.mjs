@@ -8,7 +8,7 @@ import { fireSum, greensSum, soupSum } from '../src/tasks/cooking.js';
 import { seeded } from './seeded.mjs';
 
 test('wood and water come out even for every grade and every number of guests, fit the bubble, and lie in a chapter of that grade', () => {
-    for (let grade = 0; grade <= 10; grade++) for (let guests = 1; guests <= 5; guests++) for (let seed = 0; seed < 60; seed++) {
+    for (let grade = 0; grade <= 13; grade++) for (let guests = 1; guests <= 5; guests++) for (let seed = 0; seed < 60; seed++) {
         const closed = [[], ['math:times'], ['math:divide', 'math:litres']][seed % 3], random = seeded(seed * 17 + grade * 5 + guests);
         for (const sum of [fireSum({ grade, closed, random }), soupSum({ grade, closed, guests, random })]) {
             const where = `${grade}, ${guests}: ${sum.text} ${sum.how}`;
@@ -32,7 +32,7 @@ test('of the vegetables so many go into the pot as are eaten, for every grade', 
 });
 
 test('they are not always the same', () => {
-    for (const grade of [1, 2, 3, 4, 5, 8]) for (const make of [fireSum, (about) => soupSum({ guests: 2, ...about })]) assert.ok(new Set(Array.from({ length: 40 }, (_, seed) => make({ grade, random: seeded(seed) }).text)).size >= 3, String(grade));
+    for (const grade of [1, 2, 3, 4, 5, 7, 8, 10, 13]) for (const make of [fireSum, (about) => soupSum({ guests: 2, ...about })]) assert.ok(new Set(Array.from({ length: 40 }, (_, seed) => make({ grade, random: seeded(seed) }).text)).size >= 3, String(grade));
 });
 
 test('pot, wood, water and all that is laid down lie inside every window, before the dragons, and apart from each other', () => {
@@ -45,5 +45,13 @@ test('pot, wood, water and all that is laid down lie inside every window, before
         assert.ok(Math.abs(wood.x - water.x) >= (wood.width + water.width) / 2 + pot.width - 2, `${where}: the pot stands between them`);
         if (place.across) assert.ok(Math.min(wood.x - wood.width / 2, water.x - water.width / 2) > Math.max(...place.spots.map(({ x }) => x)), where);
         else assert.ok(pot.foot > Math.max(...place.spots.map(({ foot }) => foot)), where);
+    }
+});
+
+test('the shopping list hangs beside the name and covers nothing the dragons eat, two rows of it over every head', () => {
+    for (const [width, height] of [[360, 640], [390, 780], [412, 915], [768, 1024], [800, 1280], [780, 360], [844, 390], [1180, 800], [1280, 800], [1920, 1000]]) for (let many = 1; many <= 4; many++) {
+        const { across, spots, sheet } = layoutOf(width, height, many), where = `${width}x${height}, ${many}`, wide = across ? width * 0.52 : width;
+        assert.ok(sheet.y + sheet.size <= Math.min(...spots.map(({ foot, tall }) => foot - tall * 1.635)), `${where}: ${JSON.stringify(sheet)}`);
+        assert.ok(sheet.size >= 96 && sheet.x >= wide / 2 + 48 && sheet.x + sheet.size <= wide, where);
     }
 });

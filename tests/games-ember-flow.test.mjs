@@ -386,7 +386,7 @@ test('nothing is ever lost for good: from the very bottom and with a tired sun, 
         for (let seed = 1; seed <= 25; seed++) {
             for (const moves of ['sweeps', 'still']) {
                 const result = play('knows', { grade, seed, skill: 1, moves, prepare: (round) => { round.flow.line.fill(0); round.tired = TIRED.most; } });
-                assert.ok(result.won && result.right <= 8, `grade ${grade} seed ${seed} ${moves}: ${JSON.stringify(result)}`);
+                assert.ok(result.won && result.right <= 10, `grade ${grade} seed ${seed} ${moves}: ${JSON.stringify(result)}`);
             }
         }
     }

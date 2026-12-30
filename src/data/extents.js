@@ -27,6 +27,7 @@ export const EXTENTS = {
     'encounter/berry-tub': { ...built, foot: 0.56, deep: 1, tall: 0.9 }, 'encounter/berry-tub-snow': { ...built, foot: 0.56, deep: 1, tall: 0.9 }, // on paving: it brings its own earth
     'adventure/snow-bush': shrub(0.81), 'adventure/snow-bush-empty': shrub(0.81),
     'encounter/rock': round(0.59),
+    'encounter/rock-snow': round(0.59),
     'encounter/rock-sand': round(0.59),
     'encounter/rock-fire': round(0.59),
     'adventure/snow-rock': round(0.72),
@@ -65,7 +66,7 @@ export const EXTENTS = {
     'garden/plant-4': plant(thin(0.78)),
     'sprites/fence': { ...thin(0.91, 0.1), ...built },
     'sprites/tree-apple': trunk(0.48),
-    'sprites/tree-blossom': trunk(0.41),
+    'sprites/tree-blossom': trunk(0.37),
     'sprites/tree-fir': trunk(0.38),
     'sprites/tree-linden': trunk(0.42),
     'sprites/tree-oak': trunk(0.37),

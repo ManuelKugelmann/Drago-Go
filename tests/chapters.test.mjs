@@ -64,7 +64,7 @@ test('lamps light up with right answers, the last one when the chapter is full',
     for (let n = 0; n < FULL + 5; n++) state = withRight(state, 'math:times');
     assert.equal(state.right['math:times'], FULL);
     assert.deepEqual(chaptersState(state, 3), state);
-    assert.deepEqual(chaptersState(state, 4), { grade: 4, right: {}, weak: {} }, 'a new school year begins with empty lamps');
+    assert.deepEqual(chaptersState(state, 4), { grade: 4, right: {}, weak: {}, facts: {} }, 'a new school year begins with empty lamps');
     assert.deepEqual(chaptersState({ grade: 3, right: { a: 'x', b: 2 } }, 3).right, { b: 2 });
 });
 
@@ -116,7 +116,7 @@ test('examples are worked out, two different ones', () => {
 
 test('games that practise a chapter are there', () => {
     const all = new Set([...everyChapter.map(({ chapter }) => chapter.id), ...chaptersOf('nature', 3).map(({ id }) => id)]);
-    for (const [game, ids] of Object.entries(GAME_CHAPTERS)) assert.ok(GAMES.some((one) => one.id === game) && [ids].flat().every((id) => all.has(id)), game);
+    for (const [game, id] of Object.entries(GAME_CHAPTERS)) assert.ok(GAMES.some((one) => one.id === game) && all.has(id), game);
 });
 
 test('what counts from outside the tasks belongs to a chapter of the year', () => {
@@ -149,7 +149,7 @@ test('Rechenhöhle, Sudoku and "Was ist mehr?" count in chapters', () => {
     const all = new Set(everyChapter.map(({ chapter }) => chapter.id));
     for (let grade = 1; grade <= 10; grade++) for (let seed = 1; seed <= 4; seed++) {
         const round = () => ({ grade, random: seeded(grade * 10 + seed) });
-        const games = { maze: newTunnels(round()).map(chapterOfTunnel), sudoku: newSudokus(round()).flatMap(({ sums }) => sums.filter(Boolean).map(chapterOfSum)), compare: newPairs(round()).map(({ chapter }) => chapter).filter(Boolean) };
+        const games = { maze: newTunnels(round()).map((tunnel) => chapterOfTunnel(tunnel)), sudoku: newSudokus(round()).flatMap(({ sums }) => sums.filter(Boolean).map(chapterOfSum)), compare: newPairs(round()).map(({ chapter }) => chapter).filter(Boolean) };
         for (const [game, ids] of Object.entries(games)) {
             for (const id of ids) assert.ok(all.has(id), `${game} ${grade} ${id}`);
             if (grade < 6) assert.ok(ids.some((id) => chapterOf(id, grade)), `${game} counts nothing in grade ${grade}`);

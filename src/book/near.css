@@ -20,3 +20,7 @@
 .leaf-small .book-things { gap: 12px; }
 .leaf-small .book-things > .book-camera { font-size: 14px; row-gap: 2px; }
 .leaf-small .book-camera > :is(img, .book-thing), .leaf-small .book-camera .kit-mark { height: 36px; font-size: 36px; }
+@media (min-width: 700px) and (min-height: 1000px) and (orientation: portrait) {
+    .book-things > .book-camera { width: 124px; font-size: 20px; }
+    .book-camera > :is(img, .book-thing), .book-camera .kit-mark { height: 80px; font-size: 80px; }
+}

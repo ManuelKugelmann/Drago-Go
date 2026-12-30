@@ -27,7 +27,7 @@ export const PERSONS = [ // regular verbs of German: [the verb, ich, du, er, wha
     ['suchen', 'suche', 'suchst', 'sucht', 'den Ball'], ['lernen', 'lerne', 'lernst', 'lernt', 'Englisch'], ['schreiben', 'schreibe', 'schreibst', 'schreibt', 'einen Brief'],
 ];
 export const TOGETHER = [ // [the one word, the other, its article, both in one, how it is not written]
-    ['Sonne', 'Blume', 'die', 'Sonnenblume', 'Sonneblume'], ['Apfel', 'Baum', 'der', 'Apfelbaum', 'Apfelsbaum'], ['Hund', 'Hütte', 'die', 'Hundehütte', 'Hundhütte'], ['Kind', 'Garten', 'der', 'Kindergarten', 'Kindgarten'],
+    ['Sonne', 'Blume', 'die', 'Sonnenblume', 'Sonneblume'], ['Apfel', 'Baum', 'der', 'Apfelbaum', 'Apfelsbaum'], ['Hund', 'Hütte', 'die', 'Hundehütte', 'Hundhütte'], ['Kind', 'Wagen', 'der', 'Kinderwagen', 'Kindwagen'],
     ['Tasche', 'Lampe', 'die', 'Taschenlampe', 'Taschelampe'], ['Schule', 'Haus', 'das', 'Schulhaus', 'Schulehaus'], ['Geburt', 'Tag', 'der', 'Geburtstag', 'Geburttag'], ['Suppe', 'Teller', 'der', 'Suppenteller', 'Suppeteller'],
 ];
 export const CASES = [ // [the sentence with a "_", what belongs there, what does not, the case]
@@ -36,7 +36,7 @@ export const CASES = [ // [the sentence with a "_", what belongs there, what doe
 ];
 export const PARTS = [ // [who, what happens, where or when, the name of that]
     ['Die Katze', 'schläft', 'auf dem Sofa', 'Ortsangabe'], ['Mein Bruder', 'spielt', 'im Garten', 'Ortsangabe'], ['Der Drache', 'wohnt', 'in einer Höhle', 'Ortsangabe'],
-    ['Der Bus', 'kommt', 'um acht Uhr', 'Zeitangabe'], ['Die Ferien', 'beginnen', 'am Montag', 'Zeitangabe'], ['Oma', 'kocht', 'jeden Abend', 'Zeitangabe'],
+    ['Der Bus', 'kommt', 'um acht Uhr', 'Zeitangabe'], ['Die Schule', 'beginnt', 'am Montag', 'Zeitangabe'], ['Oma', 'kocht', 'jeden Abend', 'Zeitangabe'],
 ];
 export const DONE_TO = [ // [who does it, what they do, to what, the third form, are there several]
     ['Der Bäcker', 'backt', 'Das Brot', 'gebacken', false], ['Das Kind', 'gießt', 'Die Blume', 'gegossen', false], ['Der Hund', 'sucht', 'Der Ball', 'gesucht', false],
@@ -45,3 +45,43 @@ export const DONE_TO = [ // [who does it, what they do, to what, the third form,
 export const THIRD_FORMS = [ // irregular verbs of English: [now, earlier, after have, what comes behind]
     ['see', 'saw', 'seen', 'a fox'], ['eat', 'ate', 'eaten', 'an apple'], ['write', 'wrote', 'written', 'a letter'], ['take', 'took', 'taken', 'a photo'], ['break', 'broke', 'broken', 'a cup'], ['do', 'did', 'done', 'the shopping'], ['drink', 'drank', 'drunk', 'some milk'],
 ];
+export const VOWEL_SWAPS = [ // [the word with a gap, its vowel, the other one, what comes out, a vowel that gives no word, what it is then]
+    ['H_nd', 'a', 'u', 'Hand', 'e', 'ein Tier, das bellt'], ['H_se', 'a', 'o', 'Hase', 'e', 'etwas zum Anziehen'], ['T_nne', 'a', 'o', 'Tanne', 'e', 'etwas für den Müll'],
+    ['W_nd', 'a', 'i', 'Wand', 'e', 'etwas, das weht'], ['B_ch', 'a', 'u', 'Bach', 'i', 'etwas zum Lesen'], ['R_nd', 'a', 'i', 'Rand', 'e', 'ein Tier auf der Weide'],
+];
+export const ALSO_CALLED = { Karte: 'LS', Teddy: 'BK', Milch: 'FG', Saft: 'FG', Brunnen: 'W', Eimer: 'W', Wolke: 'H', Tafel: 'S', Buch: 'H', Blumen: 'RT', Baum: 'L', Pilz: 'F' }; // pictures a child may call something else: letters that would be right, too
+export const OPPOSED = [ // [word, its opposite, what both tell about, two other things to tell about]
+    ['heiß', 'kalt', 'die Wärme', 'die Größe', 'die Zeit'], ['schwer', 'leicht', 'das Gewicht', 'die Farbe', 'die Zeit'], ['früh', 'spät', 'die Zeit', 'das Gewicht', 'die Farbe'], ['laut', 'leise', 'den Ton', 'den Preis', 'die Farbe'],
+    ['schnell', 'langsam', 'das Tempo', 'das Alter', 'die Farbe'], ['alt', 'jung', 'das Alter', 'das Wetter', 'den Ton'], ['hell', 'dunkel', 'das Licht', 'das Gewicht', 'den Preis'], ['billig', 'teuer', 'den Preis', 'den Ton', 'das Wetter'], ['süß', 'sauer', 'den Geschmack', 'das Tempo', 'das Alter'],
+];
+export const WITH_UN = ['freundlich', 'sicher', 'ruhig', 'geduldig', 'gesund', 'höflich', 'gerecht', 'sichtbar', 'pünktlich', 'ordentlich'];
+export const WORD_PARTS = [ // foreign words of parts: [word, part, what the part means]
+    ['Export', 'ex', 'hinaus'], ['Import', 'im', 'hinein'], ['Monolog', 'mono', 'allein'], ['kooperieren', 'ko', 'gemeinsam'], ['anonym', 'an', 'ohne'], ['transparent', 'trans', 'hindurch'],
+];
+export const IN_PLACE = { // foreign words in a sentence that holds the German word just as well
+    spontan: 'Wir fahren _ los.', optimal: 'Der Platz ist _.', identisch: 'Die Taschen sind _.', exakt: 'Miss bitte _ nach!', komplett: 'Das Kartenspiel ist _.', flexibel: 'Zum Glück ist sie _.',
+    arrogant: 'Er wirkt _.', diskret: 'Bitte bleib _!', effektiv: 'Die Übung ist _.', fair: 'Der Trainer ist _.', absurd: 'Die Idee ist _.', kreativ: 'Die Klasse ist _.', sensibel: 'Seine Haut ist _.',
+};
+export const MIXED_UP = [ // terms that are easily taken for each other: from which class, what tells them apart, [name, its mark, examples] twice
+    { from: 9, sign: 'Denkt die Figur als „ich“, oder steht „er“ oder „sie“ da?', two: [['innerer Monolog', 'ich', ['Warum habe ich das nur gesagt?', 'Ich muss hier weg. Sofort!']], ['erlebte Rede', 'er, sie', ['Warum hatte sie das nur gesagt?', 'Er musste hier weg. Sofort!']]] },
+    { from: 9, sign: 'Bedeuten die Wörter fast das Gleiche, oder sind sie Gegensätze?', two: [['Synonyme', 'fast gleich', ['schnell und rasch', 'Pferd und Ross', 'klug und schlau']], ['Antonyme', 'Gegensätze', ['schnell und langsam', 'Freund und Feind', 'klug und dumm']]] },
+    { from: 9, sign: 'Wird nur gemeldet, oder sagt jemand seine Meinung?', two: [['Nachricht', 'meldet', ['Der Zug kam zwei Stunden zu spät.', 'Die Stadt baut ein neues Bad.']], ['Kommentar', 'meint', ['So darf es mit der Bahn nicht weitergehen!', 'Das neue Bad ist viel zu teuer.']]] },
+    { from: 9, sign: 'Stehen die genauen Worte da, oder werden sie weitererzählt?', two: [['wörtliche Rede', 'genau so', ['Er sagt: „Ich komme.“', 'Sie ruft: „Ich habe Hunger!“']], ['indirekte Rede', 'weitererzählt', ['Er sagt, er komme.', 'Sie ruft, sie habe Hunger.']]] },
+    { from: 9, sign: 'Reden hier Tiere, oder geht es um einen echten Ort?', two: [['Fabel', 'Tiere reden', ['Der Fuchs lobte die Stimme des Raben.', 'Der Löwe lachte über die Maus.']], ['Sage', 'echter Ort', ['Auf diesem Felsen am Rhein saß eine Frau.', 'Unter dem Berg dort schläft ein Kaiser.']]] },
+    { from: 10, sign: 'Trägt ein Nomen den Satz, oder tut jemand etwas?', two: [['Nominalstil', 'Nomen', ['die Durchführung der Messung', 'nach Beendigung der Arbeit']], ['Verbalstil', 'Verben', ['Wir messen.', 'Wenn wir fertig sind, gehen wir.']]] },
+    { from: 10, sign: 'Ist es die Geschichte außen herum, oder die mittendrin?', two: [['Rahmenerzählung', 'außen', ['Am Feuer begann der Alte zu erzählen.', 'Und so endete, was sie mir erzählte.']], ['Binnenerzählung', 'mittendrin', ['„Damals war ich zehn und wohnte am Meer …“', '„Es geschah vor hundert Jahren …“']]] },
+];
+export const STYLE_SIGNS = { // [what one asks the sentence, the help]
+    'rhetorische Frage': ['Will hier jemand wirklich eine Antwort hören? Nein, sie steht schon fest.', 'Schau auf das Satzzeichen am Ende.'],
+    Übertreibung: ['Kann das wörtlich stimmen? Nein, es ist viel zu groß oder viel zu viel.', 'Wer so spricht, macht aus einer Mücke einen Elefanten.'],
+    Ironie: ['Schau, was wirklich los ist. Gemeint ist genau das Gegenteil.', 'So spricht man mit einem Augenzwinkern.'],
+    Ellipse: ['Ist das ein ganzer Satz? Nein, etwas fehlt, und man versteht es trotzdem.', 'Der Name kommt aus dem Griechischen und heißt „Auslassung“.'],
+    Alliteration: ['Hör auf die Anfänge der Wörter. Mehrere klingen gleich.', 'Mit welchem Buchstaben beginnen die Wörter?'],
+    Anapher: ['Schau, womit jeder Teil beginnt. Es ist immer dasselbe Wort.', 'Der Name kommt aus dem Griechischen und heißt „Wiederaufnahme“.'],
+    Antithese: ['Hier stehen sich zwei Dinge gegenüber, die Gegensätze sind.', 'Such zwei Wörter, die das Gegenteil voneinander sind.'],
+};
+export const REGISTER_SIGNS = { // [where it is heard, the help]
+    Fachsprache: ['Dieses Wort steht im Lexikon und heißt dort etwas ganz Genaues.', 'Man hört es zum Beispiel in Bio, Mathe oder beim Arzt.'],
+    Jugendsprache: ['Das sagt man gerade jetzt unter Freunden. In zehn Jahren klingt es vielleicht alt.', 'Würden deine Großeltern so sprechen?'],
+    Dialekt: ['Das klingt nach einer Gegend: nach Küste, nach Bergen oder nach einer Stadt.', 'Ein paar hundert Kilometer weiter sagt man es anders.'],
+};

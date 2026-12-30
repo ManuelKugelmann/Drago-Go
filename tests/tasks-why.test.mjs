@@ -8,18 +8,19 @@ import { WHY } from '../src/data/tasks/why.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { MATHS_GENERATORS } from '../src/tasks/maths.js';
 import { endings } from '../src/tasks/notation.js';
-import { divideWhy, minusWhy, pairWhy, plusWhy, restWhy, tensWhy, timesWhy } from '../src/tasks/why.js';
+import { divideWhy, minusWhy, pairWhy, plusWhy, restWhy, tensWhy, timesWhy, workedOut } from '../src/tasks/why.js';
 
 const LONGEST = 125; // letters: four lines in the bubble of a small phone
 function seeded(seed) { let at = seed; return () => { at = (at * 1664525 + 1013904223) % 4294967296; return at / 4294967296; }; }
 const plain = (text) => text.replace(/(\d)\u00a0(?=\d{3})/g, '$1').replaceAll('−', '-').replaceAll('·', '*').replaceAll(' : ', ' / ').replace(/(\d),(\d)/g, '$1.$2');
 
-const NUMBER = String.raw`(?:\(-\d+\)|-?\d+(?:\.\d+)?)`, SUM = new RegExp(String.raw`(?<![\w²³/)(])(${NUMBER}(?: [-+*/] ${NUMBER})+) = (-?\d+(?:\.\d+)?)(?![\d/])`, 'g');
+const NUMBER = String.raw`(?:\(-\d+\)|-?\d+(?:\.\d+)?)`, SUM = new RegExp(String.raw`(?<![\w²³/)(])(${NUMBER}(?: [-+*/] ${NUMBER})+) = (-?\d+(?:\.\d+)?)(?![\d/])(?:\sRest\s(\d+))?`, 'g');
 
-/** Every "a + b = c" in the text, worked out again: products first. */
+/** Every "a + b = c" in the text, worked out again: products first. "a : b = c Rest d" is a = b * c + d, and d is less than b. */
 function holds(text) {
     const sums = [...plain(text).matchAll(SUM)];
-    for (const [, sum, result] of sums) {
+    for (const [, sum, result, rest] of sums) {
+        if (rest) { const [all, by] = sum.split(' / ').map(Number); assert.ok(all === by * result + Number(rest) && rest < by, `${sum} = ${result} Rest ${rest} is wrong in: ${text}`); continue; }
         const terms = sum.replace(/[()]/g, '').split(/ ([-+]) /), product = (term) => term.split(/ ([*/]) /).reduce((all, part, n, parts) => (n % 2 ? all : !n ? Number(part) : parts[n - 1] === '*' ? all * part : all / part), 0);
         const right = terms.reduce((all, part, n) => (n % 2 ? all : !n ? product(part) : terms[n - 1] === '+' ? all + product(part) : all - product(part)), 0);
         assert.ok(Math.abs(right - Number(result)) < 1e-9, `${sum} = ${result} is wrong in: ${text}`);
@@ -61,7 +62,7 @@ test('every language kind has its line, for every group', () => {
     for (const id of Object.keys(WHY)) assert.ok(LANGUAGE_KINDS[id], id);
 });
 
-const RULED = { german: ['spelling', 'personForm', 'comparison', 'caseGap', 'comma', 'passive', 'subjunctive', 'nominalisation'], english: ['grammar', 'participle'], italian: ['italianArticle', 'italianPlural', 'italianVerb', 'italianGrammar'] };
+const RULED = { german: ['spelling', 'personForm', 'comparison', 'caseGap', 'comma', 'passive', 'subjunctive', 'nominalisation', 'quoteMarks', 'wordBreak', 'relativeWord', 'apartOrNot'], english: ['grammar', 'participle'], italian: ['italianArticle', 'italianPlural', 'italianVerb', 'italianGrammar'] };
 
 test('every gap of the grammar names its rule, no rule is left over, none has two meanings', () => {
     for (const [subject, ids] of Object.entries(RULED)) {
@@ -96,4 +97,12 @@ test('a language task says why, filled in to the end and short enough to read', 
 test('an ending keeps its stroke, a word with a hyphen and a sign stay as they are', () => {
     assert.equal(endings('Nach -bar und (-ig) steht -keit.'), 'Nach \u2011bar und (\u2011ig) steht \u2011keit.');
     for (const text of ['T-Shirt', '3 - 1', 'Ich-Form', '5 -3']) assert.equal(endings(text), text);
+});
+
+test('what is said after the last miss says nothing twice', () => {
+    assert.equal(workedOut({ shown: '3 · 4 = 12', how: '4, 8, 12.' }), '3 · 4 = 12\n4, 8, 12.');
+    assert.equal(workedOut({ shown: '9 + 4 = 13', how: '9 + 1 = 10. 10 + 3 = 13.' }), '9 + 4 = 13\n9 + 1 = 10. 10 + 3 = 13.');
+    assert.equal(workedOut({ shown: '4 · 10 ct = 40 ct', how: '50 g kosten 10 ct. 4 · 10 ct = 40 ct.' }), '50 g kosten 10 ct. 4 · 10 ct = 40 ct.');
+    assert.equal(workedOut({ shown: 'x = 3', how: '2x = 6. x = 3', steps: ['2x = 6', 'x = 3'] }), '2x = 6\nx = 3');
+    assert.equal(workedOut({ how: 'Eulen jagen nachts.' }), 'Eulen jagen nachts.');
 });

@@ -60,7 +60,7 @@ export function createTill({ kinds, onSell, onHelp, onPay, onBack }) {
             const things = Object.entries(have).map(([id, many]) => {
                 const button = Object.assign(element('button', 'market-own'), { type: 'button' });
                 button.dataset.good = id;
-                button.setAttribute('aria-label', `${many} ${many === 1 ? GOODS[id].one : GOODS[id].many} verkaufen`);
+                button.setAttribute('aria-label', `${GOODS[id].many} verkaufen, du hast ${many}`);
                 button.append(...Array.from({ length: Math.min(3, many) }, () => thingPicture(GOODS[id].art)), element('b', '', String(many)));
                 button.addEventListener('click', () => onSell(id));
                 return button;

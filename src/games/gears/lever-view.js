@@ -6,14 +6,14 @@ import { HOOKS, tiltOf } from './rules.js';
 const element = (tag, className, text) => { const node = document.createElement(tag); node.className = className; if (text != null) node.textContent = text; return node; };
 
 /** A sack with its weight on it; empty: it still hangs slack. */
-export function sackNode(weight, most, { empty = false, turned = false } = {}) {
+export function sackNode(weight, most, { empty = false, turned = false, unknown = '?' } = {}) {
     const node = element('span', `gears-sack${empty ? ' empty' : ''}${turned ? ' turned' : ''}`);
     node.style.cssText = `--wide:${sackWide(empty ? most / 2 : weight, most).toFixed(2)};--slack:${artUrl('things/scoop-sack-3').replaceAll('"', "'")};--full:${artUrl('things/scoop-sack-4').replaceAll('"', "'")}`;
-    node.append(element('i', 'gears-bag'), element('b', '', empty ? '?' : weight));
+    node.append(element('i', 'gears-bag'), element('b', '', empty ? unknown : weight));
     return node;
 }
 
-/** machine: { left, right }; numbers: the hooks show how far out they are. -> { node, beam, hang(at, sack, second): puts a sack on the right, tilt(left, right) } */
+/** machine: { left, right }; numbers: the hooks show how far out they are. -> { node, beam, hang(at, sack, side): puts a sack there, on the right if no side is named, tilt(left, right) } */
 export function leverView({ left, right }, { most, numbers }) {
     const node = element('div', 'gears-lever'), beam = element('div', 'gears-beam');
     node.style.cssText = `--axle-x:${AXLE[0]};--axle-y:${AXLE[1]}`;
@@ -33,7 +33,7 @@ export function leverView({ left, right }, { most, numbers }) {
     return {
         node,
         beam,
-        hang: (at, sack) => hang(1, at, sack),
+        hang: (at, sack, side = 1) => hang(side, at, sack),
         take(at, sack) { last.set(at, (last.get(at) ?? 1) - 1); sack.remove(); },
         tilt(there, here) { node.style.setProperty('--tilt', `${(tiltOf(there, here) * DEEP).toFixed(2)}deg`); },
     };

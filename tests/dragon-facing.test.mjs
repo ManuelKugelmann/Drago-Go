@@ -55,11 +55,24 @@ test('facings and ways show in its frames; a painting stands as it was painted',
     for (const frame of [stillFrame({ view: 'halfFront' }), loopFrame(0.3, { view: 'halfFront' })]) assert.deepEqual([frame.view, frame.turned], ['side', HALF_FRONT]);
 });
 
-test('seen from behind its tail goes aside, half from behind to the other side, from the front not at all', () => {
+test('seen from behind and from the front its tail goes aside, half from behind to the other side, half from the front not at all', () => {
     const rig = JSON.parse(readFileSync(new URL('../public/art/dragons/form/frostling-coarse.json', import.meta.url))), rest = { at: Object.fromEntries(bonesOf(rig.bones).map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, wings: rig.wings };
     const swept = (look) => { const { turns } = movesOf(rest, stillFrame(look)).pose; return [1, 2, 3, 4].reduce((sum, i) => sum + turns[`tail${i}`][1], 0); };
     const frame = (view, turned = 0) => { const { turns } = movesOf(rest, { ...stillFrame({}), view, turned }).pose; return [1, 2, 3, 4].reduce((sum, i) => sum + turns[`tail${i}`][1], 0); };
-    assert.equal(swept({}), frame('front'));
+    assert.equal(swept({}), frame('side', HALF_FRONT));
+    assert.ok(frame('front') > frame('side') + 0.6, 'or it would stand up behind its head like a pole');
+    const angles = Array.from({ length: 32 }, (_, i) => -Math.PI / 2 + (i - 15.5) / 10), turning = angles.map((heading) => { const { turns } = movesOf(rest, { ...stillFrame({}), heading }).pose; return turns.tail1[1] + turns.tail2[1]; });
+    for (let i = 1; i < turning.length; i++) assert.ok(Math.abs(turning[i] - turning[i - 1]) < 0.2, `it swings there without a jump, ${angles[i].toFixed(1)}`);
     assert.ok(frame('back') > frame('side') + 0.8 && frame('halfBack') < frame('side'));
     assert.equal(movesOf(rest, { ...stillFrame({ pose: 'sit' }), view: 'back' }).pose.turns.tail1[1], movesOf(rest, stillFrame({ pose: 'sit' })).pose.turns.tail1[1], 'one that sits has it round itself');
+});
+
+test('half turned to who looks at it, it lays its far wing back, so that it does not stand before its chin; the near one stays', () => {
+    const rig = JSON.parse(readFileSync(new URL('../public/art/dragons/form/frostling-coarse.json', import.meta.url))), rest = { at: Object.fromEntries(bonesOf(rig.bones).map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, wings: rig.wings };
+    const swept = (flip, turned, view = 'side') => { const { turns } = movesOf(rest, { ...stillFrame({}), view, flip, turned }).pose; return { left: turns.wing1L[1], right: -turns.wing1R[1] }; };
+    const right = swept(1, HALF_FRONT), left = swept(-1, HALF_FRONT), front = swept(1, 0, 'front');
+    assert.ok(right.right < right.left - 0.5 && left.left < left.right - 0.5, JSON.stringify([right, left]));
+    for (const [near, far] of [[right.left, front.left], [left.right, front.right], [front.left, front.right], [swept(1, 0.98).right, front.right], [swept(1, -0.5).right, front.right]]) assert.ok(Math.abs(near - far) < 1e-6);
+    const sits = movesOf(rest, { ...stillFrame({ pose: 'sit' }), turned: HALF_FRONT }).pose.turns;
+    assert.ok(Math.abs(sits.wing1L[1] + sits.wing1R[1]) < 1e-6, 'one that sits has them folded already');
 });

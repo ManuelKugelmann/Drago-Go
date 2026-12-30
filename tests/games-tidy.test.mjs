@@ -49,7 +49,8 @@ test('what is said about a crate is true', () => {
     const long = { kind: 'whole', boards: [{ rows: 1, whole: 10, crates: [{ places: 6, value: 6, gap: false }, { places: 4, value: 4, gap: true }] }] }, one = { board: 0, crate: 1, value: 4 };
     assert.equal(TIDY_TEXT.offWhole(put(long, one, 3).says), '6 + 3 = 9. Es sollen 10 sein.');
     assert.equal(TIDY_TEXT.fits.whole(put(long, one, 4).says), '6 + 4 = 10');
-    assert.deepEqual([written(35, 'percent'), written(5, 'decimal'), written(100, 'decimal'), written(12, 'twelfths'), written(7, 'twelfths'), written(28)], ['35 %', '0,05', '1', '1', '7/12', '28']);
+    assert.deepEqual([1, 2, 6, 8, 9, 10, 23, 24, 30, 48].map((value) => written(value, 'shortened')), ['1/24', '1/12', '1/4', '1/3', '3/8', '5/12', '23/24', '1', '5/4', '2']);
+    assert.deepEqual([written(35, 'percent'), written(5, 'decimal'), written(100, 'decimal'), written(12, 'twelfths'), written(7, 'twelfths'), written(28)], ['35\u00a0%', '0,05', '1', '1', '7/12', '28']);
 });
 
 test('guessing does not win', () => {

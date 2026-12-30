@@ -8,6 +8,8 @@ import math, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from garden_brush import painted
+from garden_things import Sheet, box_of, calm, old_board
 
 ART = Path(__file__).resolve().parent.parent / 'public/art'
 PX, FINE = 200, 5  # px of the picture; px of one unit while it is put together
@@ -116,7 +118,7 @@ def story():
 
 
 def trio():
-    return Toy().put('kit/flint-1', 50, 48, 46, text='5', size=0.62, tone=ROSE).put('kit/flint-2', 25, 95, 46, text='2', size=0.62, tone=SKY).put('kit/flint-3', 75, 95, 46, text='3', size=0.62, tone=MOSS)
+    return Toy().put('kit/flint-2', 26, 97, 46, text='2', size=0.62, tone=SKY).put('kit/flint-3', 74, 97, 46, text='3', size=0.62, tone=MOSS).put('kit/flint-1', 50, 63, 46, text='5', size=0.62, tone=ROSE, shade=0.6)  # it lies on the two others
 
 
 def gems():
@@ -193,7 +195,42 @@ def slice():  # the game's name; Python's own slice() is not used in here
     return toy.put('slice/melon-cut', 27, 70, 43, turn=-12).put('slice/kiwi-cut', 56, 73, 33, turn=8).lay(bowl[1], 50, 100, shade=0.3)
 
 
-TOYS = [slice, pyramid, clock, compare, lovers, articles, sentence, story, trio, gems, pairs, path, maze, kitchen, sudoku, bridge, builder, treasure, double]
+def ride():
+    """A slide of the weathered boards the garden's things are made of, seen a little from above: what is behind lies DEEP to the upper right."""
+    toy, sheet = Toy(), Sheet([0, 0, 100, 100], FINE)
+    red, deep = calm('#c0503c', .62) * .8, np.float32((10, -9))
+    behind = lambda points: [tuple(np.float32(p) + deep) for p in points]
+    post, step = old_board(2, None, True), [old_board(k) for k in range(4)]
+    ends = [np.float32(p) for p in ((34, 31), (57, 27), (47, 95), (86, 95.5))]  # the chute, from the platform to the ground
+    way = [sum(ends[k] * c * (1 - t) ** (3 - k) * t ** k for k, c in enumerate((1, 3, 3, 1))) for t in np.linspace(0, 1, 25)]
+    along = [way[min(i + 1, 24)] - way[max(i - 1, 0)] for i in range(25)]
+    up = [np.float32((a[1], -a[0])) / np.hypot(*a) for a in along]
+
+    def side(picture, move, dim):
+        """A long board bent along the chute."""
+        low, high = [p + move for p in way], [p + n * 8 + move for p, n in zip(way, up)]
+        wide = picture.shape[1]
+        for i in range(24): sheet.lay(picture[:, round(wide * i / 24):round(wide * (i + 1.4) / 24)], [high[i], high[i + 1], low[i + 1], low[i]], dim=dim)
+        sheet.contour(high + low[::-1], picture[..., :3].reshape(-1, 3).mean(0) * .3)
+
+    for x in (8, 28): sheet.lay(post, behind(box_of(x, 13, x + 5.5, 97)), line=True, dim=.66)
+    sheet.lay(step[1], behind(box_of(6, 15, 36, 20)), line=True, dim=.7)
+    for k, y in enumerate((47, 63, 79)): sheet.lay(step[k], [(10, y), (10 + deep[0] + 3, y + deep[1]), (10 + deep[0] + 3, y + deep[1] + 5), (10, y + 5)], line=True, dim=.95)
+    for k in range(3): sheet.lay(step[k], [(6 + k * 10.5 + deep[0], 31 + deep[1]), (16.5 + k * 10.5 + deep[0], 31 + deep[1]), (16.5 + k * 10.5, 31), (6 + k * 10.5, 31)], line=True, dim=1.12)
+    side(old_board(1, red), deep, .8)
+    for i in range(24):  # what one slides on
+        a, b = way[i] + up[i] * 1.5, way[i + 1] + up[i + 1] * 1.5
+        sheet.lay(old_board(3)[4:-4, 20 + i * 3:i * 3 + 56], [a + deep, b + deep, b, a], dim=1.3)
+    lip = way[24] + up[24] * 1.5; sheet.lay(step[2], [lip + deep, lip + deep + (0, 3.4), lip + (0, 3.4), lip], line=True, dim=.9)
+    side(old_board(0, red), np.float32((0, 0)), 1.12)
+    sheet.lay(step[3], box_of(5, 30, 38, 36), line=True, dim=1.05)
+    for x in (8, 28): sheet.lay(post, box_of(x, 13, x + 5.5, 98), line=True, dim=1.02)
+    sheet.lay(step[0], box_of(5, 15, 36.5, 20.5), line=True, dim=1.05)
+    toy.picture = Image.fromarray((painted(sheet.picture(FINE), 7, waver=.6) * 255).round().astype(np.uint8))
+    return toy
+
+
+TOYS = [ride, slice, pyramid, clock, compare, lovers, articles, sentence, story, trio, gems, pairs, path, maze, kitchen, sudoku, bridge, builder, treasure, double]
 
 if __name__ == '__main__':
     for toy in TOYS:

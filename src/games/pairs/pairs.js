@@ -7,6 +7,7 @@ import { closed } from '../../storage/learned.js';
 import { strewnStyle } from '../../space/strewn.js';
 import { tapOn } from '../hand.js';
 import { pause, toRead } from '../../pause.js';
+import { answered as counted } from '../counted.js';
 import { columnsFor, isPair, newBoard, picturesFor, rating } from './rules.js';
 import { fetchSome, isThere, pictureOf } from '../../kit/task-picture.js';
 import { seenOf } from '../../kit/seen.js';
@@ -63,7 +64,7 @@ function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, te
     rule.className = 'pairs-rule sheet';
     rule.textContent = board.prompt;
     const count = document.createElement('p');
-    count.className = 'pairs-count sheet';
+    count.className = 'pairs-count';
     count.innerHTML = '<span></span><i> · </i><span></span>'; // two lines on the slip; one line with the dot between them where the slip lies under the stones
     const [pairsFound, , turnsTaken] = count.children;
     const buttons = board.cards.map((card, index) => {
@@ -80,7 +81,7 @@ function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, te
 
     const showCount = () => {
         pairsFound.textContent = `${found} von ${board.pairs} Paaren`;
-        turnsTaken.textContent = turns <= board.limit ? `${turns} von ${board.limit} Zügen` : `${turns} Züge, das Ziel war ${board.limit}`;
+        turnsTaken.textContent = turns <= board.limit ? `${turns} von ${board.limit} Zügen` : `${turns} Züge (Ziel: ${board.limit})`;
     };
 
     function turnUp(button, card) {
@@ -121,6 +122,7 @@ function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, te
         if (isPair(other.card, card)) {
             teach.done();
             found += 1;
+            counted(card.chapter ?? null, true); // every pair found counts; a turn that misses is memory, and tells the exercise book nothing
             button.classList.add('found');
             other.button.classList.add('found');
             for (const each of [other.button, button]) cheer(each, { delay: TURNED }); // once the second one lies open

@@ -6,9 +6,9 @@ import { ERRAND } from '../data/errand.js';
 import { GOODS } from '../data/market.js';
 import { arrive } from '../motion.js';
 
-/** brief: only pictures and numbers, where it hangs small. -> { node, show(rows): of errand/list.js; what has been bought is ticked } */
-export function createSheet({ brief = false } = {}) {
-    const node = element('div', `errand-sheet${brief ? ' brief' : ''}`), lines = element('ul', '');
+/** -> { node, show(rows): of errand/list.js; what has been bought is ticked } */
+export function createSheet() {
+    const node = element('div', 'errand-sheet'), lines = element('ul', '');
     let had = 0;
     node.setAttribute('role', 'status');
     node.setAttribute('aria-label', ERRAND.list);

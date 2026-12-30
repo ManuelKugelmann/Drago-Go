@@ -29,6 +29,7 @@ import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { natureQuestion } from '../tasks/nature.js';
+import { heldNumbers } from '../tasks/question.js';
 import { showWork } from './effects.js';
 import { flatBed } from './flat.js';
 import { bubbleAt } from './bubble.js';
@@ -175,7 +176,7 @@ export async function openFarm({ friend, grade }) {
             live?.action('happy');
             await place?.hop(place.dragonAt(id));
         }
-        function say(text) { says.textContent = text; says.hidden = false; seeds.hidden = true; ask.close(); point(); live?.action('talk', { seconds: 1.6 }); }
+        function say(text) { says.textContent = heldNumbers(text); says.hidden = false; seeds.hidden = true; ask.close(); point(); live?.action('talk', { seconds: 1.6 }); }
         const quiet = () => { says.hidden = seeds.hidden = true; ask.close(); point(); };
 
         async function tapped(id) {
@@ -218,12 +219,13 @@ export async function openFarm({ friend, grade }) {
         function offerSeeds(id) {
             const row = element('div', 'farm-seed-row');
             const fill = () => row.replaceChildren(...SEED_PAGES[seedPage].map((crop) => {
-                const { name, fruit } = CROPS[crop], choice = element('button', 'farm-choice');
+                const { name, fruit, sign = fruit } = CROPS[crop], choice = element('button', 'farm-choice');
                 choice.type = 'button';
-                choice.append(thingPicture(fruit), element('span', '', name));
+                choice.append(thingPicture(sign), element('span', '', name));
                 choice.addEventListener('click', () => { crops.set(id, crop); seeds.hidden = true; ask.open(id); });
                 return choice;
             }));
+            seeds.replaceChildren(element('p', 'clear-question', FARM.seeds), row); // not those of the bed before
             const corners = cornersOf(seeds, turn);
             function turn(forward) {
                 const next = seedPage + (forward ? 1 : -1);
@@ -231,7 +233,6 @@ export async function openFarm({ friend, grade }) {
             }
             fill();
             corners(seedPage, SEED_PAGES.length);
-            seeds.prepend(element('p', 'clear-question', FARM.seeds), row);
             seeds.hidden = false;
         }
         /** The answer was right: what the bed wanted is done. */

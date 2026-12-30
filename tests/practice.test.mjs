@@ -77,12 +77,12 @@ test('what was missed is asked more often, but not only that, and not while the 
 test('it is got over with right answers at the first try, the last one on another day, and that is stored', () => {
     let stored = null;
     const practice = createPractice(), id = 'math:minus', right = (day, first = true) => practice.right(id, { first, day });
-    practice.keep({}, (weak) => { stored = weak; });
+    practice.keep({ weak: {}, facts: {} }, ({ weak = stored }) => { stored = weak; });
     practice.missed(id, DAY);
     assert.deepEqual([right(DAY), right(DAY), right(DAY), right(DAY)], [false, false, false, false]);
     assert.ok(practice.isWeak(id));
     const later = createPractice();
-    later.keep(weakOf(JSON.parse(JSON.stringify(stored))), (weak) => { stored = weak; });
+    later.keep({ weak: weakOf(JSON.parse(JSON.stringify(stored))), facts: {} }, ({ weak = stored }) => { stored = weak; });
     assert.equal(later.right(id, { first: false, day: DAY + 1 }), false, 'not at the first try');
     assert.equal(later.right(id, { first: true, day: DAY + 1 }), true);
     assert.deepEqual(stored, {});
@@ -102,10 +102,10 @@ test('the step that is told fits the question, and every step is told somewhere'
     assert.equal(told('Die Zahl vor 8'), LESSONS.neighbours[0]);
     assert.equal(practice.missed('math:neighbours', DAY), null, 'nothing is to be told');
     assert.equal(practice.missed('math:neighbours', DAY, { question: 'Die Zahl nach 2', answer: '3', why: `So: ${LESSONS.neighbours[0]}` }), null, 'that has just been said');
-    const used = new Map(Object.keys(FITTING_STEPS).map((kind) => [kind, new Set()])), random = seeded(17);
+    const used = new Map(Object.keys(FITTING_STEPS).map((kind) => [kind, new Set()]));
     for (const subject of ['math', 'german', 'english', 'italian']) for (let grade = 1; grade <= 13; grade++) for (const only of chaptersOf(subject, grade)) {
-        const kind = only.id.split(':')[1];
-        if (used.has(kind)) for (let n = 0; n < 60; n++) used.get(kind).add(fittingStep(kind, newTask({ subject, grade, random, only, shown: () => true })));
+        const kind = only.id.split(':')[1], random = seeded(17 * grade); // of its own: a new chapter does not change what the others draw
+        if (used.has(kind)) for (let n = 0; n < 100; n++) used.get(kind).add(fittingStep(kind, newTask({ subject, grade, random, only, shown: () => true })));
     }
     for (const [kind, lines] of Object.entries(FITTING_STEPS)) for (const [says, step] of lines) assert.ok(LESSONS[kind][step] && used.get(kind).has(step), `${kind}: ${says} is never asked`);
 });
@@ -129,4 +129,12 @@ test('the next task has the same rule behind it, or is of the same sort', () => 
         if (fittingStep('areas', missed) === fittingStep('areas', then)) alike += 1;
     }
     assert.ok(alike > 195, `${alike} of 200 of the same shape`); // it is not drawn for ever
+});
+
+test('what was missed in a game is asked next and more often, but never makes a kind rest', () => {
+    const practice = createPractice();
+    for (let n = 0; n < 7; n++) { practice.missedInGame('math:minus', DAY); assert.equal(practice.rests(), false); }
+    assert.ok(practice.isWeak('math:minus'));
+    assert.equal(practice.take('math', 3, any()).id, 'math:minus');
+    assert.equal(practice.missed('math:minus', DAY), null, 'the first one that a dragon explains is the first');
 });

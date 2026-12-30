@@ -25,7 +25,7 @@ export function callFor(goals, turn, pool, words) {
 export function newsOf({ before, after, full }, pool, words) {
     if (full) return words.full;
     const moved = after.filter((goal, i) => goal.count !== before[i]?.count), done = moved.find((goal) => goal.done);
-    if (done) return words.done(ruleOf(pool, done.id).berries ?? 0);
+    if (done) return words.done(ruleOf(pool, done.id).aim, ruleOf(pool, done.id).berries ?? 0);
     for (const goal of moved) {
         const { part, tells = [], target } = ruleOf(pool, goal.id), was = before.find((one) => one.id === goal.id)?.count ?? 0;
         if (part && tells.some((at) => was < at && goal.count >= at)) return part(goal.count, target);

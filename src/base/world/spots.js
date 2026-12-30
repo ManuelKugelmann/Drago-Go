@@ -32,14 +32,34 @@ function clearOf(depth, { x, y, half, up }, away, another) {
 }
 /** In a nest, { x, lip, half } of data/worlds.js: its side at the rock comes nearer than its front edge. depth: depthIn() */
 export const nestAway = (depth, { x, lip, half }) => clearOf(depth, { x, y: lip, half, up: half / 2 }, depth(x, lip), 0.8);
+const NEARER = 0.97; // so much nearer than the rim is painted: it stands before the dragon (BEFORE in room.js), and from where the eye rests it lies exactly on itself
+const ASIDE = 0.05, DOWN = 0.06; // it goes on so far past the opening to both sides, and down below it, as shares of the painting's width and height
+const WIDER = 1.24, BENT = 0.25; // the rim goes on so far beyond the opening, in halves of its width: past it stands who stands beside the nest; how flat the opening is seen: from its middle to its front edge, in halves of its width
+/** The front rim of a nest, { x, lip, half }, as a layer of its own (rim.js). -> { away, box: [left, top, right, bottom], middle: [x, y], hole: its halves, whole: those of its outer edge } in shares of the painting */
+export function rimOf(depth, nest) {
+    const { x, lip, half } = nest, down = DOWN * (half / 0.1), middle = [x, lip - BENT * half];
+    return { away: nestAway(depth, nest) * NEARER, box: [Math.max(0, x - half - ASIDE), middle[1] - 0.004, Math.min(1, x + half + ASIDE), lip + down], middle, hole: [half, BENT * half], whole: [half * WIDER, lip + down - middle[1]] };
+}
+/** How far away what is seen there is, with the front rims of the nests. */
+export function withRims(depth, nests) {
+    const rims = nests.map((nest) => rimOf(depth, nest)), within = ([a, b], [x, y], [wide, high]) => ((x - a) / wide) ** 2 + ((y - b) / high) ** 2 < 1;
+    return (x, y) => rims.reduce((least, { away, middle, hole, whole }) => (y > middle[1] && within(middle, [x, y], whole) && !within(middle, [x, y], hole) ? Math.min(least, away) : least), depth(x, y));
+}
 /** On the ground, body: { x, y, half, up }: near a wall the painting's depth is no sharp edge, the wall reaches a little over what is beside it. */
 export const groundAway = (depth, body, most) => clearOf(depth, body, Math.min(most, depth(body.x, body.y)), 0.89);
 
-/** How much of somebody who stands at that point of the world is behind what is painted there, 0 .. 1. long, tall: in world units. */
+/** How much of the smaller one of two who are seen, { x: its middle, y: its feet, height } px, is where the other one is, 0 .. 1. wide: their width, share of the height */
+export function sharedBy(a, b, wide) {
+    const across = Math.min(a.x + (a.height * wide) / 2, b.x + (b.height * wide) / 2) - Math.max(a.x - (a.height * wide) / 2, b.x - (b.height * wide) / 2), up = Math.min(a.y, b.y) - Math.max(a.y - a.height, b.y - b.height);
+    return (Math.max(0, across) * Math.max(0, up)) / (wide * Math.min(a.height, b.height) ** 2);
+}
+
+/** How much of somebody who stands at that point of the world is behind what is painted there, 0 .. 1: of its body and its head, wings do not count. long, tall: in world units. */
 export function hiddenShare({ eye, fov, horizon }, depth, [x, y, z], long, tall) {
     const away = eye[2] - z, seen = reach({ fov }) * away;
     let hidden = 0, all = 0;
     for (let u = -4; u <= 4; u++) for (let v = 0; v <= 4; v++) {
+        if (v > 2 && Math.abs(u) > 2) continue;
         const [px, py] = [0.5 + (x + (u / 8) * long - eye[0]) / (PAINTED * seen), horizon + (eye[1] - y - (v / 4) * tall) / seen];
         all += 1;
         if (py < 1 && depth(px, py) < away * BEHIND) hidden += 1;

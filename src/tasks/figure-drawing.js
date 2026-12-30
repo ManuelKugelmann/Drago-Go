@@ -5,6 +5,8 @@ import { EDGE, WIDE, at, step, svg, text } from './ink.js';
 import { drawParts, drawTwice } from './fraction-drawing.js';
 import { drawGraph, drawSquare, drawTurn } from './graph-drawing.js';
 import { SHAPES } from './shape-drawing.js';
+import { CORNERED } from './corner-drawing.js';
+import { drawSheet } from './sheet-drawing.js';
 import { drawColumn, drawSteps } from './written-drawing.js';
 import { drawGrow, drawSolid, drawTree } from './solid-drawing.js';
 
@@ -54,6 +56,6 @@ function drawLine({ from, jumps, zero, asked, clock }) {
     return svg(WIDE, GROUND + 24, base + hops.join(''));
 }
 
-const DRAW = { field: drawField, rows: drawRows, line: drawLine, parts: drawParts, twice: drawTwice, graph: drawGraph, square: drawSquare, turn: drawTurn, steps: drawSteps, column: drawColumn, solid: drawSolid, tree: drawTree, grow: drawGrow, ...SHAPES };
+const DRAW = { written: (sheet) => svg(...drawSheet(sheet), 1.2), field: drawField, rows: drawRows, line: drawLine, parts: drawParts, twice: drawTwice, graph: drawGraph, square: drawSquare, turn: drawTurn, steps: drawSteps, column: drawColumn, solid: drawSolid, tree: drawTree, grow: drawGrow, ...CORNERED, ...SHAPES };
 /** -> the figure as SVG text */
 export const drawnFigure = (figure) => DRAW[figure.kind](figure);

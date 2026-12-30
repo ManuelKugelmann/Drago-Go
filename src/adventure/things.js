@@ -34,15 +34,6 @@ function box(ctx, x, y, w, h, r, color) {
     ctx.roundRect(x, y, w, h, r);
     ctx.fill();
 }
-function line(ctx, T, points, color = INK) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(1.5, T * 0.045);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(points[0], points[1]);
-    for (let n = 2; n < points.length; n += 2) ctx.lineTo(points[n], points[n + 1]);
-    ctx.stroke();
-}
 const shadow = (ctx, px, py, T, wide = 0.36) => ellipse(ctx, px + T / 2, py + T * 0.86, T * wide, T * 0.11, 'rgb(40 60 40 / 0.26)');
 
 // The light a crystal gives: soft, without an edge.
@@ -231,12 +222,12 @@ const DRAW = {
         const cx = px + T / 2;
         if (needs === 'ice') {
             if (done) { box(ctx, px + T * 0.04, py + T * 0.12, T * 0.92, T * 0.76, T * 0.12, '#d6f1fb'); box(ctx, px + T * 0.14, py + T * 0.2, T * 0.4, T * 0.1, T * 0.05, '#ffffff'); }
-            else ellipse(ctx, cx, py + T * 0.5, T * 0.34, T * 0.22, 'rgb(255 255 255 / 0.28)');
+            else water(ctx, cx, py + T * 0.5, T * 0.46, T * 0.34, '255 255 255', 0.34);
         } else if (needs === 'water') {
-            ellipse(ctx, cx, py + T * 0.5, T * 0.4, T * 0.3, 'rgb(190 240 255 / 0.45)');
+            water(ctx, cx, py + T * 0.5, T * 0.52, T * 0.42, '190 240 255', 0.5);
             if (done) for (const [x, y] of [[0.3, 0.4], [0.55, 0.6], [0.72, 0.38]]) ellipse(ctx, px + T * x, py + T * y, T * 0.09, T * 0.06, STONE_LIT);
         } else if (needs === 'fire') {
-            if (done) ellipse(ctx, cx, py + T * 0.7, T * 0.3, T * 0.1, 'rgb(150 215 240 / 0.7)');
+            if (done) puddle(ctx, px, py, T);
             else { shadow(ctx, px, py, T, 0.42); box(ctx, px + T * 0.14, py + T * 0.14, T * 0.72, T * 0.72, T * 0.12, '#bfe8f7'); box(ctx, px + T * 0.22, py + T * 0.2, T * 0.2, T * 0.42, T * 0.06, '#ecfaff'); }
         } else if (needs === 'forest') {
             const leaf = (x, y, r) => ellipse(ctx, px + T * x, py + T * y, T * r, T * r * 0.8, '#3f7a47');
@@ -298,8 +289,54 @@ const DRAW = {
     },
 };
 
+// Water with a soft rim, its middle at x, y. color: '120 178 205'; strong: how much of it is seen in the middle, 0..1
+function water(ctx, x, y, wide, high, color, strong) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, high / wide);
+    const light = ctx.createRadialGradient(0, 0, 0, 0, 0, wide);
+    for (const [at, share] of [[0, 1], [0.6, 0.85], [0.85, 0.3], [1, 0]]) light.addColorStop(at, `rgb(${color} / ${strong * share})`);
+    ctx.fillStyle = light;
+    ctx.fillRect(-wide, -wide, wide * 2, wide * 2);
+    ctx.restore();
+}
+
+// What the ice leaves on the ground, and a glint of the sky on it.
+function puddle(ctx, px, py, T) {
+    water(ctx, px + T * 0.44, py + T * 0.84, T * 0.42, T * 0.13, '120 178 205', 0.7);
+    water(ctx, px + T * 0.34, py + T * 0.82, T * 0.2, T * 0.06, '222 242 250', 0.7);
+}
+
+// The stones in shallow water, the farthest first, each with foam at its foot. What lies in a tile is seen at a slant: so they are drawn that much higher.
+const STEPPING = { // tiles: size of a stone and where they lie; along: the way leads away from the eye, over a brook that is seen narrow, up to a higher bank
+    across: { wide: 0.38, tall: 0.6, at: [[0.17, 0.64], [0.51, 0.76], [0.84, 0.68]] },
+    along: { wide: 0.46, tall: 0.78, at: [[0.68, 0.75], [0.32, 0.93]] },
+};
+function stones(ctx, images, px, py, T, turned) {
+    const { wide, tall, at } = turned ? STEPPING.along : STEPPING.across;
+    at.forEach(([x, foot], n) => {
+        ellipse(ctx, px + T * x, py + T * foot, T * wide * 0.56, T * 0.18, 'rgb(228 246 250 / 0.55)');
+        ctx.drawImage(images[n], px + T * (x - wide / 2), py + T * (foot - tall * 0.9), T * wide, T * tall);
+    });
+}
+
+function leftover(ctx, image, px, py, T, { size, dx, low = 1, flip = false }) {
+    if (low === 1) shadow(ctx, px + T * dx, py, T, 0.42 * size);
+    ctx.save();
+    ctx.translate(px + T * (0.5 + dx), py + T * 0.96);
+    ctx.scale(flip ? -1 : 1, low);
+    ctx.drawImage(image, -T * size / 2, -T * size, T * size, T * size);
+    ctx.restore();
+}
+
 // The same things with their painted pictures.
-function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under }) {
+function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under, leftovers, strewn }) {
+    if (strewn) return stones(ctx, strewn, px, py, T, view.turned);
+    if (leftovers) {
+        if (view.needs === 'fire') puddle(ctx, px, py, T);
+        for (const piece of leftovers) leftover(ctx, image, px, py, T, piece);
+        return;
+    }
     if (lies) { // part of the ground: no shadow, and the dragon walks over its middle
         const lay = (picture, wide) => ctx.drawImage(picture, px + T * (1 - wide) / 2, py + T * (0.55 - wide / 2), T * wide, T * wide);
         if (under) lay(under, 1.2); // the rim of the gap: a white cloud alone is lost on snow

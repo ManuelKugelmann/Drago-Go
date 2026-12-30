@@ -48,7 +48,7 @@ const SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which chann
 const SINKS = [0.3, 1.2], UNDER_EYE = 1.5, STEEPEST = 1.45; // how far the middle of its mouth goes down when it smiles, against its corners; halves of an eye these stay under it; SMILED in shade.js
 const BROADEST = 0.064; // heights: a smile that pulls its corners higher would be a grin
 const LEAN = 0.62, AHEAD = 0.67, COOL = [0.8, 0.85, 0.95], THROWN = 0.9; // how much of the light its place throws back is seen on it
-const BROWS = { rise: 0.01, frown: 0.017, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.1, droop: 0.26 }; // what a mood does: heights its brow goes up, its inner end down, sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs, and more that of a worn-out one; one brow higher than the other
+const BROWS = { rise: 0.01, frown: 0.017, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.1, droop: 0.26, tired: 0.12 }; // what a mood does: heights its brow goes up, its inner end down, sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs, and more that of a worn-out one; one brow higher than the other
 const SAME = { inner: ['LAID', 'HIDED', 'HEADED'], worn: ['HEADED'], winged: ['HIDED', 'HEADED'] }; // what makes no difference to a part: for that no other program is made
 const JAW = { words: -0.26, wide: -0.36 }, UNCUT = -0.09, HEAD_BACK = 0.12, WORDS = 0.6; // turns: up to WORDS its mouth opens for words, which do not shake its head, then wide, for a yawn or a bite
 const HOLLOWS = 0.6; // how much darker it is where little light gets in
@@ -92,11 +92,14 @@ export async function loadForm(name, most, { fins = Infinity, coarse = false } =
     const [skins, growths, head] = await Promise.all([(rig.skin ?? SMOOTH).deep ? skinsOnce() : null, rig.grow ? growthsOnce() : null, rig.over ? painting(`${file.replace(/(-coarse)?$/, '-head$1')}.webp`) : null, skinnedAs({ species: name })?.form === MOSS ? mossOnce() : null]);
     if (laid && !brush) await inTurn(() => strokes());
     const surface = surfaceOf(rig, raw), geometry = new BufferGeometry(), lines = laid && unpacked(laid, surface.positions.length / 3);
-    for (const [key, values, size] of [['position', surface.positions, 3], ['normal', surface.normals, 3], ['uv', surface.uvs, 2], ['skinIndex', surface.bones, 4], ['skinWeight', surface.weights, 4], ['rough', surface.rough, 1]]) geometry.setAttribute(key, new BufferAttribute(values, size));
+    for (const [key, values, size] of [['position', surface.positions, 3], ['normal', surface.normals, 3], ['uv', surface.uvs, 2], ['skinIndex', surface.bones, 4], ['skinWeight', surface.weights, 4], ['rough', surface.rough, 1]]) geometry.setAttribute(key, attributeOf(values, size));
     geometry.setIndex(new BufferAttribute(surface.index, 1));
     geometry.setDrawRange(0, surface.ends[Math.min(fins, surface.ends.length - 1)]);
     return { name, rig, surface, fins, lines, geometry, map, skins, growths, head, dispose() { geometry.dispose(); map.dispose(); head?.dispose(); } };
 }
+
+/** All as decimals: for whole numbers a browser on Windows builds every program a second time when it is drawn with first, and the page stands still for up to a second. */
+const attributeOf = (values, size) => new BufferAttribute(values instanceof Float32Array ? values : Float32Array.from(values), size);
 
 /** How much of the tone of its back there is so far down from it, as in dabbed.js. */
 const backAt = (down) => { const t = Math.min(1, Math.max(0, 1 - down / BACK)); return t * t * (3 - 2 * t); };
@@ -104,7 +107,7 @@ const backAt = (down) => { const t = Math.min(1, Math.max(0, 1 - down / BACK)); 
 function ownOf(shared, dragon, net, growth) {
     const { rig } = shared, colours = tintOf(dragon), geometry = new BufferGeometry(), marks = marksOn(dragon, rig), table = new Data3DTexture(colours.table ?? plainTable(), TABLE, TABLE, TABLE), root = wingRootsOf({ species: shared.name, look: dragon.look });
     const skin = skinnedAs(dragon), laid = Boolean(net.lists.laid), { back, ends } = shadesOf(shared.name);
-    for (const [key, [values, size]] of Object.entries(net.lists)) geometry.setAttribute(key, new BufferAttribute(values, size));
+    for (const [key, [values, size]] of Object.entries(net.lists)) geometry.setAttribute(key, attributeOf(values, size));
     geometry.setIndex(new BufferAttribute(net.index, 1));
     Object.values(net.portions).forEach(([from, many], i) => geometry.addGroup(from, many, i));
     Object.assign(table, { minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
@@ -150,6 +153,9 @@ const plainTable = () => Uint8Array.from({ length: TABLE ** 3 * 4 }, (_, i) => {
 /** Where its tail ends: it goes with the last bone of it. */
 const tipOf = ({ bones, sockets }, list) => { const last = ({ key }) => key === 'tail6', was = bonesOf(bones).find(last).at, now = list.find(last).at; return sockets.tailTip.at.map((value, i) => value + now[i] - was[i]); };
 
+/** What one part of a body (portions.js) is drawn with. defines: what this dragon has of all that a program can know */
+export const bodyMaterial = (part, { defines, uniforms, air }) => new ShaderMaterial({ ...inAir(BODY[part], air), uniforms, defines: Object.fromEntries(Object.entries(defines).filter(([name]) => !SAME[part]?.includes(name))), side: DoubleSide, alphaToCoverage: true, ...OVER });
+
 /** dragon: { species, look, seed } with its growth: it is that one, with all it has of its own (only for a form with `grow`); left out: as its kind is. air: { uniforms, code } of the place, its code defines `vec3 airOver(vec3 c)` (haze, night; the uniforms are used as they are, not copied).
  -> { group, drawn: how much smaller it is to be shown for its build, stride: how far it goes in one round of 'walk', in its own height, pose({ action, time, look, nod, talk, shut, gaze: [right, up], -1..1, where its eyes look, spread: 0..1, how far wings that can fold are open on foot }), light({ width, height, line, view: towards the eye, sun?: where the light of the place comes from, lamps?: [{ at, color, strength }] near by, place?: { name, much } of the painted one it stands in, of data/surroundings.js }), skin(on), shadow(on), rests({ ground, shade, much }), dispose() } */
 export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fine = false, net: ready = null } = {}) {
@@ -181,7 +187,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         uniforms.cool.value.setRGB(...own.shade).multiply(uniforms.warm.value);
         uniforms.bellyShade.value.fromArray(uniforms.cool.value.toArray()).lerp(new Vector3(1, 1, 1), 0.45);
     }
-    const painted = (part) => new ShaderMaterial({ ...inAir(BODY[part], air), uniforms, defines: Object.fromEntries(Object.entries(defines).filter(([name]) => !SAME[part]?.includes(name))), side: DoubleSide, alphaToCoverage: true, ...OVER });
+    const painted = (part) => bodyMaterial(part, { defines, uniforms, air });
     const line = new ShaderMaterial({ ...inAir(OUTLINE, air), uniforms, defines: own ? { OWN: 1 } : {}, side: BackSide }), parts = own ? own.parts.map(painted) : painted('whole'), dark = new ShaderMaterial({ ...SHADOW, transparent: true, depthWrite: false });
     body.updateMatrixWorld(true);
     const skeleton = new Skeleton(list.map(({ key }) => bones[key]));
@@ -224,9 +230,9 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             uniforms.browCock.value = BROWS.cock * cock;
             uniforms.eyeInk.value.z = eyes.blush + blush;
             uniforms.eyeForm.value.x = eyes.low + cheek;
-            const awake = Math.max(0, 1 - 4 * shut); // a lid that sinks for sleep is level, or it looks cross
+            const awake = Math.max(0, 1 - 4 * shut); // a lid that sinks for sleep hangs a little to the outside, or it looks cross
             uniforms.eyeLook.value.y = Math.max(0, fierce + BROWS.lid * frown) * awake;
-            uniforms.eyeLook.value.x = eyes.slant * awake + BROWS.sad * Math.min(0, frown) - BROWS.droop * slack;
+            uniforms.eyeLook.value.x = eyes.slant * awake - BROWS.tired * 4 * shut * (1 - shut) + BROWS.sad * Math.min(0, frown) - BROWS.droop * slack;
             if (own?.folds) foldTo(own, 1 - spread);
             for (const { key } of list) { const [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0]; bones[key].rotation.set(x, y, z, order); }
             uniforms.lifted.value.set(...['fore1L', 'fore1R'].map((key) => liftOf(bones[key].quaternion)));
@@ -295,7 +301,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         /** whether a brush is seen in its light and shade */
         brush(on) { uniforms.hand.value = on ? rig.hand ?? 0 : 0; },
         skin(on) { uniforms.skinDeep.value = on ? deep * eyes.skin : 0; },
-        dispose() { tied?.dispose(); for (const material of [line, parts, dark].flat()) material.dispose(); shadow.geometry.dispose(); about?.dispose(); skeleton.dispose(); own?.dispose(); },
+        /** spared: Set of its materials that are still needed. */
+        dispose(spared) { tied?.dispose(spared); for (const material of [line, parts, dark].flat()) if (!spared?.has(material)) material.dispose(); shadow.geometry.dispose(); about?.dispose(spared); skeleton.dispose(); own?.dispose(); },
     };
 
     function tie(tone) {

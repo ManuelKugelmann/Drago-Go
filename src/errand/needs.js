@@ -4,6 +4,7 @@ import { company } from '../care/company.js';
 import { START_FOOD } from '../care/food.js';
 import { ERRAND } from '../data/errand.js';
 import { load } from '../storage/storage.js';
+import { whatIsOpen } from '../unlock/unlock.js';
 import { dinnerOf, runsShort, validList } from './list.js';
 
 /** The list that waits, or null. */
@@ -15,8 +16,9 @@ export async function eatersNow() {
     return { ...home, here, eaters: here.map((friend) => ({ id: friend.id, category: friend.category, food: careState(records[friend.id] ?? newRecord(friend), now).food })) };
 }
 
-/** Whether something has to be bought, or a list waits: 'list', 'short' or null. */
+/** Whether something has to be bought, or a list waits: 'list', 'short' or null; null as well while the child does not know the market yet. */
 export async function needsShopping() {
+    if (!(await whatIsOpen())('market')) return null;
     if (await stored()) return 'list';
     const [{ eaters }, stock] = await Promise.all([eatersNow(), stockNow()]);
     return runsShort(eaters, stock) ? 'short' : null;

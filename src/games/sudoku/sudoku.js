@@ -5,6 +5,8 @@ import '../../kit/weighed.css';
 import './sudoku.css';
 import { SUDOKU_TEXT as TEXT } from '../../data/sudoku.js';
 import { emit } from '../../events.js';
+import { answered } from '../counted.js';
+import { reply } from '../../kit/reply.js';
 import { again, arrive, hop, land } from '../../motion.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
@@ -24,9 +26,10 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
     root.className = 'sudoku';
     root.innerHTML = `
         <div class="sudoku-place"><div class="sudoku-sheet weighed"><div class="sudoku-board"></div></div></div>
-        <div class="sudoku-keys"><button type="button" class="secondary act sudoku-tip"></button></div>`;
+        <div class="sudoku-keys"><button type="button" class="secondary sudoku-tip"></button></div>`;
     const $ = (selector) => root.querySelector(selector);
     const board = $('.sudoku-board'), keys = $('.sudoku-keys'), tip = $('.sudoku-tip');
+    reply(tip);
     const now = () => round[current];
     const keyFor = (cell) => keys.querySelector(`[data-value="${now().solution[cell]}"]`);
     const after = (ms, work) => setTimeout(() => { if (root.isConnected) work(); }, ms); // the game may be closed meanwhile
@@ -146,7 +149,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
             write(cell);
             nod();
             emit('sudoku:right');
-            if (sum && !missed.has(cell) && counts(chapterOf(sum))) emit('task:right', { chapter: chapterOf(sum) }); // the sums are small ones
+            if (sum && !missed.has(cell) && counts(chapterOf(sum))) answered(chapterOf(sum), true); // the sums are small ones
             if (!full()) choose(nextCell(now(), filled), `${pick(random, TEXT.right)} `);
             return;
         }
@@ -157,7 +160,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
             choose(nextCell(now(), filled), null);
             return;
         }
-        if (sum && !before) emit('task:missed', { chapter: chapterOf(sum) });
+        if (sum && !before) answered(chapterOf(sum), false, sum.text.replace('|', ''));
         slip(cell);
         if (before && why) { tell(cell, why); return; }
         if (line && !sum) {

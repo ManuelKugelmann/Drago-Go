@@ -75,7 +75,7 @@
         linear-gradient(#c49e6e 0 0) 50% 12% / 92% 36% no-repeat,
         linear-gradient(#7a5632 0 0) 50% 60% / 7% 72% no-repeat;
     color: var(--ink);
-    font: 700 min(27px, calc(0.25 * var(--bw)), calc(1.5 * var(--bw) / var(--len, 4))) / 1.05 system-ui, sans-serif; /* words to learn stay in plain letters; --len: letters of the longest word (articles.js) */
+    font: 700 max(14px, min(27px, calc(0.25 * var(--bw)), calc(1.5 * var(--bw) / var(--len, 4)))) / 1.05 system-ui, sans-serif; /* words to learn stay in plain letters, never smaller than a child reads; --len: letters of the longest word (articles.js) */
     filter: var(--lit);
 }
 .game .sort-bin:nth-child(2) { --bw: min(104px, 37 * var(--vw)); }

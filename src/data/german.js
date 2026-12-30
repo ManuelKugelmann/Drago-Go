@@ -80,7 +80,7 @@ export const PLURALS = [
     { word: 'Schwester', forms: ['Schwestern', 'Schwesters', 'Schwestere'] },
     { word: 'Garten', forms: ['Gärten', 'Gartens', 'Gärtens'] },
     { word: 'Zelt', forms: ['Zelte', 'Zelts', 'Zälte'] },
-    { word: 'Boot', forms: ['Boote', 'Böte', 'Booter'] },
+    { word: 'Boot', forms: ['Boote', 'Böter', 'Booter'] },
     { word: 'Baby', forms: ['Babys', 'Babies', 'Babye'] },
     { word: 'Zebra', forms: ['Zebras', 'Zebren', 'Zebrae'] },
     { word: 'Tür', forms: ['Türen', 'Türer', 'Türs'] },
@@ -285,7 +285,7 @@ export const SPELLINGS = [
 // Cases: a sentence with a gap; the fitting word first, then two that do not fit.
 export const CASE_GAPS = [
     { text: 'Die Lampe hängt über ___ Tisch.', forms: ['dem', 'den', 'der'], rule: 'where' },
-    { text: 'Der Ball rollt unter ___ Schrank.', forms: ['den', 'dem', 'der'], rule: 'whereTo' },
+    { text: 'Leg den Ball unter ___ Schrank.', forms: ['den', 'dem', 'der'], rule: 'whereTo' },
     { text: 'Wir malen ___ Drachen.', forms: ['einen', 'ein', 'einem'], rule: 'wen' },
     { text: 'Das Ende ___ Geschichte ist lustig.', forms: ['der', 'die', 'den'], rule: 'wessen' },
     { text: 'Oma erzählt ___ Enkel ein Märchen.', forms: ['dem', 'den', 'des'], rule: 'wem' },

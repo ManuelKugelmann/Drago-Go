@@ -1,14 +1,49 @@
 // Which chapter of the exercise book has lessons of its own; several for one chapter take turns by chance. Every other chapter is taught out of its steps and tasks (plan.js).
-import { afterHave, smallS, yesterdayEd } from './english.js';
-import { backMoney, inThousands, smallLengths, smallLitres, smallWeights, twoRows, wayBack } from './everyday.js';
+import { bothCommas, commaMoves, eachWithEach, inARow, minusOnTop, whatSuitsFirst, wholeFromPart, whatIsThereMost } from './amounts.js';
+import { asIfItWereANumber, backwards, besideAndLifted, levelThere, mostOfIt, outsideInside, placeByPlace, roundAndRound, sameSteepness, squaresThenRoot, topFirst, upperMinusLower } from './calculus.js';
+import { everySide, layerOnLayer, onceAroundWithMatches, onlyTheLids, platesRodsCubes, rowByRow, sixFields, towerByTower, twoStepsOn } from './blocks.js';
+import { alongTheBranches, countedOnce, newWhole, onAverage } from './chance.js';
+import { acrossEachOther, minusTheRest, normalsKnow, overTheNormal } from './distances.js';
+import { afterHave, ifItRained, justNow, neverHaveI, oneStepBack, smallS, threeInARow, yesterdayEd } from './english.js';
+import { backMoney, inThousands, pieceOfAUnit, smallLengths, smallLitres, smallWeights, twoRows, wayBack, whatHappens } from './everyday.js';
 import { askForIt, clapping, commaBefore, itIsDone, largeLetter, moreAndMost, moreThanOne, rightArticle, threeKinds, threeParts, twoInOne, whenItIs, whichOrThat, whoDoesIt } from './german.js';
+import { endOfLine, nearlyTheSame, sayItOn, whichLetterDecides } from './lookup.js';
+import { apartOrTogether, claimReasonCase, pictureOfWords, twoIntoOne, whatGivesItAway } from './usage.js';
+import { lastMark, whatItWants, whatJoins, whoIsTalking } from './sentences.js';
+import { bracketsFirst, numbersThenX, xBelowBoth } from './fraction-terms.js';
+import { moreByWay, shorterAndShorter } from './rates.js';
+import { backToBefore, forAYear, interestOnInterest, monthByMonth, taxOnTop } from './money.js';
+import { fromOneCorner, layersInside, likeACorner, sixAlike, twoNames, wrappedAround } from './bodies.js';
+import { belowOne, commaRunsRight, squareComesOut } from './tens.js';
+import { chanceForgets, ofHundred, whoIsBetter } from './frequency.js';
+import { allRound, pieceByPiece, twoThatDiffer } from './texts.js';
+import { neitherNor, sameFactor, sameProduct } from './proportion.js';
+import { digitBehind, firstInBoth, largestInBoth, nearEnough, smallBeforeLarge } from './whole.js';
+import { askForThePart, hearTheVowel, littleWords, madeIntoNouns, onlyThought, otherVowel, sameStem, sharpAndAgain, toldOn, whatItTells, whichHelper } from './grammar.js';
+import { almostNothing, bendTurns, evenOrOdd, highAndLong, insideTurnsRound, meetWithoutJump, middleIsHighest, whereItTears } from './graphs.js';
+import { endAndBeginning, endSaysWho, haveOrBe, lastLetter } from './italian.js';
 import { fullHour, halfPast, largestFirst, onceAround, overTheHour, toTheMinute } from './measures.js';
 import { commaUnderComma, evenedOut, forBoth, halfOfIt, lastCorner, minusTimes, placesTogether, pulledApart, putIn, sameButCoarser, squareOfSum, squaresInside, topAndBottom, turnedOver, upPerStep, whatSuits, whichPower } from './middle.js';
 import { alikeRows, backOverTheTen, fromFive, goesOn, leftOver, minusInParts, nextDoor, noughtAway, openSide, overTheTen, pairOfTen, placesOf, plusInParts, sharedOut, twiceAndHalf } from './numbers.js';
+import { cornersAndSides, foldItOver, fourAndAcross, fullRows, gapAfterFive, onceMoreInTheMirror, parcels, strokeByStroke, whatAStrokeCounts, whatItStandsOn } from './pictures.js';
+import { belowNoughtOnTheLine, blueOfAll, fromNoughtRound, highMiddleLong, nearerAndNearer, oneStepAlongTheTangent, sameEveryTime, sidewaysThenUp, tenthsOnTheLine, vertexFirst, whereItCrossesThenSteps, whereTheBoxEnds, whoTurnsItsSign } from './readings.js';
+import { bothNoughts, centsBehind, emptyPlace, pairOfHundred, tensInside } from './places.js';
+import { doTheyMeet, everyWithEvery, fromBelowToAbove, heightAndSide, inTheirOrder, lookIntoTheBag, oneOverX, onlyByChance, rightOrWrong, rootBelow, threeQuestions, whatIsLeftOfAMetre } from './reasons.js';
+import { asManyTimes, onlyAThird, partOfPi, piStays, whichSide } from './solids.js';
+import { asFarBothWays, halfAndHalf, orderDoesNotMatter, pointsOrPercent, productTells, rootOfVariance, whatItStandsFor } from './spreads.js';
+import { germanReading, inWhichEnglishSentence, inWhichItalianSentence } from './reading.js';
+import { closerAndCloser, noughtTimes, oneFallsOut, rootOnTop, sameHeight, signTurns, signsToo, squareFirst, timesBecomesPlus, timesOver, twoSolutions, upFromBelow, whatYouKnowGoesIn, wherePitLies } from './unknowns.js';
+import { directionThenPoint, rowsIntoThePlane, sameWayAgain, targetMinusStart } from './vectors.js';
 import { acrossNought, firstForOne, firstThings, longestSide, sameBottom, steepness, tenPerCent, timesItself, xAlone } from './upper.js';
+import { allGoodWishes, diciOrAnta, englishAnswers, englishDays, englishFields, englishRelatives, englishTrying, italianAnswers, italianDays, italianFields, italianRelatives, italianTrying, teenOrTy, whoIsIt } from './speech.js';
+import { digitByDigit, keepInMind, noTensThere, noughtInTheResult, oneTenLess, onesFirst, rowByDigit } from './written.js';
+import { askInOrder, atTheOtherEnd, beforeTheLink, leaveItOut, oneSoundInside, partAndPlace, readToTheEnd, theOneSign, tryEveryWord, whatTheSentenceDoes, whereItIsHeard, whereVerbsMeet, withoutTheFront } from './words.js';
 
 const SCRIPTS = {
-    'math:numberPairs': () => [pairOfTen],
+    'german:reading': germanReading,
+    'english:reading': () => [inWhichEnglishSentence],
+    'italian:reading': () => [inWhichItalianSentence],
+    'math:numberPairs': (grade) => [[pairOfTen], [pairOfTen, pairOfHundred]][grade - 1] ?? [pairOfHundred],
     'math:overTen': () => [overTheTen, backOverTheTen],
     'math:doubling': () => [twiceAndHalf],
     'math:neighbours': () => [nextDoor],
@@ -16,11 +51,15 @@ const SCRIPTS = {
     'math:minus': () => [minusInParts],
     'math:series': () => [goesOn],
     'math:largerSmaller': () => [openSide],
-    'math:placeValue': () => [placesOf],
+    'math:placeValue': (grade) => (grade < 3 ? [placesOf] : grade < 4 ? [placesOf, emptyPlace, tensInside] : [emptyPlace, tensInside]),
     'math:times': (grade) => (grade < 3 ? [alikeRows, fromFive] : [fromFive]),
     'math:divide': () => [sharedOut],
     'math:remainder': () => [leftOver],
-    'math:timesTens': () => [noughtAway],
+    'math:timesTens': (grade) => (grade < 4 ? [noughtAway] : [noughtAway, bothNoughts]),
+    'math:writtenPlus': () => [onesFirst],
+    'math:writtenMinus': () => [oneTenLess, noTensThere],
+    'math:writtenTimes': () => [keepInMind, rowByDigit],
+    'math:writtenDivide': (grade) => (grade > 4 ? [digitByDigit, noughtInTheResult] : [digitByDigit]),
     'math:clock': (grade) => [{ 1: fullHour, 2: halfPast }[grade] ?? toTheMinute],
     'math:coins': () => [largestFirst],
     'math:timeSpans': () => [overTheHour],
@@ -36,8 +75,40 @@ const SCRIPTS = {
     'math:derivative': () => [steepness],
     'math:evenOdd': () => [twoRows],
     'math:riddle': () => [wayBack],
-    'math:money': () => [backMoney],
-    'math:lengths': (grade) => (grade > 2 ? [smallLengths] : []),
+    'math:money': (grade) => (grade < 3 ? [backMoney] : [centsBehind]),
+    'math:lengths': (grade) => (grade > 2 ? [smallLengths] : [whatIsLeftOfAMetre]),
+    'math:dots': (grade) => (grade < 2 ? [gapAfterFive] : [fullRows]),
+    'math:numberLine': () => [strokeByStroke],
+    'math:seenShapes': (grade) => (grade < 2 ? [cornersAndSides] : [whatItStandsOn]),
+    'math:tallies': (grade) => (grade < 3 ? [fourAndAcross] : [whatAStrokeCounts]),
+    'math:patterns': () => [parcels],
+    'math:mirrors': (grade) => (grade < 3 ? [onceMoreInTheMirror] : [foldItOver]),
+    'math:chance': (grade) => (grade < 3 ? [lookIntoTheBag] : [lookIntoTheBag, everyWithEvery]),
+    'math:shapes': () => [fromBelowToAbove],
+    'math:unitSquares': () => [rowByRow, onceAroundWithMatches],
+    'math:cubes': (grade) => ({ 2: [onlyTheLids], 3: [towerByTower] })[grade] ?? [layerOnLayer],
+    'math:tensAndOnes': () => [platesRodsCubes],
+    'math:cubeNet': () => [sixFields, twoStepsOn],
+    'math:enlarged': () => [everySide],
+    'math:quadrilaterals': () => [threeQuestions],
+    'math:minusLine': () => [belowNoughtOnTheLine],
+    'math:decimalLine': () => [tenthsOnTheLine],
+    'math:gridPoint': () => [sidewaysThenUp],
+    'math:mirroredPoint': () => [whoTurnsItsSign],
+    'math:angleRead': () => [fromNoughtRound],
+    'math:shownFraction': () => [blueOfAll],
+    'math:matchTerm': () => [sameEveryTime],
+    'math:congruent': () => [doTheyMeet, inTheirOrder],
+    'math:boxPlot': () => [whereTheBoxEnds],
+    'math:lineTerm': () => [whereItCrossesThenSteps],
+    'math:poleLine': () => [nearerAndNearer],
+    'math:parabolaTerm': () => [vertexFirst],
+    'math:angleValue': () => [heightAndSide],
+    'math:waveTerm': () => [highMiddleLong],
+    'math:averageRate': () => [moreByWay, shorterAndShorter],
+    'math:tangentSlope': () => [oneStepAlongTheTangent],
+    'math:significance': () => [rightOrWrong, onlyByChance],
+    'math:rootsAndLogs': () => [rootBelow, oneOverX],
     'math:weights': () => [smallWeights],
     'math:litres': () => [smallLitres],
     'math:largeNumbers': () => [inThousands],
@@ -58,6 +129,85 @@ const SCRIPTS = {
     'math:slope': () => [upPerStep],
     'math:logValue': () => [whichPower],
     'math:laplace': () => [whatSuits],
+    'math:stories': () => [whatHappens],
+    'math:everydayFractions': () => [pieceOfAUnit],
+    'math:unitsComma': () => [commaMoves],
+    'math:counting': () => [eachWithEach],
+    'math:decimalDivide': () => [bothCommas],
+    'math:powerBelow': () => [minusOnTop],
+    'math:volumes': () => [layersInside],
+    'math:surfaces': () => [wrappedAround, sixAlike],
+    'math:triangleKinds': (grade) => (grade < 6 ? [likeACorner] : [likeACorner, twoNames]),
+    'math:polygons': () => [fromOneCorner],
+    'math:pricePercent': () => [taxOnTop, backToBefore],
+    'math:interest': (grade) => (grade < 9 ? [forAYear] : [forAYear, monthByMonth, interestOnInterest]),
+    'math:powersOfTen': () => [commaRunsRight, belowOne],
+    'math:rootTerms': () => [squareComesOut],
+    'math:rounding': () => [digitBehind, nearEnough],
+    'math:romanNumbers': () => [smallBeforeLarge],
+    'math:wordEquation': () => [pieceByPiece, twoThatDiffer, allRound],
+    'math:frequency': () => [ofHundred, whoIsBetter, chanceForgets],
+    'math:proportions': () => [sameFactor, sameProduct, neitherNor],
+    'math:inCommon': () => [largestInBoth, firstInBoth],
+    'math:dataValues': () => [inARow, whatIsThereMost],
+    'math:percentTurned': () => [wholeFromPart],
+    'math:linkedTerms': () => [whatSuitsFirst],
+    'math:equationWithSigns': () => [signsToo],
+    'math:equationPair': () => [oneFallsOut],
+    'math:lineCross': () => [sameHeight],
+    'math:inequality': () => [signTurns],
+    'math:squareRoot': () => [closerAndCloser],
+    'math:squareEquation': () => [twoSolutions],
+    'math:quadraticValue': () => [squareFirst],
+    'math:vertex': () => [wherePitLies],
+    'math:rootPower': () => [rootOnTop],
+    'math:manyZeros': () => [noughtTimes],
+    'math:growth': () => [timesOver],
+    'math:logRules': () => [timesBecomesPlus],
+    'math:circles': () => [piStays],
+    'math:similar': () => [asManyTimes],
+    'math:rightTriangleRatio': () => [whichSide],
+    'math:solids': () => [onlyAThird],
+    'math:radians': () => [partOfPi],
+    'math:fourField': () => [countedOnce],
+    'math:stages': () => [alongTheBranches],
+    'math:given': () => [newWhole],
+    'math:expectedValue': () => [onAverage],
+    'math:turning': () => [levelThere],
+    'math:tangent': () => [sameSteepness],
+    'math:chains': () => [outsideInside],
+    'math:antiderivative': () => [backwards],
+    'math:integral': () => [upperMinusLower],
+    'math:dotProduct': () => [placeByPlace],
+    'math:vectorLength': () => [squaresThenRoot],
+    'math:betweenPoints': () => [targetMinusStart, sameWayAgain],
+    'math:charts': () => [whatItStandsFor],
+    'math:percentPoints': () => [pointsOrPercent],
+    'math:quartiles': () => [halfAndHalf],
+    'math:choose': () => [orderDoesNotMatter],
+    'math:spread': () => [rootOfVariance],
+    'math:sigma': () => [asFarBothWays],
+    'math:independent': () => [productTells],
+    'math:parabolaUses': () => [middleIsHighest],
+    'math:waves': () => [highAndLong],
+    'math:symmetry': () => [evenOrOdd],
+    'math:asymptotes': () => [whereItTears],
+    'math:movedGraph': () => [insideTurnsRound],
+    'math:limits': () => [almostNothing, meetWithoutJump],
+    'math:inflection': () => [bendTurns],
+    'math:triangleRules': () => [minusTheRest],
+    'math:crossProduct': () => [acrossEachOther],
+    'math:planes': () => [overTheNormal],
+    'math:spaceLines': () => [rowsIntoThePlane, directionThenPoint],
+    'math:planeAngle': () => [normalsKnow],
+    'math:quotientRule': () => [topFirst],
+    'math:waveSlope': () => [roundAndRound],
+    'math:foundParameter': () => [asIfItWereANumber],
+    'math:integralRules': () => [besideAndLifted],
+    'math:calculusUsed': () => [mostOfIt],
+    'math:fractionTerms': () => [numbersThenX, bracketsFirst, xBelowBoth],
+    'math:fractionEquation': () => [upFromBelow],
+    'math:threeEquations': () => [whatYouKnowGoesIn],
     'german:article': () => [rightArticle],
     'german:syllables': () => [clapping],
     'german:plural': () => [moreThanOne],
@@ -71,9 +221,58 @@ const SCRIPTS = {
     'german:sentencePart': () => [threeParts],
     'german:passive': () => [itIsDone],
     'german:dasDass': () => [whichOrThat],
-    'german:comma': (grade) => (grade < 8 ? [commaBefore] : []), // later on all the rules are shown
-    'english:grammar': (grade) => (grade < 6 ? [smallS, yesterdayEd] : []),
+    'german:comma': (grade) => (grade < 7 ? [commaBefore] : grade < 8 ? [commaBefore, beforeTheLink, leaveItOut] : [whereVerbsMeet, beforeTheLink, leaveItOut]),
+    'german:verbForm': () => [otherVowel],
+    'german:wordFamily': () => [sameStem],
+    'german:spelling': (grade) => (grade < 5 ? [hearTheVowel] : [sharpAndAgain]),
+    'german:tense': () => [whichHelper],
+    'german:sentencePartMore': () => [askForThePart],
+    'german:wordKindMore': () => [littleWords],
+    'german:clauseKind': () => [whatItTells],
+    'german:subjunctive': () => [toldOn, onlyThought],
+    'german:nominalisation': () => [madeIntoNouns],
+    'german:alphabet': () => [sayItOn],
+    'german:dictionary': () => [whichLetterDecides],
+    'german:endMark': () => [lastMark],
+    'german:sentenceKind': () => [whatItWants],
+    'german:quoteMarks': () => [whoIsTalking],
+    'german:joinWord': () => [whatJoins],
+    'german:wordField': () => [nearlyTheSame],
+    'german:wordBreak': () => [endOfLine],
+    'german:idiom': () => [pictureOfWords],
+    'german:relativeWord': () => [twoIntoOne],
+    'german:apartOrNot': () => [apartOrTogether],
+    'german:argument': () => [claimReasonCase],
+    'german:textKind': () => [whatGivesItAway],
+    'german:pictureWord': () => [readToTheEnd],
+    'german:pictureSentence': () => [tryEveryWord],
+    'german:vowel': () => [oneSoundInside],
+    'german:rhyme': () => [withoutTheFront],
+    'german:opposite': () => [atTheOtherEnd],
+    'german:foreignWord': () => [partAndPlace],
+    'german:figure': () => [askInOrder],
+    'german:term': () => [theOneSign],
+    'german:styleDevice': () => [whatTheSentenceDoes],
+    'german:register': () => [whereItIsHeard],
+    'english:englishPicture': () => [englishRelatives],
+    'english:topic': () => [englishFields],
+    'english:colourDay': () => [englishDays],
+    'english:numberWord': () => [teenOrTy],
+    'english:englishSentence': () => [englishTrying],
+    'english:phrase': () => [whoIsIt, englishAnswers],
+    'italian:italianPicture': () => [italianRelatives],
+    'italian:italianTopic': () => [italianFields],
+    'italian:italianColourDay': () => [italianDays],
+    'italian:italianNumber': () => [diciOrAnta],
+    'italian:italianSentence': () => [italianTrying],
+    'italian:italianPhrase': () => [allGoodWishes, italianAnswers],
+    'english:grammar': (grade) => (grade < 6 ? [smallS, yesterdayEd] : grade < 7 ? [justNow] : grade < 9 ? [justNow, ifItRained] : grade < 11 ? [ifItRained, oneStepBack] : [oneStepBack, neverHaveI]),
+    'english:irregularPast': () => [threeInARow],
     'english:participle': () => [afterHave],
+    'italian:italianArticle': () => [endAndBeginning],
+    'italian:italianPlural': () => [lastLetter],
+    'italian:italianVerb': () => [endSaysWho],
+    'italian:italianGrammar': () => [haveOrBe],
 };
 export const TAUGHT = Object.keys(SCRIPTS);
 /** -> the scripts of a chapter for this class, none if it has none */

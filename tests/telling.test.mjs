@@ -12,6 +12,7 @@ test('every goal has words a dragon can say, and says how far it is at counts th
     for (const { id, aim, unit, wish, part, tells = [], target, event } of QUESTS) {
         assert.ok(wish.length <= 74, `${id}: ${wish}`);
         assert.ok(GOAL_WORDS.call(aim).length <= 38, `${id}: ${aim}`);
+        assert.ok(GOAL_WORDS.done(aim, 2).length <= 86 && GOAL_WORDS.done(aim, 0).toLowerCase().includes(aim.toLowerCase()), `${id}: ${GOAL_WORDS.done(aim, 2)}`);
         assert.equal(Boolean(part), tells.length > 0, id);
         assert.ok(tells.every((at, i) => at > 0 && at < target && (i === 0 || at > tells[i - 1])), id);
         if (unit) assert.ok(GOAL_WORDS.onWay(target - 1, target, unit).length <= 30, id);
@@ -35,7 +36,7 @@ test('progress is told at a few steps, also when a count jumps over one, and a g
     assert.equal(news([goal('berries-5', 1)], [goal('berries-5', 2)]), null);
     assert.equal(news([goal('berries-5', 2)], [goal('berries-5', 4)]), 'Schon 4 von 5 Beeren im Korb!');
     assert.match(news([goal('walk-600', 150)], [goal('walk-600', 250)]), /250 von 600/);
-    assert.match(news([goal('learn-1')], [goal('learn-1', 1)]), /Geschafft.*2 Beeren/);
+    assert.match(news([goal('learn-1')], [goal('learn-1', 1)]), /geschafft.*2 Beeren/);
     assert.doesNotMatch(news([goal('game-1')], [goal('game-1', 1)]), /Beeren/);
     assert.equal(news([goal('game-1')], [goal('game-1', 1)], true), GOAL_WORDS.full);
 });

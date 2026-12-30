@@ -7,12 +7,13 @@ export function xAlone(random) {
     const times = integer(random, 2, 6), x = integer(random, 2, 9), add = integer(random, 2, 12), all = times * x + add;
     return {
         key: `${times}x+${add}`,
+        given: `${times}x + ${add} = ${all}`,
         steps: [
-            { say: 'Eine Gleichung ist wie eine Waage: Links und rechts ist gleich viel. Am Ende soll x allein stehen.', line: `${times}x + ${add} = ${all}`, once: true },
+            { say: 'Eine Gleichung ist wie eine Waage: Links und rechts ist gleich viel. Am Ende soll x allein stehen.', once: true },
             { say: `Zuerst muss die ${add} weg. Was tust du auf beiden Seiten?`, line: 'beide Seiten _', answer: `${MINUS} ${add}`, wrong: [`+ ${add}`, `: ${times}`], help: `Links steht + ${add}. Was hebt das auf?` },
             { say: `Was bleibt rechts von der ${all} übrig?`, line: `${times}x = _`, answer: all - add, help: `Rechne ${all} ${MINUS} ${add}.` },
             { say: `${times}x heißt ${times}-mal x. Teile beide Seiten durch ${times}!`, line: 'x = _', answer: x, help: `Rechne ${times * x} : ${times}.` },
-            { say: `Mach die Probe: Setz deine Zahl ein. Kommt ${all} heraus?`, line: `${times} · ${x} + ${add} = _`, answer: all, help: 'Erst mal, dann plus.', once: true },
+            { say: `Mach die Probe: Setz deine Zahl ein. Kommt ${all} heraus?`, line: `${times} · ${x} + ${add} = _`, answer: all, help: 'Erst malnehmen, dann dazuzählen.', once: true },
         ],
         alone: { line: `${times}x + ${add} = ${all}\nx = _`, answer: x, help: `Erst ${MINUS} ${add} auf beiden Seiten, dann : ${times}.` },
     };
@@ -39,7 +40,7 @@ export function acrossNought(random) {
     return {
         key: `${from}${sign}${far}`,
         steps: [
-            { say: `Starte bei ${shown} und geh ${far} nach ${up ? 'rechts' : 'links'}. Wie weit ist es bis zur Null?`, draw: line([up ? near : -near], 'way'), line: `${shown} ${sign} _ = 0`, answer: near, help: `So weit ist die ${shown} von der Null weg.` },
+            { say: `Starte bei ${shown} und geh ${far} nach ${up ? 'rechts' : 'links'}. Wie weit ist es bis zur Null?`, draw: line([up ? near : -near], 'way'), line: `${shown} ${sign} _ = 0`, answer: near, help: 'Zähl die Schritte, bis du bei der 0 stehst.' },
             { say: `Wie viel ist von den ${far} noch übrig?`, line: `${far} ${MINUS} ${near} = _`, answer: far - near, help: 'So weit musst du noch über die Null hinaus.' },
             { say: `So weit geht es ${up ? 'über' : 'unter'} die Null. Wo kommst du an?`, draw: line(up ? [near, far - near] : [-near, near - far], 'end'), line: `${shown} ${sign} ${far} = _`, answer: String(to).replace('-', MINUS), signs: [MINUS], help: up ? 'Rechts von der Null stehen die positiven Zahlen.' : 'Links von der Null haben die Zahlen ein Minus.' },
         ],
@@ -49,14 +50,15 @@ export function acrossNought(random) {
 
 /** What one costs, and then as many as one wants. */
 export function firstForOne(random) {
-    const things = pick(random, ['Hefte', 'Stifte', 'Karten', 'Bälle', 'Kuchen']), price = integer(random, 2, 9), many = integer(random, 2, 6), wanted = pick(random, [3, 4, 5, 7, 8, 9].filter((one) => one !== many));
+    const things = pick(random, ['Hefte', 'Stifte', 'Karten', 'Bälle', 'Bücher']), price = integer(random, 2, 9), many = integer(random, 2, 6), wanted = pick(random, [3, 4, 5, 7, 8, 9].filter((one) => one !== many));
     return {
         key: `${many}${things}${price}`,
+        given: `${many} ${things} kosten ${many * price} €.`,
         steps: [
-            { say: `${many} ${things} kosten ${many * price} €. Rechne zuerst aus, was ein Stück kostet.`, line: `${many * price} € : ${many} = _ €`, answer: price, help: `${many} mal wie viel ist ${many * price}?` },
+            { say: `Rechne zuerst aus, was ein Stück kostet.`, line: `${many * price} € : ${many} = _ €`, answer: price, help: `${many} mal wie viel ist ${many * price}?` },
             { say: `Jetzt weißt du, was ein Stück kostet. Wie viel kosten ${wanted} ${things}?`, line: `${wanted} · ${price} € = _ €`, answer: wanted * price, help: 'Nimm den Preis für ein Stück so oft, wie du kaufst.' },
         ],
-        alone: { say: `Und jetzt ganz allein! ${many} ${things} kosten ${many * price} €.`, line: `${wanted} ${things} kosten _ €`, answer: wanted * price, help: 'Rechne erst aus, was ein Stück kostet.' },
+        alone: { say: 'Und jetzt ganz allein!', line: `${wanted} ${things} kosten _ €`, answer: wanted * price, help: 'Rechne erst aus, was ein Stück kostet.' },
     };
 }
 
@@ -67,7 +69,7 @@ export function timesItself(random) {
     return {
         key: `${base}^${power}`,
         steps: [
-            { say: `Die kleine Zahl oben heißt Hochzahl. Sie sagt, wie oft die ${base} dasteht. Was ist hier gemeint?`, line: `${base}${up} = _`, answer: long, wrong: [`${base} · ${power}`, Array(base === power ? power + 1 : base).fill(power).join(' · ')], help: `Schreib die ${base} so oft auf, wie es oben steht.` },
+            { say: `Die kleine Zahl oben heißt Hochzahl. Sie sagt, wie oft die ${base} dasteht. Was ist hier gemeint?`, line: `${base}${up} = _`, answer: long, wrong: [`${base} · ${power}`, (power ** base === base ** power ? Array(power + 1).fill(base) : Array(base).fill(power)).join(' · ')], help: `Schreib die ${base} so oft auf, wie es oben steht.` },
             ...upTo.map((so, n) => ({ say: n ? `Und noch einmal mal ${base}.` : 'Rechne der Reihe nach.', line: `${so} · ${base} = _`, answer: so * base, help: `Zähl ${base}-mal die ${so}.` })),
         ],
         alone: { line: `${base}${up} = _`, answer: base ** power, help: `Schreib es erst lang auf: ${long}.` },
@@ -79,8 +81,9 @@ export function tenPerCent(random) {
     const tens = pick(random, [2, 3, 4, 6, 7, 8]), ten = integer(random, 2, 12), all = 10 * ten;
     return {
         key: `${tens}0%${all}`,
+        given: `${tens}0 % von ${all} €`,
         steps: [
-            { say: `Du suchst ${tens}0 % von ${all} €. Fang mit 10 % an: Das ist ein Zehntel.`, line: `10 % von ${all} € = _ €`, answer: ten, help: `Teile ${all} durch 10.` },
+            { say: `Fang mit 10 % an: Das ist ein Zehntel.`, line: `10 % von ${all} € = _ €`, answer: ten, help: `Teile ${all} durch 10.` },
             { say: `${tens}0 % sind ${tens}-mal so viel.`, line: `${tens} · ${ten} € = _ €`, answer: tens * ten, help: `Nimm die 10 % mal ${tens}.` },
         ],
         alone: { line: `${tens}0 % von ${all} € = _ €`, answer: tens * ten, help: 'Rechne erst 10 % aus.' },
@@ -93,10 +96,11 @@ export function sameBottom(random) {
     if (sum >= all) return sameBottom(() => 0); // more than a whole comes later: 1/2 + 1/3
     return {
         key: `${a}/${p}+${b}/${q}`,
+        given: `${a}/${p} + ${b}/${q}`,
         steps: [
-            { say: `${a}/${p} + ${b}/${q}: Die Nenner sind verschieden. Welche Zahl steht in der ${p}er- und in der ${q}er-Reihe zuerst?`, line: 'gemeinsamer Nenner: _', answer: all, help: `Rechne ${p} mal ${q}.` },
-            { say: `Erweitere ${a}/${p}: oben und unten mal ${q}.`, line: `${a}/${p} = _/${all}`, answer: a * q, help: `Unten war es mal ${q}. Oben genauso.` },
-            { say: `Erweitere ${b}/${q}: oben und unten mal ${p}.`, line: `${b}/${q} = _/${all}`, answer: b * p, help: `Unten war es mal ${p}. Oben genauso.` },
+            { say: `Die Nenner sind verschieden. Welche Zahl steht in der ${p}er- und in der ${q}er-Reihe zuerst?`, line: 'gemeinsamer Nenner: _', answer: all, help: `Geh die ${q}er-Reihe durch. Bei welcher Zahl triffst du zuerst auch die ${p}er-Reihe?` },
+            { say: `Erweitere ${a}/${p} auf den Nenner ${all}. Was rechnest du unten? Oben genauso!`, line: `${a}/${p} = _/${all}`, answer: a * q, help: `Wie viele ${p}er-Schritte sind es bis ${all}? Mit dieser Zahl rechnest du auch oben mal.` },
+            { say: `Erweitere ${b}/${q} genauso auf den Nenner ${all}.`, line: `${b}/${q} = _/${all}`, answer: b * p, help: `Wie viele ${q}er-Schritte sind es bis ${all}? Mit dieser Zahl rechnest du auch oben mal.` },
             { say: 'Jetzt sind die Stücke gleich groß. Zähl nur die Zähler zusammen.', line: `${a * q}/${all} + ${b * p}/${all} = _/${all}`, answer: sum, help: 'Der Nenner bleibt, wie er ist.' },
         ],
         alone: { line: `${a}/${p} + ${b}/${q} = _/${all}`, answer: sum, help: `Erweitere beide Brüche auf ${all}.` },
@@ -111,7 +115,7 @@ export function longestSide(random) {
         steps: [
             { say: `Die kurzen Seiten sind ${a} cm und ${b} cm lang. Nimm jede Zahl mit sich selbst mal, zuerst die ${a}.`, draw: { figure: { kind: 'sides', legs: [a, b], says: [`${a} cm`, `${b} cm`, 'c'] } }, line: `${a}² = _`, answer: a * a, help: `Rechne ${a} · ${a}.` },
             { say: `Und jetzt die ${b}.`, line: `${b}² = _`, answer: b * b, help: `Rechne ${b} · ${b}.` },
-            { say: 'Zusammen sind sie so groß wie das Quadrat über der langen Seite.', line: `c² = ${a * a} + ${b * b} = _`, answer: c * c, help: 'Zähl die beiden Quadrate zusammen.' },
+            { say: 'Im rechtwinkligen Dreieck sind sie zusammen so groß wie das Quadrat über der längsten Seite.', line: `c² = ${a * a} + ${b * b} = _`, answer: c * c, help: 'Zähl die beiden Quadrate zusammen.' },
             { say: 'Welche Zahl ergibt das, wenn du sie mit sich selbst malnimmst?', line: `c = √${c * c} = _`, answer: c, help: 'c ist die längste Seite, also länger als die beiden anderen.' },
         ],
         alone: { say: 'Und jetzt ganz allein! Wie lang ist c?', draw: { figure: { kind: 'sides', legs: [a, b], says: [`${a} cm`, `${b} cm`, 'c'] } }, line: 'c = _ cm', answer: c, help: 'Erst beide Quadrate zusammenzählen, dann die Wurzel ziehen.' },
@@ -124,8 +128,9 @@ export function steepness(random) {
     const n = integer(random, 2, 4), a = integer(random, 2, 6), last = integer(random, 2, 9), at = integer(random, 1, 3), f = `${powered(a, n)} + ${last}`, d = powered(a * n, n - 1);
     return {
         key: f,
+        given: `f(x) = ${f}`,
         steps: [
-            { say: `f(x) = ${f}. Zieh die Hochzahl nach vorn: Sie wird mit der Zahl vor dem x malgenommen.`, line: `${n} · ${a} = _`, answer: n * a, help: 'Hochzahl mal Faktor.' },
+            { say: `Zieh die Hochzahl nach vorn: Sie wird mit der Zahl vor dem x malgenommen.`, line: `${n} · ${a} = _`, answer: n * a, help: 'Hochzahl mal Faktor.' },
             { say: 'Die neue Hochzahl ist um 1 kleiner.', line: `${n} ${MINUS} 1 = _`, answer: n - 1, help: 'Zieh eins ab.' },
             { say: `Die ${last} steht ohne x da. Sie macht den Graphen nicht steiler und fällt weg. Wie heißt f′(x)?`, line: 'f′(x) = _', answer: d, wrong: [`${d} + ${last}`, powered(a * n, n)], help: 'Eine Zahl ohne x kommt in der Ableitung nicht mehr vor.' },
             { say: `Setz x = ${at} ein, dann weißt du, wie steil es dort ist.`, line: `f′(${at}) = _`, answer: a * n * at ** (n - 1), help: `Erst ${at}${UP[n - 1]}, dann mal ${a * n}.` },

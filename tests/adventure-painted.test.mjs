@@ -174,12 +174,12 @@ test('what lies on the ground is level with it: as wide as asked for, its far si
     for (let i = 0; i < 3; i++) assert.ok(Math.abs([0, 1, 2, 3, 4, 5].reduce((sum, n) => sum + corner(n)[i], 0) / 6 - [10, 5, -8][i]) < 1e-9);
 });
 
-test('a bridge reaches from the ground before it to the ground behind it, also down to a lower bank, and is walked on', () => {
+test('a bridge, and a cloud over a gap, reach from the ground before them to the ground behind them, also down to a lower bank, and are walked on', () => {
     const near = (a, b, most = 1e-9) => a.every((part, i) => Math.abs(part - b[i]) <= most);
     const middle = (a, b) => a.map((part, i) => (part + b[i]) / 2);
     let seen = 0;
     for (const { id, place, island } of places) {
-        for (const bridge of island.things.filter(({ kind }) => kind === 'bridge')) {
+        for (const bridge of island.things.filter(({ kind, needs }) => kind === 'bridge' || needs === 'sky')) {
             seen += 1;
             const at = (x, y) => place.spots[y]?.[x] ?? null, here = at(bridge.x, bridge.y), { positions, uvs } = crossingAt(place, bridge.x, bridge.y), label = `${id} ${bridge.id}`;
             assert.equal(positions.length, 72);
@@ -204,7 +204,7 @@ test('a bridge reaches from the ground before it to the ground behind it, also d
             assert.ok(longer.slice(0, 3).every((part, i) => part !== positions[i]));
         }
     }
-    assert.ok(seen >= 2, `${seen} bridges`);
+    assert.ok(seen >= 4, `${seen} ways across`);
     // without ground on both sides it lies level
     const lone = { spots: [[null, null, null], [null, [0, 0, 0], null], [null, null, null]], cell: 6, up: [0, 0.9397, 0.342] }, flat = crossingAt(lone, 1, 1), level = lyingAt([0, 0, 0], lone.up, 6);
     for (let n = 0; n < 24; n++) {

@@ -8,21 +8,32 @@ import { PANEL, tileOf } from './view.js';
 
 const EDGE = 3; // px a tag over a plank keeps from the window's edge
 const RIM = 16; // px of a plank's width its writing leaves free: the board's own rim, and a little wood beside the signs
-const LARGE = 24, WORDY = 20, SMALL = 13; // px of the writing on a plank; WORDY: at most where a plank has five signs or more, so a word does not fill it from edge to edge
+const LARGE = 24, WORDY = 20, SMALL = 14; // px of the writing on a plank, never smaller than a child reads; WORDY: at most where a plank has five signs or more, so a word does not fill it from edge to edge
 
-const ROW = SMALL + 1; // px from row to row where a writing stands in two
-// A writing too wide for its plank even in the smallest letters: in two rows, broken at its first gap ("529" over "− 505"), or null where it has none or a row is still too wide.
-function rowsOf(ctx, text, room) {
-    const gap = text.indexOf(' '), rows = gap > 0 ? [text.slice(0, gap), text.slice(gap + 1)] : [];
-    return rows.length && rows.every((row) => ctx.measureText(row).width <= room) ? rows : null;
+const LOW_SIGNS = /[₀-₉]/; // signs that are written small under the line: the base of a logarithm, the bounds of an integral
+const fontOf = (size) => `800 ${size}px ${FONT}`;
+
+// A writing in two rows: broken at its first gap ("529" over "− 505") or behind its hyphen ("twenty-" over "four"), or null where it has neither.
+function brokenOf(text) {
+    const gap = text.search(/[ -]/);
+    return gap > 0 ? [text.slice(0, text[gap] === '-' ? gap + 1 : gap), text.slice(gap + 1)] : null;
 }
 
-// The largest size at which a writing fits its plank; measured once and kept on the plank.
-function sizeOf(ctx, plank, room, most) {
-    if (plank.room === room && plank.most === most) return plank.size;
-    Object.assign(plank, { room, most });
-    plank.size = fittingSize(ctx, (size) => `800 ${size}px ${FONT}`, [plank.text], { most, least: SMALL, room });
-    return plank.size;
+// How a writing stands on its plank of width w: { size, rows }, measured once and kept on the plank. In one line, as large as it has room;
+// with small signs under the line ("log₅ 25", "∫₀² 2x dx") in two rows where its letters are larger so; in two rows as well where one line is
+// too wide even in the smallest letters; rows null: wider still, it hangs on a tag over the plank.
+function writingOf(ctx, plank, w, most) {
+    if (plank.wide === w && plank.most === most) return plank.writing;
+    const fit = (lines) => fittingSize(ctx, fontOf, lines, { most, least: SMALL, room: w - RIM }), broken = brokenOf(plank.text);
+    let size = fit([plank.text]), rows = [plank.text];
+    if (broken && LOW_SIGNS.test(plank.text) && fit(broken) > size) [size, rows] = [fit(broken), broken];
+    else if (size === SMALL) {
+        ctx.font = fontOf(SMALL);
+        const has = (row) => ctx.measureText(row).width <= w - 5; // in the smallest letters a row may reach nearly to the plank's edge
+        if (!has(plank.text)) rows = broken?.every(has) ? broken : null;
+    }
+    Object.assign(plank, { wide: w, most, writing: { size, rows } });
+    return plank.writing;
 }
 
 function board(ctx, x, y, w, h) {
@@ -59,15 +70,14 @@ export function drawPile(ctx, view, planks, held, time, call) {
             return;
         }
         board(ctx, x, y, w, h);
-        const size = sizeOf(ctx, plank, w - RIM, most);
-        ctx.font = `800 ${size}px ${FONT}`;
-        const rows = size > SMALL || ctx.measureText(plank.text).width <= w - 5 ? [plank.text] : rowsOf(ctx, plank.text, w - 5);
-        if (!rows) over.push({ text: plank.text, x: x + w / 2, y: y + h / 2 + (index % 2 ? 0.22 : -0.22) * h });
+        const { size, rows } = writingOf(ctx, plank, w, most);
+        if (!rows) over.push({ text: plank.text, x: x + w / 2, y: y + h / 2 + ((index % view.panel.columns) % 2 ? 0.22 : -0.22) * h });
         else {
+            ctx.font = fontOf(size);
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillStyle = INK;
-            rows.forEach((row, n) => ctx.fillText(row, x + w / 2, y + h / 2 + (n - (rows.length - 1) / 2) * ROW));
+            rows.forEach((row, n) => ctx.fillText(row, x + w / 2, y + h / 2 + (n - (rows.length - 1) / 2) * (size + 1)));
         }
         if (!call) return;
         ctx.beginPath();
@@ -78,7 +88,7 @@ export function drawPile(ctx, view, planks, held, time, call) {
         ctx.stroke();
         ctx.globalAlpha = 1;
     });
-    for (const { text, x, y } of over) { // a little higher and lower by turns, so neighbours do not cover each other; none reaches out of the window
+    for (const { text, x, y } of over) { // a little higher and lower from column to column, so neighbours do not cover each other; none reaches out of the window
         const half = tagHalf(ctx, text, SMALL);
         drawTag(ctx, text, Math.max(EDGE + half, Math.min(view.width - EDGE - half, x)), y, SMALL);
     }
@@ -89,7 +99,7 @@ export function drawPile(ctx, view, planks, held, time, call) {
  * each: [{ of, text }]: wood and rope, or wood and steel.
  */
 export function drawPrices(ctx, view, each) {
-    const { pile, small: k } = view.panel, size = Math.max(13, Math.round(15 * k));
+    const { pile, small: k } = view.panel, size = Math.max(SMALL, Math.round(15 * k));
     each.forEach(({ of, text }, row) => {
         const y = pile + PANEL.tile * (0.27 + row * 0.5), half = tagHalf(ctx, text, size);
         const side = Math.min(view.panel.side, view.width - EDGE - 2 * half - 42 * k); // on the narrowest phone they move left, so that the prices end inside the window

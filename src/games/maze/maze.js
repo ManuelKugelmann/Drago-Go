@@ -4,6 +4,8 @@
 import './maze.css';
 import { artPath, artUrl } from '../../art.js';
 import { emit } from '../../events.js';
+import { answered } from '../counted.js';
+import { glanceAt } from '../../kit/glances.js';
 import { lights } from '../../kit/lights.js';
 import { fidelity } from '../../fidelity.js';
 import { fly } from '../../motion.js';
@@ -12,6 +14,7 @@ import { mountDragon } from '../../dragons/canvas.js';
 import { CAVES, MAZE_TEXT as TEXT, SHINE, seenBehind } from '../../data/maze.js';
 import { WALL, WAYS_IN } from '../../data/mazeWalls.js';
 import { closed } from '../../storage/learned.js';
+import { chapterOf as chapterIn } from '../../tasks/chapters.js';
 import { pick } from '../../tasks/chance.js';
 import { boxOf } from '../zoom.js';
 import { whole } from '../../tasks/notation.js';
@@ -20,7 +23,7 @@ import { seeded } from '../../dragons/random.js';
 import { dragOver, tapOn } from '../hand.js';
 import { drawMoss, drawShine } from './draw-ground.js';
 import { drawTrail } from './draw-trail.js';
-import { NEEDED, TUNNELS, chapterOf, isWon, newRound, reckoned, signText } from './rules.js';
+import { NEEDED, TUNNELS, chapterOf, isWon, newRound, reckoned, signText, sumOf } from './rules.js';
 
 const LEG = { right: 520, wrong: 1250 }; // ms from sign to sign; slowly where the child has to see why
 const READ = 550; // ms more at every sign after a miss
@@ -36,7 +39,7 @@ export const options = { ownDragon: true };
 const at = ([x, y]) => `--at-x:${x - SHEET.wide / 2};--at-y:${y}`;
 
 export function start(stage, { friend, grade, random, say, finish, count, teach = NO_TEACH, speaker, around: hall }) {
-    const round = newRound({ grade, random, closed: closed() });
+    const round = newRound({ grade, random, closed: closed() }), has = (id) => chapterIn(id, grade);
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const taught = teach.active; // the child plays this for the first time
     let current = 0, found = 0, state = 'asks'; // asks -> walks -> (missed: only the right opening goes on) -> leaves
@@ -71,7 +74,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
     const lamps = lights(TUNNELS); // a lamp for every cave; it burns when the first opening was the right one
     count(lamps.node); // in the bubble's lower edge
 
-    const live = mountDragon($('.maze-dragon'), friend, { mood: 'curious', growth: friend.growth, gap: GAP.stands, place: hall });
+    const live = mountDragon($('.maze-dragon'), friend, { mood: 'curious', growth: friend.growth, gap: GAP.stands, look: 'child', place: hall });
     speaker?.(live); // what the bubble says, this dragon says
     // The shell throws the stage away when the game is left or the round ends; the dragon has to be told.
     const watch = new MutationObserver(() => { if (!root.isConnected) { live.destroy(); watch.disconnect(); fit.disconnect(); } });
@@ -119,7 +122,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         const size = (doorRoom(many) / 112).toFixed(2);
         seen.innerHTML = WAYS_IN[many].map(({ at: x, half, high }, index) => `<i style="${at([x, ROCK])};--half:${half};--high:${high}"><b></b></i>`).join('');
         kinds.forEach((kind, index) => { seen.children[index].style.setProperty('--view', artUrl(`base/view-cave-${kind}`)); seen.children[index].style.setProperty('--heap', artUrl(`base/heap-${kind}`)); });
-        signs.innerHTML = chain.map((sign, index) => `<li style="${at(places[index])};--size:${(0.6 + 0.4 * sizeAt(places[index][1])).toFixed(2)}"><b>${signText(sign).replace(/^[^h]/, '<em>$&</em>')}</b><span></span></li>`).join('');
+        signs.innerHTML = chain.map((sign, index) => `<li style="${at(places[index])};--size:${(0.6 + 0.4 * sizeAt(places[index][1])).toFixed(2)}"><b>${signText(sign).replace(/^[+−·:√]/, '<em>$&</em>')}</b><span></span></li>`).join('');
         doors.replaceChildren(...chambers.map((value, index) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -137,6 +140,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         walker.classList.remove('gone');
         live.set({ facing: facing = 'right' });
         stand();
+        glanceAt(live, $('.maze-dragon'), [...signs.children, ...doors.children]);
         state = 'asks';
         root.classList.remove('dark');
         const goal = TEXT.goal(NEEDED, TUNNELS);
@@ -211,7 +215,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
                 lamps.set(lamp, 'lit');
                 fly(button, lamps.lamp(lamp));
                 emit('maze:lamp');
-                emit('task:right', { chapter: chapterOf(round[lamp]) });
+                answered(chapterOf(round[lamp], has), true);
                 live.action('happy');
                 enter(right);
             });
@@ -221,7 +225,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         button.classList.add('blocked');
         seen.children[door].classList.add('blocked');
         emit('maze:dead');
-        emit('task:missed', { chapter: chapterOf(round[lamp]) });
+        answered(chapterOf(round[lamp], has), false, sumOf(round[lamp]));
         say(pick(random, TEXT.dead));
         after(READ * 2, () => walk(LEG.wrong, () => {
             stand();

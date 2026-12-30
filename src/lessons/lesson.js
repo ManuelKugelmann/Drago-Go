@@ -9,8 +9,9 @@ import { speak } from '../dragons/speech.js';
 import { drawWritten, showSigns, writing } from '../encounter/written.js';
 import { fitWords } from '../fit-words.js';
 import { figureOf } from '../kit/figure.js';
+import { reply } from '../kit/reply.js';
 import { seenOf } from '../kit/seen.js';
-import { speaks } from '../kit/speaks.js';
+import { mouthIn, speaks } from '../kit/speaks.js';
 import { pictureOf } from '../kit/task-picture.js';
 import { again, arrive, right } from '../motion.js';
 import { READ_RIGHT, pause } from '../pause.js';
@@ -27,6 +28,7 @@ function wordsOf(rows) {
     table.append(...rows.map((row) => { const line = element('p', ''); line.append(...row.map((word) => { const cell = element('span', ''); cell.append(...word.split('*').map((part, n) => (n % 2 ? element('b', '', part) : part))); return cell; })); return line; }));
     return table;
 }
+const GRAPHS = ['plane', 'curve', 'turn', 'written', 'dial']; // drawings something is read off or worked out on, square by square: they get more of the page
 const drawn = (draw) => (!draw ? [] : draw.figure ? [figureOf(draw.figure)] : draw.seen ? [seenOf(draw.seen, draw.solved)] : draw.picture ? [pictureOf(draw.picture)] : [wordsOf(draw.words)]);
 
 /**
@@ -38,14 +40,18 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
     hand.innerHTML = `${writing()}<div class="encounter-choices"></div><button type="button" class="lesson-on"></button>`;
     says.setAttribute('role', 'status');
     bubble.append(says);
-    speaks(bubble);
+    speaks(bubble, () => mouthIn(root.querySelector('.lessons-dragon'), bubble));
     board.append(draw, lines);
     board.classList.toggle('undrawn', !steps.some((step) => step.draw));
+    board.classList.toggle('graph', steps.some(({ draw }) => GRAPHS.includes((draw?.seen ?? draw?.figure)?.kind)));
     const signs = steps.some(({ ask }) => ask?.entry?.signs.length), pad = hand.querySelector('.encounter-pad'), choices = hand.querySelector('.encounter-choices'), on = hand.querySelector('.lesson-on');
     pad.append(...hand.querySelectorAll('.encounter-write > button'));
     hand.querySelector('.encounter-write').remove();
+    reply(on);
     hand.classList.toggle('signed', signs);
-    hand.classList.toggle('high', signs || steps.some(({ ask }) => ask?.choices));
+    const high = signs || steps.some(({ ask }) => ask?.choices);
+    hand.classList.toggle('high', high);
+    board.classList.toggle('low', high);
     const praise = inTurn(Math.random);
     let at = -1, step = null, gap = null, written = null, misses = 0, open = false;
 
@@ -70,10 +76,10 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
         if (!steps[at + 1]) { onDone(); return; }
         [at, misses] = [at + 1, 0];
         step = steps[at];
-        const { ask, line, note, above } = step;
+        const { ask, line, note, given, above } = step;
         onStep(at + 1, steps.length);
         show(step.draw);
-        lines.replaceChildren(...above.map((text) => element('p', `lesson-line${isWide(text) ? ' long' : ''}`, text)), ...(line ? [lineNode(line)] : []), ...(note ? [element('small', '', note)] : []));
+        lines.replaceChildren(...(given ? [element('p', `lesson-line given${isWide(given) ? ' long' : ''}`, given)] : []), ...above.map((text) => element('p', `lesson-line${isWide(text) ? ' long' : ''}`, text)), ...(line ? [lineNode(line)] : []), ...(note ? [element('small', '', note)] : []));
         pad.hidden = !ask?.entry;
         choices.hidden = !ask?.choices;
         on.hidden = Boolean(ask);
@@ -83,6 +89,7 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
         choices.replaceChildren(...(ask?.choices ?? []).map((text) => Object.assign(element('button', '', text), { type: 'button' })));
         if (ask) write();
         fit();
+        for (const button of choices.children) reply(button);
         say(step.say);
         open = Boolean(ask);
         arrive([ask?.entry ? pad : ask ? choices : on]);

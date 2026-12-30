@@ -1,5 +1,5 @@
 // The task a dragon asks, where it is met, at home and in the adventure: the question, which the dragon says itself (it goes into its bubble), and pebbles with numbers to write the
-// answer (tasks/entry.js), or stones with words to tap.
+// answer (tasks/entry.js), or words the child can say, each in a balloon (kit/reply.js).
 import './answers.css';
 import { afterPress, blank, keyOf } from '../tasks/entry.js';
 import { answeredText, explained, questionText, whyText } from '../tasks/question.js';
@@ -7,7 +7,8 @@ import { picturesFor } from '../tasks/language.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
 import { emit } from '../events.js';
 import { figureOf, helpOf } from '../kit/figure.js';
-import { seenOf } from '../kit/seen.js';
+import { reply } from '../kit/reply.js';
+import { seenOf, sheetBegun } from '../kit/seen.js';
 import { fetchSome, isThere, pictureOf } from '../kit/task-picture.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { dayOf } from '../quests/rules.js';
@@ -15,19 +16,20 @@ import { asked, closed, practice } from '../storage/learned.js';
 import { drawWritten, showSigns, writing } from './written.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
 
+const SHORT = 8; // letters: answers of a word are written larger
+const TAIL = 20; // px a balloon's tail hangs under it
 let recent = []; // the last few tasks, with any dragon, so the same one does not come twice in a row
 
 /**
- * only: the one chapter that is asked (tasks/chapters.js). onAnswer(correct, input): after every answer, input: what was tapped or typed; what follows is up to the caller. onClose(): the child puts the task away.
+ * only: the one chapter that is asked (tasks/chapters.js). onAnswer(correct, input): after every answer, input: what was tapped or typed; what follows is up to the caller.
  * -> { node: the answers, question: what the dragon says, ask(own): a new task, or this one of the place where it is asked, again(input): the same one once more, showRight(), explain(next, turned): how it is worked out, lock(on), chapter() }
  */
-export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose }) {
+export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
     const node = document.createElement('div');
     node.className = 'encounter-task';
     node.hidden = true;
     node.tabIndex = -1; // takes the focus when a task comes, so Enter means the task
     node.innerHTML = `
-        <button type="button" class="encounter-away secondary" aria-label="Aufgabe weglegen">✕</button>
         <div class="encounter-choices" hidden></div>
         ${writing()}
         <button type="button" class="encounter-on" hidden>Weiter</button>`;
@@ -35,6 +37,8 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
     question.className = 'encounter-question';
     question.setAttribute('role', 'status');
     const $ = (selector) => node.querySelector(selector);
+    reply($('.encounter-on'));
+    reply($('.encounter-entry'), { whole: true });
     let task = null, written = null, locked = false, solved = false, first = true; // solved: the last answer was the right one; first: this task was not missed yet
 
     const showEntry = (right = false) => drawWritten($('.encounter-entry'), task.entry, written, { right, onPick(at) { if (!locked) { written = { ...written, at }; showEntry(); } } });
@@ -42,7 +46,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
     const answer = (input) => {
         if (locked || !input.length) return;
         solved = check(task, input);
-        const over = solved && practice.right(task.chapter, { first, day: dayOf(Date.now()) });
+        const over = solved && practice.right(task.chapter, { first, day: dayOf(Date.now()), fact: task.fact });
         if (solved) emit('task:right', { chapter: task.chapter });
         onAnswer(solved, input, over);
     };
@@ -70,7 +74,6 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
         else if (key) press(key);
     };
     window.addEventListener('keydown', typed);
-    $('.encounter-away').addEventListener('click', onClose);
     fetchSome(picturesFor(asked(subject), grade));
 
     return {
@@ -78,7 +81,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
         question,
         ask(own = null) {
             const about = asked(subject), shut = closed();
-            task = own ?? newTask({ subject: about, grade, random: Math.random, recent, closed: shut, only: only ?? practice.take(about, grade, { random: Math.random, closed: shut }), shown: isThere });
+            task = own ?? newTask({ subject: about, grade, random: Math.random, recent, closed: shut, only: only ? practice.within(only, grade, { random: Math.random }) : practice.take(about, grade, { random: Math.random, closed: shut }), shown: isThere });
             first = true;
             recent = remembered(recent, task);
             [written, locked, solved] = [task.entry && blank(task.entry), false, false];
@@ -102,12 +105,16 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
                 button.addEventListener('click', () => answer(text));
                 return button;
             }));
-            arrive([...$('.encounter-choices').children]);
+            const said = [...$('.encounter-choices').children];
+            for (const button of said) reply(button);
+            $('.encounter-choices').classList.toggle('short', isChoice && task.choices.every((text) => text.length <= SHORT));
+            arrive(said);
             if (task.entry) showEntry();
         },
         /** Not this answer: the same task once more, with its drawing or a line that helps, if it has one (the bubble grows with it). */
         again(input) {
             const help = first && helpOf(task, 'encounter-why');
+            if (first) sheetBegun(question, task.seen);
             if (help) question.append(help);
             first = false;
             const tapped = task.entry ? null : choice(input);
@@ -134,7 +141,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
         explain(next, turned = () => {}) {
             locked = true;
             this.showRight();
-            const tip = practice.missed(task.chapter, dayOf(Date.now()), task), why = document.createElement('span'), on = $('.encounter-on'), free = task.entry ? $('.encounter-pad') : [...$('.encounter-choices').children].findLast((button) => button.textContent !== task.answer);
+            const tip = practice.missed(task.chapter, dayOf(Date.now()), task), why = document.createElement('span'), on = $('.encounter-on'), choices = $('.encounter-choices');
             why.className = 'encounter-why';
             why.textContent = whyText(task);
             question.textContent = answeredText(task);
@@ -144,7 +151,11 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer, onClose
             if (task.figure) question.append(figureOf(task.figure));
             node.classList.add('encounter-explained');
             on.hidden = false;
-            on.style.top = `${free.offsetTop + (free.offsetHeight - on.offsetHeight) / 2}px`;
+            if (task.entry) on.style.top = `${$('.encounter-pad').offsetTop + ($('.encounter-pad').offsetHeight - on.offsetHeight) / 2}px`;
+            else { // at the lower end of the room for the answers, or at the upper one where the right answer stands down there
+                const right = choice(task.answer), low = choices.offsetTop + choices.offsetHeight - on.offsetHeight;
+                on.style.top = `${right && right.offsetTop + right.offsetHeight + TAIL > low && right.offsetTop > on.offsetHeight ? choices.offsetTop : low}px`;
+            }
             const go = () => next(!only && practice.rests());
             on.onclick = !tip ? go : () => {
                 question.textContent = TASK_TEXT.tip;

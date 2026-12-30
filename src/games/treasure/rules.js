@@ -1,8 +1,9 @@
 // "Schatzkarte": a round of clues on one map, and what a dig is worth. Pure; chance is handed in.
 // What each grade is asked stands in src/data/treasure.js.
 import { integer, pick, shuffled } from '../../tasks/chance.js';
-import { TREASURE_BANDS, TREASURE_FLAG, TREASURE_MARKS } from '../../data/treasure.js';
+import { TREASURE_BANDS, TREASURE_CHAPTERS, TREASURE_FLAG, TREASURE_MARKS, TREASURE_NEEDS } from '../../data/treasure.js';
 import { lineClue, pointClue, readClue, same, soundWay, wayClue } from './clues.js';
+import { GRAPH_KINDS, graphClue } from './graphs.js';
 
 export const CLUES = 8, NEEDED = 6;
 export const LEAST = 5; // crossings a side of the map has at least, however small the window: fewer leave too few places
@@ -13,7 +14,8 @@ const PLAIN = 2; // and where numbers below zero are asked, at most this many po
 /** The band of the grade: the last one that has begun and whose topic the class has had. */
 export function bandFor(grade, closed = []) {
     const open = TREASURE_BANDS.filter((band) => band.fromGrade <= grade && !closed.includes(band.needs));
-    return open.at(-1) ?? TREASURE_BANDS[0];
+    const band = open.at(-1) ?? TREASURE_BANDS[0];
+    return band.asks ? { ...band, asks: band.asks.filter((kind) => !closed.includes(TREASURE_NEEDS[kind])) } : band;
 }
 
 /** The map of a band in a window that shows `fit.across` by `fit.up` crossings at most. */
@@ -59,6 +61,19 @@ function ways(random, band, grid, closed, anyway = false) {
     return { marks, clues };
 }
 
+/** Points to be worked out: every kind has its turn before one comes again. The next one, of a kind that still finds a free place on the map; null where none does. */
+function working(random, asks, on) {
+    let bag = [];
+    return () => {
+        for (let tries = 0; tries < asks.length; tries++) {
+            if (!bag.length) bag = shuffled(random, asks);
+            const kind = bag.pop(), clue = kind === 'line' ? lineClue(random, on) : graphClue(random, kind, on);
+            if (clue) return clue;
+        }
+        return null;
+    };
+}
+
 function points(random, band, grid) {
     const clues = [], had = { alike: 0, onX: 0, onY: 0, plain: 0 };
     const sorts = ({ x, y }) => ({ alike: x === y, onX: y === 0, onY: x === 0, plain: grid.fromX < 0 && x >= 0 && y >= 0 });
@@ -67,9 +82,11 @@ function points(random, band, grid) {
         if ((at.x === 0 && at.y === 0) || clues.some((clue) => same(clue.at, at))) return false;
         return !(sort.alike && had.alike >= EASY) && !(sort.onX && had.onX >= EASY) && !(sort.onY && had.onY >= EASY) && !(sort.plain && had.plain >= PLAIN);
     };
+    const next = working(random, band.asks ?? [], { grid, fits });
     const reads = shuffled(random, Array.from({ length: CLUES - 1 }, (_, index) => index + 1)).slice(0, band.reads ?? 0); // never the first
     for (let number = 0; number < CLUES; number++) {
-        const clue = (reads.includes(number) ? readClue : random() < band.lines ? lineClue : pointClue)(random, { grid, fits });
+        const plain = () => (reads.includes(number) ? readClue : pointClue)(random, { grid, fits });
+        const clue = !reads.includes(number) && random() < band.lines ? next() ?? plain() : plain();
         for (const [sort, is] of Object.entries(sorts(clue.at))) had[sort] += is ? 1 : 0;
         clues.push(clue);
     }
@@ -89,6 +106,8 @@ export function newRound({ grade, random, closed = [], fit }) {
 }
 
 export const isRight = (clue, spot) => same(clue.at, spot);
+/** Of the exercise book (data/treasure.js): the chapter, or null for a way that is only counted out. */
+export const chapterOf = (clue) => TREASURE_CHAPTERS[clue.kind === 'way' ? clue.sort : clue.kind] ?? null;
 export const isWon = (right) => right >= NEEDED;
 
 /**
@@ -96,6 +115,7 @@ export const isWon = (right) => right >= NEEDED;
  * minus sign of a point overlooked or added; 'swapped' – the two numbers of a point exchanged; null – something else.
  */
 export function slip(clue, spot) {
+    if (GRAPH_KINDS.includes(clue.kind)) return null; // how it is worked out says more
     const from = clue.start ?? { x: 0, y: 0 };
     const [x, y, wentX, wentY] = [clue.at.x - from.x, clue.at.y - from.y, spot.x - from.x, spot.y - from.y];
     if (Math.abs(wentX) === Math.abs(x) && Math.abs(wentY) === Math.abs(y)) return clue.kind === 'way' ? 'mirrored' : 'sign';

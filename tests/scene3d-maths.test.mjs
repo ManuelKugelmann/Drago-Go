@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { camera, drape, groundAt, levelRight, project, rayThrough, sheetAcross, unitsPerScreen } from '../src/scene3d/maths.js';
+import { camera, drape, groundAt, levelRight, project, rayThrough, sheetAcross } from '../src/scene3d/maths.js';
 
 const near = (a, b, slack = 1e-6) => Math.abs(a - b) < slack;
 const view = camera({ eye: [0.4, 1.5, 7], target: [0, -1.6, -3], fovY: (40 * Math.PI) / 180, aspect: 360 / 640 });
@@ -23,14 +23,6 @@ test('a point of the ground is found again from where it is seen on the screen',
 test('above the horizon there is no ground', () => {
     assert.equal(groundAt(view, 0, 1), null);
     assert.ok(rayThrough(view, 0, 1)[1] > 0);
-});
-
-test('a billboard sized from its height on the screen comes out that high', () => {
-    const feet = [0.5, 0, -1], share = 0.3; // 30 % of the screen height
-    const high = unitsPerScreen(view, feet) * share;
-    // an upright sheet facing the camera: its top lies along the camera's own up direction
-    const top = feet.map((value, i) => value + view.up[i] * high);
-    assert.ok(near((project(view, top).y - project(view, feet).y) / 2, share, 1e-6));
 });
 
 test('a draped picture has its floor line on the given height and covers the top and the sides with room to spare', () => {

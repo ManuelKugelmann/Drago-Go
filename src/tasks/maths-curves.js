@@ -8,7 +8,7 @@ import { integer, pick, shuffled } from './chance.js';
 import { MINUS, decimal, whole } from './notation.js';
 
 const showing = (task, seen) => ({ ...task, seen });
-const said = (number) => (number < 0 ? MINUS : '') + decimal(Math.abs(number) * 100), added = (number) => (number ? ` ${number < 0 ? MINUS : '+'} ${said(Math.abs(number))}` : '');
+export const said = (number) => (number < 0 ? MINUS : '') + decimal(Math.abs(number) * 100), added = (number) => (number ? ` ${number < 0 ? MINUS : '+'} ${said(Math.abs(number))}` : '');
 const signed = (random, most) => integer(random, 1, most) * (integer(random, 0, 1) ? 1 : -1);
 
 /** The graphs as functions of x. */
@@ -20,14 +20,14 @@ export const CURVES = {
     touched: ([p, q, m, bend]) => (x) => q + m * (x - p) + bend * (x - p) ** 2,
 };
 
-const line = (m, t) => `${m === 1 ? '' : m === -1 ? MINUS : said(m)}x${added(t)}`;
+export const line = (m, t) => `${m === 1 ? '' : m === -1 ? MINUS : said(m)}x${added(t)}`;
 const steps = (m) => `${said(Math.abs(m))} nach ${m > 0 ? 'oben' : 'unten'}`;
 export function lineTerm(random) {
     const m = pick(random, [-3, -2, -1, -0.5, 0.5, 1, 2, 3]), t = integer(random, -2, 2), term = line(m, t);
     return showing(tapped(random, 'Welcher Term gehört zur Geraden?', term, [line(-m, t), t ? line(m, -t) : line(m, 1)], `Bei x = 0 ist y = ${whole(t)}. Mit jedem Schritt nach rechts geht es um ${steps(m)}: ${term}.`), { kind: 'curve', form: 'line', numbers: [m, t] });
 }
 
-const parabola = (side, a, b) => `${side < 0 ? MINUS : ''}(x${added(-a)})²${added(b)}`;
+export const parabola = (side, a, b) => `${side < 0 ? MINUS : ''}(x${added(-a)})²${added(b)}`;
 export function parabolaTerm(random) {
     const side = integer(random, 0, 1) ? 1 : -1, a = signed(random, 3), b = pick(random, [-2, -1, 1]) * side, term = parabola(side, a, b);
     return showing(tapped(random, 'Welcher Term gehört zur Parabel?', term, shuffled(random, [parabola(side, -a, b), parabola(side, a, -b), parabola(-side, a, b)]).slice(0, 2), `Der Scheitel liegt bei (${whole(a)}\u00a0|\u00a0${whole(b)}), und sie ist nach ${side > 0 ? 'oben' : 'unten'} offen: ${term}.`), { kind: 'curve', form: 'parabola', numbers: [side, a, b] });
@@ -40,8 +40,9 @@ export function poleLine(random) {
 }
 
 export function waveTerm(random) {
-    const { term, numbers, why } = pick(random, WAVES);
-    return showing(tapped(random, 'Welcher Term gehört zum Graphen?', term, shuffled(random, WAVES.filter((one) => one.term !== term)).slice(0, 2).map((one) => one.term), `${why}: ${term}.`), { kind: 'curve', form: 'wave', numbers });
+    const { term, numbers, why } = pick(random, WAVES), apart = (one) => one.numbers.filter((number, i) => number !== numbers[i]).length;
+    const near = shuffled(random, WAVES.filter((one) => one.term !== term)).sort((a, b) => apart(a) - apart(b)); // one that differs in a single thing
+    return showing(tapped(random, 'Welcher Term gehört zum Graphen?', term, near.slice(0, 2).map((one) => one.term), `${why}: ${term}.`), { kind: 'curve', form: 'wave', numbers });
 }
 
 export function tangentSlope(random) {

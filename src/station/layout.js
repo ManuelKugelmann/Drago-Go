@@ -4,6 +4,7 @@ export const EYE = 1.45;
 /** What there is: the middle of its foot, its size. */
 export const THINGS = {
     platform: { x: 0, y: -0.42, z: 0, wide: 30, high: 0.6 }, // the picture is 0.6 m high, its planks lie flat in the upper part
+    under: { x: 0, y: -0.82, z: 0, wide: 30, high: 0.6 }, // the dark under it as it runs out into the floor, and what grows there
     clock: { x: -1.02, y: 0, z: 0, wide: 1.16, high: 2.3 },
     board: { x: 0.66, y: 0, z: 0, wide: 1.8, high: 2.2 },
     dragon: { x: -0.8, y: -0.1, z: -0.2, wide: 2.02, high: 1.35 },
@@ -55,9 +56,10 @@ export function eyeAt(place, { back = 0, x = 0 } = {}) {
     return (thing) => { const scale = (unit * NEAR) / (away + thing.z); return { x: middle + (thing.x - x) * scale, y: line + (EYE - thing.y) * scale, scale }; };
 }
 
-/** The painted hills behind: they fill the window above the grass, and stay where they are, also when everything sinks (LOWER). horizon: px in the painting. -> { x, y, width, height } */
-export function hillsAt({ horizon, unit }, width, { wide, high, horizon: line }) {
-    const by = Math.max(0.46, (width * 1.06) / wide, (horizon + LOWER * unit) / line);
+const FLOOR = 2240 / 1344; // so far down the painted floor goes, in heights of the painting (station.css, .station-near)
+/** The painted hills behind: they and their floor fill the window, and stay where they are, also when everything sinks (LOWER). horizon: px in the painting. -> { x, y, width, height } */
+export function hillsAt({ horizon, unit }, width, tall, { wide, high, horizon: line }) {
+    const by = Math.max(0.46, (width * 1.06) / wide, (horizon + LOWER * unit) / line, (tall - horizon) / (high * FLOOR - line));
     return { x: (width - wide * by) / 2, y: horizon - line * by, width: wide * by, height: high * by };
 }
 

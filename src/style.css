@@ -20,17 +20,14 @@
        end / how large they are shown / how far they reach over the box, whose own ground must not show outside the edge.
        They lie over the plain box, which stays as it is where a picture is missing. */
     --frame-main: url(/art/kit/main.webp) 60 fill / 20px / 2px;
-    --frame-main-good: url(/art/kit/main-good.webp) 60 fill / 20px / 2px;
     --frame-plain: url(/art/kit/plain.webp) 60 fill / 20px / 2px;
     --frame-key: url(/art/kit/key.webp) 60 fill / 18px / 2px;
     --frame-key-pick: url(/art/kit/key-pick.webp) 60 fill / 18px / 2px;
     --frame-key-good: url(/art/kit/key-good.webp) 60 fill / 18px / 2px;
     --frame-key-dim: url(/art/kit/key-dim.webp) 60 fill / 18px / 2px;
-    --frame-key-blue: url(/art/kit/key-blue.webp) 60 fill / 18px / 2px;
-    --frame-back: url(/art/kit/back.webp) 60 fill / 18px / 2px;
     --frame-sign: url(/art/kit/sign.webp) 34 40 40 60 fill / 17px 20px 20px 30px / 2px;
     /* the tone of each where its pieces meet, for the ground of the box that wears it: on a screen with odd pixels it shows through there as a hairline */
-    --under-main: #deb16a; --under-main-good: #b2b971; --under-plain: #ddccad; --under-key: #e9d9b8; --under-key-pick: #ecc276; --under-key-good: #b8c380; --under-key-dim: #bcb09f; --under-key-blue: #bacbca;
+    --under-main: #deb16a; --under-plain: #ddccad; --under-key: #e9d9b8; --under-key-pick: #ecc276; --under-key-good: #b8c380; --under-key-dim: #bcb09f;
     /* a small one, on it what stands above it is called */
     --frame-label: url(/art/kit/sign.webp) 34 40 40 60 fill / 8px 10px 10px 14px / 3px 2px 2px;
     --breath: 0 0 2px #26150c, 0 0 2px #26150c, 0 1px 3px #26150c, 0 0 7px rgb(38 21 12 / 0.8); /* text-shadow under bright letters without a plank: they are read on snow, on grass and in a dark cave */
@@ -157,7 +154,16 @@ button:disabled { opacity: 0.7; }
 .about-page > .about-note { padding: 1px 10px; background: rgb(58 36 24 / 0.1); font: 12px/1.45 monospace; overflow-wrap: anywhere; }
 .about-page > .about-copy { min-height: 48px; margin-bottom: 12px; padding: 0 18px; font-size: 16px; }
 .about-book > .page-corner { --corner-paper: #dccfa9; margin: 0 13px 11px 2px; } /* where the painted sheet ends */
-.about-number { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; color: var(--soft-ink); font-size: 12.5px; line-height: 14px; text-align: center; pointer-events: none; }
+.about-number { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; color: var(--soft-ink); font-size: 14px; line-height: 14px; text-align: center; pointer-events: none; }
+@media (min-width: 700px) and (min-height: 700px) { /* read from farther away */
+    .about { font-size: 22px; }
+    .about-page { border-width: 26px 40px 38px 46px; }
+    .about h3 { font-size: 24px; }
+    .about-page > .about-thanks { font-size: 19px; }
+    .about-page > .about-note { font-size: 16px; }
+    .about-page > .about-copy { font-size: 20px; }
+    .about-number { bottom: 18px; font-size: 18px; line-height: 18px; }
+}
 
 
 /* A name on a wooden sign that hangs from the upper edge of the screen by two ropes: who plays, what a place is called. It has to begin at that edge.
@@ -307,7 +313,10 @@ body:has(> [role='dialog']) { overflow: hidden; }
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 210px); /* over what a dragon calls out of the portal */
     font-size: 17px;
 }
-@media (min-width: 700px) and (min-height: 700px) { .map-toast { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 252px); } }
+@media (min-width: 700px) and (min-height: 700px) {
+    :is(.map-hint, .map-toast) { padding: 10px 22px 12px; font-size: 22px; }
+    .map-toast { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 252px); }
+}
 @media (max-height: 480px) { .map-toast { top: calc(max(12px, env(safe-area-inset-top)) + 58px); bottom: auto; } } /* a low window has room under the sign only */
 
 .map-food { touch-action: none; } /* a berry can be thrown out of it */
@@ -419,6 +428,12 @@ body:has(> [role='dialog']) { overflow: hidden; }
     width: 12px;
     height: 12px;
 }
+@media (min-width: 700px) and (min-height: 700px) {
+    .camp-call { max-width: 340px; padding: 10px 22px 12px; }
+    .camp-call > b { gap: 6px; font-size: 19px; }
+    .camp-call > b > svg { width: 31px; height: 31px; }
+    .camp-call > span { font-size: 23px; }
+}
 @keyframes camp-call { from { scale: 0.2; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .camp-call { animation: none; } }
 
@@ -528,6 +543,8 @@ body:has(> [role='dialog']) { overflow: hidden; }
 button.way-sign { width: var(--way); min-height: var(--way); padding: 0; font-size: 14px; }
 button.way-sign.painted { display: grid; place-items: center; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))) brightness(1.25); }
 .way-sign svg { display: block; width: 100%; overflow: visible; }
+:where(.way-sign) { position: relative; }
+.way-sign::before { content: ''; position: absolute; inset: min(0px, (100% - 48px) / 2); } /* what a finger hits is never smaller than 48 px, however small the arrow */
 @media (max-height: 480px) { :root { --way: 48px; } }
 /* a tablet or a desk; a game is enlarged as a whole there (games/zoom.js), so its signs stay as they are */
 @media (min-width: 760px) and (min-height: 760px) {

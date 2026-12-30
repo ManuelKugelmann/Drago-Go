@@ -67,7 +67,7 @@ export const WHY = {
         Relativsatz: 'Er beschreibt ein Nomen genauer und beginnt mit der, die, das oder welcher.',
         Temporalsatz: 'Er sagt, wann etwas ist: als, wenn, während, bevor, nachdem.',
         Kausalsatz: 'Er nennt den Grund: weil oder da.',
-        Finalsatz: 'Er nennt ein Ziel: damit oder um … zu.',
+        Finalsatz: 'Er nennt ein Ziel: damit.',
         Konditionalsatz: 'Er nennt eine Bedingung: wenn, falls oder sofern.',
         Konzessivsatz: 'Er nennt etwas, das trotzdem nicht hindert: obwohl oder obgleich.'
     },
@@ -101,6 +101,47 @@ export const WHY = {
         Dialekt: 'So spricht man in einer Gegend: Dialekt.'
     },
     nominalisation: 'Zu „{word}“ gehört „{answer}“. {rule}',
+    alphabet: 'Im ABC kommt es so: {row}.',
+    dictionary: '„{answer}“ steht vor „{word}“: Der {nth} Buchstabe entscheidet, wie im ABC.',
+    endMark: {
+        Punkt: 'Hier wird etwas erzählt. Am Ende steht ein Punkt.',
+        Fragezeichen: 'Hier wird etwas gefragt. Am Ende steht ein Fragezeichen.',
+        Ausrufezeichen: 'Hier wird gerufen, gewünscht oder befohlen. Am Ende steht ein Ausrufezeichen.'
+    },
+    sentenceKind: {
+        Aussage: 'Er erzählt oder stellt etwas fest: eine Aussage, also ein Aussagesatz.',
+        Frage: 'Er will etwas wissen, und am Ende steht ein Fragezeichen: eine Frage, also ein Fragesatz.',
+        Aufforderung: 'Jemand soll etwas tun, und das Verb steht vorn: eine Aufforderung, also ein Aufforderungssatz.',
+        Ausruf: 'Jemand staunt, freut sich oder ärgert sich: ein Ausruf, also ein Ausrufesatz.'
+    },
+    quoteMarks: '{rule}',
+    joinWord: {
+        weil: '„weil“ nennt den Grund. Frag: Warum?', damit: '„damit“ nennt das Ziel. Frag: Wozu?', obwohl: '„obwohl“ sagt: Es geschieht trotzdem.',
+        bevor: '„bevor“ sagt, was danach kommt. Frag: Wann?', nachdem: '„nachdem“ sagt, was vorher war. Frag: Wann?', aber: '„aber“ nennt einen Gegensatz.',
+        oder: '„oder“ lässt die Wahl zwischen zweien.', und: '„und“ verbindet zwei Dinge, die beide gelten.', dass: '„dass“ sagt, was man weiß, hofft oder merkt.',
+        ob: '„ob“ steht da, wo man nicht weiß: ja oder nein?', sondern: '„sondern“ steht nach „nicht“ oder „kein“ und nennt das Richtige.', wenn: '„wenn“ nennt eine Bedingung oder etwas, das immer wieder geschieht.',
+        bis: '„bis“ nennt das Ende. Frag: Wie lange?', als: '„als“ nennt eine Zeit, die einmal war. Frag: Wann?', während: '„während“ sagt: Beides geschieht zur gleichen Zeit.',
+        sobald: '„sobald“ sagt: gleich danach. Frag: Wann?', sodass: '„sodass“ nennt die Folge.', falls: '„falls“ nennt eine Bedingung: nur dann.', noch: 'Es gehört zusammen: weder … noch.',
+        desto: 'Es gehört zusammen: je … desto.', seit: '„seit“ nennt den Anfang. Frag: Seit wann?', indem: '„indem“ sagt, wie man etwas macht.', sofern: '„sofern“ nennt eine Bedingung: nur dann.'
+    },
+    wordField: '„{word}“ gehört zum Wortfeld „{answer}“.',
+    wordBreak: '{word}: {answer}. {rule}',
+    idiom: '„{word}“ heißt: {answer}.',
+    relativeWord: '„{full}“ {rule}',
+    apartOrNot: 'Man schreibt „{answer}“. {rule}',
+    argument: {
+        Behauptung: 'Er sagt, was jemand meint: eine Behauptung.',
+        'Begründung': 'Er sagt, warum das so ist: eine Begründung.',
+        Beispiel: 'Er erzählt von einem Fall, der dazu passt: ein Beispiel.'
+    },
+    textKind: {
+        'Märchen': 'Zauber, Wünsche, drei Proben oder „Es war einmal“: ein Märchen.',
+        Fabel: 'Tiere handeln wie Menschen, und man lernt etwas daraus: eine Fabel.',
+        Sage: 'Sie erzählt von einem Ort, den es wirklich gibt: eine Sage.',
+        Ballade: 'Ein Gedicht, das eine spannende Geschichte erzählt: eine Ballade.',
+        Bericht: 'Er sagt sachlich, was wann und wo geschah: ein Bericht.',
+        Anleitung: 'Sie sagt Schritt für Schritt, was zu tun ist: eine Anleitung.'
+    },
     // English
     topic: '„{text}“ heißt „{means}“. Das gehört zu „{answer}“.',
     colourDay: '„{word}“ heißt „{answer}“.',

@@ -1,11 +1,14 @@
 // What the dragon carries floats over it, and the shrine shows its seats large while the dragon is near (its painted seats
 // are enough from afar): nothing is counted beside the level. Every thing is a picture, as often as it is there; the
-// numbers are said to screen readers only.
+// numbers are said to screen readers only. In a window where the dragon's words hang over its head (bubble.js) what it carries floats beside the
+// tail of their balloon, always: under the tail it would be hidden, and it shall not jump when words come and go.
 import { kitMark } from '../kit/kit.js';
+import { hangsAtDragon } from './bubble.js';
 import { spotOf } from './view.js';
 
 const OVER = { dragon: 1.2, shrine: 1.05 }; // tiles above the ground of their tile
 const HALF = 56; // CSS px: half the widest row, so it stays inside the picture at the edges
+const ASIDE = 16; // CSS px from the middle of the dragon to what floats beside the balloon's tail
 const APART = 150; // CSS px: nearer than this side by side, two rows would read as one
 export const HEAD = 64; // CSS px: under the name and the way back
 const ROW = 30; // CSS px: the height of a row with room around it
@@ -30,7 +33,7 @@ export function createCarried(root, island) {
     // Written only when it has changed: this is asked for with every picture of a walk, and every write makes the page look at its styles again.
     const lain = new Map();
     function put(element, lies) {
-        const now = lies ? `translate(${Math.round(lies.x)}px, ${Math.round(lies.y)}px) translate(-50%, -100%)` : null;
+        const now = lies ? `translate(${Math.round(lies.x)}px, ${Math.round(lies.y)}px) translate(${lies.from ?? '-50%'}, -100%)` : null;
         if (lain.get(element) === now) return;
         lain.set(element, now);
         element.hidden = !lies;
@@ -58,7 +61,9 @@ export function createCarried(root, island) {
             const mine = over(here, OVER.dragon, !ended && !empty), its = over(shrine && spotOf(scene, shrine), OVER.shrine, !ended && near);
             // the dragon beside the shrine: the seats go up a row, so neither lies on the other
             if (mine && its && Math.abs(mine.x - its.x) < APART && Math.abs(mine.y - its.y) < ROW) its.y = mine.y - ROW;
-            put(bag, mine);
+            // beside the tail: to the left of it, its right edge at the tail; to the right where the picture ends at the left
+            const left = mine && here.x - ASIDE >= HALF * 2;
+            put(bag, mine && hangsAtDragon(size.width, size.height) ? { x: here.x + (left ? -ASIDE : ASIDE), y: mine.y, from: left ? '-100%' : '0' } : mine);
             put(seats, its);
             return mine ? mine.y - ROW : null;
         },

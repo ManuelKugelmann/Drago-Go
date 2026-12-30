@@ -1,57 +1,61 @@
-// The first questions after the name: how old, which class, which subjects, how far the class has come. Asked once on first start, stored on the
-// device, changeable later. The class is proposed from the age on two signs; for any other one there is a path of stones up the hill. In a new school year there
-// is one question more: whether the child is in the next class now.
+// The first questions after the name: which school and class, which subjects, how far the class has come. Asked once on first start, stored on the device when the child is through,
+// changeable later. In a new school year there is one question more: whether the child is in the next class now.
 import { load, save } from './storage.js';
-import { GRADES, validGrade } from './grade-value.js';
-import { classesAt } from './age-value.js';
-import { askAge, knownAge } from './age.js';
+import { beginOrder } from '../unlock/unlock.js';
+import { className, goesOn, schoolOf, validGrade } from './grade-value.js';
+import { askSchool, ensureSchool, keepSchool } from './school.js';
 import { getPlayers } from './players.js';
 import { hasChosenName } from './players-value.js';
 import { askPlayer } from './playersPanel.js';
 import { askSubjects, ensureSubjects } from './subjects.js';
+import { CHOICE_FROM_GRADE } from './subjects-value.js';
+import { setSchool } from '../tasks/school.js';
 import { askTopics, askDueTopic, ensureTopics } from './topics.js';
 import { ensureChapters } from './chapters.js';
 import { openAsking, wall } from './asking.js';
+import { askLine } from './page.js';
 import { woodenSign } from './sign.js';
-import { askStone } from './stones.js';
 import { schoolYearNow } from './today.js';
 
 const KEY = 'grade', YEAR_KEY = 'gradeYear'; // the class, and the school year in which the child said so
-const TITLE = 'In welche Klasse gehst du?';
-const keep = (grade) => Promise.all([save(KEY, grade), save(YEAR_KEY, schoolYearNow())]);
+const OLD_KEY = 'age'; // asked until 30 Dec 2026: what the game does not need it does not keep
+const keepGrade = (grade) => Promise.all([save(KEY, grade), save(YEAR_KEY, schoolYearNow())]);
 
-const askAnyClass = (scene, now) => askStone(scene, {
-    title: TITLE,
-    hint: 'Tippe auf deinen Stein. Dann passen die Aufgaben zu dir.',
-    stones: GRADES.map((grade) => ({ value: grade, text: `${grade}.`, name: `${grade}. Klasse` })),
-    now, back: now !== null, keep,
-});
+/** What the child has said about its school and class, stored when it is through with the questions. */
+const keepClass = ({ school, grade }) => Promise.all([keepSchool(school), keepGrade(grade)]);
 
-/** -> the class; null: it has one already and leaves it as it is */
-async function askClass(scene, age, now) {
-    const likely = classesAt(age);
-    if (now !== null && !likely.includes(now)) return askAnyClass(scene, now);
-    const world = scene.ask({ title: TITLE, hint: 'Dann passen die Aufgaben zu dir.', world: wall('<div class="answers classes"></div>') }), signs = world.querySelector('.answers');
-    signs.append(...likely.map((grade) => woodenSign(`${grade}. Klasse`, { grade })), woodenSign('Andere Klasse', { grade: 'other' }, { quiet: true }));
-    if (now !== null) signs.querySelector(`[data-grade="${now}"]`).setAttribute('aria-pressed', 'true');
-    signs.querySelector('button').focus({ preventScroll: true });
-    const answer = await new Promise((resolve) => signs.addEventListener('click', (event) => {
-        const sign = event.target.closest('[data-grade]');
-        if (sign) resolve(sign.dataset.grade);
-    }));
-    if (answer === 'other') return askAnyClass(scene, now);
-    await keep(Number(answer));
-    return Number(answer);
+/**
+ * On two pages of the exercise book, like the topics after them: first the school, then one of its classes. now: { school, grade } that are ticked, null for none;
+ * back: whether there is a way back from the school; atClass: begins with the second page. -> { school, grade }, not stored yet; null: the way back
+ */
+async function askClass(scene, { school, grade }, { title, back = false, atClass = false } = {}) {
+    for (;; atClass = false) {
+        if (!atClass) school = await askSchool(scene, school, { title, back });
+        if (school === null) return null;
+        const { classes, about, adult } = schoolOf(school);
+        const picked = await askLine(scene, {
+            title: adult ? 'Wie viel möchtest du lernen?' : 'In welche Klasse gehst du?', hint: 'Dann passen die Aufgaben zu dir.', heading: adult ? 'Meine Stufe' : 'Meine Klasse',
+            back: true, now: classes.includes(grade) ? grade : null, missing: adult ? 'Tippe zuerst auf eine Zeile.' : 'Tippe zuerst auf deine Klasse.',
+            lines: classes.map((each) => ({ value: each, words: adult ? `${className(school, each)}<small>${about[each]}</small>` : `${each}.<i> Klasse</i>` })),
+        });
+        if (picked === null) continue;
+        setSchool(school); // the pages after this one go by it
+        return { school, grade: picked };
+    }
 }
 
-/** Asks for age and class and what follows from them; resolves with the class. */
+/** Asks for the class and what follows from it, every page with a way back to the one before; who leaves by the first one keeps the class it had. -> the class */
 export async function askGrade(scene = openAsking()) {
-    const before = validGrade(await load(KEY, null)), age = await askAge(scene, { back: before !== null });
-    const grade = age === null ? null : await askClass(scene, age, before);
-    if (grade === null) { scene.close(); return before; }
-    const subjects = await askSubjects(grade, scene);
-    await askTopics(grade, subjects, scene);
-    await ensureChapters(grade);
+    const before = validGrade(await load(KEY, null)), back = before !== null;
+    let now = await askClass(scene, { school: await ensureSchool(before), grade: before }, { back });
+    while (now) {
+        const subjects = await askSubjects(now.grade, scene, { back: true });
+        if (subjects && await askTopics(now.grade, subjects, scene, { back: true })) break;
+        if (!subjects || now.grade < CHOICE_FROM_GRADE) now = await askClass(scene, now, { back, atClass: true });
+    }
+    if (now) await keepClass(now);
+    const grade = now?.grade ?? before;
+    await Promise.all([ensureSchool(grade), ensureSubjects(grade), ensureChapters(grade)]);
     scene.close();
     return grade;
 }
@@ -62,38 +66,38 @@ async function askNextClass(before) {
     signs.append(woodenSign('Ja', { answer: 'yes' }), woodenSign('Andere Klasse', { answer: 'other' }, { quiet: true }));
     signs.querySelector('button').focus({ preventScroll: true });
     const answer = await new Promise((resolve) => signs.addEventListener('click', (event) => { const sign = event.target.closest('[data-answer]'); if (sign) resolve(sign.dataset.answer); }));
-    const grade = (answer === 'yes' ? before + 1 : await askAnyClass(scene, before)) ?? before;
-    await keep(grade);
-    if (grade !== before) await askSubjects(grade, scene);
+    const last = { school: await ensureSchool(before), grade: before };
+    let now = { ...last, grade: before + 1 };
+    if (answer !== 'yes') now = await askClass(scene, last, { back: true }) ?? last;
+    else if (!schoolOf(now.school).classes.includes(now.grade)) now = await askClass(scene, now, { title: 'Auf welche Schule gehst du jetzt?' }); // after the fourth class
+    await keepClass(now);
+    if (now.grade !== before) await askSubjects(now.grade, scene);
     scene.close();
-    return grade;
+    return now.grade;
 }
 
 /** Whether the child said its class in an earlier school year; what was stored without its year counts from now on. */
-async function isLastYears(grade) {
+async function isLastYears(grade, school) {
     const since = await load(YEAR_KEY, null), now = schoolYearNow();
     if (since === null) await save(YEAR_KEY, now);
-    return since !== null && since < now && grade < GRADES.at(-1);
+    return since !== null && since < now && goesOn(school, grade);
 }
 
 // The stored grade, or the child's answer when none is stored yet.
 export async function ensureGrade() {
+    if (await load(OLD_KEY, null) !== null) await save(OLD_KEY, null);
     let stored = validGrade(await load(KEY, null));
     if (stored === null) {
+        await beginOrder(); // before the first question: who stops in the middle of them goes on as a new child
         const scene = openAsking();
         if (!hasChosenName(getPlayers())) await askPlayer({ onlyName: true, scene });
         return askGrade(scene);
     }
-    const moves = await isLastYears(stored);
+    const moves = await isLastYears(stored, await ensureSchool(stored));
     if (moves) stored = await askNextClass(stored);
     const subjects = await ensureSubjects(stored);
     await ensureChapters(stored);
     if (moves) await ensureTopics(stored); // one question a day is enough
-    else if (await knownAge() === null) { // a save from before the age was asked: this one question, and nothing else on this day
-        const scene = openAsking();
-        await askAge(scene);
-        scene.close();
-        await ensureTopics(stored);
-    } else await askDueTopic(stored, subjects);
+    else await askDueTopic(stored, subjects);
     return stored;
 }

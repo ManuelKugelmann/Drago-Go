@@ -94,8 +94,8 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   nothing from a finger that only rests where it was. Keys 1–5 lead the river to a sluice and hold it. The right gate gives what the valley needs: "Breit!"
   while a lane's line is near the sun or the sun is tired (for 2.4 s the whole river goes up all three lanes at once), "Stark!"
   when all lanes are safe (for 1.5 s a narrow beam with 3.3 times what went in, up the lane the child points to); it also lets
-  the river grow for the round; a wrong one gives a trickle and the right one is shown. After 9 sets of gates the round ends
-  kindly. No clock: while gates stand and none is fed the void only holds, the sun neither tires nor rests and no cloud starts;
+  the river grow for the round; a wrong one gives a trickle and the right one is shown. After 16 sets of gates the round ends
+  kindly (a child gets to 9 or 10 of them in a round it wins). No clock: while gates stand and none is fed the void only holds, the sun neither tires nor rests and no cloud starts;
   after 90 s the answer is shown and new gates come, and only after two sets without a touch the round ends. Patches of void
   come down one lane now and then. Tasks come from the task engine; maths dragons from grade 2 also get "25 Funken. Wo werden es
   am meisten?" (times against plus). Exactly one gate is right (`src/tasks/oneRight.js`, as in Drachenflug), the test goes
@@ -186,7 +186,7 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   answered the number stands nowhere on the field. Three answers stand in the row below the field, built from real mistakes: a
   lost carry, only the front digit doubled, a neighbour's double, a lost minus. That row is for answers only: nothing that rolls
   balls is tapped there, or a child that taps on and on would answer unread. The largest ball ends the round; one of four sums
-  may be missed. Sliding cannot be lost: where nothing rolls, the dragon melts the small balls. Rows per grade are data
+  may be missed. Every sum that is right at the first go counts in the exercise book. Sliding cannot be lost: where nothing rolls, the dragon melts the small balls. Rows per grade are data
   (`starts` in `src/data/double.js`): 1 to 16 in grade 1, up to rows below zero (grade 5) and with a comma (grade 6).
 - **Räderwerk** (`gears`, maths, from grade 1; name is ours, open to change): Owner, 2026-12-27: "Lever and gear chain puzzles - hsu / nut". An old machine on a wall of
   boards in the cavern, 8 machines a round, 6 right at the first try win; each opens a little gate with something behind it. Kinds: which way the last wheel turns (wooden
@@ -235,6 +235,9 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   line off) and all lie on the map. Three, because a child who sets every point right but always makes the same mistake when
   reading then finds five. The crossings are closer than 48 px on small phones; that is why a tap only places
   a mark that can be moved, and the dig is a button of full size. The map lies on a beach seen from above, with pebbles on its corners.
+  Classes 7 to 13 find the point by what they learn just then (`src/games/treasure/graphs.js`): mirrored points, where lines cross, zeros, highest,
+  lowest and turning points, the bend, even and odd functions, the fourth corner of a parallelogram, the middle between two points. A round deals
+  every kind of the class before one comes twice.
 - The base shows one toy per game on the ledge (`src/base/toys.js`, keyed by game id). A game without a
   picture there gets a ball, so adding a game does not require touching the base.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
@@ -301,7 +304,7 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   Simulated: a child who knows the pairs and slips once in twenty wins at least 97 % of rounds, blind tapping
   none. With `math:range` closed, a board beyond last year's numbers gives way to the largest board that fits
   them (grade 2: 20 and 20). Backdrop `game-lovers` by the artist.
-- **Brückenbauer** (`builder`): a construction game with real physics. A round is 2–3 bridges over calm water. The
+- **Brückenbauer** (`builder`): a construction game with real physics. A round is three bridges over calm water, four on foot; within a budget without steel two. The drive over a finished bridge takes about five seconds, a tap lets it go on at once. The
   number work is the building: planks carry lengths and have to add up to the gap (5 + 3 = 8), any sum and any
   order will do; the board on top shows the sum so far with a "?" for what is missing, and a plank that is too long is
   answered with the sum it would make, not with by how much.
@@ -401,8 +404,10 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   comprehension?"): an open book. A story has four pages of two to four sentences under a painting that is in the game already; the child reads a page, then it asks two
   things that stand on it, eight a round, six of them right at the first choice. The answers are two to five strips of paper under the text (never more than three
   lines of them), or the sentence itself is tapped in the text ("Welcher Satz sagt …?"). After every answer the sentence that proves it is marked with
-  a yellow pen, so a wrong one teaches, too. The text stays in sight: it is read again, not remembered. 26 stories, all written for the game: German in seven bands (1–2,
-  2–3, 3–5, 5–8, 8–11, 10–13; tales, factual texts, an essay), English from grade 3, Italian from grade 3 (asked in German up to grade 7).
+  a yellow pen, so a wrong one teaches, too. The text stays in sight: it is read again, not remembered. 51 stories, all written for the game, and one put together anew out of the dragon book for classes 1 to 4: 26 in German (1–2,
+  2–3, 3–5, 5–8, 8–11, 10–13; tales, factual texts, an essay), 15 in English from grade 3, 10 in Italian from grade 3 (asked in German up to grade 7); every class has at least four.
+  Right answers light the lamps of the chapter "Texte verstehen" in the exercise book (`src/data/reading.js`), which shows how to find an answer in a text and is practised with a story.
+  What a factual one says is looked up; the comment above it says when, and which figures.
   Every page has three questions and asks two, and a story comes again only after the others (`fresh.js`).
 - **Reading aloud** (`src/voice/`; owner, 25 Dec 2026: "Speech to text to monitor reading. Grade fluidity and intonation with bonuses?"): "Ich lese vor" turns the microphone
   on, the dragon listens, small bars move with the voice. No speech to text: on Android the browser sends the voice to a server for that. The device itself measures how loud
@@ -412,7 +417,7 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   a hiking map on a sheet of parchment, a leg of the footpath to the market (four places) and a game of its own (seven). The dragon says where it wants to go, the child taps the place; the way there is marked, a miss is explained by what the map shows.
   Every map is made anew: crossings lie freely, ways bend, a lake with a brook and bridges, woods, fields and houses grow round them (`land.js`, `grown.js`, both pure). It is a flat sheet, so no dragon stands on it: a dot shows where one is.
   By class after LehrplanPLUS (HSU 1/2 and 3/4, Lernbereich 5.1; Mathematik 3/4; Geographie 5; notes in the devlog): 1 signs, left and right, two ways added in steps; 2 metres, what is missing to 100 m, the shorter of two ways;
-  3 compass and kilometres; 4 half directions, contour lines, the highest place; 5 centimetres and scale (1 : 10 000 to 1 : 50 000), heights between lines; 6 how many lines a way climbs, how long one walks. In the languages: directions and places read in German, English and Italian.
+  3 compass and kilometres; 4 half directions, contour lines, the highest place; 5 centimetres and scale (1 : 10 000 to 1 : 50 000), heights between lines; 6 how many lines a way climbs, how long one walks; 7 the slope in per cent; 8 walking time with the climb; 9 the angle of a way (tan); 11 the mean slope over two ways. From 7 on at most two questions of a round only name a direction. In the languages: directions and places read in German, English and Italian.
 - **Bedtime** (`src/care/bedtime.js`, `src/care/evening.js`, `src/data/evening.js`): the bedtime of the child's grade (19:30 in grade 1 to 22:30 in grade 13); a hatchling falls asleep
   an hour and a quarter earlier, a grown dragon half an hour later. Three quarters of an hour before it is tired and wishes for a story (a book in its thought bubble); read to, it lies down.
   Said once when it is soon and once when it is late, at home or on the map. Nothing is locked: a sleeping dragon that is called wakes up.

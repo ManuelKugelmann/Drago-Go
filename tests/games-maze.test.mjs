@@ -7,8 +7,13 @@ import { CAVES, MAZE_BY_GRADE, MAZE_TEXT, SHINE, seenBehind } from '../src/data/
 import { WAYS_IN } from '../src/data/mazeWalls.js';
 import { seeded } from './seeded.mjs';
 
-const GRADES = [1, 2, 3, 4, 5, 6, 7, 9, 13];
-const rounds = (grade, count = 60, closed = []) => { const random = seeded(grade * 31 + 7); return Array.from({ length: count }, () => newRound({ grade, random, closed })); };
+const GRADES = [1, 2, 3, 4, 5, 6, 7, 9, 10, 13];
+const dealt = new Map(); // the same draws are dealt once for all tests
+function rounds(grade, count = 60, closed = []) {
+    const id = `${grade} ${count} ${closed}`, random = seeded(grade * 31 + 7);
+    if (!dealt.has(id)) dealt.set(id, Array.from({ length: count }, () => newRound({ grade, random, closed })));
+    return dealt.get(id);
+}
 const chance = (seed) => { const random = seeded(seed); return () => random(); };
 
 test('a chain runs through the whole round: each cave starts with the number the last one led to', () => {
@@ -69,6 +74,7 @@ test('what the class has not had yet is left out, in the first grade of a row on
     assert.ok(!kinds(rounds(5, 60, ['math:power'])).has('square'));
     assert.ok(rounds(7, 60, ['math:negativeTimes']).flat().every(({ signs }) => signs.every(({ by }) => by > 0)));
     assert.deepEqual(levelFor(6, ['math:negativeSums']), levelFor(6));
+    for (const [grade, kind, topic] of [[9, 'root', 'math:squareRoot'], [10, 'log', 'math:logValue']]) assert.ok(kinds(rounds(grade)).has(kind) && !kinds(rounds(grade - 1)).has(kind) && !kinds(rounds(grade, 60, [topic])).has(kind), kind);
 });
 
 test('a round is not won by tapping at random, nor by the size of the numbers', () => {
@@ -78,9 +84,10 @@ test('a round is not won by tapping at random, nor by the size of the numbers', 
         largest: ({ chambers }) => chambers.indexOf(Math.max(...chambers)),
         middle: ({ chambers }) => chambers.indexOf([...chambers].sort((a, b) => a - b)[1]),
     };
-    for (const grade of [1, 3, 5, 7]) {
+    for (const grade of [1, 3, 5, 7, 9, 10]) {
+        const all = rounds(grade, 400); // dealt once, all ways of picking are tried on them
         for (const [name, choose] of Object.entries(picks)) {
-            const roll = chance(5), all = rounds(grade, 400);
+            const roll = chance(5);
             const won = all.filter((round) => isWon(round.filter((tunnel) => choose(tunnel, roll) === tunnel.right).length)).length / all.length;
             assert.ok(won < 0.08, `grade ${grade}, ${name}: ${won}`);
         }
@@ -95,6 +102,8 @@ test('signs and steps are written the German way', () => {
     assert.equal(signText({ kind: 'square', by: 2 }), 'hoch 2');
     assert.deepEqual(reckoned({ from: 7, signs: [{ kind: 'plus', by: 5, to: 12 }, { kind: 'times', by: 2, to: 24 }] }), ['7 + 5 = 12', '12 · 2 = 24']);
     assert.deepEqual(reckoned({ from: -4, signs: [{ kind: 'square', by: 2, to: 16 }] }), ['(−4) · (−4) = 16']);
+    assert.deepEqual(reckoned({ from: 49, signs: [{ kind: 'root', by: 2, to: 7 }, { kind: 'plus', by: 1, to: 8 }, { kind: 'log', by: 2, to: 3 }] }), ['√49 = 7', '7 + 1 = 8', 'log₂\u00a08 = 3']);
+    assert.deepEqual(['root', 'log'].map((kind) => signText({ kind, by: 2 })), ['√', 'log₂']);
 });
 
 test('everything stands on the sheet, and signs keep clear of each other, the dragon and the openings', () => {

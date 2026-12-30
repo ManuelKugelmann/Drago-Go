@@ -4,6 +4,7 @@
 // hint: as in figures.js; `open`: a "?" stands where the found one is.
 //   { kind: 'flat', form, a, h, c, says: { a, h, c }, round }    rectangle, triangle, parallelogram, trapezoid; round: its outline is what counts
 //   { kind: 'corners', angles, found }                           a triangle or a quadrilateral by its angles, against the clock from the lower left; found: which ones
+//   { kind: 'angle', degrees } { kind: 'polygon', corners, way, says } (corner-drawing.js)
 //   { kind: 'cross', one, way }                                  lines that cross: which angles are as large, or complete each other
 //   { kind: 'thales', one } { kind: 'circle', says, across, round } { kind: 'box', sides, says } { kind: 'pie', part, says }
 //   { kind: 'sides', legs, says }                                a triangle with a right angle: along the ground, upwards, across, the angle at the far end
@@ -16,6 +17,9 @@ export const flatFigure = (form, sizes, says, { round = false, asked = null, sid
 /** The number at one place is asked: "b = 16" -> "b = ?". */
 const asking = (says, asked) => (asked < 0 ? {} : { hint: { says: says.map((one, index) => (index === asked ? one.replace(/\d+/, '?') : one)) } });
 export const cornersFigure = (angles, found = [angles.length - 1]) => (angles.every((one) => one > 0 && one < 180) && cornersOf(angles) ? { kind: 'corners', angles, found, ...open } : null);
+export const angleFigure = (degrees) => ({ kind: 'angle', degrees });
+/** says: up to three lines beside it; the last one is what is asked: "= 720°" -> "= ?". */
+export const polygonFigure = (corners, way, says) => ({ kind: 'polygon', corners, way, says, hint: { says: says.map((one, n) => (n === says.length - 1 ? one.replace(/[\d\u00a0]*\d(?=\D*$)/, '?') : one)) } });
 export const crossFigure = (one, way) => ({ kind: 'cross', one, way, ...open });
 export const thalesFigure = (one) => ({ kind: 'thales', one, ...open });
 export const circleFigure = (says, { across = false, round = false } = {}) => ({ kind: 'circle', says, across, round });

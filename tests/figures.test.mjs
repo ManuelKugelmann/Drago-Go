@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { drawnFigure as drawn } from '../src/tasks/figure-drawing.js';
 import { divideFigure, hintOf, minusFigure, pairFigure, plusFigure, restFigure, signsFigure, stopsOf, timesFigure } from '../src/tasks/figures.js';
 import { MATHS_GENERATORS } from '../src/tasks/maths.js';
-import { cornersOf } from '../src/tasks/shape-figures.js';
+import { cornersFigure, cornersOf } from '../src/tasks/shape-figures.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
@@ -54,10 +54,10 @@ test('across zero: one jump, and zero where it is passed', () => {
 function onPaper(figure, name) {
     const svg = drawnFigure(figure), [wide, high] = svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/).slice(1).map(Number);
     assert.ok(high <= 112 && wide <= 246 && !/NaN|undefined|null/.test(svg), svg.slice(0, 200));
-    const words = [...svg.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)"(?: class="([\w -]+)")?>([^<]+)</g)].map(([, x, y, kind = '', text]) => { const long = text.length * 7.4, before = /side/.test(kind) ? 0 : /end/.test(kind) ? long : long / 2; return { left: Number(x) - before, right: Number(x) - before + long, y: Number(y), text }; });
+    const words = [...svg.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)"(?: class="([\w -]+)")?>([^<]+)</g)].map(([, x, y, kind = '', text]) => { const long = text.length * 7.4, before = /side/.test(kind) ? 0 : /end/.test(kind) ? long : long / 2; return { left: Number(x) - before, right: Number(x) - before + long, y: Number(y), text, small: /carried/.test(kind) }; });
     for (const [index, one] of words.entries()) {
         assert.ok(one.left >= -6 && one.right <= wide + 10 && one.y > 9 && one.y <= high, `${one.text} of ${name} leaves the paper`);
-        for (const other of words.slice(index + 1)) assert.ok(Math.abs(one.y - other.y) >= 13 || one.right < other.left || other.right < one.left, `${one.text} and ${other.text} touch: ${name}`);
+        for (const other of words.slice(index + 1)) assert.ok(Math.abs(one.y - other.y) >= (one.small || other.small ? 7.5 : 13) || one.right < other.left || other.right < one.left, `${one.text} and ${other.text} touch: ${name}`);
     }
     for (const [, x, y, r] of svg.matchAll(/cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)) assert.ok(x - r >= 0 && Number(x) + Number(r) <= wide && y - r >= 0 && Number(y) + Number(r) <= high, name);
 }
@@ -85,6 +85,7 @@ test('shapes, angles and per cent: every number written at them stands in the ta
     for (const [kind, draw] of Object.entries(MATHS_GENERATORS)) for (let n = 0; n < 400; n++) {
         const task = draw(random, { from: 9, max: 1000 });
         if (!task.figure || ['field', 'line', 'rows'].includes(task.figure.kind)) continue;
+        if (task.figure.kind === 'written') { onPaper(task.figure, `${kind}: ${task.question}`); continue; } // digit by digit: tests/written.test.mjs
         const said = numbersIn(`${task.question} | ${task.answer} | ${task.why}`.replace(/(\d)\s(?=\d{3})/g, '$1')), name = `${kind}: ${task.question} ${task.why}`, svg = drawnFigure(task.figure);
         // what a line says itself (4 · 5 = 20), and the numbers on the way from one to the next
         const made = task.figure.kind === 'grow' ? [...task.figure.numbers, task.figure.by].flatMap((one) => numbersIn(one.replace(/\D/g, ''))) : task.figure.kind !== 'steps' ? [] : task.figure.rows.filter(([left]) => /^\d+ · \d+$/.test(left)).map(([left]) => left.split(' · ').reduce((a, b) => a * b, 1));
@@ -92,7 +93,14 @@ test('shapes, angles and per cent: every number written at them stands in the ta
         for (const [, words] of svg.matchAll(/<text[^>]*>([^<]+)</g)) for (const number of numbersIn(words.replace(/(\d)\s(?=\d{3})/g, '$1'))) assert.ok(said.includes(number) || number === 100 || (number === 1 && words === '1') || made.includes(number), `${words} in ${name}`);
         onPaper(task.figure, name);
     }
-    assert.deepEqual([...seen].sort(), ['box', 'circle', 'column', 'corners', 'cross', 'flat', 'graph', 'grow', 'parts', 'pie', 'sides', 'solid', 'square', 'steps', 'strip', 'thales', 'tree', 'turn', 'twice']);
+    assert.deepEqual([...seen].sort(), ['angle', 'box', 'circle', 'column', 'corners', 'cross', 'flat', 'graph', 'grow', 'parts', 'pie', 'polygon', 'sides', 'solid', 'square', 'steps', 'strip', 'thales', 'tree', 'turn', 'twice']);
+});
+
+test('the angles of any quadrilateral and triangle that is asked are written side by side', () => {
+    for (let a = 20; a <= 80; a += 5) for (let b = 20; b <= 80; b += 5) {
+        onPaper(cornersFigure([a, b, 180 - a - b]), `${a}, ${b}`);
+        for (let c = Math.max(60, 185 - a - b); c <= 120; c += 5) { const figure = cornersFigure([a, b, c, 360 - a - b - c]); if (figure) onPaper(figure, `${a}, ${b}, ${c}`); }
+    }
 });
 
 test('a shape has the angles that are written into it', () => {
@@ -129,7 +137,7 @@ test('as a help before the answer is known the drawing does not say it', () => {
         const task = draw(random, n % 2 && ['placeValue', 'money', 'stories', 'riddle', 'neighbours'].includes(kind) ? { from: 2, max: 20 } : { from: 9, max: 1000 });
         if (!task.figure) continue;
         const svg = drawnFigure(hintOf(task.figure)), words = [...svg.matchAll(/<text[^>]*>([^<]+)</g)].map(([, one]) => one), known = numbersIn(task.question.replace(/[⁰¹²³⁴]/g, (small) => ` ${'⁰¹²³⁴'.indexOf(small)}`).replace(/[₀-₉]/g, (small) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(small))), name = `${kind}: ${task.question} ${words.join(' / ')}`;
-        for (const number of numbersIn(task.answer)) if (!known.includes(number) && kind !== 'logValue') assert.ok(!words.some((one) => one !== '100\u00a0%' && !/^(1|\d+x|: \d+)$/.test(one) && numbersIn(one).includes(number)), `${number} in ${name}`);
+        for (const number of numbersIn(task.answer)) if (!known.includes(number) && kind !== 'logValue' && !task.question.endsWith('hoch ?')) assert.ok(!words.some((one) => one !== '100\u00a0%' && !/^(1|\d+x|: \d+)$/.test(one) && numbersIn(one).includes(number)), `${number} in ${name}`);
         if (words.some((one) => one.includes('?'))) seen.add(kind);
         onPaper(hintOf(task.figure), name);
     }
@@ -160,7 +168,7 @@ test('again and again the same: every number is the one before times that, and t
         if (!figure) continue;
         const numbers = figure.numbers.map(number), [sign, by] = figure.by.split(' ');
         for (const [index, one] of numbers.slice(1).entries()) assert.equal(one, sign === ':' ? numbers[index] / by : numbers[index] * by, question);
-        assert.equal(kind === 'logValue' ? numbers.length - 1 : numbers.at(-1), Number(answer), question);
+        assert.equal(kind === 'logValue' ? numbers.length - 1 : question.endsWith('hoch ?') ? numbers.length : numbers.at(-1), Number(answer), question);
     }
     for (let n = 0; n < 200; n++) {
         const { question, answer, figure } = MATHS_GENERATORS.stages(random), [a, b, c, d] = figure.says.flatMap((one) => one.split('/')).map(Number), [top, bottom] = answer.split('/');

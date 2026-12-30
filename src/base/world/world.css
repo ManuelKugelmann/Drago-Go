@@ -13,6 +13,8 @@
 .world-homes { position: absolute; inset: 0; pointer-events: none; }
 .world .world-home { position: absolute; translate: -50% -94%; border-radius: 50%; pointer-events: auto; }
 .world-home > .base-need { bottom: 92%; }
+.world-home.lies > .base-need { bottom: 74%; }
+@media (max-height: 420px) { .world-home.world-home > .base-need { bottom: min(74%, 92% - 18px); } } /* not into the name of the cavern */
 .world-home.on-floor > .zzz { bottom: 40%; } /* in a nest its head lies on the rim, on the floor much lower */
 .world-home > :is(.base-need, .zzz) { transition: opacity 0.3s; }
 .world-home.unpainted > :is(.base-need, .zzz) { opacity: 0; } /* no sign over an empty place: it comes with its dragon */

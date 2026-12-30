@@ -5,6 +5,7 @@ import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { MORE_WORDS } from '../../data/english.js';
 import { ENGLISH_GAMES_UPPER_FROM } from '../../data/curriculum.js';
 import { LONGEST_ON_A_SIGN, SORTS, SORTS_BY_GRADE } from '../../data/sorts.js';
+import { VERDICT_WORDS } from '../../data/verdicts.js';
 import { LANGUAGE_KINDS } from '../../data/tasks/index.js';
 import { explained } from '../../tasks/language.js';
 import { pick, shuffled } from '../../tasks/chance.js';
@@ -19,8 +20,6 @@ const BINS = 3, FEWEST = 5; // a bin has so many words to choose from, or it is 
 const MORE_ENGLISH_FROM_GRADE = 5;
 const FIRST_ENGLISH_TO_GRADE = 5; // later the first words are too easy, as in the tasks
 const FIRST_WORDS = [NOUNS, VERBS, ADJECTIVES];
-
-const wordKey = (word) => word.de;
 
 const threes = (names) => names.flatMap((a, at) => names.slice(at + 1).flatMap((b, on) => names.slice(at + on + 2).map((c) => [a, b, c])));
 // The words of each bin, none that belongs to two of them ("auf" beside adverbs); the bin with the fewest words first.
@@ -44,12 +43,14 @@ const MODES = {
             word: `${before}${item.text}`, bins: [...bins], right: item.group, why: explained(kind, item, item.group),
             solved: before ? `${item.group} ${item.text}` : item.text.includes(' ') ? item.text : `${item.text}: ${item.group}`,
         }));
-        return { prompt: ask, items: shuffled(random, items) };
+        return { prompt: ask, items: shuffled(random, items), chapter: `german:${id}` }; // the sort is a kind of task, and so a chapter of the exercise book
     },
     // isNew(word): the words a round leans on; of the others only a few come, more if the new ones run out.
     translation(random, chance, lists, field, language, isNew = () => true) {
         // Each word comes with two other words of its own kind – new ones for a new word where the list has them.
-        const all = chance.order(random, lists.flatMap((list) => list.map((word) => ({ word, list }))), ({ word }) => word.de);
+        // no sign says "right" or "wrong": it would look like the verdict, not like a word
+        const told = lists.map((list) => list.filter((word) => !VERDICT_WORDS.includes(word.de)));
+        const all = chance.order(random, told.flatMap((list) => list.map((word) => ({ word, list }))), ({ word }) => word.de);
         const fresh = all.filter(({ word }) => isNew(word)), earlier = all.filter(({ word }) => !isNew(word));
         const chosen = [...fresh.slice(0, WORDS - EARLIER_WORDS), ...earlier, ...fresh.slice(WORDS - EARLIER_WORDS)].slice(0, WORDS);
         chance.saw(chosen.map(({ word }) => word.de));
@@ -63,7 +64,8 @@ const MODES = {
     },
 };
 
-// -> { prompt, items } for one round. A subject or grade without words of its own sorts German ones.
+// -> { prompt, items, chapter? } for one round. A subject or grade without words of its own sorts German ones.
+// chapter: of the exercise book, where every word sorted right counts; translations count nowhere (their chapters go by lists of words).
 export function newRound({ subject, grade, random, fresh = createFresh() }) {
     const number = Math.round(Number(grade)) || 1;
     if (subject === 'english' && number >= 3) {

@@ -26,8 +26,8 @@ import { createFresh } from '../fresh.js';
 import { toRead } from '../../pause.js';
 
 export const STEP = 1 / 60;
-export const ASKED = 12; // sets of gates a round has at the most; a child that knows most of them wakes the grey with eight
-const FILLING = 2; // seconds of the whole river that a gate takes in; a grown river finds larger gates
+export const ASKED = 16; // sets of gates a round has at the most; a child that knows most of them wakes the grey with ten
+const FILLING = 1.5; // seconds of the whole river that a gate takes in; a grown river finds larger gates
 const EMPTIES = 1.5; // seconds in which a full gate runs empty once the river has left it
 export const GATE_WAIT = 0.6; // seconds new gates take nothing: the finger that was leading the river does not answer
 const ARM = 0.05; // so far (valley widths) the river has to be led from where it pointed when the gates came, to count as led
@@ -41,9 +41,9 @@ const RIVER = { flow: 10, packets: 26, speed: 0.95, spread: 0.028, grows: 0.24 }
 // packets: a second, in all lanes together.
 const GREY = { low: 2, high: 12.7, packets: 15, speed: 0.3 };
 const GAIN = 0.0024; // how far one spark moves the whole line; the line of its own lane LANES times as far
-// sparks that have to get through to the source to wake the grey: so many that a round has eight sets of gates to work out for a child that
+// sparks that have to get through to the source to wake the grey: so many that a round has ten sets of gates to work out for a child that
 // knows most, and one that knows seven in ten still wins more often than not (tests/games-ember-knows.test.mjs)
-export const SOURCE = { wake: 348 };
+export const SOURCE = { wake: 420 };
 // each: how tired one piece of fluff makes the sun; most: the river never loses more than this share;
 // rests: how fast it wakes again (a second) once no fluff has landed for 'after' seconds; says: from here on it is told
 export const TIRED = { each: 0.02, most: 0.5, rests: 0.12, after: 1, says: 0.12 };
@@ -53,9 +53,9 @@ const CLOUD_CAUGHT = 0.15; // share of a cloud that is left when the river meets
 const CLOUD_PACKETS = 7, CLOUD_SPEED = 0.19, CLOUD_CALM = 4; // calm: seconds without clouds while new gates are read
 const GIFT_PACKETS = 40; // a second, out of an open gate
 const TRICKLE = { share: 0.4, speed: 0.45, seconds: 2.4 }; // what comes out of a wrong gate
-// seconds until the next gates: the time to look after the lanes; after a wrong one the solution is read, or how one gets to it:
+// seconds until the next gates: a short look after the lanes, most of a round is working out (owner: enough learning in every game); after a wrong one the solution is read, or how one gets to it:
 // a long line gets the time it takes to read (pause.js) and a look at the valley. The next question is only seen when they stand
-const PAUSE = { start: 3.2, right: 4, wrong: 6, look: 1 };
+const PAUSE = { start: 3.2, right: 2.5, wrong: 6, look: 1 };
 const TURN = 1.7; // how fast the river follows the finger (valley widths a second)
 
 /** Where the row of gates stands: its height in the valley, and from where to where it reaches across it. */
@@ -63,8 +63,8 @@ export const ROW = { y: 0.34, left: 0.02, right: 0.98 };
 
 /**
  * row: where the gates stand on this screen (layout.js moves them a little on a low one). most: how many gates have room side by side,
- * or for the opening in each lane (roomFor in row.js); the screen sets round.most anew when its size changes, and round.room: how much
- * narrower than usual it is (gatesFor in rules.js), so a long answer stands on fewer gates there.
+ * or for the opening in each lane (roomFor in row.js); the screen sets round.most anew when its size changes, and round.signs: how much writing
+ * the gates of a row carry ({ rooms(many, lane), measure(line) }, see onGates in rules.js), so a long answer stands on fewer gates or on a wide one.
  */
 export function createRound({ subject, grade, random, closed, fresh = createFresh(), hold = false, row = ROW, most = MOST, again = () => null }) {
     const room = [most].flat();
@@ -72,7 +72,7 @@ export function createRound({ subject, grade, random, closed, fresh = createFres
         subject, grade, random, closed, fresh, again, level: levelFor(grade), row: { ...row },
         counts: howMany(random, ASKED), // how many gates each set of the round has, where all of them have room
         most: Array.from({ length: LANES }, (_, lane) => room[lane] ?? room[0]), // how many have room beside the opening in each lane
-        room: 1,
+        signs: null,
         flow: createFlow(START_LINE), t: 0, rest: 0, untouched: 0,
         woken: 0, wokenSaid: 0, // sparks that got through to the source; thirds of the way that were told
         tired: 0, calm: 0, sleepy: false, // how tired the sun is (0 .. TIRED.most), seconds since fluff landed, whether it was told
@@ -143,7 +143,7 @@ export function sluiceX(round, gate) {
 function openGates(round) {
     const { subject, grade, random, fresh, closed } = round;
     const lane = laneOf(round.wish); // the opening is where the child leads the river: a finger that rests is never under a gate
-    const { question, gates, right, solution, why, chapter, task } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked], room: round.room, only: round.again() });
+    const { question, gates, right, solution, why, chapter, task } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked], signs: round.signs ? { rooms: (many) => round.signs.rooms(many, lane), measure: round.signs.measure } : undefined, only: round.again() });
     round.asked += 1;
     round.shown = null;
     round.gates = {

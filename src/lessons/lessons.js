@@ -1,6 +1,6 @@
 // "Schulheft": the exercise book in the library. A book of the shelf opens the chapters of its subject, every line with five lamps that light up with the right answers;
 // a line opens its chapter: how it is done in a few steps, two tasks that are worked out, or the words of a list. "Zeig es mir" teaches it step by step on the same page (lesson.js), "Üben" asks tasks of just this chapter.
-import '../storage/topics.css';
+import '../storage/page.css';
 import '../storage/subjects.css';
 import './lessons.css';
 import { hangAmbient } from '../ambient/hang.js';
@@ -11,6 +11,7 @@ import { NATURE_SUBJECT } from '../data/natureLessons.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { emit } from '../events.js';
 import { figureOf } from '../kit/figure.js';
+import { glanceAt } from '../kit/glances.js';
 import { lights } from '../kit/lights.js';
 import { seenOf } from '../kit/seen.js';
 import { fetchSome, pictureOf } from '../kit/task-picture.js';
@@ -19,13 +20,15 @@ import { cornersOf, leaves, runOn, turnPage, wipeToTurn } from '../page-turn.js'
 import { asSignpost } from '../signpost.js';
 import { rightIn } from '../storage/chapters.js';
 import { asked, closed, practice } from '../storage/learned.js';
+import { className } from '../storage/grade-value.js';
 import { stagesNow } from '../storage/topics.js';
 import { LAMPS } from '../tasks/chapters.js';
+import { schoolNow } from '../tasks/school.js';
 import { newTask } from '../tasks/tasks.js';
 import { picturesFor } from '../tasks/language.js';
 import { drawable } from '../tasks/nature.js';
 import { teach } from './lesson.js';
-import { SAYS, examplesOf, isQuiet, linesOf, natureName, nextNew, quietLines, quietQuestions, stepsOf, wordsOf } from './lines.js';
+import { SAYS, examplesOf, isQuiet, isReading, linesOf, natureName, nextNew, quietLines, quietQuestions, readExamples, stepsOf, wordsOf } from './lines.js';
 import { lessonOf } from './plan.js';
 import { askQuietly } from './quiet.js';
 import { scriptsOf } from './scripts/index.js';
@@ -48,7 +51,7 @@ function piecesOf(chapter, grade) {
     if (words.length) return words.map(({ de, other }) => { const row = element('p', 'lessons-word'); row.append(element('span', '', de), element('b', '', other)); return row; });
     const steps = stepsOf(chapter, grade).map((text) => element('p', 'lessons-step', text));
     if (isQuiet(chapter)) return steps;
-    const examples = examplesOf(dealt(chapter, grade)).map(({ text, answer, why, figure, picture, seen }) => {
+    const examples = (isReading(chapter) ? readExamples(chapter, grade, Math.random) : examplesOf(dealt(chapter, grade))).map(({ text, answer, why, figure, picture, seen }) => {
         const piece = element('div', 'lessons-example'), sum = element('p', '', text);
         if (answer) sum.append(' ', element('b', '', answer));
         piece.append(...(picture ? [pictureOf(picture)] : []), ...(seen ? [seenOf(seen, true)] : []), sum, element('small', '', why), ...(figure ? [figureOf(figure)] : []));
@@ -91,7 +94,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
             return line;
         }
         function head() {
-            title.replaceChildren(chapter ? large(chapter.name) : `${nameOf(subject)}, ${grade}. Klasse`);
+            title.replaceChildren(chapter ? large(chapter.name) : `${nameOf(subject)}, ${className(schoolNow(), grade)}`);
             if (chapter && !isQuiet(chapter)) title.append(lamps(lines.find((line) => line.chapter.id === chapter.id).lamps));
         }
         function write() {
@@ -120,8 +123,9 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
             }
             at = Math.min(at, pages.length - 1);
             write();
+            glanceAt(live, $('.lessons-dragon'), [text]);
         }
-        function read() { lines = [...linesOf(subject, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }), ...(subject === NATURE_SUBJECT ? quietLines() : [])]; }
+        function read() { lines = [...linesOf(subject, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }), ...(subject === NATURE_SUBJECT ? quietLines(grade) : [])]; }
         function shelf() {
             for (const book of screen.querySelectorAll('.lessons-shelf .school-book')) { book.hidden = Boolean(chapter); book.setAttribute('aria-pressed', String(book.dataset.book === subject)); }
             $('.lessons-ways').hidden = !chapter;

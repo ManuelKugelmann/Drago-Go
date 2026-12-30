@@ -1,14 +1,17 @@
 """The dial of the "Uhrenturm", public/art/things/tower-dial.webp: one of the brass gears of the painted tower, with an old enamel plate in it. The game draws
-marks, numbers and hands on it (src/games/clock/face.js). Usage: python scripts/draw-dial.py"""
+marks, numbers and hands on it (src/games/clock/face.js). And tower-cog.webp: a small gear of the same brass with a plate, on which one of the hands is turned (knobs.js).
+Usage: python scripts/draw-dial.py [dial|cog]: only that one"""
+import sys
 from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
 
-OUT = Path(__file__).resolve().parent.parent / 'public/art/things/tower-dial.webp'
+OUT = Path(__file__).resolve().parent.parent / 'public/art/things'
 PX, FINE, HALF = 640, 2, 110  # the picture, and what it shows of the drawing: -HALF ... HALF
 TEETH, TIP, ROOT, RIM, PLATE = 48, 108.5, 102.5, 98.5, 91.5  # radii
 BRASS, BRIGHT, DEEP, LINE = (np.array(c, np.float32) for c in ((154, 130, 54), (222, 196, 110), (92, 72, 34), (58, 42, 24)))
+COG, COG_TEETH, COG_TIP, COG_ROOT, COG_PLATE = 192, 18, 107, 91, 70  # px; radii as above
 ENAMEL, WARM, WORN = (np.array(c, np.float32) for c in ((246, 238, 214), (228, 212, 172), (176, 146, 100)))
 
 
@@ -44,5 +47,20 @@ def dial():
     rgba[..., :3] /= np.maximum(rgba[..., 3:] / 255, 1e-3); return Image.fromarray(rgba.clip(0, 255).round().astype(np.uint8), 'RGBA')
 
 
+def cog():
+    n = COG * 4; unit = n / (2 * HALF); y, x = ((np.mgrid[0:n, 0:n] + 0.5) / unit - HALF).astype(np.float32); r, a = np.hypot(x, y), np.arctan2(y, x); size = (n, n)
+    lay = lambda under, over, much: under + (over - under) * np.clip(much, 0, 1)[..., None]; t = np.clip(np.cos(a * COG_TEETH) / 0.9 + 0.5, 0, 1)
+    edge = COG_ROOT + (COG_TIP - COG_ROOT) * t * t * (3 - 2 * t) + noise(size, 14, 21) * 0.7; inside = np.minimum(edge - r, r - COG_PLATE)
+    gy, gx = np.gradient(cv2.GaussianBlur(inside, (0, 0), 3)); lit = (gx * 0.6 + gy * 0.8) / np.maximum(np.hypot(gx, gy), 1e-4); slope = np.clip(1 - inside / 6, 0, 1)
+    metal = np.broadcast_to(BRASS * 1.1, (*size, 3)).copy() * (1 + 0.09 * noise(size, 20, 22) + 0.03 * noise(size, 3, 23))[..., None]
+    metal = lay(metal, BRIGHT, slope * np.clip(lit, 0, 1) * 0.85); metal = lay(metal, DEEP, slope * np.clip(-lit, 0, 1) * 0.8); metal = lay(metal, LINE, np.exp(-((r - COG_PLATE - 9) / 0.9) ** 2) * 0.4)
+    plate = lay(np.broadcast_to(ENAMEL, (*size, 3)).copy(), WARM, (r / COG_PLATE) ** 3 * 0.6 + 0.1 * noise(size, 24, 24))
+    plate = lay(plate, WORN, 0.6 * np.clip((r - COG_PLATE + 13) / 13, 0, 1) * (0.55 + 0.45 * np.clip((-x * 0.6 - y * 0.8) / np.maximum(r, 1), -0.6, 1)))  # the shadow of the ring
+    picture = lay(metal, plate, (COG_PLATE - r) * unit / 2 + 0.5); picture = lay(picture, LINE, np.maximum(np.clip(2.6 - (edge - r), 0, 1) * 0.9, np.exp(-((r - COG_PLATE) / 1.7) ** 2) * 0.9)); alpha = np.clip((edge - r) * unit / 2 + 0.5, 0, 1)
+    rgba = cv2.resize(np.dstack([picture.clip(0, 255) * alpha[..., None], alpha * 255]).astype(np.float32), (COG, COG), interpolation=cv2.INTER_AREA)
+    rgba[..., :3] /= np.maximum(rgba[..., 3:] / 255, 1e-3); return Image.fromarray(rgba.clip(0, 255).round().astype(np.uint8), 'RGBA')
+
+
 if __name__ == '__main__':
-    dial().save(OUT, quality=86, method=6); print(OUT.name, OUT.stat().st_size)
+    for name, draw in (('dial', dial), ('cog', cog)):
+        if name in (sys.argv[1:] or (name,)): out = OUT / f'tower-{name}.webp'; draw().save(out, quality=86, method=6); print(out.name, out.stat().st_size)

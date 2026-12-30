@@ -40,7 +40,7 @@ function rightOnes({ question, choices }) {
     if ((m = /^Es ist (\d+) Uhr\. Wie spät ist es in (\d+) Stunden\?$/.exec(text))) return choices.filter((_, i) => bare[i] === `${+m[1] + +m[2]} Uhr`);
     if ((m = /^Von (\d+) Uhr bis (\d+) Uhr: Wie viele Stunden sind das\?$/.exec(text))) return choices.filter((choice) => +choice === m[2] - m[1]);
     if ((m = /^Von (\d+:\d\d) Uhr bis (\d+:\d\d) Uhr: Wie viele Minuten sind das\?$/.exec(text))) return choices.filter((choice) => +choice === minutes(m[2]) - minutes(m[1]));
-    if (!(m = /^(.+) = \?$/.exec(text)) || !/^[\d,½¼¾]+ (ct|€|[cdkm]?m[²³]?|ha|m?g|kg|t|ml|l|min|h)(?= |$)/.test(m[1])) return undefined;
+    if (!(m = /^([^%:.]+) = \?$/.exec(text)) || !/^[\d,½¼¾]+ (ct|€|[cdkm]?m[²³]?|ha|m?g|kg|t|ml|l|min|h)(?= |$)/.test(m[1])) return undefined;
     const [first, ...rest] = m[1].split(/ (?=[+−] )/), start = measure(first);
     const size = rest.reduce((sum, each) => { const next = measure(each.slice(2)); assert.equal(next.kind, start.kind, text); return sum + (each[0] === '+' ? next.size : -next.size); }, start.size);
     return choices.filter((_, i) => { const each = measure(bare[i]); return each.kind === start.kind && Math.abs(each.size - size) < 1e-6; });

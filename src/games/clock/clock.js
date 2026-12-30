@@ -1,14 +1,16 @@
-// "Uhrenturm" screen: a big clock. Either the child sets the hands (by pulling them or with the buttons)
+// "Uhrenturm" screen: a big clock. Either the child sets the hands (by pulling them or with the gears below)
 // to the time asked for and taps "Fertig", or reads the clock and taps one of three times.
 import './clock.css';
 import { fitWords } from '../../fit-words.js';
 import { lights } from '../../kit/lights.js';
-import { reply } from '../../kit/reply.js';
+import { judged, reply } from '../../kit/reply.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { createFace } from './face.js';
+import { createKnobs } from './knobs.js';
 import { goOver, tapOn } from '../hand.js';
-import { GOAL_LINE, handAt, isRead, isSet, isWon, lostLine, moved, newRound, pulled, readMissLine, setMissLine, snapped, withHourAt, withMinuteAt } from './rules.js';
+import { answered as counted } from '../counted.js';
+import { GOAL_LINE, chapterOf, handAngles, handAt, isRead, isSet, isWon, lostLine, moved, newRound, pulled, readMissLine, setMissLine, snapped, withHourAt, withMinuteAt, wordingsOf } from './rules.js';
 
 const PAUSE = 1600; // ms to look at the right time before the next clock
 const MISSED = 6000; // ms after a miss: the hands turn and two sentences want to be read; a tap goes on earlier
@@ -26,33 +28,32 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
     board.className = 'clock';
     board.innerHTML = `
         <p class="clock-ask sheet"></p>
-        <p class="clock-why sheet" aria-live="polite"></p>
         <div class="clock-set">
-            <button type="button" class="secondary" data-move="-60" aria-label="Eine Stunde zurück">− Stunde</button>
-            <button type="button" class="secondary" data-move="60" aria-label="Eine Stunde vor">+ Stunde</button>
-            <button type="button" class="secondary" data-move="-1" aria-label="Minuten zurück">− Minuten</button>
-            <button type="button" class="secondary" data-move="1" aria-label="Minuten vor">+ Minuten</button>
             <button type="button" class="clock-done act">Fertig</button>
         </div>
         <div class="clock-choices"></div>`;
-    board.classList.toggle('clock-reckons', round.some(({ ask }) => ask)); // long questions: they get a sheet of one height
+    board.classList.toggle('clock-reckons', round.some(({ ask }) => ask)); // long questions: smaller letters
     const $ = (selector) => board.querySelector(selector), slip = $('.clock-ask');
     reply($('.clock-done'));
     new ResizeObserver(() => fitWords(slip)).observe(slip); // the phone is turned: the slip has another size, its words are fitted to that one
     const way = lights(round.length); // a lamp for every clock
     way.node.classList.add('clock-dots');
     inBubble(way.node); // in the bubble's lower edge
-    const clock = createFace(), face = clock.element, why = $('.clock-why');
-    why.before(face);
+    const clock = createFace(), face = clock.element;
+    slip.after(face);
 
-    const draw = () => clock.show(dial);
+    const knobs = createKnobs();
+    $('.clock-set').prepend(...knobs.nodes);
+
+    const draw = () => { clock.show(dial); knobs.show(handAngles(dial)); };
+    const turnTo = (to) => { clock.turnTo(to); knobs.show(handAngles(to), true); };
 
     function show() {
         const item = round[current];
         way.now(current);
         dial = item.mode === 'set' ? item.start : item.time % 720;
         board.classList.toggle('clock-setting', item.mode === 'set');
-        slip.textContent = held(item.ask) ?? (item.mode === 'set' ? `Stelle die Uhr auf: ${item.shown}` : item.shown);
+        slip.textContent = held(item.ask) ?? (item.mode === 'set' ? `Stelle\u00a0die\u00a0Uhr\u00a0auf: ${item.shown}` : item.shown);
         fitWords(slip); // where it has a fixed height (held sideways) a long line is written smaller
         $('.clock-choices').replaceChildren(...(item.choices ?? []).map((text) => {
             const button = document.createElement('button');
@@ -62,10 +63,10 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
             return button;
         }));
         $('.clock-choices').dataset.many = item.choices?.length ?? 0;
+        for (const time of $('.clock-choices').children) reply(time);
         arrive([...$('.clock-choices').children]);
         const count = `Uhr ${current + 1} von ${round.length}`;
         say(current === 0 ? `${count}. ${GOAL_LINE}` : count);
-        why.textContent = '';
         const turn = goOver(face, [0, 30, 60, 90].map((angle) => [0.5 + 0.34 * Math.sin(((dial % 60) * 6 + angle) * (Math.PI / 180)), 0.5 - 0.34 * Math.cos(((dial % 60) * 6 + angle) * (Math.PI / 180))])); // the long hand, a quarter of the way round
         teach.steps(() => (item.mode === 'set' ? [
             { on: slip, line: item.ask ? 'Rechne: Welche Uhrzeit kommt heraus?' : 'Auf dem Zettel steht eine Uhrzeit.' },
@@ -92,14 +93,14 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
         const item = round[current];
         if (correct && item.mode === 'set') teach.done();
         if (correct) right += 1;
-        if (item.end !== undefined) clock.turnTo(item.end % 720);
-        else if (!correct && item.mode === 'set') clock.turnTo(item.time % 720);
+        counted(chapterOf(item, grade), correct); // every clock has one go
+        if (item.end !== undefined) turnTo(item.end % 720);
+        else if (!correct && item.mode === 'set') turnTo(item.time % 720);
         way.set(current, correct ? 'lit' : 'low');
         if (correct) { cheer(touched); fly(item.mode === 'set' ? face : touched, way.lamp(current)); nod(); } else again(touched); // after the lamp is lit: the star hides it until it lands
         slip.textContent = item.answer;
         fitWords(slip);
-        why.textContent = correct ? '' : held(miss);
-        say(correct ? 'Richtig!' : 'Fast! Tippe, dann geht es weiter.');
+        say(correct ? 'Richtig!' : wordingsOf(miss).map(held));
         locked = true;
         pause(board, correct ? PAUSE : MISSED, next);
     }
@@ -145,9 +146,8 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
             answered(isSet(item, dial), setMissLine(item, dial), $('.clock-done'));
         } else if (event.target.closest('.clock-choice')) {
             const choice = event.target.closest('.clock-choice');
-            choice.classList.add('picked');
-            const home = [...$('.clock-choices').children].find((each) => each.textContent === item.answer);
-            home.classList.add('right');
+            const times = [...$('.clock-choices').children], home = times.find((each) => each.textContent === item.answer);
+            judged(times, home, choice);
             if (home !== choice) hop(home, { delay: 250 });
             answered(isRead(item, choice.textContent), readMissLine(item, choice.textContent), choice);
         }

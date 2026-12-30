@@ -28,6 +28,8 @@ const FOCUS = 0.585;         // how wide the eye sees, as a share of the width: 
 const HORIZON = 0.385, SPAN = 3.75; // where the horizon lies; metres from wing tip to wing tip
 // css px; widest: of one board, on a wide screen; far: of their size, how large the boards are over a gate that is still far away; letters: px they keep at least
 const BOARD = { tall: 50, widest: 170, above: 8, gap: 5, far: 0.75, letters: 14 };
+/** How wide a board is where `many` hang side by side in a picture `width` px wide. */
+export const boardWide = (width, many) => Math.min(BOARD.widest, width / many - BOARD.gap * 2);
 /** The question's box above the boards: css px it is tall at most, and the gap around it. */
 export const QUESTION = { tall: 80, gap: 6 };
 /** css px the question may be high: less in a low, wide window (a phone held sideways), so there is slope left under it. */
@@ -95,14 +97,14 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     const behind = (window.innerWidth > window.innerHeight && home.painting.wide) || home.painting;
     // far ground and far things fade into the painting's own light; the near ground is painted while the painting still loads
     const far = picture(behind.art), light = far.then((image) => hazeOf(image, behind) ?? home.haze);
-    const coming = Promise.all([prepareGround(home, light), light.then((haze) => preparePlants({ ...home, haze })), home.wood && loadWood(home.wood)]);
+    const coming = Promise.all([prepareGround(home, light, quality <= SMOOTH), light.then((haze) => preparePlants({ ...home, haze })), home.wood && loadWood(home.wood)]);
     await breather();
     for (const dragon of [friend, ...others]) expectFlier(dragon);
     const [levels, grown, trees] = await coming, painting = await far, land = { ...home, haze: await light };
     await breather();
     const haze = hexInHour(land.haze, hour), plants = lightPlants(grown, hour); // haze: what the far ground fades into in every picture
     const surface = createSurface(lightGround(levels, hour), haze, home.leafy && home.sheets && quality > SMOOTH ? prepareDapples(blend(time, (name) => DAPPLED[name])) : null);
-    if (surface) for (const { canvas } of levels) canvas.width = 0; // the graphics card has them now: 11 MB
+    if (surface) for (const { canvas } of levels) canvas.width = 0; // the graphics card has them now: 11 MB, 5 of the coarse ones
     await breather();
     const dragonLight = blend(time, (name) => (name === 'day' ? { own: null, others: null } : { own: lightOf(place, name).things, others: lightOf(place, name).mates }));
     const veiled = { ...land, haze }, arches = new Map(); // a far gate fades into the haze of the hour
@@ -156,7 +158,7 @@ function sharpen(scene, canvas) { // how many pixels the picture has
 
 /** The ground without the graphics card, in rows: its pictures are painted once more, and until they are there the card goes on. */
 function layInRows(scene) {
-    scene.again ??= prepareGround(scene.land).then((levels) => {
+    scene.again ??= prepareGround(scene.land, scene.land.haze, true).then((levels) => { // only a flight with the fewest pixels comes here
         scene.levels = lightGround(levels, scene.hour);
         scene.surface?.drop();
         scene.surface = null;
@@ -316,7 +318,7 @@ const smooth = (t) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3
 // right above them (the page shows it where scene.ask says), so the eye finds question, answers and gate in one place.
 function drawBoards(ctx, scene, run) {
     const { view, ask } = scene, now = board(run);
-    const many = now?.gate.choices.length ?? 3, wide = Math.min(BOARD.widest, view.width / many - BOARD.gap * 2), highest = scene.top + QUESTION.gap + ask.tall + QUESTION.gap;
+    const many = now?.gate.choices.length ?? 3, wide = boardWide(view.width, many), highest = scene.top + QUESTION.gap + ask.tall + QUESTION.gap;
     if (scene.boards && scene.boards.index !== now?.index) {
         scene.boards = null;
         if (now) return; // the new question is written in this picture, its boards are painted in the next: both at once would make it late

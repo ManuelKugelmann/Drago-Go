@@ -4,7 +4,8 @@
 // stands on (src/data/topics.js); while the class has not had it, the kind is left out.
 // Placed after LehrplanPLUS: numbers taken apart to 20 and 100 (Mathematik 1/2, 1.1), the core rows (1.2); kilogram and gram,
 // litre and millilitre from 3; ½, ¼, ¾ together with quantities (3/4, "im Alltag gebräuchliche einfache Bruchzahlen");
-// Gymnasium: quantities with a comma and multiples 5, parts of a whole and percent 6, proportion and percent 7.
+// Gymnasium: quantities with a comma and multiples 5, parts of a whole and percent 6, proportion and percent 7, two prices out of two bills and two fires at work together 8,
+// how much more fits into a tin of twice the length 9, what doubles or halves again and again 10.
 // Money and time ("Größen und Messen"): whole euros, spans of time over beginning and end in 1/2; cents with a comma, beginning and end by the minute
 // ("Zeitspannen sowie Anfangs- und Endzeitpunkte berechnen"), units turned into each other in 3/4; "Schlussrechnung" from 5.
 // Owner, 2026-12-25: "Focus on verliebte zahlen and basic 1×1", "Inversion of 1×1, too .. division under 100". In grades 1 to 4 these are most of what is
@@ -16,7 +17,10 @@ export const KITCHEN_BY_GRADE = [
     { from: 4, buy: { eachRow: 3, oneOf: 3, eachMore: 1, change: 1, byWeight: 1 }, measure: { allRows: 3, sharedOut: 3, toHundred: 2, parts: 2, kilos: 1, less: 1 }, cook: { long: 2, mixed: 1, rounds: 1, oneRound: 2 } },
     { from: 5, buy: { eachMore: 1, eachEuros: 2, unitPrice: 3 }, measure: { decimals: 3, times: 3, less: 2, parts: 1, sharedOut: 1 }, cook: { long: 1, mixed: 1, again: 2, shorter: 2 } },
     { from: 6, buy: { unitPrice: 2, perKilo: 2, cheaper: 2 }, measure: { twelfths: 3, share: 3, percent: 2, decimals: 1 }, cook: { partOfHour: 3, shorter: 1 } },
-    { from: 7, buy: { cheaper: 2, otherWeight: 3 }, measure: { guests: 3, percent: 3, mix: 2, share: 1 }, cook: { fires: 3, partOfHour: 1 } },
+    { from: 7, buy: { cheaper: 2, otherWeight: 3, before: 2 }, measure: { guests: 3, percent: 3, mix: 2, share: 1 }, cook: { fires: 3, partOfHour: 1 } },
+    { from: 8, buy: { otherWeight: 2, before: 2, twoBills: 3 }, measure: { guests: 2, percent: 2, mix: 2 }, cook: { fires: 2, bothFires: 3 } },
+    { from: 9, buy: { before: 1, otherWeight: 1, twoBills: 3 }, measure: { tin: 4, mix: 1, percent: 1 }, cook: { bothFires: 2, fires: 1 } },
+    { from: 10, buy: { before: 1, twoBills: 2 }, measure: { rising: 4, tin: 3, mix: 1, percent: 1 }, cook: { cooling: 3, bothFires: 1 } },
 ];
 export const ORDER_TOPICS = {
     toHundredTens: 'math:range', toHundred: 'math:range', rows: 'math:times', allRows: 'math:times', eachRow: 'math:times', roundsCore: 'math:times', rounds: 'math:times',
@@ -24,14 +28,20 @@ export const ORDER_TOPICS = {
     parts: 'math:everydayFractions', twelfths: 'math:fractionSums', percent: 'math:percent',
     each: 'math:times', together: 'math:range', eachCents: 'math:money', comma: 'math:money', change: 'math:money', eachMore: 'math:money', byWeight: 'math:everydayFractions',
     perKilo: 'math:decimalTimes', cheaper: 'math:percent', quarters: 'math:timeSpans', span: 'math:timeSpans', rest: 'math:timeSpans', long: 'math:timeSpans', mixed: 'math:timeSpans',
+    unitPrice: 'math:ruleOfThree', otherWeight: 'math:ruleOfThree', guests: 'math:ruleOfThree', mix: 'math:ruleOfThree', fires: 'math:ruleOfThree', before: 'math:percentTurned', twoBills: 'math:equationPair',
+    bothFires: 'math:fractionEquation', tin: 'math:similar', rising: 'math:growth', cooling: 'math:growth',
 };
-// Where an order counts in the exercise book if that is another chapter than its topic; for the others of the higher grades there is none.
+// Where an order counts in the exercise book if that is another chapter than its topic; of several the first one the class has.
 const ORDER_CHAPTERS = {
     toTen: 'math:numberPairs', toHundredTens: 'math:numberPairs', toHundred: 'math:numberPairs', prices: 'math:plus', together: 'math:plus', doubled: 'math:times', hours: 'math:timeSpans',
-    less: 'math:weights', decimals: 'math:decimalSums', again: 'math:times',
+    less: ['math:weights', 'math:unitsComma'], decimals: ['math:unitsComma', 'math:decimalSums'], again: 'math:times', times: 'math:timesTens', eachMore: ['math:money', 'math:times'], eachEuros: 'math:times',
+    shorter: 'math:minus', share: 'math:fractionTimes', partOfHour: 'math:fractionTimes',
 };
-/** The chapter of the exercise book for an order that was right at once, or null. */
-export const orderChapter = (kind) => ORDER_CHAPTERS[kind] ?? ORDER_TOPICS[kind] ?? null;
+/** The chapter of the exercise book for an order, or null. has: tells whether the class has a chapter. */
+export function orderChapter(kind, has = () => true) {
+    const all = [ORDER_CHAPTERS[kind] ?? ORDER_TOPICS[kind] ?? []].flat();
+    return all.find(has) ?? all[0] ?? null;
+}
 
 // The scoops that lie ready, four at a time; which set comes depends on what can be put together with it.
 export const SCOOPS = {
@@ -75,7 +85,7 @@ export const GOOD_ART = {
 };
 // What the child reads. The three steps of a meal: buy, measure, cook.
 export const KITCHEN_TEXT = {
-    goal: (needed, all) => `${needed} von ${all} sollen gleich stimmen.`,
+    goal: (needed, all) => `${needed}\u00a0von\u00a0${all} sollen gleich stimmen.`,
     start: (meal) => `Wir kochen ${meal}!`,
     ask: {
         buy: 'Zuerst einkaufen! Lege das Geld genau hin.',

@@ -8,10 +8,8 @@ export const LEAN = 0.11; // how far the eye moves to a side, as a share of what
 export const BOARD_Z = 2.2; // where the board with names, books and pages stands
 
 export const GRASS = { ground: 'farm/field', tile: 6, low: [0.9, 0.95, 0.88], high: [1.02, 1.02, 0.98], shade: 0.62, drift: { lit: [1.03, 1.02, 0.96], dark: [0.66, 0.8, 0.74] } }; // at the child's feet, on the crest; how dark the side away from the light is; the large patches of light and shade: warm and cool
-export const TRODDEN = [1.72, 1.5, 1.06];
-export const STONE = { dark: [0.62, 0.6, 0.62], bright: [1.66, 1.6, 1.48] };
 
-/** Where the sun stands, how deep the painted forms of grass and stone are, and how much they shine (scene3d/stage.js). */
+/** Where the sun stands, how deep the painted forms of the grass are, and how much they shine (scene3d/stage.js). */
 export const FORMS = { sun: [-0.45, 0.6, 0.66], deep: 3, sheen: 0.04, gloss: 12 };
 
 /** Far behind the crest hangs the upper part (down to this share) of the painted meadow: the first of these paintings that is wide enough for the window. wide: against its height. */
@@ -42,5 +40,5 @@ export const MOVING = [
 ];
 /** By night fireflies hang where by day pollen floats. */
 export const BY_NIGHT = MOVING.map((one) => (one.kind === 'dust' ? { ...one, kind: 'firefly', size: 0.03 } : one));
-/** Small tufts between the rows of stones and before their feet, never over a number: across as a share of the column, down as one of the window. */
+/** Small tufts: across as a share of the column, down as one of the window. */
 export const TUFTS = [[0.3, 0.8], [0.63, 0.805], [0.255, 0.985], [0.49, 0.982], [0.03, 0.8], [0.985, 0.62], [0.45, 0.615], [0.78, 0.605], [0.02, 0.62], [0.5, 0.435], [0.93, 0.31], [0.42, 0.29], [0.9, 0.995]];

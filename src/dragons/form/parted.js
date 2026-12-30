@@ -23,7 +23,9 @@ export function within([x, y, z], horns, clear = 0) {
     let deepest = 0, best = null;
     for (const line of horns) for (let i = 1; i < line.length; i++) {
         const { at: [a, b, c], wide: from } = line[i - 1], { at: [d, e, f], wide: to } = line[i], p = d - a, q = e - b, r = f - c;
-        const t = Math.min(1, Math.max(0, ((x - a) * p + (y - b) * q + (z - c) * r) / (p * p + q * q + r * r || 1))), u = x - a - p * t, v = y - b - q * t, w = z - c - r * t, off = Math.hypot(u, v, w), deep = from + (to - from) * t + clear - off;
+        const t = Math.min(1, Math.max(0, ((x - a) * p + (y - b) * q + (z - c) * r) / (p * p + q * q + r * r || 1))), u = x - a - p * t, v = y - b - q * t, w = z - c - r * t, thick = from + (to - from) * t + clear;
+        if (thick <= 0 || u * u + v * v + w * w > thick * thick * 1.0001) continue; // most are far outside: no root for them
+        const off = Math.hypot(u, v, w), deep = thick - off;
         if (deep > deepest) { deepest = deep; best = [off ? [u / off, v / off, w / off] : [0, 0, 1], [p, q, r]]; }
     }
     return best && { deep: deepest, out: best[0], axis: unit(best[1]) };

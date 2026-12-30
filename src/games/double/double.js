@@ -7,6 +7,8 @@ import { spotAt } from '../spot.js';
 import './double.css';
 import { again, arrive, hop, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
+import { judged, reply } from '../../kit/reply.js';
+import { answered } from '../counted.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
 import { closed } from '../../storage/learned.js';
@@ -14,7 +16,7 @@ import { DOUBLE_TEXT as TEXT } from '../../data/double.js';
 import { DIRECTIONS, drop, melted, roll, stuck } from './board.js';
 import { planeMap, sideOf } from './plane.js';
 import { goOver } from '../hand.js';
-import { DROPS, PER_LAMP, SIZE, added, isWon, joinedTo, newRound, question, shown } from './rules.js';
+import { DROPS, SIZE, added, isWon, joinedTo, newRound, question, shown } from './rules.js';
 
 const ROLL = 130; // ms a ball takes to roll
 const MELT = 1400; // ms to read why the small balls go
@@ -32,7 +34,6 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch = (
     const round = newRound({ grade, random, fresh, closed: closed() });
     let field = round.field, made = [], missed = 0, asked = 0, busy = false, asking = null, rolled = false;
     const known = new Set([0]); // steps whose number the child has seen
-    let reckoned = 0; // sums answered right in this round
     let hidden = null; // the step that is asked right now: its number stands nowhere meanwhile
 
     const screen = document.createElement('div');
@@ -136,6 +137,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch = (
         answers.replaceChildren(...sum.choices.map((choice) => {
             const button = Object.assign(document.createElement('button'), { type: 'button', textContent: shown(round, choice.value) });
             button.addEventListener('click', () => { watch(button); answer(choice, button); });
+            reply(button);
             return button;
         }));
         arrive([...answers.children]);
@@ -151,18 +153,17 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch = (
             const right = choice.kind === 'right';
             if (right) teach.done();
             else { missed += 1; teach.point(null); }
-            [...answers.children].forEach((button, index) => {
-                button.disabled = true;
-                button.className = sum.choices[index].kind === 'right' ? 'right' : sum.choices[index] === choice ? 'wrong' : '';
-            });
+            const home = answers.children[sum.choices.findIndex(({ kind }) => kind === 'right')];
+            judged(answers.children, home, touched);
             // right: the answer hops with sparks; wrong: it shakes its head and the right one shows itself
-            if (right) { cheer(touched); nod(); } else { again(touched); hop(answers.children[sum.choices.findIndex(({ kind }) => kind === 'right')], { delay: 250 }); }
+            if (right) { cheer(touched); nod(); } else { again(touched); hop(home, { delay: 250 }); }
             known.add(step);
             hidden = null;
             relabel();
             emit(right ? 'double:right' : 'double:off');
-            if (right && (reckoned += 1) % PER_LAMP === 0) emit('task:right', { chapter: round.band.chapter }); // doublings reckoned right at the first go; a round asks many of them
-            if (!right) emit('task:missed', { chapter: round.band.chapter }); // the dragons ask that chapter next (storage/chapters.js)
+            // every doubling reckoned at the first go is an answer in the exercise book (owner: a right answer counts as one wherever it is one);
+            // one to know by heart (6 + 6 to 9 + 9) comes back with a dragon after a miss
+            answered(round.band.chapter, right, `${sum.a} + ${sum.a}`);
             if (right) delete screen.dataset.sum;
             say(TEXT.told(right ? oneOf(random, TEXT.right) : TEXT.wrong, a, shown(round, sum.sum)));
             pause(screen, right ? READ_RIGHT : READ_MISSED, () => {

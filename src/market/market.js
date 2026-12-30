@@ -7,7 +7,6 @@ import { START_FOOD, addFood } from '../care/food.js';
 import { gather as putIn, spend, validMaterials } from '../care/materials.js';
 import { MOST_TREATS, addTreat, treatsOf, useTreat } from '../care/treats.js';
 import { createAsk } from '../clear/ask.js';
-import { thingPicture } from '../clear/material.js';
 import { pickSpecies } from '../data/dragons.js';
 import { LIGHTS } from '../data/light.js';
 import { GOODS, MARKET, STALLS } from '../data/market.js';
@@ -26,7 +25,7 @@ import { glanceAt } from '../kit/glances.js';
 import { gripPicture } from '../kit/grip.js';
 import { createNearer } from '../kit/nearer.js';
 import { SCALES_ART } from '../kit/scales.js';
-import { speaks } from '../kit/speaks.js';
+import { mouthIn, speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
 import { blend } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
@@ -38,9 +37,10 @@ import { closed } from '../storage/learned.js';
 import { load, update } from '../storage/storage.js';
 import { pick } from '../tasks/chance.js';
 import { euros, laidWith } from '../tasks/money.js';
-import { AT_ONCE, MONEY, counted, help, levelOf, priceHow, pricesOf, roomFor, sale, sellable, settle, starsLeft } from './deals.js';
+import { heldNumbers } from '../tasks/question.js';
+import { AT_ONCE, MONEY, counted, help, levelOf, owned, priceHow, pricesOf, roomFor, sale, sellable, settle, starsLeft } from './deals.js';
 import { flyGoods } from './flying.js';
-import { ASIDE, EYE, ROW, SQUARE, layoutOf } from './layout.js';
+import { ASIDE, ROW, SQUARE, layoutOf } from './layout.js';
 import { artOf, createStall } from './stall.js';
 import { besideOf, drawn, letGo, setOut, walked, wayTo } from './stroll.js';
 import { createTill } from './till.js';
@@ -64,7 +64,7 @@ export async function openMarket({ friend, grade, list = null }) {
         screen.setAttribute('aria-labelledby', 'market-title');
         title.id = 'market-title';
         says.setAttribute('aria-live', 'polite');
-        speaks(says);
+        speaks(says, () => (screen.classList.contains('across') ? mouthIn(stall.stands, says) : undefined)); // upright the seller stands right under its words (market.css)
         header.append(title, back);
         asSignpost(back);
         const dark = darkNow(), light = blend(dark, (name) => LIGHTS[name]);
@@ -86,7 +86,7 @@ export async function openMarket({ friend, grade, list = null }) {
         till.node.append(weighing.node);
         const scene = createNearer(square, stall.node, spot);
         screen.append(scene.node, till.node, header, says);
-        const sheet = wanted && createSheet({ brief: true });
+        const sheet = wanted && createSheet();
         if (sheet) { sheet.show(wanted.rows); screen.classList.add('errands'); header.after(sheet.node); }
         document.body.append(screen);
         const ask = createAsk({ host: screen, subject: 'maths', grade, own: () => { show(); return deal.question; }, onAnswer: answered, done: () => rest() });
@@ -94,7 +94,7 @@ export async function openMarket({ friend, grade, list = null }) {
         const live = friend ? mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, facing: toStall(), look: 'child', place: { name: 'town', much: light.thrown } }) : null;
 
         // ---------- what is said and done ----------
-        function say(text) { says.textContent = text; says.hidden = false; stall.live.action('talk', { seconds: 1.6 }); }
+        function say(text) { says.textContent = heldNumbers(text); says.hidden = false; stall.live.action('talk', { seconds: 1.6 }); }
         /** Nothing is being dealt: the basket stands on the table. */
         function rest(line = null) {
             deal = null;
@@ -107,9 +107,9 @@ export async function openMarket({ friend, grade, list = null }) {
                 weighing.rest();
                 return say(line ?? MARKET.choose);
             }
-            const have = sellable(basket, STALLS[name].goods);
+            const have = owned(basket, STALLS[name].goods);
             till.basket(have, money);
-            say(line ?? (purse && !dealt ? ERRAND.purse(euros(purse)) : Object.keys(have).length || money ? MARKET.hello : MARKET.empty));
+            say(line ?? (purse && !dealt ? ERRAND.purse(euros(purse)) : Object.keys(have).some((good) => sellable(basket, good)) || money ? MARKET.hello : MARKET.empty));
         }
         /** make() -> a question. What is sold, if anything: { good, many } */
         function put(make, sold = {}) {
@@ -145,7 +145,8 @@ export async function openMarket({ friend, grade, list = null }) {
         }
         function sell(good) {
             if (walk) return;
-            const many = sellable(basket, STALLS[name].goods)[good];
+            const many = sellable(basket, good);
+            if (!many) return say(MARKET.keep(counted(good, owned(basket, [good])[good])));
             let first = true;
             put(() => { const pays = first ? prices[good].pays : pick(random, level.pays(good)); first = false; return sale(random, { id: good, many, pays }, level); }, { good, many });
         }

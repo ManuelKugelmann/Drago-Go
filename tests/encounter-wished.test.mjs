@@ -39,6 +39,12 @@ test('the row lies under the dragon\'s feet, in a low window beside it, and nowh
     assert.ok(Math.abs(tight.letters - 51.7 / 4.9) < 0.1 && tight.words >= 3 * tight.letters * 1.1, `letters of ${tight.letters.toFixed(1)} px`);
     assert.deepEqual([low.letters, wishedRow({ width: 360, height: 780, feet: 549 }).letters], [15, undefined]);
     assert.ok(wishedRow({ width: 480, height: 300, feet: 280 }).letters === 10, 'never smaller than this');
+    // the narrowest window: a finger finds each of them there, too, and its word is not smaller than 12 px
+    const narrow = wishedRow({ width: 246, height: 437, feet: 287 }), wide = (narrow.right - narrow.left - 56 - 3 * 2) / 3;
+    assert.ok(wide >= 48 && (wide + 2) / 4.9 >= 11.9, `${wide.toFixed(1)} px`);
+    const small = readFileSync(new URL('../src/base/world/bubbles.css', import.meta.url), 'utf8').match(/@media \(max-width: (\d+)px\) \{([\s\S]*?)\n\}/);
+    assert.equal(small[1], '300');
+    for (const rule of ['.world-wishes { left: 3px; right: 3px; gap: 2px; }', '.world-wishes .world-other { flex: 0 0 56px; }']) assert.ok(small[2].includes(rule), rule);
     const large = wishedRow({ width: 1100, height: 800, feet: 605 });
     assert.deepEqual([large.picture, large.span], [116, 666]);
     assert.ok(large.top > 605 && large.top <= 621);

@@ -11,12 +11,12 @@ const valueOf = (number) => Number(String(number).replace(/\u00a0| /g, '').repla
 /**
  * task: of a maths generator. -> { between: what stands before, between and behind the numbers, numbers: the right ones as they are written, signs: the keys it takes
  * beside the digits, '−' and ',' (also where only a wrong answer would have them, so they tell nothing) }, or null where the answer is picked: words, terms, or things
- * that differ in their unit.
+ * that differ in their unit. places: it is written like a sum on paper, the ones first, and there is room for so many digits.
  */
 export function entryOf(task) {
-    if (task.input === 'number') return { between: ['', ''], numbers: [String(task.answer)], signs: [] };
+    if (task.input === 'number') return { between: ['', ''], numbers: [String(task.answer)], signs: [], ...(task.places && { places: task.places }) };
     const right = cut(task.answer), like = right.between.join('#');
-    if (!right.numbers.length || right.numbers.length > MOST || PICKED.test(task.question)) return null;
+    if (!right.numbers.length || right.numbers.length > MOST || PICKED.test(task.question) || task.answer.includes('|')) return null; // a point in space: three numbers and a minus have no room
     if (/[a-zα]²|[²³]\S|x/.test(right.between.join('').replace(UNIT, '')) || !task.choices.every((choice) => cut(choice).between.join('#') === like)) return null;
     return { ...right, signs: ['−', ','].filter((sign) => task.choices.some((choice) => cut(choice).numbers.some((number) => number.includes(sign)))) };
 }
@@ -42,7 +42,7 @@ export function afterPress(entry, written, key) {
         return texts.some(Boolean) ? { texts, at: empty } : written; // first the other number
     }
     const here = key === 'back' && !texts[at] && at ? at - 1 : at;
-    return { texts: texts.map((text, i) => (i === here ? afterKey(text, key) : text)), at: here };
+    return { texts: texts.map((text, i) => (i === here ? (entry.places ? fromOnes(text, key, entry.places) : afterKey(text, key)) : text)), at: here };
 }
 /** The key on the board for one of a keyboard, or null. */
 export const keyOf = (name) => (/^\d$/.test(name) ? name : { Backspace: 'back', '-': '−', ',': ',', '.': ',', Enter: 'ok' }[name] ?? null);
@@ -55,6 +55,9 @@ export function afterKey(text, key) {
     if (key === ',') return text.includes(',') ? text : `${/\d$/.test(text) ? text : `${text}0`},`;
     return text.replace(/\D/g, '').length >= LONGEST ? text : text === '0' || text === '−0' ? text.replace('0', key) : text + key;
 }
+
+/** The same for a number that is written from the right: every digit comes in front of the ones that stand there. */
+export const fromOnes = (text, key, places) => (key === 'back' ? text.slice(1) : /\d/.test(key) && text.length < places ? key + text : text);
 
 /** A number as it stands on the board while it is written: groups of three, as in the question. */
 export const shownNumber = (text) => text.replace(/^(−?)(\d{4,})/, (_, sign, digits) => sign + digits.replace(/\B(?=(\d{3})+$)/g, '\u00a0'));

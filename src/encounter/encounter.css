@@ -23,8 +23,10 @@
 }
 
 /* the vault of the hollow world where the painting shows the sky, and before it what stands near (vault.js) */
-.encounter-vault, .encounter-near { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 100% 100%; }
-.encounter-vault { bottom: auto; background-blend-mode: multiply; -webkit-mask: var(--sky) 0 0 / 100% 100% no-repeat; mask: var(--sky) 0 0 / 100% 100% no-repeat; }
+.encounter-vault, .encounter-overcast, .encounter-near { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 100% 100%; }
+.encounter-vault { background-blend-mode: multiply; }
+/* there, too, the grey of an overcast sky (overcast.js) */
+.encounter-vault, .encounter-overcast { bottom: auto; -webkit-mask: var(--sky) 0 0 / 100% 100% no-repeat; mask: var(--sky) 0 0 / 100% 100% no-repeat; }
 
 /* the flat stone under the feet where the painted ground carries nothing (scene.js): left, top are the middle of its upper side */
 .encounter-stone { position: absolute; translate: -50% calc(-100% * var(--stands)); }
@@ -76,6 +78,7 @@
 }
 @media (min-width: 301px) { .encounter-top { grid-template-columns: minmax(var(--way), 1fr) minmax(0, auto) minmax(var(--way), 1fr); } } /* the name in the middle, whether the camera hangs there or not */
 .encounter-top button { min-height: 48px; margin-top: var(--at-top); }
+@media (max-width: 620px) { .encounter .encounter-top:has(.sign-row) { grid-template-columns: var(--way) minmax(0, 1fr); } } /* the name stays where it is when the way out is gone */
 .encounter-top > .sign-board { pointer-events: none; }
 .encounter-category { margin: 0; font-size: clamp(12px, 3.5vw, 14.5px); font-weight: 600; line-height: 18px; text-align: center; }
 /* the camera picture as the place: the camera itself is the switch, at the right; a warm light lies round it while it is on */
@@ -94,7 +97,7 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 .encounter-asking .encounter-bubble { width: max-content; max-width: min(340px, calc(100% - 24px)); padding: 5px 16px 7px; }
 .encounter-asking .encounter-bubble > :not(.encounter-question) { display: inline; margin: 0 2px; font-size: 17px; }
 .encounter-asking .encounter-bubble > .world-says:empty { display: none; } /* beside a tip nothing else is said */
-.encounter-question { white-space: pre-line; margin: 2px 0 3px; font-size: clamp(28px, 9vw, 40px); font-weight: 700; line-height: 1.15; }
+.encounter-question { white-space: pre-line; margin: 2px 0 3px; font-family: var(--lettering); font-size: clamp(28px, 9vw, 40px); font-weight: 700; line-height: 1.15; }
 .encounter-question.long { font-size: clamp(21px, 6vw, 26px); line-height: 1.2; }
 .encounter-question.wordy { font-size: clamp(18px, 5.2vw, 22px); line-height: 1.25; }
 .encounter-why { display: block; margin-top: 4px; font-size: 17px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
@@ -123,7 +126,7 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 /* narrower than any phone (a phone whose writing is set large): the camera stands under the signpost, so the name has the row to itself;
    while a task is asked the camera waits, as the category does */
 @media (max-width: 300px) {
-    .encounter-top button.encounter-camera { grid-area: auto; position: absolute; top: calc(var(--at-top) + 40px); left: var(--at-left); width: 40px; min-height: 40px; margin: 0; font-size: 28px; }
+    .encounter-top button.encounter-camera { grid-area: auto; position: absolute; top: calc(var(--at-top) + 48px); left: var(--at-left); width: 40px; min-height: 40px; margin: 0; font-size: 28px; }
     .encounter-asking .encounter-camera { display: none; }
 }
 
@@ -134,10 +137,15 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
     .encounter-question:has(.encounter-why) { font-size: 24px; }
     .encounter-question:has(.encounter-why):is(.long, .wordy) { font-size: 16px; }
     .encounter-why { font-size: 14px; line-height: 1.2; }
+    .encounter-question.long { font-size: 18px; }
+    .encounter-question.wordy { font-size: 16px; }
     .encounter-asking .encounter-stars { height: 14px; }
     .encounter-asking .encounter-stars .lights { --lamp: 12px; }
 }
-@media (min-aspect-ratio: 1/1) { .encounter-asking .encounter-bubble { max-width: min(460px, calc(54% - 24px)); } }
+@media (min-aspect-ratio: 1/1) {
+    .encounter-asking .encounter-bubble { max-width: min(460px, calc(54% - 24px)); }
+    .encounter-asking .encounter-bubble:has(.seen-money) { max-width: min(460px, calc(68% - 24px)); } /* a row of money needs its width, or nobody can read the coins */
+}
 /* a phone on its side */
 @media (min-aspect-ratio: 1/1) and (max-height: 420px) {
     .encounter-top > .sign-board { gap: 0 9px; font-size: 17px; }

@@ -1,7 +1,8 @@
 // Maths of the Grundschule: plus, minus, times tables, division, large round numbers.
-// Each generator takes (random, level) and returns a task.
+// Each generator takes (random, level) and returns a task. level.fact: the sum that is wanted (facts.js), else any.
 import { integer, pick } from './chance.js';
 import { typed, tapped } from './answers.js';
+import { numbersOf } from './facts.js';
 import { whole } from './notation.js';
 import { divideFigure, minusFigure, pairFigure, plusFigure, restFigure, roundFigure, timesFigure } from './figures.js';
 import { belowFigure } from './written-figures.js';
@@ -37,30 +38,32 @@ export function minus(random, { max, apart }) {
 }
 
 /** Over the ten, there and back: 8 + 5, 13 − 5. */
-export function overTen(random) {
-    const a = integer(random, 2, 9), b = integer(random, 11 - a, 9);
+export function overTen(random, { fact } = {}) {
+    let a = integer(random, 2, 9), b = integer(random, 11 - a, 9);
+    if (fact) [a, b] = numbersOf(fact, random);
     return integer(random, 0, 1) ? typed(`${a} + ${b}`, a + b, plusWhy(a, b), plusFigure(a, b)) : typed(`${a + b} − ${b}`, a, minusWhy(a + b, b), minusFigure(a + b, b));
 }
 
 // "Verliebte Zahlen": what is there and what is missing to 10, 20, 100 or 1000. Mostly the round number the grade is at home with.
 const WHOLES = [{ to: 10, wholes: [10] }, { to: 20, wholes: [10, 10, 20] }, { to: 100, wholes: [20, 100, 100] }, { to: 1000, wholes: [100, 100, 100, 1000] }];
-export function numberPairs(random, { max }) {
-    const whole = pick(random, WHOLES.find(({ to }) => max <= to).wholes), step = whole / 100 > 1 ? 50 : 1;
-    const there = integer(random, 1, whole / step - 1) * step;
-    return typed(`${there} + ? = ${whole}`, whole - there, pairWhy(there, whole), pairFigure(there, whole));
+export function numberPairs(random, { max, fact }) {
+    const whole = pick(random, WHOLES.find(({ to }) => max <= to).wholes), step = whole / 100 > 1 ? 50 : 1, some = integer(random, 1, whole / step - 1) * step;
+    const [there, missing] = fact ? numbersOf(fact, random) : [some, whole - some], all = there + missing;
+    return typed(`${there} + ? = ${all}`, missing, pairWhy(there, all), pairFigure(there, all));
 }
 
-export function times(random) {
-    const a = integer(random, 2, LARGEST_FACTOR);
-    const b = integer(random, 2, LARGEST_FACTOR);
+export function times(random, { fact } = {}) {
+    let a = integer(random, 2, LARGEST_FACTOR), b = integer(random, 2, LARGEST_FACTOR);
+    if (fact) [a, b] = numbersOf(fact, random);
     return typed(`${a} · ${b}`, a * b, timesWhy(a, b), timesFigure(a, b));
 }
 
 // The times tables backwards, as dividing or with the other number missing ("7 · ? = 56"). With `rows` (grade 2) only the core rows: one of the two numbers is from them.
-export function divide(random, { rows } = {}) {
+export function divide(random, { rows, fact } = {}) {
     let divisor = rows ? pick(random, rows) : integer(random, 2, LARGEST_FACTOR);
     let result = integer(random, rows ? 2 : 1, LARGEST_FACTOR);
     if (rows && (divisor === 1 || integer(random, 0, 1))) [divisor, result] = [result, divisor];
+    if (fact) [divisor, result] = numbersOf(fact, random);
     const all = divisor * result, why = divideWhy(all, divisor), figure = divideFigure(all, divisor);
     return integer(random, 0, 2) ? typed(`${all} : ${divisor}`, result, why, figure) : typed(`${divisor} · ? = ${all}`, result, why, figure);
 }

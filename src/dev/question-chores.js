@@ -38,7 +38,7 @@ function shopping(grade, random) {
     const names = Object.fromEntries(NAMES.map((name) => [name, name]));
     return planOf(random, { ...household(random), grade }).flatMap((row) => {
         const table = row.eaters.length > 1 ? `${row.eaters.length} Drachen am Tisch.` : '';
-        return [...questionsOf(row, names, { grade }), shareOf(row, { grade })].filter(Boolean).map((one) => rowOf(one, /^(Diese|Jeder|Heute gibt)/.test(one.text) ? table : ''));
+        return [...questionsOf(row, names, { grade }), shareOf(row, { grade, random })].filter(Boolean).map((one) => rowOf(one, /^(Diese|Jeder|Heute gibt)/.test(one.text) ? table : ''));
     });
 }
 function journey(grade, random) {

@@ -7,8 +7,10 @@ import { MOST_TREATS, favouriteOf, treatsOf } from '../care/treats.js';
 import { APPETITE, FRUITS, PIECE_GRAMS, WEIGHED_FROM } from '../data/errand.js';
 import { AT_HOME, GREENS } from '../data/foods.js';
 import { GOODS, STALLS } from '../data/market.js';
+import { FOOD_FACTS, PLATE_SUMS } from '../data/tableSums.js';
 import { counted } from '../market/deals.js';
 import { pick } from '../tasks/chance.js';
+import { typedSum } from '../tasks/drawn.js';
 import { divideWhy, minusWhy, plusWhy, timesWhy } from '../tasks/why.js';
 
 const TIMES = 'math:times', DIVIDE = 'math:divide', PLUS = 'math:plus', MINUS = 'math:minus';
@@ -70,12 +72,16 @@ export function questionsOf(row, names, { grade, closed = [] }) {
     return asked;
 }
 
+/** What a row of a meal is for the sums of data/tableSums.js. */
+export const plateOf = ({ good, eaters: { length: many }, each }) => ({ all: counted(good, many * each), many, each, grams: PIECE_GRAMS[good][(many + each) % PIECE_GRAMS[good].length], ...FOOD_FACTS[good] }); // the facts may say what a piece weighs themselves
 /** At the table: what lies there is shared out; null where there is nothing to be shared, or who has not divided yet. */
-export function shareOf({ good, eaters, each }, { grade, closed = [] }) {
-    const many = eaters.length, all = many * each;
+export function shareOf(row, { grade, random, closed = [] }) {
+    const { good, eaters, each } = row, many = eaters.length, all = many * each;
     if (many < 2 || each < 2 || !sharesIn(grade, closed)) return null;
     if (grade >= WEIGHED_FROM) {
-        const grams = PIECE_GRAMS[good], one = grams[(many + each) % grams.length], gets = each * one;
+        const about = plateOf(row), older = typedSum(PLATE_SUMS, { grade, open: (chapter) => !closed.includes(chapter), random, about });
+        if (older) return older;
+        const one = about.grams, gets = each * one;
         return { text: `Es gibt ${counted(good, all)} für ${many} Drachen. ${counted(good, 1)} wiegt ${one}\u00a0g. Wie viel Gramm bekommt jeder?`, entry: written(gets, 'g'), shown: `${all} : ${many} · ${one} = ${gets}`, how: `Jeder bekommt ${all} : ${many} = ${each}. ${each} · ${one}\u00a0g = ${gets}\u00a0g.`, key: `share:${good}`, chapter: DIVIDE };
     }
     return { text: `Heute gibt es ${counted(good, all)}. Alle bekommen gleich viel. Wie viel bekommt jeder?`, entry: written(each), shown: `${all} : ${many} = ${each}`, how: divideWhy(all, many), key: `share:${good}`, chapter: DIVIDE };

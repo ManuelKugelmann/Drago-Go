@@ -32,8 +32,8 @@
     pointer-events: none;
 }
 
-/* what the dragon carries, over its head: every thing a picture, as often as it is there, with a light rim so it reads
-   on grass and on dark rock */
+/* what the dragon carries, over its head: every thing a picture, as often as it is there, with a soft shadow so it reads
+   on grass and on snow */
 .adventure-bag,
 .adventure-seats {
     position: absolute;
@@ -45,7 +45,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 1px 2px rgb(58 36 24 / 0.5));
+    filter: drop-shadow(0 1px 1px rgb(30 20 14 / 0.6)) drop-shadow(0 3px 5px rgb(12 16 34 / 0.45));
     font-size: 22px;
     line-height: 1;
     pointer-events: none;
@@ -113,6 +113,10 @@
         translate: none;
         width: min(320px, 44%);
     }
+    /* the other corner, where something of the picture lies in this one (spoken.js) */
+    .adventure-talk.at-left { left: max(12px, env(safe-area-inset-left)); right: auto; }
+    /* the button stays at the thumb: as far to the right as the two corners lie apart */
+    .adventure-talk.at-left.button-apart .adventure-do { translate: calc(100vw - 100% - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right))) 0; }
 }
 
 /* narrower than any phone: a phone whose writing is set large */

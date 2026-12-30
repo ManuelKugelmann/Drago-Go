@@ -19,7 +19,7 @@ import { actionOf, headingOf, movesOf } from './moves.js';
 import { netReady } from './nets.js';
 import { ribbonTone } from './ribbon.js';
 import { coloursReady } from './tint.js';
-import { inTurn } from './turns.js';
+import { inTurn, takePlace } from './turns.js';
 
 const EYE = 0.16, FAR = 4000; // so far from above it is seen, radians; px the eye is away
 const SIZE = 0.86; // how large it is against a painted one, which was painted without its long horns
@@ -38,14 +38,18 @@ const COMPACT_ROOM = { aside: 0.57, up: 1.07 }; // of `height`, in a picture it 
 const fits = new WeakMap(); // form -> { way to stand or rest: how much smaller it is drawn }
 const towards = new Vector3(0, Math.sin(EYE), Math.cos(EYE)), up = [0, Math.cos(EYE), -Math.sin(EYE)], spot = new Vector3();
 
+let odd = '1.';
+/** For measuring (src/dev/tempo.js): from now on their programs differ by a hair nobody sees from all that were made before. So none comes out of a store of the browser or of the graphics driver, as on a first visit. share: 0..1, by chance */
+export const forgetPrograms = (share) => { odd = (1 + 1e-6 * Math.ceil(share * 999)).toFixed(6); };
+
 /** Small as it is here, the scales and hollows make a form duller than its painting: so much brighter and more colourful it is shown, and as its mood wants it. */
-const airOf = () => ({ uniforms: { fresh: { value: 1 }, bright: { value: 1 } }, code: 'uniform float fresh, bright; vec3 airOver(vec3 c) { return mix(vec3(dot(c, vec3(.3, .59, .11))), c, fresh) * bright; }' });
+export const airOf = () => ({ uniforms: { fresh: { value: 1 }, bright: { value: 1 } }, code: `uniform float fresh, bright; vec3 airOver(vec3 c) { return mix(vec3(dot(c, vec3(.3, .59, .11))), c, fresh) * bright * ${odd}; }` });
 const FRESH = 1.14, BRIGHT = 1.14, PALE = [0.78, 0.92]; // a hide so light is not made brighter any more, or snow would lose its shades
 const brightOf = (species) => { const [from, to] = PALE, light = COLOURS[species]?.body[0] ?? 0; return BRIGHT - (BRIGHT - 1) * Math.min(1, Math.max(0, (light - from) / (to - from))); };
 
 /** options: { growth, fed } it will be asked for. -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, warm(): gets ready for a meal, tie(on): a ribbon round its neck or none, drop() }; rejects where it cannot be shown */
 export async function figuresOf(dragon, name, { growth, fed } = {}) {
-    const asked = performance.now(), shared = await filesOf(name), leave = stay(), there = performance.now();
+    const asked = performance.now(), place = takePlace(), shared = await filesOf(name), leave = stay(), there = performance.now();
     let made = null;
     /** Its body depends on how old and how full it is, not on how large it is drawn. */
     function formOf(growth, fed, net) {
@@ -60,9 +64,9 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
         made = null;
     }
     try {
-        await coloursReady(dragon);
+        await coloursReady(dragon, place);
         const net = await netReady(shared, dragon, { growth, fed, fine: isFine() });
-        const { group } = (await inTurn(() => formOf(growth, fed, net))).form, whole = performance.now();
+        const { group } = (await inTurn(() => formOf(growth, fed, net), place)).form, whole = performance.now();
         await compiled(group);
         noteForm({ files: there - asked, body: whole - there, programs: performance.now() - whole });
     } catch (error) { leave(); throw error; }

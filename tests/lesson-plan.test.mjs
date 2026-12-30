@@ -7,7 +7,7 @@ import { lessonOf } from '../src/lessons/plan.js';
 import { TAUGHT, scriptsOf } from '../src/lessons/scripts/index.js';
 import { drawnFigure } from '../src/tasks/figure-drawing.js';
 import { drawnSeen } from '../src/tasks/seen-drawing.js';
-import { chaptersOf } from '../src/tasks/chapters.js';
+import { chaptersOf as asked, readingChapter } from '../src/tasks/chapters.js';
 import { fits } from '../src/tasks/entry.js';
 import { givesAway } from '../src/tasks/help.js';
 import { drawable } from '../src/tasks/nature.js';
@@ -15,12 +15,14 @@ import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, n) => n + 1), SUBJECTS = ['math', 'german', 'english', 'italian', NATURE_SUBJECT];
-const SAID = 135, HELPED = 135, LINE = 60, STEPS = 12;
+/** The chapters whose tasks a dragon asks, and reading. */
+const chaptersOf = (subject, grade) => [...asked(subject, grade), readingChapter(subject, grade)].filter(Boolean);
+const SAID = 116, HELPED = 135, LINE = 60, STEPS = 12;
 
 const lesson = (chapter, grade, random, scripts) => lessonOf({ kind: chapter.kind, grade, random, scripts, steps: stepsOf(chapter, grade), words: wordsOf(chapter), language: 'Englisch',
     deal: () => newTask({ grade, random, closed: [], only: drawable(chapter), shown: () => true }) });
 /** Everything the child sees or reads before it answers. */
-const before = ({ say, line, above }) => [say, line?.before, line?.after, ...above].join(' ');
+const before = ({ say, line, given, above }) => [say, line?.before, line?.after, given, ...above].join(' ');
 
 /** A number may turn up among others ("4, 8 und weiter"), but not as what comes out. */
 const says = ({ help, answer }) => (/^−?\d+$/.test(answer) ? new RegExp(`(=|ist|sind) ${answer}(?![\\d·])`).test(help) : givesAway(help, answer));
@@ -35,22 +37,26 @@ function checked(steps, where) {
         if (draw?.seen && draw.seen.kind !== 'money') assert.doesNotMatch(drawnSeen(draw.seen, draw.solved), /undefined|NaN/, where);
         if (!ask) continue;
         assert.ok(ask.entry || ask.choices, `${where}: "${ask.answer}" can be given`);
+        assert.doesNotMatch(ask.answer, /(^|[(|])-\d/, `${where}: a minus is no hyphen`);
         if (ask.entry) assert.ok(fits({ question: '', entry: ask.entry }, ask.entry.numbers.map((number) => number.replace(/\u00a0/g, ''))), `${where}: ${ask.answer}`);
         if (ask.choices) assert.ok(ask.choices.includes(ask.answer) && [2, 3].includes(ask.choices.length) && new Set(ask.choices).size === ask.choices.length, `${where}: ${ask.choices}`);
     }
 }
 
-const valueOf = (sum) => { const plain = sum.replace(/ (€|cm|min)/g, '').replace(/−/g, '-').replace(/·/g, '*').replace(/(\d+)\/(\d+)/g, '($1/$2)').replace(/ : /g, '/'); return /^[-\d+*/(). ]+$/.test(plain) ? Function(`return ${plain}`)() : null; };
+const valueOf = (sum) => { const plain = sum.replace(/(\d)\u00a0(?=\d{3})/g, '$1').replace(/(\d),(\d)/g, '$1.$2').replace(/ (€|cm|min)/g, '').replace(/−/g, '-').replace(/·/g, '*').replace(/(\d+)\/(\d+)/g, '($1/$2)').replace(/ : /g, '/'); return /^[-\d+*/(). ]+$/.test(plain) ? Function(`return ${plain}`)() : null; };
+
+const taughtIn = (subject, kind) => GRADES.filter((grade) => chaptersOf(subject, grade).some((one) => one.kind === kind) && scriptsOf({ subject, kind }, grade).length);
 
 test('the lessons with a script of their own: right sums, short lines, no help that gives it away', () => {
     for (const id of TAUGHT) {
-        const [subject, kind] = id.split(':'), grades = GRADES.filter((grade) => chaptersOf(subject, grade).some((one) => one.kind === kind) && scriptsOf({ subject, kind }, grade).length);
+        const [subject, kind] = id.split(':'), grades = taughtIn(subject, kind);
         assert.ok(grades.length, `${id} is a chapter`);
         for (const grade of grades) for (const script of scriptsOf({ subject, kind }, grade)) for (let seed = 1; seed <= 25; seed++) {
             const where = `${id} ${script.name}, class ${grade}, seed ${seed}`, steps = lesson({ subject, kind }, grade, seeded(seed), [script]);
             checked(steps, where);
             for (const step of steps) {
                 assert.ok(step.say.length <= SAID, `${where}: ${step.say.length} letters: ${step.say}`);
+                assert.ok(!step.given || (step.given.length <= LINE && !/undefined|NaN/.test(step.given)), `${where}: at the head: ${step.given}`);
                 if (!step.ask) continue;
                 const { ask, line } = step;
                 assert.ok(line && line.before.length + line.after.length + ask.answer.length <= LINE, `${where}: ${line?.before}`);
@@ -68,5 +74,18 @@ for (const subject of SUBJECTS) test(`every chapter can be taught: ${subject}`, 
         const steps = lesson(chapter, grade, seeded(grade), scriptsOf(chapter, grade)), where = `${chapter.id}, class ${grade}`;
         checked(steps, where);
         for (const { ask } of steps) if (ask?.help) assert.ok(!givesAway(ask.help, ask.answer) || scriptsOf(chapter, grade).length, `${where}: "${ask.help}" says ${ask.answer}`);
+    }
+});
+
+test('the last task of a script says itself what it is about: the lines before it are gone', () => {
+    const numbers = (text) => new Set((text.match(/\d[\d\s,]*/g) ?? []).map((one) => one.trim()));
+    for (const id of TAUGHT) {
+        const [subject, kind] = id.split(':');
+        for (const grade of taughtIn(subject, kind)) for (const script of scriptsOf({ subject, kind }, grade)) for (let seed = 1; seed <= 12; seed++) {
+            const { given, steps, alone = steps.findLast(({ answer }) => answer !== undefined) } = script(seeded(seed), grade);
+            if (!given || alone.given || alone.say || alone.draw) continue; // with words of its own it has the given line, too (plan.js)
+            const itself = /\d[^_]*[=≈<>][^_]*_/.test(alone.line), shared = [...numbers(alone.line)].some((one) => numbers(given).has(one));
+            assert.ok(itself || shared, `${id}, ${script.name}: "${given}" is missing at "${alone.line}"`);
+        }
     }
 });

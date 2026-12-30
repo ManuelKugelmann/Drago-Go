@@ -1,7 +1,9 @@
 // How much water the thirsty beds need, as a sum for this grade: the answer is as many buckets as are drawn up (src/farm/well.js). Pure.
+import { OLDER } from '../data/olderSums.js';
 import { MOST_BUCKETS, WATERINGS } from '../data/well.js';
 import { integer, pick } from './chance.js';
 import { chapterOf } from './chapters.js';
+import { newestSum } from './drawn.js';
 
 const PLUS = 'math:plus', TIMES = 'math:times', DIVIDE = 'math:divide';
 const ADDED = 3; // beds whose buckets are added one by one
@@ -48,6 +50,8 @@ export function waterSum({ thirsty, grade, closed = [], random }) {
     const named = (sum) => ({ ...sum, chapter: chapterOf(sum.chapter, number) ? sum.chapter : null });
     if (number === 1 || !open(TIMES)) return named(added(few, random, number === 1 ? 10 : MOST_BUCKETS));
     if (number === 2 || !open(DIVIDE)) return named(rows(few, random));
+    const older = newestSum(OLDER.well, { grade: number, open, random, about: { beds: few } });
+    if (older) return { beds: few, text: older.text, buckets: older.right, how: older.how, chapter: older.chapter };
     const known = WATERINGS.filter(({ from, chapter }) => from <= number && open(chapter)), all = known.map((row) => watering(row, few, random));
     return named(all.at(-1) ?? all.findLast(Boolean) ?? rows(few, random)); // the last one is the newest of this grade
 }

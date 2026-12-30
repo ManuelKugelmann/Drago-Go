@@ -50,6 +50,7 @@ const FORM_MS = 900; // so long an empty place waits for a 3D form: in a new bro
 const OWN_MS = 250, KEEP_MS = 3000; // one that shows the dragon itself does so earlier, before the first form of a page at once; so long a form is there before a picture is made for the next visit
 let formSeen = false; // whether there has been a form in this page: the next ones are there soon
 const KEEP_APART = 1500, KEEP_WIDE = 400; // ms between two such pictures, for each takes a moment; px: one that is seen larger than that is kept as it rests here, too, not only standing
+const PATIENT_MS = 5000; // `patient`, one nobody has seen yet: that rather comes a little later than as another one of its kind, without its own horns, wings and colours, that changes a moment later
 const STRIP_MS = 2500; // so long moving pictures wait for it: then the painting is taken for all of them, as one loop is never of two kinds. When the form is there after all, they are all painted anew and changed in one go
 const PATIENCE_MS = 1500; // so long the painting waits for its parts before it is shown without them
 const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
@@ -123,7 +124,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         tell(copy);
         return null;
     };
-    const late = solid && setTimeout(meanwhile, standing ? OWN_MS : FORM_MS);
+    const late = solid && setTimeout(meanwhile, options.patient ? PATIENT_MS : standing ? OWN_MS : FORM_MS);
     const drawn = solid ? solid().then((figures) => inTurn(() => {
         clearTimeout(late);
         formed = true;
@@ -345,10 +346,10 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         if (canvas.width !== wide || canvas.height !== tall) { canvas.width = wide; canvas.height = tall; }
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, wide, tall);
-        const moment = { ...own, hop: leapIn(own.hop, spare), aside }, lit = shines() ? { sun: current.sun, lights: current.lights } : null;
+        const moment = { ...own, hop: leapIn(own.hop, spare), aside }, lit = is.figures || shines() ? { sun: current.sun, lights: current.lights } : null; // a 3D form has its light at every step: it costs nothing there, and the dragon looks the same on every device
         figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, shadowed: current.shadow !== false, lit, place: current.place, ms: anew ? undefined : ms });
         notePlaced(canvas, Boolean(is.figures && current.place));
-        glows = mirrored(figure.glows, moment.flip);
+        glows = shines() ? mirrored(figure.glows, moment.flip) : [];
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
         spots = figure.spots ?? null;
         const placeRests = current.onPaint?.(ms, true) || 0;

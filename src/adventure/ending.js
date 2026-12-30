@@ -1,8 +1,9 @@
-// Paints the end of the story over the finished level: Funkel flies up to the great fire, its lantern stays (see farewell.js).
-import { LAMP_SHAPE as SHAPE, SEAT, funkelAt, giftAt, lampAt, sparksAt } from './farewell.js';
+// Paints the end of the story over the finished level: the great fire burns on the shrine again, Funkel flies up into the sky, its lantern stays (see farewell.js).
+import { FIRE, LAMP_SHAPE as SHAPE, SEAT, funkelAt, giftAt, lampAt, lampBeside, sparksAt } from './farewell.js';
+import { drawFire } from './fire.js';
 import { drawFunkel } from './funkel.js';
 
-const LAMP = 0.62; // tiles high while it stands on the shrine
+const LAMP = 0.62; // tiles high while it stands beside the shrine
 
 const FADES = [[0, 0.95], [0.12, 0.8], [0.26, 0.52], [0.42, 0.27], [0.6, 0.11], [0.8, 0.03], [1, 0]]; // so far out, so strong: no rim is seen
 
@@ -29,7 +30,7 @@ function drawLamp(ctx, image, x, y, high) {
 }
 
 /**
- * ending: { seconds: since the last gem was laid, lamp: is there a lantern to leave?, image: its picture or null,
+ * ending: { seconds: since the last gem was laid, fire: the pictures of the great fire (fire.js) or null, lamp: is there a lantern to leave?, image: its picture or null,
  * gift: seconds since the child has read on, or null, place: { x, y, high } px in the picture where it hangs large then (farewell.js: lampRoom) }.
  * scene.lift: how many times higher Funkel flies than in the flat view, where the sky is far up (1 unless given); scene.aside: how many times as far to the right it
  * flies, to the left below 0 (1 unless given): to where the sky is open. The context counts in CSS px of the whole level.
@@ -39,6 +40,9 @@ export function drawEnding(ctx, scene, ending, dragon) {
     const x = (shrine.x + 0.5) * T, y = (shrine.y + SEAT) * T;
     // in a low window the sky begins further down
     const high = (up) => Math.max(scene.cameraY + T * 0.34, y - up * T * (scene.lift ?? 1)), aside = scene.aside ?? 1;
+    const foot = (shrine.y + FIRE.foot) * T;
+    shine(ctx, x, foot - T * FIRE.high * 0.4, T * 1.5 * Math.min(1, ending.seconds / FIRE.grows));
+    drawFire(ctx, x, foot, T, ending.seconds, ending.fire);
     for (const spark of sparksAt(ending.seconds)) {
         ctx.globalAlpha = Math.min(1, Math.max(0, spark.light));
         shine(ctx, x + spark.right * aside * T, high(spark.up), T * 0.2 * spark.light);
@@ -57,7 +61,8 @@ export function drawEnding(ctx, scene, ending, dragon) {
     const large = ending.place?.high ?? Math.min(T * 2.4, scene.height * (low ? 0.6 : 0.4));
     const goal = ending.place ? { x: scene.cameraX + ending.place.x, y: scene.cameraY + ending.place.y }
         : low ? { x: (dragon.x + 2.7) * T, y: scene.cameraY + scene.height * 0.52 } : { x: scene.cameraX + scene.width / 2, y: scene.cameraY + scene.height * 0.64 };
-    const size = (T * LAMP + (large - T * LAMP) * grown) * there, atX = x + (goal.x - x) * grown, atY = y - T * 0.1 + (goal.y - y + T * 0.1) * grown;
+    const beside = lampBeside(dragon, shrine), from = { x: (shrine.x + beside.x) * T, y: (shrine.y + beside.y) * T };
+    const size = (T * LAMP + (large - T * LAMP) * grown) * there, atX = from.x + (goal.x - from.x) * grown, atY = from.y + (goal.y - from.y) * grown;
     shine(ctx, atX, atY + size * 0.17, size * 1.45); // the ember is its lower part
     drawLamp(ctx, ending.image, atX, atY, size);
 }

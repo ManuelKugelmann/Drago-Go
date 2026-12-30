@@ -1,6 +1,6 @@
 // Zahlenmauer (number pyramid), pure rules. Every brick is the sum of the two bricks below it.
 // Bricks are addressed as [row, index], row 0 is the top. Chance comes from the injected `random`.
-import { MATHS_BY_GRADE } from '../../data/curriculum.js';
+import { MATHS, rowsOf } from '../../tasks/school.js';
 import { mathsLevel } from '../../tasks/maths.js';
 import { integer } from '../../tasks/chance.js';
 import { MINUS, bracketed, whole } from '../../tasks/notation.js';
@@ -9,14 +9,13 @@ import { createFresh } from '../fresh.js';
 const LARGEST_BASE_BRICK = 40; // keeps the sums quick in classes 1 to 4, even where the grade allows more
 // From class 5 on (LehrplanPLUS): the bricks of the bottom row lie below and above 0, once the class has had numbers below 0; until then the wall goes up to 1000.
 const SIGNED_FROM = 5, BELOW_ZERO = 'math:negativeSums', LARGEST_SIGNED = 12;
-// From class 5 on a finished wall counts in its own chapter of the exercise book, like so many right answers (below that the whole game counts, GAME_CHAPTERS).
+// Of the exercise book: every brick written right at the first go counts for sums, in a wall with numbers below 0 for sums of whole numbers.
 const PLAIN = 'math:plus';
-export const COUNTS = 3;
 const RANGE_TOPIC = 'math:range', OVER_TEN = 'math:overTen'; // of src/tasks/topics.js
 
 /** The largest number of a wall: the one of the grade; while the class has not had this year's larger numbers (in class 1: not gone over the ten either), the one of the year before. */
 export function largestFor(grade, closed = []) {
-    const level = mathsLevel(grade), before = MATHS_BY_GRADE.findLast((row) => row.from < level.from);
+    const level = mathsLevel(grade), before = rowsOf(MATHS).findLast((row) => row.from < level.from);
     return before && (closed.includes(RANGE_TOPIC) || (level.from === 1 && closed.includes(OVER_TEN))) ? before.max : level.max;
 }
 
@@ -66,7 +65,7 @@ export function patterns(size) {
 const PATTERNS = { 3: patterns(3), 4: patterns(4) };
 const baseRow = (size) => Array.from({ length: size }, (_, index) => [size - 1, index]);
 
-// -> { size, bricks: rows of numbers from the top (the solution), given: [[row, index], …], signed: numbers below 0 are among them, chapter: from class 5 on }
+// -> { size, bricks: rows of numbers from the top (the solution), given: [[row, index], …], signed: numbers below 0 are among them, chapter: of the exercise book }
 // Grade 1 always gets the bottom row and only adds; later some bricks must be found by subtracting. closed: topics the class has not had yet.
 export function newPyramid({ grade, random, fresh = createFresh(), closed = [] }) {
     const level = mathsLevel(grade);
@@ -76,7 +75,7 @@ export function newPyramid({ grade, random, fresh = createFresh(), closed = [] }
     const bricks = [Array.from({ length: size }, base)];
     while (bricks[0].length > 1) bricks.unshift(bricks[0].slice(1).map((value, index) => value + bricks[0][index]));
     const given = level.from === 1 ? baseRow(size) : fresh.one(random, PATTERNS[size], JSON.stringify);
-    return { size, bricks, given, ...(signed && { signed }), ...(level.from >= SIGNED_FROM && { chapter: signed ? BELOW_ZERO : PLAIN }) };
+    return { size, bricks, given, ...(signed && { signed }), chapter: signed ? BELOW_ZERO : PLAIN };
 }
 
 /** The number that was typed ("−12", "7"), NaN where it is none. */

@@ -10,7 +10,7 @@ export const HINT_AFTER = 2; // splashes at one bridge, then a dashed line shows
 
 const levelOf = (id) => LEVELS.find((level) => level.id === id);
 
-export const BRIDGES = 2; // a round
+export const BRIDGES = 3; // a round
 
 // Who goes over the bridges of a round, in turn, and with it what the round asks for besides the planks:
 //   walk  – dragons on foot: the planks are all the work, so there is one bridge more
@@ -21,6 +21,11 @@ export const BRIDGES = 2; // a round
 const CROSSINGS = ['walk', 'cart', 'train'];
 export const crossingFor = (built) => CROSSINGS[built % CROSSINGS.length];
 export const bridgesFor = (crossing) => (crossing === 'walk' ? BRIDGES + 1 : BRIDGES);
+
+// Of the exercise book (src/storage/chapters.js): a deck whose planks fill the gap at the first go, and a wagon loaded right at the first go, are right answers.
+// Planks with number words are no sum of a chapter. -> the chapter, or null
+export const deckChapter = (subject) => (subject === 'math' ? 'math:plus' : null);
+export const loadChapter = (subject, load) => (subject !== 'math' ? null : load.story === 'rows' ? 'math:times' : load.story === 'count' ? 'math:numberPairs' : 'math:plus');
 // What a round with the cart asks besides the planks, in turn: its wagon is loaded ('load'), or struts and ropes are chosen within a budget and
 // what they cost is reckoned ('budget'). The first one is loading. billed: whether the class can work out such a bill (budget.js); else it loads.
 export const workFor = (built, billed = true) => (crossingFor(built) !== 'cart' ? null : billed && Math.floor(built / CROSSINGS.length) % 2 === 1 ? 'budget' : 'load');
@@ -68,12 +73,13 @@ export const sellsSteel = (grade, built) => gradeNumber(grade) >= BUILDER_BUDGET
 export const showsGirder = (grade, built) => sellsSteel(grade, built) && !sellsSteel(grade, built - 2 * CROSSINGS.length);
 
 /**
- * The bridges of a round within a budget: of its own levels, whatever the grade, the easier first. pieces: struts such a bridge has at the most.
+ * The bridges of a round within a budget: of its own levels, whatever the grade, the easier first, and never all of them, so that two rounds are seldom alike.
+ * pieces: struts such a bridge has at the most.
  * steel: it is sold in this round; then the last bridge is one where the rock lies out of wood's reach (only there a girder can be set: level.steel).
  */
 export function budgetRound({ random, pieces, fresh = null, bridges = BRIDGES, steel = false }) {
     const { levels, far } = BUILDER_BUDGET, take = (ids, count) => (fresh ? fresh.take(random, ids, count) : shuffled(random, ids).slice(0, count));
-    const near = take(levels, bridges - (steel ? 1 : 0)).sort((a, b) => levels.indexOf(a) - levels.indexOf(b));
+    const near = take(levels, Math.min(bridges - (steel ? 1 : 0), levels.length - 1)).sort((a, b) => levels.indexOf(a) - levels.indexOf(b));
     return [...near, ...(steel ? take(far, 1) : [])].map((id) => { const level = levelOf(id); return { ...level, pile: pick(random, pilesOf(level)), room: pieces }; });
 }
 
@@ -123,7 +129,7 @@ export function leadsOn(site) {
 
 // What counts as learnt: a thing to work out is right when the first choice the child commits to is right. A miss costs that
 // one credit and nothing else. A bridge keeps its misses as the steps at which they happened (how many planks lay before).
-export const SHARE = 0.8; // of the things to work out so many are right at the first go in a round that is won: six to ten are asked, so one may go wrong (tests: who takes them as they come hardly ever wins)
+export const SHARE = 0.8; // of the things to work out so many are right at the first go in a round that is won: nine to fifteen are asked, so two may go wrong (tests: who takes them as they come hardly ever wins)
 
 /** Notes a wrong choice at this step of a bridge. missed: the bridge's list of such steps. */
 export function miss(missed, step) {

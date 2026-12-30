@@ -53,10 +53,10 @@ function capOf(dragon, own) {
     return Object.fromEntries(Object.entries({ dark: low, light: high, under: tinted && whole ? high : under, wart }).map(([part, hex]) => { const plain = rgb(hex); return [part, own(plain).map((value, i) => value + (plain[i] - value) * kept)]; }));
 }
 
-/** Works its colours out in turns of their own, so that making its form takes no longer than one may. -> a promise */
-export async function coloursReady(dragon) {
-    await inTurn(() => prepareColours(dragon));
-    await inTurn(() => { coloursOf(dragon); });
+/** Works its colours out in turns of their own, so that making its form takes no longer than one may. place: of turns.js. -> a promise */
+export async function coloursReady(dragon, place) {
+    await inTurn(() => prepareColours(dragon), place);
+    await inTurn(() => { coloursOf(dragon); }, place);
 }
 
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
@@ -79,12 +79,13 @@ const roomFor = (size, [most, share] = [1.2, 0.35]) => (size > most ? most + (si
 /** rig: of its form -> as eyesOf(): the eyes of this dragon */
 export const eyesFor = (rig, { species, look }, growth) => eyesOf({ ...EYES, lashes: KIND_LASHES[species], ...rig.eye }, look, growth);
 const AT_EASE = 0.16; // so far every upper lid comes down at least: with white all round its iris it would stare
+const LID_MOST = [0.22, 0.35]; // and what goes beyond the first counts only so much: heavy lids on an old one would look annoyed
 /** Its eyes: those of its kind, larger while it is young, with the shape and the iris it has of its own. */
 export function eyesOf(built, look, growth = 1) {
     const eye = { ...built, ...Object.fromEntries(Object.entries(MILD).map(([line, share]) => [line, (built[line] ?? 0) * share])), high: (built.high ?? 0) + TALL, ...(built.iris && { iris: vivid(built.iris) }) };
     const aged = (line) => byAge(AGES[line], growth) + (OLD[line] ?? 0) * oldOf(growth), shape = Object.hasOwn(EYE_SHAPES, look?.eyes ?? '') ? LOOKS[look.eyes] : {}, iris = IRIS_COLOURS[look?.iris], round = Object.hasOwn(MANE_EYES, look?.iris ?? '') ? MANE_EYES[look.iris] : null;
     const own = { ...eye, ...Object.fromEntries(Object.entries(shape).map(([key, value]) => [key, (eye[key] ?? 0) + value])), lashes: lashesOf(look?.lashes ?? eye.lashes, growth), ...(iris && { iris: rgb(iris.low) }), ...(round && { iris: rgb(round) }) };
-    return { ...own, size: roomFor(own.size * (1 + aged('eye'))), lid: Math.max(AT_EASE, own.lid + aged('lid')), wide: aged('brow'), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, aged(line)])), grey: OLD.grey * oldOf(growth) }; // the fewer lines the younger
+    return { ...own, size: roomFor(own.size * (1 + aged('eye'))), lid: Math.max(AT_EASE, roomFor(own.lid + aged('lid'), LID_MOST)), wide: aged('brow'), ...Object.fromEntries(['browLong', 'hollows', 'skin'].map((line) => [line, aged(line)])), grey: OLD.grey * oldOf(growth) }; // the fewer lines the younger
 }
 const BRIDGE = 0.06; // how high a beak is over its lips where it begins, heights
 /** For the shader: the horn of its beak, its colour that of its horns, warmer; where it lies. */

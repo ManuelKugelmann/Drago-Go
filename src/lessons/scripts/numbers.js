@@ -26,8 +26,9 @@ export function overTheTen(random, grade) {
     const seen = (more) => (tens ? { figure: { kind: 'line', from, jumps: more > gap ? [gap, rest] : [gap], ...(more ? {} : { asked: 'way' }) } } : field(20, a, more ? { more } : {}));
     return {
         key: `${from}+${b}`,
+        given: `${from} + ${b}`,
         steps: [
-            { say: tens ? `Von ${from} willst du ${b} weiter. Der nächste Zehner ist ${ten}.` : `${a} Beeren liegen da, und ${b} kommen dazu.`, draw: seen(0), line: `${from} + ${b}`, once: true },
+            { say: tens ? `Du stehst auf der ${from} und gehst ${b} weiter. Der nächste Zehner ist die ${ten}.` : `${a} Beeren liegen da, und ${b} kommen dazu.`, draw: seen(0), once: true },
             { say: tens ? `Geh erst bis ${ten}. Wie weit ist das?` : 'Mach erst die obere Reihe voll. Wie viele passen noch hinein?', draw: seen(0), line: `${from} + _ = ${ten}`, answer: gap, help: tens ? `Wie viele fehlen von ${a} bis 10?` : 'Zähl die leeren Plätze in der oberen Reihe.' },
             { say: `${gap} von den ${b} ${gap === 1 ? 'ist' : 'sind'} weg. Wie viele sind noch übrig?`, draw: seen(gap), line: `${b} ${MINUS} ${gap} = _`, answer: rest, help: `Nimm von ${b} die ${gap} weg, die du schon gebraucht hast.` },
             { say: 'Der Rest kommt jetzt dazu. Wie viele sind es zusammen?', draw: seen(b), line: `${ten} + ${rest} = _`, answer: to, help: `Von ${ten} ist es leicht: Die ${rest} kommt auf den Platz der Null.` },
@@ -42,11 +43,12 @@ export function backOverTheTen(random, grade) {
     const seen = (...jumps) => ({ figure: { kind: 'line', from, jumps, asked: jumps.length > 1 ? undefined : 'way' } });
     return {
         key: `${from}-${b}`,
+        given: `${from} ${MINUS} ${b}`,
         steps: [
-            { say: `Von ${from} willst du ${b} zurück. Der Zehner davor ist ${tens}.`, draw: seen(-over), line: `${from} ${MINUS} ${b}`, once: true },
+            { say: `Du stehst auf der ${from} und gehst ${b} zurück. Der Zehner davor ist die ${tens}.`, draw: seen(-over), once: true },
             { say: `Geh erst zurück bis ${tens}. Wie weit ist das?`, draw: seen(-over), line: `${from} ${MINUS} _ = ${tens}`, answer: over, help: `Schau auf die letzte Ziffer von ${from}.` },
             { say: `${over} von den ${b} ${over === 1 ? 'ist' : 'sind'} weg. Wie viele musst du noch zurück?`, line: `${b} ${MINUS} ${over} = _`, answer: rest, help: `Nimm von ${b} die ${over} weg, die du schon gegangen bist.` },
-            { say: 'Geh jetzt noch den Rest zurück. Wo kommst du an?', draw: { figure: { kind: 'line', from, jumps: [-over, -rest], asked: 'end' } }, line: `${tens} ${MINUS} ${rest} = _`, answer: to, help: `Welche Zahl fehlt von ${rest} bis 10?` },
+            { say: 'Geh jetzt noch den Rest zurück. Wo kommst du an?', draw: { figure: { kind: 'line', from, jumps: [-over, -rest], asked: 'end' } }, line: `${tens} ${MINUS} ${rest} = _`, answer: to, help: grade > 1 ? `Der letzte Schritt geht unter die ${tens}. Zähl von ${tens} aus ${rest} zurück.` : `Welche Zahl fehlt von ${rest} bis 10?` },
         ],
         alone: { line: `${from} ${MINUS} ${b} = _`, answer: to, help: `Erst zurück bis ${tens}, dann der Rest.` },
     };
@@ -71,8 +73,9 @@ export function fromFive(random) {
     const more = integer(random, 1, 3), a = 5 + more, b = pick(random, [3, 4, 6, 7, 8, 9]);
     return {
         key: `${a}·${b}`,
+        given: `${a} · ${b}`,
         steps: [
-            { say: `${a} · ${b} kannst du aufteilen: erst 5 Reihen, dann noch ${more}.`, draw: rows(b, [5, more], [`5 · ${b}`, `${more} · ${b}`]), line: `${a} · ${b}`, once: true },
+            { say: `${a} · ${b} kannst du aufteilen: erst 5 Reihen, dann noch ${more}.`, draw: rows(b, [5, more], [`5 · ${b}`, `${more} · ${b}`]), once: true },
             { say: `Mal 5 ist leicht. Wie viel ist 5 · ${b}?`, draw: rows(b, [5, more], ['?', '']), line: `5 · ${b} = _`, answer: 5 * b, help: `Mal 5 ist die Hälfte von mal 10. 10 · ${b} ist ${10 * b}.` },
             { say: `${more === 1 ? 'Eine Reihe fehlt' : `${more} Reihen fehlen`} noch. Wie viele Beeren sind das?`, draw: rows(b, [5, more], [`${5 * b}`, '?']), line: `${more} · ${b} = _`, answer: more * b, help: more === 1 ? 'Einmal bleibt die Zahl, wie sie ist.' : `Zähl ${more}-mal die ${b} zusammen.` },
             { say: 'Und nun beides zusammen!', draw: rows(b, [5, more], [`${5 * b}`, `${more * b}`]), line: `${5 * b} + ${more * b} = _`, answer: a * b, help: 'Erst die Zehner, dann die Einer.' },
@@ -81,17 +84,18 @@ export function fromFive(random) {
     };
 }
 
-/** 12 : 3: shared out fairly, with the times table turned round. */
-export function sharedOut(random) {
-    const by = integer(random, 2, 6), each = pick(random, [2, 3, 4, 5, 6, 7, 8].filter((one) => one !== by)), all = by * each, open = rows(each, [by], [`${by} Reihen`]);
+/** 12 : 3: shared out fairly, with the times table turned round; class 2 has the reversals of the rows of 2 and 5 only (data/curriculum.js: rows). */
+export function sharedOut(random, grade) {
+    const by = grade < 3 ? pick(random, [2, 5]) : integer(random, 3, 7), each = pick(random, [2, 3, 4, 5, 6, 7, 8].filter((one) => one !== by)), all = by * each, open = rows(each, [by], [`${by} Reihen`]);
     return {
         key: `${all}:${by}`,
+        given: `${all} : ${by}`,
         steps: [
-            { say: `${by} Drachen teilen sich ${all} Beeren. Alle bekommen gleich viele. Jede Reihe ist für einen.`, draw: open, line: `${all} : ${by}`, once: true },
-            { say: `Denk an das Einmaleins: ${by} mal wie viel ist ${all}?`, draw: open, line: `${by} · _ = ${all}`, answer: each, help: `Zähl in Schritten: ${by}, ${2 * by} und weiter bis ${all}.` },
+            { say: `${by} Drachen teilen sich ${all} Beeren. Alle bekommen gleich viele. Jede Reihe ist für einen.`, draw: open, once: true },
+            { say: `Denk an das Einmaleins: ${by} mal wie viel ist ${all}?`, draw: open, line: `${by} · _ = ${all}`, answer: each, help: `Zähl in ${by}er-Schritten bis ${all}. Wie viele Schritte brauchst du?` },
             { say: 'Dann weißt du auch, wie viele jeder bekommt.', line: `${all} : ${by} = _`, answer: each, help: 'Es ist dieselbe Zahl wie eben.' },
         ],
-        alone: { line: `${all} : ${by} = _`, answer: each, help: `${by} mal wie viel ist ${whole(all)}?`, helped: open },
+        alone: { line: `${all} : ${by} = _`, answer: each, help: `${by} mal wie viel ist ${all}?`, helped: open },
     };
 }
 
@@ -102,20 +106,32 @@ export function plusInParts(random, grade) {
         return {
             key: `${few}+${most}`,
             steps: [
-                { say: `${few} + ${most}: Fang mit der größeren Zahl an, dann musst du weniger zählen. Welche ist es?`, draw: null, line: `_ + ${few}`, answer: most, help: `Was ist mehr: ${few} oder ${most}?` },
+                { say: `${few} + ${most}: Fang mit der größeren Zahl an, dann musst du weniger zählen. Welche ist es?`, draw: null, line: `_ + ${few}`, answer: most, help: 'Welche der beiden Zahlen kommt beim Zählen später?' },
                 { say: `Zähl jetzt von ${most} aus ${few} weiter.`, draw: jumps(most, Array(few).fill(1), { asked: 'end' }), line: `${most} + ${few} = _`, answer: most + few, help: 'Jeder Bogen ist ein Schritt.' },
             ],
             alone: { line: `${few} + ${most} = _`, answer: most + few, help: `Fang bei ${most} an.` },
         };
     }
-    const size = grade > 2 ? 100 : 10, large = integer(random, 1, grade > 2 ? 4 : 3) * size, small = integer(random, 2, 9) * (size / 10), b = large + small, a = integer(random, 2, 5) * size + integer(random, 1, 9) * (size / 10), name = grade > 2 ? 'Hunderter' : 'Zehner', next = grade > 2 ? 'Zehner' : 'Einer';
+    return inParts(random, grade, 1);
+}
+
+const PLACES = [['Hunderter', 'Hundertern', 100], ['Zehner', 'Zehnern', 10], ['Einer', 'Einern', 1]];
+/** What the second number is made of comes or goes piece by piece: tens and ones in class 2, hundreds and tens in class 3, all three from class 4 on. way: 1 or -1 */
+function inParts(random, grade, way) {
+    const places = grade < 3 ? PLACES.slice(1) : grade < 4 ? PLACES.slice(0, 2) : PLACES, up = way > 0, sign = up ? '+' : MINUS, unit = places.at(-1)[2], top = places[0][2];
+    const parts = places.map(([, , size], n) => integer(random, n ? 2 : 1, n ? 9 : 3) * size), b = parts.reduce((all, one) => all + one, 0), tail = () => places.slice(1).reduce((all, [, , size]) => all + integer(random, size > unit ? 0 : 1, 9) * size, 0), a = integer(random, up ? 2 : 5, up ? 5 : 9) * top + tail();
+    const stands = parts.map((_, n) => a + way * parts.slice(0, n).reduce((all, one) => all + one, 0)), to = a + way * b;
+    /** How far that piece goes over the next round number. */
+    const over = (n) => { const size = 10 * places[n][2], within = stands[n] % size; return up ? within + parts[n] - size : parts[n] - within; };
     return {
-        key: `${a}+${b}`,
-        steps: [
-            { say: `Nimm die ${b} auseinander. Erst kommen die ${name} dazu.`, draw: jumps(a, [large], { asked: 'end' }), line: `${a} + ${large} = _`, answer: a + large, help: `Nur die Stelle mit den ${name}n ändert sich.` },
-            { say: `Und jetzt die ${next}.`, draw: jumps(a, [large, small], { asked: 'end' }), line: `${a + large} + ${small} = _`, answer: a + b, help: 'Geht es über die nächste runde Zahl? Dann geh erst bis dorthin.' },
-        ],
-        alone: { line: `${a} + ${b} = _`, answer: a + b, help: `Erst + ${large}, dann + ${small}.` },
+        key: `${a}${sign}${b}`,
+        given: `${a} ${sign} ${b}`,
+        steps: parts.map((part, n) => ({
+            say: n ? (n < parts.length - 1 ? `Jetzt die ${places[n][0]}.` : `Und jetzt die ${places[n][0]}.`) : `Nimm die ${b} auseinander. Erst ${up ? `kommen die ${places[n][0]} dazu` : `gehen die ${places[n][0]} weg`}.`,
+            draw: jumps(a, parts.slice(0, n + 1).map((one) => way * one), { asked: 'end' }), line: `${stands[n]} ${sign} ${part} = _`, answer: stands[n] + way * part,
+            help: over(n) > 0 ? 'Hier geht es über eine runde Zahl. Geh erst bis dorthin, dann weiter.' : up && over(n) === 0 ? 'Diesmal landest du genau auf einer runden Zahl.' : `Nur die Stelle mit den ${places[n][1]} ändert sich.`,
+        })),
+        alone: { line: `${a} ${sign} ${b} = _`, answer: to, help: `${parts.map((part, n) => `${n ? 'dann' : 'Erst'} ${sign} ${part}`).join(', ')}.` },
     };
 }
 
@@ -126,20 +142,12 @@ export function minusInParts(random, grade) {
             key: `${all}-${gone}`,
             steps: [
                 { say: `Hier lagen ${all} Beeren. ${gone} davon hat ein Drache gefressen. Wie viele sind noch da?`, draw: berries, line: `${all} ${MINUS} ${gone} = _`, answer: left, help: 'Zähl nur die roten.' },
-                { say: 'Prüf es mit Plus: Kommen die gefressenen wieder dazu, sind es so viele wie am Anfang.', line: `${left} + ${gone} = _`, answer: all, help: 'So viele Beeren lagen am Anfang da.' },
+                { say: `Prüf es mit Plus: Leg die ${gone} wieder dazu. Wie viele sind es dann?`, line: `${left} + ${gone} = _`, answer: all, help: 'So viele Beeren lagen am Anfang da.' },
             ],
             alone: { line: `${all} ${MINUS} ${gone} = _`, answer: left, help: `Zähl von ${all} aus ${gone} zurück.` },
         };
     }
-    const size = grade > 2 ? 100 : 10, large = integer(random, 1, 3) * size, small = integer(random, 2, 9) * (size / 10), b = large + small, a = integer(random, 5, 9) * size + integer(random, 1, 9) * (size / 10), name = grade > 2 ? 'Hunderter' : 'Zehner', next = grade > 2 ? 'Zehner' : 'Einer';
-    return {
-        key: `${a}-${b}`,
-        steps: [
-            { say: `Nimm die ${b} auseinander. Erst gehen die ${name} weg.`, draw: jumps(a, [-large], { asked: 'end' }), line: `${a} ${MINUS} ${large} = _`, answer: a - large, help: `Nur die Stelle mit den ${name}n ändert sich.` },
-            { say: `Und jetzt die ${next}.`, draw: jumps(a, [-large, -small], { asked: 'end' }), line: `${a - large} ${MINUS} ${small} = _`, answer: a - b, help: 'Geht es über die nächste runde Zahl? Dann geh erst bis dorthin.' },
-        ],
-        alone: { line: `${a} ${MINUS} ${b} = _`, answer: a - b, help: `Erst ${MINUS} ${large}, dann ${MINUS} ${small}.` },
-    };
+    return inParts(random, grade, -1);
 }
 
 /** Twice, and half of it again. */
@@ -193,8 +201,8 @@ export function placesOf(random, grade) {
         steps: [
             { say: `Schau dir die ${n} an. ${three ? 'Die erste Stelle sagt die Hunderter.' : 'Die erste Stelle sagt die Zehner.'} Wie viele sind es?`, draw: { seen: { kind: 'blocks', hundreds: h, tens: t, ones: o, turned: false }, solved: false }, line: `${three ? 'Hunderter' : 'Zehner'}: _`, answer: three ? h : t, help: 'Schau auf die Ziffer ganz vorn.' },
             ...(three ? [{ say: 'In der Mitte stehen die Zehner. Wie viele sind es?', line: 'Zehner: _', answer: t, help: 'Zähl die Stangen.' }] : []),
-            { say: `Ein Zehner sind 10 Einer. Wie viel sind dann ${t} Zehner?`, line: `${t} Zehner = _`, answer: 10 * t, help: 'Häng eine Null an.' },
-            { say: 'Ganz hinten stehen die Einer. Setz die Zahl wieder zusammen!', line: `${[...(three ? [100 * h] : []), 10 * t, o].join(' + ')} = _`, answer: n, help: 'Schreib die Ziffern nebeneinander.' },
+            { say: `Ein Zehner sind 10 Einer. Wie viel sind dann ${t} Zehner?`, line: `${t} Zehner = _`, answer: 10 * t, help: 'Zähl für jeden Zehner 10 weiter.' },
+            { say: 'Ganz hinten stehen die Einer. Setz die Zahl wieder zusammen!', line: `${[...(three ? [100 * h] : []), 10 * t, o].join(' + ')} = _`, answer: n, help: three ? 'Jede Ziffer an ihren Platz: vorn die Hunderter, dann die Zehner, hinten die Einer.' : `Von ${10 * t} ist es leicht: Die ${o} kommt auf den Platz der Null.` },
         ],
         alone: { line: `${three ? `${h} Hunderter, ` : ''}${t} Zehner, ${o} Einer: _`, answer: n, help: `Fang vorn mit den ${three ? 'Hunderter' : 'Zehner'}n an.` },
     };
@@ -206,7 +214,7 @@ export function leftOver(random) {
     return {
         key: `${all}:${by}`,
         steps: [
-            { say: `${all} Beeren, immer ${by} in einen Korb. Welche Zahl aus der Reihe ${by}, ${2 * by}, ${3 * by} … passt gerade noch hinein?`, draw: rows(by, [each], [''], { rest, says: ['', 'Rest'] }), line: `bis ${all} passt _`, answer: fit, help: `Zähl in Schritten, aber nicht weiter als ${all}.` },
+            { say: `${all} Beeren, immer ${by} in einen Korb. Wie weit kommst du in der ${by}er-Reihe, ohne über ${all} zu gehen?`, draw: rows(by, [each], [''], { rest, says: ['', 'Rest'] }), line: `höchstens ${all}: _`, answer: fit, help: `Zähl in Schritten, aber nicht weiter als ${all}.` },
             { say: 'Wie viele Körbe werden voll?', line: `${fit} : ${by} = _`, answer: each, help: 'Zähl die vollen Reihen.' },
             { say: 'Und wie viele Beeren bleiben übrig?', line: `${all} ${MINUS} ${fit} = _`, answer: rest, help: 'Zähl die Beeren, die keine volle Reihe haben.' },
         ],
@@ -219,11 +227,12 @@ export function noughtAway(random, grade) {
     const a = integer(random, 3, 9), b = pick(random, [3, 4, 6, 7, 8, 9].filter((one) => one !== a)), size = grade > 3 && random() < 0.5 ? 100 : 10, noughts = size > 10 ? 'Nullen' : 'Null';
     return {
         key: `${a}·${b * size}`,
+        given: `${a} · ${b * size}`,
         steps: [
-            { say: `${a} · ${b * size} sieht groß aus. Deck die ${noughts} zu, dann ist es leicht.`, line: `${a} · ${b} = _`, answer: a * b, help: a > 5 ? `Denk an 5 · ${b} und zähl von dort weiter.` : `Zähl ${a}-mal die ${b} zusammen.` },
-            { say: `Jetzt ${size > 10 ? 'kommen die Nullen' : 'kommt die Null'} wieder dazu.`, line: `${a} · ${b * size} = _`, answer: a * b * size, help: `Häng ${size > 10 ? 'zwei Nullen' : 'eine Null'} an die ${a * b}.` },
+            { say: `Das sieht groß aus. Deck die ${noughts} zu, dann ist es leicht.`, line: `${a} · ${b} = _`, answer: a * b, help: a > 5 ? `Denk an 5 · ${b} und zähl von dort weiter.` : `Zähl ${a}-mal die ${b} zusammen.` },
+            { say: `Jetzt ${size > 10 ? 'kommen die Nullen' : 'kommt die Null'} wieder dazu.`, line: `${a} · ${b * size} = _`, answer: whole(a * b * size), help: `Häng ${size > 10 ? 'zwei Nullen' : 'eine Null'} an die ${a * b}.` },
         ],
-        alone: { line: `${a} · ${b * size} = _`, answer: a * b * size, help: `Rechne erst ${a} · ${b}.` },
+        alone: { line: `${a} · ${b * size} = _`, answer: whole(a * b * size), help: `Rechne erst ${a} · ${b}.` },
     };
 }
 
@@ -241,15 +250,21 @@ export function goesOn(random, grade) {
     };
 }
 
-/** < and >: which one is more, and where the open side looks. */
+/** < and >: which one is more, and where the open side looks; then with something to be reckoned first. */
 export function openSide(random, grade) {
-    const top = { 1: 20, 2: 99 }[grade] ?? 999, a = integer(random, 3, top), b = pick(random, [a + integer(random, 1, 9), Math.max(1, a - integer(random, 1, 9))]), sign = a < b ? '<' : '>', other = a < b ? '>' : '<';
+    const top = { 1: 20, 2: 99 }[grade] ?? 999, a = integer(random, 3, top - 1), up = Math.min(9, top - a), b = pick(random, [a + integer(random, 1, up), Math.max(1, a - integer(random, 1, 9))]), signOf = (one, other) => (one < other ? '<' : one > other ? '>' : '='), without = (sign) => ['<', '>', '='].filter((one) => one !== sign);
+    const drawn = () => {
+        const [one, more] = grade < 2 ? [integer(random, 2, 6), integer(random, 1, 4)] : grade < 3 ? [10 * integer(random, 2, 8) + integer(random, 1, 4), integer(random, 2, 5)] : [100 * integer(random, 1, 7) + 10 * integer(random, 1, 4), 10 * integer(random, 2, 5)], sum = one + more, other = sum + pick(random, [-1, 0, 1]) * (grade > 2 ? 10 : 1);
+        return { sum, said: `${one} + ${more}`, other, sign: signOf(sum, other) };
+    }, it = drawn(), last = drawn();
     return {
-        key: `${a}?${b}`,
+        key: `${a}?${b},${it.said}`,
         steps: [
-            { say: `Welche Zahl ist größer?${grade > 1 ? ' Vergleich zuerst die vorderste Stelle.' : ''}`, line: `${a} oder ${b}: _`, answer: Math.max(a, b), wrong: [Math.min(a, b)], help: 'Welche kommt beim Zählen später?' },
-            { say: 'Die offene Seite schaut zur größeren Zahl, die Spitze zur kleineren. Welches Zeichen passt?', line: `${a} _ ${b}`, answer: sign, wrong: [other, '='], help: `Die offene Seite gehört zur ${Math.max(a, b)}.` },
+            { say: `Welche Zahl ist größer?${grade > 1 ? ' Zähl erst die Stellen. Sind es gleich viele, vergleich von vorn.' : ''}`, line: `${a} oder ${b}: _`, answer: Math.max(a, b), wrong: [Math.min(a, b)], help: 'Welche kommt beim Zählen später?' },
+            { say: 'Die offene Seite schaut zur größeren Zahl, die Spitze zur kleineren. Welches Zeichen passt?', line: `${a} _ ${b}`, answer: signOf(a, b), wrong: without(signOf(a, b)), help: `Die offene Seite gehört zur ${Math.max(a, b)}.` },
+            { say: 'Steht links eine Rechnung, dann rechne sie zuerst aus.', line: `${it.said} = _`, answer: it.sum, help: grade > 2 ? 'Nur die Zehner ändern sich.' : 'Zähl von der ersten Zahl aus weiter.' },
+            { say: 'Jetzt vergleich das Ergebnis mit der Zahl rechts. Sind beide gleich, kommt =.', line: `${it.said} _ ${it.other}`, answer: it.sign, wrong: without(it.sign), help: `Links sind es ${it.sum}, rechts ${it.other}.` },
         ],
-        alone: { line: `${a} _ ${b}`, answer: sign, wrong: [other, '='], help: 'Wohin gehört die offene Seite?' },
+        alone: { line: `${last.said} _ ${last.other}`, answer: last.sign, wrong: without(last.sign), help: 'Rechne erst die linke Seite aus.' },
     };
 }

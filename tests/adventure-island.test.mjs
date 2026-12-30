@@ -191,6 +191,7 @@ test('what the dragon says hangs over it inside the window, and beside the sign 
         assert.ok(tip === null || covered(left) <= covered(Math.max(8, Math.min(width - 258, x - 125))), 'no more of the sign than right over it');
     }
     assert.equal(wordsAt([100, 90], size, [390, 780], 80, []).tip, null, 'no room over its head: under the header');
+    assert.ok(wordsAt([258, 555], [223, 79], [360, 640], 66, [[61, 443, 129, 491], [31, 496, 135, 537]]).tip, 'a sign that reaches only into its round end does not send it away from the dragon');
     const between = wordsAt([446, 690], [418, 72], [1180, 800], 80, [[178, 622, 283, 664], [748, 636, 862, 676]]);
     assert.ok(between.left >= 283 && between.left + 418 <= 748, 'between two signs it covers neither');
 });

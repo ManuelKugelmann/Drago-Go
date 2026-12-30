@@ -1,7 +1,6 @@
-/* The answers to a task (taskPanel.js) lie in the place itself: slabs of field stone with words, pebbles with numbers, and a small
-   board for the number so far. scripts/paint-stones.py paints them; without the pictures they are plain stones. */
+/* The answers to a task (taskPanel.js): words the child can say, in balloons (kit/reply.js), and in the place itself pebbles with numbers.
+   scripts/paint-stones.py paints the pebbles; without the pictures they are plain. */
 .encounter-task {
-    --slab: url(/art/kit/slab-1.webp);
     position: absolute;
     inset: auto 0 0;
     box-sizing: border-box;
@@ -17,29 +16,31 @@
 .encounter-task:focus { outline: none; }
 .encounter-task > [hidden], .encounter-task[hidden] { display: none; }
 @keyframes encounter-rise-up { from { translate: 0 40px; opacity: 0; } }
-/* it stands above the stones and takes no room from them */
-.encounter .encounter-away { position: absolute; right: 12px; top: -48px; width: 48px; min-height: 48px; padding: 0; font-size: 20px; }
 
 .encounter-write { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; }
 .encounter-write[hidden] { display: none; }
+/* the number the child writes stands in its balloon (kit/reply.js), whose tail hangs between two pebbles */
 .encounter-entry {
+    z-index: 1;
     min-width: 5em;
-    padding: 2px 16px;
-    border: 3px solid var(--ink);
-    border-image: url(/art/kit/board.webp) 60 fill / 16px / 1px;
-    border-radius: 14px;
-    background: #c49a68 padding-box;
+    padding: 5px 19px;
     font-size: 30px;
     font-weight: 700;
     line-height: 40px;
     white-space: pre;
-    filter: drop-shadow(0 3px 2px rgb(30 24 20 / 0.45));
 }
+.encounter-entry:has(button) { padding: 6px 25px; }
+.encounter-entry.reply.speaks { text-wrap: nowrap; } /* a number and its unit stay together */
 /* an answer of several numbers: each has its place on the board, the one that is written is lighter */
 .encounter-number { font: inherit; color: inherit; }
 button.encounter-number { min-width: 1.9em; min-height: 40px; padding: 0 6px; border: 0; border-radius: 10px; background: rgb(255 246 222 / 0.28); }
+.encounter-entry:not(.right) button.encounter-number:not(.on) { border-radius: 6px 6px 2px 2px; box-shadow: inset 0 -2.5px rgb(58 36 24 / 0.5); } /* a line to write on */
 button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0 0 2px rgb(58 36 24 / 0.6); }
 .encounter-entry.right .encounter-number { background: none; box-shadow: none; }
+/* a number written from the right: a line for every digit, the next one lit */
+.encounter-place { display: inline-block; min-width: 0.72em; margin-inline: 0.06em; text-align: center; border-bottom: 2.5px solid rgb(58 36 24 / 0.35); }
+.encounter-place.next { background: rgb(255 246 222 / 0.8); border-color: #a34a33; }
+.right .encounter-place { border-color: transparent; }
 
 /* three rows only, so the dragon keeps its room: what is not a digit from 1 to 9 stands in a column of its own */
 .encounter-pad { display: grid; grid-template-columns: repeat(4, minmax(48px, 66px)); justify-content: center; gap: 6px 8px; width: 100%; }
@@ -64,26 +65,16 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
 .encounter-pad button[data-key='ok'] { --pebble: url(/art/kit/flint-done.webp); grid-area: 3 / 4; }
 
 .encounter-choices { width: 100%; max-width: 26em; display: grid; gap: 8px; }
-.encounter-choices button {
-    min-height: 58px;
-    padding: 4px 18px 8px;
-    border: 3px solid var(--ink);
-    border-image: var(--slab) 44 54 fill / 20px 24px;
-    border-radius: 14px;
-    background: linear-gradient(var(--stone, #c3bbab) 0 0) center / calc(100% - 24px) calc(100% - 20px) no-repeat; /* well inside the painted edge */
-    color: var(--ink);
-    font-size: 20px;
-    font-weight: 700;
-    filter: drop-shadow(0 3px 2px rgb(30 24 20 / 0.45));
-}
-.encounter-choices button.is-sign { font-size: 30px; line-height: 1; }
-.encounter-choices button:nth-child(2) { --slab: url(/art/kit/slab-2.webp); }
-.encounter-choices button:nth-child(3) { --slab: url(/art/kit/slab-3.webp); }
-/* not this one: it goes pale. The right one: grown over with moss, light about it */
-.encounter-choices button:disabled { opacity: 0.5; }
-.encounter-choices button.right, .encounter-entry.right { opacity: 1; filter: drop-shadow(0 0 2px #fff3c4) drop-shadow(0 0 7px #ffe9a0); }
-.encounter-choices button.right { --slab: url(/art/kit/slab-good.webp); --stone: #a3aa84; }
-.encounter-entry.right { border-image: url(/art/kit/slab-good.webp) 44 54 fill / 16px 20px / 1px; background: none; }
+/* what the child can say, in balloons beside and under each other; three rows have their room, however few it takes, so that nothing moves from task to task */
+.encounter-task > .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; align-content: start; gap: 14px 8px; min-height: 190px; }
+.encounter-task > .encounter-choices[hidden] { display: none; }
+.encounter-task > .encounter-choices > .reply { min-width: 72px; max-width: 100%; padding: 8px 22px; font-size: 21px; line-height: 1.2; }
+.encounter-task > .encounter-choices.short > .reply { min-width: 88px; min-height: 64px; font-size: 26px; }
+.encounter-task > .encounter-choices.short > .is-sign { font-size: 32px; }
+.encounter-task > .encounter-choices > :nth-child(1) { z-index: 2; } /* a tail lies over the next balloon */
+.encounter-task > .encounter-choices > :nth-child(2) { z-index: 1; }
+.encounter-choices button { min-height: 58px; }
+.encounter-choices button:disabled { opacity: 0.5; } /* not this one */
 
 /* how it is worked out stands in the bubble: only the right answer is left here, and the way on lies where the others were */
 .encounter-explained :is(.encounter-pad, .encounter-write > button, .encounter-choices > :not(.right)) { visibility: hidden; }
@@ -96,6 +87,9 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
     .encounter-pad { gap: 4px 6px; }
     .encounter-pad button, .encounter-choices button { min-height: 52px; }
     .encounter-choices { gap: 6px; }
+    .encounter-task > .encounter-choices { min-height: 160px; }
+    .encounter-task > .encounter-choices.short > .reply { min-width: 72px; min-height: 56px; }
+    .encounter-task > .encounter-choices.short > .is-sign { font-size: 27px; }
 }
 /* a small phone with large writing */
 @media (max-aspect-ratio: 1/1) and (max-height: 480px) {
@@ -103,19 +97,21 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
     .encounter-entry { font-size: 22px; line-height: 26px; }
     .encounter-pad { gap: 2px 6px; }
     .encounter-pad button, .encounter-choices button { min-height: 48px; }
+    .encounter-task > .encounter-choices { gap: 8px 2px; min-height: 148px; }
+    .encounter-task > .encounter-choices > .reply { min-width: 60px; padding: 5px 17px; font-size: 18px; }
+    .encounter-task > .encounter-choices.short > .reply { min-width: 66px; min-height: 52px; font-size: 21px; }
 }
 /* held sideways they lie on the right, below the way out */
 @media (min-aspect-ratio: 1/1) {
     .encounter-task { inset: 0 0 0 auto; width: min(420px, 46%); padding: 62px 12px 8px; overflow-y: auto; justify-content: safe center; }
-    .encounter .encounter-away { right: 12px; top: 8px; }
 }
-/* the way out of the task lies where the way out of the meeting is: the task is put away first */
-@media (min-aspect-ratio: 1/1) and (max-height: 559px) { .encounter-asking .encounter-top button { visibility: hidden; } }
 @media (min-aspect-ratio: 1/1) and (min-height: 560px) {
     .encounter-task { inset: auto max(24px, 30vw - 220px) max(20px, 4vh) auto; width: min(400px, 40%); padding: 0; overflow: visible; animation-name: encounter-fade; } /* on the ground beside the dragon, not before trees and walls */
-    .encounter .encounter-away { right: 0; top: -58px; }
     .encounter-pad { grid-template-columns: repeat(4, minmax(48px, 80px)); }
     .encounter-pad button { min-height: 70px; }
+    .encounter-task > .encounter-choices > .reply { font-size: 24px; }
+    .encounter-task > .encounter-choices.short > .reply { min-width: 104px; min-height: 74px; font-size: 31px; }
+    .encounter .encounter-on { min-height: 60px; font-size: 23px; }
 }
 @keyframes encounter-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .encounter-task { animation: none; } }
@@ -127,9 +123,12 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
     .encounter-pad button { min-height: 78px; font-size: 38px; }
     .encounter-write > button { flex-basis: 68px; min-height: 60px; font-size: 36px; }
     .encounter-choices button { min-height: 74px; font-size: 26px; }
+    .encounter-task > .encounter-choices > .reply { font-size: 27px; }
+    .encounter-task > .encounter-choices.short > .reply { min-width: 120px; min-height: 84px; font-size: 34px; }
+    .encounter .encounter-on { min-height: 64px; font-size: 25px; }
 }
 /* a very narrow window: the number still fits between its signs */
 @media (max-width: 300px) {
-    .encounter-entry { min-width: 3.4em; padding: 2px 6px; font-size: 22px; }
+    .encounter-entry { min-width: 3.4em; font-size: 22px; }
     .encounter-write > button { flex-basis: 48px; }
 }

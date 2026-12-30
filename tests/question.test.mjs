@@ -1,7 +1,7 @@
 // Questions as they are shown (src/tasks/question.js).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { answeredText, explained, questionText, whyText, withUnits } from '../src/tasks/question.js';
+import { answeredText, explained, heldNumbers, questionText, whyText, withUnits } from '../src/tasks/question.js';
 
 test('a gap stays with the word behind it, a sum with its question mark', () => {
     assert.equal(questionText({ input: 'choice', question: 'der, die oder das? ___ Eis' }), 'der, die oder das? ___\u00a0Eis');
@@ -12,6 +12,7 @@ test('a gap stays with the word behind it, a sum with its question mark', () => 
 test('what is asked and the sentence it is about have a line each', () => {
     assert.equal(questionText({ input: 'choice', question: 'Was passt?  Mia ___ das Tor. (treffen)' }), 'Was passt?\nMia ___\u00a0das Tor. (treffen)');
     assert.equal(questionText({ input: 'choice', question: 'Welches Wort ist ein Nomen?' }), 'Welches Wort ist ein Nomen?');
+    assert.equal(questionText({ input: 'choice', question: 'A(−2|4|1).  Mitte = ?' }), 'A(−2|\u20604|\u20601).\nMitte = ?', 'no line ends inside a point');
     assert.equal(questionText({ input: 'number', question: 'f(x) = (2x + 4) : (5x − 15);  Grad' }), 'f(x) = (2x\u00a0+\u00a04) : (5x\u00a0−\u00a015);\nGrad\u00a0=\u00a0?', 'no line ends inside a short bracket');
 });
 
@@ -36,8 +37,25 @@ test('a point and what x is stay in one piece', () => {
     assert.equal(questionText({ input: 'choice', question: 'Wo landet P(3\u00a0|\u00a0−2)?' }), 'Wo landet P(3\u00a0|\u2060\u00a0−2)?');
 });
 
+test('a row that goes on keeps its question mark beside the last number', () => {
+    assert.equal(questionText({ input: 'choice', question: 'Setze fort: 630, 615, 600, ?' }), 'Setze fort: 630, 615, 600,\u00a0?');
+});
+
 test('a unit stays with its number, also behind the gap for one', () => {
     assert.equal(explained('Es kostet 14 €, und nach 3 h 20 min sind 20 % vorbei.'), 'Es kostet 14\u00a0€, und nach 3\u00a0h 20\u00a0min sind 20\u00a0% vorbei.');
+    assert.equal(explained('10 % sind ein Zehntel: 6 € : 10 = 60 ct.'), '10\u00a0% sind ein Zehntel: 6\u00a0€\u00a0:\u00a010\u00a0=\u00a060\u00a0ct.');
     assert.equal(withUnits(' € = 20 €'), '\u00a0€ = 20\u00a0€');
     assert.equal(withUnits('5 mal, 4 gelbe'), '5 mal, 4 gelbe');
+    assert.equal(withUnits('Der Maßstab ist 1 : 50. Es sind 4 °C.'), 'Der Maßstab ist 1\u00a0:\u00a050. Es sind 4\u00a0°C.');
+    assert.equal(withUnits('81 : 9 = ?'), '81 : 9 = ?');
+});
+
+test('what is said keeps a number and its word on one line', () => {
+    assert.equal(heldNumbers('Im Tal! 5 richtig, 6 daneben. Nochmal?'), 'Im Tal! 5\u00a0richtig, 6\u00a0daneben. Nochmal?');
+    assert.equal(heldNumbers('6 von 8 Wörtern richtig.'), '6\u00a0von\u00a08\u00a0Wörtern richtig.');
+    assert.equal(heldNumbers('Noch 3 Himbeersträucher!'), 'Noch 3 Himbeersträucher!');
+    assert.equal(heldNumbers('−x + 3 = x − 1 gilt für x = 2.'), '−x +\u00a03 =\u00a0x −\u00a01\u00a0gilt für x =\u00a02.');
+    assert.equal(heldNumbers('y = −(−3)² − 3 · (−3) − 1: Hochpunkt'), 'y =\u00a0−(−3)² −\u00a03 ·\u00a0(−3) −\u00a01: Hochpunkt');
+    assert.equal(heldNumbers('Drache – 3 Beeren'), 'Drache – 3\u00a0Beeren');
+    assert.equal(heldNumbers(''), '');
 });

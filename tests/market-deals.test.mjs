@@ -4,14 +4,14 @@ import test from 'node:test';
 import { MONEY } from '../src/games/coins.js';
 import { GOODS, STALLS, TILL } from '../src/data/market.js';
 import { PRICES } from '../src/data/prices.js';
-import { AT_ONCE, LAST_BERRIES, MOST_STARS, counted, help, levelOf, priceHow, pricesOf, roomFor, sale, sellable, settle, starsLeft } from '../src/market/deals.js';
+import { AT_ONCE, LAST_BERRIES, MOST_STARS, counted, help, levelOf, owned, priceHow, pricesOf, roomFor, sale, sellable, settle, starsLeft } from '../src/market/deals.js';
 import { euros, laidWith, moneyEntry } from '../src/tasks/money.js';
 import { fits } from '../src/tasks/entry.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
 import { MATHS } from '../src/tasks/topics.js';
 import { seeded } from './seeded.mjs';
 
-const GRADES = [1, 2, 3, 4, 5, 6, 7, 10], CLOSED = [[], ['math:times'], ['math:divide'], ['math:money'], ['math:times', 'math:divide', 'math:money']];
+const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12], CLOSED = [[], ['math:times'], ['math:divide'], ['math:money'], ['math:times', 'math:divide', 'math:money']];
 const FRUIT = STALLS.fruit.goods;
 const valueOf = (text) => { const [number, unit] = text.split('\u00a0'); return Math.round(Number(number.replace(',', '.')) * (unit === '€' ? 100 : 1)); };
 
@@ -44,12 +44,15 @@ test('every grade has prices for what bridges are built of', () => {
 });
 
 test('the last berries stay in the basket, and only what is there is sold', () => {
-    assert.deepEqual(sellable({ food: LAST_BERRIES, treats: {} }, FRUIT), {});
-    assert.deepEqual(sellable({ food: 5, treats: { nut: 4, salt: 2 } }, FRUIT), { nut: 4, berry: 2 });
-    assert.equal(sellable({ food: 20, treats: {} }, FRUIT).berry, AT_ONCE);
+    const some = { food: 5, treats: { nut: 4, salt: 2 } }, sold = (basket) => Object.fromEntries(FRUIT.map((good) => [good, sellable(basket, good)]).filter(([, many]) => many));
+    assert.deepEqual(sold({ food: LAST_BERRIES, treats: {} }), {});
+    assert.deepEqual(sold(some), { nut: 4, berry: 2 });
+    assert.deepEqual(owned(some, FRUIT), { nut: 4, berry: 5 }, 'what lies in the basket is all there is');
+    assert.equal(sellable({ food: 20, treats: {} }, 'berry'), AT_ONCE);
     assert.equal(roomFor('berry', { food: 20, treats: {} }), 0);
     assert.equal(roomFor('fig', { food: 0, treats: { fig: 7 } }), 2);
-    assert.deepEqual(sellable({ food: 5, treats: { nut: 4 }, materials: { wood: 12, crystal: 3 } }, STALLS.supplies.goods), { wood: AT_ONCE });
+    const wood = { food: 5, treats: { nut: 4 }, materials: { wood: 12, crystal: 3 } };
+    assert.deepEqual([owned(wood, STALLS.supplies.goods), sellable(wood, 'wood')], [{ wood: 12 }, AT_ONCE]);
     assert.equal(roomFor('wood', { materials: { wood: 90 } }), 9);
 });
 
@@ -66,8 +69,9 @@ test('what is asked fits the class: no rows before they are learned, no comma be
             assert.ok(one.gives > 0 && one.key && one.how, what);
             assert.ok(fits({ entry: one.entry, question: one.text }, one.entry.numbers), what);
             assert.ok(one.shown.includes(one.entry.numbers[0]) , what);
+            if (one.key.startsWith('three:')) assert.match(one.how, /^1 [^\n]+\.\n\d [^\n]+\.$/, `a line for every step: ${what}`);
             if (one.lies) { assert.ok(one.lies.length > 1 && one.lies.length <= 9, what); assert.equal(euros(one.lies.reduce((a, b) => a + b, 0)), one.entry.numbers[0] + one.entry.between[1]); }
-            if (one.chapter) assert.ok(chaptersOf(MATHS, Math.min(grade, 6)).some(({ id: chapter }) => chapter === one.chapter), what);
+            if (one.chapter) assert.ok([...chaptersOf(MATHS, Math.min(grade, 6)), ...chaptersOf(MATHS, grade)].some(({ id: chapter }) => chapter === one.chapter), what);
         }
     }
 });

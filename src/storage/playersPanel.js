@@ -1,14 +1,14 @@
 // "Wer spielt?": the players on this device, each with a shelf on a wall where their dragons stand, over a wooden sign with the name. Tap one to play with those dragons; a new player types a name or
-// picks one of a few proposals, and the one who is playing can take another name. Nothing leaves the phone.
+// keeps the default, and the one who is playing can take another name. Nothing leaves the phone.
 import './players.css';
 import { NAME_LETTERS } from '../data/players.js';
-import { canAdd, canRemove, currentName, isTaken, proposeNames, tidyName } from './players-value.js';
+import { canAdd, canRemove, currentName, isTaken, nextDefault, tidyName } from './players-value.js';
 import { getPlayers, removeOther, renameMe, startNewPlayer, switchTo } from './players.js';
 import { openAsking, wall } from './asking.js';
+import { pageOn } from './page.js';
 import { playerShelf } from './shelf.js';
 import { woodenSign } from './sign.js';
 
-const PROPOSALS = 5; // with the sign for other names they fill three rows
 const FOOT = (...buttons) => `<div class="asking-foot">${buttons.map(([name, text]) => `<button type="button" class="secondary" data-go="${name}">${text}</button>`).join('')}</div>`;
 const WALL = wall('<div class="name-wall"><div class="name-signs"></div></div>');
 
@@ -52,21 +52,20 @@ export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
             showList();
         };
 
-        function showNames(typed = forNew ? '' : currentName(players)) {
-            const { world, signs } = show({
+        function showName() {
+            const { world } = show({
                 title: 'Wie willst du heißen?',
-                hint: 'Schreib einen Namen oder nimm dir ein Schild. Er bleibt auf diesem Gerät.',
+                hint: 'Schreib deinen Namen. Er bleibt auf diesem Gerät.',
                 back: onlyName ? null : showList,
-                world: WALL,
+                world: pageOn('Mein Name'),
             });
-            const form = document.createElement('form');
-            form.className = 'players-own';
-            form.innerHTML = `<input type="text" aria-label="Dein Name" placeholder="Dein Name" maxlength="${NAME_LETTERS}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"><button type="submit">Fertig</button>`;
-            signs.before(form);
-            const field = form.querySelector('input'), taken = players.list.map((player) => player.name);
-            field.value = typed;
-            for (const name of proposeNames(Math.random, PROPOSALS, taken)) signs.append(woodenSign(name, { name }, { className: 'players-entry' }));
-            signs.append(woodenSign('Andere Namen', { go: 'more' }, { quiet: true }));
+            const lines = world.querySelector('.page-lines'), next = world.querySelector('.subjects-done');
+            lines.classList.add('name-line');
+            lines.innerHTML = `<form><input type="text" aria-label="Dein Name" placeholder="Dein Name" maxlength="${NAME_LETTERS}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></form>`;
+            const form = lines.querySelector('form'), field = form.querySelector('input');
+            field.value = forNew ? nextDefault(players) : currentName(players);
+            field.addEventListener('focus', () => field.select()); // what is written next takes its place
+            next.addEventListener('click', () => form.requestSubmit());
             form.addEventListener('submit', (event) => {
                 event.preventDefault();
                 const name = tidyName(field.value), mine = forNew ? null : players.current;
@@ -74,7 +73,7 @@ export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
                 scene.say(name ? 'So heißt hier schon jemand. Schreib einen anderen Namen.' : 'Schreib deinen Namen in das Feld.');
                 field.focus();
             });
-            if (onlyName) world.querySelector('[type="submit"]').focus({ preventScroll: true });
+            if (onlyName) next.focus({ preventScroll: true });
         }
 
         // Taking a player off the device: pick who, then say yes once more. The one who is playing cannot go.
@@ -96,19 +95,17 @@ export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
 
         const GO = {
             list: showList,
-            new: () => { forNew = true; showNames(); },
-            rename: () => { forNew = false; showNames(); },
+            new: () => { forNew = true; showName(); },
+            rename: () => { forNew = false; showName(); },
             remove: showRemovable,
-            more: (world) => showNames(world.querySelector('input').value),
         };
         async function tap(event) {
-            const target = event.target.closest('button'), world = event.currentTarget;
+            const target = event.target.closest('button');
             if (!target) return;
-            const { player, name, remove, gone, go } = target.dataset;
-            if (go) GO[go](world);
+            const { player, remove, gone, go } = target.dataset;
+            if (go) GO[go]();
             // the one already playing: nothing to change
             else if (player) { if (player === players.current) done(); else switchTo(player); }
-            else if (name) take(name);
             else if (remove) askRemove(remove);
             else if (gone) {
                 target.disabled = true;
@@ -118,6 +115,6 @@ export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
             }
         }
 
-        if (onlyName) showNames(); else showList();
+        if (onlyName) showName(); else showList();
     });
 }

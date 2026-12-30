@@ -95,8 +95,10 @@
 }
 .base-board.base-show { transform: translate(-50%, 0); opacity: 1; }
 @media (min-width: 700px) and (min-height: 700px) { .base-board { padding: 10px 18px; font-size: 21px; } }
-/* in the overview what is said lies over the things in front, so that no cavern is covered */
-.base:not(.base-inside) > .base-board { top: auto; bottom: max(6px, env(safe-area-inset-bottom)); display: grid; place-items: center; min-height: calc(var(--front) - 14px); min-width: min(100% - 24px, 420px); pointer-events: none; }
+/* in the overview what is said lies down in front, so that no cavern is covered: a few words between the basket and the board, more of them over both in a narrow window */
+.base:not(.base-inside) > .base-board { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); max-width: min(100% - 200px, 420px); }
+.base:not(.base-inside) > .base-board.base-long { bottom: max(6px, env(safe-area-inset-bottom)); display: grid; place-items: center; min-height: calc(var(--front) - 14px); min-width: min(100% - 24px, 420px); max-width: calc(100% - 24px); }
+@media (min-width: 641px) { .base:not(.base-inside) > .base-board.base-long { min-width: 0; max-width: calc(100% - 200px); } } /* there is room between them for a long line, too */
 
 /* ---------- the things in front ---------- */
 
@@ -114,9 +116,9 @@
 }
 .base-front > .base-thing { flex: 0 0 auto; height: 100%; min-width: 64px; }
 .base-front > .base-thing svg { display: block; height: 100%; width: auto; overflow: visible; margin: 0 auto; }
-/* in a narrow window the board lies over them: no handle looks out behind it */
+/* in a narrow window a long line lies over them: no handle looks out behind it */
 .base-front > .base-thing { transition: opacity 0.25s; }
-@media (max-width: 640px) { .base:not(.base-inside) > .base-board.base-show + .base-front > .base-thing { opacity: 0; } }
+@media (max-width: 640px) { .base:not(.base-inside) > .base-board.base-long.base-show + .base-front > .base-thing { opacity: 0; } }
 .base-front:has(> .base-top) { height: 230px; flex-direction: column; align-items: stretch; background: linear-gradient(transparent, rgb(24 18 22 / 0.7) 60%); pointer-events: auto; } /* a dragon with its wishes, where no world can be drawn */
 /* nothing lies behind them but the cavern: each has its own soft shadow on the rock under it */
 .base-front > .base-thing { position: relative; pointer-events: auto; }
@@ -137,7 +139,7 @@
 .base-word { position: absolute; left: 50%; bottom: calc(92% + 1px); translate: -50% 0; font: 700 16px/1.1 var(--lettering); color: #fff6e2; white-space: nowrap; text-shadow: 0 0 3px #241812, 0 0 3px #241812, 0 1px 2px #241812, 0 0 6px rgb(36 24 18 / 0.8); }
 /* a phone whose writing is set large: the page has few points then, and every letter is seen larger */
 @media (max-width: 300px) {
-    .base-signs > .sign-board { --nails: 10px; font-size: 11.5px; }
+    .base-signs > .sign-board { --nails: 2px; font-size: 12px; }
     .base-signs { gap: 4px; }
     .base-front { padding-inline: 6px; gap: 3px; }
     .base-front > .base-thing svg { max-width: 29vw; }
@@ -208,32 +210,20 @@
     bottom: 74%;
     display: flex;
     gap: 2px;
-    padding: 3.5px 6.5px;
-    border: var(--line) solid var(--edge);
-    border-radius: 14px;
-    background: #fff7e2;
+    padding: 7px 8px;
+    isolation: isolate;
     translate: -50% 0;
     pointer-events: none;
     animation: base-need 2.6s ease-in-out infinite;
 }
 .base-need[hidden] { display: none; }
-.base-need svg { flex: none; display: block; width: 21px; height: 21px; color: #f0d9ac; }
-.base-need.base-says { align-items: center; gap: 5px; padding: 4px 10px 5px 7px; font: 600 15.5px/1.2 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; white-space: nowrap; color: var(--ink); z-index: 6; }
-.base-need.base-says::after { top: calc(100% - 4px); width: 7px; height: 7px; border-width: 0 var(--line) var(--line) 0; border-radius: 0; rotate: 45deg; } /* spoken, not thought */
+.base-need { transition: opacity 0.2s; }
+.base-behind:not(.base-says), .hollow-signs .base-unseen { opacity: 0; pointer-events: none; } /* behind the name, or the dragon that speaks is out of sight (hollow/hollow.js) */
+.base-need > svg:not(.thought, .balloon) { flex: none; display: block; width: 21px; height: 21px; color: #f0d9ac; }
+.base-need > .thought { position: absolute; left: 50%; top: 50%; z-index: -1; overflow: visible; translate: -50% -50%; } /* kit/thinks.js */
+.base-need.base-says.speaks { align-items: center; gap: 7px; text-align: left; padding: 9px 17px 10px 14px; font: 600 15.5px/1.2 var(--lettering); white-space: normal; text-wrap: balance; width: max-content; max-width: min(240px, 100vw - 24px); color: var(--ink); z-index: 6; }
 .hollow-signs .base-need { pointer-events: auto; }
 .hollow-signs .base-need::before { content: ''; position: absolute; inset: -9px -8px; } /* large enough for a finger */
-.base-need::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: calc(100% + 2px);
-    width: 6px;
-    height: 6px;
-    border: var(--line) solid var(--edge);
-    border-radius: 50%;
-    background: #fff7e2;
-    translate: -50% 0;
-}
 @keyframes base-need { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
 /* Well again: a little jump and stars. */
 .base-cheer {

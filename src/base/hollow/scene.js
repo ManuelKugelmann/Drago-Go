@@ -5,9 +5,10 @@ import { pictureOf } from '../../ambient/kinds.js';
 import { ROOM, shineOf as lampLight } from '../../ambient/shine.js';
 import { artPath, numbersPath } from '../../art.js';
 import { EGG_PLACE } from '../../data/egg.js';
-import { HEAPS } from '../../data/heaps.js';
+import { FEET, HEAPS } from '../../data/heaps.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { SHADES } from '../../data/hollowShade.js';
+import { FLOORS } from '../../data/hollowFloors.js';
 import { SPILLS } from '../../data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../../data/hollowThings.js';
 import { LIGHTS } from '../../data/light.js';
@@ -22,7 +23,8 @@ import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 import { fireIn, lampsNear, lanternAt } from './lamps.js';
-import { heapInside, lampInside, shadeInside, vistaBehind } from './relief.js';
+import { groupPictures, heapPictures, lying } from './heap.js';
+import { heapBefore, heapBox, heapInside, lampInside, shadeInside, stonesAt, vistaBehind } from './relief.js';
 import { shadePicture } from './shade.js';
 import { boardShape, pieceMesh, spotOn, wordsMesh, wordsPicture } from './signs.js';
 import { idling } from './idle.js';
@@ -89,6 +91,9 @@ export async function createHollowScene(canvas) {
     }
     /** Which way every spot of a painting faces (scripts/shape-hollow.py), half as large; null: not known, or not for this device. */
     const shapeOf = async (name, most) => (rich ? loadPicture(`deep/${name}-shape`, most / 2) : null);
+    const nothing = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
+    /** Meshes are drawn in the order they were made: what is still on its way keeps its place under what comes sooner and lies on it. */
+    const keepPlace = (key) => stage.mesh(key, { positions: new Float32Array(), uvs: new Float32Array() }, nothing, { edges: true });
     async function fetchRock() {
         const one = HOLLOW, most = pixelsAcross(one.unit, canvas.clientWidth, canvas.clientHeight, sceneRatio(), SHARP), [rock, shape, net] = await Promise.all([loadPicture(`deep/${one.picture}`, most), shapeOf(one.picture, most), fetch(numbersPath(`deep/${one.picture}`)).then((answer) => answer.json()).catch(() => null)]);
         if (!stage) { letGo(rock); letGo(shape); return; }
@@ -98,9 +103,7 @@ export async function createHollowScene(canvas) {
         if (shaped) stage.forms(FORMS);
         stage.mesh('rock', netMesh(one, relief), rock, { edges: true, shape });
         letGo(shape);
-        // meshes are drawn in the order they were made: a wing keeps its place between the rock and the boards that lie on it
-        const nothing = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
-        for (const { picture } of one.wings ?? []) stage.mesh(picture, { positions: new Float32Array(), uvs: new Float32Array() }, nothing, { edges: true });
+        for (const { picture } of one.wings ?? []) keepPlace(picture); // between the rock and the boards that lie on it
         letGo(rock); // the graphics card has it now
         world = one;
         const [wide, tall] = one.unit, { away: eye } = one;
@@ -180,25 +183,82 @@ export async function createHollowScene(canvas) {
         if (stage && painted) stage.mesh(`spill-${id}`, pieceMesh(world, relief, SPILLS[id]), painted, { edges: true });
         letGo(painted);
     }
+    const joined = new Set(); // ids of the caverns one can walk into: the ledge goes on into them
+    /** What joins an open cavern to the rock: the thickness of the wall round its opening and the ground of the ledge that runs on in there. Under the rock, over the view. */
+    async function join(id) {
+        if (!FLOORS[id] || joined.has(id)) return;
+        joined.add(id);
+        const painted = await loadPicture(`deep/things/way-in-${id}`);
+        if (stage && painted && joined.has(id)) stage.mesh(`way-in-${id}`, pieceMesh(world, relief, FLOORS[id]), painted, { soft: true });
+        letGo(painted);
+    }
+    const heaped = new Map(), hungAt = new Map(); // room id -> how much of its heap lies there; the pictures of its stones, by the key of what they hang on
+    const piles = new Map(), whole = new Map(); // by the name of a painted heap: its painting, only as long as openings are being furnished; and the picture of all its stones, which many openings share
+    const pileOf = (id) => (HEAPS[id] ? `base/heap-${HEAPS[id]}` : 'base/heap');
+    function pile(id) {
+        const name = pileOf(id);
+        if (!piles.has(name)) piles.set(name, loadPicture(name).then((painted) => painted ?? loadPicture('base/heap')));
+        return piles.get(name);
+    }
+    /** Stones lie there (hung: [how to hang them, their picture]) or are gone; what hung there before is given back. */
+    function lie(id, key, hung) {
+        const at = `${key}-${id}`, before = hungAt.get(at);
+        if (hung) { hung[0](at, hung[1]); hung[1].width = 0; } else stage.remove(at); // the graphics card has it now
+        if (before && ![...whole.values()].includes(before)) stage.forget(before);
+        hungAt.set(at, hung?.[1]);
+    }
+    /** The stones of an opening: while they shut it the far ones lie behind its arch, the near ones on the ledge before it, over what has run out there; when the way is free a few stay at the feet of the arch. */
+    async function heap(id, left) {
+        if (heaped.get(id) === left) return;
+        heaped.set(id, left);
+        const feet = left ? [] : FEET[id] ?? [], painted = (left || feet.length) && await pile(id);
+        if (!stage || heaped.get(id) !== left) return;
+        const hung = {}, size = painted && sizeOf(painted), aspect = painted && size[0] / size[1];
+        const lay = (name, { shadow: under, near }, mesh) => { // the stones lie before their shadow, and that before the rock
+            for (const [kind, one, before, thin] of [['shadow', under, 1, 3], ['near', near, 3, 1]]) hung[`${name}-${kind}`] = [(key, picture) => stage.mesh(key, mesh(before, thin), picture, { edges: true }), one];
+        };
+        if (painted && left) {
+            const { corners, uv } = heapInside(world, relief, id, aspect), lies = lying(id, left, heapBox(world, id, aspect).within), known = left === 1 && whole.get(pileOf(id));
+            const all = heapPictures(painted, size, known ? { ...lies, far: [] } : lies);
+            if (left === 1 && !known) whole.set(pileOf(id), all.far);
+            hung['heap-far'] = [(key, picture) => stage.panel(key, corners, picture, uv), known || all.far];
+            if (all.near) lay('heap', all, (before, thin) => heapBefore(world, relief, id, aspect, before, thin));
+        }
+        if (painted) for (const [group, ...where] of feet) { const one = groupPictures(painted, size, id, group); lay(`foot-${group}`, one, (before, thin) => stonesAt(world, relief, id, where, one, before, thin)); }
+        for (const key of ['heap-far', 'heap-shadow', 'heap-near', 'foot-left-shadow', 'foot-left-near', 'foot-right-shadow', 'foot-right-near']) lie(id, key, hung[key]);
+    }
     const shadeUnder = (key, [x, y, z], wide) => stage.sheet(key, { at: [x, y, z - 1], width: wide, height: wide * 0.2, below: 0.5, picture: shade, shared: true });
+    let furnishing = 0;
     // what lies behind the openings and before them
     async function furnish() {
         if (!world) return;
-        for (const { id, vista: { art, part }, state, left } of openings) {
-            const vista = state === 'rock' ? null : await picture(art, part);
-            const stones = state === 'open' ? null : (HEAPS[id] && await picture(`base/heap-${HEAPS[id]}`)) || await picture('base/heap');
-            if (!stage) return;
-            const { corners, uv } = vistaBehind(world, id, vista?.shape ?? 2);
-            if (vista) show(`vista-${id}`, corners, vista, uv);
-            else stage.panel(`vista-${id}`, corners, dark, [0, 0, 1, 1]);
-            if (!stones) stage.remove(`heap-${id}`);
-            else { const heap = heapInside(world, relief, id, left, stones.shape); show(`heap-${id}`, heap.corners, stones, heap.uv); }
-            shadeIn(id, !stones);
-            if (vista) await spill(id);
-            burn(id, state);
+        furnishing += 1;
+        for (const { id, state, left } of openings) {
+            if (state !== 'rock' && SPILLS[id] && !spilt.has(id)) keepPlace(`spill-${id}`);
+            const lies = state === 'open' ? (FEET[id] ?? []).map(([group]) => `foot-${group}`) : ['heap'];
+            if (!lies.length || heaped.get(id) === (state === 'open' ? 0 : left)) continue;
+            pile(id); // all are on their way at once
+            for (const name of lies) for (const kind of ['shadow', 'near']) if (!hungAt.get(`${name}-${kind}-${id}`)) keepPlace(`${name}-${kind}-${id}`);
+        }
+        try { for (const one of openings) await furnishOne(one); } finally {
+            furnishing -= 1;
+            if (!furnishing) { for (const painted of piles.values()) painted.then(letGo); piles.clear(); }
         }
         lightCaverns();
         news += 1;
+    }
+    async function furnishOne({ id, vista: { art, part }, state, left }) {
+        const vista = state === 'rock' ? null : await picture(art, part);
+        const stones = state !== 'open';
+        if (!stage) return;
+        const { corners, uv } = vistaBehind(world, id, vista?.shape ?? 2);
+        if (vista) show(`vista-${id}`, corners, vista, uv);
+        else stage.panel(`vista-${id}`, corners, dark, [0, 0, 1, 1]);
+        shadeIn(id, !stones);
+        if (vista) await spill(id);
+        await heap(id, stones ? left : 0);
+        if (vista && !stones) await join(id); else if (joined.delete(id)) stage.remove(`way-in-${id}`); // stones lie on the sill, over all of it
+        burn(id, state);
     }
     /** The light a child has chosen for a cavern shines in it. */
     function lightCaverns() {

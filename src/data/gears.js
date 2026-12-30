@@ -16,6 +16,7 @@
  *          big: turns of the big wheel, between: a wheel in the middle that changes nothing, uneven: pairs of teeth that do not go into each other
  *   sum    sacks at the same distance, one is still empty: how heavy must it be?  to: the most on one side, step, three: three sacks beside the empty one
  *   far    the same with distances: weight times hook on both sides.  weights: [least, most], left: sacks there, right: sacks beside the empty one
+ *   twins  two empty sacks that weigh the same, an equation to be seen: how heavy is each?  forms: 'one' both on the right, 'two' one on each side; weights: [least, most] of the others
  *   hang   a full sack: at which hook does the beam stand level?  same: one sack on each side, as heavy as each other
  * needs: topics of the running year (topics.js); while the class has not had one of them `less` is taken instead of what is named there.
  */
@@ -29,9 +30,16 @@ export const GEARS_BY_GRADE = [
         far: { weights: [2, 12], left: 1, right: 0 }, hang: { weights: [2, 12], left: 1, right: 0 } },
     { from: 5, round: { way: 1, gap: 1, turns: 2, far: 3, hang: 1 }, way: { wheels: [5, 6] }, turns: { small: [6, 7, 8, 9, 12], ratio: [2, 5], big: [2, 5], between: true },
         far: { weights: [2, 12], left: 2, right: 0 }, hang: { weights: [2, 12], left: 2, right: 0 } },
-    { from: 7, round: { gap: 1, turns: 2, far: 3, hang: 2 }, turns: { uneven: [[8, 12], [8, 20], [10, 15], [10, 25], [12, 16], [12, 18], [12, 30], [14, 21], [16, 24], [18, 24]], big: [2, 6], between: true },
+    { from: 7, round: { gap: 1, turns: 2, far: 2, twins: 2, hang: 1 }, twins: { forms: ['one'], weights: [2, 12] }, turns: { uneven: [[8, 12], [8, 20], [10, 15], [10, 25], [12, 16], [12, 18], [12, 30], [14, 21], [16, 24], [18, 24]], big: [2, 6], between: true },
+        far: { weights: [2, 15], left: 2, right: 1 }, hang: { weights: [2, 15], left: 2, right: 1 }, less: { 'math:equation': { round: { gap: 1, turns: 2, far: 3, hang: 2 } } } },
+    { from: 8, round: { turns: 2, far: 1, twins: 4, hang: 1 }, twins: { forms: ['one', 'two', 'two'], weights: [2, 12] }, turns: { uneven: [[8, 12], [8, 20], [10, 25], [12, 16], [12, 30], [14, 21], [16, 24], [16, 40], [18, 24], [18, 45], [20, 48]], big: [2, 6], between: true },
         far: { weights: [2, 15], left: 2, right: 1 }, hang: { weights: [2, 15], left: 2, right: 1 } },
 ];
+
+// The chapters of the exercise book a machine can count for, in this order; which way a wheel turns counts for none.
+const EQUATIONS = ['math:terms', 'math:equation', 'math:times'], GEARS_CHAPTERS = { turns: ['math:divide', 'math:linkedTerms', 'math:ruleOfThree'], sum: ['math:plus'], far: EQUATIONS, twins: ['math:equation'], hang: EQUATIONS };
+/** The first of them the class has, or null. has: tells whether it has a chapter. */
+export const gearsChapter = (kind, has) => GEARS_CHAPTERS[kind]?.find(has) ?? null;
 
 /** What stands behind the little gate, another thing at every machine: [picture of public/art/things, how wide, in shares of the gate]. */
 export const GEARS_BEHIND = [['lantern', 0.42], ['crystal-1', 0.42], ['crystal-3', 0.42], ['crystal-5', 0.42], ['ember-lantern', 0.66], ['material-crystal', 0.8], ['supply-honey', 0.72], ['book-red', 0.84], ['food-nut', 0.8], ['nest', 0.9], ['room-teddy', 0.8], ['toy-ball', 0.72], ['kite', 0.6], ['map', 0.8]];
@@ -46,6 +54,7 @@ export const GEARS_TEXT = {
     turns: ({ ask, given }) => (ask === 'crank' ? `Das große Rad soll sich ${often(given)} drehen. Wie oft kurbelst du?` : `Du kurbelst ${often(given)}. Wie oft dreht sich das große Rad?`),
     sum: () => 'Mach den Balken gerade: Wie schwer muss der leere Sack sein?',
     far: () => 'Mach den Balken gerade: Wie schwer muss der leere Sack sein?',
+    twins: () => 'Mach den Balken gerade: Wie schwer muss jeder leere Sack sein?',
     hang: () => 'Mach den Balken gerade: An welchen Haken muss der Sack?',
     right: ['Genau!', 'Es läuft!', 'Richtig!', 'Super!'],
     // why it was not right: what the machine has just shown
@@ -61,6 +70,7 @@ export const GEARS_TEXT = {
     soCrank: ({ given, small, teeth, answer }) => (given === 1 ? `${teeth} : ${small} = ${answer}. Nach ${often(answer)} Kurbeln ist das große Rad einmal herum.` : `${given} · ${teeth} = ${given * teeth} Zähne, ${given * teeth} : ${small} = ${answer}. Also ${often(answer)} kurbeln.`),
     soBig: ({ given, small, teeth, answer }) => `${given} · ${small} = ${given * small} Zähne, ${given * small} : ${teeth} = ${answer}. Es dreht sich ${often(answer)}.`,
     soPull: ({ left, right }) => `Links ${left}, rechts ${right}: Der Balken steht gerade.`,
+    soTwins: ({ left, right, less, than, many, rest, answer }) => `${left} = ${right}.${less ? ` Beide minus ${less}: ${than}.` : ''} Also ${many === 1 ? '' : `${many} · x = ${rest} und `}x = ${answer}.`,
     soHook: 'Gleich schwer und gleich weit weg: Der Balken steht gerade.',
     // the first time: what is what, on the things themselves
     first: {
@@ -71,6 +81,7 @@ export const GEARS_TEXT = {
         sack: 'Die Zahl sagt, wie schwer ein Sack ist.',
         hooks: 'Weiter außen zieht ein Sack mehr: Gewicht mal Haken.',
         same: 'Weiter außen zieht ein Sack mehr.',
+        twins: 'Die leeren Säcke sind alle gleich schwer: jeder wiegt x.',
     },
     won: (name, right, all) => `Das alte Räderwerk läuft wieder! ${right} von ${all} gleich beim ersten Mal.`,
     lost: (name, right, all, needed) => `${right} von ${all} gleich beim ersten Mal. Schaffst du ${needed}?`,

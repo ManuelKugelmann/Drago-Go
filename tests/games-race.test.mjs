@@ -101,6 +101,19 @@ test('typed sums with four and five gates: as many different numbers, none below
 // Every kind of language task that can come up in this game.
 const asked = [...new Set(Object.values(LANGUAGE_BY_GRADE).flat().flatMap((row) => Object.keys(row.kinds)))].filter((kind) => !KINDS_WITH_OVERLAP.includes(kind));
 
+test('a question whose answers cannot be read on the boards of the screen is not asked', () => {
+    const random = seeded(12), short = (gate) => gate.choices.every((text) => text.length <= 8);
+    let long = 0;
+    for (const subject of ['german', 'english']) for (const grade of [4, 8, 12]) for (let i = 0; i < 150; i++) {
+        if (!short(drawGate({ subject, grade, random }))) long += 1;
+        const gate = drawGate({ subject, grade, random, readable: short });
+        assert.ok(gate && short(gate) && gate.choices.length >= 3 && gate.choices[gate.right] === gate.answer, `${subject} ${grade}: ${gate?.choices}`);
+    }
+    assert.ok(long > 50, `${long} gates with a long answer where nobody measures`);
+    // the race of a screen that can read nothing still has all its gates: sums of the times tables
+    assert.ok(createGates({ subject: 'german', grade: 12, random, closed: [], readable: () => false }).every((gate) => gate.choices.length >= 2 && / · /.test(gate.question)));
+});
+
 test('language: nothing is the right answer in one place and a wrong one for the same question in another', () => {
     for (const id of asked) {
         const kind = LANGUAGE_KINDS[id];
@@ -386,8 +399,8 @@ test('the race rules stay pure', () => {
 test('the sign over the boards: what is asked and its sentence have a line each; a low sign leaves out what a gap says by itself', () => {
     assert.equal(signText('Was passt?  Mia ___ das Tor.', true), 'Was passt?\nMia ___\u00a0das Tor.');
     assert.equal(signText('Was passt?  Mia ___ das Tor.', false), 'Mia ___\u00a0das Tor.');
-    assert.equal(signText('Welches Wort schreibt man groß?  … der hund bellt …', true), 'Welches Wort schreibt man groß?\n… der hund bellt …');
-    assert.equal(signText('Welches Wort schreibt man groß?  … der hund bellt …', false), 'Welches Wort schreibt man groß? … der hund bellt …', 'without a gap nothing says what is asked');
+    assert.equal(signText('Welches Wort schreibt man groß?  … der hund bellt …', true), 'Welches Wort schreibt man groß?\n…\u00a0der hund bellt\u00a0…');
+    assert.equal(signText('Welches Wort schreibt man groß?  … der hund bellt …', false), 'Welches Wort schreibt man groß? …\u00a0der hund bellt\u00a0…', 'without a gap nothing says what is asked');
     for (const low of [true, false]) assert.equal(signText('7 · 8 = ?', low), '7 · 8 = ?');
     for (const [subject, grade] of [['german', 2], ['german', 4], ['english', 4], ['math', 3]]) {
         for (const gate of createGates({ subject, grade, random: seeded(`sign ${subject} ${grade}`), count: 8 })) {

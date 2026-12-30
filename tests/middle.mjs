@@ -7,13 +7,52 @@ import { assertLinked, isLinked } from './linked.mjs';
 
 const plain = (text) => text.replaceAll('\u00ad', '').replace(/\u00a0/g, ' ').replace(/(\d) (?=\d{3}\b)/g, '$1').replaceAll('−', '-').replace(/(\d),(?=\d)/g, '$1.');
 const all = (text) => text.match(/\d+/g).map(Number), sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
+const numbersIn = (text) => text.match(/-?\d+/g).map(Number);
 const isPrime = (one) => one > 1 && Array.from({ length: one - 2 }, (_, i) => i + 2).every((by) => one % by);
 const middle = (numbers) => numbers.sort((a, b) => a - b)[(numbers.length - 1) / 2];
 
+const MANY = { Doppelte: 2, Dreifache: 3, Vierfache: 4, 'Fünffache': 5, Sechsfache: 6, 'die Hälfte': 2, 'ein Drittel': 3, 'ein Viertel': 4, 'ein Fünftel': 5 };
+/** 3(x + 4), x : 2 - 5 or a whole equation with a number for x. */
+const withX = (text, x) => Function('x', `return ${text.replaceAll('·', '*').replaceAll(':', '/').replace(/(\d)(?=[x(])/g, '$1*').replace('=', '===')}`)(x);
+/** What is said about x -> what it is worth. */
+const SAID = [
+    [/^das (\S+) von x, (vermehrt|vermindert) um (\d+)$/, (m, x) => MANY[m[1]] * x + (m[2] === 'vermehrt' ? +m[3] : -m[3])],
+    [/^das (\S+) der (Summe|Differenz) aus x und (\d+)$/, (m, x) => MANY[m[1]] * (x + (m[2] === 'Summe' ? +m[3] : -m[3]))],
+    [/^(\d+) weniger als das (\S+) von x$/, (m, x) => MANY[m[2]] * x - m[1]],
+    [/^(\S+ \S+) von x, vermehrt um (\d+)$/, (m, x) => x / MANY[m[1]] + +m[2]],
+    [/^(\S+ \S+) der Summe aus x und (\d+)$/, (m, x) => (x + +m[2]) / MANY[m[1]]],
+];
+/** A short story -> the number looked for, reckoned backwards. */
+const LOOKED_FOR = [
+    [/^Das (\S+) einer Zahl, (vermehrt|vermindert) um (\d+), ist (\d+)$/, (m) => (m[2] === 'vermehrt' ? m[4] - m[3] : +m[4] + +m[3]) / MANY[m[1]]],
+    [/^Eine Zahl plus (\d+), das Ganze mal (\d+), ist (\d+)$/, (m) => m[3] / m[2] - m[1]],
+    [/^Das (\S+) einer Zahl ist um (\d+) größer als sie$/, (m) => m[2] / (MANY[m[1]] - 1)],
+    [/^Drei Zahlen hintereinander sind zusammen (\d+)$/, (m) => m[1] / 3 - 1],
+    [/^Zwei Drachen sind zusammen (\d+), einer (\d+) Jahre älter$/, (m) => (m[1] - m[2]) / 2],
+    [/^Buch und Stift kosten (\d+) €, das Buch (\d+) € mehr$/, (m) => (m[1] - m[2]) / 2],
+    [/^Rechteck: (\d+) cm länger als breit, Umfang (\d+) cm$/, (m) => (m[2] / 2 - m[1]) / 2],
+    [/^Gleichschenkliges Dreieck: Basis (\d+) cm, Umfang (\d+) cm$/, (m) => (m[2] - m[1]) / 2],
+    [/^Eine Fahrt: (\d+) € und dazu (\d+) € je km, zusammen (\d+) €$/, (m) => (m[3] - m[1]) / m[2]],
+];
+const found = (list, text, ...rest) => { for (const [says, way] of list) { const m = text.match(says); if (m) return way(m, ...rest); } return assert.fail(`nobody knows: ${text}`); };
+
+/** What goes with what, sorted by hand. */
+const TOGETHER = {
+    direkt: /^(Zahl der Brezen|Fahrzeit|Seitenlänge und Umfang|Menge Benzin|Arbeitsstunden|Umdrehungen|Blätter|Länge auf der Karte|Gewicht|Betrag)/,
+    indirekt: /^(Tempo|Gleich schnelle|Zahl der (Gäste|Pumpen|Drachen)|Länge und Breite|Schrittlänge|Fläche|Ausgaben|Preis für)/,
+    'weder noch': /^(Alter|Seitenlänge und Fläche|Weg und Preis|Dein Alter|Zahl der (Eier|Sänger)|Brenndauer|Uhrzeit|Schuhgröße|Gespräch)/,
+};
+const howTogether = (xs, ys) => (new Set(xs.map((x, i) => ys[i] / x)).size === 1 ? 'direkt' : new Set(xs.map((x, i) => x * ys[i])).size === 1 ? 'indirekt' : 'weder noch');
+const STEPS = { Hundertstel: 0.01, Zehntel: 0.1, Einer: 1, Zehner: 10, Hunderter: 100, Tausender: 1000, Zehntausender: 10000 }, countdown = (from) => Array.from({ length: from }, (_, i) => from - i);
+/** From the right: a letter smaller than the largest one behind it is taken away. */
+const romanWorth = (text) => [...text].reverse().map((letter) => ({ I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 })[letter]).reduce(({ value, most }, one) => ({ value: value + (one < most ? -one : one), most: Math.max(most, one) }), { value: 0, most: 0 }).value;
 const raised = (text) => Number([...text].map((one) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(one)).join(''));
 /** 3 * (x - 4) + 2x and the like at two places: equal terms are equal there, however they are written. */
 const termAt = (text) => [3, 7.5].map((x) => Function('x', `return ${text.replaceAll('·', '*').replace(/(\d)x/g, '$1*x').replaceAll('x²', '(x*x)')}`)(x)).join('|');
 const once = (n, all, m) => (all / n) * m, sharedOut = (n, time, m) => (n * time) / m;
+
+const CORNERS = { 'Fünfeck': 5, Sechseck: 6, Achteck: 8, Neuneck: 9, Zehneck: 10, 'Zwölfeck': 12 };
+const byAngles = (three) => { const largest = Math.max(...three); return { word: largest < 90 ? 'spitzwinklig' : largest > 90 ? 'stumpfwinklig' : 'rechtwinklig' }; };
 
 /** The question in a pattern -> what is right: a number, or for a thing to be picked a function of the choice. */
 const WAYS = [
@@ -21,6 +60,14 @@ const WAYS = [
     [/^(\d+) = ([\d ·]+) · \?$/, (m) => m[1] / all(m[2]).reduce((a, b) => a * b)],
     [/^Welche Zahl ist eine Primzahl\?$/, () => isPrime],
     [/^Welche Zahl ist durch (\d+) teilbar\?$/, (m) => (one) => one % m[1] === 0],
+    [/^([\d.]+) auf (\S+) gerundet = \?$/, (m) => +(Math.round(m[1] / STEPS[m[2]] + 1e-9) * STEPS[m[2]]).toFixed(3)],
+    [/^Welche Zahl wird auf (\S+) gerundet zu (\d+)\?$/, (m) => ({ one: (choice) => Math.round(plain(choice) / STEPS[m[1]]) * STEPS[m[1]] === +m[2] })],
+    [/^Welches Ergebnis passt zu (\d+) ([-+·]) (\d+)\?$/, (m) => ({ one: (choice) => +plain(choice) === { '+': +m[1] + +m[3], '-': m[1] - m[3], '·': m[1] * m[3] }[m[2]] })],
+    [/^([IVXLCDM]+) = \?$/, (m) => romanWorth(m[1])],
+    [/^Welche Zahl ist (\d+)\?$/, (m) => ({ one: (choice) => romanWorth(choice) === +m[1] })],
+    [/^Größter gemeinsamer Teiler von (\d+) und (\d+)$/, (m) => countdown(+m[1]).find((one) => m[1] % one === 0 && m[2] % one === 0)],
+    [/^Kleinstes gemeinsames Vielfaches von (\d+) und (\d+)$/, (m) => countdown(m[1] * m[2]).reverse().find((one) => one % m[1] === 0 && one % m[2] === 0)],
+    [/^Welche Zahl teilt (\d+) und (\d+)\?$/, (m) => ({ one: (choice) => m[1] % choice === 0 && m[2] % choice === 0 })],
     [/^Welche Zahl ist durch 2 und durch 3 teilbar\?$/, () => (one) => one % 6 === 0],
     [/^Rechteck: (\d+) (\w+) lang, (\d+) \2 breit\. {2}Flächeninhalt = \?$/, (m) => [m[1] * m[3], `${m[2]}²`]],
     [/^Rechteck: (\d+) (\w+) lang, (\d+) \2 breit\. {2}Umfang = \?$/, (m) => [2 * m[1] + 2 * m[3], m[2]]],
@@ -32,11 +79,68 @@ const WAYS = [
     [/^Trapez: (\d+) (\w+) und (\d+) \2 sind parallel, Höhe (\d+) \2\. {2}Flächeninhalt = \?$/, (m) => [((+m[1] + +m[3]) / 2) * m[4], `${m[2]}²`]],
     [/^Quader: (\d+) cm lang, (\d+) cm breit, (\d+) cm hoch\. {2}Volumen = \?$/, (m) => [m[1] * m[2] * m[3], 'cm³']],
     [/^Würfel: Jede Kante ist (\d+) cm lang\. {2}Volumen = \?$/, (m) => [m[1] ** 3, 'cm³']],
-    [/^Würfel: Jede Kante ist (\d+) cm lang\. {2}Oberfläche = \?$/, (m) => [6 * m[1] ** 2, 'cm²']],
+    [/^Würfel: (\d+) cm³ Volumen\. {2}Kante = \?$/, (m) => [Math.round(Math.cbrt(m[1])), 'cm']],
+    [/^Quader: (\d+) cm lang, (\d+) cm breit, (\d+) cm hoch\. {2}Oberfläche = \?$/, (m) => [2 * (m[1] * m[2] + m[2] * m[3] + m[1] * m[3]), 'cm²']],
+    [/^Kiste ohne Deckel: (\d+) cm lang, (\d+) cm breit, (\d+) cm hoch\. {2}Oberfläche = \?$/, (m) => [m[1] * m[2] + (2 * m[1] + 2 * m[2]) * m[3], 'cm²']],
+    [/^Würfel mit der Kante (\d+) cm\. {2}Oberfläche = \?$/, (m) => [6 * m[1] ** 2, 'cm²']],
+    [/^Würfel mit der Oberfläche (\d+) cm²\. {2}Kante = \?$/, (m) => [Math.sqrt(m[1] / 6), 'cm']],
+    [/^Prisma: Grundfläche (\d+) cm², Umfang (\d+) cm, Höhe (\d+) cm\. {2}Oberfläche = \?$/, (m) => [m[2] * m[3] + 2 * m[1], 'cm²']],
+    [/^Zylinder: Radius (\d+) cm, Höhe (\d+) cm\. {2}Oberfläche = \? · π cm²$/, (m) => 2 * m[1] * (+m[1] + +m[2])],
+    [/^(Halb|Viertel)kreis: Radius (\d+) cm\. {2}Flächeninhalt = \? · π cm²$/, (m) => m[2] ** 2 / { Halb: 2, Viertel: 4 }[m[1]]],
+    [/^Ein Winkel hat (\d+)°\. {2}Wie heißt er\?$/, (m) => ({ word: m[1] < 90 ? 'spitz' : +m[1] === 90 ? 'rechter Winkel' : m[1] < 180 ? 'stumpf' : +m[1] === 180 ? 'gestreckt' : 'überstumpf' })],
+    [/^Dreieck mit den Seiten (\d+) cm, (\d+) cm und (\d+) cm\. {2}Es ist …$/, (m) => ({ word: ['', 'gleichseitig', 'gleichschenklig'][new Set(m.slice(1, 4)).size] })],
+    [/^Dreieck mit den Winkeln (\d+)°, (\d+)°, (\d+)°\. {2}Es ist …$/, (m) => (sum(m.slice(1, 4).map(Number)) === 180 ? byAngles(m.slice(1, 4)) : undefined)],
+    [/^Dreieck: Zwei Winkel haben (\d+)° und (\d+)°\. {2}Es ist …$/, (m) => byAngles([m[1], m[2], 180 - m[1] - m[2]])],
+    [/^([A-ZF]\S+eck): alle Winkel innen zusammen = \?$/, (m) => [180 * CORNERS[m[1]] - 360, '°']],
+    [/^Regelmäßiges (\S+eck): ein Winkel in der Mitte = \?$/, (m) => [360 / CORNERS[m[1]], '°']],
+    [/^Regelmäßiges (\S+eck): ein Winkel innen = \?$/, (m) => [180 - 360 / CORNERS[m[1]], '°']],
+    [/^Regelmäßiges (\S+eck): Seite (\d+) cm\. {2}Umfang = \?$/, (m) => [CORNERS[m[1]] * m[2], 'cm']],
+    [/^Regelmäßiges (\d+)-Eck: Seite (\d+) cm, Abstand zur Mitte (\d+) cm\. {2}Fläche = \?$/, (m) => [(m[1] * m[2] * m[3]) / 2, 'cm²']],
+    [/^Welcher Term passt\? {2}(.+)$/, (m) => ({ one: (choice) => [3, 7.5].every((x) => Math.abs(withX(plain(choice), x) - found(SAID, m[1], x)) < 1e-9) })],
+    [/^Welche Gleichung\? {2}(.+)$/, (m) => ({ one: (choice) => withX(plain(choice), found(LOOKED_FOR, m[1])) })],
+    [/^(.+)\. {2}(?:Die Zahl|Die kleinste|Der jüngere|Der Stift|Breite|Schenkel|Weg) = \?$/, (m) => (LOOKED_FOR.some(([says]) => says.test(m[1])) ? [found(LOOKED_FOR, m[1]), / € je km/.test(m[1]) ? 'km' : / cm$/.test(m[1]) ? 'cm' : /€/.test(m[1]) ? '€' : /Jahre/.test(m[1]) ? 'Jahre' : ''] : undefined)],
+    [/^(?:Von|In) (\d+) .*? (\d+)[- ].*Relative Häufigkeit = \?$/, (m) => [(100 * m[2]) / m[1], '%']],
+    [/^An (\d+) von (\d+) Tagen .*Relative Häufigkeit = \?$/, (m) => [(100 * m[1]) / m[2], '%']],
+    [/^Wer trifft besser\? {2}Rot: (\d+) von (\d+) Würfen {2}Blau: (\d+) von (\d+) Würfen$/, (m) => ({ word: m[1] * m[4] > m[3] * m[2] ? 'Rot' : m[1] * m[4] < m[3] * m[2] ? 'Blau' : 'beide gleich' })],
+    [/^Ein Würfel fällt (\d+)-mal\. .*Sechs\?$/, (m) => m[1] / 6],
+    [/^Eine Münze fällt (\d+)-mal\. .*Zahl\?$/, (m) => m[1] / 2],
+    [/^Glücksrad, (\d) gleiche Felder, (\d+)-mal gedreht\. .*Rot\?$/, (m) => m[2] / m[1]],
+    [/^Von (\d+) .*? (\d+)\D*\. {2}Bei (\d+) etwa \?$/, (m) => (m[2] * m[3]) / m[1]],
+    [/^Welche Würfelreihe kommt/, () => [1000, 'Würfe']],
+    [/^Welche Reihe von Münzwürfen/, () => [3, 'Würfe']],
+    [/^(Die Münze zeigt \S+mal|Zweimal kam|Zehnmal kam|Du würfelst sechsmal)/, (m) => ({ word: /Münze/.test(m[1]) ? 'beides gleich' : /kam/.test(m[1]) ? 'gleich oft' : 'eher nicht' })],
+    [/^Proportional\? {2}x: ([\d, ]+) {2}y: ([\d, ]+)$/, (m) => ({ word: howTogether(...m.slice(1, 3).map((list) => list.split(', ').map(Number))) })],
+    [/^Proportional\? {2}(\D+\d*\D*)$/, (m) => ({ word: Object.keys(TOGETHER).find((sort) => TOGETHER[sort].test(m[1])) })],
+    [/^(Direkt|Indirekt) proportional: Zu (\d+) gehört (\d+)\. {2}Zu (\d+) gehört \?$/, (m) => (m[1] === 'Direkt' ? (m[3] * m[4]) / m[2] : (m[2] * m[3]) / m[4])],
+    [/^(?:\d+ (?:Eier kochen|Kinder singen|Hemden trocknen|Drachen fliegen)|Ein Zug mit \d+).*? (\d+) (Minuten|Stunden)/, (m) => [+m[1], m[2]]],
+    [/^Du bist (\d+), deine Schwester (\d+)\. Wie alt ist sie, wenn du (\d+) bist\?$/, (m) => [m[2] - m[1] + +m[3], 'Jahre']],
+    [/^Taxi: (\d+) € Grundgebühr, dazu (\d+) € für jeden Kilometer\. {2}(\d+) km = \?$/, (m) => [+m[1] + m[2] * m[3], '€']],
+    [/^Netto (\d+) €, dazu (\d+) % Steuer\. {2}Brutto = \?$/, (m) => [(m[1] * (100 + +m[2])) / 100, '€']],
+    [/^Mit (\d+) % Steuer kostet es (\d+) €\. {2}Ohne Steuer = \?$/, (m) => [(m[2] * 100) / (100 + +m[1]), '€']],
+    [/^Rechnung über (\d+) €, (\d+) % Skonto\. {2}Du zahlst = \?$/, (m) => [(m[1] * (100 - m[2])) / 100, '€']],
+    [/^Ein Preis (steigt|fällt) um (\d+) %\. {2}Neuer Preis = alter Preis · \?$/, (m) => 1 + (m[1] === 'steigt' ? 1 : -1) * m[2] / 100],
+    [/^Nach (\d+) % Rabatt kostet es (\d+) €\. {2}Vorher = \?$/, (m) => [(m[2] * 100) / (100 - m[1]), '€']],
+    [/^(\d+) ‰ von (\d+) € = \? €$/, (m) => (m[1] * m[2]) / 1000],
+    [/^(\d+) €: erst (\d+) % teurer, dann (\d+) % billiger\. {2}Jetzt = \?$/, (m) => [(m[1] * (100 + +m[2]) * (100 - m[3])) / 10_000, '€']],
+    [/^(\d+) € zu (\d+) %\. {2}Zinsen in einem Jahr = \?$/, (m) => [(m[1] * m[2]) / 100, '€']],
+    [/^(\d+) € bringen (\d+) € Zinsen im Jahr\. {2}Zinssatz = \?$/, (m) => [(m[2] * 100) / m[1], '%']],
+    [/^Bei (\d+) % gibt es (\d+) € Zinsen im Jahr\. {2}Gespart = \?$/, (m) => [(m[2] * 100) / m[1], '€']],
+    [/^(\d+) € zu (\d+) %\. {2}Zinsen in (\d+) Monaten = \?$/, (m) => [(m[1] * m[2] * m[3]) / 1200, '€']],
+    [/^(\d+) € zu (\d+) %\. {2}Zinsen in (\d+) Tagen = \?$/, (m) => [(m[1] * m[2] * m[3]) / 36_000, '€']],
+    [/^(\d+) € zu (\d+) %, die Zinsen bleiben liegen\. {2}Nach 2 Jahren = \?$/, (m) => [(m[1] * (100 + +m[2]) ** 2) / 10_000, '€']],
+    [/^([\d.]+) · 10([²³⁴⁵⁶⁷]) = \?$/, (m) => Math.round(m[1] * 10 ** raised(m[2]))],
+    [/^(\d+) = ([\d.]+) · 10 hoch \?$/, (m) => Math.round(Math.log10(m[1] / m[2]))],
+    [/^(0\.0*\d) = (\d) · 10 hoch \?$/, (m) => Math.round(Math.log10(m[1] / m[2]))],
+    [/^10([²³⁴⁵⁶⁷]) · 10([²³⁴⁵⁶⁷]) = 10 hoch \?$/, (m) => raised(m[1]) + raised(m[2])],
+    [/^1 (Kilo|Mega|Giga|Tera|Milli|Mikro|Nano)(\w+) = 10 hoch \? (\w+)$/, (m) => (m[2] === m[3].toLowerCase() ? { Kilo: 3, Mega: 6, Giga: 9, Tera: 12, Milli: -3, Mikro: -6, Nano: -9 }[m[1]] : undefined)],
+    [/^√(\d+) = \? · √(\d+)$/, (m) => Math.round(Math.sqrt(m[1] / m[2]) * 1e9) / 1e9],
+    [/^√(\d+) ([·:]) √(\d+)$/, (m) => Math.round(Math.sqrt(m[2] === '·' ? m[1] * m[3] : m[1] / m[3]) * 1e9) / 1e9],
+    [/^(\d+) · √(\d+) \+ (\d+) · √\2 = \? · √\2$/, (m) => +m[1] + +m[3]],
     [/^Becken: (\d+) m lang, (\d+) m breit, (\d+) m³ Wasser\. {2}Tiefe = \?$/, (m) => [m[3] / m[1] / m[2], 'm']],
     [/^(\d+) von (\d+) [A-Z][a-zä]+ [a-z ]+\. Wie viel Prozent sind das\?$/, (m) => [(100 * m[1]) / m[2], '%']],
     [/^Wie groß ist der Mittelwert von ([\d, u]+nd \d+)\?$/, (m) => sum(all(m[1])) / all(m[1]).length],
     [/^Wie groß ist der Median von ([\d, u]+nd \d+)\?$/, (m) => middle(all(m[1]))],
+    [/^Wie groß ist der Modalwert von ([\d, u]+nd \d+)\?$/, (m) => { const row = all(m[1]), times = (one) => row.filter((each) => each === one).length; return row.reduce((best, one) => (times(one) > times(best) ? one : best)); }],
     [/^Wie groß ist die Spannweite von ([\d, u]+nd \d+)\?$/, (m) => Math.max(...all(m[1])) - Math.min(...all(m[1]))],
     [/^Dreieck: Zwei Winkel haben (\d+)° und (\d+)°\. {2}Der dritte = \?$/, (m) => [180 - m[1] - m[2], '°']],
     [/^Viereck: Drei Winkel haben (\d+)°, (\d+)° und (\d+)°\. {2}Der vierte = \?$/, (m) => [360 - m[1] - m[2] - m[3], '°']],
@@ -70,14 +174,33 @@ const WAYS = [
     [/^f\(x\) = \((\d)x ([-+]) (\d+)\)([²³]); {2}f′\((\d)\)(?: = \?)?$/, (m) => { const at = (x) => (m[1] * x + (m[2] === '-' ? -1 : 1) * m[3]) ** raised(m[4]), x = +m[5]; return Math.round((at(x + 1e-5) - at(x - 1e-5)) / 2e-5 * 100) / 100; }],
     [/^f\(x\) = (\d+) · e([²³⁴⁵])ˣ; {2}f′\(0\)(?: = \?)?$/, (m) => m[1] * raised(m[2])],
     [/^f\(x\) = \((\d)x \+ (\d)\) · eˣ; {2}f′\(0\)(?: = \?)?$/, (m) => +m[1] + +m[2]],
-    [/^f\(x\) = (\d+)x([²³⁴]?); {2}Stammfunktion F\(x\) = \?$/, (m) => ({ rises: (x) => m[1] * x ** raised(m[2] || '¹') })],
+    [/^f\(x\) = (\d+)x([²³⁴]?)(?: \+ (\d))?; {2}Stammfunktion F\(x\) = \?$/, (m) => ({ rises: (x) => m[1] * x ** raised(m[2] || '¹') + Number(m[3] ?? 0) })],
     [/^ln (\d) \+ ln (\d) = ln \?$/, (m) => m[1] * m[2]],
     [/^ln (\d+) - ln (\d) = ln \?$/, (m) => m[1] / m[2]],
     [/^(\d) · ln (\d) = ln \?$/, (m) => m[2] ** m[1]],
     [/^ln e([⁰-⁹²³])(?: = \?)?$/, (m) => raised(m[1])],
     [/^eˣ = e([⁰-⁹²³]) · e([⁰-⁹²³]); {2}x(?: = \?)?$/, (m) => raised(m[1]) + raised(m[2])],
-    [/^Binomialkoeffizient: (\d+) über (\d)(?: = \?)?$/, (m) => { let row = [1]; for (let n = 0; n < m[1]; n++) row = [1, ...row.slice(1).map((one, i) => one + row[i]), 1]; return row[m[2]]; }],
+    [/^(2?)x²(?: ([-+]) (\d+))? = (\d+); {2}x > 0; {2}x$/, (m) => Array.from({ length: 40 }, (_, i) => i + 1).find((x) => (m[1] || 1) * x * x + (m[2] === '-' ? -1 : 1) * (m[3] ?? 0) === +m[4])],
+    [/^((?:\d+ · )*\d+) = (\d+) hoch \?$/, (m) => { const value = m[1].split(' · ').reduce((product, one) => product * one, 1); return [1, 2, 3, 4, 5, 6, 7].find((high) => m[2] ** high === value); }],
+    [/^(\d+) hoch ([½⅓¼⅔¾]) = \?$/, (m) => { const [top, bottom] = { '½': [1, 2], '⅓': [1, 3], '¼': [1, 4], '⅔': [2, 3], '¾': [3, 4] }[m[2]]; return (one) => one > 0 && one ** bottom === m[1] ** top; }],
+    [/^(sin|cos) α = (-?0\.5); {2}(\d+)° < α < (\d+)°; {2}α in Grad$/, (m) => { const there = Array.from({ length: 360 }, (_, i) => i).filter((one) => one > m[3] && one < m[4] && Math.abs(Math[m[1]]((one * Math.PI) / 180) - m[2]) < 1e-9); assert.equal(there.length, 1); return there[0]; }],
+    [/^tan (\d+)° = \?$/, (m) => Math.round(Math.tan((m[1] * Math.PI) / 180) * 1e6) / 1e6],
+    [/^Du ziehst (\d) von (\d+) Karten auf einmal: Wie viele Möglichkeiten\?$/, (m) => { let hands = 0; for (let set = 0; set < 2 ** m[2]; set++) if ([...set.toString(2)].filter((one) => one === '1').length === +m[1]) hands++; return hands; }],
+    [/^Rechteck: (\d+) cm breit, (\d+) cm hoch\. Wie viele cm misst die Diagonale\?$/, (m) => Math.hypot(m[1], m[2])],
+    [/^Eine Leiter lehnt (\d+) m hoch, unten (\d+) m von der Wand weg\. Länge in m\?$/, (m) => Math.hypot(m[1], m[2])],
+    [/^Ein Papierdrachen an (\d+) m Schnur, (\d+) m weit weg: Wie viele m hoch\?$/, (m) => Math.sqrt(m[1] ** 2 - m[2] ** 2)],
+    [/^Binomialkoeffizient: (\d+) über (\d+)(?: = \?)?$/, (m) => { let row = [1]; for (let n = 0; n < m[1]; n++) row = [1, ...row.slice(1).map((one, i) => one + row[i]), 1]; return row[m[2]]; }],
     [/^Binomialverteilt mit n = (\d+), p = (0\.\d+); {2}(Varianz|Standardabweichung)(?: = \?)?$/, (m) => { const all = m[1] * m[2] * (1 - m[2]); return Math.round((m[3] === 'Varianz' ? all : Math.sqrt(all)) * 1e6) / 1e6; }],
+    [/^A(\([-\d|]+\)), B(\([-\d|]+\))\. {2}(Vektor von A nach B|Mitte zwischen A und B) = \?$/, (m) => { const [a, b] = [m[1], m[2]].map(numbersIn); const right = `(${a.map((one, n) => (m[3][0] === 'V' ? b[n] - one : (one + b[n]) / 2)).join('|')})`; return { one: (choice) => plain(choice) === right }; }],
+    [/^Parallelogramm ABCD: A(\([-\d|]+\)), B(\([-\d|]+\)), C(\([-\d|]+\))\. {2}D = \?$/, (m) => { const [a, b, c] = m.slice(1).map(numbersIn); const right = `(${c.map((one, n) => one - (b[n] - a[n])).join('|')})`; return { one: (choice) => plain(choice) === right }; }],
+    [/^((?=.*\/[(x])[\dx²/()+\-: ]+) = (\?(?: · x|\/[\dx+ ()]+)?)$/, (m) => { const at = (term, x, value) => Function('x', 'u', `return ${term.replaceAll('·', '*').replaceAll(':', '/').replaceAll('?', 'u').replace(/(\d)x/g, '$1*x').replaceAll('x²', '(x*x)')}`)(x, value), found = [3, 7.5].map((x) => { const none = at(m[2], x, 0); return Math.round(((at(m[1], x) - none) / (at(m[2], x, 1) - none)) * 1e6) / 1e6; }); return found[0] === found[1] ? found[0] : undefined; }],
+    [/^Nach (\d+) (?:h|min|s) (\d+) (?:km|Liter|m), nach (\d+) (?:h|min|s) (\d+) (?:km|Liter|m)\. {2}Im Mittel je (?:Stunde|Minute|Sekunde)\?$/, (m) => (m[4] - m[2]) / (m[3] - m[1])],
+    [/^f\(x\) = (\d?)x²\. Von (\d) bis \2 \+ h im Mittel: (\d+) \+ \1h\. {2}f′\(\2\)(?: = \?)?$/, (m) => { const f = (x) => (m[1] || 1) * x * x, rate = (h) => (f(+m[2] + h) - f(+m[2])) / h; assert.ok(Math.abs(rate(1) - m[3] - (m[1] || 1)) < 1e-9); return Math.round(rate(1e-7) * 1e4) / 1e4; }],
+    [/^f\(x\) = (\d?)x²(?: \+ (\d))?; {2}mittlere Änderungsrate von x = (\d+) bis x = (\d+)(?: = \?)?$/, (m) => { const f = (x) => (m[1] || 1) * x * x + +(m[2] ?? 0); return (f(+m[4]) - f(+m[3])) / (m[4] - m[3]); }],
+    [/^g: X = (\([-\d|]+\)) \+ r · (\([-\d|]+\))\. {2}Punkt bei r = (\d)\?$/, (m) => { const [a, u] = [m[1], m[2]].map(numbersIn), right = `(${a.map((one, n) => one + m[3] * u[n]).join('|')})`; return { one: (choice) => plain(choice) === right }; }],
+    [/^g: X = (\([-\d|]+\)) \+ r · (\([-\d|]+\))\. {2}(\([-\d|]+\)) liegt auf g\. r(?: = \?)?$/, (m) => { const [a, u, p] = m.slice(1).map(numbersIn), all = a.map((one, n) => (p[n] - one) / u[n]); assert.ok(all.every((one) => one === all[0]), m[0]); return all[0]; }],
+    [/^g: X = (\([-\d|]+\)) \+ r · (\([-\d|]+\)) trifft x₁ \+ x₂ \+ x₃ = (-?\d+)\. {2}r(?: = \?)?$/, (m) => { const [a, u] = [m[1], m[2]].map(numbersIn); return (m[3] - sum(a)) / sum(u); }],
+    [/^Richtungen (\([-\d|]+\)), (\([-\d|]+\)), (P auf beiden|kein Schnittpunkt)\. {2}Wie liegen sie\?$/, (m) => { const [u, v] = [m[1], m[2]].map(numbersIn), same = [0, 1, 2].every((n) => u[n] * v[(n + 1) % 3] === u[(n + 1) % 3] * v[n]), meet = m[3][0] === 'P'; return { word: same ? (meet ? 'identisch' : 'echt parallel') : meet ? 'schneiden sich' : 'windschief' }; }],
     [/^Länge des Vektors \((-?\d+)\|(-?\d+)\|(-?\d+)\)(?: = \?)?$/, (m) => Math.sqrt(m[1] ** 2 + m[2] ** 2 + m[3] ** 2)],
     [/^Ebene: (\d?)x₁ [-+] (\d?)x₂ \+ (\d?)x₃ = (\d+)\. {2}Abstand vom Ursprung(?: = \?)?$/, (m) => m[4] / Math.sqrt((m[1] || 1) ** 2 + (m[2] || 1) ** 2 + (m[3] || 1) ** 2)],
     [/^Normalverteilt: μ = (\d+), σ = (\d)\. {2}Rund (68|95|99\.7) ?% liegen von (\d+) bis \?$/, (m) => { assert.equal((m[1] - m[4]) / m[2], { 68: 1, 95: 2, 99.7: 3 }[m[3]]); return 2 * m[1] - m[4]; }],
@@ -169,7 +292,7 @@ export function assertMiddle(task) {
     if (task.input === 'number') return assert.equal(Number(task.answer), right, said);
     if (right.word) return assert.equal(task.answer, right.word, said);
     if (right.one) return assert.deepEqual(task.choices.filter(right.one), [task.answer], said);
-    if (right.rises) return assert.deepEqual(task.choices.filter((choice) => { const [, by, high] = /^(\d*)x([²³⁴⁵]?)$/.exec(choice), at = (x) => (by || 1) * x ** raised(high || '¹'); return [1, 2, 3].every((x) => Math.abs((at(x + 1e-4) - at(x - 1e-4)) / 2e-4 - right.rises(x)) < 1e-3); }), [task.answer], said);
+    if (right.rises) return assert.deepEqual(task.choices.filter((choice) => { const at = (x) => choice.split(' + ').reduce((all, part) => { const [, by, letter, high] = /^(\d*)(x?)([²³⁴⁵]?)$/.exec(part); return all + (by || 1) * (letter ? x ** raised(high || '¹') : 1); }, 0); return [1, 2, 3].every((x) => Math.abs((at(x + 1e-4) - at(x - 1e-4)) / 2e-4 - right.rises(x)) < 1e-3); }), [task.answer], said);
     if (right.pi) return assert.deepEqual(task.choices.filter((choice) => { const [, top, bottom] = /^(\d*)π(?:\/(\d))?$/.exec(choice); return Math.abs((top || 1) / (bottom ?? 1) - right.pi) < 1e-9; }), [task.answer], said);
     if (right.term) return assert.deepEqual(task.choices.filter((choice) => termAt(plain(choice)) === right.term), [task.answer], said);
     const [value, unit] = Array.isArray(right) ? right : [right, ''], fits = typeof value === 'function' ? value : (one) => Math.abs(one - value) < 1e-9;

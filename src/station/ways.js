@@ -10,9 +10,10 @@ import { WAYS, WAY_PAINTINGS } from '../data/ways.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { emit } from '../events.js';
 import { appear } from '../kit/appear.js';
+import { glanceAt } from '../kit/glances.js';
 import { gripPicture } from '../kit/grip.js';
 import { createNearer } from '../kit/nearer.js';
-import { speaks } from '../kit/speaks.js';
+import { mouthIn, speaks } from '../kit/speaks.js';
 import { blend } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
 import { arrive } from '../motion.js';
@@ -23,7 +24,7 @@ import { createHill } from '../start/hill.js';
 import { alongWay, paintingIn, placeIn } from './ways-place.js';
 
 const WALK_MS = 1700, AHEAD = 0.04, DEEP = 2.5; // where it goes is seen by so much of the way; up on the screen is so much further on the ground
-const WIDER = 1.5, HIGHER = 1 / 0.85; // of the dragon's picture beside the dragon itself
+const HIGHER = 1 / 0.85; // of the dragon's picture beside the dragon itself
 
 /** friend: the dragon that goes along, with its `growth`; travel(way) -> { there, dealt }: what is done on it and at its end. Resolves with { dealt } when the child has been there, or goes back. */
 export function openWays({ friend, travel }) {
@@ -35,7 +36,7 @@ export function openWays({ friend, travel }) {
         screen.setAttribute('aria-labelledby', 'ways-title');
         title.id = 'ways-title';
         header.append(title, back);
-        speaks(says);
+        const words = speaks(says, () => mouthIn(spot, says));
         asSignpost(back);
         const dark = darkNow(), light = blend(dark, (name) => LIGHTS[name]);
         lightSigns(screen, dark);
@@ -65,7 +66,7 @@ export function openWays({ friend, travel }) {
             view = paintingIn(painting, painting.wide / painting.high, width, height);
             Object.assign(flat.style, Object.fromEntries(Object.entries(view.box).map(([side, px]) => [side, `${px}px`])));
             for (const { id, place } of places) Object.assign(place.style, Object.fromEntries(Object.entries(placeIn(view, painting.places[id], width, height)).map(([side, px]) => [side, `${px}px`])));
-            if (!walks) stand(painting.stand);
+            if (!walks) { stand(painting.stand); words.again(); glanceAt(live, spot, places.map(({ place }) => place)); }
             if (!anew) return;
             flat.src = artPath(`deep/${painting.art}-behind`);
             hill?.leave();

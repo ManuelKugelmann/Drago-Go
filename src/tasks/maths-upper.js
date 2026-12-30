@@ -2,11 +2,11 @@
 // and returns a task. Where a topic sits in the LehrplanPLUS is noted in src/data/curriculum.js.
 import { integer, pick } from './chance.js';
 import { typed, tapped } from './answers.js';
-import { whole, decimal } from './notation.js';
+import { MINUS, whole, decimal } from './notation.js';
 import { areaFigure, slopeFigure, squareFigure, turnFigure, valueFigure } from './graph-figures.js';
 import { rootFigure, sharePartFigure, sidesFigure } from './shape-figures.js';
 import { derivedFigure, growFigure, stepsFigure } from './written-figures.js';
-import { DIE_EVENTS, URN_COLOURS, ANGLE_VALUES, ROOT_POWERS, TRIPLES } from '../data/maths-upper.js';
+import { DIE_EVENTS, URN_COLOURS, ANGLE_VALUES, ROOT_POWERS, TANGENT_VALUES, TRIANGLE_PLACES, TRIPLES } from '../data/maths-upper.js';
 
 const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴'];
 const LOG_BASES = [['₂', 2, 8], ['₃', 3, 4], ['₄', 4, 4], ['₅', 5, 3], ['₁₀', 10, 4]]; // sign, base, highest exponent
@@ -43,21 +43,27 @@ export function laplace(random) {
 }
 
 export function squareRoot(random) {
-    const root = integer(random, 2, 20);
-    return typed(`√${root * root}`, root, `Welche Zahl mal sich selbst ist ${root * root}? ${root} · ${root} = ${root * root}.`, rootFigure(root, String(root * root)));
+    const at = integer(random, 2, 28), root = at <= 20 ? at : (at - 18) * 10, square = whole(root * root), small = root / 10; // 2 to 20, then 30, 40 ... 100
+    return typed(`√${square}`, root, at <= 20 ? `Welche Zahl mal sich selbst ist ${square}? ${root} · ${root} = ${square}.` : `${small} · ${small} = ${small * small}, also ${root} · ${root} = ${square}.`, rootFigure(root, square));
 }
 
 export function squareEquation(random) {
-    const x = integer(random, 2, 15);
-    return typed(`x² = ${x * x};  x > 0;  x`, x, `Zieh die Wurzel: ${x} · ${x} = ${x * x}, also x = ${x}.`, stepsFigure([['x²', x * x, '√'], ['x', x]]));
+    const x = integer(random, 2, 15), way = integer(random, 0, 5), square = x * x, off = integer(random, 1, Math.min(20, square - 1)), root = `Zieh die Wurzel: ${x} · ${x} = ${square}, also x = ${x}.`, last = [['x²', square, '√'], ['x', x]];
+    if (way < 2) return typed(`x² = ${square};  x > 0;  x`, x, root, stepsFigure(last));
+    if (way === 2) return typed(`2x² = ${2 * square};  x > 0;  x`, x, `Teile durch 2: x² = ${square}. ${root}`, stepsFigure([['2x²', 2 * square, ': 2'], ...last]));
+    const [sign, back, all] = way === 3 ? [MINUS, '+', square - off] : ['+', MINUS, square + off];
+    return typed(`x² ${sign} ${off} = ${all};  x > 0;  x`, x, `Rechne ${back} ${off}: x² = ${square}. ${root}`, stepsFigure([[`x² ${sign} ${off}`, all, `${back} ${off}`], ...last]));
 }
 
 // A right triangle with whole sides: the hypotenuse or one of the legs is asked.
 export function pythagoras(random) {
-    const [a, b, c] = pick(random, TRIPLES);
-    return integer(random, 0, 1)
-        ? typed(`Rechtwinkliges Dreieck: a = ${a}, b = ${b};  c`, c, `c² = a² + b² = ${a * a} + ${b * b} = ${c * c}. Die Wurzel davon ist ${c}.`, sidesFigure([b, a], [`b = ${b}`, `a = ${a}`, `c = ${c}`], 2))
-        : typed(`Rechtwinkliges Dreieck: c = ${c}, a = ${a};  b`, b, `b² = c² − a² = ${c * c} − ${a * a} = ${b * b}. Die Wurzel davon ist ${b}.`, sidesFigure([b, a], [`b = ${b}`, `a = ${a}`, `c = ${c}`], 0));
+    const place = integer(random, 0, 2) ? null : pick(random, TRIANGLE_PLACES), [a, b, c] = pick(random, TRIPLES.filter((one) => one[2] <= (place?.most ?? Infinity)));
+    const long = place ? place.asks === 'c' : integer(random, 0, 1) === 1;
+    const lying = place ? [a, b] : [b, a], names = [`${place ? 'a' : 'b'} = ${lying[0]}`, `${place ? 'b' : 'a'} = ${lying[1]}`, `c = ${c}`]; // out there a lies on the ground and b goes up
+    const question = place ? place.says(a, b, c) : long ? `Rechtwinkliges Dreieck: a = ${a}, b = ${b};  c` : `Rechtwinkliges Dreieck: c = ${c}, a = ${a};  b`;
+    return long
+        ? typed(question, c, `c² = a² + b² = ${a * a} + ${b * b} = ${c * c}. Die Wurzel davon ist ${c}.`, sidesFigure(lying, names, 2))
+        : typed(question, b, `b² = c² − a² = ${c * c} − ${a * a} = ${b * b}. Die Wurzel davon ist ${b}.`, sidesFigure(lying, names, place ? 1 : 0));
 }
 
 /** So many x, as one writes it: x, 2x, 3x. */
@@ -81,11 +87,12 @@ export function rightTriangleRatio(random) {
     return tapped(random, `Gegenkathete ${opposite}, Ankathete ${adjacent}, Hypotenuse ${hypotenuse}.  ${name} α = ?`, ratios[name], Object.values(ratios), `${{ sin: 'sin = Gegenkathete : Hypotenuse', cos: 'cos = Ankathete : Hypotenuse', tan: 'tan = Gegenkathete : Ankathete' }[name]}, also ${ratios[name]}.`, sidesFigure([adjacent, opposite], [`${adjacent}`, `${opposite}`, `${hypotenuse}`, 'α']));
 }
 
-// 16 hoch ½, 27 hoch ⅓: a root written as a power.
+// 16 hoch ½, 27 hoch ⅓: a root written as a power. 8 hoch ⅔: that root, and then squared.
 export function rootPower(random) {
-    const [base, sign, parts, root] = pick(random, ROOT_POWERS);
+    const [base, sign, parts, root, times = 1] = pick(random, ROOT_POWERS), found = Array(parts).fill(root).join(' · '), question = `${whole(base)} hoch ${sign} = ?`;
+    if (times > 1) return tapped(random, question, whole(root ** times), [root, root * times, base / parts, root ** times + 1].filter(Number.isInteger).map(whole), `Erst die ${parts}. Wurzel: ${found} = ${whole(base)}, also ${root}. Dann hoch ${times}: ${Array(times).fill(root).join(' · ')} = ${whole(root ** times)}.`);
     const wrong = [base / parts, root + 1, root * 2, root - 1].filter((each) => Number.isInteger(each) && each > 0);
-    return tapped(random, `${whole(base)} hoch ${sign} = ?`, String(root), wrong.map(String), `Hoch ${sign} heißt: die ${parts}. Wurzel. ${Array(parts).fill(root).join(' · ')} = ${whole(base)}, also ${root}.`, parts === 2 ? rootFigure(root, whole(base)) : null);
+    return tapped(random, question, whole(root), wrong.map(whole), `Hoch ${sign} heißt: die ${parts}. Wurzel. ${found} = ${whole(base)}, also ${root}.`, parts === 2 ? rootFigure(root, whole(base)) : null);
 }
 
 export function logValue(random) {
@@ -102,9 +109,18 @@ export function growth(random) {
     return typed(`Start ${start}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start * factor ** hours, `In ${hours} Stunden wird es ${factor ** hours}\u2011mal so viel: ${start} · ${factor ** hours} = ${start * factor ** hours}.`, growFigure(start, factor, hours));
 }
 
-// sin and cos at the angles with the values 0, ±0,5 and ±1.
+// sin and cos at the angles with the values 0, ±0,5 and ±1; tan where it is 0 or ±1; and the angle that belongs to ±0,5 in one quarter of the circle.
 export function angleValue(random) {
-    const show = (halves) => (halves < 0 ? '−' : '') + decimal(Math.abs(halves) * 50);
+    const show = (halves) => (halves < 0 ? '−' : '') + decimal(Math.abs(halves) * 50), way = integer(random, 0, 6);
+    if (way === 0) {
+        const [degrees, value, seen] = pick(random, TANGENT_VALUES);
+        return tapped(random, `tan ${degrees}° = ?`, whole(value), [-value, 0, 1, -1].map(whole), `tan ist y geteilt durch x. Bei ${degrees}° ${seen}: ${whole(value)}.`);
+    }
+    if (way < 3) {
+        const halfway = ANGLE_VALUES.filter(([, , halves]) => Math.abs(halves) === 1), [name, degrees, halves] = pick(random, halfway), from = Math.floor(degrees / 90) * 90;
+        const both = halfway.filter((one) => one[0] === name && one[2] === halves).map(([, one]) => `${one}°`).join(' und ');
+        return typed(`${name} α = ${show(halves)};  ${from}° < α < ${from + 90}°;  α in Grad`, degrees, `Im Einheitskreis ist der ${name === 'sin' ? 'y' : 'x'}-Wert ${show(halves)} bei ${both}. In den Bereich passt nur ${degrees}°.`);
+    }
     const [name, degrees, halves] = pick(random, ANGLE_VALUES);
     return tapped(random, `${name} ${degrees}° = ?`, show(halves), [-halves, 0, 1, 2, -1, -2].map(show),
         `Denk an den Einheitskreis: Bei ${degrees}° ist der ${name === 'sin' ? 'y' : 'x'}-Wert ${show(halves)}.`, turnFigure(degrees, name, show(halves)));

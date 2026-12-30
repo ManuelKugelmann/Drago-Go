@@ -22,3 +22,4 @@
 .leaf-number { position: absolute; left: 0; right: 0; bottom: 7px; color: #6d4a2a; font: 600 14px/16px var(--lettering); letter-spacing: 1px; text-align: center; pointer-events: none; }
 .leaf-small > .leaf-number { display: none; }
 @media (min-width: 900px) and (min-height: 600px) { .leaf-words { font-size: 21px; } .leaf-title { font-size: 31px; } }
+@media (min-width: 700px) and (min-height: 1000px) and (orientation: portrait) { .leaf-words { font-size: 25px; } .leaf-title { font-size: 31px; } .leaf-number { font-size: 17px; } }

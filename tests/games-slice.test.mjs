@@ -200,3 +200,13 @@ test('slice: where nothing may fly, all fruit hangs on the branches, and the dra
     for (const root of ['left', 'right']) for (let share = 0; share <= 1; share += 0.1) { const { y, half } = branchAt(share, root); assert.ok(Math.abs(y) + half < 0.5 && half > 0.05); }
     assert.ok(branchAt(0, 'left').half > branchAt(1, 'left').half && branchAt(0, 'left').half === branchAt(1, 'right').half);
 });
+
+test('no fruit of two words reads as a verdict: "richtig" and "falsch" are not among the meanings', () => {
+    let pairs = 0;
+    for (const [subject, grade] of [['english', 3], ['english', 5], ['italian', 4]]) for (let seed = 1; seed <= 400; seed++) {
+        for (const order of createOrders({ subject, grade, random: seeded(seed), closed: [] }).filter((each) => each.sign === 'passt zusammen')) {
+            for (const { text } of order.items) { pairs += 1; assert.doesNotMatch(text, /\n(richtig|falsch)$/, text); }
+        }
+    }
+    assert.ok(pairs > 2000, `${pairs} fruit with a word and its meaning`);
+});

@@ -2,7 +2,7 @@
 import { dragonImage, soonestStill, stillPainted } from '../../dragons/canvas.js';
 import { carryBerries, isOn } from '../carry.js';
 import { element } from '../dom.js';
-import { needMark } from '../../kit/outlines.js';
+import { thinksOf } from '../../kit/thinks.js';
 import { thingSvg } from '../things.js';
 import { SIGNS } from '../../data/base.js';
 import { PLAIN_FROM, detail } from '../../fidelity.js';
@@ -30,7 +30,7 @@ function shadeByRim(picture, { below, gives }) {
     ctx.restore();
 }
 
-/** level(work): work() is done while the page lies as at rest, however the child has moved the view. -> { live(list, things), place(), follow(), placeOf(id), solidsBut(id), bowOf(id), buttonOf(id), at(x, y, from) } */
+/** level(work): work() is done while the page lies as at rest, however the child has moved the view. -> { live(list, things), place(), follow(), placeOf(id), solidsBut(id), matesOf(id), bowOf(id), buttonOf(id), at(x, y, from) } */
 export function createHomes({ node, stage, world, level, onPick, onThing }) {
     const spots = stage.homes;
     const all = element('div', 'world-homes'), row = element('div', 'world-wishes world-things');
@@ -145,10 +145,11 @@ export function createHomes({ node, stage, world, level, onPick, onThing }) {
                 Object.assign(home, { spot: index, now: { ...one, look, key: `${look.mood}/${look.pose}/${friend.growth}/${friend.fed}/${friend.ribbon ?? ''}` } });
                 home.button.setAttribute('aria-label', label);
                 home.button.classList.toggle('base-asleep', asleep);
+                home.button.classList.toggle('lies', look.pose === 'lie');
                 home.button.classList.toggle('on-floor', asleep && !spots[index].nest);
                 showSleep(home.button, asleep && !gone, looksFrom(spots[index]) === 'left');
                 home.button.classList.toggle('base-gone', gone);
-                home.need.innerHTML = needs.map(needMark).join('');
+                home.need.innerHTML = thinksOf(needs);
                 home.need.hidden = !needs.length;
             }
             const own = ({ id, key = id }) => stage.stands[key];
@@ -163,10 +164,12 @@ export function createHomes({ node, stage, world, level, onPick, onThing }) {
         placeOf: (id) => (homes.has(id) ? spots[homes.get(id).spot] : null),
         /** Those who are there, all but one. */
         solidsBut: (id) => [...homes].filter(([other, one]) => other !== id && !one.now.gone).flatMap(([, one]) => restingAt(spots[one.spot], one.now.look.pose)),
+        /** The others that stand on the ground: { at, tall } each. */
+        matesOf: (id) => [...homes].filter(([other, one]) => other !== id && !one.now.gone && !spots[one.spot].nest).map(([, one]) => spots[one.spot]),
         /** How far aside it goes on its way to the front, round those who are there. */
-        bowOf(id, more = []) {
+        bowOf(id, more = [], from = spots[homes.get(id)?.spot]) {
             if (!homes.has(id)) return 0;
-            return bowOf(spots[homes.get(id).spot], world.flight.front, [...this.solidsBut(id), ...more, ...thingsIn(world)]);
+            return bowOf(from, world.flight.front, [...this.solidsBut(id), ...more, ...thingsIn(world)]);
         },
         buttonOf: (id) => homes.get(id)?.button,
         /** Who is there at that place of the window (px), seen from `from` (flight.js), or null; the nearest one first. */

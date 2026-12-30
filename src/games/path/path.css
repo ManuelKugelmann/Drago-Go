@@ -26,7 +26,7 @@
 
 .path-board {
     position: relative;
-    width: min(100%, 380px, 46 * var(--vh)); /* the same for every pond: --box says how many stones wide it is */
+    width: min(88%, 400px, 48 * var(--vh)); /* the same for every pond: --box says how many stones wide it is */
     aspect-ratio: 1;
     touch-action: none;
     user-select: none;
@@ -93,36 +93,20 @@
 .path-next { stroke: var(--ring); stroke-width: 0.07; stroke-linecap: round; stroke-dasharray: 0.001 0.13; }
 :is(.right, .wrong, .shown) .path-next { visibility: hidden; }
 
-/* the rule at the start, later why a way was wrong: always two lines of its usual writing high (--why-size), also
-   when a long line is written smaller (path.js) */
-.path-why {
-    --why-size: clamp(14px, 4.2 * var(--vw), 17px);
-    width: min(100%, 296px); /* about as wide as the stones */
-    height: calc(2.7 * var(--why-size) + 7px);
-    padding: 3px 14px 4px;
-    text-wrap: balance;
-    font-weight: 600;
-    display: grid;
-    place-items: center;
-    font-size: var(--why-size);
-    line-height: 1.3;
-}
-.path-why:empty { visibility: hidden; }
 .game .path-again { min-height: 48px; padding: 0 22px; font-size: 16px; white-space: nowrap; }
 
 /* Short phones: the board gives way. */
 @container game (max-height: 660px) {
     .path { gap: 6px; }
-    .path-board { width: min(100%, 38 * var(--vh)); }
+    .path-board { width: min(84%, 42 * var(--vh)); }
 }
 /* a small phone with its writing set large (277x492): 40 px are 52 px on the glass there; a low screen of full width keeps 48 px */
 @container game (max-height: 520px) and (max-width: 300px) {
     .path { gap: 3px; } /* with the sheets' paddings: everything fits into 437 px of height, nothing scrolls */
-    .path-board { width: min(100%, 36 * var(--vh)); }
+    .path-board { width: min(80%, 39 * var(--vh)); }
     .path-ask { --ask: 17px; }
     .path-goal { padding: 1px 8px 3px; }
     .path-now { margin: 0; font-size: var(--narrow); line-height: 22.1px; } /* the line is as high as with letters of 17 px, whatever its size */
-    .path-why { height: calc(2.7 * var(--why-size) + 2px); padding: 1px 10px; }
     .game .path-again { min-height: 40px; }
 }
 
@@ -135,7 +119,6 @@
     .path-dots .lights { --lamp: 9.5px; } /* five strings beside each other in the narrow column */
     .path-goal { padding: 0 10px 4px; }
     .path-now { margin: 0; }
-    .path-why { --why-size: 14px; height: calc(2.7 * var(--why-size) + 3px); padding: 1px 12px 2px; }
 }
 /* a wide window, higher than any phone held sideways: larger stones */
 @container game (min-width: 560px) and (min-height: 440px) and (max-height: 480px) {

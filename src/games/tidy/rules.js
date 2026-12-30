@@ -10,10 +10,12 @@ const GAPS = [3, 3, 4];
 const TRIES = 200;
 const LEAST = 0.12; // no crate on a board of a length is shorter than about this share of it: a finger has to find its gap, and a number its room
 
+const shared = (a, b) => (b ? shared(b, a % b) : a); // the largest number both can be divided by
 const FORMS = {
     decimal: (value) => (value / 100).toLocaleString('de-DE'),
     twelfths: (value) => (value === 12 ? '1' : `${value}/12`),
-    percent: (value) => `${value} %`,
+    shortened: (value) => { const by = shared(value, 24); return by === 24 ? `${value / 24}` : `${value / by}/${24 / by}`; }, // 24 places, every number of them as a fraction that cannot be shortened
+    percent: (value) => `${value}\u00a0%`,
 };
 /** How a number is written on a crate or a board. */
 export const written = (value, form) => (FORMS[form] ?? grouped)(value);

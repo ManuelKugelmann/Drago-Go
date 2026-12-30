@@ -55,6 +55,12 @@ export function hollowOn(width, height) {
     return { unit, middle, size: [wide * (END[1] - END[0]), whole], away: HOLLOW.away, sides: SIDES, above: ABOVE, below: BELOW, front, first: Math.max(FIRST, LETTERS.px / LETTERS.units / unit), top: middle[1] - (whole / 2 - ABOVE) * unit, doors };
 }
 
+/** Where the first, second, third dragon before an opening is seen. -> { x, y: of its feet, tall }, px as in hollowOn() */
+export function standsAt({ unit, middle }, id, place) {
+    const { at, tall } = placeBefore(id, place), [x, y] = flat(at);
+    return { x: middle[0] + x * unit, y: middle[1] - y * unit, tall: (tall * unit * HOLLOW.away) / (HOLLOW.away - at[2]) };
+}
+
 /** The cavern whose opening is at a point, or next to it (within `reach` px); null: only rock there. x, y: px as in hollowOn(). */
 export function doorAt(doors, x, y, reach = 0) {
     let best = null, least = Infinity;
@@ -66,7 +72,7 @@ export function doorAt(doors, x, y, reach = 0) {
     return best;
 }
 
-export const SIGNS_END = 66, WAY_OUT = 84, NAME = 190; // px: what hangs at the upper edge reaches so far down, the way out so far to the right, the name so far to both sides
+export const SIGNS_END = 66, WAY_OUT = 84, NAME = 190, THOUGHT = 40; // px: what hangs at the upper edge reaches so far down, the way out so far to the right, the name so far to both sides; how high a thought is
 const SHIFTS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((step) => step * 20); // px up or down, the nearest first
 /** Whether a cavern's board can be seen in part only: it hangs behind the way out or the name. */
 export function isCut(id, camera, seen, width, height) {
@@ -76,6 +82,12 @@ export function isCut(id, camera, seen, width, height) {
     });
     return bottom > 0 && top < SIGNS_END && right > 0 && (left < WAY_OUT || (left < width / 2 + NAME && right > width / 2 - NAME));
 }
+const STANDS = [96, 104]; // px: how wide and high the basket and the notice board are, in the lower corners
+/** Whether a thought whose upper edge has its middle at x, y (px of the window) would hang behind the way out or the name, or behind what stands in the lower corners. */
+export const isBehind = (x, y, width, height) => (y > -THOUGHT && y < SIGNS_END - THOUGHT / 2 && (x < WAY_OUT + THOUGHT / 2 || Math.abs(x - width / 2) < NAME))
+    || (y > height - STANDS[1] - THOUGHT / 2 && (x < STANDS[0] || x > width - STANDS[0]));
+/** Whether something at this spot is in the window and not behind what stands or hangs at its edges. */
+export const isSeen = (x, y, width, height) => x > 0 && x < width && y > SIGNS_END && y < height && !(y > height - STANDS[1] && (x < STANDS[0] || x > width - STANDS[0]));
 const AIR = 16; // px: beside a dragon that shall be seen
 /** Where the first dragon before an opening is seen: [left, top, right, bottom] px of the window. */
 export function dragonSeen(id, camera, seen, width, height) {
@@ -85,15 +97,31 @@ export function dragonSeen(id, camera, seen, width, height) {
 /** So far a stretch must be moved until it lies between two edges; is it longer than that, its end counts. */
 const into = (from, to, first, last) => (to > last ? last - to : Math.min(last - to, Math.max(0, first - from)));
 const awayFrom = (id, camera, seen, width, height) => { const [left, top, right, bottom] = dragonSeen(id, camera, seen, width, height); return [into(left, right, AIR, width - AIR), into(top, bottom, SIGNS_END + AIR, height - seen.front - AIR)]; };
-/** Where one comes in when dragons stand before these openings, the one that needs the child most first: if none of them would be seen, the view goes as far aside and up as it takes to see that one. */
+/** The first of these views with as few boards as possible behind the signs. */
+function clearest(looks, seen, width, height) {
+    let best = null, least = Infinity;
+    for (const look of looks) {
+        const cut = Object.keys(HOLLOW.doors).filter((id) => isCut(id, look, seen, width, height)).length;
+        if (cut < least) [best, least] = [look, cut];
+        if (!least) break;
+    }
+    return best;
+}
+const NEAR = SHIFTS.flatMap((x) => SHIFTS.map((y) => [x, y])).sort((a, b) => Math.hypot(...a) - Math.hypot(...b)); // px, the nearest first
+/** This view and those a little aside, higher or lower, the nearest first, in which the dragon there is seen as well. */
+function around(look, id, seen, width, height) {
+    const hidden = (one) => awayFrom(id, one, seen, width, height).reduce((all, way) => all + Math.abs(way), 0), most = hidden(look) + 0.5;
+    return NEAR.map(([x, y]) => within(seen, { ...look, x: look.x + x / look.zoom, y: look.y + y / look.zoom }, width, height)).filter((one) => hidden(one) <= most);
+}
+/** Where one comes in when dragons stand before these openings, the one that needs the child most first: if none of them would be seen, the view goes as far aside and up as it takes to see that one, and a little on if a board would hang behind the signs there. */
 export function lookFor(ids, seen, width, height) {
     const start = firstLook(seen, width, height), ways = ids.map((id) => awayFrom(id, start, seen, width, height));
     if (!ids.length || ways.some(([x, y]) => !x && !y)) return start;
-    return within(seen, { ...start, x: start.x - ways[0][0] / start.zoom, y: start.y - ways[0][1] / start.zoom }, width, height);
+    const look = within(seen, { ...start, x: start.x - ways[0][0] / start.zoom, y: start.y - ways[0][1] / start.zoom }, width, height);
+    return clearest(around(look, ids[0], seen, width, height), seen, width, height);
 }
 /** Where one comes in: at its foot, a little higher or lower if a board would hang behind the signs there. */
 export function firstLook(seen, width, height) {
     const foot = within(seen, { x: seen.middle[0] + (START[0] - 0.5) * HOLLOW.unit[0] * seen.unit, y: seen.middle[1] + (START[1] - 0.5) * HOLLOW.unit[1] * seen.unit, zoom: seen.first }, width, height);
-    const up = (px) => within(seen, { ...foot, y: foot.y - px / seen.first }, width, height), cut = (look) => Object.keys(HOLLOW.doors).filter((id) => isCut(id, look, seen, width, height)).length;
-    return SHIFTS.map(up).reduce((best, look) => (cut(look) < cut(best) ? look : best));
+    return clearest(SHIFTS.map((px) => within(seen, { ...foot, y: foot.y - px / seen.first }, width, height)), seen, width, height);
 }

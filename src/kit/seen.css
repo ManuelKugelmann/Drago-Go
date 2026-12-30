@@ -30,7 +30,7 @@
 .figure.seen .flank { fill: #b08d52; }
 .figure.seen .found { fill: #5f8fa6; }
 .figure.seen .mirror { stroke: #a34a33; stroke-width: 3; }
-.seen-money { display: flex; justify-content: center; align-items: center; gap: 5px; width: min(276px, 74vw); height: 52px; margin-inline: auto; container-type: inline-size; }
+.seen-money { display: flex; justify-content: center; align-items: center; gap: 5px; width: min(276px, 74vw); max-width: 100%; height: 52px; margin-inline: auto; container-type: inline-size; }
 .seen-money > .money { --coin: min(50px, calc((100cqw - 30px) / var(--many) / 1.1)); flex: none; width: calc(var(--wide) * var(--coin)); height: calc(var(--tall) * var(--coin)); }
 .seen-money > .note { width: calc(var(--wide) * var(--coin) * 1.25); height: calc(var(--tall) * var(--coin) * 1.25); }
 .lessons-example .seen-place { --most: 84px; }

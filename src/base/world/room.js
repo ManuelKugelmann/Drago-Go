@@ -36,13 +36,13 @@ export const brooding = (world, { nest, instead }) => ({ ...world, homes: [...wo
 /** A metre (data/sizes.js: as high as a young dragon) in a cavern, in world units. */
 export const METRE = TALL * (extentsOf(0, 'stand').tall / extentsOf(1, 'stand').tall);
 /**
- * Where the things of a cavern have their places (stands of data/worlds.js): { id: { at: the point its foot stands on or it hangs at, tall: its height, units, hangs, aside } }.
+ * Where the things of a cavern have their places (stands of data/worlds.js): { id: { at: the point its foot stands on or it hangs at, tall: its height, units, hangs, aside, keeps } }.
  * Every thing is as large as it is (data/sizes.js) and as far away as what is painted there.
  */
 export function standsIn({ picture, stands = {} }, depth = null) {
-    return Object.fromEntries(Object.entries(stands).map(([id, { x, y, size = id, hangs = false, aside = false }]) => {
+    return Object.fromEntries(Object.entries(stands).map(([id, { x, y, size = id, hangs = false, aside = false, keeps = 1 }]) => {
         const flat = picture.eye[1] / ((y - picture.horizon) * reach(picture)), away = depth && !hangs ? Math.min(flat, depth(x, y)) : depth ? depth(x, y) : flat;
-        return [id, { at: pointIn(picture, x, y, away * BEFORE), tall: SIZES[size] * METRE, hangs, aside }];
+        return [id, { at: pointIn(picture, x, y, away * BEFORE), tall: SIZES[size] * METRE, hangs, aside, keeps }];
     }));
 }
 
@@ -59,7 +59,7 @@ export function pieceIn({ picture }, { x, tall, small = 1 }, high, shape, depth 
 /** Its room, coarsely: a stone stands there, a trunk lies. */
 export const solidOf = ({ at, high, width }) => (width > 1.8 * high ? lying(at, width, high / 2) : upright(at, Math.min(width, high * 1.2) / 2, high));
 
-const APART = 0.06, ASIDES = [[0.16, 1], [0.5, 1], [0.5, 0.8], [0.9, 1], [0.9, 0.8], [1.3, 1], [1.3, 0.8], [1.6, 1], [1.6, 0.8], [2, 1], [2, 0.8]]; // so far from the piece; so much nearer to the child than it, and there a little before it
+const APART = 0.06, ASIDES = [[0.16, 1], [0.5, 1], [0.5, 0.8], [0.9, 1], [0.9, 0.8], [1.3, 1], [1.3, 0.8], [1.6, 1], [1.6, 0.8], [2, 1], [2, 0.8], [2.4, 0.9], [2.8, 0.9], [3.2, 0.9]]; // so far from the piece; so much nearer to the child than it, and there a little before it: farther where rocks leave no room
 /**
  * Where a dragon so long stands that works at a piece: beside it, where it touches nothing else and is seen best, rather towards the middle.
  * others: solids. unseen(at): how much of it nobody would see there, 0 .. 1. -> { at, side: 1 at its right }

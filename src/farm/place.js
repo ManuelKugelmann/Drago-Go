@@ -8,7 +8,7 @@ import { farBehind } from '../data/backdrops.js';
 import { FIELD_PLANTS } from '../data/farmland.js';
 import { RUBBLE } from '../data/rubble.js';
 import { smooth } from '../scene3d/ground.js';
-import { blend, createHillside } from '../scene3d/hillside.js';
+import { blend, createHillside, onBuilt } from '../scene3d/hillside.js';
 import { sizeOf } from '../unpacked.js';
 import { bedMesh, edgeMeshes, heapAt, roomOf, spotIn, turfMesh } from './bed.js';
 import { beePicture, beesAt } from './bees.js';
@@ -19,7 +19,7 @@ import { layLight, litArts } from './lit.js';
 import { createPoured } from './poured.js';
 import { signOf } from './stake.js';
 import { LIT, TUFT, TURF, turfRow } from './turf.js';
-import { WALL, WALL_ARTS, layWalls, stonesOf } from './walls.js';
+import { WALL_ARTS, layWalls, stonesOf } from './walls.js';
 
 const EARTH = { dry: [1.12, 1.12, 1.1], wet: [0.72, 0.68, 0.7] }, UNDUG = { heap: 0.2, part: 0.86 }; // colours over the painted earth; the earth of a bed that is not cleared yet: shares of its heap and size
 const EDGE = { art: 'farm/edging', tall: 0.36 }, NET = 0.36, GRASS = 0.3; // pictures of field stones, units high; how fine the net of the ground is; how high the grass round a bed stands
@@ -83,8 +83,9 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
         turned();
     }
     function placesIn(seen, basket) { const { behind, places } = sitesAt(seen, canvas.clientHeight <= LOW_PX, basket); return { behind, sites: new Map(Object.keys(BUILDS).map((id, i) => [id, places[i]])) }; }
+    const turfOf = (land) => (turf ??= turfRow(TURF.map((name) => land.picture(name))));
     function raise(id, now = performance.now()) {
-        layBuilding(laidFor, id, at.sites.get(id), sites.get(id), rising.has(id) ? shoots(Math.max(0.05, Math.min(1, (now - rising.get(id)) / RISING_MS))) : 1, light);
+        layBuilding(laidFor, id, at.sites.get(id), sites.get(id), rising.has(id) ? shoots(Math.max(0.05, Math.min(1, (now - rising.get(id)) / RISING_MS))) : 1, light, turfOf(laidFor));
         if (sites.get(id) === 'built' && !rising.has(id)) layLight(laidFor, id, at.sites.get(id), light); // the lamp is lit when it stands
     }
     function flyBees(now) {
@@ -101,9 +102,9 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
             const { stones, shade } = edgeMeshes(one.height, bed, { seed: bed.seed, ...stonesOf(one, EDGE) });
             one.stage.mesh(`edge-shade-${id}`, shade, one.picture('map/ground/gravel'), { soft: true });
             one.stage.mesh(`edge-${id}`, stones, one.picture(EDGE.art), { edges: true });
+            one.stage.lightOn(`edge-${id}`, onBuilt(light));
         } else for (const key of [`edge-shade-${id}`, `edge-${id}`]) one.stage.remove(key);
-        turf ??= turfRow(TURF.map((name) => one.picture(name)));
-        if (!bed.edged || look.stage === 'stones') one.stage.mesh(`turf-${id}`, turfMesh(one.height, bed, { seed: bed.seed, part: look.stage === 'stones' ? UNDUG.part : 1, tall: GRASS, long: GRASS * 8, tint: LIT }), turf, { edges: true });
+        if (!bed.edged || look.stage === 'stones') one.stage.mesh(`turf-${id}`, turfMesh(one.height, bed, { seed: bed.seed, part: look.stage === 'stones' ? UNDUG.part : 1, tall: GRASS, long: GRASS * 8, tint: LIT }), turfOf(one), { edges: true });
         else one.stage.remove(`turf-${id}`);
         sheets(id, look, bed, keys, now);
         for (const key of drawn.get(id) ?? []) if (!keys.includes(key)) one.stage.remove(key);

@@ -189,8 +189,9 @@ export const CLEAR = { uniforms: {}, code: 'vec3 airOver(vec3 c) { return c; }' 
 /** A material of these with the air of the place in it. */
 export const inAir = (shader, air) => ({ ...shader, fragmentShader: `${air.code}\n${shader.fragmentShader}` });
 
-/** The light of a lamp near by, on a point vP. */
-export const LAMP = 'vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n, normalize(at - vP))); }';
+/** The light of the lamps near by, on a point vP. made: its colour c in sun and shade. What is bright already gets little more: simply added, a pale hide turned into patches of the colour of the lamp. */
+export const LAMPS_ON = `vec3 lamp(vec3 n, vec3 at, vec3 tone) { return tone * smoothstep(-.1, .8, dot(n, normalize(at - vP))); }
+vec3 lampsOn(vec3 made, vec3 c, vec3 n) { return made + c * (lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1])) * (1. - min(made, 1.)); }`;
 
 // What all parts share: what is asked of a dot, its colours, its light.
 const KNOWN = `
@@ -210,12 +211,13 @@ ${COLOURED}${LIPS}${EYE}${TOOTHED}
 #ifdef LAID
 ${LAID.known}${DABBED}
 #endif
-${LAMP}
+${LAMPS_ON}
 float litAt(vec3 n, float more) { return smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5 + more); }
+float throughAt(vec3 n) { return max(litAt(n, 0.), .92 * litAt(-n, 0.)); } // the sun shines through what is thin: with one side only, all of a tuft would go dark at once when the tail swings
 // In sun or shade, and by the lamps near by; darker towards its feet
 vec3 shone(vec3 c, vec3 n, vec3 shade, float lit) {
     vec3 round_ = mix(vec3(1.), mix(below, above, smoothstep(-.8, .7, n.y)), thrown * mix(1., .25, lit)); // most of it where the sun does not come
-    return c * (round_ * mix(shade, warm, lit) * mix(.88, 1., smoothstep(0., .45, vAt.y)) + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
+    return lampsOn(c * round_ * mix(shade, warm, lit) * mix(.88, 1., smoothstep(0., .45, vAt.y)), c, n);
 }
 // How white or grey a hide is: such a one has no warmth of skin in its shade, else it looks bald there. Its face keeps that.
 float colourless(vec3 c) {
@@ -402,7 +404,7 @@ void main() {
 #ifdef LAID
     if (hide > .01 && vRough < -1.5) n = bent(n, (dab.b - .5) * dabHow.z * hide);
 #endif
-    float sunny = sunnyAt(n, brushed, paint.a, 1.);
+    float sunny = vRough < -2.5 ? throughAt(n) : sunnyAt(n, brushed, paint.a, 1.);
     c = brushedOver(shone(c, n, shadeAt(own ? 1. : distance(paint.rgb, bellyTone)), vRough < -.5 && vRough > -2.5 && covered > 0. ? mix(1., sunny, hide * .9) : sunny), n, sunny, brushed, 0.);
     ${LAST}
 }`;
@@ -418,7 +420,7 @@ void main() {
         if (vUv.y > 80.) c *= 1. + .34 * (texture2D(dabs, vec2(vUv.x * 5., vUv.y * 2.6)).a - .5) * vec3(1.15, 1., .75); // a mushroom is painted in strokes as its dragon is
 #endif
     }
-    if (vUv.y < 80. || vUv.y > PLUMES) lit = max(lit, .92 * litAt(-n, 0.)); // the sun shines through a wing
+    if (vUv.y < 80. || vUv.y > PLUMES) lit = throughAt(n);
     c = shone(rainbowed(c), n, cool, lit);
     ${LAST}
 }`;

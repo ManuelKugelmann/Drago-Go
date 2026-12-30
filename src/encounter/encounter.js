@@ -19,10 +19,11 @@ import { TASK_TEXT } from '../data/taskWords.js';
 import { RIGGED } from '../data/dragonArt.js';
 import { mountDragon, solidOf } from '../dragons/canvas.js';
 import { sightsOf } from '../motion-steps.js';
-import { standOf } from '../dragons/extents.js';
+import { extentsOf, standOf } from '../dragons/extents.js';
 import { speak } from '../dragons/speech.js';
 import { emit } from '../events.js';
-import { timeNow } from '../sunset.js';
+import { blend } from '../map/three/sunlit.js';
+import { darkNow } from '../sunset.js';
 import { FAIR } from '../map/weather.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
@@ -31,6 +32,7 @@ import { appear, drawn } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { groundSigns } from '../kit/grounded.js';
 import { lights } from '../kit/lights.js';
+import { reply } from '../kit/reply.js';
 import { speaks } from '../kit/speaks.js';
 import { asSignpost, signLine } from '../signpost.js';
 import { likes } from '../storage/learned.js';
@@ -49,6 +51,7 @@ import { placeOf } from './place.js';
 import { buildScene, standOn } from './scene.js';
 import { createMeetingStage } from './stage.js';
 import { wishedRow } from './wished.js';
+import { whatIsOpen } from '../unlock/unlock.js';
 import { createTaskPanel } from './taskPanel.js';
 
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
@@ -68,16 +71,17 @@ const one = (list) => list[Math.floor(Math.random() * list.length)];
  * first: the first friend of all – it does not hide. returning: one of the child's own dragons, met on its trip – it
  * comes home, it does not join anew. scene: of sceneAt (place.js) – the surroundings on the map; without it the
  * dragon's own home is shown.
- * treat: what the child has thrown it from the map ('berry' or an id of data/foods.js): it comes at once and eats. time, weather: as they are on the map.
+ * treat: what the child has thrown it from the map ('berry' or an id of data/foods.js): it comes at once and eats. time: how dark it is, of darkNow() in sunset.js, or 'day', 'dusk', 'night'; weather: as it is on the map.
  */
-export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = null, time = timeNow(), weather = FAIR } = {}) {
+export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = null, time = darkNow(), weather = FAIR } = {}) {
     loadThings(); // the wishes come a little later: their pictures are there by then
-    const [grade, cameraWanted, basket] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD)]);
+    const [grade, cameraWanted, basket, open] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD), whatIsOpen()]);
     const { id, vaulted } = [FORCED_PLACE, scene].map(placeOf).find((each) => SCENES[each.id]) ?? { id: 'meadow' };
     return new Promise((done) => {
         let progress = startProgress(), state = null, stage = null, live = null, frame = null;
         let berries = basket, fed = false, busy = true, playing = false, asking = false, joined = false, closed = false, waiting = 0, peeking = 0, run = 0;
         const nextOf = inTurn(Math.random); // of lines that come again and again
+        const tall = Math.min(1, extentsOf(dragon.growth ?? 0).tall); // also one on four legs gets up when it is happy
         let speech = 0; // px of the bubble while it asks; it only grows, so the dragon does not jump with every word
 
         const sheet = document.createElement('div');
@@ -98,11 +102,11 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             <div class="world-wishes"></div>
             <button type="button" class="encounter-done" hidden>Juhu!</button>`;
         const $ = (selector) => sheet.querySelector(selector);
-        const light = weathered(lightOf(id, time, weather), weather);
+        const light = weathered(blend(time, (name) => lightOf(id, name, weather)), weather); // the light glides from day to dusk to night (sunset.js); a name of the three is taken as it is
         groundSigns(sheet, id, light);
         const place = buildScene(id, light, vaulted); // the flat picture: until the stage is there, and wherever it cannot be
         const withCamera = () => place.classList.contains('with-camera');
-        const panel = createTaskPanel({ subject: dragon.subject, grade, onAnswer: answered, onClose: () => putAway() });
+        const panel = createTaskPanel({ subject: dragon.subject, grade, onAnswer: answered });
         sheet.append(panel.node);
         const dry = letFall($('.encounter-picture'), weather, () => playing || document.hidden);
         const holder = $('.encounter-picture'), tap = $('.encounter-tap'), bubble = $('.encounter-bubble'), row = $('.world-wishes');
@@ -140,7 +144,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (!frame) return;
             const { x, y, height } = standing();
             const width = sheet.clientWidth;
-            hangBubble(bubble, { x, y, height, top: named(), right: asking && isWide(width, sheet.clientHeight) ? panel.node.offsetLeft : width });
+            hangBubble(bubble, { x, y, height, tall, top: named(), right: asking && isWide(width, sheet.clientHeight) ? panel.node.offsetLeft : width });
             const { left, top, words, picture, letters } = frame.wished.row;
             sheet.classList.toggle('encounter-low', words > 0); // beside the dragon: the words stand over the things (encounter.css)
             row.style.left = `${left}px`;
@@ -181,12 +185,12 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         let game = one(gamesFor(dragon, grade));
         function showWishes() {
             const wishes = joined || asking || state.peeps ? [] : [
-                { kind: 'basket', food: berries, wanted: !fed },
+                { kind: 'basket', food: berries },
                 { kind: 'task' },
                 ...(game ? [{ kind: 'game', id: game.id, name: game.name }] : []),
             ];
             if (game && wishes.length) import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game, dragon)).catch(() => {}); // before the child taps on it
-            fillWishes(row, wishes, wishes.length ? gamesFor(dragon, grade) : [], (wish, button, from = middleOf(button.querySelector('svg') ?? button)) => { if (!busy) ({ task: ask, basket: () => feed(from), game: () => play(wish.id) })[wish.kind](); }, { screen: sheet, dragon: tap, mouth: (open) => live?.set({ mouth: open ? WIDE : null }) }, (open) => {
+            fillWishes(row, wishes, wishes.length && open('chest') ? gamesFor(dragon, grade) : [], (wish, button, from = middleOf(button.querySelector('svg') ?? button)) => { if (!busy) ({ task: ask, basket: () => feed(from), game: () => play(wish.id) })[wish.kind](); }, { screen: sheet, dragon: tap, mouth: (open) => live?.set({ mouth: open ? WIDE : null }) }, (open) => {
                 if (open) say(PROPOSE);
                 lay();
             });
@@ -252,6 +256,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             asking = false;
             panel.node.hidden = panel.question.hidden = true;
             sheet.classList.remove('encounter-asking');
+            say(line('later'));
             measure();
             showWishes();
         }
@@ -335,7 +340,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             putAway();
             live?.action('happy');
             showHearts(tap);
-            say(returning ? exploreLine('found', dragon.name) : `${dragon.name} mag dich und kommt mit!`, { told: true });
+            if (returning) say(exploreLine('found', dragon.name), { told: true }); else say('Ich mag dich und komme mit!');
             $('.encounter-close').hidden = true;
             $('.encounter-done').hidden = false;
             $('.encounter-done').focus();
@@ -361,7 +366,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             done({ joined });
         }
         asSignpost($('.encounter-close')); // the way out is the wooden sign, as everywhere
-        $('.encounter-close').addEventListener('click', close);
+        $('.encounter-close').addEventListener('click', () => (asking ? putAway() : close())); // a task is put away first
+        reply($('.encounter-done'));
         $('.encounter-done').addEventListener('click', close);
 
         document.body.append(sheet);
@@ -370,8 +376,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (playing || !stage) return 0;
             const rest = stage.painted(now, live?.glows(), fresh);
             if (!stage) return 0;
-            const lights = stage.lights();
-            live?.set({ aside: stage.aside(), ...(lights.length ? { lights } : {}) });
+            const lamps = stage.lights();
+            live?.set({ aside: stage.aside(), ...(lamps.length ? { lights: lamps } : {}) });
             return rest; // for so many ms the place wants no new picture
         } });
         measure();

@@ -1,5 +1,5 @@
 // The shape of a comic balloon: a soft, slightly uneven box as a hand draws it, whose line swells towards the lower right, and a bent tail that ends in a point
-// near the mouth of whoever speaks. Pure: numbers in, SVG out. src/kit/speaks.js lays it behind the words of a screen.
+// near the mouth of whoever speaks; what somebody only thinks of stands in a small cloud with bubbles under it. Pure: numbers in, SVG out. src/kit/speaks.js lays it behind the words of a screen.
 const TAU = Math.PI * 2, STEPS = 64, FULL = 3.6; // FULL: how much of its box a balloon fills, 2 would be an ellipse, 8 is nearly the box
 const UNEVEN = 1.6; // px the hand strays at most
 const INK = '#33211a', PAPER = '#fffaf0';
@@ -52,7 +52,8 @@ export function tail([rx, ry], [x, y]) {
 }
 
 /** Where the tail leaves a balloon for a mouth at [x, y] (measured from the balloon's upper left corner), and how far it reaches: a part of the way, never onto the face. */
-const REACH = 0.62, LONGEST = 52, INSET = 34;
+export const REACH = 0.62;
+const LONGEST = 100, INSET = 34; // LONGEST: px, else a tail across a large window ends in thin air, and nobody knows whose it is
 export function towards(wide, high, [x, y]) {
     const within = (v, size) => Math.max(Math.min(INSET, size / 2), Math.min(size - Math.min(INSET, size / 2), v)), root = [within(x + (x > wide / 2 ? -18 : 18), wide), within(y, high)];
     const edge = [Math.max(0, Math.min(wide, x)), Math.max(0, Math.min(high, y))], gap = Math.hypot(x - edge[0], y - edge[1]);
@@ -61,9 +62,36 @@ export function towards(wide, high, [x, y]) {
     return { root, tip: [edge[0] + (x - edge[0]) * go, edge[1] + (y - edge[1]) * go] };
 }
 
+/** Closed shapes on paper, drawn with ink: the line swells towards the lower right. line: px at its thin side. */
+function inked(shapes, line, name, wide, high) {
+    const drawn = (fill, stroke) => shapes.map((d) => `<path d="${d}"${stroke ? '' : ' class="paper"'} fill="${fill}"${stroke ? ` stroke="${fill}" stroke-width="${stroke}" stroke-linejoin="round"` : ''}/>`).join('');
+    return `<svg class="${name}" xmlns="http://www.w3.org/2000/svg" width="${wide}" height="${high}" aria-hidden="true"><g transform="translate(0.7 0.9)">${drawn(INK, (line + 0.7) * 2)}</g>${drawn(INK, line * 2)}${drawn(PAPER, 0)}</svg>`;
+}
+
 /** The whole balloon as SVG, drawn a little beyond its box. mouth: [x, y] from its upper left corner, or null for words that nobody says. line: px at the thin side; full: as in outline(). */
 export function balloon(wide, high, { mouth = null, seed = 1, line = 1.7, full } = {}) {
     const way = mouth && towards(wide, high, mouth), shapes = [softly(outline(wide, high, seed, full)), ...(way ? [tail(way.root, way.tip)] : [])];
-    const drawn = (fill, stroke) => shapes.map((d) => `<path d="${d}"${stroke ? '' : ' class="paper"'} fill="${fill}"${stroke ? ` stroke="${fill}" stroke-width="${stroke}" stroke-linejoin="round"` : ''}/>`).join('');
-    return `<svg class="balloon" xmlns="http://www.w3.org/2000/svg" width="${wide}" height="${high}" aria-hidden="true"><g transform="translate(0.7 0.9)">${drawn(INK, (line + 0.7) * 2)}</g>${drawn(INK, line * 2)}${drawn(PAPER, 0)}</svg>`;
+    return inked(shapes, line, 'balloon', wide, high);
+}
+
+const BULGE = 15, FEWEST = 7, DEEP = 0.62, SHIFTED = 0.3; // the cloud of a thought: px from notch to notch, how round it is there (radius to chord), how far a notch strays, as a share of the way to the next one
+const BUBBLES = [[-1.5, 7, 3.3], [2.5, 14.5, 1.9]]; // under the middle of its lower edge: to the right, down, radius; px
+/** The notches of a cloud of the size wide x high; between them it bulges a little out of that box. */
+export function notches(wide, high, seed = 1) {
+    const round = outline(wide, high, seed, 2.6), ways = round.map(([x, y], i) => { const [u, v] = round[(i + 1) % STEPS]; return Math.hypot(u - x, v - y); }), all = ways.reduce((sum, way) => sum + way, 0);
+    const many = Math.max(FEWEST, Math.round(all / BULGE));
+    return Array.from({ length: many }, (_, k) => {
+        let left = ((k + SHIFTED * stray((k / many) * TAU, seed)) / many) * all, i = 0;
+        if (left < 0) left += all;
+        while (left > ways[i]) { left -= ways[i]; i += 1; }
+        const [x, y] = round[i], [u, v] = round[(i + 1) % STEPS], share = left / ways[i];
+        return [x + (u - x) * share, y + (v - y) * share];
+    });
+}
+
+/** What somebody thinks of, as SVG: a cloud of that size, and the bubbles that rise to it. */
+export function thought(wide, high, { seed = 1, line = 0.9 } = {}) {
+    const at = notches(wide, high, seed), ball = ([right, down, r]) => `M${px(wide / 2 + right - r)} ${px(high + down)}a${r} ${r} 0 1 1 ${2 * r} 0a${r} ${r} 0 1 1 ${-2 * r} 0Z`;
+    const cloud = at.map(([x, y], k) => { const [u, v] = at[(k + 1) % at.length], r = px(Math.hypot(u - x, v - y) * DEEP); return `${k ? '' : `M${px(x)} ${px(y)}`}A${r} ${r} 0 0 1 ${px(u)} ${px(v)}`; }).join('');
+    return inked([`${cloud}Z`, ...BUBBLES.map(ball)], line, 'thought', wide, high);
 }

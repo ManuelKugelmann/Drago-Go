@@ -2,9 +2,9 @@
 // A lamp for every try that may go wrong: one goes out when two stones do not fit.
 import './lovers.css';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
-import { newRound, choose, isPair, isWon, saidOf, WRONG_ALLOWED } from './rules.js';
+import { newRound, chapterOf, choose, isPair, isReckoned, isWon, saidOf, sumOf, WRONG_ALLOWED } from './rules.js';
 import { LOVERS_TEXT } from '../../data/lovers.js';
-import { emit } from '../../events.js';
+import { answered as counted } from '../counted.js';
 import { closed } from '../../storage/learned.js';
 import { tapOn } from '../hand.js';
 import { lights } from '../../kit/lights.js';
@@ -32,6 +32,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         misses.setAttribute('aria-label', LOVERS_TEXT.tries(left));
     }
     const board = () => game.boards[game.current];
+    const fumbled = new Set(); // stones of this board that were in a pair that did not fit: what is found with them later was not at the first go
     const stone = (index) => stones.children[index];
 
     function show() {
@@ -67,7 +68,6 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         locked = false;
         if (!game.done) return show();
         const won = isWon(game);
-        if (won) for (const { chapter } of game.boards) if (chapter) emit('task:right', { chapter }); // a board of class 5 up counts in its own chapter of the exercise book
         finish(won, won ? LOVERS_TEXT.won(friend.name) : [LOVERS_TEXT.again(game.wrong, WRONG_ALLOWED, friend.name), LOVERS_TEXT.againShort(game.wrong, WRONG_ALLOWED)]);
     }
 
@@ -93,11 +93,14 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
             if (teach.active) teach.point(picked === null ? null : stone(partnerOf(index)), line); else say(line);
             return;
         }
-        const first = picked, said = saidOf(board(), first, index);
+        const first = picked, said = saidOf(board(), first, index), chapter = chapterOf(board()), sum = sumOf(board(), first), fresh = !fumbled.has(first) && !fumbled.has(index), reckoned = isReckoned(game);
         const { state, result } = choose(game, first, index);
         game = state;
         picked = null;
         if (result === 'none') return;
+        // of the exercise book: a pair found at the first go, or its first miss; a pair to know by heart (30 + ? = 100) comes back with a dragon after a miss
+        if (fresh && (reckoned || result === 'wrong')) counted(chapter, result !== 'wrong', sum);
+        if (result === 'wrong') { fumbled.add(first); fumbled.add(index); } else if (result !== 'pair') fumbled.clear(); // the next board has stones of its own
         if (result === 'wrong') {
             shake(stone(first));
             shake(button);

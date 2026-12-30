@@ -2,7 +2,7 @@
 // How it looks: src/hatch/; its rules: src/care/egg.js; what is stored is up to the caller (base.js). It stands in for the rubble (clearing.js) and answers to the same calls.
 import { createAsk } from '../../clear/ask.js';
 import { createPurse } from '../../clear/purse.js';
-import { DARKEST, EGG, EGG_PLACE, EGG_TEXT } from '../../data/egg.js';
+import { DARKEST, EGG_PLACE, EGG_TEXT } from '../../data/egg.js';
 import { gift, opening, rocking, stirring, swelling } from '../../hatch/motion.js';
 import { FIGURE, INNER, TALLER, VIEW, createShell } from '../../hatch/shell.js';
 import { upright } from '../../space/solids.js';
@@ -22,7 +22,7 @@ const MIST = { from: 0.8, goes: 1.8 }; // how thick the void lies round an egg t
 /**
  * node, stage, homes, name, head, watch(home or null): the camera comes near or goes back, who, grade, materials: as in clearing.js; who is null when all sleep: then the egg is only looked at, and onQuiet() says so. land: the category its shell shows; dragon: who is in it.
  * warmth(): of care/egg.js, now. question(): a question about stones as createAsk wants it. give(): the child was right -> { materials }, stored already. missed(): it was wrong.
- * onPlay(): the child wants to win embers in the game. onHatched(): the hatchling is out and at rest.
+ * onPlay(): the child wants to win embers in the game. onHatched(at): the hatchling is out and at rest there.
  */
 export function createEgg({ node, stage, homes, name, head, watch, who, grade, materials, land, dragon, warmth, question, give, missed, onPlay, onQuiet, onHatched }) {
     const holder = element('div', 'world-homes world-rubble'), button = element('button', 'world-home world-piece world-egg'), nest = stage.brood, high = IN_NEST * nest.tall, spot = { at: nest.at, width: high * SHAPE };
@@ -137,7 +137,7 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
             const small = size * 0.5, x = by[0] + (spot.at[0] - by[0]) * way.along, y = by[1] + size * 0.3 + way.up * high + (spot.at[1] + high * 0.35 - by[1] - size * 0.3) * way.along;
             stage.stand('egg-ember', light, { at: [x, y, by[2] + (spot.at[2] + BEFORE_RIM - by[2]) * way.along + 0.05], width: small * way.seen, height: small * way.seen, glow: 1 });
         } else stage.away('egg-ember');
-        if (open?.over && opened > 0) { opened = -1e9; onHatched(); }
+        if (open?.over && opened > 0) { opened = -1e9; onHatched(lands); }
     }
 
     return {

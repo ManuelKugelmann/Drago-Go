@@ -3,7 +3,6 @@ import '../market/market.css';
 import './errand.css';
 import { hangAmbient } from '../ambient/hang.js';
 import { artPath } from '../art.js';
-import { topScreenLately } from '../back.js';
 import { element } from '../base/dom.js';
 import { loadThings } from '../base/painted.js';
 import { thingSvg } from '../base/things.js';
@@ -15,17 +14,20 @@ import { mountDragon } from '../dragons/canvas.js';
 import { emit } from '../events.js';
 import { createLearner } from '../home/learner.js';
 import { appear } from '../kit/appear.js';
+import { glanceAt } from '../kit/glances.js';
+import { mouthIn, speaks } from '../kit/speaks.js';
 import { flyGoods } from '../market/flying.js';
 import { arrive } from '../motion.js';
 import { READ_RIGHT, pause } from '../pause.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { darkNow } from '../sunset.js';
+import { heldNumbers } from '../tasks/question.js';
 import { createCooking } from './cook.js';
 import { layoutOf } from './layout.js';
 import { haveOf, potOf, questionsOf, shareOf } from './list.js';
 import { createSheet } from './sheet.js';
 
-const MOST_GUESTS = 4, PIECE = 0.3, CREEL = 0.78, EAT_MS = 2600, FULL_MS = 900; // metres: a piece, the basket; how long they eat, and until the next ones come
+const MOST_GUESTS = 4, PIECE = 0.3, CREEL = 0.66, EAT_MS = 2600, FULL_MS = 900; // metres: a piece, the basket; how long they eat, and until the next ones come
 const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x}px;top:${y}px;width:${width}px;height:${height}px`; };
 
 /** friends: all that live here, each with its `growth`; friend: who came along; stock: what is in the basket. -> the place, see its end */
@@ -47,10 +49,11 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
     basket.innerHTML = thingSvg('basket', { food: 0, treats: [] });
     basket.append(has);
     screen.append(room, sheet.node, basket, header, says);
+    speaks(says, () => mouthIn(guests.at(-1)?.spot, says));
     document.body.append(screen);
     let guests = [], place = null, stopMoving = () => {}, over = false, asked = [], turn = 0, onSolved = () => {}, cooking = null; // guests: [{ spot, live, eats }]; asked: the questions that are still to come
     const ask = createAsk({
-        host: screen, subject: 'maths', grade, own: () => asked[0],
+        host: screen, subject: 'maths', grade, own: () => asked[0], speaker: () => guests.at(-1)?.spot, // what is in the basket lies before the others
         onAnswer(_, right) { for (const { live } of guests) live.action(right ? 'happy' : 'think'); if (right) learned(); },
         done() { asked.shift(); if (asked.length) ask.open((turn += 1)); else onSolved(); },
     });
@@ -71,6 +74,7 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
             spot.style.setProperty('--piece', `${PIECE * tall}px`);
         });
         cooking?.lay();
+        for (const { live, spot } of guests) glanceAt(live, spot, [basket, sheet.node, ...guests.filter((one) => one.spot !== spot).map((one) => one.spot)]);
     }
     const pictures = (good, many) => Array.from({ length: many }, () => thingPicture(GOODS[good].art));
     /** Those that eat this come in; the others have left. */
@@ -88,7 +92,7 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
         arrive(guests.map(({ spot }) => spot));
     }
     const show = (good, many) => has.replaceChildren(...pictures(good, many));
-    function say(text) { says.textContent = text ?? ''; says.hidden = !text; if (text) guests[0]?.live.action('talk', { seconds: 1.8 }); }
+    function say(text) { says.textContent = heldNumbers(text ?? ''); says.hidden = !text; if (text) guests.at(-1)?.live.action('talk', { seconds: 1.8 }); }
     const watcher = new ResizeObserver(lay);
     lay();
     watcher.observe(screen);
@@ -102,7 +106,7 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
         /** The soup is cooked, while up to four of them stand there; greens: a row whose vegetables go into it, or null. -> whether it is ready: the child may go before */
         async cook(eaters, good, greens) {
             this.invite({ good, eaters: eaters.slice(0, MOST_GUESTS), each: 0 });
-            cooking = createCooking({ screen, place: () => place, guests: Math.min(MOST_GUESTS, eaters.length), greens, grade, onAnswer(right) { for (const { live } of guests) live.action(right ? 'happy' : 'think'); if (right) learned(); } });
+            cooking = createCooking({ screen, place: () => place, guests: Math.min(MOST_GUESTS, eaters.length), speaker: () => guests.at(-1)?.spot, greens, grade, onAnswer(right) { for (const { live } of guests) live.action(right ? 'happy' : 'think'); if (right) learned(); } });
             return cooking.done; // the pot is gone from the floor before the food is shared out
         },
         /** Fruit is cut instead, by `cut` -> whether it was done. -> the same */
@@ -167,7 +171,7 @@ export async function eatTogether({ rows, closed, line, onServed, cut = null, ..
         const boiled = cut ? null : potOf(rows); // everybody's share of it was reckoned at the pot
         let at = 0;
         function next() {
-            const row = rows[at], share = row === boiled ? null : shareOf(row, { grade: options.grade, closed });
+            const row = rows[at], share = row === boiled ? null : shareOf(row, { grade: options.grade, random: Math.random, closed });
             pantry.invite(share ? { ...row, each: 0 } : row);
             pantry.show(row.good, row.eaters.length * row.each);
             pantry.say(at ? null : ERRAND.meal);

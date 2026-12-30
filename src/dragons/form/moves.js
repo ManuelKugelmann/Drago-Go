@@ -14,6 +14,7 @@ const NOSE = 0.55; // radians: seen from behind in flight its nose points down, 
 const SWINGS = 0.16; // radians, for every bone of the tail
 const CALMLY = 0.45, FAINTLY = 0.28, BITES = 0.66; // so much less than for a yawn its mouth opens for words, and less still when it is worn out; so much of a yawn is a bite
 const SWEEPS = [0.5, 0.26, 0.12, 0.04], OTHER = [1.9, -0.3]; // radians: seen from behind its tail goes aside, or it would stand before its neck and its head like a finger; the less the more it goes to the right, and then a little to the other side
+const TOWARDS = 1.9; // from the front it would stand up behind its head like a pole: there it goes aside, too, and lies as it is as soon as it is seen beside the body
 const SAGS = { wings: 0.32, tail: [0, 0, 0.15, 0.45, 0.65, 0.7] }; // radians: how far the wings of one that is worn out hang, and every bone of its tail: the end of it, for its root is close to the ground
 const ROLL = 0.3; // radians: in flight it shows its back a little, or its wings would be lost when they are level
 const RAISED = [0.42, 0.95, 0.72], FLAPS = 0.16, WIDER = 1.2; // for joy: how its wings are held then, as rest.wings: behind the head and never in towards the face; how far they beat, how large they get
@@ -21,12 +22,14 @@ const WAVING = [[1, 0.1, 0.25], [1.2, 1, 0.1], [0.5, 1, 0]], OPEN = [[0.8, 0.1, 
 const EYES = [0.8, 0.8], GLANCES = 0.7, CHEEK = 0.45, SMILES = 0.036, GLAD = 0.5, AVERTED = [0.5, -0.5], LOOKS_UP = 0.45, COCK = 3.3; // the cheek of a smiling one pushes the lower lid up, the corner of its mouth goes up so many heights and the inner ends of its brows go up; a shy one looks aside and down, and now and then up; a very curious one raises one brow
 const AT_FOOD = [0.35, -0.5]; // where it looks when it eats: right and up
 const SAME = { blink: 'stand', stand: 'stand', sit: 'sit', hungry: 'sit', sleep: 'lie' };
+const LAID_BACK = { much: 0.7, from: [0.4, 0.8], to: [1, 1.22] }; // radians: half turned to who looks at it, its far wing would stand edge-on before its chin like a blade: there it lies farther back, behind the neck; angles from the side .. from the front, at which it begins and ends
 /** cell: of a painted sheet -> how a form stands or rests then */
 export const actionOf = (cell) => SAME[cell];
 
 /** Where it looks when it stands: 0 to the right, -HALF at who looks at it. frame: { view, flip: 1 right .. -1 left, turned }, or heading: on its way round */
 export const headingOf = ({ view = 'side', flip = 1, turned = 0, heading }) => heading ?? headingFor(view, flip, turned);
 
+const smooth = (from, to, x) => { const t = Math.max(0, Math.min(1, (x - from) / (to - from))); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t, turned = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t; // the short way round
 /** Out of two ways to lie of the same bones. */
 function blended(one, other, t) {
@@ -73,10 +76,12 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     add('neck1', 0, 0, (-(mood.neck ?? 0) * 0.7 + 0.12 * joy - 0.42 * bow + 0.2 * draws - 0.16 * puff) * up);
     add('head', tilt * side + 0.02 * lean, 0, (0.62 * bow + 0.04 * lean + 0.1 * draws + 0.14 * puff) * up);
     add('tail1', 0, 0, -(mood.tailUp ?? 0) * 0.8 * up);
-    const stands = [morph?.from ?? cell, morph?.to ?? cell].map((kind) => Number(SAME[kind] === 'stand')), away = Math.max(0, Math.sin(heads)) * Math.max(OTHER[1], 1 - OTHER[0] * Math.max(0, Math.cos(heads))) * mix(...stands, morph?.t ?? 1);
-    if (away) SWEEPS.forEach((much, i) => add(`tail${i + 1}`, 0, much * away, 0));
+    const onFeet = mix(...[morph?.from ?? cell, morph?.to ?? cell].map((kind) => Number(SAME[kind] === 'stand')), morph?.t ?? 1), away = Math.max(0, Math.sin(heads)) * Math.max(OTHER[1], 1 - OTHER[0] * Math.max(0, Math.cos(heads))), towards = Math.max(0, -Math.sin(heads)) * Math.max(0, 1 - TOWARDS * Math.abs(Math.cos(heads))), aside = (away + towards) * onFeet;
+    if (aside) SWEEPS.forEach((much, i) => add(`tail${i + 1}`, 0, much * aside, 0));
     if (mood.slack) SAGS.tail.forEach((more, i) => add(`tail${i + 1}`, 0, 0, more * mood.slack * up));
+    const angle = Math.atan2(-Math.sin(heads), Math.abs(Math.cos(heads))), back = LAID_BACK.much * smooth(...LAID_BACK.from, angle) * (1 - smooth(...LAID_BACK.to, angle)) * onFeet;
     for (const [key, sign] of [['L', 1], ['R', -1]]) {
+        if (back && rest.wings && Math.cos(heads) * sign < 0) add(`wing1${key}`, 0, -back * sign, 0);
         reach(key, sign, joy, OPEN, 0.2 * beat);
         add(`wing1${key}`, sign * ((mood.wings ?? 0) * 0.6 + SAGS.wings * (mood.slack ?? 0)) * up, 0, 0);
     }

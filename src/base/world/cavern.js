@@ -21,7 +21,7 @@ import { createHomes } from './homes.js';
 import { atRest } from '../../scene3d/crop.js';
 import { goesOn, leaning, spanOf } from './looking.js';
 import { createPartner } from './partner.js';
-import { looksFrom } from './room.js';
+import { METRE, looksFrom } from './room.js';
 import { TALL } from './spots.js';
 import { createWorldStage } from './stage.js';
 
@@ -34,6 +34,7 @@ const LOOKS_BACK = 500, LAYERS = '.world-homes, .world-things'; // ms the view t
 const ON_PURPOSE = 0.58; // in the calm the judge of slow devices is told less: 33 to 42 ms are meant there, 50 are slow
 const SIGNS_LIGHT = '--light-signs'; // kit/grounded.js
 const FADE_MS = 300; // as .world in world.css
+const SEEN_MS = 1500; // so long the one that came out of its egg is waited for at the most, until it is painted anew
 
 /**
  * host: the screen it lies in, sign: what hangs at its upper left. world: of data/worlds.js. dark: how dark it is outside, of darkNow() in sunset.js.
@@ -45,7 +46,7 @@ const FADE_MS = 300; // as .world in world.css
  *    node,
  *    live(homes, things)   who lives here and what stands here (homes.js); buttonOf(id): the element over one of them
  *    open()                the world comes up
- *    come(guest)           a dragon comes to the front, or the camera goes to its bed: { friend, kind, look, onWish, stays } -> its partner (partner.js) when it is there, null where it cannot be shown
+ *    come(guest)           a dragon comes to the front, or the camera goes to its bed: { friend, kind, look, onWish, stays, from: where it stands just now, fresh out of its egg } -> its partner (partner.js) when it is there, null where it cannot be shown
  *    back()                it goes back to its place; resolves when all of the cavern is in sight
  *    clear(options, make)  something lies about there: see clearing.js for the options, or egg.js if that is what makes it; null: no more. dim(share): so much of the light is there (1: all)
  *    goesOn()              whether there is more of it than the window shows
@@ -118,6 +119,8 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
     }, () => paused || document.hidden);
     // resolves when the camera comes to rest the next time; who waits already hears it then, too
     const arrival = () => new Promise((done) => { const before = arrived; arrived = () => { before?.(); done(); }; });
+    /** Resolves as soon as the one that comes to the front is painted, or after a moment without. */
+    const seenHere = () => new Promise((done) => { const until = performance.now() + SEEN_MS, look = () => { if (partner.painted() || performance.now() > until) done(); else requestAnimationFrame(look); }; look(); });
     /** The camera goes there; the page's things are away meanwhile. */
     const go = (to, stays = false) => {
         if (at === to) return Promise.resolve();
@@ -200,18 +203,20 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
             onCover?.();
             await there;
         },
-        async come({ friend, kind, look, onWish, onTie, stays = false }) {
+        async come({ friend, kind, look, onWish, onTie, stays = false, from = null }) {
             clearing?.rest();
             if (partner) await go(INSIDE); // who was here goes home first
             sendAway();
-            const home = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, bow = homes.bowOf(friend.id, clearing?.solids() ?? []);
+            const own = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, home = from ? { at: from, tall: METRE, nest: null } : own, bow = homes.bowOf(friend.id, clearing?.solids() ?? [], home);
             partner = createPartner({ node, stage, sign, head, friend, kind, look, home, bow, stays, onWish, onTie, onBeside: beside });
-            if (!partner) return null;
+            if (!partner) { if (from) this.clear(null); return null; }
             guest = { id: friend.id, home, stays, bow, heads: null };
             facing = stays ? looksFrom(home) : facingAt(home, world.flight.front, INSIDE, true);
             partner.set({ facing });
             stage.hide(friend.id);
+            if (from) { await seenHere(); this.clear(null); } // until its own picture is there, the one that came out of the egg stands in its place
             await go(CLOSE);
+            if (from) { Object.assign(guest, { home: own, bow: homes.bowOf(friend.id) }); partner.livesAt(guest.home, guest.bow); }
             return partner;
         },
         async back() {

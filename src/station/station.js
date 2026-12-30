@@ -67,7 +67,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         });
         train.append(...hung.reverse(), part('engine', ''), part('glow', '-glow'));
         const waits = Object.fromEntries(FREIGHT.map(({ art }) => { const one = element('div', 'station-thing station-freight'); one.append(Object.assign(element('img'), { src: artPath(`things/supply-${art}`), alt: '' })); return [`freight-${art}`, one]; }));
-        const things = { platform: element('div', 'station-thing station-platform'), ...waits, clock: createClock(journey.now), board: createBoard(journey, picked), dragon: spot, beam: element('div', 'station-thing station-beam'), train };
+        const things = { platform: element('div', 'station-thing station-platform'), under: element('div', 'station-thing station-under'), ...waits, clock: createClock(journey.now), board: createBoard(journey, picked), dragon: spot, beam: element('div', 'station-thing station-beam'), train };
         world.append(...Object.values(things));
         const scene = createNearer(hills, world);
         screen.append(scene.node, header, says, ticket);
@@ -95,7 +95,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         /** The ticket is printed, or the wagons are ordered; then the train comes. */
         function ticketTaken() {
             if (load) { trainComes(0); return true; }
-            ticket.textContent = `${STATION.board}\n${question.shown.split('= ').at(-1)}`;
+            ticket.textContent = (question.ticket ?? [STATION.board, question.shown.split('= ').at(-1)]).join('\n');
             ticket.hidden = false;
             arrive([ticket]);
             trainComes(TICKET_MS);
@@ -167,7 +167,7 @@ export async function openStation({ friend, grade, load = 0 }) {
             wide = screen.clientWidth;
             place = layoutOf(wide, screen.clientHeight);
             screen.classList.toggle('across', place.across);
-            const { x, y, width, height } = hillsAt(place, wide, HILLS);
+            const { x, y, width, height } = hillsAt(place, wide, screen.clientHeight, HILLS);
             spare = Math.max(0, -x - 2);
             hills.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
             screen.style.setProperty('--metre', `${place.unit}px`);
@@ -201,7 +201,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         glance();
         watcher.observe(screen);
         go();
-        appear(screen, pictures(['market/platform', 'market/board', 'market/clock-face', `station/${comes.art}`, `station/${comes.art}-wagon`, HILLS.art, HILLS.near])).then(() => { if (!over) loop.start(); });
+        appear(screen, pictures(['market/platform', 'station/foot', 'market/board', 'market/clock-face', `station/${comes.art}`, `station/${comes.art}-wagon`, HILLS.art, HILLS.near])).then(() => { if (!over) loop.start(); });
 
         function leave(there) {
             if (over) return;

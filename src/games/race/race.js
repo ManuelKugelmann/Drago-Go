@@ -5,7 +5,8 @@ import { lights } from '../../kit/lights.js';
 import { createGates, gateAgain, gatesAcross, isWon, levelFor, signText } from './rules.js';
 import { grouped } from '../../tasks/question.js';
 import { createRun, advance, board, place } from './sim.js';
-import { allPainted, ownHere, createScene, resizeScene, drawScene, react, easeQuality, EASED, LEAST, QUESTION, questionTall } from './scene.js';
+import { allPainted, boardWide, ownHere, createScene, resizeScene, drawScene, react, easeQuality, EASED, LEAST, QUESTION, questionTall } from './scene.js';
+import { readable } from './gates.js';
 import { attachInput } from './input.js';
 import { createPacer } from '../pace.js';
 import { closed, practice } from '../../storage/learned.js';
@@ -39,7 +40,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     // the picture fills the window: as many gates side by side as their boards have room there
     // what was hard lately comes back: about every third question is of such a chapter, and after a wrong gate the next one is of its kind (tasks/practice.js)
     const again = () => practice.take(friend.subject, grade, { random, closed: closed() });
-    const gates = createGates({ subject: friend.subject, grade, random, fresh, closed: closed(), most: gatesAcross(root.clientWidth || window.innerWidth), again });
+    const across = root.clientWidth || window.innerWidth, legible = (gate) => readable(gate, boardWide(across, gate.choices.length)); // no letters under 14 px on a board
+    const gates = createGates({ subject: friend.subject, grade, random, fresh, closed: closed(), most: gatesAcross(across), again, readable: legible });
     const run = createRun({ gates, grade, random }), { needed } = levelFor(grade);
     const $ = (selector) => root.querySelector(selector);
     const canvas = $('canvas'), ctx = canvas.getContext('2d', { alpha: false }), question = $('.race-question');
@@ -111,7 +113,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             way.set(run.passed - 1, 'lit');
             emit('race:right');
             emit('task:right', { chapter: note.gate.chapter });
-            if (note.gate.chapter) practice.right(note.gate.chapter, { first: true, day: dayOf(Date.now()) });
+            if (note.gate.chapter) practice.right(note.gate.chapter, { first: true, day: dayOf(Date.now()), fact: note.gate.task?.fact }); // fact: a sum to know by heart that came back right
             say(run.good === 1 ? `${note.overtook ? 'Überholt' : 'Juhu, genau'}! Mit ${needed} Toren seid ihr Erster.` : note.overtook ? (note.place === 1 ? 'Wir sind Erster! Weiter so!' : `Überholt! Jetzt sind wir ${PLACES[note.place]}.`) : CHEERS[run.good % CHEERS.length]);
         }
         if (note.kind === 'wrong') {
@@ -119,7 +121,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             emit('race:wrong');
             practice.missed(note.gate.chapter, dayOf(Date.now()), note.gate.task); // the next one has the same rule behind it, or is of the same sort
             const only = again(), next = run.passed; // the gate ahead shows no words yet: its question may still become one of the kind that was missed
-            const other = only && next < gates.length ? gateAgain({ subject: friend.subject, grade, random, recent: fresh.seen, closed: closed(), only, like: gates[next] }) : null;
+            const other = only && next < gates.length ? gateAgain({ subject: friend.subject, grade, random, recent: fresh.seen, closed: closed(), only, like: gates[next], readable: legible }) : null;
             if (other) gates[next] = other;
             say(note.gate.why ?? CLOUDS[run.bad % CLOUDS.length]);
         }
@@ -176,7 +178,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         say(`Flieg durchs richtige Tor! Mit ${needed} von ${gates.length} seid ihr Erster.`);
         teach.steps(() => [
             { line: 'Über den Toren steht die Aufgabe.' }, // the question's class is the game's own, so no ring
-            { line: 'Zieh den Finger zur Seite und flieg durch das Tor mit der richtigen Antwort.', way: goOver(root, [[0.5, 0.78], [0.2, 0.78], [0.8, 0.78]]) },
+            { line: 'Flieg durch das Tor mit der richtigen Antwort!', way: goOver(root, [[0.5, 0.78], [0.2, 0.78], [0.8, 0.78]]) },
         ]);
         requestAnimationFrame((ms) => { frame(ms); seen(); });
     });

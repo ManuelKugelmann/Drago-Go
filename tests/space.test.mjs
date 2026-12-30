@@ -166,15 +166,3 @@ test('what stands far off is not asked, and that changes no answer', async () =>
     const wish = { at: [0.3, 0, 0] }, freedom = { step: 0.1, reach: 1.5, clear: 0.05 }, lifted = bush.map((solid) => ({ ...solid, at: [solid.at[0], solid.at[1] + 0.1, solid.at[2]] })); // over the floor by more than the room it wants
     assert.deepEqual(place(lifted, wish, crowd, freedom).at, place(lifted, wish, rocks, freedom).at);
 });
-
-test('triangles become boxes over the squares of the ground in which they rise', async () => {
-    const { columnsOf } = await import('../src/space/columns.js');
-    // a wall 2 long and 1 high along x at z = 0.1, and a flat piece of ground beside it
-    const wall = [0, 0, 0.1, 2, 0, 0.1, 2, 1, 0.1, 0, 0, 0.1, 2, 1, 0.1, 0, 1, 0.1], ground = [0, 0.05, 1, 1, 0.05, 1, 1, 0.05, 2];
-    const boxes = columnsOf([...wall, ...ground], { cell: 0.5, least: 0.3 });
-    assert.ok(boxes.length >= 1 && boxes.length <= 2, `one long box, or two: ${boxes.length}`);
-    assert.ok(distance(boxes[0], [1, 0.5, 0.1]) < 0, 'the wall is in it');
-    assert.ok(boxes.every((one) => distance(one, [0.5, 0.2, 1.5]) > 0), 'the ground is not');
-    assert.ok(boxes.every((one) => distance(one, [1, 0.5, 0.8]) > 0), 'half a square beside the wall is free');
-    assert.deepEqual(columnsOf([], { cell: 0.5, least: 0.3 }), []);
-});

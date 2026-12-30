@@ -262,7 +262,7 @@ HEAD = """// Made by scripts/build-island.py: the path over the adventure's isla
 def write(painting):
     """the files of the game, from the painting and the form that was kept"""
     import cv2
-    deep = ROOT / 'public' / 'art' / 'deep'; Image.open(painting).convert('RGB').save(deep / 'island.webp', quality=86, method=6)
+    deep = ROOT / 'public' / 'art' / 'deep'; Image.open(painting).convert('RGB').save(deep / 'island.webp', quality=80, method=6)
     columns, rows = 224, 126; far = np.load(REVIEW / 'form.npz')['far'].clip(0, SEA_ENDS)
     far = cv2.erode(far, np.ones((3, 3), np.uint8))  # the edge of a thing belongs to the thing
     far = np.array([[far[min(HIGH - 1, round(r / rows * HIGH)), min(WIDE - 1, round(c / columns * WIDE))] for c in range(columns + 1)] for r in range(rows + 1)])

@@ -17,7 +17,7 @@ export const GROWING = {
                 'Schöne Geheimnisse machen Freude, wie ein Geschenk. Ein Geheimnis, das dich bedrückt, darfst du immer weitersagen.',
             ],
             asks: [
-                ['Jemand kitzelt dich zu wild. Was hilft?', 'Laut „Stopp!“ sagen', ['Nichts sagen', 'Mitlachen', 'Die Luft anhalten'], 'Ein deutliches Stopp versteht jeder. Wer dich mag, hört dann auf.'],
+                ['Jemand kitzelt dich zu wild. Was hilft?', 'Laut „Stopp!“ sagen', ['Nichts sagen', 'Mitlachen', 'Die Luft anhalten'], 'Dein Stopp gilt. Hört jemand nicht auf, erzähl es einem Erwachsenen, dem du vertraust.'],
                 ['Beim Raufen sagt dein Freund „Stopp“. Und du?', 'Ich höre sofort auf', ['Nur noch einmal', 'Ich lache ihn aus', 'Ich mache leiser weiter'], 'Stopp gilt für alle gleich.'],
                 ['Ein Geheimnis bedrückt dich. Was hilft dir?', 'Es jemandem erzählen', ['Es für immer behalten', 'Immer daran denken', 'Warten, bis es weg ist'], 'So ein Geheimnis darfst du weitersagen. Das ist kein Petzen.'],
                 ['Du erzählst es, aber keiner hört richtig zu. Was nun?', 'Es dem Nächsten erzählen', ['Nie wieder davon reden', 'Bis zum Sommer warten', 'Es allein schaffen'], 'Erzähl es so lange, bis dir jemand hilft.'],
@@ -45,7 +45,7 @@ export const GROWING = {
         name: 'Größer werden', from: 3,
         primary: {
             steps: [
-                'In der Pubertät wird aus einem Kind nach und nach ein Erwachsener. Sie beginnt oft zwischen 9 und 12 Jahren.',
+                'In der Pubertät wird aus einem Kind nach und nach ein Erwachsener. Sie beginnt meist zwischen 8 und 14 Jahren.',
                 'Man wächst schnell, an neuen Stellen wachsen Haare, die Stimme wird tiefer. Auch die Laune wechselt öfter.',
                 'Bei jedem fängt es zu einer anderen Zeit an. Früher oder später: Beides kommt oft vor.',
             ],
@@ -54,13 +54,13 @@ export const GROWING = {
                 ['Wann beginnt die Pubertät?', 'Bei jedem anders', ['Genau am 10. Geburtstag', 'Bei allen in derselben Woche', 'Erst mit 20'], 'Bei Mädchen beginnt sie meist etwas früher als bei Jungen.'],
                 ['Was wird in der Pubertät tiefer?', 'Die Stimme', ['Der Schlaf', 'Die Nase', 'Der Atem'], 'Der Kehlkopf wächst, bei Jungen besonders stark.'],
                 ['Was verändert sich außer dem Körper noch?', 'Die Gefühle', ['Der Vorname', 'Die Augenfarbe', 'Der Geburtstag'], 'Mal ist man froh, mal traurig oder wütend. Das gehört dazu.'],
-                ['In deiner Klasse ist jemand viel größer als du. Was heißt das?', 'Jeder wächst zu seiner Zeit', ['Ich bin krank', 'Ich bleibe immer klein', 'Ich esse zu wenig'], 'Die einen wachsen früher, die anderen später.'],
+                ['Warum sind Kinder einer Klasse verschieden groß?', 'Jeder wächst zu seiner Zeit', ['Eins davon ist krank', 'Die Kleinen essen zu wenig', 'Die Großen schlafen länger'], 'Die einen wachsen früher, die anderen später. Auch Erwachsene sind verschieden groß.'],
             ],
         },
         older: {
             steps: [
                 'Hormone sind Botenstoffe im Blut. Sie geben das Zeichen: Eierstöcke und Hoden beginnen zu arbeiten.',
-                'Bei Mädchen wächst die Brust, später kommt die erste Regelblutung. Bei Jungen wachsen Hoden und Penis.',
+                'Mädchen: Die Brust wächst, später kommt die erste Regel. Jungen: Hoden und Penis wachsen, später kommt der Samenerguss.',
                 'Die Haut wird fettiger, Schweiß riecht stärker. Tägliches Waschen reicht, Pickel gehören bei vielen dazu.',
             ],
             asks: [
@@ -68,7 +68,7 @@ export const GROWING = {
                 ['Wo reifen die Eizellen?', 'In den Eierstöcken', ['In der Gebärmutter', 'In den Nieren', 'In der Blase'], 'Eine Frau hat meist zwei Eierstöcke.'],
                 ['Wo entstehen die Samenzellen?', 'In den Hoden', ['In der Blase', 'In den Nieren', 'In der Leber'], 'Ab der Pubertät bilden sie ständig neue.'],
                 ['Warum wird die Stimme tiefer?', 'Der Kehlkopf wächst', ['Die Zunge schrumpft', 'Die Lunge wird kleiner', 'Der Hals wird kürzer'], 'Mit ihm werden die Stimmlippen länger. Bei Jungen ist das besonders deutlich.'],
-                ['Woher kommen viele Pickel in der Pubertät?', 'Die Haut bildet mehr Fett', ['Vom vielen Lesen', 'Von zu wenig Schlaf', 'Vom Schwimmen'], 'Das Fett verstopft die Poren. Mit der Zeit wird es besser.'],
+                ['Woher kommen viele Pickel in der Pubertät?', 'Die Haut bildet mehr Fett', ['Vom vielen Lesen', 'Vom Wachsen der Knochen', 'Vom Schwimmen'], 'Das Fett verstopft die Poren. Mit der Zeit wird es besser.'],
             ],
         },
     },
@@ -76,13 +76,13 @@ export const GROWING = {
         name: 'Vom Ei zum Baby', from: 3,
         primary: {
             steps: [
-                'Ein Baby entsteht, wenn eine Samenzelle des Vaters und eine Eizelle der Mutter verschmelzen.',
+                'Ein Baby entsteht, wenn die Samenzelle eines Mannes und die Eizelle einer Frau verschmelzen.',
                 'Es wächst etwa neun Monate in der Gebärmutter. Durch die Nabelschnur bekommt es Nahrung und Sauerstoff.',
-                'Bei der Geburt schiebt die Gebärmutter das Baby hinaus. Manche Babys holt eine Ärztin mit einem Schnitt.',
+                'Bei der Geburt schiebt die Gebärmutter das Baby hinaus. Manchmal hilft ein Kaiserschnitt, dabei ist die Mutter betäubt.',
             ],
             asks: [
                 ['Wo wächst ein Baby vor der Geburt?', 'In der Gebärmutter', ['Im Magen', 'In der Lunge', 'Im Darm'], 'Ihre Wand ist aus Muskeln und wächst mit.'],
-                ['Wie lange wächst es dort?', 'Etwa neun Monate', ['Neun Tage', 'Drei Wochen', 'Zwei Jahre'], 'So lange braucht es, bis es groß genug ist.'],
+                ['Wie lange wächst es dort?', 'Etwa neun Monate', ['Neun Tage', 'Drei Wochen', 'Zwei Jahre'], 'Manche kommen früher. Dann hilft ihnen die Klinik beim Wachsen.'],
                 ['Wodurch bekommt es Nahrung?', 'Durch die Nabelschnur', ['Durch den Mund', 'Durch die Nase', 'Durch die Haut'], 'Wo sie war, ist später der Bauchnabel.'],
                 ['Woraus entsteht ein Baby?', 'Aus Eizelle und Samenzelle', ['Aus zwei Eizellen', 'Aus zwei Samenzellen', 'Aus einem Blutstropfen'], 'Beide sind winzig. Zusammen werden sie eine einzige Zelle.'],
                 ['Was hilft einem Neugeborenen besonders?', 'Wärme und Nähe', ['Viel Lärm', 'Helles Licht', 'Ein eigenes Zimmer'], 'Es muss auch oft trinken und viel schlafen.'],
@@ -92,31 +92,31 @@ export const GROWING = {
             steps: [
                 'Etwa einmal im Monat reift eine Eizelle. Im Eileiter kann eine Samenzelle sie befruchten.',
                 'Wird sie nicht befruchtet, löst sich die Schleimhaut der Gebärmutter ab: Das ist die Regelblutung.',
-                'Die befruchtete Eizelle teilt sich und nistet sich ein. Acht Wochen später sind die Organe angelegt, sie wachsen weiter.',
+                'Die befruchtete Eizelle teilt sich und nistet sich ein. Acht Wochen nach der Befruchtung sind alle Organe angelegt.',
             ],
             asks: [
                 ['Was verschmilzt bei der Befruchtung?', 'Eizelle und Samenzelle', ['Zwei Eizellen', 'Zwei Samenzellen', 'Eierstock und Hoden'], 'Jede bringt die Hälfte der Erbanlagen mit.'],
                 ['Wo wird die Eizelle befruchtet?', 'Im Eileiter', ['In der Gebärmutter', 'In der Blase', 'Im Eierstock'], 'Danach wandert sie in die Gebärmutter.'],
-                ['Was passiert bei der Regelblutung?', 'Schleimhaut löst sich ab', ['Eine Wunde heilt', 'Eine Eizelle reift', 'Ein Muskel reißt'], 'Sie ist keine Krankheit und kommt etwa jeden Monat.'],
+                ['Was passiert bei der Regelblutung?', 'Schleimhaut löst sich ab', ['Eine Wunde heilt', 'Eine Eizelle wird befruchtet', 'Ein Muskel reißt'], 'Sie ist keine Krankheit und kommt etwa jeden Monat.'],
                 ['Was macht die Nabelschnur?', 'Sie versorgt das Kind', ['Sie hält es fest', 'Sie wärmt es', 'Sie schützt vor Stößen'], 'Durch sie kommen Nahrung und Sauerstoff zum Kind.'],
                 ['Was tut die befruchtete Eizelle zuerst?', 'Sie teilt sich', ['Sie löst sich auf', 'Sie bekommt ein Herz', 'Sie wächst zu einem Ei'], 'Aus einer Zelle werden zwei, dann vier, dann acht.'],
             ],
         },
     },
     grown: {
-        name: 'Erwachsen werden', from: 7,
+        name: 'Erwachsen werden', from: 8, // contraception and infections belong to class 8 (guidelines for family and sexuality education, 2.2; Gym Biologie 8)
         older: {
             steps: [
                 'Der Zyklus dauert meist etwa vier Wochen, anfangs oft unregelmäßig. Hormone aus Hirn und Eierstöcken steuern ihn.',
-                'Kondome verhüten und senken das Risiko einer Ansteckung. Pille und Spirale verhüten nur, sie schützen nicht davor.',
+                'Kondome schützen vor Schwangerschaft und oft vor Krankheiten, die beim Sex anstecken. Pille und Spirale verhüten nur.',
                 'Nur ein freies Ja ist ein Ja. Es gilt für genau das, was gemeint war, und lässt sich jederzeit zurücknehmen.',
             ],
             asks: [
-                ['Welches Mittel senkt auch das Risiko einer Ansteckung?', 'Das Kondom', ['Die Pille', 'Die Spirale', 'Der Kalender'], 'Es hält Körperflüssigkeiten zurück.'],
-                ['Wogegen gibt es eine Impfung?', 'HPV', ['Pickel', 'Stimmbruch', 'Liebeskummer'], 'Empfohlen ist sie für Mädchen und Jungen zwischen 9 und 14 Jahren.'],
+                ['Welches Mittel senkt auch das Risiko, sich beim Sex anzustecken?', 'Das Kondom', ['Die Pille', 'Die Spirale', 'Der Kalender'], 'Es hält Körperflüssigkeiten zurück.'],
+                ['Wogegen gibt es eine Impfung?', 'HPV', ['Pickel', 'Stimmbruch', 'Liebeskummer'], 'HP-Viren können Krebs auslösen. Empfohlen für alle Kinder von 9 bis 14 Jahren.'],
                 ['Jemand sagt erst Ja und dann Nein. Was gilt?', 'Das Nein', ['Das Ja', 'Beides ein bisschen', 'Was die anderen sagen'], 'Ein Ja lässt sich jederzeit zurücknehmen.'],
-                ['Jemand schickt ein intimes Bild von dir weiter. Darf man das?', 'Nein, nie ohne dein Ja', ['Ja, als Spaß', 'Ja, unter Freunden', 'Ja, wenn es bald gelöscht wird'], 'Oft ist es eine Straftat. Hol dir Hilfe. Schuld hast du nicht.'],
-                ['In wen darf man sich verlieben?', 'Das ist verschieden', ['Nur in Gleichaltrige', 'Nur in jemanden aus der Klasse', 'Nur in einen Menschen im Leben'], 'In Mädchen, in Jungen, in beide oder in niemanden: Alles davon gibt es.'],
+                ['Jemand schickt ein intimes Bild von dir weiter. Darf man das?', 'Nein, niemals', ['Ja, als Spaß', 'Ja, unter Freunden', 'Ja, wenn es bald gelöscht wird'], 'Unter 18 ist das oft sogar mit Ja strafbar. Hol dir Hilfe. Schuld hast du nicht.'],
+                ['In wen verliebt man sich?', 'Das ist verschieden', ['Nur in Leute, die alle mögen', 'Nur in jemanden aus der Klasse', 'Nur in einen Menschen im Leben'], 'In Mädchen, in Jungen, in beide oder in niemanden: Alles davon gibt es.'],
                 ['Was steuert den Zyklus?', 'Hormone', ['Der Mond', 'Das Essen', 'Das Wetter'], 'Sie kommen aus Hirnanhangsdrüse und Eierstöcken.'],
             ],
         },

@@ -35,7 +35,7 @@ export function createClearing({ node, stage, homes, name, head, who, grade, pie
         if (!spot || ask.at() === id) return;
         wanted = id;
         ask.close();
-        await come()?.goTo(spot, inTheWay(id));
+        await come()?.goTo(spot, inTheWay(id), homes.matesOf(who.friend.id));
         if (wanted !== id || over) return;
         ask.open(id);
         ask.place(digger?.box() ?? rubble.boxOf(id), head());
@@ -74,7 +74,7 @@ export function createClearing({ node, stage, homes, name, head, who, grade, pie
         rest,
         asks: () => wanted !== null,
         /** The dragon comes in and goes to the first piece: so one sees what there is to do. */
-        come() { const first = now.pieces.find((piece) => stateOf(piece, now.hits) !== 'gone'), spot = first && rubble.spotOf(first.id); if (spot && wanted === null) come()?.goTo(spot, inTheWay(first.id)); },
+        come() { const first = now.pieces.find((piece) => stateOf(piece, now.hits) !== 'gone'), spot = first && rubble.spotOf(first.id); if (spot && wanted === null) come()?.goTo(spot, inTheWay(first.id), homes.matesOf(who.friend.id)); },
         solids: () => rubble.solids(),
         /** The button of a piece that can be tapped; null while the dragon works at one. */
         first: () => (wanted === null ? rubble.first() : null),

@@ -25,9 +25,6 @@ export function bandFor(grade, closed = []) {
 /** The values of a row: the start and its doubles. */
 export const rowOf = (start, steps) => Array.from({ length: steps + 1 }, (_, step) => start * 2 ** step);
 
-/** Of the exercise book (src/tasks/chapters.js): so many doublings reckoned right count there like one right answer; a round asks about a dozen. */
-export const PER_LAMP = 2;
-
 /** A round: { band, per, values, field }. values[step] is the number on a ball of that step. */
 export function newRound({ grade, random, fresh = createFresh(), closed = [] }) {
     const band = bandFor(grade, closed);

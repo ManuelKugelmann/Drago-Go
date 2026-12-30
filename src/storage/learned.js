@@ -2,7 +2,6 @@
 // and games can ask without waiting.
 // Set once the grade is known (src/storage/subjects.js). Before that every dragon asks its own subject.
 import { SUBJECTS } from '../data/dragons.js';
-import { bedYearAt } from './age-value.js';
 import { askedSubject } from './subjects-value.js';
 import { createPractice } from '../tasks/practice.js';
 
@@ -26,16 +25,6 @@ export function setClosedWords(ids) {
 
 /** Pass as `closed` to newTask, so that topics the class has not had are not asked, and those it is at a little more. */
 export const closed = () => [...shut, ...shutWords];
-
-let age = null;
-
-/** How old the child is (src/storage/age.js sets it); null: nobody has asked. */
-export function setAge(years) {
-    age = years;
-}
-
-/** The class by whose bedtime this child goes to bed: by its age where that is known. */
-export const bedYear = (grade) => (age === null ? grade : bedYearAt(age));
 
 /** The subject a dragon of `subject` asks this child. */
 export const asked = (subject) => (learned ? askedSubject(subject, learned) : subject);

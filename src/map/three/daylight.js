@@ -21,7 +21,7 @@ export const VAULTLIGHT = {
 const DULL = [0.86, 0.90, 0.95], PALE = [0.97, 1.0, 1.03];
 
 /** Snow keeps white in warm light: this much of the yellow is taken out of it, or a snowy evening looks like a desert. */
-const COOLER = 0.5;
+export const COOLER = 0.5;
 
 const grey = (color) => { const tone = 0.3 * color[0] + 0.55 * color[1] + 0.15 * color[2]; return PALE.map((part) => tone * part); };
 

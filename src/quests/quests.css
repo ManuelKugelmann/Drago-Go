@@ -99,7 +99,7 @@
 
 /* The page: under every lantern a drawing in ink that gets its colours the nearer the goal is (drawing.js). It has its place before it is there. */
 .quests-drawing { flex: none; width: var(--page-wide); height: var(--page-high); margin-top: calc(var(--lamp-wide) * -0.62); }
-.quests-string { --page-wide: min(100%, 210px); --page-high: clamp(78px, 44dvh - 172px, 340px); --lamp-wide: clamp(30px, 5.6dvh, 54px); }
+.quests-string { --page-wide: min(100%, 210px); --page-high: clamp(78px, min(44dvh - 172px, 66dvh - 336px), 340px); --lamp-wide: clamp(30px, 5.6dvh, 54px); }
 .quests-paged .quests-paper { z-index: 1; width: var(--lamp-wide); }
 .quests-paged :is(.quests-paper :is(img, canvas), .lights) { display: none; }
 .quests-paged .quests-way { display: block; }
@@ -142,7 +142,7 @@
     .quests-camp { gap: 6px; padding: 4px 8px 0; }
     .quests-says { margin-bottom: 0; padding: 7px 12px 8px; font-size: 14px; line-height: 1.22; }
     .quests-way { font-size: 0.8rem; line-height: 1.1; }
-    .quests-company { --wide: min(44vw, 27dvh); }
+    .quests-company { --wide: min(44vw, 20dvh); }
 }
 /* a tablet or a desk: read from farther away */
 @media (min-width: 700px) and (min-height: 760.1px) {
@@ -158,14 +158,14 @@
     .quests-hearth { grid-area: 1 / 2; justify-self: center; margin: 0; }
     .quests-says { grid-area: 1 / 1; justify-self: end; margin-bottom: min(116px, 10vw); max-width: 380px; }
 }
-/* a phone held sideways: the dragons, their crystal and what they say stand side by side */
+/* a phone held sideways: what they say, the dragons and their crystal stand side by side; the first dragon speaks, so nothing lies between it and its words */
 @media (orientation: landscape) and (max-height: 480px) {
     .quests-lantern .lights { --lamp: 11px; max-width: none; flex-wrap: nowrap; } /* ten on one string: there is no height for two */
     .quests-camp { flex-direction: row; align-items: flex-end; justify-content: center; gap: 18px; padding-top: 0; }
     .quests-paper { width: clamp(46px, 16dvh, 76px); }
     .quests-company { --wide: min(18vw, 33dvh); width: auto; order: -2; padding: 0 calc(var(--wide) * 0.2); }
     .quests-hearth { order: -1; margin-left: -14px; }
-    .quests-says { flex: 0 1 auto; margin-bottom: 8px; max-width: 320px; padding: 8px 20px 9px; font-size: 15px; line-height: 1.25; }
+    .quests-says { order: -3; flex: 0 1 auto; margin-bottom: 8px; max-width: 320px; padding: 8px 20px 9px; font-size: 15px; line-height: 1.25; }
     .quests-string { --page-high: 24dvh; }
     .quests-lantern { gap: 1px; margin-top: 8px; padding-bottom: 0; }
     .quests-lantern:nth-of-type(2):has(.quests-drawing) { margin-top: 12px; }

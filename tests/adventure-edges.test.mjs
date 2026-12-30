@@ -123,7 +123,8 @@ test('a thing has a picture only when it has loaded; a power spot has one for th
     assert.equal(thingPicture('power', { needs: 'ice', done: false }, art), null); // the glint on the water is drawn
     assert.equal(thingPicture('power', { needs: 'ice', done: true }, art).image, THING_ART.power.ice.open);
     assert.equal(thingPicture('power', { needs: 'fire', done: false }, art).image, THING_ART.power.fire.closed);
-    assert.equal(thingPicture('power', { needs: 'fire', done: true }, art), null);
+    const melted = thingPicture('power', { needs: 'fire', done: true }, art);
+    assert.ok(melted.image === THING_ART.power.fire.closed && melted.leftovers.every(({ size }) => size < 0.5)); // a last small piece of it, in its puddle
     assert.equal(thingPicture('power', { needs: 'forest', done: false }, art), null); // not loaded
     assert.equal(thingPicture('power', { needs: 'mountain', done: false }, art).size, 1);
     assert.ok(thingPicture('power', { needs: 'mountain', done: true }, art).size < 1);

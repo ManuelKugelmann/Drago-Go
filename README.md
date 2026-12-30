@@ -29,8 +29,8 @@ als [Issue](https://github.com/manuelkugelmann/Drago-Go/issues), öffentlich, al
 Wer draußen unterwegs ist, trifft auf der Karte Drachen. Sie werden nicht gefangen, sondern kommen freiwillig mit,
 wenn man eine Aufgabe löst (Einmaleins, Plus und Minus bis 1000). Danach wollen sie gepflegt werden: füttern und
 Aufgaben lösen, damit sie gesund bleiben. Verschiedene Drachenarten (z. B. Eisdrachen, Wüstendrachen) mögen
-verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richten sich nach der Jahrgangsstufe
-(Lehrplan bayerische Grundschule und Gymnasium).
+verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richten sich nach Schule und Jahrgangsstufe
+(bayerischer Lehrplan: Grundschule, Mittelschule, Realschule, Gymnasium; für Erwachsene zwei Stufen).
 
 ## Was schon geht
 
@@ -41,12 +41,16 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - Durch das große Tor geht es in die Hohlwelt: acht erfundene Täler zum Herumlaufen, auch ohne Standort.
 
 **Lernen**
-- Beim ersten Start fragt ein Drache nach Alter, Klasse und danach, wie weit die Klasse ist; danach richten sich die Aufgaben.
+- Beim ersten Start fragt ein Drache nach Namen, Klasse und danach, wie weit die Klasse ist; danach richten sich die Aufgaben.
 - Aufgaben nach dem bayerischen LehrplanPLUS: Mathe für die Klassen 1–13, dazu Deutsch, Englisch und Italienisch, Lesen mit
   Geschichten und Fragen zu Natur, Technik und Gestein.
 - Aufgaben kommen in Runden, Zahlen werden getippt statt angekreuzt. Nach dem ersten Fehler hilft ein Tipp, nach dem zweiten eine Erklärung, oft mit Zeichnung.
 - Schulheft mit den Kapiteln des Schuljahrs: Man sieht, was schon sitzt, und übt ein Kapitel gezielt. Bei „Zeig es mir“ führt ein Drache
-  Schritt für Schritt durch das Kapitel, und das Kind rechnet oder schreibt mit.
+  Schritt für Schritt durch das Kapitel, und das Kind rechnet oder schreibt mit: in Mathe und Deutsch, bei den ersten Wörtern und Sätzen
+  in Englisch und Italienisch und in der Grammatik ist jedes Kapitel eigens ausgearbeitet, von Klasse 1 bis 13. Schriftlich gerechnet wird
+  untereinander wie im Heft, mit den Einern zuerst.
+- Kapitel „Texte verstehen“ in Deutsch, Englisch und Italienisch: Ein Drache zeigt, wie man die Antwort in einem Text findet, geübt wird mit den Geschichten.
+- Kapitel „Mein Körper gehört mir“ im Schulheft: sachlich, nur zum Lesen, mit der Nummer des Kinder- und Jugendtelefons. Antworten darin werden nicht gezählt und nicht gespeichert.
 - Was nicht geklappt hat, kommt später noch einmal dran.
 
 **Zu Hause bei den Drachen**

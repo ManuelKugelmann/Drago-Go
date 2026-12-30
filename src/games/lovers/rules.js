@@ -2,12 +2,14 @@
 // A board is { target, stones: [number], texts: [what is written on each stone], heart: what is written in the heart, chapter: where it counts in the
 // exercise book, from class 5 on } with a partner for every stone. Where the couples make 1 the numbers are hundredths, written as the board's `writes` say: as a comma number, a fraction or percent.
 // Chance comes from the injected `random`.
-import { LOVERS_BY_GRADE, LOVERS_RANGE, RANGE_TOPIC } from '../../data/lovers.js';
+import { LOVERS_BY_GRADE, LOVERS_RANGE, RANGE_TOPIC, LOVERS_CHAPTER } from '../../data/lovers.js';
 import { shuffled } from '../../tasks/chance.js';
 import { MINUS, decimal, whole } from '../../tasks/notation.js';
 import { createFresh } from '../fresh.js';
 
 export const PAIRS = 6; // pairs on a board (4 x 3 stones)
+/** Whether a pair found now counts in the exercise book: only while half of the stones are still there. The last ones are found without reckoning. */
+export const isReckoned = (game) => game.gone.length < PAIRS;
 export const WRONG_ALLOWED = 4; // wrong pairs in a whole round that still count as won
 
 const rowFor = (rows, grade) => rows.findLast((row) => row.from <= grade) ?? rows[0];
@@ -15,12 +17,14 @@ const rowFor = (rows, grade) => rows.findLast((row) => row.from <= grade) ?? row
 /**
  * Which boards a grade can get, one list for every board of a round. closed: ids of topics the class has not had yet (src/storage/learned.js).
  * With this year's larger numbers closed only boards within the numbers of the grade below are left; a board that needs a topic of its own waits for it.
+ * A spare board (data/lovers.js) is only dealt where no other one is open.
  */
 export function boardsFor(grade, closed = []) {
     const { boards } = rowFor(LOVERS_BY_GRADE, grade);
     const most = closed.includes(RANGE_TOPIC) ? rowFor(LOVERS_RANGE, grade - 1).most : Infinity;
-    const open = (board) => board.target <= most && ![board.needs].flat().some((topic) => closed.includes(topic)), known = boards.flat().filter(open);
-    return boards.map((list) => { const fits = list.filter(open); return fits.length ? fits : known; });
+    const open = (board) => board.target <= most && ![board.needs].flat().some((topic) => closed.includes(topic));
+    const first = (list) => { const main = list.filter((board) => !board.spare); return main.length ? main : list; }, known = first(boards.flat().filter(open));
+    return boards.map((list) => { const fits = list.filter(open); return fits.length ? first(fits) : known; });
 }
 
 const shared = (a, b) => (b ? shared(b, a % b) : a); // the largest number both can be divided by
@@ -63,6 +67,9 @@ export const isPair = (board, a, b) => a !== b && board.stones[a] + board.stones
  * How the stones at `a` and `b` and what they make together are said: "5", "(−15)", "−10"; "1/4", "0,5", "0,75". Hundredths make a comma number
  * where the wall has comma numbers, else a fraction: nothing is said in a writing the wall does not show.
  */
+/** The sum the child reckons for the stone at `a`, as a task would write it ("30 + ? = 100"); none where the stones are written as fractions, per cent or decimals. */
+export const sumOf = (board, a) => (board.writes ? '' : `${board.stones[a]} + ? = ${board.target}`);
+
 export function saidOf(board, a, b) {
     const sum = board.stones[a] + board.stones[b], second = board.texts[b];
     const written = !board.writes ? whole : board.writes.includes('decimal') ? decimal : WRITTEN[board.writes[0]];
@@ -85,3 +92,5 @@ export function choose(state, a, b) {
 }
 
 export const isWon = (state) => state.done && state.wrong <= WRONG_ALLOWED;
+/** Of the exercise book: where a pair of this board counts. */
+export const chapterOf = (board) => board.chapter ?? LOVERS_CHAPTER;

@@ -1,9 +1,12 @@
 // The way to the market by train, as numbers: what time it is, which trains go, and the three questions on the way: about the time, the ticket and the sparks the train needs. Pure; chance comes from `random`.
 // A question is one of clear/ask.js: { text, answers, right, key, how } to be picked, or { text, entry, shown, how, key, chapter } to be written.
+import { OLDER } from '../data/olderSums.js';
 import { EMBERS, TICKETS, TIMETABLES, WAGONS } from '../data/station.js';
+import { TIMETABLE_SUMS } from '../data/tableSums.js';
 import { WAYS } from '../data/ways.js';
 import { inDigits, inWords } from '../games/clock/rules.js';
 import { integer, pick, shuffled } from '../tasks/chance.js';
+import { typedSum } from '../tasks/drawn.js';
 import { euros, moneyEntry, shareWhy } from '../tasks/money.js';
 import { divideWhy, minusWhy, pairWhy, plusWhy, timesWhy } from '../tasks/why.js';
 
@@ -43,9 +46,14 @@ export function newJourney({ random, grade, closed = [], load = 0 }) {
     return { ...journey, ask: (stop) => ASK[stop](random, journey) };
 }
 
+/** What the classes from 7 on are asked instead, null for the others. Its `ticket`: the two lines on the ticket, where it is no price that was asked for. */
+const older = (stop, random, { grade, open }) => typedSum(OLDER[stop], { grade, open, random });
+
 const ASK = {
     time: (random, journey) => TIME[pick(random, journey.table.asks)](random, journey),
     ticket(random, { grade, open }) {
+        const old = older('ticket', random, { grade, open });
+        if (old) return old;
         const { costs, many, percent } = row(TICKETS, open(MONEY) ? grade : Math.min(grade, 2)), one = pick(random, costs), tickets = open(TIMES) ? integer(random, ...many) : 2, all = tickets * one;
         if (percent && open(PERCENT)) {
             const off = pick(random, percent.filter((share) => (one * share) % 1000 === 0)), less = (one * off) / 100;
@@ -56,6 +64,8 @@ const ASK = {
     },
     wagons: (random, journey) => WAGON[journey.asks](random, journey),
     embers(random, { grade, open, load, wagons }) {
+        const old = older('embers', random, { grade, open });
+        if (old) return old;
         const { whole, each, far, back, speed, minutes } = row(EMBERS, open(TIMES) ? grade : 1);
         if (load && wagons > 1 && each) {
             const one = pick(random, each), all = one * wagons;
@@ -126,6 +136,10 @@ const TIME = {
     ride(random, { trains, next }) {
         const { leaves, arrives } = pick(random, trains.slice(next));
         return { text: `Abfahrt ${inDigits(leaves)}: Wie viele Minuten dauert die Fahrt?`, entry: written(arrives - leaves, 'Minuten'), shown: `Von ${inDigits(leaves)} bis ${inDigits(arrives)}: ${arrives - leaves} Minuten`, how: spanHow(leaves, arrives), key: `ride:${leaves}`, chapter: SPANS };
+    },
+    older(random, { grade, open, trains, next }) {
+        const { leaves, arrives } = pick(random, trains.slice(next));
+        return typedSum(TIMETABLE_SUMS, { grade, open, random, about: { leaves: inDigits(leaves), ride: arrives - leaves } }) ?? TIME.ride(random, { trains, next });
     },
     reach(random, { trains, next, table: { step } }) {
         const last = integer(random, next, trains.length - 2), by = Math.min(trains[last + 1].arrives - step, Math.ceil(trains[last].arrives / 5) * 5);

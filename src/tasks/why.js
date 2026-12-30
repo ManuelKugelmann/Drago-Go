@@ -85,3 +85,10 @@ export function signsWhy(a, b, adding) {
     return `Starte am Zahlenstrahl bei ${whole(a)} und geh ${whole(b)} nach ${adding ? 'rechts' : 'links'}: ${whole(answer)}.`;
 }
 export const signedTimesWhy = (a, b) => `${product(Math.abs(a), Math.abs(b))}. ${(a < 0) === (b < 0) ? 'Gleiche Vorzeichen: plus' : 'Verschiedene Vorzeichen: minus'}. ${bracketed(a)} · ${bracketed(b)} = ${whole(a * b)}.`;
+
+const bare = (line) => line.replace(/[.\s]+$/, '');
+/** What stands there after the last miss: the whole sum, then how it is worked out. Steps get a line each, and where the way ends with the whole sum, that is not said twice. of: { shown, how, steps } */
+export function workedOut({ shown, how, steps = null }) {
+    if (steps) return steps.join('\n');
+    return [!shown || bare(how).endsWith(bare(shown)) ? null : shown, how].filter(Boolean).join('\n');
+}

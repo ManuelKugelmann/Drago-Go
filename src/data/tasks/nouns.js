@@ -7,7 +7,7 @@ export const LAST_PART = {
 };
 
 export const PEOPLE = {
-    der: ['Vater', 'Bruder', 'Opa', 'Mann', 'Junge', 'König', 'Prinz', 'Bauer', 'Freund', 'Arzt', 'Pirat'],
+    der: ['Vater', 'Bruder', 'Opa', 'Mann', 'König', 'Prinz', 'Bauer', 'Freund', 'Arzt', 'Pirat'],
     die: ['Mutter', 'Schwester', 'Oma', 'Tante', 'Frau', 'Königin']
 };
 

@@ -1,21 +1,23 @@
 // The child's dragon in a game that shows none itself: it stands in the game's picture on what the screen names in options.stands (stand.js), as large as there is room.
 // A board seen from above has no place for it: there it comes at the end of the round.
 import { mountDragon, tallOf } from '../dragons/canvas.js';
+import { behindOf } from '../dragons/extents.js';
 import { fidelity } from '../fidelity.js';
 import { LOOK_REACH, lookAt, sightsOf } from '../motion-steps.js';
 import { standOf } from './stand.js';
-import { boxOf, isSideways } from './zoom.js';
+import { boxOf, isSideways, pointOn } from './zoom.js';
 
 const GAP = { full: 50, light: 120 }, SLOW = 2.6; // ms between two pictures of it: the game needs the device more; so many times as long where fruit flies
 const LOOK_MS = 1100; // ms until it looks at the child again
 const WIDE = 1.5; // its picture, width by height
+const NEARBY = 280; // px: from farther away its balloon does not point at it
 const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
-/** overlay: the game (shell.js); stands: [{ on: selector (left out: the whole window), x, y, high, part (stand.js), sideways: only so, or only upright (false), under: selector of what else hangs over it, slow: the game itself needs quick pictures }], the first that has room is taken; place: what the picture throws back on it. -> { come(), go(), live(): the dragon while it stands there, else null, watch(thing) } */
-export function createCompany(overlay, friend, stands = [], place) {
+/** overlay: the game (shell.js); stands: [{ on: selector (left out: the whole window), x, y, high, part (stand.js), sideways: only so, or only upright (false), under: selector of what else hangs over it, slow: the game itself needs quick pictures }], the first that has room is taken; place: what the picture throws back on it; placed(): called when it stands somewhere else, or is gone. -> { come(), go(), live(): the dragon while it stands there, else null, mouth(), watch(thing) } */
+export function createCompany(overlay, friend, stands = [], place, placed = () => {}) {
     const node = overlay.querySelector('.game-dragon'), words = overlay.querySelector('.game-say');
-    let live = null, looking = 0, here = false;
-    const sizes = new ResizeObserver(soon), parts = new MutationObserver(soon), grown = tallOf(friend.growth);
+    let live = null, looking = 0, here = false, between = false;
+    const sizes = new ResizeObserver(soon), parts = new MutationObserver(soon), grown = tallOf(friend.growth), behind = behindOf(friend.species, friend.look);
     let due = 0;
 
     /** Once in a picture of the screen, however much changes in the game. */
@@ -30,16 +32,21 @@ export function createCompany(overlay, friend, stands = [], place) {
             if (!on || (each.sideways ?? lies) !== lies) continue;
             sizes.observe(on);
             const hangs = each.under && overlay.querySelector(each.under);
-            spot = standOf(boxOf(on), each, boxOf(words), all, grown, hangs ? boxOf(hangs).bottom : 0);
+            spot = standOf(boxOf(on), each, boxOf(words), all, grown, hangs && boxOf(hangs), behind);
             if (spot) { at = each; break; }
         }
         node.hidden = !spot;
-        overlay.classList.toggle('game-with', Boolean(spot) && spot.tip !== null);
-        if (!spot) return;
+        if (!spot) return placed();
+        between = spot.between;
         node.style.cssText = `left:${(spot.left - all.left + overlay.scrollLeft).toFixed(1)}px;top:${(spot.top - all.top + overlay.scrollTop).toFixed(1)}px;width:${spot.width.toFixed(1)}px`;
-        if (spot.tip !== null) overlay.style.setProperty('--tail', `${(spot.tip - 6).toFixed(1)}px`);
         live ??= mountDragon(node, friend, { mood: 'happy', growth: friend.growth, gap: GAP[fidelity()] * (at.slow ? SLOW : 1), ground: true, look: 'child', place });
         live.set({ sights: sightsOf({ ...spot, height: spot.width / WIDE }, [words, overlay.querySelector('.game-stage')].map(boxOf)) }); // what it says is asked there, and the child works here
+        placed();
+    }
+    /** Its head on the glass, px; null: it is not there. */
+    function headAt() {
+        const canvas = !node.hidden && node.querySelector('canvas')?.getBoundingClientRect(), head = live?.head?.() ?? { x: 0.5, y: 0.35 };
+        return canvas?.width ? { x: canvas.left + head.x * canvas.width, y: canvas.top + head.y * canvas.height } : null;
     }
 
     return {
@@ -60,17 +67,23 @@ export function createCompany(overlay, friend, stands = [], place) {
             live?.destroy();
             live = null;
             node.hidden = true;
-            overlay.classList.remove('game-with');
-            overlay.style.removeProperty('--tail');
+            placed();
         },
         live: () => (node.hidden ? null : live),
+        /** Where it speaks: px from the upper left corner of its words; undefined: it is not there, null: too far away, or something hangs between. */
+        mouth() {
+            const head = headAt();
+            if (!head) return undefined;
+            if (between) return null;
+            const { x, y } = pointOn(words, { clientX: head.x, clientY: head.y }), past = (at, long) => Math.max(-at, at - long, 0);
+            return Math.hypot(past(x, words.offsetWidth), past(y, words.offsetHeight)) > NEARBY ? null : [x, y];
+        },
         /** It looks at the thing the child touches, then at the child again. */
         watch(thing) {
-            const canvas = !node.hidden && node.querySelector('canvas')?.getBoundingClientRect(), to = thing?.getBoundingClientRect();
-            if (!live || !canvas?.width || !to) return;
-            const head = live.head?.() ?? { x: 0.5, y: 0.35 };
+            const head = headAt(), to = thing?.getBoundingClientRect();
+            if (!live || !head || !to) return;
             clearTimeout(looking);
-            const look = lookAt({ x: canvas.left + head.x * canvas.width, y: canvas.top + head.y * canvas.height }, { x: to.left + to.width / 2, y: to.top + to.height / 2 }, LOOK_REACH);
+            const look = lookAt(head, { x: to.left + to.width / 2, y: to.top + to.height / 2 }, LOOK_REACH);
             live.set({ look: { x: Math.max(-LOOK_SIDE, Math.min(LOOK_SIDE, look.x)), y: look.y } });
             looking = setTimeout(() => live?.set({ look: 'child' }), LOOK_MS);
         },

@@ -14,12 +14,12 @@
 .hike-ring[hidden], .hike-scale[hidden] { display: none; }
 
 /* what the signs mean, written on the lower edge of the sheet */
-.hike-legend { list-style: none; margin: 0; padding: 9px 0 0; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; grid-auto-rows: 28px; min-height: 67px; gap: 2px 6px; color: #4a3625; font-size: 13px; line-height: 1.1; }
+.hike-legend { list-style: none; margin: 0; padding: 9px 0 0; display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; grid-auto-rows: 28px; min-height: 67px; gap: 2px 6px; color: #4a3625; font-size: 14px; line-height: 1.1; }
 .hike-legend li { display: flex; align-items: center; gap: 4px; text-align: left; }
 .hike-legend i { flex: none; width: 26px; height: 26px; background: center / contain no-repeat; }
 .hike-scale { margin: 4px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; min-height: 28px; padding-inline: 8px; color: #4a3625; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .hike-bar { position: relative; flex: none; height: 5px; margin: 14px 18px 0 4px; border: 1.5px solid #4c3826; background: linear-gradient(90deg, #4c3826 50%, #fdf5dc 50%); }
-.hike-bar b { position: absolute; bottom: 7px; transform: translateX(-50%); font-size: 12px; line-height: 1; white-space: nowrap; }
+.hike-bar b { position: absolute; bottom: 7px; transform: translateX(-50%); font-size: 14px; line-height: 1; white-space: nowrap; }
 .hike-lines::before { content: ''; display: inline-block; width: 20px; height: 7px; margin-right: 6px; border-top: 2px solid #a86c38; border-radius: 50%; }
 
 @container (max-width: 380px) { .hike-legend { column-gap: 4px; } .hike-legend i { width: 20px; height: 20px; } .hike-legend li { gap: 3px; } }

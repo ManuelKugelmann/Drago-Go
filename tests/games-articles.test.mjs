@@ -140,3 +140,9 @@ test('from grade 9 an English round leans on the words of the upper grades: two 
         assert.ok(early > 0);
     }
 });
+
+test('no sign says "right" or "wrong": such a word would look like the verdict', () => {
+    for (const [subject, grade] of [['english', 3], ['english', 4], ['italian', 3], ['italian', 5]]) for (let seed = 1; seed <= 300; seed++) {
+        for (const { word, bins } of newRound({ subject, grade, random: seeded(seed) }).items) assert.ok(![word, ...bins].some((text) => ['richtig', 'falsch', 'right', 'wrong', 'giusto', 'sbagliato'].includes(text)), `${word}: ${bins}`);
+    }
+});

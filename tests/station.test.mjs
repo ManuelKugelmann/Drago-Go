@@ -8,7 +8,7 @@ import { fits } from '../src/tasks/entry.js';
 import { GAMES } from '../src/games/games.js';
 import { seeded } from './seeded.mjs';
 
-const GRADES = [1, 2, 3, 4, 5, 6, 8, 11], each = (check) => { for (const grade of GRADES) for (let seed = 1; seed <= 150; seed++) check(newJourney({ random: seeded(seed * 7 + grade), grade, load: seed % 3 ? 0 : 1 + (seed % 13) + (grade > 2 ? seed % 11 : 0) }), grade); };
+const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], each = (check) => { for (const grade of GRADES) for (let seed = 1; seed <= 150; seed++) check(newJourney({ random: seeded(seed * 7 + grade), grade, load: seed % 3 ? 0 : 1 + (seed % 13) + (grade > 2 ? seed % 11 : 0) }), grade); };
 
 test('the board has its trains in order, the next one is after now, and those before it are gone', () => each(({ now, trains, next, table }) => {
     assert.equal(trains.length, table.trains);
@@ -26,8 +26,9 @@ test('every stop has questions with one right answer that a child of the grade c
         const one = journey.ask(stop);
         assert.ok(one.text.length <= 92 && one.how.length <= 100 && !/NaN|undefined|null/.test(JSON.stringify([one.text, one.how, one.shown ?? '', one.answers ?? ''])), `${one.text} ${one.how}`);
         if (one.entry) {
-            assert.ok(one.entry.numbers.every((text) => /^\d+(,\d+)?$/.test(text) && Number(text.replace(',', '.')) > 0), one.text);
-            assert.ok(fits({ input: 'number', entry: one.entry, answer: one.entry.numbers.join(' ') }, one.entry.numbers));
+            const typed = one.entry.numbers.map((text) => text.replaceAll('\u00a0', '')); // as the child writes them
+            assert.ok(typed.every((text) => /^\d+(,\d+)?$/.test(text) && Number(text.replace(',', '.')) > 0), one.text);
+            assert.ok(fits({ input: 'number', entry: one.entry, answer: one.entry.numbers.join(' ') }, typed));
             assert.ok(one.chapter === null || ids.has(one.chapter) || grade > 4, `${grade}: ${one.chapter}`);
         } else assert.ok(one.answers.length >= 2 && one.answers.length <= 4 && new Set(one.answers).size === one.answers.length && one.right >= 0, one.answers.join());
     }
@@ -74,9 +75,9 @@ test('clock and board fit into every window, over each other nothing lies, and t
         assert.ok(Math.min(clockTop, boardTop) >= 47 && foot <= height * (place.across ? 0.85 : 0.52), `${width}x${height}: ${clockTop} ${foot}`);
         const all = eyeAt(place, { back: 1 }), engine = engineOf(TRAINS[0]), train = all(engine);
         assert.ok(train.scale < eye(engine).scale && train.y > all(THINGS.platform).y);
-        const hills = hillsAt(place, width, { wide: 2048, high: 1344, horizon: 800 }), sinks = lineAt(place, 1) - place.horizon;
+        const hills = hillsAt(place, width, height, { wide: 2048, high: 1344, horizon: 800 }), sinks = lineAt(place, 1) - place.horizon;
         assert.ok(hills.x <= 0 && hills.x + hills.width >= width && hills.y + sinks <= 1e-6, `${width}x${height}: painted up to the upper edge, also when the whole train is in sight`);
-        assert.ok(hills.y + sinks + (hills.height * (1180 + 1060)) / 1344 >= height * 0.8, `${width}x${height}: floor down to the lower edge, or nearly: it is dark there`);
+        assert.ok(hills.y + (hills.height * (1180 + 1060)) / 1344 >= height - 1e-6, `${width}x${height}: floor down to the lower edge`);
     }
     assert.ok(coming(0) > 12 && coming(COMES) === 0 && Math.abs(going(0)) === 0 && going(GOES) < -20);
 });

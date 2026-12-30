@@ -11,7 +11,7 @@ import { seeded } from './seeded.mjs';
 const PARTS = Object.entries(GROWING).flatMap(([kind, { primary, older }]) => [[`${kind} primary`, primary], [`${kind} older`, older]]).filter(([, part]) => part);
 
 test('every chapter on growing up is there for every class, in short steps, and ends with where to get help', () => {
-    for (const { chapter, state, lamps } of quietLines()) {
+    for (const { chapter, state, lamps } of quietLines(13)) {
         assert.ok(isQuiet(chapter) && SAYS[state] && lamps === null);
         for (let grade = 1; grade <= 13; grade++) {
             const steps = stepsOf(chapter, grade);
@@ -20,6 +20,11 @@ test('every chapter on growing up is there for every class, in short steps, and 
         }
     }
     assert.match(HELP.join(' '), /116\u00a0111/);
+});
+
+test('the one that protects children is there from class 1 on, the others from the class in which school speaks of them', () => {
+    const at = (grade) => quietLines(grade).map(({ chapter }) => chapter.kind);
+    assert.deepEqual([1, 3, 7, 8].map(at), [['mine'], ['mine', 'taller', 'baby'], ['mine', 'taller', 'baby'], ['mine', 'taller', 'baby', 'grown']]);
 });
 
 test('a question has one right answer, three other ones and a reason, all of them short', () => {
@@ -36,14 +41,14 @@ test('a question has one right answer, three other ones and a reason, all of the
 });
 
 test('they come in another order every time, with all their answers', () => {
-    const [{ chapter }] = quietLines(), one = quietQuestions(chapter, 3, seeded(1)), other = quietQuestions(chapter, 3, seeded(2));
+    const [{ chapter }] = quietLines(13), one = quietQuestions(chapter, 3, seeded(1)), other = quietQuestions(chapter, 3, seeded(2));
     assert.equal(one.length, GROWING.mine.primary.asks.length);
     assert.notDeepEqual(one, other);
     assert.ok(one.every(({ answer, choices }) => choices.length === 4 && choices.includes(answer)));
 });
 
 test('nobody offers them, and no dragon, garden or game asks one of them', () => {
-    assert.equal(nextNew(quietLines()), null);
+    assert.equal(nextNew(quietLines(13)), null);
     assert.ok(!chaptersOf(NATURE_SUBJECT, 3).some(isQuiet));
     assert.ok(!linesOf(NATURE_SUBJECT, 3, { rightIn: () => 0, stageOf: () => 'now', closed: [], isWeak: () => false }).some(({ chapter }) => isQuiet(chapter)));
     const asked = new Set(Object.values(NATURE).flatMap((bands) => Object.values(bands).flat()).map(([question]) => question));

@@ -68,3 +68,47 @@ test('every name a module uses is declared there, imported or known to the brows
     assert.ok(files.length > 1000);
     assert.deepEqual(files.flatMap((file) => unknownIn(readFileSync(new URL(file.replaceAll('\\', '/'), SRC), 'utf8')).map((name) => `${file}: ${name}`)), []);
 });
+
+/** Functions inside others that carry the name of an import: whoever calls the import there gets them instead. */
+function hiddenIn(text) {
+    const { body } = parseAst(text), imported = new Set(), found = [];
+    for (const node of body) if (node.type === 'ImportDeclaration') for (const { local } of node.specifiers) imported.add(local.name);
+    const go = (node) => { if (node.type === 'FunctionDeclaration' && imported.has(node.id?.name)) found.push(node.id.name); for (const part of parts(node)) go(part); };
+    go(body);
+    return found;
+}
+
+test('no function hides an import of the same name', () => {
+    assert.deepEqual(hiddenIn("import { begin, end } from './a.js'; function open() { function begin() {} const end = 1; begin(end); }"), ['begin']);
+    const files = readdirSync(SRC, { recursive: true }).filter((file) => file.endsWith('.js'));
+    assert.deepEqual(files.flatMap((file) => hiddenIn(readFileSync(new URL(file.replaceAll('\\', '/'), SRC), 'utf8')).map((name) => `${file}: ${name}`)), []);
+});
+
+/** What a module declares or imports and then never uses. Words in comments do not count, nor do names it exports. */
+function idleIn(text) {
+    const names = new Set(), exported = new Set();
+    const go = (node) => {
+        if (node.type === 'ExportNamedDeclaration' && node.declaration) declared(node.declaration, exported);
+        if (['VariableDeclaration', 'ImportDeclaration', 'FunctionDeclaration'].includes(node.type)) declared(node.type === 'FunctionDeclaration' ? { type: 'FunctionDeclaration', id: node.id } : node, names);
+        for (const part of parts(node)) go(part);
+    };
+    const { body } = parseAst(text), seen = new Map();
+    go(body);
+    const count = (node) => { if (node.type === 'Identifier') seen.set(node.name, (seen.get(node.name) ?? 0) + 1); for (const part of parts(node)) count(part); };
+    count(body);
+    // an import and a pattern without a new name are the same word standing in the tree twice: { a } is { a: a }
+    const twice = new Set();
+    const doubled = (node) => {
+        if (node.type === 'ImportSpecifier' && node.imported.name === node.local.name) twice.add(node.local.name);
+        if (node.type === 'ObjectPattern') for (const part of node.properties) if (part.shorthand) twice.add(part.key.name);
+        for (const part of parts(node)) doubled(part);
+    };
+    doubled(body);
+    return [...names].filter((name) => !exported.has(name) && !name.startsWith('_') && seen.get(name) <= (twice.has(name) ? 2 : 1));
+}
+
+test('nothing is imported or declared that is never used', () => {
+    assert.deepEqual(idleIn("import { a, b as c, d } from './a.js'; const e = 1, { f, g } = a; export const h = f; function i() { return d; } // c, e, g"), ['c', 'e', 'g', 'i']);
+    const files = readdirSync(SRC, { recursive: true }).filter((file) => file.endsWith('.js'));
+    assert.deepEqual(files.flatMap((file) => idleIn(readFileSync(new URL(file.replaceAll('\\', '/'), SRC), 'utf8')).map((name) => `${file}: ${name}`)), []);
+});

@@ -103,6 +103,13 @@ export const DIG_FINDS = [
 ];
 /** Finds that one sentence may fit alike (hard as quartz, full of grains): never offered beside each other. */
 export const DIG_ALIKE = [['quartz', 'crystal', 'feldspar'], ['granite', 'grus', 'ironstone'], ['humus', 'loam'], ['ammonite', 'belemnite']];
+// Of the exercise book: the chapter a find dug up at the right depth counts for, by the kind of its clue (the ones with two steps: by the first);
+// where the numbers are heights with a sign, all of them are sums of whole numbers.
+export const DIG_CHAPTERS = {
+    below: 'math:plus', above: 'math:minus', downUp: 'math:plus', upDown: 'math:minus', middle: 'math:plus', readBelow: 'math:numberLine', readAbove: 'math:numberLine',
+    pair: 'math:numberPairs', row: 'math:times', shareBelow: 'math:divide', shareAbove: 'math:divide', heights: 'math:negativeSums',
+};
+
 export const DIG_TEXT = {
     told: (far, down) => `Der Fund liegt ${far} ${down ? 'unter' : 'über'} der Fahne.`,
     read: (far, down) => `Lies die Fahne ab. Der Fund liegt ${far} ${down ? 'tiefer' : 'höher'}.`,

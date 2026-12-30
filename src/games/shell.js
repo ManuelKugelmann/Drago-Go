@@ -22,6 +22,7 @@
 //   stands – [{ on, x, y, high }]: the dragon stands there in the game's picture (company.js, stand.js); a game with neither, as its board is seen from above, shows it at the end of the round only;
 //   quiet – nothing moves in the painting behind it (data/ambient.js): it paints its own place, or needs quick eyes;
 //   homeLand – it plays in the home of the dragon's kind: the painting of that land (data/scenes.js) hangs behind it and behind the end of the round, instead of the game's own;
+//   water – its painting is water where the dragon stands at the end of the round: it gets a flat stone there (shell.css);
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
 // As a leg of a way (data/legs.js) a game gets `leg: true` and plays one short piece. finish(true) then shows no end page: the dragon says where the way goes on, and the
 //   shell closes by itself with { there: true }; finish(false) starts the piece again, as often as the child likes; the way out closes with { there: false }.
@@ -39,9 +40,10 @@ import { reply } from '../kit/reply.js';
 import { speaks } from '../kit/speaks.js';
 import { asSignpost } from '../signpost.js';
 import './shell.css';
-import { mountDragon } from '../dragons/canvas.js';
+import { mountDragon, tallOf } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { fitWords, writingIn } from '../fit-words.js';
+import { heldNumbers } from '../tasks/question.js';
 import { arrive, gather, ring, unring } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
 import { createCompany } from './company.js';
@@ -56,7 +58,7 @@ const STEP_MS = 3800, STEP_HAND_MS = 400; // a step of the game's explanation: i
 const IDLE_MS = 6000; // a first game is explained again when nothing has happened for so long
 
 // The frames an answer gets when it is right or wrong: fetched beforehand, or on the first visit the first answer stands without its edge.
-const ANSWERED = ['key-pick', 'key-good', 'key-dim', 'key-blue', 'main-good', 'plain'].map((name) => `kit/${name}`);
+const ANSWERED = ['key-pick', 'key-good', 'key-dim'].map((name) => `kit/${name}`);
 
 export function openShell(game, screen, { friend, grade, seen = true, learned, fresh = createFresh(), keepShown = () => {}, leg = false, world = {} }) {
     return new Promise((done) => {
@@ -94,7 +96,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             </div>`;
         if (onDragon) hangLights(overlay, { dragon: onDragon });
         const $ = (selector) => overlay.querySelector(selector);
-        const answers = [...overlay.querySelectorAll('.game-leave button, .game-end button')].map(reply);
+        const answers = [...overlay.querySelectorAll('.game-leave button, .game-end button')].map((button) => reply(button));
         const painting = hangPainting(overlay, art, options.quiet);
         const memory = {};
         const stopGrowing = growWithWindow(frame);
@@ -102,6 +104,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         const words = $('.game-say');
         overlay.classList.toggle('game-apart', Boolean(options.ownDragon));
         overlay.classList.toggle('game-sky', Boolean(game.sky)); // a wide window shows the picture's lower band (shell.css)
+        overlay.classList.toggle('game-water', Boolean(options.water));
+        overlay.style.setProperty('--grown', tallOf(friend.growth).toFixed(2));
         overlay.classList.toggle('game-strips', Boolean(options.strips)); // held sideways: strips at top and bottom, no column (shell.css)
         const write = (text) => {
             words.textContent = text;
@@ -115,7 +119,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             return writingIn(words).getBoundingClientRect().height <= room * seen + 0.5 && parseFloat(style.fontSize) >= READABLE - 0.05;
         };
         const show = (wordings) => {
-            const before = words.textContent, tries = [wordings].flat();
+            const before = words.textContent, tries = [wordings].flat().map(heldNumbers);
             const text = tries.find((each, at) => { write(each); return at === tries.length - 1 || reads(); });
             if (text && text !== before) speak(asking ? cheering : company.live() ?? inScene ?? cheering, text);
         };
@@ -123,7 +127,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         // its width changes with the window, with the game that moves in, and at the end of a round
         const refit = new ResizeObserver(() => fitWords(words));
         refit.observe(words);
-        const balloon = speaks(words);
+        const balloon = speaks(words, () => company.mouth()); // a game that shows the dragon itself says where in its style (--tail)
         const say = (text) => { said = text; if (!asking && !explaining) show(text); };
         const count = (...things) => { $('.game-count').replaceChildren(...things); overlay.classList.toggle('game-counts', things.length > 0); fitWords(words); };
         const hand = createHand(frame);
@@ -185,7 +189,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         asSignpost($('.game-close'));
 
         let inScene = null; // the live dragon of a game that shows its own (speaker): its mouth moves with the bubble
-        const company = createCompany(overlay, friend, options.stands, around), { watch } = company;
+        const company = createCompany(overlay, friend, options.stands, around, () => balloon.again()), { watch } = company;
         const glad = () => (company.live() ?? inScene)?.action('happy'); // before say(): any other action shuts a talking mouth
         const nod = () => (company.live() ?? inScene)?.action('nod'); // a small yes; it runs beside talking and cheering
 
@@ -194,7 +198,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         let cheering = null;
         let made = null; // what the last round that was played to its end has made (finish)
         function cheer(won, asks = false) {
-            cheering = mountDragon($('.game-cheer'), friend, { mood: won ? 'happy' : 'curious', growth: friend.growth, place: around });
+            cheering = mountDragon($('.game-cheer'), friend, { mood: won ? 'happy' : 'curious', growth: friend.growth, look: 'child', place: around });
             if (!asks) cheering.action(won ? 'happy' : 'wave');
             const skin = document.createElement('div'); // it feels the child's finger, down to the board it stands on
             skin.className = 'game-skin';

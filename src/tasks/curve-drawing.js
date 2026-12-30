@@ -1,5 +1,5 @@
 // Draws graphs in the plane and box plots (maths-curves.js says what), as SVG text. Pure. Each returns [wide, high, inside] like the others in seen-drawing.js; `solved`: with the asymptote.
-import { EDGE, at, path, text } from './ink.js';
+import { at, path, text } from './ink.js';
 import { CURVES } from './maths-curves.js';
 import { ACROSS, UP, paper } from './plane-drawing.js';
 

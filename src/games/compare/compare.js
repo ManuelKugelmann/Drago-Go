@@ -2,7 +2,7 @@
 // bowl sinks, both values are shown and a line says why, so a wrong tap still teaches; then the next pair comes.
 import './compare.css';
 import { artUrl } from '../../art.js';
-import { emit } from '../../events.js';
+import { answered } from '../counted.js';
 import { lights } from '../../kit/lights.js';
 import { createScales, fill } from '../../kit/scales.js';
 import { pause, READ_MISSED } from '../../pause.js';
@@ -14,9 +14,9 @@ import { PAIRS, NEEDED, newRound, isRight, isWon, reason } from './rules.js';
 const READ = 1600; // ms to read the worked-out values of a right answer before the next pair
 
 const TILT = 9; // degrees
-const LONG = 6; // characters of a sum that still fit on a stone in large writing
+const LONG = 6, LONGER = 9; // characters of a sum that still fit on a stone in large writing, and in smaller
 
-export const options = { stands: [{ on: '.compare', x: 0.12, y: 0.556, high: 168, part: 0.215, sideways: false }, { x: 0.25, y: 0.8, high: 220, sideways: true }] };
+export const options = { stands: [{ on: '.compare', x: 0.12, y: 0.556, high: 148, part: 0.2, sideways: false }, { x: 0.25, y: 0.8, high: 220, sideways: true }] };
 
 export function start(stage, { friend, grade, random, say, watch = () => {}, finish, teach }) {
     const pairs = newRound({ grade, random, closed: closed() }), counts = everySecond();
@@ -43,7 +43,10 @@ export function start(stage, { friend, grade, random, say, watch = () => {}, fin
             const stone = Object.assign(document.createElement('span'), { className: 'compare-stone', innerHTML: '<span class="compare-text"></span><span class="compare-value"></span>' });
             fill(element, stone); // a new one is laid in
             element.querySelector('.compare-text').textContent = text;
-            element.querySelector('.compare-text').classList.toggle('long', text.length > LONG);
+            const { classList } = element.querySelector('.compare-text');
+            classList.toggle('long', text.length > LONG);
+            classList.toggle('longer', text.length > LONGER);
+            classList.toggle('two-lines', text.includes('%')); // "50 %", and under it "von 168"
         }
         say(current === 0 ? `Was ist mehr? Schaffst du ${NEEDED} von ${PAIRS}?` : `Was ist mehr? (${current + 1} von ${PAIRS})`);
         teach.steps(() => [
@@ -58,8 +61,8 @@ export function start(stage, { friend, grade, random, say, watch = () => {}, fin
         teach.done();
         if (correct) {
             right += 1;
-            if (counts(pair.chapter)) emit('task:right', { chapter: pair.chapter });
-        } else emit('task:missed', { chapter: pair.chapter });
+            if (counts(pair.chapter)) answered(pair.chapter, true);
+        } else answered(pair.chapter, false);
         way.set(current, correct ? 'lit' : 'low');
         term(side).classList.add('picked');
         term(pair.larger).classList.add('larger');

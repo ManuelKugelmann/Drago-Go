@@ -11,7 +11,7 @@ import { onWall, turnedByHand } from './by-hand.js';
 import { gateView } from './gate-view.js';
 import { leverView, sackNode } from './lever-view.js';
 import { AXLE, DEEP, GAP_AT, HOOK, ROOM, ROOM_TAGS, gapUnit, hookAt } from './places.js';
-import { GAP, HOOKS, filled, isRight, opensTo, spinsOf, tiltOf, waysOf } from './rules.js';
+import { GAP, HOOKS, alike, filled, isRight, opensTo, spinsOf, tiltOf, waysOf } from './rules.js';
 import { TOOTH, inLine, layTrain } from './train.js';
 import { trainView, turnArrow } from './train-view.js';
 
@@ -130,23 +130,23 @@ function turnsMachine(machine, { random, wood, behind, pad }) {
 const heaviest = ({ left, right, sack = 0, kind, answer }) => Math.max(sack, kind === 'hang' ? 0 : answer, ...[...left, ...right].map(({ weight }) => weight));
 
 function weighMachine(machine, { behind, pad }) {
-    const { left, right, hole } = machine, most = heaviest(machine), lever = leverView(machine, { most, numbers: machine.kind === 'far' }), gate = gateView(behind, AXLE), node = element('div', 'gears-machine'), sack = sackNode(0, most, { empty: true });
-    lever.hang(hole, sack);
+    const { left, right, hole, empty = { left: [], right: [hole] } } = machine, twins = machine.kind === 'twins', most = heaviest(machine), lever = leverView(machine, { most, numbers: machine.kind !== 'sum' }), gate = gateView(behind, AXLE), node = element('div', 'gears-machine');
+    const unknown = twins ? 'x' : '?', sacks = [[-1, empty.left], [1, empty.right]].flatMap(([side, hooks]) => hooks.map((at) => lever.hang(at, sackNode(0, most, { empty: true, unknown }), side)));
     lever.tilt(left, right);
     node.append(gate.node, lever.node);
-    const type = (entry) => { sack.querySelector('b').textContent = entry || '?'; };
+    const type = (entry) => { for (const sack of sacks) sack.querySelector('b').textContent = entry || unknown; };
     type('');
     return {
         node, tray: pad, gate, place() {}, type,
-        async run(answer) { sack.classList.remove('empty'); const beam = filled(machine, answer); lever.tilt(beam.left, beam.right); await wait(SWING); if (isRight(machine, answer)) gate.open(1); },
-        back() { sack.classList.add('empty'); type(''); lever.tilt(left, right); },
+        async run(answer) { for (const sack of sacks) sack.classList.remove('empty'); const beam = filled(machine, answer); lever.tilt(beam.left, beam.right); await wait(SWING); if (isRight(machine, answer)) gate.open(1); },
+        back() { for (const sack of sacks) sack.classList.add('empty'); type(''); lever.tilt(left, right); },
         chalk() {},
-        first: () => [{ on: lever.beam.querySelector('.gears-sack:not(.empty)'), line: TEXT.first.sack }, ...(machine.kind === 'far' ? [{ on: lever.beam.querySelector('.gears-far:last-of-type'), line: TEXT.first.hooks }] : []), { on: sack, line: TEXT[machine.kind]() }],
+        first: () => [{ on: lever.beam.querySelector('.gears-sack:not(.empty)'), line: TEXT.first.sack }, ...(machine.kind === 'sum' ? [] : [{ on: lever.beam.querySelector('.gears-far:last-of-type'), line: TEXT.first.hooks }]), { on: sacks[0], line: twins ? TEXT.first.twins : TEXT[machine.kind]() }],
     };
 }
 
 function hangMachine(machine, { behind, may, answer, wall, unit }) {
-    const { left, right, sack: weight } = machine, most = heaviest(machine), alike = !right.length && left.length === 1 && left[0].weight === weight;
+    const { left, right, sack: weight } = machine, most = heaviest(machine);
     const lever = leverView(machine, { most, numbers: true }), gate = gateView(behind, AXLE), node = element('div', 'gears-machine'), tray = element('div', 'gears-tray'), hooks = element('div', 'gears-hooks');
     const free = Array.from({ length: HOOKS }, (_, i) => i + 1).filter((at) => !right.some((sack) => sack.at === at)), loose = button('gears-pick', TEXT.sackOf(weight));
     loose.append(sackNode(weight, most));
@@ -182,11 +182,11 @@ function hangMachine(machine, { behind, may, answer, wall, unit }) {
         },
         back() { if (hung) lever.take(...hung); hung = null; loose.classList.remove('away'); lever.tilt(left, right); },
         chalk() {},
-        first: () => [{ on: lever.beam.querySelector('.gears-sack'), line: alike ? TEXT.first.same : TEXT.first.hooks }, { on: null, line: TEXT.hang(), way: dragOver(loose, hooks.firstChild, hooks.lastChild) }],
+        first: () => [{ on: lever.beam.querySelector('.gears-sack'), line: alike(machine) ? TEXT.first.same : TEXT.first.hooks }, { on: null, line: TEXT.hang(), way: dragOver(loose, hooks.firstChild, hooks.lastChild) }],
     };
 }
 
-const BUILD = { way: wayMachine, gap: gapMachine, turns: turnsMachine, sum: weighMachine, far: weighMachine, hang: hangMachine };
+const BUILD = { way: wayMachine, gap: gapMachine, turns: turnsMachine, sum: weighMachine, far: weighMachine, twins: weighMachine, hang: hangMachine };
 
 /**
  * with: { random, wood: picture or null, behind: a line of GEARS_BEHIND, pad: where numbers are typed, wall: the node it hangs on, unit(): px of its hundredth part,

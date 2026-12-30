@@ -65,6 +65,6 @@ export function createAura(aura, about, air) {
         },
         /** Nothing is left in the air: it is somewhere else now, or was not seen for a while. */
         clear() { mesh.visible = false; if (before !== null) wake = createWake(aura); before = null; },
-        dispose() { geometry.dispose(); plane.dispose(); material.dispose(); },
+        dispose(spared) { geometry.dispose(); plane.dispose(); if (!spared?.has(material)) material.dispose(); },
     };
 }
