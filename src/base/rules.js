@@ -21,6 +21,14 @@ export function validBase(value) {
     return { done, dug };
 }
 
+/**
+ * The home as it is for this child. known: of unlock/rules.js; null: it knows everything, so the ways a dragon leads to are open, whether they were ever cleared or not.
+ */
+export function homeNow(stored, known) {
+    const base = validBase(stored);
+    return known === null ? { ...base, done: { ...Object.fromEntries(DISCOVERIES.filter(({ shown }) => shown).map(({ id }) => [id, true])), ...base.done } } : base;
+}
+
 /** Stars the discoveries have cost so far. */
 export const spentOnBase = (base) => DISCOVERIES.reduce((sum, one) => sum + (base.done[one.id] && base.done[one.id] !== FOUND ? one.cost : 0), 0);
 

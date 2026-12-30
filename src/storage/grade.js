@@ -1,6 +1,7 @@
 // The first questions after the name: which class, which subjects, how far the class has come. Asked once on first start, stored on the device,
 // changeable later. In a new school year there is one question more: whether the child is in the next class now.
 import { load, save } from './storage.js';
+import { beginOrder } from '../unlock/unlock.js';
 import { GRADES, classColumns, validGrade } from './grade-value.js';
 import { getPlayers } from './players.js';
 import { hasChosenName } from './players-value.js';
@@ -93,6 +94,7 @@ export async function ensureGrade() {
     if (await load(OLD_KEY, null) !== null) await save(OLD_KEY, null);
     let stored = validGrade(await load(KEY, null));
     if (stored === null) {
+        await beginOrder(); // before the first question: who stops in the middle of them goes on as a new child
         const scene = openAsking();
         if (!hasChosenName(getPlayers())) await askPlayer({ onlyName: true, scene });
         return askGrade(scene);

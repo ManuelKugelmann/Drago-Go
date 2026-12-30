@@ -9,6 +9,8 @@ import { gamesFor } from '../games/games.js';
 import { earnStars } from '../garden/earn.js';
 import { homeCards } from '../home/view.js';
 import { load, update } from '../storage/storage.js';
+import { reachable } from '../unlock/rules.js';
+import { whatIsOpen } from '../unlock/unlock.js';
 import { crystalNow, learned } from './crystal.js';
 import { createQuestKeeper } from './keeper.js';
 
@@ -20,7 +22,7 @@ async function possible() {
     // a crystal can be found where a dragon may go and has not found it yet
     const hides = (friend) => levelChoices(ISLANDS, saves[friend.id], Object.keys(saves).filter((id) => id !== friend.id).map((id) => saves[id])).some((place) => place.open && !place.crystal);
     const now = Date.now(), cards = homeCards(friends, records, now), offers = (id) => cards.some((card) => gamesFor(card.friend, grade).some((game) => game.id === id));
-    return {
+    return reachable({
         friend: cards.length > 0,
         hungry: cards.some((card) => card.canFeed),
         game: cards.some((card) => gamesFor(card.friend, grade).length > 0),
@@ -32,7 +34,7 @@ async function possible() {
         litter: cards.length > 0 && litter.length > 0,
         field: cards.length > 0 && mayDraw(validFarm(farm, now), now),
         ripe: ripeNow(validFarm(farm, now), now, { food, treats }),
-    };
+    }, await whatIsOpen());
 }
 
 const FEEDS = ['task:solved', 'game:won']; // what counts as learned today

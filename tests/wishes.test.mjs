@@ -25,7 +25,14 @@ test('one that is sick wants no adventure; basket and tasks are always there', (
 });
 
 test('has something to be bought, that is the wish of the day, whoever is asked', () => {
-    for (let day = 0; day < 15; day++) for (const mood of [{}, SICK]) assert.deepEqual(kinds(wishes(resident(mood), IDS, day, ['kitchen'], true)), ['basket', 'task', 'errand']);
+    for (let day = 0; day < 15; day++) for (const mood of [{}, SICK]) assert.deepEqual(kinds(wishes(resident(mood), IDS, day, ['kitchen'], { first: 'errand' })), ['basket', 'task', 'errand']);
+});
+
+test('what the child does not know yet is not wished for: a game comes in its place, another one every day', () => {
+    const days = Array.from({ length: 30 }, (_, day) => wishes(resident(), IDS, day, [], { shut: ['adventure', 'photo'] })[2]);
+    assert.ok(days.every(({ kind }) => kind === 'game'));
+    assert.ok(new Set(days.map(({ id }) => id)).size >= IDS.length / 2);
+    assert.ok(Array.from({ length: 30 }, (_, day) => wishes(resident(), IDS, day, [], { shut: ['photo'] })[2]).some(({ kind }) => kind === 'adventure'));
 });
 
 test('a dragon that is worn out wishes for something quiet, wherever it is', () => {
