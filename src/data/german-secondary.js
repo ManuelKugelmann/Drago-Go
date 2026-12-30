@@ -92,10 +92,10 @@ export const COMMAS = [
         ['Keiner weiß wie alt der Baum ist.', 'weiß', 'wie', 'alt'], ['Ich bin froh dass du da bist.', 'froh', 'bin', 'dass'],
     ]),
     ...comma(5, 8, 'clauseFirst', [
-        ['Wenn es schneit bauen wir.', 'schneit', 'es', 'bauen'], ['Als er kam schliefen alle.', 'kam', 'er', 'schliefen'],
+        ['Wenn es schneit rodeln wir.', 'schneit', 'es', 'rodeln'], ['Als er kam schliefen alle.', 'kam', 'er', 'schliefen'],
         ['Bevor du gehst iss etwas.', 'gehst', 'du', 'iss'], ['Obwohl es spät ist lesen wir.', 'ist', 'spät', 'lesen'],
         ['Weil er krank ist bleibt er da.', 'ist', 'krank', 'bleibt'], ['Während wir essen läuft Musik.', 'essen', 'wir', 'läuft'],
-        ['Da es regnet bleiben wir hier.', 'regnet', 'es', 'bleiben'], ['Nachdem es hell wurde gingen wir los.', 'wurde', 'hell', 'gingen'],
+        ['Da es regnet bleiben wir hier.', 'regnet', 'es', 'bleiben'], ['Sobald es hell wurde gingen wir los.', 'wurde', 'hell', 'gingen'],
         ['Sobald es klingelt laufen alle los.', 'klingelt', 'es', 'laufen'], ['Falls du Hilfe brauchst ruf mich an.', 'brauchst', 'Hilfe', 'ruf'],
         ['Bis der Zug kommt spielen wir Karten.', 'kommt', 'Zug', 'spielen'], ['Solange es regnet lesen wir.', 'regnet', 'es', 'lesen'],
         ['Wenn du magst spielen wir.', 'magst', 'du', 'spielen'], ['Als es dunkel wurde gingen wir heim.', 'wurde', 'dunkel', 'gingen'],
@@ -108,12 +108,12 @@ export const COMMAS = [
         ['Er ist müde aber froh.', 'müde', 'aber', 'ist'],
     ]),
     ...comma(6, 10, 'but', [
-        ['Ich rief aber niemand kam.', 'rief', 'aber', 'niemand'], ['Es regnet doch wir gehen raus.', 'regnet', 'doch', 'wir'],
+        ['Ich rief aber niemand kam.', 'rief', 'niemand', 'Ich'], ['Es regnet doch wir gehen raus.', 'regnet', 'wir', 'Es'],
         ['Sie ist nicht groß sondern klein.', 'groß', 'sondern', 'nicht'], ['Der Bus war voll denn es war Montag.', 'voll', 'denn', 'Bus'],
         ['Nicht der Hund sondern die Katze schläft.', 'Hund', 'sondern', 'Katze'],
     ]),
     ...comma(6, 10, 'twoSentences', [
-        ['Er liest sie schreibt.', 'liest', 'sie', 'Er'],
+        ['Er liest ich schreibe.', 'liest', 'ich', 'Er'],
     ]),
     ...comma(6, 10, 'describes', [
         ['Das ist das Haus in dem ich wohne.', 'Haus', 'dem', 'in'], ['Ich kenne den Mann der dort steht.', 'Mann', 'der', 'dort'],
@@ -560,10 +560,10 @@ const FITS_TOO = {
 };
 // Some of every kind stand in quotation marks with what goes on beside them: irony is to be known by its sense, not by its looks.
 export const DEVICES = [
-    ...sorted('rhetorische Frage', ['Wer will das schon?', 'Bin ich etwa dein Diener?', 'Ist das nicht herrlich?', 'Wer hätte das gedacht?', 'Sind wir nicht alle müde?', 'Wollen wir das wirklich?', 'Wer könnte da Nein sagen?', 'Habe ich es nicht gesagt?', '„Muss das sein?“ – bei Krach', '„Habe ich Flügel?“ – in der Eile', '„Bin ich ein Roboter?“ – beim Putzen',
+    ...sorted('rhetorische Frage', ['Wer will das schon?', 'Bin ich etwa euer Diener?', 'Ist das nicht herrlich?', 'Wer hätte das gedacht?', 'Sind wir nicht alle müde?', 'Wollen wir das wirklich?', 'Wer könnte da Nein sagen?', 'Habe ich es nicht gesagt?', '„Muss das sein?“ – bei Krach', '„Habe ich Flügel?“ – in der Eile', '„Bin ich ein Roboter?“ – beim Putzen',
         'Wer ist schon perfekt?', 'Was geht mich das an?', 'Wozu haben wir denn Regeln?', 'Wer arbeitet schon gern umsonst?', 'Sehe ich aus, als hätte ich Zeit?']),
-    ...sorted('Übertreibung', ['Das habe ich tausendmal gesagt!', 'Ich warte seit einer Ewigkeit.', 'Der Koffer wiegt eine Tonne.', 'Ich könnte ein Pferd essen.', 'Das dauert ja Jahre!', 'Mir platzt gleich der Kopf.', 'Die ganze Welt war da.', 'Ich habe Millionen Fragen.', '„Das dauert ewig!“ – an der Kasse', '„Ich friere zu Eis!“ – im Herbst', '„Das weiß die ganze Stadt!“ – im Streit',
-        'Dafür brauchst du ja hundert Jahre!', 'Er ist schneller als der Blitz.', 'Mein Rucksack ist schwer wie ein Haus.', 'Das höre ich zum millionsten Mal.',
+    ...sorted('Übertreibung', ['Das habe ich tausendmal gesagt!', 'Ich warte seit einer Ewigkeit.', 'Der Koffer wiegt eine Tonne.', 'Ich könnte ein Pferd essen.', 'Das dauert ja Jahre!', 'Mir platzt gleich der Kopf.', 'Die ganze Welt war da.', 'Ich habe Millionen Fragen.', '„Es dauert ewig!“ – an der Kasse', '„Ich friere zu Eis!“ – im Herbst', '„Das weiß die ganze Stadt!“ – im Streit',
+        'Dafür brauchst du ja hundert Jahre!', 'Er ist schneller als der Blitz.', 'Mein Rucksack ist schwer wie ein Haus.', 'Das höre ich zum tausendsten Mal.',
         'Sein Zimmer ist groß wie ein Fußballfeld.']),
     ...sorted('Ironie', ['„Das Wetter ist ja toll!“ – im Regen', '„Du bist ja pünktlich!“ – zu spät', '„Hier ist es ordentlich!“ – im Chaos', '„Das ging ja schnell.“ – nach Stunden', '„Ihr seid ja leise!“ – bei Lärm', '„Du bist ja fleißig!“ – auf dem Sofa', '„Das ist ja billig!“ – bei 900 Euro', '„Das riecht ja gut!“ – es brennt an',
         '„Toll gemacht!“ – alles ist umgekippt', '„Was für ein Glück!“ – der Bus ist weg', '„Du hast ja Geduld!“ – nach einer Sekunde',
@@ -575,7 +575,7 @@ export const DEVICES = [
         'Sie sagte es klipp und klar.', 'Das ist hier gang und gäbe.', 'Leise Lieder liegen in der Luft.']),
     ...sorted('Anapher', ['Wir lachen. Wir singen. Wir tanzen.', 'Das Meer ruft, das Meer lockt.', 'Er kam, er sah, er blieb.', 'Kein Wort, kein Blick, kein Gruß.',
         'Nie fragst du, nie hörst du zu.', 'Ich will lernen, ich will reisen.', 'Hier bin ich froh, hier bleibe ich.', 'Manche lesen, manche schlafen.',
-        'Bald ist Mai, bald blüht der Baum.', 'Jeder darf reden, jeder darf fragen.', 'Endlich ist Sommer, endlich ist frei!']),
+        'Bald ist Mai, bald kommt der Sommer.', 'Jeder darf reden, jeder darf fragen.', 'Endlich ist Sommer, endlich ist frei!']),
     ...sorted('Antithese', ['Heute lacht er, morgen weint er.', 'Der Wahn ist kurz, die Reu ist lang.', 'Alle reden, keiner hört zu.', 'Außen ist er hart, innen ist er weich.',
         'Sie liebt den Tag, er liebt die Nacht.', 'Der Anfang war laut, das Ende leise.', 'Sein Kopf sagt Ja, sein Herz sagt Nein.', 'Arm an Geld, doch reich an Ideen.',
         'Vorne ist es hell, hinten ist es dunkel.', 'Der eine gibt, der andere nimmt.', 'Reden ist Silber, Schweigen ist Gold.', 'Klein ist der Mann, groß ist sein Mut.']),
