@@ -74,12 +74,12 @@ export function claimReasonCase(random) {
 const KINDS = SIGNS.map(([kind]) => kind), GIVEAWAYS = SIGNS.map(([, sign]) => sign);
 /** What gives a text away, and what it is called. */
 export function whatGivesItAway(random) {
-    const [kind, sign, look, texts] = pick(random, SIGNS), [text, other] = shuffled(random, texts), named = { line: 'Textsorte: _', answer: kind, wrong: without(random, KINDS, kind), help: look };
+    const [kind, sign, look, texts, too] = pick(random, SIGNS), [text, other] = shuffled(random, texts), named = { line: 'Textsorte: _', answer: kind, wrong: without(random, KINDS, kind), help: look };
     return {
         key: kind,
         steps: [
             { say: 'Jede Textsorte hat etwas, woran man sie erkennt.', draw: { words: SIGNS.map(([name, what]) => [`*${name}*`, what]) }, once: true },
-            { say: 'Lies das. Was fällt dir auf?', draw: onPage(text), line: 'Da ist: _', answer: sign, wrong: without(random, GIVEAWAYS, sign), help: look },
+            { say: 'Lies das. Was fällt dir auf?', draw: onPage(text), line: 'Da ist: _', answer: sign, wrong: without(random, GIVEAWAYS.filter((one) => one !== too), sign), help: look },
             { say: 'Und welche Textsorte ist das also?', ...named },
         ],
         alone: { say: 'Ganz allein: Welche Textsorte ist das?', draw: onPage(other), ...named },

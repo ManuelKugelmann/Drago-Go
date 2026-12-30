@@ -19,7 +19,7 @@ export const RULES = {
         quoteAsked: 'Das Gesagte ist eine Frage. Das Fragezeichen gehört dazu.',
         quoteCalled: 'Hier wird gerufen. Das Ausrufezeichen gehört dazu.',
         breakVowel: 'Ein einzelner Konsonant kommt in die neue Zeile.',
-        breakDouble: 'Zwischen zwei gleichen Buchstaben wird getrennt.',
+        breakDouble: 'Zwischen zwei gleichen Konsonanten wird getrennt.',
         breakLast: 'Nur der letzte Konsonant kommt in die neue Zeile.',
         breakSt: 'Auch s und t werden getrennt.',
         breakCk: 'Das ck bleibt zusammen und kommt in die neue Zeile.',

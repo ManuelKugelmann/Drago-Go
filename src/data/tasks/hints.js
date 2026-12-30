@@ -38,7 +38,7 @@ export const HINTS = {
     alphabet: ['Sag das ABC auf. Fang bei {start} an.', 'Sag das ABC von vorn auf.'],
     dictionary: ['Schau auf den {nth}n Buchstaben und sag das ABC auf.'],
     endMark: ['Lies es laut. Wird da erzählt, gefragt oder gerufen?'],
-    sentenceKind: ['Wird erzählt? Will jemand etwas wissen? Soll jemand etwas tun? Staunt jemand?'],
+    sentenceKind: ['Erzählt der Satz? Fragt er dich? Sagt er, was du tun sollst? Oder staunt er?'],
     joinWord: ['Lies den Satz mit jedem der drei Wörter. Welches ergibt einen Sinn?'],
     wordField: ['{tip}'],
     wordBreak: ['{rule}', 'Sprich es langsam in Silben.'],
@@ -59,10 +59,10 @@ export const HINTS = {
 
 // By rule (data/tasks/rules.js), where the rule itself would name the answer: a question that leads to it.
 export const RULE_HINTS = {
-    apartNoun: 'Steht „das“, „beim“ oder „zum“ davor? Nur dann wird daraus ein Nomen.',
+    apartNoun: 'Steht „das“, „beim“, „zum“ oder „vom“ davor? Dann ist es ein Nomen.',
     togetherAsNoun: 'Welches kleine Wort steht davor? Macht es daraus ein Nomen?',
     apartVerbs: 'Das sind zwei Verben. Kann jedes für sich allein stehen?',
-    togetherFixed: 'Sprich es laut. Hört man eine Betonung oder zwei?',
+    togetherFixed: 'Steht das erste Wort noch für sich? Oder sind beide verwachsen?',
     togetherParticle: 'Sprich es laut. Hört man eine Betonung oder zwei?',
     apartBe: 'Mit „sein“ ist es immer gleich. Denk an „froh sein“ und „müde sein“.',
     apartPair: 'Sprich jedes Wort einzeln. Kannst du es auch allein gebrauchen?',

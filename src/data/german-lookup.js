@@ -36,7 +36,7 @@ const FIELDS = [
         schlafen: 'dösen schlummern ruhen einnicken ratzen',
     }],
     ['Was könnte so sein? Sag es zusammen mit einem Ding.', {
-        groß: 'riesig gewaltig mächtig enorm gigantisch', klein: 'winzig zierlich mickrig klitzeklein', schnell: 'flink rasch flott eilig blitzartig', schön: 'hübsch herrlich wunderbar prächtig bezaubernd',
+        groß: 'riesig gewaltig mächtig enorm gigantisch', klein: 'winzig zwergenhaft mickrig klitzeklein', schnell: 'flink rasch flott eilig blitzartig', schön: 'hübsch herrlich wunderbar prächtig bezaubernd',
         müde: 'schläfrig erschöpft schlapp matt', klug: 'schlau gescheit intelligent pfiffig',
     }],
 ];

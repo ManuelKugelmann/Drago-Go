@@ -8,7 +8,7 @@ const TOLD = 0, ASKED = 1, CALLED = 2;
 
 /** Told, asked, called: the same matter with another mark. */
 export function lastMark(random) {
-    const row = pick(random, TELL_ASK_CALL), help = ['Hier will niemand etwas wissen, und niemand ruft.', 'Lies es laut: Geht deine Stimme am Ende nach oben?', 'Stell dir vor, jemand ruft das ganz laut.'];
+    const row = pick(random, TELL_ASK_CALL), help = ['Hier will niemand etwas wissen, und niemand ruft.', 'Lies es laut: Wartet da jemand auf eine Antwort?', 'Stell dir vor, jemand ruft das ganz laut.'];
     const ask = (which) => ({ line: `${row[which]} … _`, answer: END_MARK_NAMES[which], wrong: without(random, END_MARK_NAMES, END_MARK_NAMES[which]), help: help[which] });
     return {
         key: row[TOLD],
@@ -48,23 +48,23 @@ export function whoIsTalking(random) {
             { say: 'Was jemand sagt, steht zwischen Redezeichen: unten auf, oben zu.', draw: { words: [[`*„*${said}*“*`]] }, once: true },
             { say: `Hier steht vorn, wer spricht. Welches Zeichen kommt dann?`, ...before(who, how, said) },
             { say: 'Jetzt steht es dahinter. Welches Zeichen kommt dazwischen?', ...behind(who, how, said) },
-            { say: `${who} fragt etwas. Welches Zeichen steht am Ende der Frage?`, draw: { words: [[`„${asked} *…*“,`], [`fragt ${who}.`]] }, line: 'Es fehlt: _', answer: 'Fragezeichen', wrong: ['Punkt', 'Komma'], help: 'Lies nur, was gesagt wird. Die Stimme geht nach oben.' },
+            { say: `${who} fragt etwas. Welches Zeichen steht am Ende der Frage?`, draw: { words: [[`„${asked} *…*“,`], [`fragt ${who}.`]] }, line: 'Es fehlt: _', answer: 'Fragezeichen', wrong: ['Punkt', 'Komma'], help: 'Lies nur, was gesagt wird. Da wartet jemand auf eine Antwort.' },
         ],
         alone: { say: 'Ganz allein: Welches Zeichen fehlt?', ...(first ? before : behind)(whoElse, howElse, saidElse) },
     };
 }
 
 const NAMES = HOW_JOINED.map(([, names]) => names);
-/** First what the second part says about the first, then the word for that. */
+/** First what the word says about its sentence, then the word for two others. */
 export function whatJoins(random) {
-    const [word, names, question, wrong, pairs] = pick(random, HOW_JOINED), [[first, second], [one, two]] = shuffled(random, pairs), joins = { answer: word, wrong, help: `Frag: ${question}` };
+    const [word, names, question, wrong, pairs] = pick(random, HOW_JOINED), [[first, second], [one, two], [last, end]] = shuffled(random, pairs), joins = { answer: word, wrong, help: `Frag: ${question}` };
     return {
         key: first,
         steps: [
             { say: 'Ein Bindewort macht aus zwei Sätzen einen. Jedes nennt etwas anderes.', draw: { words: HOW_JOINED.map(([joiner, what]) => [`*${joiner}*`, what]) }, once: true },
-            { say: `„${first}“ und „${second}“: Was nennt der zweite Teil?`, line: 'Er nennt _.', answer: names, wrong: without(random, NAMES, names), help: `Frag: ${question}` },
-            { say: 'Welches Bindewort passt also?', line: `${first}, _ ${second}.`, ...joins },
+            { say: `Hier steht „${word}“. Was nennt es?`, draw: { words: [[`${first},`], [`*${word}* ${second}.`]] }, line: 'Es nennt _.', answer: names, wrong: without(random, NAMES, names), help: `Frag: ${question}` },
+            { say: 'Zwei andere Sätze. Welches Bindewort passt?', draw: null, line: `${one}, _ ${two}.`, ...joins },
         ],
-        alone: { line: `${one}, _ ${two}.`, ...joins },
+        alone: { line: `${last}, _ ${end}.`, ...joins },
     };
 }

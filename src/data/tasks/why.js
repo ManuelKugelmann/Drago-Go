@@ -135,7 +135,7 @@ export const WHY = {
         Beispiel: 'Er erzählt von einem Fall, der dazu passt: ein Beispiel.'
     },
     textKind: {
-        'Märchen': 'Zauber, Wünsche oder „Es war einmal“: ein Märchen.',
+        'Märchen': 'Zauber, Wünsche, drei Proben oder „Es war einmal“: ein Märchen.',
         Fabel: 'Tiere handeln wie Menschen, und man lernt etwas daraus: eine Fabel.',
         Sage: 'Sie erzählt von einem Ort, den es wirklich gibt: eine Sage.',
         Ballade: 'Ein Gedicht, das eine spannende Geschichte erzählt: eine Ballade.',
