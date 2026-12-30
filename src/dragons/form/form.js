@@ -40,7 +40,7 @@ import { BROW } from './eye-shade.js';
 import { MEASURED, SHORT } from './mouth-shade.js';
 import { BODY, CLEAR, inAir, OUTLINE, SHADOW } from './shade.js';
 import { tongueIn } from './tongue.js';
-import { beakOf, eyesFor, lashUniforms, marksOn, outOf, patchesOf, smirkOf, teethOf, tintOf } from './tint.js';
+import { beakOf, coatOn, eyesFor, lashUniforms, marksOn, outOf, patchesOf, smirkOf, teethOf, tintOf } from './tint.js';
 
 const address = (file) => `${import.meta.env.BASE_URL}art/dragons/form/${file}`;
 const MOSS = 3; // of data/dragonSkins.js
@@ -105,14 +105,14 @@ const attributeOf = (values, size) => new BufferAttribute(values instanceof Floa
 const backAt = (down) => { const t = Math.min(1, Math.max(0, 1 - down / BACK)); return t * t * (3 - 2 * t); };
 /** The net of one dragon and the colours of its painting. */
 function ownOf(shared, dragon, net, growth) {
-    const { rig } = shared, colours = tintOf(dragon), geometry = new BufferGeometry(), marks = marksOn(dragon, rig), table = new Data3DTexture(colours.table ?? plainTable(), TABLE, TABLE, TABLE), root = wingRootsOf({ species: shared.name, look: dragon.look });
+    const { rig } = shared, colours = tintOf(dragon), coat = coatOn(dragon), geometry = new BufferGeometry(), marks = marksOn(dragon, rig), table = new Data3DTexture(colours.table ?? plainTable(), TABLE, TABLE, TABLE), root = wingRootsOf({ species: shared.name, look: dragon.look });
     const skin = skinnedAs(dragon), laid = Boolean(net.lists.laid), { back, ends } = shadesOf(shared.name);
     for (const [key, [values, size]] of Object.entries(net.lists)) geometry.setAttribute(key, attributeOf(values, size));
     geometry.setIndex(new BufferAttribute(net.index, 1));
     Object.values(net.portions).forEach(([from, many], i) => geometry.addGroup(from, many, i));
     Object.assign(table, { minFilter: LinearFilter, magFilter: LinearFilter, needsUpdate: true });
     const uniforms = {
-        table: { value: table }, patches: { value: new Vector4(...patchesOf(dragon)) }, rainbow: { value: colours.rainbow }, ...beakOf(dragon, rig, shared.surface, colours), hideAt: { value: new Vector4(...net.hide) }, lidTones: { value: new Vector4(...net.lids) }, rootHow: { value: new Vector4(root.many, root.long, root.blunt, root.wild) }, rootShaft: { value: root.shaft }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
+        table: { value: table }, patches: { value: new Vector4(...patchesOf(dragon)) }, coatKind: { value: coat.kind }, coatTone: { value: new Vector4(...coat.tone) }, rainbow: { value: colours.rainbow }, ...beakOf(dragon, rig, shared.surface, colours), hideAt: { value: new Vector4(...net.hide) }, lidTones: { value: new Vector4(...net.lids) }, rootHow: { value: new Vector4(root.many, root.long, root.blunt, root.wild) }, rootShaft: { value: root.shaft }, u_marked: { value: marks?.count ?? 0 }, u_marks: { value: marks?.places ?? new Float32Array(32) }, u_markForm: { value: marks?.form ?? 0 }, u_markTurn: { value: new Vector2(1, 0) },
         u_markAt: { value: marks ? new Vector4(...marks.at, 1 / marks.unit, -1 / marks.unit) : new Vector4() }, u_markColour: { value: new Vector4(...(marks?.colour ?? [0, 0, 0]), marks?.bright ?? 1) },
     };
     if (laid) Object.assign(uniforms, { hideBack: { value: backAt(net.back) }, dabs: { value: strokes() }, dabHow: { value: new Vector3(...STROKES) }, backTone: { value: new Vector4(...new Color().setStyle(back[0], NoColorSpace).toArray(), back[1]) }, endTone: { value: new Vector4(...new Color().setStyle(ends[0], NoColorSpace).toArray(), ends[1]) } });

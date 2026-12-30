@@ -1,9 +1,9 @@
 // What a single dragon is called: one word for what is special about it, the other half from the name of its kind or a word of the land it comes from, "Quarzpurzel", "Felsenkrone", "Waldhorn" (owner, 28 and 29 Dec 2026: names put together, linked to traits, with some chance,
-// "2 parts only, increase variety"). Frostling is short enough to stay whole: "Blaufrostling" is the owner's own example.
+// "2 parts only, increase variety"; 30 Dec: "Yes, switch them on. Tigerflitz should have stripes"). Frostling is short enough to stay whole: "Blaufrostling" is the owner's own example.
 // Each first word stands as it joins what follows: "Funken", "Meeres". All of it is true of the dragon one sees and never judges its body or its face. A dragon keeps the name it has joined with, so a word can be taken out here at any time.
 
-/** shown: false until the owner has seen the names, all are called like their kind till then; plain: so many of a hundred are called like their kind. */
-export const NAMING = { shown: false, plain: 6 };
+/** So many of a hundred are called like their kind. */
+export const PLAIN = 6;
 
 /** By what is seen all over it (dragon.look), from birth on: these stand first, before the half of its kind. */
 export const TRAIT_WORDS = {
@@ -11,8 +11,8 @@ export const TRAIT_WORDS = {
         fire: ['Feuer', 'Glut', 'Funken', 'Lava'], ice: ['Eis', 'Frost', 'Reif', 'Winter'], earth: ['Erd', 'Lehm', 'Wurzel'], light: ['Licht', 'Sonnen', 'Weizen'], lightning: ['Blitz', 'Donner', 'Gewitter'],
         poison: ['Flieder', 'Veilchen', 'Lavendel'], metal: ['Silber', 'Eisen', 'Zinn'], wood: ['Holz', 'Rinden', 'Borken'], plasma: ['Beeren', 'Kirsch', 'Purpur'], night: ['Nacht', 'Mond', 'Dunkel'],
     },
-    style: { soft: ['Nebel', 'Hell', 'Zart', 'Morgen'], deep: ['Schatten', 'Dunkel', 'Tinten', 'Abend'] },
-    marks: { dapples: ['Tupfen', 'Tüpfel'], stripes: ['Streifen', 'Tiger'], rosettes: ['Flecken', 'Luchs'], heart: ['Herz'], star: ['Stern'], snowflake: ['Flocken'] },
+    style: { soft: ['Nebel', 'Hell', 'Zart', 'Morgen'], deep: ['Schatten', 'Dunkel', 'Tinten', 'Abend'], dark: ['Dunkel', 'Schatten', 'Nacht'], sandy: ['Sand', 'Hell', 'Weizen'], silver: ['Silber', 'Nebel', 'Zinn'] },
+    marks: { fawn: ['Tupfen', 'Tüpfel'], tiger: ['Streifen', 'Tiger'], leopard: ['Flecken', 'Luchs'] }, // only those seen from afar: a heart or a star lies under its wing
     skin: { beads: ['Perlen'], gator: ['Schuppen'], moss: ['Moos'], chameleon: ['Bunt'], smooth: ['Samt', 'Seiden'] },
 };
 
@@ -20,7 +20,7 @@ export const TRAIT_WORDS = {
 export const GROWN_WORDS = {
     mushroom: { panther: ['Panther'], boletus: ['Stein', 'Nuss'], chanterelle: ['Gold', 'Trompeten'], parasol: ['Schirm'], morel: ['Morchel'], russula: ['Bunt'] },
     sort: {
-        oak: ['Eichen'], maple: ['Ahorn'], ginkgo: ['Ginkgo'], willow: ['Weiden'], fiddle: ['Kringel', 'Schnecken'], maiden: ['Schleier'], bracken: ['Adler'],
+        oak: ['Eichen'], maple: ['Ahorn'], ginkgo: ['Ginkgo'], willow: ['Weiden'], fiddle: ['Kringel'], maiden: ['Schleier'], // no 'Adler' for bracken: an Adlerflügel would be one of feathers
         quartz: ['Quarz', 'Kristall'], spar: ['Kristall'], rose: ['Rosen'], shard: ['Splitter', 'Kristall'],
     },
     sortTint: { amethyst: ['Amethyst'], emerald: ['Smaragd'], sapphire: ['Saphir'], honey: ['Honig'], smoke: ['Rauch'], gold: ['Gold'], copper: ['Kupfer'] },
@@ -80,11 +80,11 @@ export const KIND_WORDS = {
     echohorn: { first: 'Echo', last: 'horn', own: ['Berg', 'Wald', 'Alpen', 'Morgen', 'Höhlen', 'Klang', 'Nebel', 'Jubel'] },
     skystorm: { first: 'Wolken', last: 'wuschel', own: ['Wind', 'Berg', 'Luft', 'Sturm', 'Nebel', 'Gewitter', 'Flausch', 'Regen'] },
     skymoon: { first: 'Mond', last: 'hörnchen', own: ['Nacht', 'Silber', 'Sichel', 'Glanz', 'Traum', 'Stern', 'Blau', 'Abend'] },
-    skystars: { first: 'Stern', last: 'schnupper', own: ['Nacht', 'Feen', 'Nord', 'Fern', 'Glanz', 'Licht', 'Glitzer', 'Funkel'] },
+    skystars: { first: 'Stern', last: 'schnupper', own: ['Nacht', 'Feen', 'Nord', 'Fern', 'Glanz', 'Licht'] },
     skyrainbow: { first: 'Farben', last: 'bogling', own: ['Mittags', 'April', 'Himmels', 'Sonnen', 'Licht', 'Mai', 'Bunt', 'Tropfen'] },
 };
 
-/** Words of a colour: not for one that has come in the colours of an element. */
+/** Words of a colour: not for one that has come in other colours than its kind. */
 export const COLOURED = ['Blau', 'Grün', 'Gold', 'Silber', 'Kupfer', 'Opal', 'Honig', 'Fuchs', 'Ocker', 'Zimt', 'Safran', 'Bunt'];
 
 /** What both halves would make that is said of people to tease them, or of an ill eye or a bald head. */

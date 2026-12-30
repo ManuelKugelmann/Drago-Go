@@ -50,7 +50,7 @@ const SNOUT_NAMES = { fox: 'Fuchs', lizard: 'Echse', badger: 'Dachs', hooked: 'S
 const MANE_NAMES = { water: 'Wasser', fire: 'Feuer', sand: 'Sand', forest: 'Wald' };
 const IRIS_NAMES = { amber: 'Bernstein', green: 'grün', ice: 'eisblau', sea: 'meerblau', honey: 'honig', hazel: 'haselbraun', moss: 'moosgrün', jade: 'jadegrün', dusk: 'abendblau', gold: 'goldgelb' };
 const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft', almond: 'mandelförmig', narrow: 'schmal', drooping: 'hängend', slanted: 'schräg', heavy: 'schwere Lider' }, STATURE_NAMES = { long: 'lang', stocky: 'stämmig', tall: 'hochbeinig', swan: 'langhalsig', small: 'klein und flink' };
-const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', rosettes: 'Rosetten', heart: 'Herz', star: 'Stern', snowflake: 'Schneeflocke' };
+const MARK_NAMES = { fawn: 'Rehkitz', tiger: 'Tiger', leopard: 'Leopard', dapples: 'Tupfen', stripes: 'Streifen', rosettes: 'Rosetten', heart: 'Herz', star: 'Stern', snowflake: 'Schneeflocke' };
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
 const WING_SHAPE_NAMES = { narrow: 'schmale Flügel' };
 const WING_TYPE_NAMES = { fingers: 'Fledermaus', feathers: 'Federn', butterfly: 'Schmetterling', dragonfly: 'Libelle', fins: 'Flossen', leaves: 'Blätter', oak: 'Eichenblätter', willow: 'Weidenblätter', ginkgo: 'Ginkgo', fronds: 'Hirschzunge', shards: 'Kristallklingen', rose: 'Wüstenrose', crystal: 'Kristall', stubs: 'Stummel' };

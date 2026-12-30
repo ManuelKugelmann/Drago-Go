@@ -1,5 +1,6 @@
 // The colours of one dragon on its 3D form: the same table as on its painting (painted/colours.js), so one painting on the net serves every colour. Pure.
 import { COLOURS } from '../../data/dragonColours.js';
+import { coatOf } from '../../data/dragonMarks.js';
 import { EYE_SHAPES } from '../../data/dragonEyeShapes.js';
 import { AGES, HORN_COLOURS, LOOKS, OLD, SMIRKS } from '../../data/dragonFormParts.js';
 import { ELEMENTS } from '../../data/dragonElements.js';
@@ -12,7 +13,7 @@ import { POINTS } from '../../data/dragonPoints.js';
 import { isBeaked, SNOUTS } from '../../data/dragonSnouts.js';
 import { KIND_TEETH, TEETH } from '../../data/dragonTeeth.js';
 import { hatchlingOf, natureOf } from '../painted/body.js';
-import { coloursOf, markColour, prepareColours, recolour, rgbOf } from '../painted/colours.js';
+import { coloursOf, labOf, markColour, prepareColours, recolour, rgbOf } from '../painted/colours.js';
 import { oldOf } from './ages.js';
 import { muzzleOf } from './muzzle.js';
 import { byAge } from './reshape.js';
@@ -62,9 +63,19 @@ export async function coloursReady(dragon, place) {
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
 /** The patches all over its skin for the shader: their colour, how strong. */
 export const patchesOf = (dragon) => { const { patches } = ELEMENTS[dragon?.look?.element] ?? {}; return patches ? [...rgb(patches), 0.72] : [0, 0, 0, 0]; };
+const COATS = { tiger: { kind: 1, off: -0.27, least: 0.38 }, leopard: { kind: 2, off: -0.24, least: 0.38 }, fawn: { kind: 3, off: 0.19, most: 0.76 } }, NIGHT = 0.17, WARM = 0.8; // off: how much lighter or darker than its skin it is drawn, least, most: on a darker or lighter skin the other way round
+/** The coat it wears all over for the shader (coated.js): { kind, tone: [red, green, blue, how light its skin is] }; kind 0: none */
+export function coatOn({ species, look }) {
+    const { kind = 0, off, least = 0, most = 1 } = COATS[coatOf(look)] ?? {};
+    if (!kind) return { kind, tone: [0, 0, 0, 1] };
+    const skin = rgbOf(COLOURS[species].body).map((value) => value * 255), { table } = coloursOf({ species, look }), pixel = [...skin, 255];
+    recolour(pixel, table);
+    const body = pixel.slice(0, 3).map((value) => value / 255), [deep, a, b] = labOf(body), turned = deep < least || deep > most;
+    return { kind, tone: [...rgbOf([Math.max(NIGHT, deep + (turned ? -off : off)), a * WARM, b * WARM]).map((value) => Math.min(1, Math.max(0, value))), 0.3 * body[0] + 0.59 * body[1] + 0.11 * body[2]] };
+}
 /** Its markings for the shader, laid on from the side: { form, count, places, colour, bright, at: the thigh, unit: heights } or null. */
 export function marksOn({ species, look }, rig) {
-    if (!hasMarks(look)) return null;
+    if (!hasMarks(look) || coatOf(look)) return null;
     const { colour, bright } = markColour(species, coloursOf({ species, look })), { form, side } = marksOf(look, colour, bright), points = POINTS[species], eye = rig.grow.anchor ?? rig.sockets.eyeL.at, scale = eye[1] / (0.925 - points.stand.eye[1]), { haunch, eye: seen } = points.stand;
     return { form, ...side, colour, bright, at: [eye[0] + (haunch[0] - seen[0]) * scale, eye[1] - (haunch[1] - seen[1]) * scale], unit: unitOf(points) * scale };
 }

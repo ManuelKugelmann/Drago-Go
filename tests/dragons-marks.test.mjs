@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MARKS } from '../src/data/dragonMarks.js';
+import { coatOf, MARKS, marksFor } from '../src/data/dragonMarks.js';
+import { ELEMENTS, STYLES } from '../src/data/dragonElements.js';
 import { POINTS } from '../src/data/dragonPoints.js';
 import { COLOURS } from '../src/data/dragonColours.js';
 import { coloursOf, labOf, markColour, rgbOf, TABLE } from '../src/dragons/painted/colours.js';
+import { coatOn, marksOn } from '../src/dragons/form/tint.js';
+import { isUnpainted } from '../src/dragons/form/which.js';
 import { hasMarks, marksOf, placeInView, turnOf, unitOf } from '../src/dragons/painted/rig/marks.js';
 
 test('every marking has a form the shader knows and no more places than it takes', () => {
@@ -38,4 +41,16 @@ test('the table of a marked dragon keeps its colours and knows its skin from its
         const { colour } = markColour(species, colours), body = labOf([red, green, blue].map((v) => v / 255));
         assert.ok(Math.hypot(...labOf(colour).map((v, k) => v - body[k])) > 0.1, `${species}: its marking cannot be seen`);
     }
+});
+
+test('a coat is worn all over the form and can be seen on every skin, in every colour', () => {
+    const looks = [{}, ...Object.keys(STYLES).map((style) => ({ style })), ...Object.keys(ELEMENTS).map((element) => ({ element }))];
+    for (const species of Object.keys(COLOURS)) for (const marks of marksFor(species).filter((name) => MARKS[name].coat)) for (const look of looks) {
+        const { kind, tone } = coatOn({ species, look: { ...look, marks } }), light = (rgb) => 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2];
+        assert.ok(kind > 0 && tone.every((value) => value >= 0 && value <= 1) && Math.abs(Math.cbrt(light(tone)) - Math.cbrt(tone[3])) > 0.09, `${marks} on ${species} ${JSON.stringify(look)}`);
+        assert.equal(marksOn({ species, look: { marks } }), null, 'nothing hangs on its thigh');
+        assert.ok(isUnpainted({ species, look: { marks } }), 'no painting shows that');
+    }
+    assert.deepEqual([coatOn({ species: 'frostling', look: { marks: 'star' } }).kind, coatOn({ species: 'frostling' }).kind], [0, 0]);
+    assert.ok(Object.keys(COLOURS).every((species) => !marksFor(species).some((name) => ['dapples', 'stripes', 'rosettes'].includes(name))) && coatOf({ marks: 'stripes' }) === undefined);
 });
