@@ -105,7 +105,7 @@ const HELP = {
         const have = integer(random, 2, 6), want = pick(random, [2, 3, 4, 5, 6, 7, 8, 9].filter((many) => many !== have)), one = cents ? integer(random, 3, 15) * 50 : integer(random, 2, 9) * 100, all = want * one;
         return {
             text: `${have} ${pack[1]} ${loose} kosten ${euros(have * one)}. Was kosten ${want} ${pack[1]}?`, entry: moneyEntry(all), shown: `${want} · ${euros(one)} = ${euros(all)}`,
-            how: `1 ${pack[0]}: ${euros(have * one)} : ${have} = ${euros(one)}. ${want} ${pack[1]}: ${want} · ${euros(one)} = ${euros(all)}.`, key: `three:${have}:${want}x${one}`, chapter: DIVIDE,
+            how: `1 ${pack[0]}: ${euros(have * one)} : ${have} = ${euros(one)}.\n${want} ${pack[1]}: ${want} · ${euros(one)} = ${euros(all)}.`, key: `three:${have}:${want}x${one}`, chapter: DIVIDE,
         };
     },
     less(random, level, { loose }) {
