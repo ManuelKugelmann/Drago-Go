@@ -8,7 +8,8 @@ import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause } from '../../pause.js';
 import { createFace } from './face.js';
 import { goOver, tapOn } from '../hand.js';
-import { GOAL_LINE, handAt, isRead, isSet, isWon, lostLine, moved, newRound, pulled, readMissLine, setMissLine, snapped, withHourAt, withMinuteAt } from './rules.js';
+import { answered as counted } from '../counted.js';
+import { GOAL_LINE, chapterOf, handAt, isRead, isSet, isWon, lostLine, moved, newRound, pulled, readMissLine, setMissLine, snapped, withHourAt, withMinuteAt } from './rules.js';
 
 const PAUSE = 1600; // ms to look at the right time before the next clock
 const MISSED = 6000; // ms after a miss: the hands turn and two sentences want to be read; a tap goes on earlier
@@ -92,6 +93,7 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
         const item = round[current];
         if (correct && item.mode === 'set') teach.done();
         if (correct) right += 1;
+        counted(chapterOf(item, grade), correct); // every clock has one go
         if (item.end !== undefined) clock.turnTo(item.end % 720);
         else if (!correct && item.mode === 'set') clock.turnTo(item.time % 720);
         way.set(current, correct ? 'lit' : 'low');

@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seeded } from './seeded.mjs';
 import { DOUBLE_BANDS } from '../src/data/double.js';
+import { chapterOf as clockChapter, newRound as clockRound } from '../src/games/clock/rules.js';
 import { ORDERS } from '../src/data/slice.js';
 import { newRound as bridgeRound } from '../src/games/bridge/rules.js';
 import { newRound as doubleRound } from '../src/games/double/rules.js';
@@ -81,4 +82,12 @@ test('Schneeball-Doppel: a doubling counts for the chapter of its band', () => {
 test('Reihen-Rutsch: numbers of the row count for the times tables', () => {
     for (const grade of [2, 3, 4, 5]) for (const row of rowsFor(grade)) assert.ok(chapterOf(rideChapter(row), grade), `grade ${grade}, ${row}`);
     assert.equal(rideChapter(SQUARES), 'math:power');
+});
+
+test('Uhrenturm: every clock counts for the clock or for spans of time, whichever the class has; reckoned ones never for the clock', () => {
+    for (const grade of GRADES) for (let seed = 1; seed <= 10; seed++) for (const item of clockRound({ grade, random: seeded(seed) })) {
+        const id = clockChapter(item, grade);
+        assert.equal(id, grade <= 3 && !item.how ? 'math:clock' : grade >= 2 && grade <= 4 ? 'math:timeSpans' : null, `grade ${grade}`);
+        if (id) assert.ok(chapterOf(id, grade));
+    }
 });
