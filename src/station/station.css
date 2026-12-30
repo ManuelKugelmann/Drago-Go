@@ -15,9 +15,12 @@
 .station-freight::before { content: ''; position: absolute; inset: 82% -8% -7%; border-radius: 50%; background: radial-gradient(closest-side, rgb(30 20 14 / 0.6), transparent); }
 .station :is(.station-platform, .station-freight, .station-clock, .station-board, .station-beam) { filter: var(--light-things, none); }
 
-/* boards on posts; under them it is dark */
+/* boards on posts; under them it is dark, and that runs out into the floor with what grows there, in the light of the floor (scripts/build-beam.py) */
 .station-platform { background: url(/art/market/platform.webp) 50% 0 / calc(2.5 * var(--metre)) 100% repeat-x; }
-.station-platform::after { content: ''; position: absolute; inset: 98% 0 auto; height: 60%; background: linear-gradient(rgb(20 30 18 / 0.7), rgb(20 30 18 / 0)); }
+.station-under { filter: var(--light-place, none); background: url(/art/station/foot.webp) 50% 0 / calc(8 * var(--metre)) 100% repeat-x; }
+/* the feet of clock and board on the planks */
+.station-board::before, .station-clock::before { content: ''; position: absolute; inset: 95% 0 0; background: radial-gradient(closest-side, rgb(24 12 6 / 0.75), transparent) 7% 0 / 20% 100% no-repeat, radial-gradient(closest-side, rgb(24 12 6 / 0.75), transparent) 93% 0 / 20% 100% no-repeat; }
+.station-clock::before { background: radial-gradient(closest-side, rgb(24 12 6 / 0.75), transparent) 50% 0 / 44% 100% no-repeat; }
 .station-beam { background: url(/art/station/beam.webp) 50% 0 / calc(8 * var(--metre)) 100% repeat-x; }
 
 /* the clock: a large face on the post of the artist's clock; at dusk it is lit from within */
