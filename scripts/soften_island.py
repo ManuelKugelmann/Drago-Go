@@ -1,5 +1,5 @@
 """The adventure's island recedes: the farther a part of it lies, the thinner and lighter its lines, the more air stands before it, and mist lies on the
-water at the foot of the far cliffs. Out of the painting and the form that scripts/build-island.py kept; form, path and places stay as they are.
+water at the foot of the far cliffs; before that island_seasons.py lays the snow. Out of the painting and the form that scripts/build-island.py kept; form, path and places stay as they are.
 
   python -X utf8 scripts/soften_island.py [file to write]      without a file: public/art/deep/island.webp
 Afterwards: cut-views.py sea, find-surroundings.py --write. What shows the island from near or as a drawing (join-seaside.py, draw-ember-map.py) takes the untouched painting.
@@ -10,6 +10,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
+
+from island_seasons import changed
 
 ROOT = Path(__file__).resolve().parent.parent
 KEPT = next(p for p in (ROOT / 'devlog/review/island', ROOT.parent.parent / 'devlog/review/island') if (p / 'form.npz').exists())  # in a worktree the devlog is the main tree's
@@ -65,6 +67,7 @@ def main(target):
     high, wide = form.shape
     down, across = np.mgrid[0:high, 0:wide]
     own = outline(painting, form)
+    painting = changed(painting, np.load(KEPT / 'form.npz')['kind'], np.load(KEPT / 'form.npz')['far'])
 
     there, away = form.astype(np.float32), np.where(form, depth, 0).astype(np.float32)
     close = blur(there, 7)

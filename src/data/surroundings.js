@@ -35,7 +35,7 @@ export const SURROUNDINGS = {
     'ground-beach': { above: [0.98, 1.03, 0.93], behind: [1.06, 1.0, 0.87], below: [1.06, 1.0, 0.87], gives: 1.08 },
     start: { above: [0.85, 1.03, 1.2], behind: [1.03, 1.01, 0.9], below: [1.02, 1.08, 0.68], gives: 1.0 },
     'game-tidy': { above: [1.22, 0.97, 0.68], behind: [1.18, 0.98, 0.72], below: [1.15, 0.99, 0.75], gives: 1.0 },
-    island: { above: [0.97, 1.02, 0.97], behind: [0.98, 1.02, 0.95], below: [1.06, 1.02, 0.79], gives: 1.0 },
+    island: { above: [0.97, 1.02, 0.97], behind: [0.98, 1.02, 0.97], below: [1.06, 1.01, 0.83], gives: 1.01 },
     'place-cavern': { above: [1.05, 1.01, 0.88], behind: [1.05, 1.01, 0.85], below: [1.02, 1.02, 0.86], gives: 1.03 },
     'place-crystal': { above: [0.94, 1.02, 1.06], behind: [0.91, 1.03, 1.07], below: [0.92, 1.03, 1.03], gives: 1.06 },
     'place-forest': { above: [0.97, 1.01, 1.0], behind: [0.98, 1.04, 0.89], below: [1.03, 1.05, 0.74], gives: 1.0 },
