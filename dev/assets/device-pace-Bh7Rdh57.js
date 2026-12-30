@@ -1,0 +1,1 @@
+import{$o as e,ts as t}from"./index-xr4Lc-k2.js";import{n}from"./speed-D6KVaurW.js";import{l as r}from"./fitted-BhWdmzGK.js";function i(i){let a=r(e(i)),o=a.add.bind(a),s=n(i);return a.add=e=>{s(e);let n=o(e);return n&&t(i),n},a}export{i as t};
