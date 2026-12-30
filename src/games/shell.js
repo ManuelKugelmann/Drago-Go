@@ -58,7 +58,7 @@ const STEP_MS = 3800, STEP_HAND_MS = 400; // a step of the game's explanation: i
 const IDLE_MS = 6000; // a first game is explained again when nothing has happened for so long
 
 // The frames an answer gets when it is right or wrong: fetched beforehand, or on the first visit the first answer stands without its edge.
-const ANSWERED = ['key-pick', 'key-good', 'key-dim', 'key-blue', 'main-good', 'plain'].map((name) => `kit/${name}`);
+const ANSWERED = ['key-pick', 'key-good', 'key-dim'].map((name) => `kit/${name}`);
 
 export function openShell(game, screen, { friend, grade, seen = true, learned, fresh = createFresh(), keepShown = () => {}, leg = false, world = {} }) {
     return new Promise((done) => {

@@ -20,17 +20,14 @@
        end / how large they are shown / how far they reach over the box, whose own ground must not show outside the edge.
        They lie over the plain box, which stays as it is where a picture is missing. */
     --frame-main: url(/art/kit/main.webp) 60 fill / 20px / 2px;
-    --frame-main-good: url(/art/kit/main-good.webp) 60 fill / 20px / 2px;
     --frame-plain: url(/art/kit/plain.webp) 60 fill / 20px / 2px;
     --frame-key: url(/art/kit/key.webp) 60 fill / 18px / 2px;
     --frame-key-pick: url(/art/kit/key-pick.webp) 60 fill / 18px / 2px;
     --frame-key-good: url(/art/kit/key-good.webp) 60 fill / 18px / 2px;
     --frame-key-dim: url(/art/kit/key-dim.webp) 60 fill / 18px / 2px;
-    --frame-key-blue: url(/art/kit/key-blue.webp) 60 fill / 18px / 2px;
-    --frame-back: url(/art/kit/back.webp) 60 fill / 18px / 2px;
     --frame-sign: url(/art/kit/sign.webp) 34 40 40 60 fill / 17px 20px 20px 30px / 2px;
     /* the tone of each where its pieces meet, for the ground of the box that wears it: on a screen with odd pixels it shows through there as a hairline */
-    --under-main: #deb16a; --under-main-good: #b2b971; --under-plain: #ddccad; --under-key: #e9d9b8; --under-key-pick: #ecc276; --under-key-good: #b8c380; --under-key-dim: #bcb09f; --under-key-blue: #bacbca;
+    --under-main: #deb16a; --under-plain: #ddccad; --under-key: #e9d9b8; --under-key-pick: #ecc276; --under-key-good: #b8c380; --under-key-dim: #bcb09f;
     /* a small one, on it what stands above it is called */
     --frame-label: url(/art/kit/sign.webp) 34 40 40 60 fill / 8px 10px 10px 14px / 3px 2px 2px;
     --breath: 0 0 2px #26150c, 0 0 2px #26150c, 0 1px 3px #26150c, 0 0 7px rgb(38 21 12 / 0.8); /* text-shadow under bright letters without a plank: they are read on snow, on grass and in a dark cave */

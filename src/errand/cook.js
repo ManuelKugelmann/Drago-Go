@@ -9,6 +9,7 @@ import { GOODS } from '../data/market.js';
 import { emit } from '../events.js';
 import { wellPictures } from '../farm/well-picture.js';
 import { createHand } from '../games/hand.js';
+import { reply } from '../kit/reply.js';
 import { speaks } from '../kit/speaks.js';
 import { arrive } from '../motion.js';
 import { pause } from '../pause.js';
@@ -84,6 +85,7 @@ export function createCooking({ screen, place, guests, greens = null, grade, onA
         well.draw(t <= 0 ? 0 : t * t * (3 - 2 * t));
         requestAnimationFrame(wind);
     }
+    reply(go);
     function begin(next) {
         step = next;
         many = 0;

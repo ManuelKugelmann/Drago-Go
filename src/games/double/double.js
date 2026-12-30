@@ -7,6 +7,7 @@ import { spotAt } from '../spot.js';
 import './double.css';
 import { again, arrive, hop, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
+import { judged, reply } from '../../kit/reply.js';
 import { answered } from '../counted.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
@@ -136,6 +137,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch = (
         answers.replaceChildren(...sum.choices.map((choice) => {
             const button = Object.assign(document.createElement('button'), { type: 'button', textContent: shown(round, choice.value) });
             button.addEventListener('click', () => { watch(button); answer(choice, button); });
+            reply(button);
             return button;
         }));
         arrive([...answers.children]);
@@ -151,12 +153,10 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch = (
             const right = choice.kind === 'right';
             if (right) teach.done();
             else { missed += 1; teach.point(null); }
-            [...answers.children].forEach((button, index) => {
-                button.disabled = true;
-                button.className = sum.choices[index].kind === 'right' ? 'right' : sum.choices[index] === choice ? 'wrong' : '';
-            });
+            const home = answers.children[sum.choices.findIndex(({ kind }) => kind === 'right')];
+            judged(answers.children, home, touched);
             // right: the answer hops with sparks; wrong: it shakes its head and the right one shows itself
-            if (right) { cheer(touched); nod(); } else { again(touched); hop(answers.children[sum.choices.findIndex(({ kind }) => kind === 'right')], { delay: 250 }); }
+            if (right) { cheer(touched); nod(); } else { again(touched); hop(home, { delay: 250 }); }
             known.add(step);
             hidden = null;
             relabel();

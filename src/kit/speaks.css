@@ -8,6 +8,10 @@
 .reply.reply { border: 0; border-image: none; color: #33211a; text-shadow: none; font-family: var(--lettering); }
 .reply:not(.secondary) > .balloon .paper { fill: #ffdf9a; }
 .reply:active > .balloon .paper { fill: #ffd07a; }
+/* answered: the right one is green, the child's own keeps its warm paper, the others step back */
+.reply.reply:is(.right, .wrong) { opacity: 1; }
+.reply.reply.other { opacity: 0.5; }
+.reply:is(.right, .wrong, .other):disabled { pointer-events: none; } /* a tap there goes on, too (pause.js) */
 .reply.right > .balloon { filter: drop-shadow(0 0 2px #fff3c4) drop-shadow(0 0 5px #ffe9a0); }
 .reply.right > .balloon .paper { fill: #cfe0a2; }
 .reply.reply:is(:focus-visible, .game-point) { outline: 0; box-shadow: none; } /* a ring lies round the balloon, not round the box */

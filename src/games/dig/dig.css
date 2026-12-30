@@ -107,10 +107,6 @@
 @container game (max-width: 300px) { .dig-tools, .dig-after { gap: 6px; } .dig-fine { width: 50px; } .dig-open { padding: 0 8px; } }
 .dig-names { display: flex; flex-direction: column; gap: 6px; outline: none; }
 .dig-names button { min-height: 48px; font-size: 17px; font-weight: 700; }
-/* the painted frame covers the background, so it is the frame that changes */
-.dig-names button:disabled { border-image: var(--frame-plain); background: var(--under-plain) padding-box; }
-.dig-names button.right:disabled { border-image: var(--frame-main-good); background: var(--under-main-good) padding-box; opacity: 1; filter: drop-shadow(0 0 5px #ffe9a0); }
-.dig-names button.chosen:disabled { border-image: var(--frame-main); background: var(--under-main) padding-box; opacity: 1; }
 .dig [hidden] { display: none; }
 
 /* the shelf stands in the game's place: boards of wood with the finds on them, a board for every place. As many as fit;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CLOCKS, GOAL_LINE, NEEDED, dayHourLine, dialOf, handAngles, inDialDigits, inDigits, inWords, lostLine, readMissLine, setMissLine, shortTurn, isRead, isSet, isWon, handAt, moved, newRound, pulled, snapped, withHourAt, withMinuteAt } from '../src/games/clock/rules.js';
+import { CLOCKS, GOAL_LINE, NEEDED, dayHourLine, dialOf, handAngles, inDialDigits, inDigits, inWords, lostLine, readMissLine, setMissLine, shortTurn, isRead, isSet, isWon, handAt, moved, newRound, pulled, snapped, withHourAt, wordingsOf, withMinuteAt } from '../src/games/clock/rules.js';
 import { seeded } from './seeded.mjs';
 
 test('times are said the way people say them, for every five minutes', () => {
@@ -198,6 +198,12 @@ test('after a wrong setting the line says what the hands showed, written as the 
             assert.notEqual(had, asked);
         }
     }
+});
+
+test('the dragon says what a miss showed; the shortest wording leaves out what clock and slip show', () => {
+    const line = 'Das war 23:45 Uhr. So sieht 16:45 Uhr aus. 16 Uhr ist 4 Uhr am Nachmittag.';
+    assert.deepEqual(wordingsOf(line), [`Fast! ${line}`, line, 'Das war 23:45 Uhr. 16 Uhr ist 4 Uhr am Nachmittag.']);
+    assert.deepEqual(wordingsOf('10:35 Uhr + 2 h = 12:35 Uhr.'), ['Fast! 10:35 Uhr + 2 h = 12:35 Uhr.', '10:35 Uhr + 2 h = 12:35 Uhr.']);
 });
 
 test('the goal is named at the start; a round not won ends friendly', () => {
