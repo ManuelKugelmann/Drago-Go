@@ -20,7 +20,7 @@ Static on GitHub Pages. Vite + plain JavaScript (ESM), no framework. Map: own th
 - Dragons belong to **categories**, e.g. ice dragons, desert dragons.
 - Every dragon looks different (style: the owner's "Super Lompi Land").
 - Tasks follow the **Bavarian curriculum** (LehrplanPLUS: Grundschule, Mittelschule, Realschule, Gymnasium); adults learn along on two
-  levels, basic and extended. On first start the player enters **name, school type, class (Jahrgangsstufe) and languages** and gets
+  levels, basic and extended. On first start the player enters **a name (or none: then dragons say "du"), school type, class (Jahrgangsstufe) and languages** and gets
   matching tasks. No age is asked.
 
 Not in the brief = not decided. Older brainstorm notes (monsters, duels, multiplayer)
@@ -166,7 +166,7 @@ src/ar/                 with the camera: tame and pose a dragon; room/: the chil
 src/lessons/            "Schulheft", the exercise book at the slate in the library: the chapters of the school year with their lamps, how each is done (src/data/lessons.js, words in
                         src/data/units.js), and tasks of just one chapter; right answers are counted wherever a dragon asks (src/storage/chapters.js);
                         lesson.js: a chapter shown step by step, the child writes along ("Zeig es mir"; plan.js: how a lesson goes, pure; scripts/: the lessons made by hand; the dragon's words: src/data/lessonText.js);
-                        its fifth book is about nature (src/data/natureLessons.js): the questions of garden, farm and egg by chapters; at its end the chapters on growing up (src/data/growing.js, quiet.js): only to be read, no dragon beside them, asked nowhere else, no answer is counted or stored
+                        its fifth book is about nature (src/data/natureLessons.js): the questions of garden, farm and egg by chapters; at its end the chapters on growing up (src/data/growing.js, quiet.js): only to be read, no dragon beside them, asked nowhere else, no answer is counted or stored; the first is open for everybody, each of the others opens with one harder question about nature
 src/voice/              the child's voice while it reads aloud, as pace, pauses and melody: measured on the device, never recorded
 src/adventure/          adventure places, story and finale; island/: the map where one is chosen, one painted island with a path (data in src/data/island.js, made by
                         scripts/build-island.py); the places themselves as painted landscapes: src/data/landscapes.js, made by scripts/build-place.py out of the rows of

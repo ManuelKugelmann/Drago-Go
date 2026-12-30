@@ -29,13 +29,14 @@ To the fourteen questions of the decision page, word for word. Later the same ev
 | The hollow world as a sphere with a magic sun | "B, C" (B: seen out of a cavern, C: over a valley; A the garden and D all around were not chosen) | artist | next after the backs of the adventure places: the look of B and C behind garden, farm and well and through the openings |
 | A voice for the dragons | "No, too artificial. Better model ?" | map session | looking for a better one that runs on the device; nothing is built in |
 | The magic hearth | "Yes, like this. No crystal" | artist | to do: the new hearth without crystals in its bowl |
-| How the chapters on growing up open | "Yes, like that": chapter 1 is open for everybody, 2 to 4 each open after one harder question out of the nature book of the class they are for | map session | building |
+| How the chapters on growing up open | "Yes, like that": chapter 1 is open for everybody, 2 to 4 each open after one harder question out of the nature book of the class they are for | map session | done: `src/data/growing.js` (`from`), `src/storage/growing.js`; "Erwachsen werden" is listed from class 5 on (there is no text of it for younger ones); adults read all without a question |
 | Name of the last place in the adventure | "Der Glutgipfel. Volcano/magic well ?" | coder, artist | the name is in; a well of embers in the mountain's mouth that fills with the tasks solved there (coder), its picture (artist, a sample first) |
 | Names of the dragons with manes | "Wogenlocke. All good", "Flammenlocke. All good", "Sandlocke. All good", "Laubschopf. All good" | techartist, on branch `maned-ones` | building |
 | Which of them come in | "All sixteen" | techartist | building |
 | Names of two parts | "Yes, switch them on. Tigerflitz should have stripes" | techartist | building: a word that names something to be seen is only for a dragon that has it |
 | The desert cavern after river canyons | "A. Mix a with todays" | artist | to do: layered, washed-out sandstone mixed into today's painting |
 | Release | "Release only this repair. Release all now" | map session | done: 0dc32900a is on `main` |
+| Names of players (later the same evening) | "Default Player name empty ? Dragons say 'Hallo du' instead of e.g. 'Hallo Maxi'" | map session | done: `{you}` and `{name}` in a line (`src/storage/players-value.js`) |
 | Project description | "Yes, change it. Change readme.md, too" | map session | done |
 
 ## The owner's answers of 2026-12-29
@@ -453,7 +454,7 @@ emit('friend:new', friend)   on('friend:new', fn)
 | Topic | Default in use |
 | --- | --- |
 | Economy of the market | One purse as today (wood, stone, crystal, fibre; berries and treats; the harvest). Euros and cents exist only inside the tasks of a visit: what is sold is laid down in coins, the same coins pay for what is taken along, what is left over becomes stars. There is no second currency to hoard. Every trade passes a right answer. Food for hungry dragons cannot be sold away: the last three berries stay. Whoever buys and sells back never gains (a test) |
-| Chapters about growing up | Always in the exercise book (owner, 2026-12-29). Words only, no pictures of people, no dragons; nothing of it comes up by itself. Open: whether one harder question of the grade opens each chapter; "Mein Körper gehört mir" is there, open without one, and still has to be read by a grown-up |
+| Chapters about growing up | Always in the exercise book (owner, 2026-12-29). Words only, no pictures of people, no dragons; nothing of it comes up by itself. "Mein Körper gehört mir" is open for everybody, each of the others opens with one harder question about nature (owner, 2026-12-30). They still have to be read by a grown-up |
 | Map library and tiles (decided by the owner, 2026-12-22) | "get rid of 2d map, focus on 3d map": own three.js scene (`src/map/view/`), OpenFreeMap tiles (free, no key, OSM data). MapLibre is gone. Where nothing can be drawn (no WebGL 2) the home, the garden and the goals stay reachable |
 | How map data drives spawning | Position from a hash of map tile + time slot; 70 % of dragons take the category of the terrain under them (water, wood/park, sand, ice, rock) when there is one, the rest is chance |
 | Categories | Eis, Wüste, Wald, Wasser, Feuer, Berg and Himmel, four species each; only Eis and Wüste are from the brief. The names of the sky dragons are decided by the owner (24 Dec 2026) |

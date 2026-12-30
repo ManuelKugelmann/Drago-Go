@@ -42,7 +42,7 @@ Grundlagen oder Erweitert.
 - Durch das große Tor geht es in die Hohlwelt: acht erfundene Täler zum Herumlaufen, auch ohne Standort.
 
 **Lernen**
-- Beim ersten Start fragt ein Drache nach Namen, Schule, Klasse, Sprachen und danach, wie weit die Klasse ist; danach richten sich die Aufgaben.
+- Beim ersten Start fragt ein Drache nach Schule, Klasse, Sprachen und danach, wie weit die Klasse ist; danach richten sich die Aufgaben. Einen Namen kann man eintragen, muss man aber nicht.
 - Neues kommt nach und nach: Erst Karte und Drachenhöhle, dann öffnen sich Bücherei, Zauberportale, Garten, Markt und Hohlwelt, jedes Mal erklärt von einem Drachen. Was offen ist, bleibt offen.
 - Aufgaben nach dem bayerischen LehrplanPLUS: Mathe für die Klassen 1–13, auch was es nur an Mittelschule oder Realschule gibt, dazu Deutsch, Englisch und Italienisch, Lesen mit
   Geschichten und Fragen zu Natur, Technik und Gestein.
@@ -52,7 +52,7 @@ Grundlagen oder Erweitert.
   in Englisch und Italienisch und in der Grammatik ist jedes Kapitel eigens ausgearbeitet, von Klasse 1 bis 13. Schriftlich gerechnet wird
   untereinander wie im Heft, mit den Einern zuerst.
 - Kapitel „Texte verstehen“ in Deutsch, Englisch und Italienisch: Ein Drache zeigt, wie man die Antwort in einem Text findet, geübt wird mit den Geschichten.
-- Kapitel „Mein Körper gehört mir“ im Schulheft: sachlich, nur zum Lesen, mit der Nummer des Kinder- und Jugendtelefons. Antworten darin werden nicht gezählt und nicht gespeichert.
+- Kapitel zum Großwerden im Schulheft: sachlich, nur zum Lesen, mit der Nummer des Kinder- und Jugendtelefons. „Mein Körper gehört mir“ ist für alle offen; „Größer werden“, „Vom Ei zum Baby“ und ab Klasse 5 „Erwachsen werden“ öffnen sich erst nach einer schwereren Frage. Antworten darin werden nicht gezählt und nicht gespeichert.
 - Was nicht geklappt hat, kommt später noch einmal dran, auch eine Rechnung aus einem Spiel.
 
 **Zu Hause bei den Drachen**

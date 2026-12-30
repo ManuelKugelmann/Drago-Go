@@ -1,8 +1,11 @@
-// The chapters on growing up, in the exercise book about nature (owner, 2026-12-29: always there). Facts of school books and what one can do, in words alone: no pictures of people, no dragon beside them.
+// The chapters on growing up, in the exercise book about nature (owner, 2026-12-29 and 30: always there; the first is open for everybody, each of the others opens with one harder question about nature, of the class it is first meant for). Facts of school books and what one can do, in words alone: no pictures of people, no dragon beside them.
 // Nobody is asked about their own body or feelings. Their questions are asked nowhere else in the game and no answer is counted, stored or told (src/lessons/quiet.js); what stands here is told to parents, too (credits.js).
 // Topics by class: LehrplanPLUS Bayern (Heimat- und Sachunterricht, Natur und Technik) and the state's guidelines for family and sexuality education. What to do online: klicksafe.de. Written by us, a step has at most 120 letters.
-//   { name, from: the class it is first meant for, none: for all, primary | older (at least this one): { steps: [...], asks: [[question, right, [three wrong ones], why], ...] } }
+//   { name, from: the class it is first meant for and whose question opens it, none: open for all, primary | older (at least this one; only children it is written for see it): { steps: [...], asks: [[question, right, [three wrong ones], why], ...] } }
 export const GROWING_SUBJECT = 'growing';
+
+/** Where the questions come from that open a chapter: lists of data/nature.js about how plants and animals begin and grow. */
+export const OPENING_WORKS = ['sow', 'bees', 'pond', 'hatching'];
 
 /** The last words of every chapter. The number, its hours and that it costs nothing: nummergegenkummer.de, read on 2026-12-30. */
 export const HELP = ['Reden hilft: mit einem Erwachsenen, dem du vertraust, oder kostenlos am Kinder- und Jugendtelefon.', 'Es hat die Nummer 116\u00a0111, Montag bis Samstag von 14 bis 20 Uhr. In großer Gefahr hilft sofort die 110.'];

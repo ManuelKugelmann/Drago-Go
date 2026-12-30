@@ -6,6 +6,7 @@ import './lessons.css';
 import { hangAmbient } from '../ambient/hang.js';
 import { element } from '../base/dom.js';
 import { SUBJECTS } from '../data/dragons.js';
+import { HELP } from '../data/growing.js';
 import { LESSON_TEXT } from '../data/lessonText.js';
 import { NATURE_SUBJECT } from '../data/natureLessons.js';
 import { mountDragon } from '../dragons/canvas.js';
@@ -19,6 +20,7 @@ import { arrive } from '../motion.js';
 import { cornersOf, leaves, runOn, turnPage, wipeToTurn } from '../page-turn.js';
 import { asSignpost } from '../signpost.js';
 import { rightIn } from '../storage/chapters.js';
+import { openGrowing, openedGrowing } from '../storage/growing.js';
 import { asked, closed, practice } from '../storage/learned.js';
 import { className } from '../storage/grade-value.js';
 import { stagesNow } from '../storage/topics.js';
@@ -28,7 +30,7 @@ import { newTask } from '../tasks/tasks.js';
 import { picturesFor } from '../tasks/language.js';
 import { drawable } from '../tasks/nature.js';
 import { teach } from './lesson.js';
-import { SAYS, examplesOf, isQuiet, isReading, linesOf, natureName, nextNew, quietLines, quietQuestions, readExamples, stepsOf, wordsOf } from './lines.js';
+import { SAYS, examplesOf, isQuiet, isReading, linesOf, natureName, nextNew, openingQuestion, quietLines, quietQuestions, readExamples, stepsOf, wordsOf } from './lines.js';
 import { lessonOf } from './plan.js';
 import { askQuietly } from './quiet.js';
 import { scriptsOf } from './scripts/index.js';
@@ -63,7 +65,7 @@ function piecesOf(chapter, grade) {
 /** friend: the dragon that learns along. practise(chapter): asks tasks of it, resolves when the child has enough. fresh: the book falls open at what is new for the child. taught: the id of a chapter that is shown at once; from its page the way out leads straight out of the book. Resolves when the book is closed. */
 export async function openLessons({ friend, grade, practise, fresh = false, taught = null }) {
     for (const subject of Object.keys(SUBJECTS)) fetchSome(picturesFor(subject, grade));
-    let stageOf = await stagesNow(grade);
+    let stageOf = await stagesNow(grade), opened = await openedGrowing();
     const subjects = Object.keys(SUBJECTS).filter((id) => asked(id) === id && linesOf(id, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }).length).concat(NATURE_SUBJECT);
     const nameOf = (id) => SUBJECTS[id]?.name ?? natureName(grade);
 
@@ -82,6 +84,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
         screen.style.setProperty('--many', subjects.length);
         const $ = (selector) => screen.querySelector(selector), page = $('.page'), text = $('.lessons-text'), title = $('.page h3');
         let subject = subjects.includes(taught?.split(':')[0]) ? taught.split(':')[0] : subjects.includes(asked(friend.subject)) ? asked(friend.subject) : subjects[0], chapter = null, at = 0, pages = [], lines = [], pieces = [], room = 0, listAt = 0, busy = false, lesson = null;
+        const seen = [], isShut = (one) => lines.find((line) => line.chapter.id === one?.id)?.state === 'shut';
 
         function row({ chapter: { id, name }, lamps: lit, state }) {
             const line = element('button', 'lessons-line'), says = element('span', '', large(name));
@@ -125,12 +128,12 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
             write();
             glanceAt(live, $('.lessons-dragon'), [text]);
         }
-        function read() { lines = [...linesOf(subject, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }), ...(subject === NATURE_SUBJECT ? quietLines(grade) : [])]; }
+        function read() { lines = [...linesOf(subject, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }), ...(subject === NATURE_SUBJECT ? quietLines(grade, opened) : [])]; }
         function shelf() {
             for (const book of screen.querySelectorAll('.lessons-shelf .school-book')) { book.hidden = Boolean(chapter); book.setAttribute('aria-pressed', String(book.dataset.book === subject)); }
             $('.lessons-ways').hidden = !chapter;
             $('.lessons-show').hidden = isQuiet(chapter);
-            $('.lessons-practise').textContent = isQuiet(chapter) ? LESSON_TEXT.quiet : LESSON_TEXT.practise;
+            $('.lessons-practise').textContent = isShut(chapter) ? LESSON_TEXT.quietOpen : isQuiet(chapter) ? LESSON_TEXT.quiet : LESSON_TEXT.practise;
             screen.classList.toggle('quiet', isQuiet(chapter));
         }
         /** Another page of the book: forward, or back to the one before. */
@@ -138,7 +141,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
             turnPage(page, forward, () => {
                 if (next && !chapter) listAt = at;
                 [chapter, at] = [next, next ? 0 : listAt];
-                pieces = next ? piecesOf(next, grade) : [];
+                fill();
                 shelf();
                 measure();
             });
@@ -159,10 +162,23 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
                 onDone: () => shut().then(ask),
             }));
         }
+        /** What stands on the page of the open chapter. */
+        function fill() { pieces = !chapter ? [] : isShut(chapter) ? [element('p', 'lessons-step', LESSON_TEXT.quietShut)] : piecesOf(chapter, grade); }
+        /** One question opens a chapter on growing up, for good; with a wrong answer another one waits. */
+        function askToOpen() {
+            if (lesson) return;
+            begin(askQuietly({ questions: [openingQuestion(chapter, grade, Math.random, seen)], tries: 1, missed: LESSON_TEXT.quietNext, async onDone(right) {
+                if (right) opened = await openGrowing(chapter.kind);
+                read();
+                fill();
+                shelf();
+                shut();
+            } }));
+        }
         /** The questions of a chapter on growing up. */
         function askQuiet() {
             if (lesson) return;
-            begin(askQuietly({ questions: quietQuestions(chapter, grade, Math.random), onStep: (which, all) => { $('.page-number').textContent = LESSON_TEXT.quietProgress(which, all); }, onDone: shut }));
+            begin(askQuietly({ questions: quietQuestions(chapter, grade, Math.random), last: HELP, onStep: (which, all) => { $('.page-number').textContent = LESSON_TEXT.quietProgress(which, all); }, onDone: shut }));
         }
         function begin(next) {
             lesson = next;
@@ -216,7 +232,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
                 const forward = subjects.indexOf(hit.dataset.book) > subjects.indexOf(subject);
                 turnPage(page, forward, () => { [subject, at] = [hit.dataset.book, 0]; read(); shelf(); measure(); });
             } else if (hit.matches('.lessons-show')) show();
-            else if (hit.matches('.lessons-do')) { if (isQuiet(chapter)) askQuiet(); else ask(); }
+            else if (hit.matches('.lessons-do')) { if (isShut(chapter)) askToOpen(); else if (isQuiet(chapter)) askQuiet(); else ask(); }
             else close();
         });
         screen.addEventListener('keydown', (event) => { if (/^Arrow(Left|Right)$/.test(event.key)) turn(event.key === 'ArrowRight'); });
@@ -233,7 +249,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
         const straight = taught && lines.find((line) => line.chapter.id === taught), next = fresh && nextNew(lines);
         if (straight) {
             chapter = straight.chapter;
-            pieces = piecesOf(chapter, grade);
+            fill();
             shelf();
             measure();
             show();

@@ -1,20 +1,21 @@
 // Players on this device – the game's "accounts". Pure rules. A player is an id and a name
-// (named: true when it was given on the wall of names; the very first one has the default until then); each player has its own save on the device (see idb.js).
+// ('' for who has written none; named: true when it was asked for); each player has its own save on the device (see idb.js).
 // Nothing here is sent anywhere.
-import { DEFAULT_NAMES, MAX_PLAYERS, NAME_LETTERS } from '../data/players.js';
+import { FORMER_DEFAULTS, MAX_PLAYERS, NAME_LETTERS } from '../data/players.js';
 
 /** The first player keeps the save that existed before there were players. */
 export const FIRST_PLAYER = 'a';
 
-const isPlayer = (p) => p && typeof p.id === 'string' && /^[a-z]$/.test(p.id) && typeof p.name === 'string' && p.name.length > 0;
+const isPlayer = (p) => p && typeof p.id === 'string' && /^[a-z]$/.test(p.id) && typeof p.name === 'string';
+const nameless = { id: FIRST_PLAYER, name: '' };
 
-/** -> a valid record { current, list } from whatever was stored; with nothing stored: one player. A first player who was never asked is called by the default, too. */
+/** -> a valid record { current, list } from whatever was stored; with nothing stored: one player. Names the game had made up are none. */
 export function playersFrom(stored) {
     const list = Array.isArray(stored?.list) ? stored.list.filter(isPlayer).slice(0, MAX_PLAYERS) : [];
     const unique = list.filter((p, i) => list.findIndex((q) => q.id === p.id) === i);
-    if (unique.length === 0) return { current: FIRST_PLAYER, list: [{ id: FIRST_PLAYER, name: DEFAULT_NAMES[0] }] };
+    if (unique.length === 0) return { current: FIRST_PLAYER, list: [nameless] };
     const current = unique.some((p) => p.id === stored.current) ? stored.current : unique[0].id;
-    return { current, list: unique.map((p) => (p.id === FIRST_PLAYER && !p.named ? { ...p, name: DEFAULT_NAMES[0] } : p)) };
+    return { current, list: unique.map((p) => ((p.id === FIRST_PLAYER && !p.named) || FORMER_DEFAULTS.includes(p.name) ? { ...p, name: '' } : p)) };
 }
 
 /** What the child has typed, as a name: single spaces, no line breaks or hidden characters, not too long. '' when there is no letter, number or picture in it. */
@@ -24,14 +25,11 @@ export function tidyName(text) {
     return /[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(name) ? name : '';
 }
 
-/** Whether somebody else on this device is called that, however it is written. id: who asks, left out for a new player. */
+/** Whether somebody else on this device is called that, however it is written; several may have no name. id: who asks, left out for a new player. */
 export function isTaken(players, name, id = null) {
     const plain = (one) => one.toLocaleLowerCase('de');
-    return players.list.some((p) => p.id !== id && plain(p.name) === plain(name));
+    return name !== '' && players.list.some((p) => p.id !== id && plain(p.name) === plain(name));
 }
-
-/** What a new player is called until it writes something else: the first default nobody here has. */
-export const nextDefault = (players) => DEFAULT_NAMES.find((name) => !isTaken(players, name));
 
 /** -> the record with a new name for the one who is playing. Their save is found by the id, so it stays theirs. */
 export function renameCurrent(players, name) {
@@ -77,18 +75,16 @@ export function saveSuffix(playerId) {
     return playerId === FIRST_PLAYER ? '' : `#${playerId}`;
 }
 
-/** Whether the one who is playing has a name of its own, not a default. */
-export function hasChosenName(players) {
-    const own = players.list.find((p) => p.id === players.current);
-    return Boolean(own?.named) && !DEFAULT_NAMES.includes(own.name);
-}
+/** Whether the one who is playing was asked for a name already; they may have none all the same. */
+export const wasAsked = (players) => Boolean(players.list.find((p) => p.id === players.current)?.named);
 
-/** A line with the child's name in it: '{name}' becomes ', Mia', or nothing as long as the child has not chosen one. */
+/** A line said to the child: '{name}' becomes ', Mia' or nothing, '{you}' becomes 'Mia' or 'du'. */
 export function addressed(line, players) {
-    return line.replace('{name}', () => (hasChosenName(players) ? `, ${currentName(players)}` : ''));
+    const name = currentName(players);
+    return line.replace('{name}', () => name && `, ${name}`).replace('{you}', () => name || 'du');
 }
 
-/** The name of the player who is playing. */
+/** The name of the player who is playing, '' without one. */
 export function currentName(players) {
     return players.list.find((p) => p.id === players.current)?.name ?? '';
 }

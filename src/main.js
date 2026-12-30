@@ -2,6 +2,7 @@ import { artPath } from './art.js';
 import { guardBack } from './back.js';
 import { markCovered } from './covered.js';
 import { PAINTED } from './data/dragonForms.js';
+import { NAMELESS } from './data/players.js';
 import { startDiary } from './diary.js';
 import { emit, on } from './events.js';
 import { fidelity, holdDetail } from './fidelity.js';
@@ -180,9 +181,9 @@ else if (wasPlaying()) goButton.click();
 // Who is playing: several children can share one phone, each with their own dragons.
 const playerButton = document.getElementById('player');
 const showPlayer = () => {
-    playerButton.textContent = currentName(getPlayers());
+    playerButton.textContent = currentName(getPlayers()) || 'Wer spielt?';
     playerButton.style.setProperty('--letters', playerButton.textContent.length);
-    playerButton.setAttribute('aria-label', `Spieler: ${currentName(getPlayers())}. Tippe, um den Namen zu ändern oder zu wechseln.`);
+    playerButton.setAttribute('aria-label', `Spieler: ${currentName(getPlayers()) || NAMELESS}. Tippe, um den Namen zu ändern oder zu wechseln.`);
 };
 showPlayer();
 playerButton.addEventListener('click', async () => {
