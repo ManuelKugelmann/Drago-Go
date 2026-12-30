@@ -1,0 +1,1 @@
+import{t as e}from"./speaks-5aYeiRyr.js";var t=[16,30];function n(n){return n.classList.add(`reply`),e(n,()=>[n.offsetWidth/2+t[0],n.offsetHeight+t[1]])}export{n as t};
