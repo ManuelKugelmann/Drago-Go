@@ -1,4 +1,4 @@
-// Classes 10 and 11: solids with a tip and the sphere, chance in several stages, radians, zeros of products (10); asymptotes, chance under a condition, highest and lowest points (11).
+// Classes 10 and 11: solids with a tip and the sphere, chance in several stages, radians, zeros of products (10); asymptotes, chance under a condition, average rate of change, highest and lowest points (11).
 // Placed after LehrplanPLUS Gymnasium Mathematik: 10, 2 to 5; 11, 2, 3 and 4.2. What holds π is asked as "how many times π", so nobody multiplies by 3,14 in the head.
 import { tapped, typed } from './answers.js';
 import { integer, pick } from './chance.js';
@@ -72,4 +72,24 @@ export function turning(random) {
     const at = integer(random, 1, 9), up = integer(random, 0, 1), a = integer(random, 1, 4), plus = integer(random, 1, 9), x = (many) => `${many > 1 ? many : ''}x`;
     const f = up ? `${x(a)}² ${MINUS} ${2 * a * at}x + ${plus}` : `${MINUS}${x(a)}² + ${2 * a * at}x + ${plus}`, slope = up ? `${2 * a}x ${MINUS} ${2 * a * at}` : `${MINUS}${2 * a}x + ${2 * a * at}`;
     return typed(`f(x) = ${f};  ${up ? 'Tiefpunkt' : 'Hochpunkt'} bei x`, at, `f′(x) = ${slope}. Das ist 0 bei x = ${2 * a * at} : ${2 * a} = ${at}.`, turningFigure(plus, up ? a : -a, at));
+}
+
+const COURSES = [ // so much after one time, so much after another; the unit of the time, of the value, of both together
+    { at: (time, value) => `nach ${time}\u00a0h ${value}\u00a0km`, asks: 'Im Mittel je Stunde?' },
+    { at: (time, value) => `nach ${time}\u00a0min ${value}\u00a0Liter`, asks: 'Im Mittel je Minute?' },
+    { at: (time, value) => `nach ${time}\u00a0s ${value}\u00a0m`, asks: 'Im Mittel je Sekunde?' },
+];
+/** How much it grows at every step between two places, and what becomes of that when they move together. */
+export function averageRate(random) {
+    const way = integer(random, 0, 3), k = integer(random, 1, 3), from = integer(random, 0, 4), far = integer(random, 2, 5), to = from + far;
+    if (way === 0) {
+        const { at, asks } = pick(random, COURSES), rate = integer(random, 3, 30), start = integer(random, 1, 9) * 5, early = from + 1, late = early + far, end = start + rate * far, says = `${at(early, start)}, ${at(late, end)}`;
+        return typed(`${says[0].toUpperCase()}${says.slice(1)}.  ${asks}`, rate, `${end} ${MINUS} ${start} = ${end - start} sind dazugekommen, in ${late} ${MINUS} ${early} = ${far}. ${end - start} : ${far} = ${rate}.`);
+    }
+    if (way === 1) {
+        const x = from + 1, slope = 2 * k * x, many = k > 1 ? k : '';
+        return typed(`f(x) = ${many}x². Von ${x} bis ${x} + h im Mittel: ${slope} + ${many}h.  f′(${x})`, slope, `Rücken die Punkte zusammen, geht h gegen 0. Dann bleibt von ${slope} + ${many}h nur ${slope}.`);
+    }
+    const c = integer(random, 0, 9), f = (x) => k * x * x + c, grown = f(to) - f(from);
+    return typed(`f(x) = ${k > 1 ? k : ''}x²${c ? ` + ${c}` : ''};  mittlere Änderungsrate von x = ${from} bis x = ${to}`, grown / far, `f(${to}) ${MINUS} f(${from}) = ${f(to)} ${MINUS} ${f(from)} = ${grown}. Geteilt durch ${to} ${MINUS} ${from} = ${far}: ${grown} : ${far} = ${grown / far}.`);
 }

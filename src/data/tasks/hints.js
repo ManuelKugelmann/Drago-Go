@@ -199,6 +199,7 @@ export const MATHS_HINTS = {
         [/∫/, 'Such die Stammfunktion, a bleibt dabei stehen. Dann setz die Grenze ein.'], [ELSE, 'Schreib beides mit a und b auf: Was ist f(1), was ist f′(1)?']],
     calculusUsed: [[/Zufluss|fliegt/, 'Such die Stammfunktion. Sie sagt, wie viel bis dahin zusammenkommt.'], [/bremst/, 'Wann ist v(t) = 0? Bis dahin zählst du den Weg zusammen.'], [/Pappe/, 'Die Schachtel ist x hoch. Wie lang ist ihr Boden noch? Schreib den Inhalt auf und leite ab.'],
         [/Rechteck/, 'Die Seiten sind x und y. Schreib die Fläche nur mit x auf und leite ab.'], [ELSE, 'Leite ab. Wo ist die Ableitung 0?']],
+    fractionTerms: [[/ : /, 'Geteilt durch einen Bruch heißt mal den Kehrbruch. Was kürzt sich dann weg?']],
     planeAngle: [[ELSE, 'Teile das Skalarprodukt durch beide Längen. Dann hast du cos φ.']],
     significance: [
         [/Fehler ist das/, 'Stimmt H₀? Und was hat der Test getan: H₀ behalten oder abgelehnt?'], [/begrenzt/, 'α sagt, wie oft H₀ höchstens abgelehnt wird, obwohl sie stimmt.'],

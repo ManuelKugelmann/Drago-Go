@@ -1,4 +1,4 @@
-// Classes 12 and 13: chain and product rule, antiderivatives, e and ln, binomial coefficient, variance, vectors between points, length of a vector (12); distance of a plane, normal distribution (13).
+// Classes 12 and 13: chain and product rule, antiderivatives, e and ln, binomial coefficient, variance, vectors between points, length of a vector (12); lines in space, distance of a plane, normal distribution (13).
 // Placed after LehrplanPLUS Gymnasium Mathematik: 12, 1, 2, 4.3 and 5; 13, 2 and 3.
 import { tapped, typed } from './answers.js';
 import { integer, pick } from './chance.js';
@@ -74,6 +74,20 @@ export function betweenPoints(random) {
     const a = three(random, -4, 5), step = three(random, -4, 4).map((one, n) => (one || n + 1) * (way ? 2 : 1)), b = a.map((one, n) => one + step[n]), both = a.map((one, n) => one + b[n]), points = `A${triple(a)}, B${triple(b)}.  `;
     if (way) return tapped(random, `${points}Mitte zwischen A und B = ?`, triple(both.map((one) => one / 2)), [triple(step.map((one) => one / 2)), triple(both), triple(step), triple(both.map((one, n) => one / 2 + (n ? 0 : 1)))], `Zusammenzählen und halbieren: ${placeByPlace((n) => `(${signed(a[n])} + ${inBrackets(b[n])}) : 2 = ${signed(both[n] / 2)}`)}.`);
     return tapped(random, `${points}Vektor von A nach B = ?`, triple(step), [triple(step.map((one) => -one)), triple(both), triple(step.map((one, n) => (n ? one : -one)))], `Ziel minus Start, Stelle für Stelle: ${placeByPlace((n) => `${signed(b[n])} ${MINUS} ${inBrackets(a[n])} = ${signed(step[n])}`)}.`);
+}
+
+const LOW = ['₁', '₂', '₃'], POSITIONS = ['sind parallel', 'sind gleich', 'sind windschief', 'schneiden sich'];
+/** g: X = A + r · u. A point of it, its r, where it meets a plane, how two of them lie. */
+export function spaceLines(random) {
+    const way = integer(random, 0, 3), start = three(random, -3, 5), on = three(random, -3, 3).map((one, n) => one || n + 1), r = integer(random, 2, 5), point = start.map((one, n) => one + r * on[n]), line = `g: X = ${triple(start)} + r · ${triple(on)}`;
+    if (way === 0) return tapped(random, `${line}.  Punkt bei r = ${r}?`, triple(point), [triple(start.map((one, n) => one - r * on[n])), triple(on.map((one, n) => r * (one + start[n]))), triple(start.map((one, n) => one + on[n])), triple(on.map((one) => r * one))], `Start plus ${r} mal Richtung: ${placeByPlace((n) => `${signed(start[n])} + ${r} · ${inBrackets(on[n])} = ${signed(point[n])}`)}.`);
+    if (way === 1) return typed(`${line}.  ${triple(point)} liegt auf g. r`, r, `Vorne: ${signed(start[0])} + r · ${inBrackets(on[0])} = ${signed(point[0])}, also r = ${r}. Die anderen beiden Zahlen passen auch dazu.`);
+    if (way === 2) { // on only goes forward here, so the r of the plane is never nought
+        const forward = on.map(Math.abs), all = start.reduce((sum, one) => sum + one, 0), steps = forward.reduce((sum, one) => sum + one, 0);
+        return typed(`g: X = ${triple(start)} + r · ${triple(forward)} trifft x${LOW[0]} + x${LOW[1]} + x${LOW[2]} = ${signed(all + r * steps)}.  r`, r, `Alle drei Zeilen einsetzen: ${signed(all)} + ${steps}r = ${signed(all + r * steps)}. Also ist r = ${r}.`);
+    }
+    const alike = integer(random, 0, 1), meets = integer(random, 0, 1), k = pick(random, [-3, -2, 2, 3]), other = alike ? on.map((one) => k * one) : on.map((one, n) => (n ? one : -one)), right = POSITIONS[alike ? meets : 2 + meets]; // one number of three turned round: never a multiple, none of them is nought
+    return tapped(random, `Richtungen ${triple(on)}, ${triple(other)}, ${meets ? 'P auf beiden' : 'kein Schnittpunkt'}.  Die Geraden …`, right, [POSITIONS[alike ? 1 - meets : 3 - meets], ...POSITIONS.filter((one) => one !== right)], `${alike ? `Die zweite Richtung ist ${signed(k)} mal die erste` : 'Keine Richtung ist ein Vielfaches der anderen'}, und ${meets ? 'ein Punkt liegt auf beiden' : 'sie treffen sich nie'}: Sie ${right}.`);
 }
 
 export function planes(random) {

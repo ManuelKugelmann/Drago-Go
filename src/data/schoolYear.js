@@ -5,18 +5,18 @@
 // those of even and odd, doubling, places, riddles, chance and squares are our own guess.
 //
 // Maths in the classes 5 to 13: the parts of the year in LehrplanPLUS (Gymnasium) in their order, each with the lessons it names for it, and the topics
-// that begin in it, evenly spread over it (null: something the game does not ask). That schools keep to this order is an assumption, too.
+// that begin in it, evenly spread over it. That schools keep to this order is an assumption, too.
 export const MATHS_LESSONS = {
     5: [[12, ['minusLine']], [18, ['negativeSums']], [14, ['gridPoint', 'angleRead', 'quadrilaterals']], [20, ['primes', 'counting', 'negativeTimes', 'power']], [14, ['terms']], [18, ['unitsComma', 'ruleOfThree']], [16, ['rectangles']]],
     6: [[13, ['shownFraction', 'shortenFraction']], [11, ['decimalLine']], [15, ['fractionSums', 'decimalSums']], [14, ['fractionTimes', 'fractionDivide', 'decimalTimes', 'decimalDivide', 'powerBelow']], [15, ['linkedTerms']], [12, ['areas']], [12, ['volumes']],
         [20, ['percent', 'percentTurned', 'percentPoints', 'charts', 'mean']]],
     7: [[13, ['matchTerm']], [24, ['expand', 'binomial']], [12, ['mirroredPoint']], [9, ['angles']], [17, ['equation']], [8, ['dataValues', 'quartiles', 'boxPlot']], [29, ['congruent']]],
-    8: [[8, ['functionValue']], [16, ['lineTerm', 'slope', 'equationWithSigns', 'lineCross', 'inequality']], [13, ['poleLine']], [13, [null, 'fractionEquation']], [14, ['laplace']], [10, ['equationPair']], [10, ['circles']]],
+    8: [[8, ['functionValue']], [16, ['lineTerm', 'slope', 'equationWithSigns', 'lineCross', 'inequality']], [13, ['poleLine']], [13, ['fractionTerms', 'fractionEquation']], [14, ['laplace']], [10, ['equationPair']], [10, ['circles']]],
     9: [[17, ['squareRoot']], [18, ['quadraticValue', 'vertex', 'parabolaTerm', 'squareEquation']], [18, ['threeEquations', 'parabolaUses']], [8, ['fourField']], [14, ['similar']], [9, ['rootPower']], [11, ['pythagoras']], [9, ['rightTriangleRatio']], [8, ['triangleRules']]],
     10: [[18, ['growth', 'logValue']], [15, ['stages']], [17, ['radians', 'angleValue', 'waves', 'waveTerm']], [12, ['manyZeros', 'symmetry']], [22, ['solids']]],
-    11: [[14, ['movedGraph', 'limits']], [15, ['asymptotes']], [15, ['given', 'independent']], [19, [null, 'tangentSlope', 'derivative', 'tangent']], [18, ['turning', 'inflection']]],
+    11: [[14, ['movedGraph', 'limits']], [15, ['asymptotes']], [15, ['given', 'independent']], [19, ['averageRate', 'tangentSlope', 'derivative', 'tangent']], [18, ['turning', 'inflection']]],
     12: [[8, ['antiderivative']], [20, ['chains', 'logRules']], [5, ['waveSlope']], [22, ['expectedValue', 'choose', 'spread']], [8, ['significance']], [12, ['quotientRule']], [17, ['rootsAndLogs']], [20, ['betweenPoints', 'vectorLength', 'dotProduct', 'crossProduct']]],
-    13: [[26, ['integral', 'integralRules']], [14, ['sigma']], [24, [null, 'planes', 'planeAngle']], [20, ['foundParameter', 'calculusUsed']]],
+    13: [[26, ['integral', 'integralRules']], [14, ['sigma']], [24, ['spaceLines', 'planes', 'planeAngle']], [20, ['foundParameter', 'calculusUsed']]],
 };
 /** Languages: the parts of a year run side by side in LehrplanPLUS, so a class soon goes on with what it knows already. */
 export const GOES_ON = 0.08;

@@ -7,6 +7,8 @@ import { acrossEachOther, minusTheRest, normalsKnow, overTheNormal } from './dis
 import { afterHave, ifItRained, justNow, neverHaveI, oneStepBack, smallS, threeInARow, yesterdayEd } from './english.js';
 import { backMoney, inThousands, pieceOfAUnit, smallLengths, smallLitres, smallWeights, twoRows, wayBack, whatHappens } from './everyday.js';
 import { askForIt, clapping, commaBefore, itIsDone, largeLetter, moreAndMost, moreThanOne, rightArticle, threeKinds, threeParts, twoInOne, whenItIs, whichOrThat, whoDoesIt } from './german.js';
+import { bracketsFirst, numbersThenX, xBelowBoth } from './fraction-terms.js';
+import { moreByWay, shorterAndShorter } from './rates.js';
 import { askForThePart, hearTheVowel, littleWords, madeIntoNouns, onlyThought, otherVowel, sameStem, sharpAndAgain, toldOn, whatItTells, whichHelper } from './grammar.js';
 import { almostNothing, bendTurns, evenOrOdd, highAndLong, insideTurnsRound, meetWithoutJump, middleIsHighest, whereItTears } from './graphs.js';
 import { endAndBeginning, endSaysWho, haveOrBe, lastLetter } from './italian.js';
@@ -21,7 +23,7 @@ import { asManyTimes, onlyAThird, partOfPi, piStays, whichSide } from './solids.
 import { asFarBothWays, halfAndHalf, orderDoesNotMatter, pointsOrPercent, productTells, rootOfVariance, whatItStandsFor } from './spreads.js';
 import { germanReading, inWhichEnglishSentence, inWhichItalianSentence } from './reading.js';
 import { closerAndCloser, noughtTimes, oneFallsOut, rootOnTop, sameHeight, signTurns, signsToo, squareFirst, timesBecomesPlus, timesOver, twoSolutions, upFromBelow, whatYouKnowGoesIn, wherePitLies } from './unknowns.js';
-import { sameWayAgain, targetMinusStart } from './vectors.js';
+import { directionThenPoint, rowsIntoThePlane, sameWayAgain, targetMinusStart } from './vectors.js';
 import { acrossNought, firstForOne, firstThings, longestSide, sameBottom, steepness, tenPerCent, timesItself, xAlone } from './upper.js';
 import { allGoodWishes, diciOrAnta, englishAnswers, englishDays, englishFields, englishRelatives, englishTrying, italianAnswers, italianDays, italianFields, italianRelatives, italianTrying, teenOrTy, whoIsIt } from './speech.js';
 import { digitByDigit, keepInMind, noTensThere, noughtInTheResult, oneTenLess, onesFirst, rowByDigit } from './written.js';
@@ -93,6 +95,7 @@ const SCRIPTS = {
     'math:parabolaTerm': () => [vertexFirst],
     'math:angleValue': () => [heightAndSide],
     'math:waveTerm': () => [highMiddleLong],
+    'math:averageRate': () => [moreByWay, shorterAndShorter],
     'math:tangentSlope': () => [oneStepAlongTheTangent],
     'math:significance': () => [rightOrWrong, onlyByChance],
     'math:rootsAndLogs': () => [rootBelow, oneOverX],
@@ -172,12 +175,14 @@ const SCRIPTS = {
     'math:triangleRules': () => [minusTheRest],
     'math:crossProduct': () => [acrossEachOther],
     'math:planes': () => [overTheNormal],
+    'math:spaceLines': () => [rowsIntoThePlane, directionThenPoint],
     'math:planeAngle': () => [normalsKnow],
     'math:quotientRule': () => [topFirst],
     'math:waveSlope': () => [roundAndRound],
     'math:foundParameter': () => [asIfItWereANumber],
     'math:integralRules': () => [besideAndLifted],
     'math:calculusUsed': () => [mostOfIt],
+    'math:fractionTerms': () => [numbersThenX, bracketsFirst, xBelowBoth],
     'math:fractionEquation': () => [upFromBelow],
     'math:threeEquations': () => [whatYouKnowGoesIn],
     'german:article': () => [rightArticle],

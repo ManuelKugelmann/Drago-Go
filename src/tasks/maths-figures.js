@@ -1,4 +1,4 @@
-// Diagrams with their numbers (class 6), equations with x below the line (8), sine and cosine rule (9).
+// Diagrams with their numbers (class 6), terms and equations with x below the line (8), sine and cosine rule (9).
 // Placed after LehrplanPLUS Gymnasium Mathematik 6 (3), 8 and 9.
 import { CHARTS, TRIANGLE_RULES } from '../data/tasks/maths-forms.js';
 import { known, tapped, typed } from './answers.js';
@@ -15,6 +15,18 @@ export function charts(random) {
     const one = pick(random, [10, 20, 50, 100, 200, 500]), who = pick(random, WHO), high = integer(random, 3, 19); // in half centimetres
     if (way === 2) return typed(`Säulendiagramm: 1\u00a0cm steht für ${one} ${who}. Wie viele sind ${decimal(high * 50)}\u00a0cm?`, (high * one) / 2, `Für jeden Zentimeter ${one}: ${decimal(high * 50)} · ${one} = ${(high * one) / 2}.`);
     return typed(`Säulendiagramm: 1\u00a0cm steht für ${one} ${who}. Wie viele cm für ${high * one}?`, high, `Wie oft passt ${one} hinein? ${high * one} : ${one} = ${high}.`);
+}
+
+/** Terms with x below the line: cut down, widened, added, divided. Asked for the one number that is missing, so it is typed. */
+export function fractionTerms(random) {
+    const way = integer(random, 0, 6), k = integer(random, 2, 9), a = integer(random, 2, 7), m = integer(random, 2, 6), c = integer(random, 2, 9);
+    if (way === 0) return typed(`${a * k}x²/(${a}x) = ? · x`, k, `Oben und unten durch ${a}x teilen: ${a * k} : ${a} = ${k}, und aus x² wird x.`);
+    if (way === 1) return typed(`${a * k}x/(${a}x²) = ?/x`, k, `Oben und unten durch ${a}x teilen: ${a * k} : ${a} = ${k}, und unten bleibt x.`);
+    if (way === 2) return typed(`${k}/(x + ${c}) = ?/(${m}x + ${m * c})`, k * m, `Der neue Nenner ist ${m} · (x + ${c}). Nimm auch den Zähler mal ${m}: ${k} · ${m} = ${k * m}.`);
+    if (way === 3) return typed(`(${m}x + ${m * c})/(x + ${c}) = ?`, m, `Oben ${m} ausklammern: ${m} · (x + ${c}). Die Klammer kürzt sich weg, es bleibt ${m}.`);
+    if (way === 4) return typed(`(${a * k}/x) : (${a}/x) = ?`, k, `Geteilt heißt mal den Kehrbruch: ${a * k}/x · x/${a}. Das x kürzt sich weg: ${a * k} : ${a} = ${k}.`);
+    const less = way === 6 && k * m > c, all = less ? k * m - c : k * m + c, sign = less ? MINUS : '+'; // on the larger of the two bottoms
+    return typed(`${k}/x ${sign} ${c}/(${m}x) = ?/(${m}x)`, all, `${k}/x ist ${k * m}/(${m}x). Dann ${k * m} ${sign} ${c} = ${all}.`);
 }
 
 export function fractionEquation(random) {
