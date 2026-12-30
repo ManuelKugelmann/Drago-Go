@@ -30,8 +30,8 @@ export function numbersOf(fact, random) {
     const [a, b] = fact.split(' ').slice(1).map(Number);
     return random() < 0.5 ? [a, b] : [b, a];
 }
-/** Whether a kind of task can ask it. rows: those a class divides by (data/curriculum.js), none: all */
-const asks = (kind, fact, rows) => Boolean(KINDS[fact.split(' ')[0]]?.includes(kind)) && (kind !== 'divide' || !rows || fact.split(' ').slice(1).some((number) => rows.includes(Number(number))));
+/** Whether a kind of task can ask it. rows: those a class divides by (data/curriculum.js), besides the squares; none: all */
+const asks = (kind, fact, rows) => Boolean(KINDS[fact.split(' ')[0]]?.includes(kind)) && (kind !== 'divide' || !rows || fact.split(' ').slice(1).some((number, _, [first, second]) => first === second || rows.includes(Number(number))));
 
 /** The stored value made whole. */
 export const factsOf = (stored) => Object.fromEntries(Object.entries(stored && typeof stored === 'object' ? stored : {})
