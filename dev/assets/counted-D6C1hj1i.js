@@ -1,0 +1,1 @@
+import{Xs as e}from"./index-CbTvOpkG.js";function t(t,n){t&&e(n?`task:right`:`task:missed`,{chapter:t})}export{t};
