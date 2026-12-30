@@ -3,7 +3,7 @@ import { BLOCKS, CELL_PX, LOOKS } from '../../data/land.js';
 import { createBuilt } from './draw.js';
 
 const PLACE = [0.13, 0.17, 0.74, 0.68]; // on its picture: left, top, width, height in shares
-const SEED = 12; // of the land it is taken from: a stone with one corner broken off, boards with uneven ends
+const SEED = 264; // of the land it is taken from: a stone with one corner broken off, boards with uneven ends
 const LINE = 1.8, TILT = -0.07; // px; it lies on the board as it was put down
 const CLOD = [[0.3, 0.02], [0.62, 0], [0.9, 0.14], [1, 0.46], [0.9, 0.82], [0.64, 1], [0.3, 0.97], [0.05, 0.8], [0, 0.42], [0.1, 0.15]];
 
