@@ -2,9 +2,11 @@
 import { bothCommas, commaMoves, eachWithEach, filledAndWrapped, inARow, minusOnTop, whatSuitsFirst, wholeFromPart } from './amounts.js';
 import { backwards, levelThere, outsideInside, placeByPlace, sameSteepness, squaresThenRoot, upperMinusLower } from './calculus.js';
 import { alongTheBranches, countedOnce, newWhole, onAverage } from './chance.js';
-import { afterHave, smallS, yesterdayEd } from './english.js';
+import { afterHave, ifItRained, justNow, neverHaveI, oneStepBack, smallS, threeInARow, yesterdayEd } from './english.js';
 import { backMoney, inThousands, pieceOfAUnit, smallLengths, smallLitres, smallWeights, twoRows, wayBack, whatHappens } from './everyday.js';
 import { askForIt, clapping, commaBefore, itIsDone, largeLetter, moreAndMost, moreThanOne, rightArticle, threeKinds, threeParts, twoInOne, whenItIs, whichOrThat, whoDoesIt } from './german.js';
+import { askForThePart, hearTheVowel, littleWords, madeIntoNouns, onlyThought, otherVowel, sameStem, sharpAndAgain, toldOn, whatItTells, whichHelper } from './grammar.js';
+import { endAndBeginning, endSaysWho, haveOrBe, lastLetter } from './italian.js';
 import { fullHour, halfPast, largestFirst, onceAround, overTheHour, toTheMinute } from './measures.js';
 import { commaUnderComma, evenedOut, forBoth, halfOfIt, lastCorner, minusTimes, placesTogether, pulledApart, putIn, sameButCoarser, squareOfSum, squaresInside, topAndBottom, turnedOver, upPerStep, whatSuits, whichPower } from './middle.js';
 import { alikeRows, backOverTheTen, fromFive, goesOn, leftOver, minusInParts, nextDoor, noughtAway, openSide, overTheTen, pairOfTen, placesOf, plusInParts, sharedOut, twiceAndHalf } from './numbers.js';
@@ -115,8 +117,22 @@ const SCRIPTS = {
     'german:passive': () => [itIsDone],
     'german:dasDass': () => [whichOrThat],
     'german:comma': (grade) => (grade < 8 ? [commaBefore] : []), // later on all the rules are shown
-    'english:grammar': (grade) => (grade < 6 ? [smallS, yesterdayEd] : []),
+    'german:verbForm': () => [otherVowel],
+    'german:wordFamily': () => [sameStem],
+    'german:spelling': (grade) => (grade < 5 ? [hearTheVowel] : [sharpAndAgain]),
+    'german:tense': () => [whichHelper],
+    'german:sentencePartMore': () => [askForThePart],
+    'german:wordKindMore': () => [littleWords],
+    'german:clauseKind': () => [whatItTells],
+    'german:subjunctive': () => [toldOn, onlyThought],
+    'german:nominalisation': () => [madeIntoNouns],
+    'english:grammar': (grade) => (grade < 6 ? [smallS, yesterdayEd] : grade < 7 ? [justNow] : grade < 9 ? [justNow, ifItRained] : grade < 11 ? [ifItRained, oneStepBack] : [oneStepBack, neverHaveI]),
+    'english:irregularPast': () => [threeInARow],
     'english:participle': () => [afterHave],
+    'italian:italianArticle': () => [endAndBeginning],
+    'italian:italianPlural': () => [lastLetter],
+    'italian:italianVerb': () => [endSaysWho],
+    'italian:italianGrammar': () => [haveOrBe],
 };
 export const TAUGHT = Object.keys(SCRIPTS);
 /** -> the scripts of a chapter for this class, none if it has none */
