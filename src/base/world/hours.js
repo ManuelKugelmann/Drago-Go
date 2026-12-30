@@ -1,5 +1,6 @@
 // The light of the hour inside a cavern, the same as everywhere outside (data/light.js). Pure.
 import { LIGHTS } from '../../data/light.js';
+import { blend } from '../../map/three/sunlit.js';
 
 /** So much of a cavern's own light falls on those who sleep in it. */
 const BY_FIRE = 0.95;
@@ -11,8 +12,9 @@ export function dimmed(hour, share) {
     return { ...hour, place: less(hour.place), things: less(hour.things, 0.4 + 0.6 * share), mates: less(hour.mates, 0.4 + 0.6 * share), dragon: hour.dragon.map((part) => part * (0.4 + 0.6 * share)), sun: hour.sun * share };
 }
 
-/** world: of data/worlds.js. time: 'day', 'dusk' or 'night'. -> { place, dragon, things, mates … } as in LIGHTS, sun: 0..1, shine: its colour, glows: what shines there now */
-export function hourIn(world, time) {
+/** world: of data/worlds.js. dark: of darkNow() in sunset.js, or 'day', 'dusk', 'night'. -> { place, dragon, things, mates … } as in LIGHTS, sun: 0..1, shine: its colour, glows: what shines there now */
+export const hourIn = (world, dark) => blend(dark, (time) => at(world, time));
+function at(world, time) {
     const hour = { ...LIGHTS[time], ...world.light?.there?.[time] }, own = world.light?.[time], glows = Array.isArray(world.glows) ? world.glows : world.glows?.[time] ?? [];
     // who sleeps by a fire or on the glowing rock lies in that light, too
     const mates = own ? hour.mates.map((part, i) => (i < 3 ? Math.min(hour.dragon[i], Math.max(part, own[i] * BY_FIRE)) : part)) : hour.mates;

@@ -1,9 +1,9 @@
 // A bed drawn by code, for a device that cannot show the farm in depth.
 
 const TALL = { sown: 0, sprout: 12, leaves: 24, tall: 40, ripe: 44 }, PLANTS = 5;
-const COLOURS = { cress: '#6f9f4e', flowers: '#7c9a52', chili: '#5e8a45', currants: '#5c8748', flax: '#8aa06a', hazel: '#6a9148', cactus: '#7d9f7c' };
+const COLOURS = { cress: '#6f9f4e', flowers: '#7c9a52', chili: '#5e8a45', currants: '#5c8748', flax: '#8aa06a', hazel: '#6a9148', cactus: '#7d9f7c', carrot: '#6f9a4c', potato: '#5f8a4a', tomato: '#5b8646', pumpkin: '#648c48', wheat: '#a9a05c', strawberry: '#5f8f4c' };
 const STONES = { 'boulder-1': 'M0 0q-4-34 20-40t38 14 8 26z', 'boulder-3': 'M0 0q-2-22 14-26t24 10 4 16z', log: 'M0 0v-18h64v18z' }; // by the kinds of data/rubble.js, from the left end of the foot
-const FRUIT = { cress: '#8dbb63', flowers: '#7f74b8', chili: '#b2302a', currants: '#b5313a', flax: '#b99a5a', hazel: '#a67a4c', cactus: '#8a3f5c' };
+const FRUIT = { cress: '#8dbb63', flowers: '#7f74b8', chili: '#b2302a', currants: '#b5313a', flax: '#b99a5a', hazel: '#a67a4c', cactus: '#8a3f5c', carrot: '#cf7a33', potato: '#d9d3e6', tomato: '#b5402f', pumpkin: '#c8762f', wheat: '#d8b565', strawberry: '#b8383a' };
 
 function plant(x, high, colour, fruit, hangs) {
     const lean = hangs ? 6 : 2, leaves = [0.35, 0.6, 0.85].map((at, i) => {

@@ -1,6 +1,7 @@
 // The light in a level: the hour outside, the dimness of a cave, and pools of light around the dragon and all that glows.
 // It is painted small and laid over the finished picture, which it multiplies. How strong it is: src/data/light.js.
 import { ADVENTURE_LIGHTS, LIGHTS, NIGHTS } from '../data/light.js';
+import { blend } from '../map/three/sunlit.js';
 
 const COARSE = 8; // CSS px to one of its points: light has no edges
 
@@ -10,8 +11,8 @@ export const lightOf = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cav
 /** Where a task of a level is asked and at which hour (home/task.js): in the painted place that looks like it. A cave has no hour, its light is always the same. Pure. */
 export const taskPlace = (island, time) => ({ scene: island.meets, time: island.theme === 'cave' ? 'day' : time });
 
-/** What a painting of the adventure throws back on the dragon that walks in it (options.place of mountDragon): name as in data/surroundings.js; a cave does at every hour. Pure. */
-export const thrownBack = (name, theme, time) => ({ name, much: theme === 'cave' ? 1 : LIGHTS[time].thrown });
+/** What a painting of the adventure throws back on the dragon that walks in it (options.place of mountDragon): name as in data/surroundings.js; a cave does at every hour. dark: of darkNow() in sunset.js, or a name. Pure. */
+export const thrownBack = (name, theme, dark) => ({ name, much: theme === 'cave' ? 1 : blend(dark, (time) => LIGHTS[time].thrown) });
 
 /**
  * How much of its own colour a level loses at that hour, 0..1, before the dark is laid over it: by night as much as the painted places do

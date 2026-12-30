@@ -4,16 +4,18 @@
 import './asking.css';
 import { artPath, setArt } from '../art.js';
 import { calm } from '../calm.js';
-import { hourColour, timeOfDay } from '../base/ambience.js';
+import { hourColour } from '../base/ambience.js';
 import { LIGHTS } from '../data/light.js';
 import { BOARD_Z } from '../data/schoolway.js';
 import { fitWords } from '../fit-words.js';
 import { greeter } from '../greeter.js';
 import { signsFor } from '../kit/grounded.js';
 import { speaks } from '../kit/speaks.js';
+import { blend } from '../map/three/sunlit.js';
 import { hangLights } from '../parallax/light.js';
 import { createMeadow } from './meadow.js';
 import { asSignpost } from '../signpost.js';
+import { darkNow } from '../sunset.js';
 
 const HOP_MS = 800, BACK_MS = 500, PLACE_RESTS = 33; // the last: from picture to picture while the dragon only breathes
 const TUFT_Z = 3; // the grass at the foot of the wall stands nearer than the wall itself
@@ -39,9 +41,9 @@ export function openAsking() {
         <div class="asking-world"></div>
         <div class="asking-head"><div class="asking-say"><h2 id="asking-title"></h2><p role="status"></p></div></div>`;
     setArt(panel, 'encounter-meadow');
-    const time = timeOfDay(), light = LIGHTS[time];
+    const dark = darkNow(), light = blend(dark, (name) => LIGHTS[name]);
     hangLights(panel, { signs: signsFor('meadow', light), place: light.place, dragon: light.dragon });
-    panel.style.setProperty('--hour', hourColour(time));
+    panel.style.setProperty('--hour', hourColour(dark));
     const spot = panel.querySelector('.asking-dragon'), bubble = panel.querySelector('.asking-say'), $world = () => panel.querySelector('.asking-world');
     const refit = new ResizeObserver(() => fitWords(bubble));
     refit.observe(bubble);

@@ -3,6 +3,7 @@ import { artPath } from '../../art.js';
 import { ISLAND } from '../../data/island.js';
 import { LIGHTS } from '../../data/light.js';
 import { eyeOn } from '../../kit/pan.js';
+import { blend } from '../../map/three/sunlit.js';
 import { project, windowCamera } from '../../scene3d/maths.js';
 import { unpacked } from '../../unpacked.js';
 import { drawPlace } from './marks.js';
@@ -11,7 +12,7 @@ import { PAINTING } from './scene.js';
 const LAND = [[150, '#efdca6'], [122, '#7fae5a'], [11, '#e2c48c']]; // round the path, metres: the beach, the meadow, the path itself
 
 /** The same as createIslandScene() of scene.js. spots(): of islandNow() (way.js), for the places drawn in code. */
-export function createFlatIsland(canvas, time, spots) {
+export function createFlatIsland(canvas, dark, spots) {
     const ctx = canvas.getContext('2d');
     let numbers = null, painting = null, loading = null;
 
@@ -55,7 +56,7 @@ export function createFlatIsland(canvas, time, spots) {
             all.filter((sheet) => !shines(sheet)).forEach(put);
             // the light of the hour on everything but the dragon and what shines by itself
             ctx.globalCompositeOperation = 'multiply';
-            ctx.fillStyle = `rgb(${LIGHTS[time].place.slice(0, 3).map((part) => Math.round(part * 255)).join(' ')})`;
+            ctx.fillStyle = `rgb(${blend(dark, (name) => LIGHTS[name].place).slice(0, 3).map((part) => Math.round(part * 255)).join(' ')})`;
             ctx.fillRect(0, 0, width, height);
             all.filter(shines).forEach(put);
             ctx.globalCompositeOperation = 'source-over';

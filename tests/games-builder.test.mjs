@@ -1014,7 +1014,7 @@ test('the wagon\'s load with the child\'s own goods: the same numbers, one good 
         assert.equal(numbers(own), numbers(load), `seed ${seed}: the sum and the weights stay`);
         for (const item of own.items) assert.ok(supplyOf(item.kind), item.kind);
         for (const kind of own.aboard) assert.ok(kind === SACK || supplyOf(kind), kind);
-        const goods = own.items.filter(({ kind }) => GOODS[kind]);
+        const goods = own.items.filter(({ kind }) => BUILDER_GOODS.some(({ id }) => id === kind)); // a pumpkin is a supply of the building site, too
         if (load.story !== 'sum') {
             assert.ok(goods.length === 0 || goods.length === PLACES, 'all of one kind, or none');
             if (!goods.length) continue;

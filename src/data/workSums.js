@@ -3,6 +3,8 @@
 // fits: only such numbers; chapter: of data/topics.js, only asked when that is open for the child.
 import { RIGHT_ANGLED, range } from './workRanges.js';
 import { WAY_SUMS } from './workSumsWays.js';
+import { STONE_SUMS } from './workSumsStone.js';
+import { WIND_SUMS } from './workSumsWind.js';
 
 export const WORK_SUMS = {
     ladder: [
@@ -52,4 +54,6 @@ export const WORK_SUMS = {
         { from: 9, chapter: 'math:percent', draw: { a: range(120, 400, 40), b: [5, 10, 15, 25] }, text: ({ a, b }) => `Die Lampe hat Kraft für ${a} Stunden. ${b}\u00a0% sind schon verbraucht. Wie viele Stunden leuchtet sie noch?`, fits: ({ a, b }) => (a * b) % 100 === 0, right: ({ a, b }) => a - (a * b) / 100, how: ({ a, b }) => `${a} : 100 · ${100 - b}` },
     ],
     ...WAY_SUMS,
+    ...STONE_SUMS,
+    ...WIND_SUMS,
 };

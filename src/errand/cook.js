@@ -1,10 +1,11 @@
-// Before a meal it is cooked, in the kitchen of the errand (pantry.js): as many logs as the soup needs are laid into the fire, then as many jugs of water are drawn from the well. What is laid there is the answer; a tap on it takes one back.
+// Before a meal it is cooked, in the kitchen of the errand (pantry.js): as many logs as the soup needs are laid into the fire, then as many jugs of water are drawn from the well, and what the garden gave goes in, if that is what is eaten. What is laid there is the answer; a tap on it takes one back.
 import './cook.css';
 import { element } from '../base/dom.js';
 import { calm } from '../calm.js';
 import { thingPicture } from '../clear/material.js';
 import { createSettle, lines } from '../clear/settle.js';
 import { COOKING, MOST_LAID } from '../data/cooking.js';
+import { GOODS } from '../data/market.js';
 import { emit } from '../events.js';
 import { wellPictures } from '../farm/well-picture.js';
 import { createHand } from '../games/hand.js';
@@ -12,33 +13,34 @@ import { speaks } from '../kit/speaks.js';
 import { arrive } from '../motion.js';
 import { pause } from '../pause.js';
 import { closed } from '../storage/learned.js';
-import { fireSum, soupSum } from '../tasks/cooking.js';
+import { fireSum, greensSum, soupSum } from '../tasks/cooking.js';
 import { cookIn } from './layout.js';
 
-const PIECE = { fire: 'things/log', water: 'goods/jug' };
 const SEEN_MS = 1500, TURN_MS = 640; // the soup is looked at so long; so long a bucket takes to the top of the well
-const STEPS = { fire: 'wood', water: 'water' }; // what it is taken from
+const STEPS = { fire: 'wood', water: 'water', greens: 'garden' }; // what it is taken from
 
-/** pantry: the scene, with place(): of layoutOf(); guests: how many eat; onAnswer(right). -> { lay(): the window has another size, done: a promise, true when the soup is ready, stop() } */
-export function createCooking({ screen, place, guests, grade, onAnswer }) {
+/** pantry: the scene, with place(): of layoutOf(); guests: how many eat; greens: a row of the meal whose vegetables go into the pot, or null; onAnswer(right). -> { lay(): the window has another size, done: a promise, true when the soup is ready, stop() } */
+export function createCooking({ screen, place, guests, greens = null, grade, onAnswer }) {
     const stage = element('div', 'cook'), pot = element('div', 'cook-pot'), laid = element('button', 'cook-laid'), says = element('p', 'world-bubble market-says cook-says'), go = element('button', 'cook-go'), sources = {};
     const flames = element('div', 'cook-flames');
     let well = null, turned = null, wanted = 0; // the pictures of the well; when its crank began to turn, and how many more buckets are to come up
     let step = null, many = 0, settle = null, over = false, finish = null;
-    const about = { grade, closed: closed(), random: Math.random }, sums = { fire: fireSum(about), water: soupSum({ ...about, guests }) };
+    const about = { grade, closed: closed(), random: Math.random }, sums = { fire: fireSum(about), water: soupSum({ ...about, guests }), ...(greens && { greens: greensSum({ ...about, good: greens.good, guests: greens.eaters.length, each: greens.each }) }) };
+    const PIECE = { fire: 'things/log', water: 'goods/jug', greens: greens && GOODS[greens.good].art };
 
     for (const button of [laid, go]) button.type = 'button';
     flames.append(...Array.from({ length: 3 }, () => thingPicture('things/flame')));
     pot.append(flames, thingPicture('things/embers', 'cook-embers'), thingPicture('things/pot-empty', 'cook-kettle'), element('i', 'cook-water'), thingPicture('things/pot', 'cook-soup'));
-    for (const id of ['wood', 'water']) {
-        sources[id] = Object.assign(element('button', 'cook-source'), { type: 'button' });
+    for (const id of ['wood', 'water', ...(greens ? ['garden'] : [])]) {
+        sources[id] = Object.assign(element('button', `cook-source cook-${id}`), { type: 'button' });
         sources[id].addEventListener('click', add);
     }
     sources.wood.append(thingPicture('things/material-wood'));
+    sources.garden?.append(thingPicture('things/basket'), ...Array.from({ length: 3 }, () => thingPicture(PIECE.greens, 'cook-green')), thingPicture('things/basket-front'));
     wellPictures({ roof: false }).then((made) => { if (over) { made.leave(); return; } well = made; sources.water.append(made.well); });
     says.setAttribute('role', 'status');
     speaks(says);
-    stage.append(pot, sources.wood, sources.water, laid);
+    stage.append(pot, sources.wood, sources.water, ...(greens ? [sources.garden] : []), laid);
     screen.append(stage, says, go);
     const hand = createHand(screen), told = (...said) => { says.replaceChildren(said.slice(0, -1).map((line) => `${line}\n`).join(''), element('b', '', said.at(-1))); };
 
@@ -47,6 +49,7 @@ export function createCooking({ screen, place, guests, grade, onAnswer }) {
         const put = (node, { x, foot, width }) => { node.style.cssText += `;left:${x - width / 2}px;bottom:${screen.clientHeight - foot}px;width:${width}px`; };
         put(pot, kettle);
         put(sources.wood, from.wood);
+        if (greens) put(sources.garden, from.wood);
         put(sources.water, from.water);
         const left = Math.min(...spots.map(({ x }) => x)) - piece / 2, right = Math.max(...spots.map(({ x }) => x)) + piece / 2, [top, bottom] = [spots[0].foot - piece, spots.at(-1).foot];
         laid.style.cssText = `left:${left}px;top:${top}px;width:${right - left}px;height:${bottom - top}px;--piece:${piece}px`;
@@ -87,19 +90,20 @@ export function createCooking({ screen, place, guests, grade, onAnswer }) {
         laid.replaceChildren();
         const words = COOKING[step], sum = sums[step], source = sources[STEPS[step]];
         stage.dataset.step = screen.dataset.cooks = step;
-        sources.wood.disabled = step !== 'fire';
-        sources.water.disabled = step !== 'water';
+        for (const [id, one] of Object.entries(sources)) one.disabled = STEPS[step] !== id;
         source.setAttribute('aria-label', words.add);
         laid.setAttribute('aria-label', words.back);
         go.textContent = words.done;
-        told(...lines(sum.text), words.ask);
-        settle = createSettle({ screen, sum, many: sum.many, words, go, add: source, told, onAnswer, done: ready });
+        const asks = step === 'greens' ? { ...words, ask: words.ask(GOODS[greens.good].many) } : words;
+        told(...lines(sum.text), asks.ask);
+        settle = createSettle({ screen, sum, many: sum.many, words: asks, go, add: source, told, onAnswer, done: ready });
         show();
         hand.show(() => { const box = source.getBoundingClientRect(); return many || over ? null : { points: [[box.x + box.width / 2, box.y + box.height / 2]], taps: true }; });
     }
     function ready() {
         if (over) return;
         if (step === 'fire') { stage.classList.add('burns'); begin('water'); return; }
+        if (step === 'water' && greens) { stage.classList.add('filled'); begin('greens'); return; }
         stage.classList.add('cooked');
         says.hidden = go.hidden = true;
         laid.replaceChildren();

@@ -36,7 +36,7 @@ const SIGNS_LIGHT = '--light-signs'; // kit/grounded.js
 const FADE_MS = 300; // as .world in world.css
 
 /**
- * host: the screen it lies in, sign: what hangs at its upper left. world: of data/worlds.js. time: 'day', 'dusk' or 'night'.
+ * host: the screen it lies in, sign: what hangs at its upper left. world: of data/worlds.js. dark: how dark it is outside, of darkNow() in sunset.js.
  * near: resolves when the camera has come up to the opening and the world may show. onCover(): from now on the world hides all that lies under it.
  * onPick(id): a dragon was tapped. onThing(id, button, from): a thing of the cavern (from: where a berry was let go that was taken out of the basket).
  * onLook(): the child has moved the view.
@@ -49,10 +49,10 @@ const FADE_MS = 300; // as .world in world.css
  *    back()                it goes back to its place; resolves when all of the cavern is in sight
  *    clear(options, make)  something lies about there: see clearing.js for the options, or egg.js if that is what makes it; null: no more. dim(share): so much of the light is there (1: all)
  *    goesOn()              whether there is more of it than the window shows
- *    look(time), pause(on) while a task or a game lies over the world nothing here moves
+ *    look(dark), pause(on) while a task or a game lies over the world nothing here moves
  *    leave()               resolves outside again; drop() takes everything away at once }
  */
-export async function openCavern({ host, sign, world, name, time = 'day', near = null, onCover, onPick, onThing, onLook, onLeave }) {
+export async function openCavern({ host, sign, world, name, dark = 0, near = null, onCover, onPick, onThing, onLook, onLeave }) {
     const node = element('div', 'world'), canvas = element('canvas', 'world-stage');
     const out = Object.assign(element('button', 'world-out', 'Zurück'), { type: 'button', ariaLabel: 'Zurück' });
     out.dataset.wayOut = '';
@@ -73,8 +73,8 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
     }
     /** work() measures the page as it lies at rest. */
     const level = (work) => { shift(null); work(); shift(); };
-    const homes = createHomes({ node, stage, world, level, onPick, onThing }), light = () => { groundSigns(node, world.picture.art, hourIn(world, time)); sign.style.setProperty(SIGNS_LIGHT, node.style.getPropertyValue(SIGNS_LIGHT)); };
-    let clearing = null, share = 1, hour = hourIn(world, time), at = 0, goal = INSIDE, last = performance.now(), paused = false, arrived = null, partner = null, guest = null, facing = 'right';
+    const homes = createHomes({ node, stage, world, level, onPick, onThing }), light = () => { groundSigns(node, world.picture.art, hourIn(world, dark)); sign.style.setProperty(SIGNS_LIGHT, node.style.getPropertyValue(SIGNS_LIGHT)); };
+    let clearing = null, share = 1, hour = hourIn(world, dark), at = 0, goal = INSIDE, last = performance.now(), paused = false, arrived = null, partner = null, guest = null, facing = 'right';
     const pacer = createPacer(), pace = createPace(), lean = createLean(), noteGap = watchSpeed('visit');
     // the page's own things show only where the camera rests
     const settle = () => {
@@ -182,8 +182,8 @@ export async function openCavern({ host, sign, world, name, time = 'day', near =
         live: homes.live,
         buttonOf: homes.buttonOf,
         goesOn: () => goesOn(span()),
-        look(next) { time = next; hour = dimmed(hourIn(world, time), share); light(); },
-        dim(next) { share = next; hour = dimmed(hourIn(world, time), share); },
+        look(next) { dark = next; hour = dimmed(hourIn(world, dark), share); light(); },
+        dim(next) { share = next; hour = dimmed(hourIn(world, dark), share); },
         clear(options, make = createClearing) {
             clearing?.drop();
             clearing = options && make({ node, stage, homes, name: sign, head, watch, ...options });

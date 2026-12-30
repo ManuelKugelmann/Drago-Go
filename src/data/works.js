@@ -2,8 +2,13 @@
 // By the id of the valley (data/hollowWorld.js). at: metres east and north of the middle of the valley; name, wish, where: said on the map, the last one to a child that comes into the valley; stands: when all of it is there; scene: where the dragon asks (data/scenes.js).
 // ground: what is there from the start; steps: what is built, one after the other: part: its pictures; whom: for what something is missing; price: of what is gathered (care/materials.js); hello: the dragon before its questions;
 // done: when it stands; sums: which of data/workSums.js are asked there.
+// instead: its picture shows the whole thing as it is then, and takes the place of all before it; what is not there yet is seen faintly as it will be in the end.
 // lights: what glows there when it is dark outside, { x, y, r }: shares of the picture.
 // Pictures: { art: public/art/<art>.webp, x: the middle, y: the foot, wide: shares of the whole picture }. Those in public/art/works/ fit over the tree at its own place and size (scripts/join-treehouse.py).
+const whole = (id, step) => [{ art: `works/${id}-${step}`, x: 0.5, y: 0.93, wide: 0.86 }];
+/** The three pictures of one thing, from its first step to its last: each shows all that stands by then, so it takes the place of the one before. */
+const grown = (id, steps) => steps.map((step, i) => ({ instead: true, part: whole(id, i + 1), ...step }));
+
 export const WORKS = {
     forest: {
         name: 'Baumhaus', at: [302, -214], scene: 'forest',

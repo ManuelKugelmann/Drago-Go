@@ -3,7 +3,7 @@
 export const DRAGON = 1;
 export const SIZES = {
     // what lies in a hand or a paw
-    berry: 0.05, fruit: 0.09, nut: 0.06, chili: 0.1, icicle: 0.14, cress: 0.12, salt: 0.09, fig: 0.09, comb: 0.1, coin: 0.04, crystal: 0.16,
+    berry: 0.05, fruit: 0.09, nut: 0.06, chili: 0.1, icicle: 0.14, cress: 0.12, salt: 0.09, fig: 0.09, comb: 0.1, carrot: 0.13, potato: 0.08, tomato: 0.07, pumpkin: 0.15, bread: 0.14, coin: 0.04, crystal: 0.16,
     // what stands about at home
     book: 0.08, bowl: 0.22, ball: 0.25, slate: 0.3, lantern: 0.34, chest: 0.34, pot: 0.4, basket: 0.45, kite: 0.5,
     // what a dragon stands beside, sits on or lies in

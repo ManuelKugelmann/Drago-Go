@@ -5,6 +5,7 @@ import { FULL, LOW } from '../care/care.js';
 import { MAX_FOOD } from '../care/food.js';
 import { MOST_TREATS, favouriteOf, treatsOf } from '../care/treats.js';
 import { APPETITE, FRUITS, PIECE_GRAMS, WEIGHED_FROM } from '../data/errand.js';
+import { AT_HOME, GREENS } from '../data/foods.js';
 import { GOODS, STALLS } from '../data/market.js';
 import { counted } from '../market/deals.js';
 import { pick } from '../tasks/chance.js';
@@ -80,16 +81,19 @@ export function shareOf({ good, eaters, each }, { grade, closed = [] }) {
     return { text: `Heute gibt es ${counted(good, all)}. Alle bekommen gleich viel. Wie viel bekommt jeder?`, entry: written(each), shown: `${all} : ${many} = ${each}`, how: divideWhy(all, many), key: `share:${good}`, chapter: DIVIDE };
 }
 
-/** A meal of what is in the basket, for those that could eat: what each likes best, else berries. eaters, stock as for planOf(). -> rows of { good, eaters, each }, those with the most guests first; none when nobody is hungry or nothing is there */
+/** A meal of what is in the basket, for those that could eat: what each likes best, else what the garden gave, most of all what there is most of, else berries. eaters, stock as for planOf(). -> rows of { good, eaters, each }, those with the most guests first; none when nobody is hungry or nothing is there */
 export function dinnerOf({ eaters, stock }) {
-    const dishes = new Map();
+    const dishes = new Map(), grown = AT_HOME.filter((good) => haveOf(good, stock)).sort((a, b) => haveOf(b, stock) - haveOf(a, stock));
     for (const { id, category, food } of [...eaters].sort((a, b) => a.food - b.food)) {
         if (food >= FULL) continue;
-        const good = [dishOf(category), 'berry'].find((one) => { const at = dishes.get(one)?.length ?? 0; return at < AT_TABLE && at < haveOf(one, stock); });
+        const good = [dishOf(category), ...grown, 'berry'].filter((one, i, all) => one !== 'berry' || i === all.length - 1).find((one) => { const at = dishes.get(one)?.length ?? 0; return at < AT_TABLE && at < haveOf(one, stock); });
         if (good) dishes.set(good, [...(dishes.get(good) ?? []), id]);
     }
     return [...dishes].map(([good, ids]) => ({ good, eaters: ids, each: Math.min(MOST_EACH, Math.floor(haveOf(good, stock) / ids.length)) })).sort((a, b) => b.eaters.length - a.eaters.length).slice(0, COURSES);
 }
+
+/** What of a meal goes into the pot of soup, piece by piece: its first row of vegetables, if that is more than one piece; else null. rows: as of dinnerOf() */
+export const potOf = (rows) => rows.find(({ good, eaters, each }) => GREENS.includes(good) && eaters.length * each > 1) ?? null;
 
 /** Whether a meal is all fruit and nuts: it can be a salad then. rows: as of dinnerOf() */
 export const isFruity = (rows) => rows.length > 0 && rows.every(({ good }) => FRUITS.includes(good));

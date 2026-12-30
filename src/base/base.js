@@ -50,7 +50,7 @@ import { createEgg } from './world/egg.js';
 import { allHits, hitsLeft, strike } from '../clear/heap.js';
 import { COATS, HEAPS_IN } from '../data/rubble.js';
 import { baseBalance, closedRooms, dig, discover, farthest, found, isOpen, keepsakes, roomLights, tasksLeft, validBase } from './rules.js';
-import { restWhenHidden, showTime, timeOfDay } from './ambience.js';
+import { restWhenHidden, showTime } from './ambience.js';
 import { carryBerries } from './carry.js';
 import { element } from './dom.js';
 import { middleOf, showHearts, throwBerry } from './feeding.js';
@@ -67,6 +67,7 @@ import { darken } from '../kit/darkness.js';
 import { kitMark } from '../kit/kit.js';
 import { nearShot } from '../kit/pan.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
+import { darkNow, inSunlight, timeNow } from '../sunset.js';
 import { thingSvg } from './things.js';
 import { wishes } from './wishes.js';
 import { brooding } from './world/room.js';
@@ -87,7 +88,7 @@ const whiten = (game, friend) => import('../games/in-snow.js').then(({ prepareSn
 const FRONT_ASIDE = 9; // px that the rock in front goes aside while the child looks from the middle of the cavern to its edge (base.css: it goes on so far beyond the window)
 const DROP_REACH = 26; // px around an opening where a dropped berry still means it
 /** In each of them the dragons are up to something else (layout.js). */
-const partOfDay = (time = timeOfDay(), hour = new Date().getHours()) => `${today()}/${time !== 'day' ? time : hour < 11 ? 'morning' : hour < 14 ? 'noon' : 'afternoon'}`;
+const partOfDay = (time = timeNow(), hour = new Date().getHours()) => `${today()}/${time !== 'day' ? time : hour < 11 ? 'morning' : hour < 14 ? 'noon' : 'afternoon'}`;
 const LEVELS = ISLANDS.map((island) => island.id);
 const FIELD = 'field', EGG = 'egg', GOALS = 'goals', SHOP = 'shop'; // who calls when something is ripe on the farm, for the egg in the nests, for what there is to do today, and when something has to be bought
 const LIT = { from: 0.5, to: 0.8 }; // so much of the light is in a cavern that has no lantern yet, before and after all is cleared away
@@ -123,7 +124,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         const { node: sign, name, stars: purse } = titleSign(HOME), way = Object.assign(element('button', 'base-way', SIGNS.exit), { type: 'button' }), board = element('p', 'base-board'), front = element('div', 'base-front');
         board.setAttribute('role', 'status');
         asSignpost(way);
-        lightSigns(screen, timeOfDay());
+        lightSigns(screen, darkNow());
         const signs = element('div', 'base-signs top-signs');
         signs.append(sign);
         screen.append(signs, way, board, front);
@@ -137,7 +138,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         let staying = new Map(); // friend id -> cavern: while the child is there nobody moves out of it
         let chosen = null, partner = null; // the dragon that has come to the child: its id, and world/partner.js, or ledge.js where no world can be drawn
         let wantsOut = false; // the child asked to go back while something was going on
-        let time = 'day'; // 'day', 'dusk' or 'night'
+        let dark = 0; // of darkNow()
         let crystals = keepsakes(adventureAtOpen, LEVELS); // the glitter crystals found in the adventures
         let doneToday = []; // what there is to do today: which of it is done
         let emberLantern = keptAtOpen?.[STORY.keepsake] === true; // the keepsake of the adventure's last place hangs in the kitchen
@@ -250,14 +251,20 @@ export async function openBase({ berry = false, to = null } = {}) {
             if (seen === eggSeen) hollow.egg(picture);
         }
 
+        /** The light of the hour on all there is. */
+        function shine(next) {
+            dark = next;
+            showTime(screen, dark);
+            lightSigns(screen, dark);
+            hollow.hour(dark);
+            cavern?.look(dark);
+        }
+
         /** Reads who lives here and how they feel, and shows it. */
         function settle() {
             const before = new Map(residents.map((one) => [one.friend.id, one.mood]));
             residents = keeper.residents(now());
             for (const one of residents) if (isCured(before.get(one.friend.id), one.mood)) cured.set(one.friend.id, GLAD[before.get(one.friend.id)]);
-            time = timeOfDay();
-            showTime(screen, time);
-            hollow.hour(time);
             rooms = homeLayout(residents.map((one) => ({ ...one, tired: isTired(one) })), closedRooms(home), staying, partOfDay());
             hollow.show({ rooms, facts: facts() });
             showEgg().catch((error) => console.warn(error));
@@ -271,7 +278,6 @@ export async function openBase({ berry = false, to = null } = {}) {
 
         const thingState = { basket: keeper.basket, crystals: () => ({ found: crystals }) };
         function showCavern() {
-            cavern.look(time);
             const work = roomOf(inside).state === 'work' ? workOf(roomOf(inside)) : null;
             cavern.dim(work ? lit(work) : 1);
             if (work) { cavern.live([], tasksLeft(home, work.id) ? [] : work.looks.map((look) => ({ id: 'lantern', state: { color: look.color }, name: look.name, key: look.id }))); return; }
@@ -468,7 +474,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             const keeps = id === EGG_PLACE.room && hatchery.lies();
             const next = await visitCavern({
                 host: screen, overview: hollow, from: hollow.camera, to: () => nearShot(doors[id], ...size()),
-                sign, world: keeps ? brooding(WORLDS[room.view], EGG_PLACE) : WORLDS[room.view], name: room.name, time, onPick: (friend) => tapDragon(friend), onThing: useThing,
+                sign, world: keeps ? brooding(WORLDS[room.view], EGG_PLACE) : WORLDS[room.view], name: room.name, dark, onPick: (friend) => tapDragon(friend), onThing: useThing,
                 onLook: () => learnt('look'), onLeave: stepBack,
             });
             if (!next) { way.hidden = false; showLedge(); return false; }
@@ -879,6 +885,7 @@ export async function openBase({ berry = false, to = null } = {}) {
                 if (!closed && !busy) settle();
             }),
         ];
+        const noMoreSun = inSunlight(shine);
         // Coming back to the page may be at another time of day.
         const stopResting = restWhenHidden(screen, () => { if (!closed && !busy) settle(); });
         const watcher = new ResizeObserver(measure);
@@ -888,6 +895,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             closed = true;
             calling.stop();
             stopResting();
+            noMoreSun();
             noMoreTasks();
             for (const stop of stopListening) stop();
             cavern?.drop();
