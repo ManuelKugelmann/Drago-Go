@@ -2,7 +2,7 @@
 import { dragonImage, soonestStill, stillPainted } from '../../dragons/canvas.js';
 import { carryBerries, isOn } from '../carry.js';
 import { element } from '../dom.js';
-import { needMark } from '../../kit/outlines.js';
+import { thinksOf } from '../../kit/thinks.js';
 import { thingSvg } from '../things.js';
 import { SIGNS } from '../../data/base.js';
 import { PLAIN_FROM, detail } from '../../fidelity.js';
@@ -145,10 +145,11 @@ export function createHomes({ node, stage, world, level, onPick, onThing }) {
                 Object.assign(home, { spot: index, now: { ...one, look, key: `${look.mood}/${look.pose}/${friend.growth}/${friend.fed}/${friend.ribbon ?? ''}` } });
                 home.button.setAttribute('aria-label', label);
                 home.button.classList.toggle('base-asleep', asleep);
+                home.button.classList.toggle('lies', look.pose === 'lie');
                 home.button.classList.toggle('on-floor', asleep && !spots[index].nest);
                 showSleep(home.button, asleep && !gone, looksFrom(spots[index]) === 'left');
                 home.button.classList.toggle('base-gone', gone);
-                home.need.innerHTML = needs.map(needMark).join('');
+                home.need.innerHTML = thinksOf(needs);
                 home.need.hidden = !needs.length;
             }
             const own = ({ id, key = id }) => stage.stands[key];

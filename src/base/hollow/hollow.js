@@ -13,6 +13,7 @@ import { drawn, pictures } from '../../kit/appear.js';
 import { gripPicture } from '../../kit/grip.js';
 import { kitMark } from '../../kit/kit.js';
 import { needMark } from '../../kit/outlines.js';
+import { thinksOf } from '../../kit/thinks.js';
 import { speaks as inBalloon } from '../../kit/speaks.js';
 import { asideOf, gripped, pointAt, within } from '../../kit/pan.js';
 import { isWinter } from '../../kit/winter.js';
@@ -173,7 +174,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         const { need, needs, speaks } = door;
         door.balloon?.stop();
         door.balloon = null;
-        need.innerHTML = (speaks ? [speaks.want] : needs.split(' ').filter(Boolean)).map(needMark).join('');
+        need.innerHTML = speaks ? needMark(speaks.want) : thinksOf(needs.split(' ').filter(Boolean));
         if (speaks) need.append(speaks.text);
         need.hidden = !needs && !speaks;
         for (const one of ['base-says', 'speaks']) need.classList.toggle(one, Boolean(speaks)); // as wide as it will be in its balloon, before it is measured
