@@ -23,6 +23,10 @@ export const SEEN_IN = { above: 'meadow', below: 'cave-forest' };
  *  above or beside one another share an edge too short for a dug way, and those that meet at a corner one too long. */
 export const CLODS = { push: 0.22 };
 
+/** The shovel (land/carve.js) and what it leaves (land/field.js). blade: half its width, cells: so a way that is dug is one cell wide at least, wherever it goes along; uneven: how much wider and narrower it is
+ *  in places, a share, uneasy: how often that changes, times a cell. fine: points of the net along a cell; far: cells, so far from an edge its points know how far. */
+export const DIG = { blade: 0.75, uneven: 0.09, uneasy: 0.9, fine: 4, far: 0.375 };
+
 /** What lies in the ground in lumps: a box of the land holds at most one, with a cell of earth around it, so two never touch. */
 export const LUMPS = {
     box: [6, 5], // columns, rows
