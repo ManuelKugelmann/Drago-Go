@@ -49,8 +49,9 @@ export function speaks(node, mouthOf = null, { whole = false } = {}) {
     const draw = () => {
         const wide = node.offsetWidth, high = node.offsetHeight;
         if (!wide || !high) return;
-        if (!node.textContent) { node.querySelector(':scope > .balloon')?.remove(); return; } // nothing is said
-        const at = mouthOf?.(), mouth = (at === undefined ? tailOf(node, wide, high) : at)?.map(Math.round) ?? null, { x, y, full, ...size } = around(whole ? [] : linesOf(node, wide), wide, high);
+        const lines = whole ? [] : linesOf(node, wide);
+        if (!node.textContent || (!whole && !lines.length)) { drawn = ''; node.querySelector(':scope > .balloon')?.remove(); return; } // nothing is said, or it is not seen
+        const at = mouthOf?.(), mouth = (at === undefined ? tailOf(node, wide, high) : at)?.map(Math.round) ?? null, { x, y, full, ...size } = around(lines, wide, high);
         const [left, top, broad, tall] = [x, y, size.wide, size.high].map(Math.round), key = [left, top, broad, tall, full, mouth].join(' '), old = node.querySelector(':scope > .balloon');
         if (old && key === drawn) return; // a screen that sets new words may have taken it away
         drawn = key;

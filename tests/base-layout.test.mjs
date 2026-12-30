@@ -8,7 +8,7 @@ import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { bedsFirst } from '../src/base/world/room.js';
 import { heapInside, lampInside, vistaBehind } from '../src/base/hollow/relief.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
-import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isCut, lookFor, placeBefore, standsAt } from '../src/base/hollow/window.js';
+import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isBehind, isCut, lookFor, placeBefore, standsAt } from '../src/base/hollow/window.js';
 import { SPILLS } from '../src/data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
 import { farAt, knotAt, netMesh, placeOf, unpackFar } from '../src/kit/net.js';
@@ -262,6 +262,10 @@ test('every dragon before an opening is known where it is seen: the first in its
         assert.ok(Math.abs(first.x - foot.x) < 0.1 * tall && Math.abs(first.y - foot.y) < 0.1 * tall && first.tall < tall, id);
         assert.ok(second.x < first.x && third.x > first.x && third.tall < first.tall, id);
     }
+});
+
+test('a thought behind the name or the way out is left out, one beside or below them is shown', () => {
+    assert.deepEqual([[390, 10], [40, 20], [390, 60], [700, 10], [390, -60]].map(([x, y]) => isBehind(x, y, 780)), [true, true, false, false, false]);
 });
 
 test('a dragon in the kitchen asks for cooking only when cooking is among its wishes', () => {

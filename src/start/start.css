@@ -302,8 +302,8 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
     .start { --thing: 42px; }
     .start-sky { padding-top: 58px; }
     .start-player { --nails: 14px; --large: 14px; }
-    .start-low { grid-template-columns: 0.95fr 0.7fr 1fr 1.35fr; }
-    .start-thing span { font-size: 12px; }
+    .start-low { grid-template-columns: 0.91fr 0.88fr 1.12fr 1.36fr; width: calc(100% + 36px); margin-inline: -18px; } /* each as wide as a finger */
+    .start-thing span { font-size: 12.1px; }
     .start-board.long { font-size: 14.5px; }
     #games { left: 4px; top: 4px; width: 88px; padding: 0 4px; font-size: 11px; line-height: 1.15; }
 }

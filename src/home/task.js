@@ -19,6 +19,7 @@ import { buildScene, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
 import { glanceAt } from '../kit/glances.js';
 import { lights } from '../kit/lights.js';
+import { reply } from '../kit/reply.js';
 import { speaks } from '../kit/speaks.js';
 import { goalNews } from '../quests/telling-now.js';
 import { asSignpost, lightSigns, signLine } from '../signpost.js';
@@ -69,6 +70,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         more.type = show.type = 'button';
         more.textContent = TASK_TEXT.more(many);
         show.textContent = LESSON_TEXT.show;
+        for (const each of [show, more]) reply(each);
         show.addEventListener('click', () => { teach(hard); close(); });
         more.addEventListener('click', () => { run = 0; hard = null; onwards.hidden = true; panel.node.hidden = panel.question.hidden = false; showLamps(); next(one(TASK_TEXT.onward)); });
         sheet.prepend(place);
