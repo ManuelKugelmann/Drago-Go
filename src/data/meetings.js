@@ -47,6 +47,11 @@ export const IN_SNOW = {
 export const STRAW = ['encounter/grass', 'encounter/reeds', 'encounter/reeds-2', 'garden/things/reeds-green']; // straw-coloured then, with a little snow at the foot
 /** After summer, without snow: grass where something was in blossom, a bush where the corn stood (its picture has a poppy in it). */
 export const PAST_BLOOM = { ...Object.fromEntries(Object.keys(IN_SNOW).filter((art) => !IN_SNOW[art]).map((art) => [art, 'encounter/grass'])), 'encounter/barley': 'encounter/bush' };
+/** Paintings with blossoms in them: from autumn on the picture of the same name and `-bare` lies over those (encounter/blossoms.js, scripts/after-bloom.py). */
+export const BARE = ['meadow-wide', 'mountain-wide', 'river-wide', 'town-wide', 'town', 'field-wide', 'field'].map((name) => `deep/${name}-behind`);
+const NEAREST = [[76, 1164, 34], [142, 1192, 32], [66, 1247, 38], [165, 1239, 30], [525, 1206, 32], [657, 1186, 29], [714, 1161, 34], [619, 1241, 36], [696, 1258, 38]];
+/** Blossoms that are cut out for themselves in a near layer, circles in points of the picture [x, y, how far]: they are taken out, the meadow goes on behind them. */
+export const PICKED = { 'deep/meadow-near': NEAREST, 'deep/river-near': NEAREST };
 export const PAINTED_SUN = [-0.45, 0.6, 0.66], FORMS = { deep: 0.8, sheen: 0.04, gloss: 10 };
 export const PLACES = {
     forest: {

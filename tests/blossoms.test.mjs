@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { BARE, PICKED } from '../src/data/meetings.js';
+import { blossomsOf, fadedIn } from '../src/encounter/blossoms.js';
+import { SUMMER } from '../src/map/three/seasons.js';
+import { packedSize } from '../src/packed-size.js';
+
+const packed = (art) => readFileSync(new URL(`../public/art/${art}.webp`, import.meta.url)), dry = { white: 0 };
+
+test('flowers fade as the leaves turn, are gone in winter and under snow, and there again in spring', () => {
+    assert.equal(fadedIn({ light: dry, season: SUMMER }), 0);
+    assert.equal(fadedIn({ light: dry, season: [0, 0.4, 0, 0] }), 0.4);
+    assert.equal(fadedIn({ light: dry, season: [0, 0.3, 0.7, 0] }), 1);
+    assert.equal(fadedIn({ light: dry, season: [1, 0, 0, 0] }), 0);
+    assert.equal(fadedIn({ light: { white: 1 }, season: SUMMER }), 1);
+});
+
+test('what lies over the blossoms is as large as its painting, and small to fetch', () => {
+    for (const art of BARE) {
+        const cover = packed(`${art}-bare`);
+        assert.deepEqual(packedSize(cover), packedSize(packed(art)), art);
+        assert.ok(cover.length < 200 * 1024, `${art}: ${Math.round(cover.length / 1024)} KB`);
+    }
+});
+
+test('what is taken out of a near layer lies in its picture', () => {
+    for (const [art, spots] of Object.entries(PICKED)) {
+        const [width, height] = packedSize(packed(art));
+        for (const [x, y, far] of spots) assert.ok(x > 0 && x < width && y - far > 0 && y < height, `${art}: ${x}, ${y}`);
+    }
+});
+
+test('where nothing blooms, and in summer, the painting is given back as it is and nothing is fetched', async () => {
+    const painting = {};
+    assert.equal(await blossomsOf('deep/forest-behind', { light: dry, season: [0, 1, 0, 0] })(painting), painting);
+    for (const art of [BARE[0], Object.keys(PICKED)[0]]) assert.equal(await blossomsOf(art, { light: dry, season: SUMMER })(painting), painting);
+});
