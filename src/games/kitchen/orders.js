@@ -153,10 +153,11 @@ const KINDS = {
         const full = stepped(random, 200, 1200, 50), rate = pick(random, [10, 20, 25, 30, 40, 50]), now = full - (full * rate) / 100;
         return now % 5 === 0 ? buys(full, `${goodFor(random, GOODS.all, full)}: ${rate}${GAP}% billiger, nur noch ${euros(now)}. Und vorher?`, fullPriceHow(now, rate)) : {};
     },
+    // two bills, each on its own line, that differ in one good only
     twoBills: (random) => {
         const [one, other] = shuffled(random, GOODS.small), same = integer(random, 2, 4), first = integer(random, 2, 4), more = integer(random, 2, 3), wanted = pick(random, [3, 5, 6]), a = stepped(random, 20, 60, 5), b = stepped(random, 20, 80, 5);
         const bill = (many) => same * a + many * b;
-        return buys(wanted * b, `${same} ${one}, ${first} ${other}: ${euros(bill(first))}. ${same} ${one}, ${first + more} ${other}: ${euros(bill(first + more))}. ${wanted} ${other}?`, twoBillsHow(bill(first), bill(first + more), more, b, wanted, other));
+        return buys(wanted * b, `${same} ${one}, ${first} ${other}: ${euros(bill(first))}\n${same} ${one}, ${first + more} ${other}: ${euros(bill(first + more))}\nUnd ${wanted} ${other}?`, twoBillsHow(bill(first), bill(first + more), more, b, wanted, other));
     },
     otherWeight: (random) => {
         const before = pick(random, [200, 300, 400, 600]), now = pick(random, [100, 250, 300, 500, 700, 750].filter((grams) => grams !== before)), hundred = stepped(random, 40, 160, 20), target = (hundred * now) / 100;

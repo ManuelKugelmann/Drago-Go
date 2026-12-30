@@ -60,7 +60,7 @@ test('what is asked for is what the words say', () => {
         cheaper: (ask) => prices(ask)[0] * (1 - Number(ask.match(/(\d+)\u00a0%/)[1]) / 100),
         otherWeight: (ask) => { const [before, now] = ask.replaceAll(GAP, '').match(/\d+(?=g)/g).map(Number); return (prices(ask)[0] / before) * now; },
         before: (ask) => (prices(ask)[0] * 100) / (100 - Number(ask.match(/(\d+)\u00a0%/)[1])),
-        twoBills: (ask) => { const [, one, a, name, , same, b, other, , wanted, asked] = ask.replaceAll(GAP, '').match(/^(\d \S+), (\d) (\S+): ([\d,]+(?:€|ct))\. (\d \S+), (\d) (\S+): ([\d,]+(?:€|ct))\. (\d) (\S+)\?$/), [first, second] = prices(ask); assert.deepEqual([one, name, name], [same, other, asked]); return ((second - first) / (b - a)) * wanted; },
+        twoBills: (ask) => { const [, one, a, name, , same, b, other, , wanted, asked] = ask.replaceAll(GAP, '').match(/^(\d \S+), (\d) (\S+): ([\d,]+(?:€|ct))\n(\d \S+), (\d) (\S+): ([\d,]+(?:€|ct))\nUnd (\d) (\S+)\?$/), [first, second] = prices(ask); assert.deepEqual([one, name, name], [same, other, asked]); return ((second - first) / (b - a)) * wanted; },
         bothFires: (ask) => { const [slow, fast] = minutes(ask); return 1 / (1 / slow + 1 / fast); },
         tin: (ask) => { const [one, times] = ask.match(/\d+/g).map(Number); return one * times ** (ask.startsWith('Würfel') ? 3 : 2); },
         rising: (ask) => { const [one, hours] = ask.match(/\d+/g).map(Number); return one * 2 ** hours; },
@@ -93,6 +93,7 @@ test('what is asked for is what the words say', () => {
     const kinds = new Set(KITCHEN_BY_GRADE.flatMap(({ buy, measure, cook }) => Object.keys({ ...buy, ...measure, ...cook })));
     assert.deepEqual([...kinds].sort(), Object.keys(said).sort());
     const random = seeded(4);
+    for (let n = 0; n < 200; n++) assert.ok(newOrder(random, 'twoBills').ask.split('\n').every((line) => line.length <= 34), 'a bill has one line of the slate');
     for (const kind of kinds) for (let n = 0; n < 120; n++) { const order = newOrder(random, kind); assert.ok(Math.abs(said[kind](order.ask) - order.target) < 1e-6, `${kind}: ${order.ask}`); }
 });
 

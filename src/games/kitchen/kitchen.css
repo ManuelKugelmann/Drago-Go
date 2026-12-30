@@ -33,6 +33,9 @@
 .kitchen-slate .kitchen-ask { top: 25%; height: 42%; align-content: center; font-size: calc(7.8 * var(--u)); font-weight: 700; line-height: 1.12; text-wrap: balance; }
 .kitchen-slate .kitchen-ask[data-long='1'] { font-size: calc(5.8 * var(--u)); }
 .kitchen-slate .kitchen-ask[data-long='2'] { font-size: calc(5.1 * var(--u)); }
+/* two bills and a question, a line each; what it comes to stands behind the question */
+.kitchen-slate .kitchen-ask[data-long='3'] { font-size: calc(4.7 * var(--u)); white-space: pre-line; text-wrap: nowrap; }
+.kitchen-slate .kitchen-ask[data-long='3'] em { display: inline; }
 .kitchen-ask span { color: #ffd98a; }
 .kitchen-ask em { display: block; font-style: normal; color: #a9e4b4; white-space: nowrap; }
 .kitchen-ask em.soon { visibility: hidden; }

@@ -112,7 +112,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         const result = worked(order());
         if (result) Object.assign(line.querySelector('em'), { textContent: result, className: 'soon' });
         const { length } = line.querySelector('span').textContent + ask;
-        line.dataset.long = length > 34 ? 2 : length > 19 ? 1 : 0;
+        line.dataset.long = ask.includes('\n') ? 3 : length > 34 ? 2 : length > 19 ? 1 : 0;
         scoops.replaceChildren(...ready.map((scoop, rank) => {
             const button = document.createElement('button');
             button.type = 'button';
