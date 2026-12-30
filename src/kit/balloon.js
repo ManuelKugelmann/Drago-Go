@@ -52,7 +52,8 @@ export function tail([rx, ry], [x, y]) {
 }
 
 /** Where the tail leaves a balloon for a mouth at [x, y] (measured from the balloon's upper left corner), and how far it reaches: a part of the way, never onto the face. */
-const REACH = 0.62, LONGEST = 100, INSET = 34; // LONGEST: px, else a tail across a large window ends in thin air, and nobody knows whose it is
+export const REACH = 0.62;
+const LONGEST = 100, INSET = 34; // LONGEST: px, else a tail across a large window ends in thin air, and nobody knows whose it is
 export function towards(wide, high, [x, y]) {
     const within = (v, size) => Math.max(Math.min(INSET, size / 2), Math.min(size - Math.min(INSET, size / 2), v)), root = [within(x + (x > wide / 2 ? -18 : 18), wide), within(y, high)];
     const edge = [Math.max(0, Math.min(wide, x)), Math.max(0, Math.min(high, y))], gap = Math.hypot(x - edge[0], y - edge[1]);
