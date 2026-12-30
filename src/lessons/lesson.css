@@ -51,7 +51,7 @@
 .lesson-hand.signed .encounter-pad [data-key='back'] { grid-area: 3 / 4; }
 .lesson-hand.signed .encounter-pad [data-key='ok'] { grid-area: 3 / 5; }
 .lesson-hand .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 34em; }
-.lesson-hand .encounter-choices button { flex: 0 1 auto; min-width: 96px; min-height: var(--key); padding: 4px 22px; background: none; filter: none; font-size: 21px; } /* balloons: kit/reply.js */
+.lesson-hand .encounter-choices button { flex: 0 1 auto; min-width: 96px; min-height: var(--key); padding: 4px 22px; font-size: 21px; } /* balloons: kit/reply.js */
 .lesson-hand .encounter-choices > :nth-child(1) { z-index: 3; } /* a tail lies over the next balloon */
 .lesson-hand .encounter-choices > :nth-child(2) { z-index: 2; }
 .lesson-hand .encounter-choices > :nth-child(3) { z-index: 1; }

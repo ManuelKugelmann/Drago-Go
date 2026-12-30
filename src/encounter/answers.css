@@ -1,7 +1,6 @@
-/* The answers to a task (taskPanel.js): words the child can say, in balloons (kit/reply.js), and in the place itself pebbles with numbers and a small board for
-   the number so far. Lessons and heaps have their words on slabs of field stone. scripts/paint-stones.py paints the stones; without the pictures they are plain. */
+/* The answers to a task (taskPanel.js): words the child can say, in balloons (kit/reply.js), and in the place itself pebbles with numbers.
+   scripts/paint-stones.py paints the pebbles; without the pictures they are plain. */
 .encounter-task {
-    --slab: url(/art/kit/slab-1.webp);
     position: absolute;
     inset: auto 0 0;
     box-sizing: border-box;
@@ -20,30 +19,22 @@
 
 .encounter-write { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: 100%; }
 .encounter-write[hidden] { display: none; }
+/* the number the child writes stands in its balloon (kit/reply.js), whose tail hangs between two pebbles */
 .encounter-entry {
+    z-index: 1;
     min-width: 5em;
-    padding: 2px 16px;
-    border: 3px solid var(--ink);
-    border-image: url(/art/kit/board.webp) 60 fill / 16px / 1px;
-    border-radius: 14px;
-    background: #c49a68 padding-box;
+    padding: 5px 19px;
     font-size: 30px;
     font-weight: 700;
     line-height: 40px;
     white-space: pre;
-    filter: drop-shadow(0 3px 2px rgb(30 24 20 / 0.45));
 }
-/* where the child says it: its balloon, whose tail hangs between two pebbles */
-.encounter-entry.reply { z-index: 1; padding: 5px 19px; border-radius: 0; filter: none; }
-.encounter-entry.reply:has(button) { padding: 6px 25px; }
+.encounter-entry:has(button) { padding: 6px 25px; }
 .encounter-entry.reply.speaks { text-wrap: nowrap; } /* a number and its unit stay together */
-.encounter-entry.reply.right { background: none; border-image: none; }
-.encounter-task .right > .balloon { overflow: visible; filter: drop-shadow(0 0 3px #fff3c4) drop-shadow(0 0 9px #ffe9a0); }
-.encounter-task .right.reply > .balloon .paper { fill: #cfe0a2; }
 /* an answer of several numbers: each has its place on the board, the one that is written is lighter */
 .encounter-number { font: inherit; color: inherit; }
 button.encounter-number { min-width: 1.9em; min-height: 40px; padding: 0 6px; border: 0; border-radius: 10px; background: rgb(255 246 222 / 0.28); }
-.encounter-entry.reply:not(.right) button.encounter-number:not(.on) { border-radius: 6px 6px 2px 2px; box-shadow: inset 0 -2.5px rgb(58 36 24 / 0.5); } /* a line to write on */
+.encounter-entry:not(.right) button.encounter-number:not(.on) { border-radius: 6px 6px 2px 2px; box-shadow: inset 0 -2.5px rgb(58 36 24 / 0.5); } /* a line to write on */
 button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0 0 2px rgb(58 36 24 / 0.6); }
 .encounter-entry.right .encounter-number { background: none; box-shadow: none; }
 
@@ -73,31 +64,13 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
 /* what the child can say, in balloons beside and under each other; three rows have their room, however few it takes, so that nothing moves from task to task */
 .encounter-task > .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; align-content: start; gap: 14px 8px; min-height: 190px; }
 .encounter-task > .encounter-choices[hidden] { display: none; }
-.encounter-task > .encounter-choices > .reply { min-width: 72px; max-width: 100%; padding: 8px 22px; background: none; font-family: inherit; font-size: 21px; line-height: 1.2; filter: none; }
+.encounter-task > .encounter-choices > .reply { min-width: 72px; max-width: 100%; padding: 8px 22px; font-family: inherit; font-size: 21px; line-height: 1.2; }
 .encounter-task > .encounter-choices.short > .reply { min-width: 88px; min-height: 64px; font-size: 26px; }
 .encounter-task > .encounter-choices.short > .is-sign { font-size: 32px; }
 .encounter-task > .encounter-choices > :nth-child(1) { z-index: 2; } /* a tail lies over the next balloon */
 .encounter-task > .encounter-choices > :nth-child(2) { z-index: 1; }
-.encounter-choices button {
-    min-height: 58px;
-    padding: 4px 18px 8px;
-    border: 3px solid var(--ink);
-    border-image: var(--slab) 44 54 fill / 20px 24px;
-    border-radius: 14px;
-    background: linear-gradient(var(--stone, #c3bbab) 0 0) center / calc(100% - 24px) calc(100% - 20px) no-repeat; /* well inside the painted edge */
-    color: var(--ink);
-    font-size: 20px;
-    font-weight: 700;
-    filter: drop-shadow(0 3px 2px rgb(30 24 20 / 0.45));
-}
-.encounter-choices button.is-sign { font-size: 30px; line-height: 1; }
-.encounter-choices button:nth-child(2) { --slab: url(/art/kit/slab-2.webp); }
-.encounter-choices button:nth-child(3) { --slab: url(/art/kit/slab-3.webp); }
-/* not this one: it goes pale. The right one: grown over with moss, light about it */
-.encounter-choices button:disabled { opacity: 0.5; }
-.encounter-choices button.right, .encounter-entry.right { opacity: 1; filter: drop-shadow(0 0 2px #fff3c4) drop-shadow(0 0 7px #ffe9a0); }
-.encounter-choices button.right { --slab: url(/art/kit/slab-good.webp); --stone: #a3aa84; }
-.encounter-entry.right { border-image: url(/art/kit/slab-good.webp) 44 54 fill / 16px 20px / 1px; background: none; }
+.encounter-choices button { min-height: 58px; }
+.encounter-choices button:disabled { opacity: 0.5; } /* not this one */
 
 /* how it is worked out stands in the bubble: only the right answer is left here, and the way on lies where the others were */
 .encounter-explained :is(.encounter-pad, .encounter-write > button, .encounter-choices > :not(.right)) { visibility: hidden; }
@@ -152,6 +125,6 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
 }
 /* a very narrow window: the number still fits between its signs */
 @media (max-width: 300px) {
-    .encounter-entry { min-width: 3.4em; padding: 2px 6px; font-size: 22px; }
+    .encounter-entry { min-width: 3.4em; font-size: 22px; }
     .encounter-write > button { flex-basis: 48px; }
 }
