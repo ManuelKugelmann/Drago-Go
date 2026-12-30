@@ -61,7 +61,7 @@ export const firesHow = (before, now, all) => `Ein Feuer allein braucht ${before
 export const halfHow = (half, doubled) => `${half} + ${half} = ${half * 2}${doubled ? '' : `, also ist ${half} die Hälfte von ${half * 2}`}.`;
 /** power: 2 where only the area grows, 3 where the height does, too. */
 export const tinHow = (one, times, power) => `${times}-mal so lang${power === 3 ? ', breit und hoch' : ' und breit'}: ${Array(power).fill(times).join(' · ')} = ${times ** power}-mal so viel. ${times ** power} · ${one} = ${whole(one * times ** power)}.`;
-export const twiceHow = (one, hours) => `${hours}-mal verdoppelt: ${Array.from({ length: hours + 1 }, (_, n) => whole(one * 2 ** n)).join(', ')}. Das ist ${one} · 2${['', '', '²', '³', '⁴'][hours]}.`;
+export const twiceHow = (one, hours) => `${hours}-mal verdoppelt, das ist ${one} · 2${['', '', '²', '³', '⁴'][hours]}: ${Array.from({ length: hours + 1 }, (_, n) => whole(one * 2 ** n)).join(', ')}.`;
 export function coolingHow(hot, rest, one) {
     const way = [hot];
     while (way.at(-1) > rest) way.push(way.at(-1) / 2);
