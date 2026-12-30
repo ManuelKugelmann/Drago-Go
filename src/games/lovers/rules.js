@@ -17,12 +17,14 @@ const rowFor = (rows, grade) => rows.findLast((row) => row.from <= grade) ?? row
 /**
  * Which boards a grade can get, one list for every board of a round. closed: ids of topics the class has not had yet (src/storage/learned.js).
  * With this year's larger numbers closed only boards within the numbers of the grade below are left; a board that needs a topic of its own waits for it.
+ * A spare board (data/lovers.js) is only dealt where no other one is open.
  */
 export function boardsFor(grade, closed = []) {
     const { boards } = rowFor(LOVERS_BY_GRADE, grade);
     const most = closed.includes(RANGE_TOPIC) ? rowFor(LOVERS_RANGE, grade - 1).most : Infinity;
-    const open = (board) => board.target <= most && ![board.needs].flat().some((topic) => closed.includes(topic)), known = boards.flat().filter(open);
-    return boards.map((list) => { const fits = list.filter(open); return fits.length ? fits : known; });
+    const open = (board) => board.target <= most && ![board.needs].flat().some((topic) => closed.includes(topic));
+    const first = (list) => { const main = list.filter((board) => !board.spare); return main.length ? main : list; }, known = first(boards.flat().filter(open));
+    return boards.map((list) => { const fits = list.filter(open); return fits.length ? first(fits) : known; });
 }
 
 const shared = (a, b) => (b ? shared(b, a % b) : a); // the largest number both can be divided by

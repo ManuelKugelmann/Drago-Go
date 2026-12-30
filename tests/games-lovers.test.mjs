@@ -162,6 +162,8 @@ test('from class 5 on: couples up to 1000, couples below 0, and from class 6 on 
         assert.deepEqual([...seen].sort(), ['decimal', 'decimal+fraction', 'decimal+fraction+percent', 'decimal+percent', 'fraction']);
         const shut = ['math:negativeSums', 'math:decimalSums', 'math:fractionSums', 'math:percent', 'math:power'];
         assert.ok(rounds(grade, shut).every((board) => board.target === 1000 && !board.writes), 'with every topic still ahead the couples make 1000');
+        assert.equal(all.some((board) => board.target === 1000), grade < 7, 'from class 7 on the couples up to 1000 are left to the younger ones');
+        for (const topic of ['math:negativeSums', 'math:decimalSums', 'math:fractionSums']) assert.ok(rounds(grade, shut.filter((each) => each !== topic)).every((board) => grade < 7 || board.target !== 1000), `with ${topic} had nothing makes 1000`);
         // no writing before the class has had its topic, on the walls with two writings either
         for (const [topic, sign] of [['math:percent', '%'], ['math:fractionSums', '/'], ['math:decimalSums', ',']]) {
             const left = rounds(grade, [topic]);
