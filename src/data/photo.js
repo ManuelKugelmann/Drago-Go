@@ -14,7 +14,7 @@ export const photoBackdrop = (category) => `encounter-${category}`;
 
 export const PHOTO_TEXT = {
     title: 'Drachenfoto',
-    hint: 'Schieb deinen Drachen mit dem Finger. Mit zwei Fingern wird er groß oder klein.',
+    hint: 'Mit zwei Fingern wird dein Drache groß oder klein.', // that one finger moves it is shown by a hand
     ask: 'Mit der Kamera steht dein Drache bei dir im Zimmer oder im Garten. Frag zuerst einen Erwachsenen! Das Kamerabild bleibt auf diesem Handy.',
     denied: 'Die Kamera ist nicht erlaubt. Ein Erwachsener kann sie in den Einstellungen einschalten.',
     missing: 'Die Kamera geht gerade nicht. Dein Drache steht dafür in seiner Welt.',
