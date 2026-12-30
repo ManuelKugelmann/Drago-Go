@@ -21,7 +21,7 @@ export function kites(random) {
 
 const PARTS = [[30, 1, 12], [36, 1, 10], [40, 1, 9], [45, 1, 8], [60, 1, 6], [72, 1, 5], [90, 1, 4], [120, 1, 3], [180, 1, 2], [240, 2, 3], [270, 3, 4], [300, 5, 6]]; // angle, and which part of 360° it is
 /** One of these parts and a radius for it, so that the part of what the whole circle has comes out even. */
-const fitting = (random, parts, whatOf) => pick(random, parts.flatMap((part) => Array.from({ length: 17 }, (_, n) => [part, n + 2])).filter(([[, , bottom], r]) => whatOf(r) % bottom === 0));
+const fitting = (random, parts, whatOf) => pick(random, parts.flatMap((part) => Array.from({ length: 17 }, (_, n) => [part, n + 2])).filter(([[, , bottom], r]) => whatOf(r) % bottom === 0 && whatOf(r) > bottom));
 /** 36 -> the 5/6 of it, in the words of an explanation. */
 const share = (all, top, bottom) => (top === 1 ? `${all} : ${bottom} = ${all / bottom}.` : `${all} : ${bottom} = ${all / bottom}, davon ${top}: ${top} · ${all / bottom} = ${(top * all) / bottom}.`);
 export function circleParts(random) {
@@ -34,7 +34,7 @@ export function circleParts(random) {
     const drawn = pieFigure((angle * 100) / 360, [`${right} · π`, `${angle}°`, `r = ${cm(r)}`]);
     if (long) return typed(`Kreisbogen: Radius ${cm(r)}, Winkel ${angle}°.  Länge = ? · ${PI_LONG}`, right, `${part} Ganz herum: 2 · ${r} = ${all}. ${share(all, top, bottom)}`, drawn);
     if (way < 3) return typed(`Kreisausschnitt: Radius ${cm(r)}, Winkel ${angle}°.  Fläche = ? · ${PI_WIDE}`, right, `${part} Der ganze Kreis: ${r} · ${r} = ${all}. ${share(all, top, bottom)}`, drawn);
-    return amount(random, `Kreisausschnitt: Radius ${cm(r)}, Fläche ${right} · ${PI_WIDE}.  Winkel = ?`, '°', angle, [angle / 2, 2 * angle, right], `Der ganze Kreis: ${r} · ${r} = ${all}. ${all} : ${right} = ${bottom}, also 360° : ${bottom}.`, pieFigure((angle * 100) / 360, [`${angle}°`, `r = ${cm(r)}`]));
+    return amount(random, `Kreisausschnitt: Radius ${cm(r)}, Fläche ${right} · ${PI_WIDE}.  Winkel = ?`, '°', angle, [angle / 2, 2 * angle, right], `Der ganze Kreis: ${r} · ${r} = ${all}. ${all} : ${right} = ${bottom}, also 360° : ${bottom} = ${angle}°.`, pieFigure((angle * 100) / 360, [`${angle}°`, `r = ${cm(r)}`]));
 }
 
 const LEANING = [[3, 4, 5], [4, 3, 5], [6, 8, 10], [8, 6, 10], [5, 12, 13], [12, 5, 13], [9, 12, 15], [12, 9, 15], [8, 15, 17], [15, 8, 17]]; // radius, height, side line
@@ -44,7 +44,7 @@ export function pointedSurfaces(random) {
     if (way === 2) return typed(`Kegel: Radius ${cm(r)}, Mantellinie ${cm(s)}.  Oberfläche = ? · ${PI_WIDE}`, r * r + mantle, `Unten ein Kreis: ${r} · ${r} = ${r * r}. Der Mantel: ${r} · ${s} = ${mantle}. Zusammen ${r * r + mantle}, mal π.`, cone);
     if (way === 3) { const [radius, high, side] = pick(random, LEANING); return amount(random, `Kegel: Radius ${cm(radius)}, Höhe ${cm(high)}.  Mantellinie = ?`, 'cm', side, [radius + high, side + 1, side - 1], `Radius, Höhe und Mantellinie bilden ein rechtwinkliges Dreieck: ${radius} · ${radius} + ${high} · ${high} = ${side * side} = ${side}².`, sidesFigure([radius, high], [cm(radius), cm(high), cm(side)], 2)); }
     if (way === 4) return typed(`Kugel: Oberfläche ${whole(4 * r * r)} · ${PI_WIDE}.  Radius in cm`, r, `Oberfläche = 4 · r² · π. ${whole(4 * r * r)} : 4 = ${r * r}, und ${r} · ${r} = ${r * r}.`);
-    const a = integer(random, 2, 12), high = integer(random, Math.max(3, Math.ceil(a / 2) + 1), 14), sides = 2 * a * high, faces = `Eine Seite: ${a} · ${high} : 2 = ${commas((a * high) / 2)}, vier davon ${sides}.`, body = solidFigure('pyramid', { g: `a = ${cm(a)}`, s: cm(high) });
+    const a = integer(random, 2, 12), high = integer(random, Math.max(3, Math.ceil(a / 2) + 1), 14), sides = 2 * a * high, faces = `Ein Dreieck: ${a} · ${high} : 2 = ${commas((a * high) / 2)}, vier davon ${sides}.`, body = solidFigure('pyramid', { g: `a = ${cm(a)}`, s: cm(high) });
     if (way === 5) return amount(random, `Quadratische Pyramide: a\u00a0=\u00a0${cm(a)}, Seitenhöhe ${cm(high)}.  Mantel = ?`, 'cm²', sides, [2 * sides, sides / 2, sides + a * a], faces, body);
     return amount(random, `Quadratische Pyramide: a\u00a0=\u00a0${cm(a)}, Seitenhöhe ${cm(high)}.  Oberfläche = ?`, 'cm²', a * a + sides, [sides, a * a + 2 * sides, a * high], `${faces} Unten ein Quadrat: ${a * a}. Zusammen ${a * a + sides}.`, body);
 }

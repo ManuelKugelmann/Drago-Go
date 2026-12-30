@@ -12,12 +12,12 @@ export function onesAndZeros(random) {
         steps: [
             { say: 'Hier gibt es nur 0 und 1. Jede Stelle zählt doppelt so viel wie die rechts neben ihr.', line: '_, 8, 4, 2, 1', answer: 16, help: 'Das Doppelte von 8.', once: true },
             { say: `Lies ${bits(value)}. Wie viel zählt die 1 ganz links?`, line: 'Ganz links: _', answer: partsOf(value)[0], help: `Es sind ${bits(value).length} Stellen. Geh von rechts: 1, 2, 4 und so weiter.` },
-            { say: 'Zähl alle Stellen zusammen, an denen eine 1 steht. Eine 0 zählt nichts.', line: `${partsOf(value).join(' + ')} = _`, answer: value, help: 'Fang mit der größten Stelle an.' },
+            { say: 'Zähl zusammen, was die Stellen mit einer 1 wert sind. Eine 0 zählt nichts.', line: `${partsOf(value).join(' + ')} = _`, answer: value, help: 'Fang mit der größten Stelle an.' },
             { say: `Jetzt rückwärts: ${back}. Welche Stelle ist die größte, die hineinpasst: 16, 8, 4, 2 oder 1?`, line: `In ${back} passt die _`, answer: most, help: `Sie darf nicht größer als ${back} sein.`, once: true },
             { say: 'Dorthin kommt eine 1. Was bleibt noch übrig?', line: `${back} ${MINUS} ${most} = _`, answer: rest, help: `Nimm ${most} von ${back} weg.`, once: true },
-            { say: `Auch an die Stelle ${rest} kommt eine 1, an alle anderen eine 0.`, line: `${back} im Zweiersystem: _`, answer: bits(back), wrong: [bits(back ^ rest ^ (rest === 1 ? 2 : 1)), `${bits(back)}0`], help: `Die Stellen sind ${PLACES.filter((one) => one <= most).join(', ')}.`, once: true },
+            { say: `Auch die Stelle ${rest} bekommt eine 1, die anderen eine 0. Ganz vorn schreibst du keine 0.`, line: `${back} im Zweiersystem: _`, answer: bits(back), wrong: [bits(back ^ rest ^ (rest === 1 ? 2 : 1)), `${bits(back)}0`], help: `Die Stellen sind ${PLACES.filter((one) => one <= most).join(', ')}.`, once: true },
         ],
-        alone: { given: `Zweiersystem: ${bits(value)}`, line: 'Zehnersystem: _', answer: value, help: 'Von rechts zählen die Stellen 1, 2, 4, 8, 16. Zähl die mit einer 1 zusammen.' },
+        alone: { given: `Zweiersystem: ${bits(value)}`, line: 'Zehnersystem: _', answer: value, help: 'Von rechts sind die Stellen 1, 2, 4, 8, 16 wert. Zähl die Werte mit einer 1 zusammen.' },
     };
 }
 
@@ -29,11 +29,11 @@ export function restComesAgain(random) {
         steps: [
             { say: `Teil ${top} durch 11. Die 11 passt nicht hinein, also nimmst du ${10 * top} Zehntel.`, line: `${10 * top} : 11 = _ Rest ${rest}`, answer: first, help: `Wie oft passt die 11 in ${10 * top}?` },
             { say: 'Der Rest bekommt wieder eine 0 dazu. Teil weiter.', line: `${10 * rest} : 11 = _ Rest ${top}`, answer: second, help: `Wie oft passt die 11 in ${10 * rest}?` },
-            { say: `Schau: Der Rest ${top} war ganz am Anfang schon da! Welche Ziffer kommt also jetzt?`, line: `0,${pair}_…`, answer: first, help: 'Alles geht wieder von vorn los.' },
+            { say: `Schau: Es bleibt ${top}, und mit der ${top} hast du angefangen! Welche Ziffer kommt also jetzt?`, line: `0,${pair}_…`, answer: first, help: 'Alles geht wieder von vorn los.' },
             { say: 'So geht es ohne Ende weiter. Das zeigen die drei Punkte.', line: `${top}/11 = _`, answer: `0,${pair}${pair}…`, wrong: [`0,${pair}`, `0,${top}11`], help: 'Ohne Punkte wäre die Zahl zu Ende.' },
-            { say: 'Der Bruch 1/8 hört auf: 0,125. Welcher hört nie auf?', line: 'Er hört nie auf: _', answer: '1/6', wrong: ['1/4', '1/5'], help: 'Zerleg die Zahl unten. Nur mit den Faktoren 2 und 5 hört es auf.', once: true },
+            { say: '1/8 = 0,125 hört auf, denn 8 = 2 · 2 · 2. Unten dürfen nur 2 und 5 stecken. Was hört nie auf?', line: 'Ohne Ende: _', answer: '1/6', wrong: ['1/4', '1/5'], help: 'Zerleg die Zahl unten. In einer steckt eine 3.', once: true },
         ],
-        alone: { given: `${top}/11 = 0,${pair}${pair}…`, say: 'Und jetzt ganz allein! Zähl nicht bis zum Ende, rechne.', line: `Die ${at}. Ziffer nach dem Komma: _`, answer: at % 2 ? first : second, help: `Zwei Ziffern wechseln sich ab. Ist ${at} gerade oder ungerade?` },
+        alone: { given: `${top}/11 = 0,${pair}${pair}…`, say: 'Und jetzt ganz allein! Zähl nicht alle Ziffern ab, rechne.', line: `Die ${at}. Ziffer nach dem Komma: _`, answer: at % 2 ? first : second, help: `Zwei Ziffern wechseln sich ab. Ist ${at} gerade oder ungerade?` },
     };
 }
 
@@ -49,7 +49,7 @@ export function oneShare(random) {
             { say: `${a} : ${b} heißt: ${a} ${a === 1 ? 'Teil' : 'Teile'} ${one} und ${b} Teile ${other}. Wie viele Teile sind das?`, line: `${a} + ${b} = _`, answer: a + b, help: 'Zähl die Teile von beiden zusammen.' },
             { say: 'Alle Teile sind gleich groß. Wie viel ist ein Teil?', line: `${all} ml : ${a + b} = _ ml`, answer: part, help: 'Alles zusammen, geteilt durch die Zahl der Teile.' },
             { say: `Vom ${other} sind es ${b} Teile.`, line: `${b} · ${part} ml = _ ml`, answer: b * part, help: `Nimm einen Teil ${b}-mal.` },
-            { say: `Und beim Preis? ${many} kg Nüsse zu ${dear} € und ${more} kg zu ${cheap} €. Was kostet alles?`, line: `${many} · ${dear} € + ${more} · ${cheap} € = _ €`, answer: cost, help: `${many} · ${dear} und ${more} · ${cheap}, dann beides zusammen.`, once: true },
+            { say: `Und beim Preis? ${many} kg Nüsse zu ${many > 1 ? 'je ' : ''}${dear} € und ${more} kg zu ${more > 1 ? 'je ' : ''}${cheap} €. Was kostet alles?`, line: `${many} · ${dear} € + ${more} · ${cheap} € = _ €`, answer: cost, help: `${many} · ${dear} und ${more} · ${cheap}, dann beides zusammen.`, once: true },
             { say: `Zusammen sind es ${many + more} kg. Was kostet also ein Kilogramm von der Mischung?`, line: `${cost} € : ${many + more} = _ €`, answer: price, help: 'Der ganze Preis, geteilt durch alle Kilogramm.', once: true },
         ],
         alone: { given, line: `${one}: _ ml`, answer: a * part, help: `Zuerst ein Teil: ${all} geteilt durch ${a + b}.` },
@@ -80,7 +80,7 @@ export function turnedAround(random) {
         given,
         steps: [
             { say: 'Eine zweite Gerade ist parallel dazu. Welche Steigung hat sie?', line: 'Parallel: _', answer: here, wrong: [right, turned], help: 'Sie laufen nebeneinander her und treffen sich nie.', once: true },
-            { say: 'Die nächste soll senkrecht dazu stehen. Zuerst drehst du den Bruch um.', line: `Aus ${here} wird _`, answer: turned, wrong: [`${other}${top}/${bottom}`, `${sign}${bottom}/${bottom}`], help: 'Was oben steht, kommt nach unten. Das Vorzeichen bleibt noch.' },
+            { say: 'Die nächste soll senkrecht (orthogonal) dazu stehen. Zuerst drehst du den Bruch um.', line: `Aus ${here} wird _`, answer: turned, wrong: [`${other}${top}/${bottom}`, `${sign}${bottom}/${bottom}`], help: 'Was oben steht, kommt nach unten. Das Vorzeichen bleibt noch.' },
             { say: `Dann wechselst du das Vorzeichen: Geht die eine ${down ? 'bergab, geht die andere bergauf' : 'bergauf, geht die andere bergab'}.`, line: 'Senkrecht: _', answer: right, wrong: [turned, `${other}${top}/${bottom}`], help: 'Nimm den umgedrehten Bruch, nur mit dem anderen Vorzeichen.' },
             { say: `Eine ganze Zahl ist auch ein Bruch: ${full} = ${full}/1. Dreh auch den um.`, line: `Senkrecht zur Steigung ${full}: _`, answer: `${MINUS}1/${full}`, wrong: [`1/${full}`, `${MINUS}${full}`], help: `Aus ${full}/1 wird ein Bruch mit der ${full} unten. Dann noch das Vorzeichen.`, once: true },
         ],
@@ -101,6 +101,6 @@ export function underTheRoot(random) {
             { say: `b² ${MINUS} 4ac steht in der Lösungsformel unter der Wurzel. Das ist die Diskriminante.`, line: `${b * b} ${MINUS} ${4 * c} = _`, answer: all < 0 ? `${MINUS}${-all}` : all, signs: [MINUS], help: all < 0 ? 'Die zweite Zahl ist größer. Es geht also unter die Null.' : 'Zieh die zweite Zahl von der ersten ab.' },
             { say: ['Aus einer Zahl unter 0 gibt es keine Wurzel.', 'Die Wurzel aus 0 ist 0. Ob du sie dazuzählst oder abziehst, ist gleich.', 'Die Wurzel wird einmal dazugezählt und einmal abgezogen.'][many], line: 'Lösungen: _', answer: words[many], wrong: words.filter((_, n) => n !== many), help: 'Überleg, wie viele verschiedene x dabei herauskommen.', once: true },
         ],
-        alone: { say: 'Und jetzt ganz allein! Wie viele Lösungen gibt es?', line: 'Lösungen: _', answer: words[many], wrong: words.filter((_, n) => n !== many), help: `Vergleich ${b} · ${b} mit 4 · ${c}. Was ist größer?` },
+        alone: { say: 'Und jetzt ganz allein! Wie viele Lösungen gibt es?', line: 'Lösungen: _', answer: words[many], wrong: words.filter((_, n) => n !== many), help: `Zieh 4 · ${c} von ${b} · ${b} ab. Liegt das über der Null, genau darauf oder darunter?` },
     };
 }

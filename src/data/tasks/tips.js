@@ -31,11 +31,11 @@ export const FITTING_STEPS = {
     writtenDivide: [[ELSE, 1]],
     // 5 to 7
     rounding: [[/^Welche /, 2], [/Einer|Zehntel|Hundertstel/, 1], [ELSE, 0]],
-    binary: [[/^Zehnersystem/, 2], [/Nach/, 0], [ELSE, 1]],
+    binary: [[/^Zehnersystem/, 2], [ELSE, 1]],
     periodic: [[/hört/, 1], [/Stelle/, 2], [ELSE, 0]],
     kites: [[/Raute: Seite/, 1], [/Seiten/, 2], [ELSE, 0]],
     circleParts: [[/ring/, 2], [/Winkel = /, 0], [ELSE, 1]],
-    pointedSurfaces: [[/Mantellinie = /, 1], [/Pyramide/, 2], [ELSE, 0]],
+    pointedSurfaces: [[/Mantellinie = |^Kugel/, 1], [/Pyramide/, 2], [ELSE, 0]],
     gridDistance: [[/√/, 1], [ELSE, 0]],
     rightAngles: [[/parallel/, 0], [ELSE, 1]],
     discriminant: [[/4ac/, 0], [/\)² = /, 2], [ELSE, 1]],

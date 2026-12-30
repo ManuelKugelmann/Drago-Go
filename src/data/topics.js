@@ -118,7 +118,7 @@ export const KIND_NAMES = {
     circleParts: 'Kreisteile und Ringe',
     pointedSurfaces: 'Kegel und Pyramide außen',
     gridDistance: 'Abstand von Punkten',
-    rightAngles: 'Senkrechte Geraden',
+    rightAngles: 'Geraden im rechten Winkel',
     discriminant: 'Diskriminante',
     mixtures: 'Mischungen',
     packed: 'Brutto, Netto, Tara',

@@ -66,8 +66,8 @@ const WAYS = [
     [/^([IVXLCDM]+) = \?$/, (m) => romanWorth(m[1])],
     [/^Welche Zahl ist (\d+)\?$/, (m) => ({ one: (choice) => romanWorth(choice) === +m[1] })],
     [/^Größter gemeinsamer Teiler von (\d+) und (\d+)$/, (m) => countdown(+m[1]).find((one) => m[1] % one === 0 && m[2] % one === 0)],
-    [/^Zehnersystem (\d+)\. {2}Zweiersystem = \?$/, (m) => countdown(99999).find((one) => /^[01]+$/.test(one) && fromBits(one) === +m[1])],
-    [/^Zweiersystem: Nach ([01]+) kommt \?$/, (m) => countdown(99999).find((one) => /^[01]+$/.test(one) && fromBits(one) === fromBits(m[1]) + 1)],
+    [/^Zehnersystem (\d+)\. {2}Zweiersystem = \?$/, (m) => IN_BITS.find((one) => fromBits(one) === +m[1])],
+    [/^Zweiersystem: Nach ([01]+) kommt \?$/, (m) => IN_BITS.find((one) => fromBits(one) === fromBits(m[1]) + 1)],
     [/^Zweiersystem ([01]+)\. {2}Zehnersystem = \?$/, (m) => fromBits(m[1])],
     [/^Welche Dezimalzahl ist (\d+)\/(\d+)\?$/, (m) => ({ one: (choice) => endless(choice) === longhand(m[1], m[2]) })],
     [/^Welcher Bruch ist ([\d.]+)…\?$/, (m) => ({ one: (choice) => longhand(...choice.split('/')) === endless(`${m[1]}…`) })],
@@ -96,14 +96,14 @@ const WAYS = [
     [/^Wie viele Lösungen hat (\d*)x² ([-+]) (\d*)x ([-+]) (\d+) = 0\?$/, (m) => 1 + Math.sign(under(m))],
     [/^Wie viele Lösungen hat \(x [-+] \d+\)² = (-?\d+)\?$/, (m) => 1 + Math.sign(m[1])],
     [/^x² [-+] (\d+)x \+ c = 0 hat genau eine Lösung\. {2}c = \?$/, (m) => m[1] ** 2 / 4],
-    [/^(\d+) kg zu (\d+) € und (\d+) kg zu (\d+) € gemischt\. {2}Preis für 1 kg = \?$/, (m) => [(m[1] * m[2] + m[3] * m[4]) / (+m[1] + +m[3]), '€']],
-    [/^(\d+) kg zu (\d+) € und \? kg zu (\d+) €\. {2}1 kg kostet dann (\d+) €$/, (m) => (m[1] * m[4] - m[1] * m[2]) / (m[3] - m[4])],
+    [/^(\d+) kg zu (?:je )?(\d+) € und (\d+) kg zu (?:je )?(\d+) € gemischt\. {2}Preis für 1 kg = \?$/, (m) => [(m[1] * m[2] + m[3] * m[4]) / (+m[1] + +m[3]), '€']],
+    [/^(\d+) kg zu (?:je )?(\d+) € und \? kg zu je (\d+) €\. {2}1 kg kostet dann (\d+) €$/, (m) => (m[1] * m[4] - m[1] * m[2]) / (m[3] - m[4])],
     [/^(\S+) und (\S+) (\d+) : (\d+), zusammen (\d+) ml\. {2}(\S+) = \?$/, (m) => [(m[5] / (+m[3] + +m[4])) * (m[6] === m[1] ? m[3] : m[4]), 'ml']],
     [/^(\S+) und (\S+) (\d+) : (\d+), davon sind (\d+) ml (\S+)\. {2}(\S+) = \?$/, (m) => { assert.notEqual(m[6], m[7]); return [m[7] === m[1] ? (m[5] / m[4]) * m[3] : (m[5] / m[3]) * m[4], 'ml']; }],
     [/^Brutto (\d+) kg, Tara (\d+) kg\. {2}Netto = \?$/, (m) => [m[1] - m[2], 'kg']],
     [/^Netto (\d+) kg, Tara (\d+) kg\. {2}Brutto = \?$/, (m) => [+m[1] + +m[2], 'kg']],
     [/^Brutto (\d+) kg, Netto (\d+) kg\. {2}Tara = \?$/, (m) => [m[1] - m[2], 'kg']],
-    [/^(\d+) Kisten, jede brutto (\d+) kg, Tara (\d+) kg\. {2}Netto zusammen = \?$/, (m) => [m[1] * m[2] - m[1] * m[3], 'kg']],
+    [/^(\d+) Kisten, jede mit brutto (\d+) kg und Tara (\d+) kg\. {2}Netto zusammen = \?$/, (m) => [m[1] * m[2] - m[1] * m[3], 'kg']],
     [/^Brutto (\d+) kg, Tara (\d+) %\. {2}Netto = \?$/, (m) => [(m[1] * (100 - m[2])) / 100, 'kg']],
     [/^Brutto (\d+) kg, Netto (\d+) kg\. {2}Tara in Prozent = \?$/, (m) => [100 - (100 * m[2]) / m[1], '%']],
     [/^Kleinstes gemeinsames Vielfaches von (\d+) und (\d+)$/, (m) => countdown(m[1] * m[2]).reverse().find((one) => one % m[1] === 0 && one % m[2] === 0)],
@@ -318,6 +318,7 @@ const WAYS = [
 ];
 
 const fromBits = (text) => [...String(text)].reduce((all, bit) => 2 * all + +bit, 0);
+const IN_BITS = Array.from({ length: 11112 }, (_, n) => n).filter((one) => /^[01]+$/.test(one));
 const PLACES_DRAWN = 14;
 /** 5/12 divided on paper, place after place: "0.41666666666666" */
 const longhand = (top, bottom) => { let rest = +top, text = '0.'; for (let n = 0; n < PLACES_DRAWN; n++) { rest *= 10; text += Math.floor(rest / bottom); rest %= bottom; } return text; };

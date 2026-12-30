@@ -86,7 +86,7 @@ export const TOPIC_SAMPLES = {
     'math:interest': '3 % von 500 € sind 15 €',
     'math:rounding': '4\u00a0879 ≈ 4\u00a0900',
     'math:romanNumbers': 'XIV = 14',
-    'math:binary': '1011 heißt 11',
+    'math:binary': '1011 ist 8 + 2 + 1 = 11',
     'math:periodic': '1/3 = 0,333…',
     'math:kites': 'Raute: 8 · 6 : 2 = 24',
     'math:circleParts': '90°: ein Viertel vom Kreis',
