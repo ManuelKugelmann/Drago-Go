@@ -37,6 +37,8 @@ export const FITTING_STEPS = {
     unitsComma: [[/\b(h|min)\b/, 2], [ELSE, 0]],
     rectangles: [[/² = /, 1], [ELSE, 0]],
     counting: [[/doppelt|Platz|jeder/, 1], [ELSE, 0]],
+    frequency: [[/Häufigkeit|besser/, 0], [/etwa|ungefähr/, 1], [ELSE, 2]],
+    proportions: [[/^Direkt/, 0], [/^Indirekt/, 1], [ELSE, 2]],
     ruleOfThree: [[/decken|füllen|reicht|graben/, 1], [ELSE, 0]],
     fractionSums: [[ELSE, 0]], // the fractions of these tasks have the same denominator
     areas: [[/Parallelogramm/, 1], [/Trapez/, 2], [ELSE, 0]],
@@ -53,7 +55,7 @@ export const FITTING_STEPS = {
     powerBelow: [[/⁻/, 1], [ELSE, 0]],
     charts: [[/steht für/, 1], [/Kreisdiagramm: Ein Teil/, 0]],
     angles: [[/Parallelen/, 2], [/Geraden/, 1], [ELSE, 0]],
-    dataValues: [[/Spannweite/, 1], [ELSE, 0]],
+    dataValues: [[/Spannweite/, 1], [/Modalwert/, 2], [ELSE, 0]],
     percentPoints: [[/wie viel Prozent/, 1], [ELSE, 0]],
     power: [[/hoch \?/, 2], [ELSE, 0]],
     quadrilaterals: [[/Linie/, 2], [ELSE, 0]],

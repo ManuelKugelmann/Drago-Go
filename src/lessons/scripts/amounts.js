@@ -87,6 +87,21 @@ export function inARow(random) {
     };
 }
 
+/** The mode: not the largest, not the one in the middle, but the one that stands there most often. */
+export function whatIsThereMost(random) {
+    const [often, twice, once] = shuffled(random, [4, 5, 6, 7, 8, 9, 11, 12, 13, 14]), row = shuffled(random, [often, often, often, twice, twice, once]), given = row.join(', ');
+    return {
+        key: `${often},${twice},${once}`,
+        given,
+        steps: [
+            { say: `Zähl ab: Wie oft steht die ${twice} da?`, line: `die ${twice}: _-mal`, answer: 2, help: 'Geh die Reihe einmal von links nach rechts durch.' },
+            { say: `Und wie oft die ${often}?`, line: `die ${often}: _-mal`, answer: 3, help: 'Zeig beim Zählen mit dem Finger auf jede.' },
+            { say: 'Der Modalwert ist die Zahl, die am häufigsten vorkommt.', line: 'Modalwert = _', answer: often, help: 'Nicht, wie oft sie da steht, sondern die Zahl selbst.' },
+        ],
+        alone: { given, line: 'Modalwert = _', answer: often, help: 'Welche Zahl siehst du am häufigsten?' },
+    };
+}
+
 /** 20 % are 4 €: up to the whole, and what is left to pay. */
 export function wholeFromPart(random) {
     const cent = pick(random, [10, 20, 25, 50]), part = integer(random, 2, 12), times = 100 / cent, all = part * times;

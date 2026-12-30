@@ -11,6 +11,13 @@ const numbersIn = (text) => text.match(/-?\d+/g).map(Number);
 const isPrime = (one) => one > 1 && Array.from({ length: one - 2 }, (_, i) => i + 2).every((by) => one % by);
 const middle = (numbers) => numbers.sort((a, b) => a - b)[(numbers.length - 1) / 2];
 
+/** What goes with what, sorted by hand. */
+const TOGETHER = {
+    direkt: /^(Zahl der Brezen|Fahrzeit|Seitenlänge und Umfang|Menge Benzin|Arbeitsstunden|Umdrehungen|Blätter|Länge auf der Karte|Gewicht|Betrag)/,
+    indirekt: /^(Tempo|Gleich schnelle|Zahl der (Gäste|Pumpen|Drachen)|Länge und Breite|Schrittlänge|Fläche|Ausgaben|Preis für)/,
+    'weder noch': /^(Alter|Seitenlänge und Fläche|Weg und Preis|Dein Alter|Zahl der (Eier|Sänger)|Brenndauer|Uhrzeit|Schuhgröße|Gespräch)/,
+};
+const howTogether = (xs, ys) => (new Set(xs.map((x, i) => ys[i] / x)).size === 1 ? 'direkt' : new Set(xs.map((x, i) => x * ys[i])).size === 1 ? 'indirekt' : 'weder noch');
 const STEPS = { Hundertstel: 0.01, Zehntel: 0.1, Einer: 1, Zehner: 10, Hunderter: 100, Tausender: 1000, Zehntausender: 10000 }, countdown = (from) => Array.from({ length: from }, (_, i) => from - i);
 /** From the right: a letter smaller than the largest one behind it is taken away. */
 const romanWorth = (text) => [...text].reverse().map((letter) => ({ I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 })[letter]).reduce(({ value, most }, one) => ({ value: value + (one < most ? -one : one), most: Math.max(most, one) }), { value: 0, most: 0 }).value;
@@ -64,6 +71,22 @@ const WAYS = [
     [/^Regelmäßiges (\S+eck): ein Winkel innen = \?$/, (m) => [180 - 360 / CORNERS[m[1]], '°']],
     [/^Regelmäßiges (\S+eck): Seite (\d+) cm\. {2}Umfang = \?$/, (m) => [CORNERS[m[1]] * m[2], 'cm']],
     [/^Regelmäßiges (\d+)-Eck: Seite (\d+) cm, Abstand zur Mitte (\d+) cm\. {2}Fläche = \?$/, (m) => [(m[1] * m[2] * m[3]) / 2, 'cm²']],
+    [/^(?:Von|In) (\d+) .*? (\d+)[- ].*Relative Häufigkeit = \?$/, (m) => [(100 * m[2]) / m[1], '%']],
+    [/^An (\d+) von (\d+) Tagen .*Relative Häufigkeit = \?$/, (m) => [(100 * m[1]) / m[2], '%']],
+    [/^Wer trifft besser\? {2}Rot: (\d+) von (\d+) Würfen {2}Blau: (\d+) von (\d+) Würfen$/, (m) => ({ word: m[1] * m[4] > m[3] * m[2] ? 'Rot' : m[1] * m[4] < m[3] * m[2] ? 'Blau' : 'beide gleich' })],
+    [/^Ein Würfel fällt (\d+)-mal\. .*Sechs\?$/, (m) => m[1] / 6],
+    [/^Eine Münze fällt (\d+)-mal\. .*Zahl\?$/, (m) => m[1] / 2],
+    [/^Glücksrad, (\d) gleiche Felder, (\d+)-mal gedreht\. .*Rot\?$/, (m) => m[2] / m[1]],
+    [/^Von (\d+) .*? (\d+)\D*\. {2}Bei (\d+) etwa \?$/, (m) => (m[2] * m[3]) / m[1]],
+    [/^Welche Würfelreihe kommt/, () => [1000, 'Würfe']],
+    [/^Welche Reihe von Münzwürfen/, () => [3, 'Würfe']],
+    [/^(Die Münze zeigt \S+mal|Zweimal kam|Zehnmal kam|Du würfelst sechsmal)/, (m) => ({ word: /Münze/.test(m[1]) ? 'beides gleich' : /kam/.test(m[1]) ? 'gleich oft' : 'eher nicht' })],
+    [/^Proportional\? {2}x: ([\d, ]+) {2}y: ([\d, ]+)$/, (m) => ({ word: howTogether(...m.slice(1, 3).map((list) => list.split(', ').map(Number))) })],
+    [/^Proportional\? {2}(\D+\d*\D*)$/, (m) => ({ word: Object.keys(TOGETHER).find((sort) => TOGETHER[sort].test(m[1])) })],
+    [/^(Direkt|Indirekt) proportional: Zu (\d+) gehört (\d+)\. {2}Zu (\d+) gehört \?$/, (m) => (m[1] === 'Direkt' ? (m[3] * m[4]) / m[2] : (m[2] * m[3]) / m[4])],
+    [/^(?:\d+ (?:Eier kochen|Kinder singen|Hemden trocknen|Drachen fliegen)|Ein Zug mit \d+).*? (\d+) (Minuten|Stunden)/, (m) => [+m[1], m[2]]],
+    [/^Du bist (\d+), deine Schwester (\d+)\. Wie alt ist sie, wenn du (\d+) bist\?$/, (m) => [m[2] - m[1] + +m[3], 'Jahre']],
+    [/^Taxi: (\d+) € Grundgebühr, dazu (\d+) € für jeden Kilometer\. {2}(\d+) km = \?$/, (m) => [+m[1] + m[2] * m[3], '€']],
     [/^Netto (\d+) €, dazu (\d+) % Steuer\. {2}Brutto = \?$/, (m) => [(m[1] * (100 + +m[2])) / 100, '€']],
     [/^Mit (\d+) % Steuer kostet es (\d+) €\. {2}Ohne Steuer = \?$/, (m) => [(m[2] * 100) / (100 + +m[1]), '€']],
     [/^Rechnung über (\d+) €, (\d+) % Skonto\. {2}Du zahlst = \?$/, (m) => [(m[1] * (100 - m[2])) / 100, '€']],
@@ -89,6 +112,7 @@ const WAYS = [
     [/^(\d+) von (\d+) [A-Z][a-zä]+ [a-z ]+\. Wie viel Prozent sind das\?$/, (m) => [(100 * m[1]) / m[2], '%']],
     [/^Wie groß ist der Mittelwert von ([\d, u]+nd \d+)\?$/, (m) => sum(all(m[1])) / all(m[1]).length],
     [/^Wie groß ist der Median von ([\d, u]+nd \d+)\?$/, (m) => middle(all(m[1]))],
+    [/^Wie groß ist der Modalwert von ([\d, u]+nd \d+)\?$/, (m) => { const row = all(m[1]), times = (one) => row.filter((each) => each === one).length; return row.reduce((best, one) => (times(one) > times(best) ? one : best)); }],
     [/^Wie groß ist die Spannweite von ([\d, u]+nd \d+)\?$/, (m) => Math.max(...all(m[1])) - Math.min(...all(m[1]))],
     [/^Dreieck: Zwei Winkel haben (\d+)° und (\d+)°\. {2}Der dritte = \?$/, (m) => [180 - m[1] - m[2], '°']],
     [/^Viereck: Drei Winkel haben (\d+)°, (\d+)° und (\d+)°\. {2}Der vierte = \?$/, (m) => [360 - m[1] - m[2] - m[3], '°']],

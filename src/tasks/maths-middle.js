@@ -139,8 +139,15 @@ export function angles(random, { from }) {
     return about(`Eine Gerade kreuzt zwei Parallelen. Winkel: ${one}°.  ${name} = ?`, one, [180 - one, 360 - one, one + 10], `${why} und sind gleich groß: ${one}°.`, crossFigure(one, name));
 }
 
+/** The number that stands there most often: three times, another one twice. */
+function mostOften(random) {
+    const [often, twice, ...once] = shuffled(random, Array.from({ length: 18 }, (_, i) => i + 2)).slice(0, 4), numbers = shuffled(random, [often, often, often, twice, twice, ...once]);
+    return number(random, `Wie groß ist der Modalwert von ${numbers.slice(0, -1).join(', ')} und ${numbers.at(-1)}?`, often, [twice, ...once], `Der Modalwert kommt am häufigsten vor: Die ${often} steht dreimal da.`);
+}
+
 /** Of numbers in a row the one in the middle, and from the smallest to the largest. */
 export function dataValues(random) {
+    if (integer(random, 0, 4) === 0) return mostOften(random);
     const many = pick(random, [5, 5, 7]), numbers = shuffled(random, Array.from({ length: 24 }, (_, i) => i + 2)).slice(0, many), row = [...numbers].sort((a, b) => a - b), middle = row[(many - 1) / 2], wide = row.at(-1) - row[0], said = `${numbers.slice(0, -1).join(', ')} und ${numbers.at(-1)}`;
     if (integer(random, 0, 1)) return number(random, `Wie groß ist der Median von ${said}?`, middle, [numbers[(many - 1) / 2], row[(many + 1) / 2], row[(many - 3) / 2]], `Der Größe nach: ${row.join(', ')}. In der Mitte steht ${middle}.`);
     return number(random, `Wie groß ist die Spannweite von ${said}?`, wide, [row.at(-1), row.at(-1) - row[1], wide + 1], `Größte minus kleinste Zahl: ${row.at(-1)} ${MINUS} ${row[0]} = ${wide}.`);

@@ -122,7 +122,7 @@ export const MORE_WORDS = [
         { de: 'Erkenntnis', en: 'insight', from: 11, also: { en: ['knowledge'] } },
         { de: 'Annahme', en: 'assumption', from: 11 },
         { de: 'Schlussfolgerung', en: 'conclusion', from: 11 },
-        { de: 'Gegenargument', en: 'counterargument', from: 11 },
+        { de: 'Einwand', en: 'objection', from: 11 },
         { de: 'Stellungnahme', en: 'statement', from: 11 },
         { de: 'Nachhaltigkeit', en: 'sustainability', from: 9 },
         { de: 'Verbraucher', en: 'consumer', from: 9 },

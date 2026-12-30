@@ -1,5 +1,5 @@
 // Which chapter of the exercise book has lessons of its own; several for one chapter take turns by chance. Every other chapter is taught out of its steps and tasks (plan.js).
-import { bothCommas, commaMoves, eachWithEach, inARow, minusOnTop, whatSuitsFirst, wholeFromPart } from './amounts.js';
+import { bothCommas, commaMoves, eachWithEach, inARow, minusOnTop, whatSuitsFirst, wholeFromPart, whatIsThereMost } from './amounts.js';
 import { asIfItWereANumber, backwards, besideAndLifted, levelThere, mostOfIt, outsideInside, placeByPlace, roundAndRound, sameSteepness, squaresThenRoot, topFirst, upperMinusLower } from './calculus.js';
 import { everySide, layerOnLayer, onceAroundWithMatches, onlyTheLids, platesRodsCubes, rowByRow, sixFields, towerByTower, twoStepsOn } from './blocks.js';
 import { alongTheBranches, countedOnce, newWhole, onAverage } from './chance.js';
@@ -12,6 +12,8 @@ import { moreByWay, shorterAndShorter } from './rates.js';
 import { backToBefore, forAYear, interestOnInterest, monthByMonth, taxOnTop } from './money.js';
 import { fromOneCorner, layersInside, likeACorner, sixAlike, twoNames, wrappedAround } from './bodies.js';
 import { belowOne, commaRunsRight, squareComesOut } from './tens.js';
+import { chanceForgets, ofHundred, whoIsBetter } from './frequency.js';
+import { neitherNor, sameFactor, sameProduct } from './proportion.js';
 import { digitBehind, firstInBoth, largestInBoth, nearEnough, smallBeforeLarge } from './whole.js';
 import { askForThePart, hearTheVowel, littleWords, madeIntoNouns, onlyThought, otherVowel, sameStem, sharpAndAgain, toldOn, whatItTells, whichHelper } from './grammar.js';
 import { almostNothing, bendTurns, evenOrOdd, highAndLong, insideTurnsRound, meetWithoutJump, middleIsHighest, whereItTears } from './graphs.js';
@@ -139,8 +141,10 @@ const SCRIPTS = {
     'math:rootTerms': () => [squareComesOut],
     'math:rounding': () => [digitBehind, nearEnough],
     'math:romanNumbers': () => [smallBeforeLarge],
+    'math:frequency': () => [ofHundred, whoIsBetter, chanceForgets],
+    'math:proportions': () => [sameFactor, sameProduct, neitherNor],
     'math:inCommon': () => [largestInBoth, firstInBoth],
-    'math:dataValues': () => [inARow],
+    'math:dataValues': () => [inARow, whatIsThereMost],
     'math:percentTurned': () => [wholeFromPart],
     'math:linkedTerms': () => [whatSuitsFirst],
     'math:equationWithSigns': () => [signsToo],
