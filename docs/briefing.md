@@ -31,7 +31,7 @@ To the fifteen questions of the decision page, word for word, and the wishes tha
 | Dragon book like an old manuscript | "Ja, ersetzt das alte Buch. More medieval" | techartist (`src/book/`) | done: a page for every land and for every dragon the child has met, all drawn by code (`src/book/leaf/`) |
 | Tree house in the forest valley | "Ja, auch für die anderen Täler" | map session (`src/data/works.js`) | at work: lighthouse, ice slide, observatory, sundial, windmill, smithy and sailing boat, their sums are written, their pictures are being painted |
 | Landscape in Drachenflug | "Ja, alle Länder so" | artist | at work on the other six |
-| Old and wise dragons | "Ja, einbauen. Horn hair depth issue" | techartist | open |
+| Old and wise dragons | "Ja, einbauen. Horn hair depth issue" | techartist (`src/care/growth.js`, `wild.js`, `src/dragons/form/parted.js`) | done, 2026-12-30: four of a hundred wild ones are old, never the first one met; a dragon gets old by very many tasks only; hair goes round horns |
 | Magic things | "A Wegzeichen, B Tor, C Quelle, D Herd. Herd missing something visual" | map session: A, B, C on the map (`src/map/wayside*.js`, `src/data/wayside.js`); artist: D | A, B, C done, 2026-12-30; D: a new picture of the hearth is with the owner |
 | Hungry creatures and stone guardian | "Weg damit"; "No star in adventure. Ember crystals to colkect, dragons to free, void to fight" | coder, artist | done, 2026-12-30: the pictures are deleted, too |
 | Desert cavern | "Nein, so lassen. Refine. Use desert river canyons as samples" | artist | the painting stays; a refined one first as a sample |

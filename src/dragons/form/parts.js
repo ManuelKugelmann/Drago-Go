@@ -30,7 +30,7 @@ export function tube(line, wide, { flat = 1, across = [0, 0, 1], tones, around =
             corners.push(a, b, a + around, b, b + around, a + around);
         }
     });
-    return outwards({ at, out, tone, corners });
+    return outwards({ at, out, tone, corners, ring: around });
 }
 
 /** Thin skin from a row of roots to a row of tips, a little thick at the root. tones: [root, tip] for every ray */
@@ -75,13 +75,13 @@ export function outwards(piece) {
 }
 
 /** The same piece on the other side of the dragon. */
-export function mirrored({ at, out, tone, corners, rounds, grain, cut, folded }) {
+export function mirrored({ at, out, tone, corners, rounds, grain, cut, folded, ring }) {
     const turned = (list) => list.map((value, i) => (i % 3 === 2 ? -value : value));
-    return { at: turned(at), out: turned(out), tone, rounds, grain, cut, folded: folded && { at: turned(folded.at), out: turned(folded.out) }, corners: corners.map((_, i) => corners[i - (i % 3) + [0, 2, 1][i % 3]]) };
+    return { at: turned(at), out: turned(out), tone, rounds, grain, cut, ring, folded: folded && { at: turned(folded.at), out: turned(folded.out) }, corners: corners.map((_, i) => corners[i - (i % 3) + [0, 2, 1][i % 3]]) };
 }
 
 const ROUND = [[0.5, 0.86], [0.85, 0.5], [1, 0.06]], OPEN = 0.004; // [how far on, how wide] the end of a blunt horn, both in half widths of it; heights: narrower ones end in a point
-const DEGREE = Math.PI / 180, STEPS = 11, RING = 0.03; // from one ring of a horn to the next, heights
+const DEGREE = Math.PI / 180, STEPS = 11, RING = 0.03, THICK = 0.02; // from one ring of a horn to the next, half how wide one is whose corners would be seen: heights
 /**
  * A horn. root: where it begins, lean: degrees it leans back there, bend: degrees it turns back on its whole way, long, wide: at the root, half; spread: [at the root, at the tip] how far aside it goes, seat: so much of it is in the head, blunt: 0 a point .. 1, grain: 'ringed' | 'faceted' | 'grooved',
  * lit, dark: its colours -> { line, wide, pieces: of tube() }
@@ -95,16 +95,17 @@ export function horn({ root, lean, bend, long, wide, spread, seat = 0, blunt = 0
         tones.push(mix(dark, lit, Math.min(1, free * 1.7)));
     }
     const end = widths.at(-1), way = unit(add(line.at(-1), line.at(-2), -1)), rounded = end > OPEN ? ROUND : [];
-    const pieces = [tube([...line, ...rounded.map(([on]) => add(line.at(-1), way, on * end))], [...widths, ...rounded.map(([, much]) => much * end)], { tones: [...tones, ...rounded.map(() => tones.at(-1))], around: grain === 'faceted' ? 4 : 6, rings: grain === 'ringed' ? Math.round(long / RING) : 0 })];
+    const pieces = [tube([...line, ...rounded.map(([on]) => add(line.at(-1), way, on * end))], [...widths, ...rounded.map(([, much]) => much * end)], { tones: [...tones, ...rounded.map(() => tones.at(-1))], around: grain === 'faceted' ? 4 : wide > THICK ? 10 : 6, rings: grain === 'ringed' ? Math.round(long / RING) : 0 })];
     for (const { t, turn, long: share, wide: thick, bend: bows = 0 } of tines) pieces.push(...horn({ root: along(line, t), lean: lean + bend * t + turn, bend: bows, long: long * share, wide: along(widths, t) * thick, spread: [spread[0] * 0.7 + (spread[2] ?? 0), spread[1] + (spread[2] ?? 0) * 0.6], grain, lit, dark, steps: Math.ceil(steps * 0.6) }).pieces);
     return { line, pieces };
 }
 
-/** The hide round a root, with folds and an uneven edge. line: [below, above] along what grows there, wide: half of that. */
-export function collar([below, above], thick, { wide, high, uneven, folds }, { lit, dark }) {
-    const way = unit(add(above, below, -1)), at = [0, 0.45, 0.8, 1].map((share) => add(below, add(above, below, -1), share * (1 + high / Math.hypot(...add(above, below, -1))) )), around = 7;
-    const piece = tube(at, [0.55, wide * 1.02, wide * 0.97, 1.02].map((much) => thick * much), { tones: [lit, mix(lit, dark, 0.05), mix(lit, dark, 0.2), mix(lit, dark, 0.75)], around, rings: folds });
+const EDGE = [0.6, -0.5, 0.2, 0.9, -0.2, -0.8, 0.4]; // how uneven the edge of the hide is, round a root
+/** The hide round a root, with folds and an uneven edge. line: [below, above] along what grows there, wide: half of that. foot: how much wider than what grows there it is where it comes out of the skin, heights: it rises to the root from all around; sides: corners round it */
+export function collar([below, above], thick, { wide, high, uneven, folds, foot, sides = EDGE.length }, { lit, dark }) {
+    const way = unit(add(above, below, -1)), at = [0, 0.45, 0.8, 1].map((share) => add(below, add(above, below, -1), share * (1 + high / Math.hypot(...add(above, below, -1))) )), around = sides, widths = [foot ? thick + foot : thick * 0.55, foot ? (thick * (1 + wide) + foot) / 2 : thick * wide * 1.02, thick * wide * 0.97, thick * 1.02];
+    const piece = tube(at, widths, { tones: [lit, mix(lit, dark, 0.05), mix(lit, dark, 0.2), mix(lit, dark, 0.75)], around, rings: folds });
     piece.rounds = at.flatMap(() => Array.from({ length: around }, (_, k) => 1 - Math.abs((k / around) * 2 - 1)));
-    for (let i = 2; i < 4; i++) for (let k = 0; k < around; k++) { const off = uneven * (i - 1.4) * [0.6, -0.5, 0.2, 0.9, -0.2, -0.8, 0.4][k]; for (let j = 0; j < 3; j++) piece.at[(i * around + k) * 3 + j] += way[j] * off; }
+    for (let i = 2; i < 4; i++) for (let k = 0; k < around; k++) { const off = uneven * (i - 1.4) * along([...EDGE, EDGE[0]], k / around); for (let j = 0; j < 3; j++) piece.at[(i * around + k) * 3 + j] += way[j] * off; }
     return piece;
 }
