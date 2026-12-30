@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { drawnFigure as drawn } from '../src/tasks/figure-drawing.js';
 import { divideFigure, hintOf, minusFigure, pairFigure, plusFigure, restFigure, signsFigure, stopsOf, timesFigure } from '../src/tasks/figures.js';
 import { MATHS_GENERATORS } from '../src/tasks/maths.js';
-import { cornersOf } from '../src/tasks/shape-figures.js';
+import { cornersFigure, cornersOf } from '../src/tasks/shape-figures.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
@@ -94,6 +94,13 @@ test('shapes, angles and per cent: every number written at them stands in the ta
         onPaper(task.figure, name);
     }
     assert.deepEqual([...seen].sort(), ['angle', 'box', 'circle', 'column', 'corners', 'cross', 'flat', 'graph', 'grow', 'parts', 'pie', 'polygon', 'sides', 'solid', 'square', 'steps', 'strip', 'thales', 'tree', 'turn', 'twice']);
+});
+
+test('the angles of any quadrilateral and triangle that is asked are written side by side', () => {
+    for (let a = 20; a <= 80; a += 5) for (let b = 20; b <= 80; b += 5) {
+        onPaper(cornersFigure([a, b, 180 - a - b]), `${a}, ${b}`);
+        for (let c = Math.max(60, 185 - a - b); c <= 120; c += 5) { const figure = cornersFigure([a, b, c, 360 - a - b - c]); if (figure) onPaper(figure, `${a}, ${b}, ${c}`); }
+    }
 });
 
 test('a shape has the angles that are written into it', () => {
