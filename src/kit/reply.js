@@ -15,8 +15,8 @@ export function reply(button, how) {
     button.classList.add('reply');
     return speaks(button, () => [button.offsetWidth / 2 + OUT[0], button.offsetHeight + roomUnder(button)], how);
 }
-/** The same for what the child picks inside the dragon's own balloon: without a tail, for a tail would say that the dragon speaks it. */
+/** The same for what the child picks inside the dragon's own balloon: without a tail, for a tail would say that the dragon speaks it, and round its whole box, so that several beside each other are of one shape and keep apart. */
 export function choice(button) {
     button.classList.add('reply');
-    return speaks(button, () => null);
+    return speaks(button, () => null, { whole: true });
 }
