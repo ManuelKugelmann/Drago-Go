@@ -228,6 +228,28 @@ export const GERMAN_PRIMARY = [
             ['Womit hilft man dem Igel?', 3, 'mit einem Laubhaufen', ['mit Milch', 'mit einer Decke', 'mit Nüssen', 'mit einer Lampe']],
         ] },
     ] },
+    { id: 'findling', from: 4, to: 6, place: 'encounter-field', title: 'Der Stein, der gewandert ist', pages: [
+        { say: ['Mitten auf einem Acker vor den Alpen liegt ein Stein, so groß wie ein Auto.', 'Weit und breit gibt es dort keinen Felsen, von dem er gefallen sein könnte.', 'Früher erzählten sich die Leute, ein Riese habe ihn im Zorn geworfen.', 'Solche Steine nennt man Findlinge.'], asks: [
+            ['Warum wunderten sich die Leute über den Stein?', 1, 'Es gibt dort keinen Felsen.', ['Er war ganz weich.', 'Er lag jeden Tag woanders.', 'Er leuchtete in der Nacht.', 'Er war hohl.']],
+            ['Wie groß ist der Stein?', 0, 'wie ein Auto', ['wie ein Ball', 'wie ein Berg', 'wie ein Schuh', 'wie ein Riese']],
+            ['Welcher Satz erzählt eine alte Sage?', 2],
+        ] },
+        { say: ['Eine Forscherin schlägt ein kleines Stück vom Findling ab.', 'Unter dem Mikroskop sieht sie, aus welchen Körnern er gemacht ist.', 'Genau solches Gestein kennt sie aus einem Tal in den Alpen, viele Kilometer entfernt.', 'Also muss etwas sehr Starkes den Stein hierhergetragen haben.'], asks: [
+            ['Womit untersucht die Forscherin den Stein?', 1, 'mit dem Mikroskop', ['mit einer Waage', 'mit einem Magneten', 'mit einem Fernrohr', 'mit dem Thermometer']],
+            ['Woher stammt der Stein?', 2, 'aus einem Tal in den Alpen', ['aus dem Meer', 'aus einer Burgmauer', 'vom Mond', 'aus dem Acker']],
+            ['In welchem Satz zieht die Forscherin einen Schluss?', 3],
+        ] },
+        { say: ['Vor etwa 20 000 Jahren war es viel kälter als heute.', 'Aus den Tälern der Alpen schoben sich Gletscher weit ins flache Land.', 'Ein Gletscher ist ein Strom aus Eis und fließt langsamer als eine Schnecke, oft nur einige Zentimeter am Tag.', 'Er trägt Steine mit, die von den Bergen auf ihn gefallen sind.'], asks: [
+            ['Wie weit fließt ein Gletscher oft an einem Tag?', 2, 'einige Zentimeter', ['einige Kilometer', 'einen halben Kilometer', 'hundert Meter', 'gar nicht']],
+            ['Woher hat der Gletscher die Steine?', 3, 'Sie fielen von den Bergen.', ['Menschen legten sie darauf.', 'Er fand sie im Meer.', 'Sie wuchsen im Eis.', 'Der Wind trug sie her.']],
+            ['Was ist ein Gletscher?', 2, 'ein Strom aus Eis', ['ein Berg aus Sand', 'ein tiefer See', 'eine Schnecke', 'ein großer Stein']],
+        ] },
+        { say: ['Als es wärmer wurde, schmolz das Eis.', 'Das Wasser lief davon, aber die schweren Steine blieben liegen, wo sie gerade waren.', 'Manche Bauern haben ihren Findling gesprengt, weil er beim Pflügen störte.', 'Andere stehen heute unter Schutz, denn sie verraten, wie weit das Eis einmal gekommen ist.'], asks: [
+            ['Warum blieben die Steine liegen?', [0, 1], 'Das Eis, das sie trug, war geschmolzen.', ['Ein Riese hielt sie fest.', 'Sie froren am Boden an.', 'Die Bauern brauchten sie.', 'Der Wind hörte auf.']],
+            ['Was störte manche Bauern?', 2, 'Der Stein war beim Pflügen im Weg.', ['Der Stein war zu kalt.', 'Zu viele Leute sahen ihn an.', 'Er gehörte ihnen nicht.', 'Er warf zu viel Schatten.']],
+            ['Was verrät uns ein Findling?', 3, 'wie weit das Eis gekommen ist', ['wie alt der Bauer ist', 'wo ein Riese wohnte', 'wann es regnet', 'wie tief der Acker ist']],
+        ] },
+    ] },
     { id: 'lu-und-wind', from: 1, to: 2, place: 'encounter-field', title: 'Lu und der Wind', pages: [
         { say: ['Lu ist ein kleiner Drache.', 'Er sitzt auf dem Zaun.', 'Der Wind ist stark.'], asks: [
             ['Wo sitzt Lu?', 1, 'auf dem Zaun', ['auf dem Dach', 'im Gras', 'im Nest', 'auf dem Stein']],
