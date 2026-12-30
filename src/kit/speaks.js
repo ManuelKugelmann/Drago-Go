@@ -34,7 +34,7 @@ function linesOf(node, wide) {
     return lines;
 }
 
-/** node: a placed box with its words in a child. mouthOf(): where the mouth is, [x, y] px from the box's upper left corner; without it the tail goes where the style sheet has one.
+/** node: a placed box with its words in a child. mouthOf(): where the mouth is, [x, y] px from the box's upper left corner, null: no tail; without it, or where it says undefined, the tail goes where the style sheet has one.
  * The balloon is drawn round the words themselves, so they stand in its middle, however large the box is (balloon.js, around). The style sheet may say --mouth-far.
  * whole: round the whole box instead, whose size stays while the words in it change. -> { again(): look anew, stop(): for a box that goes on without it; one that is taken away needs nothing } */
 export function speaks(node, mouthOf = null, { whole = false } = {}) {
@@ -43,7 +43,7 @@ export function speaks(node, mouthOf = null, { whole = false } = {}) {
         const wide = node.offsetWidth, high = node.offsetHeight;
         if (!wide || !high) return;
         if (!node.textContent) { node.querySelector(':scope > .balloon')?.remove(); return; } // nothing is said
-        const mouth = (mouthOf ? mouthOf() : tailOf(node, wide, high))?.map(Math.round) ?? null, { x, y, full, ...size } = around(whole ? [] : linesOf(node, wide), wide, high);
+        const at = mouthOf?.(), mouth = (at === undefined ? tailOf(node, wide, high) : at)?.map(Math.round) ?? null, { x, y, full, ...size } = around(whole ? [] : linesOf(node, wide), wide, high);
         const [left, top, broad, tall] = [x, y, size.wide, size.high].map(Math.round), key = [left, top, broad, tall, full, mouth].join(' '), old = node.querySelector(':scope > .balloon');
         if (old && key === drawn) return; // a screen that sets new words may have taken it away
         drawn = key;

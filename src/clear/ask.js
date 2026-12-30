@@ -22,7 +22,7 @@ import { firstStep } from '../tasks/help.js';
 import { picturesFor } from '../tasks/language.js';
 import { drawQuestion } from './question.js';
 
-const RIGHT_SHOWN = 650, EDGE = 8, NARROW = 220, TAIL = 12, ROUND = 12, KEPT = 24, LOOKED = 1500; // ms; px, the third: the least width of a question; questions for which the numbers of answers are mixed; keys that are remembered; ms for a drawing
+const RIGHT_SHOWN = 650, EDGE = 8, NARROW = 220, TAIL = 12, ROUND = 12, KEPT = 24, LOOKED = 1500, MOUTH = 0.72; // ms; px, the third: the least width of a question; questions for which the numbers of answers are mixed; keys that are remembered; ms for a drawing
 const LONG = 16; // letters
 const AGAIN_FROM = 3; // so many answers to pick from: then a wrong one leaves a second try
 let recent = []; // the last questions at any piece, so none comes twice in a row
@@ -54,9 +54,9 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     question.setAttribute('role', 'status');
     node.append(question, row, write);
     node.hidden = true;
-    speaks(node);
+    speaks(node, () => mouth);
     host.append(node);
-    let at = null, locked = false, spot = null, written = null; // written: see tasks/entry.js
+    let at = null, locked = false, spot = null, written = null, mouth; // written: see tasks/entry.js; mouth: of the dragon beside the bubble, from its corner; undefined: the style sheet says it
 
     /** plain: nothing painted or drawn, where the bubble has no room for it */
     const draw = (id, plain) => {
@@ -188,6 +188,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         spot = next && { ...next, top };
         if (!spot || node.hidden) return;
         node.style.width = '';
+        mouth = undefined;
         const { x, y, height, keep } = spot, wide = host.clientWidth, high = host.clientHeight, over = y - height - TAIL - node.offsetHeight, beside = over < top + EDGE;
         node.classList.toggle('beside', beside);
         let left = Math.max(EDGE, Math.min(wide - node.offsetWidth - EDGE, x - node.offsetWidth / 2)), down = over;
@@ -197,9 +198,11 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
                 const right = x > wide / 2, room = keep ? (right ? keep[0] : wide - keep[1]) - 2 * EDGE : 0;
                 if (room >= NARROW && room < node.offsetWidth) node.style.width = `${room}px`;
                 left = right ? EDGE : wide - node.offsetWidth - EDGE;
+                if (right ? left + node.offsetWidth < x : left > x) mouth = [x - left, y - MOUTH * height];
             }
             down = under ? y + EDGE : wide > high ? Math.max(top + EDGE, (high - node.offsetHeight) / 2) : top + EDGE;
         }
+        if (mouth) mouth[1] -= down;
         node.style.left = `${left}px`;
         node.style.top = `${down}px`;
         node.style.setProperty('--tail', `${Math.max(16, Math.min(node.offsetWidth - 30, x - left - 7))}px`);
