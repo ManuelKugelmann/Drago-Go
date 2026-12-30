@@ -1,5 +1,5 @@
 """Paints what the endless land behind the garden is made of and what one holds there, public/art/land/, by code.
-Seamless tiles, 512 x 512, in the manner of the layers of "Steinschatz" (paint-layers.py): the face of hewn stone, boards, straw, fibre plants. Earth, roots and the vein of crystals: paint-underground.py.
+Seamless tiles, 512 x 512: the face of hewn stone, boards, straw, fibre plants. Earth, roots and the vein of crystals: paint-underground.py.
 Things, 96 x 96: glove, spyglass, shovel, crystal lamp (its crystal is the painted one of the caves), a whole small ladder for the board.
 The ladder in the land, 96 x 96, one cell each: a piece that goes on above and below, and its upper end.
 
@@ -7,11 +7,33 @@ The ladder in the land, 96 x 96, one cell each: a piece that goes on above and b
 """
 import importlib, math, random, sys
 
-from cel import body, edge, mix, painted, painting
+import numpy as np
+from PIL import Image
 
-layers = importlib.import_module('paint-layers')
-around, dots, spread = layers.around, layers.dots, layers.spread
-ART = layers.ART.parent / 'land'
+from cel import body, edge, mix, painted, painting
+from joinery import ART as ALL
+
+patches = importlib.import_module('paint-floors').patches
+ART = ALL / 'land'
+
+
+def around(x, y, reach, draw):
+    """What reaches over an edge comes in again on the other side."""
+    return ''.join(draw(x + a, y + b) for a in (-100, 0, 100) for b in (-100, 0, 100) if -reach < x + a < 100 + reach and -reach < y + b < 100 + reach)
+
+
+def spread(chance, count, apart, tries=4000):
+    """Places that keep their distance, also over the edges. -> [(x, y)]"""
+    found = []
+    for _ in range(tries):
+        if len(found) == count: break
+        x, y = chance.uniform(0, 100), chance.uniform(0, 100)
+        if all(min(abs(x - a), 100 - abs(x - a)) ** 2 + min(abs(y - b), 100 - abs(y - b)) ** 2 > apart ** 2 for a, b in found): found.append((x, y))
+    return found
+
+
+def dots(chance, count, size, colours, opacity=0.8):
+    return ''.join(around(x, y, 1, lambda px, py, r=chance.uniform(*size), colour=chance.choice(colours): f'<ellipse cx="{px:.2f}" cy="{py:.2f}" rx="{r:.2f}" ry="{r * 0.75:.2f}" fill="{colour}" opacity="{opacity}"/>') for x, y in ((chance.uniform(0, 100), chance.uniform(0, 100)) for _ in range(count)))
 
 
 def plank(c):
@@ -150,9 +172,19 @@ def ladder(c):
 THINGS = {'glove': glove, 'spyglass': spyglass, 'shovel': shovel, 'lamp': lamp, 'ladder': ladder}
 PIECES = {'ladder-goes-on': rungs, 'ladder-ends': lambda c: rungs(c, 6)}  # one above the other: hardly any brush strokes, they would not meet
 
+def paint(names):
+    """Paints these of the tiles, six at a time: broad patches of its colours, on them what the material is made of."""
+    for first in range(0, len(names), 6):
+        six = names[first:first + 6]; drawn = painted([(name, TILES[name][3](random.Random(name))) for name in six], 512)
+        for name in six:
+            colours, wide, stretch = TILES[name][:3]; ground = patches(np.random.default_rng(len(name) * 7 + 3), [[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in colours], wide, stretch)
+            over = np.asarray(drawn[name]).astype(float); cover = over[..., 3:] / 255; out = ART / f'{name}.webp'
+            Image.fromarray((ground * (1 - cover) + over[..., :3] * cover).clip(0, 255).round().astype(np.uint8)).save(out, quality=80, method=6); print(out.name, out.stat().st_size)
+
+
 if __name__ == '__main__':
     wanted = lambda table: [name for name in table if not sys.argv[1:] or name in sys.argv[1:]]
-    layers.paint(TILES, ART, wanted(TILES))
+    paint(wanted(TILES))
     for things, rough in ((THINGS, 0.1), (PIECES, 0.02)):
         for name, picture in (painted([(name, things[name](random.Random(name))) for name in wanted(things)], 96, rough) if wanted(things) else {}).items():
             picture.save(ART / f'{name}.webp', quality=88, method=6)

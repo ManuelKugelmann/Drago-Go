@@ -32,7 +32,9 @@ mix = lambda a, b, share: a * (1 - share[..., None]) + b * share[..., None]
 
 
 def soft(field, across, down=None):
-    return cv2.GaussianBlur(np.tile(field, (3, 3)).astype(np.float32), (0, 0), across, sigmaY=down or across)[H:2 * H, W:2 * W]
+    """Blurred by so many px, over the edges too."""
+    fall = lambda count, px, waves: np.exp(-2 * (np.pi * px * waves(count)) ** 2)
+    return np.fft.irfft2(np.fft.rfft2(field) * fall(H, down or across, np.fft.fftfreq)[:, None] * fall(W, across, np.fft.rfftfreq), (H, W)).astype(np.float32)
 
 
 def drift(seed, across, down):
@@ -41,8 +43,8 @@ def drift(seed, across, down):
     return field / (field.std() * 2)
 
 
-def clods(seed, size, keep, wobble):
-    """Lumps about `size` units across. keep(x, y): how likely one lies there. -> its slant (x, y), how high each point of it is 0..1, which one it is, how near its rim 0..1"""
+def clods(seed, size, keep, wobble, close=False):
+    """Lumps about `size` units across. keep(x, y): how likely one lies there; close: they fill the ground, only cracks between them. -> its slant (x, y), how high each point of it is 0..1, which one it is, how near its rim 0..1"""
     rng = np.random.default_rng(seed)
     many = round(4.2 * (W / UNIT[0]) * (H / UNIT[1]) / size ** 2)
     spots = np.stack([rng.uniform(0, W, many), rng.uniform(0, H, many)], 1)
@@ -57,7 +59,8 @@ def clods(seed, size, keep, wobble):
     far, which = cKDTree(all_).query(at.reshape(-1, 2), k=2, workers=4)
     far, which = far.reshape(H, W, 2), which.reshape(H, W, 2)[..., 0]
     radius = (size * rng.uniform(0.42, 0.72, len(spots)))[which % len(spots)]
-    inside = np.minimum((far[..., 1] - far[..., 0]) / size * 2.4, (radius - far[..., 0]) / size * 3.4)
+    inside = (far[..., 1] - far[..., 0]) / size * 2.4
+    if not close: inside = np.minimum(inside, (radius - far[..., 0]) / size * 3.4)
     away = at - all_[which]
     slant = rng.normal(0, 0.34, (len(spots), 2))[which % len(spots)]
     return away / size * 1.25 + slant, np.clip(inside, 0, 1), which % len(spots), len(spots), rng
