@@ -2,18 +2,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createShovel } from '../src/land/carve.js';
-import { cellAt, dugIn, isGround, validLand, withCell } from '../src/land/cells.js';
+import { cellAt, dugIn, isSoil as soil, validLand, withCell } from '../src/land/cells.js';
 import { createClods } from '../src/land/clods.js';
 import { outlines, roomIn } from '../src/land/contour.js';
 import { NET, createField, openShare, read, written } from '../src/land/field.js';
 import { afterDig, digPlan } from '../src/land/build.js';
-import { withThing } from '../src/land/garden.js';
+import { withThing, walkerSees } from '../src/land/garden.js';
+import { stands, wayInto, wayTo } from '../src/land/roam.js';
+import { createStroke, scoops } from '../src/land/stroke.js';
 import { groundOf } from '../src/land/room.js';
 import { chance, createGround } from '../src/land/ground.js';
 import { DIG, LAND, PIECES } from '../src/data/land.js';
 
 const SEED = 777, ground = createGround(SEED), clods = createClods(SEED), lawn = ground.lawnAt(0);
-const soil = (cell) => isGround(cell) && (!PIECES[cell.kind] || cell.kind === 'earth');
 const field = createField({ ground, clods, soil }), shovel = createShovel({ field, ground, soil, seed: SEED }), fresh = () => validLand(null, SEED);
 const cellsIn = ([ax, ay], [bx, by]) => { const all = []; for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) all.push([x, y]); return all; };
 /** Drawn along a way in many steps, as a finger does, and lifted. */
@@ -133,4 +134,104 @@ test('the outline of a hole is a closed ring round it; ground that stands in a h
     assert.equal(outlines(net(() => 1), wide, wide).length, 0);
     const corners = outlines(net((x, y) => (x + y) % 2 - 0.5), wide, wide);
     assert.ok(corners.every((one) => one.length >= 4), 'open corners that touch');
+});
+
+const tools = { ground, field, shovel };
+/** Drawn with the finger: set in at the first point, along the others, lifted. */
+const byFinger = (land, [first, ...others]) => { const stroke = createStroke(tools, land, first); others.forEach(stroke.to); return { stroke, ...stroke.lifted() }; };
+
+test('a stroke shows its cut while the finger is down, and takes the cells when it is lifted', () => {
+    const [x, y] = plain(9, 7), land = fresh(), stroke = createStroke(tools, land, [x + 2, y + 3]);
+    stroke.to([x + 6, y + 3.4]);
+    assert.ok(dugIn(stroke.land(), x + 4, y + 2));
+    assert.deepEqual(stroke.land().cells, land.cells, 'the finger is still down');
+    const { land: next, plan, end } = stroke.lifted();
+    assert.ok(plan.takes.length >= 4 && plan.takes.every(([u, v]) => cellAt(ground, next, u, v).kind === 'air'));
+    assert.deepEqual(end, [x + 6, y + 3.4]);
+    assert.deepEqual(land, fresh(), 'the land before is left as it was');
+});
+
+test('what was built or stands under the finger comes away whole and gives its price back, beside its line it stays', () => {
+    const [x, y] = plain(9, 7), under = [x + 4, y + 3], beside = [x + 4, y + 2], land = [under, beside].reduce((next, [u, v]) => withCell(ground, next, u, v, 'stone'), fresh());
+    const { stroke, land: next, plan } = byFinger(land, [[x + 1.5, y + 3.5], [x + 7, y + 3.5]]);
+    assert.deepEqual(stroke.met(), [under]);
+    assert.equal(cellAt(ground, next, ...under).kind, 'air');
+    assert.equal(cellAt(ground, next, ...beside).kind, 'stone');
+    assert.deepEqual(plan.back.stone, PIECES.stone.price.stone);
+});
+
+/** How much room is over the floor at x where somebody stands on the line y, in cells: { floor, room }. */
+function roomAt(land, x, y) {
+    const floor = field.floorAt(land, x, y), open = (at) => field.at(land, Math.floor(x), Math.floor(at))[Math.floor((at - Math.floor(at)) * DIG.fine) * DIG.fine + 2] < 0;
+    let top = floor - 0.4; // a steep floor is higher beside the point
+    while (open(top) && floor - top < 6) top -= 0.05;
+    return { floor, room: floor - top };
+}
+
+test('the dragon stands in a hole only where there is room for it over the floor that is drawn, and comes in where a room was dug', () => {
+    const [x, y] = plain(16, 14);
+    let came = 0;
+    for (const tall of [2, 3]) for (let n = 0; n < 24; n++) {
+        const pick = (salt) => chance(SEED, 300 + salt, n, tall), way = [[x + 2.5, y + 4 + pick(1) * 5], [x + 8, y + 4 + pick(2) * 5], [x + 13.5, y + 4 + pick(3) * 5]];
+        const rows = n % 2 ? [0] : [0, 1.2, 2.4], land = rows.reduce((next, down) => byFinger(next, way.map(([u, v]) => [u, v + down])).land, fresh()), what = (u, v) => walkerSees(ground, land, u, v, field);
+        for (let u = x + 1; u <= x + 14; u++) for (let v = y; v < y + 14; v++) {
+            if (!stands(what, u, v, tall)) continue;
+            const { floor, room } = roomAt(land, u + 0.5, v + 1);
+            assert.ok(Math.abs(floor - (v + 1)) < 0.9, `way ${n}: ${u},${v} floor ${floor}`);
+            assert.ok(room > tall - 0.3, `way ${n}: ${u},${v} room ${room} for ${tall}`);
+        }
+        const from = { x: x + 3, y: ground.lawnAt(x + 3) - 1 }, goes = wayInto(what, from, [way[2][0], way[2][1] + rows.at(-1)], tall), end = goes?.at(-1);
+        if (end) assert.ok(stands(what, end.x, end.y, tall) && Math.hypot(end.x + 0.5 - way[2][0], end.y - way[2][1]) < 9);
+        if (rows.length > 1 && end?.y >= y) came++;
+    }
+    assert.ok(came >= 20, `into ${came} of 24 rooms`);
+});
+
+test('at every step through a slanted way its feet are on the floor that is drawn, not over it and not in it', () => {
+    const [x, y] = plain(16, 14);
+    let steps = 0;
+    for (const down of [0.25, 0.5, 0.75]) {
+        const way = [[x + 1.5, y + 2.6], [x + 14.5, y + 2.6 + 13 * down * 0.6]], land = [0, 1.2, 2.4].reduce((next, lower) => byFinger(next, way.map(([u, v]) => [u, v + lower])).land, fresh()), what = (u, v) => walkerSees(ground, land, u, v, field);
+        const from = Array.from({ length: 14 }, (_, v) => ({ x: x + 3, y: y + v })).find((at) => stands(what, at.x, at.y, 2));
+        let at = from;
+        for (const to of wayTo(what, from, x + 12, 2)) {
+            for (let share = 0; !to.flies && share <= 1; share += 0.1) {
+                const u = at.x + (to.x - at.x) * share + 0.5, line = at.y + (to.y - at.y) * share + 1, floor = field.floorAt(land, u, line);
+                assert.ok(floor !== null && Math.abs(floor - line) < 1, `${down}: ${u},${line} floor ${floor}`);
+                if (share && share < 1) steps++;
+            }
+            at = to;
+        }
+    }
+    assert.ok(steps > 150, `${steps}`);
+});
+
+test('a piece that is built in the ground leaves no hole beside it', () => {
+    const [x, y] = plain(7, 7), wall = cellsIn([x + 2, y + 1], [x + 3, y + 5]).reduce((next, [u, v]) => withCell(ground, next, u, v, 'stone'), fresh());
+    for (const [u, v] of cellsIn([x, y], [x + 6, y + 6])) assert.ok(field.at(wall, u, v).every((far) => far > 0), `${u},${v}`);
+});
+
+test('whole ground has no floor to look for: feet on the lawn go by the lawn', () => {
+    for (let x = -20; x < 20; x++) assert.equal(field.floorAt(fresh(), x + 0.5, ground.lawnAt(x)), null);
+});
+
+test('a tap takes earth, and what a blade has left of it; not the air over the lawn, not a cave that is open', () => {
+    const [x, y] = plain(9, 7), cut = byFinger(fresh(), [[x + 2, y + 3], [x + 7, y + 3]]).land, rest = [];
+    for (const [u, v] of cellsIn([x + 1, y], [x + 7, y + 6])) if (cellAt(ground, cut, u, v).kind === 'air' && openShare(field.at(cut, u, v)) < 1) rest.push([u, v]);
+    assert.ok(rest.length, 'some ground is left in cells that are gone');
+    for (const [u, v] of rest) {
+        assert.ok(scoops(tools, cut, [u, v]));
+        assert.equal(openShare(field.at(byFinger(cut, [[u + 0.5, v + 0.5]]).land, u, v)), 1);
+    }
+    assert.ok(scoops(tools, cut, [x + 4, y + 6]));
+    assert.ok(!scoops(tools, cut, [x + 4, ground.lawnAt(x + 4) - 1]), 'air');
+    assert.ok(!scoops(tools, cut, [x + 4, y + 3]) === (openShare(field.at(cut, x + 4, y + 3)) === 1));
+});
+
+test('earth set back beside a cut fills it as far as its clod reaches', () => {
+    const [x, y] = plain(9, 7), { land } = byFinger(fresh(), [[x + 1, y + 3], [x + 8, y + 3]]), at = [x + 4, y + 2], filled = shovel.filled(withCell(ground, land, ...at, 'earth'), [at]);
+    for (const [u, v] of cellsIn([x + 3, y + 1], [x + 5, y + 3])) field.at(filled, u, v).forEach((far, n) => {
+        const [a, b] = clods.cellAt(u + NET[n][0], v + NET[n][1]);
+        if (a === at[0] && b === at[1]) assert.ok(far > -0.013, `${u},${v} point ${n}: ${far}`);
+    });
 });

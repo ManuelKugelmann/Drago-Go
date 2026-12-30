@@ -9,15 +9,17 @@ const KEYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDo
 /**
  * canvas: the land. moves(): whether one finger moves the land now. cellOf(x, y): the cell under a point of the canvas.
  * move(dx, dy): the land goes along, px. over(from, to): a drag lies over these two cells and all between; done(from, to): the finger was lifted there;
- * drop(): it was given up. step([dx, dy], more): an arrow key, more: with the shift key; enter(); choose(n): a number key, from 0.
+ * drop(): it was given up. draws(): whether such a drag is a line the finger draws instead (the shovel): line([x, y]): it goes there, px, first from where it was set down; lined(): it ends,
+ * also where a second finger comes. step([dx, dy], more): an arrow key, more: with the shift key; enter(); choose(n): a number key, from 0.
  * tap([x, y]): one finger that moves the land was set down and lifted in one place. back(), near([x, y] or null): the land is to be seen from
  * far, or from near again, at that point of the canvas. room(): { left, top, right, bottom } px of the canvas that nothing covers.
  * strokes(event): this finger, the only one, is not for the land (it came down on the dragon): the land leaves it alone.
  * -> leave()
  */
-export function watchLand(canvas, { moves, cellOf, move, over, done, drop, step, enter, choose, tap, back, near, room, strokes = () => false }) {
+export function watchLand(canvas, { moves, cellOf, move, over, done, drop, draws = () => false, line, lined, step, enter, choose, tap, back, near, room, strokes = () => false }) {
     const fingers = new Map(); // pointer id -> [x, y]
     let from = null, to = null; // of a drag over cells
+    let start = null, drawn = false; // of a line: where the finger was set down; whether it has gone far enough to draw
     let began = null, gone = 0, apart = 0; // of a finger that moves the land: where it was set down, how far it went; of two fingers: how far apart they were, 0: they have spoken
     const span = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
     let pulling = 0, pulled = 0; // the picture that pulls the land along next, and when the last one did
@@ -31,21 +33,30 @@ export function watchLand(canvas, { moves, cellOf, move, over, done, drop, step,
         if (!across && !down) return;
         pulled = ms;
         move(-across * px, -down * px);
-        const next = cellOf(...at);
-        if (!same(next, to)) { to = next; over(from, to); }
+        goes(at);
         pulling = requestAnimationFrame(pull);
     }
     const here = (event) => { const box = canvas.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
     const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+
+    /** A finger that is not for the land's place goes there. */
+    function goes(at) {
+        if (!drawn && draws() && Math.hypot(at[0] - start[0], at[1] - start[1]) > TAP) { drawn = true; line(start); }
+        if (drawn) return line(at);
+        const next = cellOf(...at);
+        if (!same(next, to) && !draws()) { to = next; over(from, to); }
+    }
+    function ended() { drawn = false; lined(); }
 
     function down(event) {
         if (event.pointerType === 'mouse' && event.button !== 0) return;
         if (!fingers.size && strokes(event)) return;
         canvas.setPointerCapture(event.pointerId);
         fingers.set(event.pointerId, here(event));
-        if (fingers.size > 1) { if (from) drop(); from = to = began = null; apart = fingers.size === 2 ? span() : 0; return; } // a second finger: the land is moved
+        if (fingers.size > 1) { if (drawn) ended(); else if (from) drop(); from = to = began = null; apart = fingers.size === 2 ? span() : 0; return; } // a second finger: the land is moved
         if (moves()) { began = here(event); gone = 0; return; }
-        from = to = cellOf(...here(event));
+        start = here(event);
+        from = to = cellOf(...start);
         over(from, to);
     }
     function along(event) {
@@ -61,8 +72,7 @@ export function watchLand(canvas, { moves, cellOf, move, over, done, drop, step,
             }
             return move((now[0] - before[0]) / fingers.size, (now[1] - before[1]) / fingers.size);
         }
-        const next = cellOf(...now);
-        if (!same(next, to)) { to = next; over(from, to); }
+        goes(now);
         if (!pulling && edgePull(now, room(), PULL.edge).some(Boolean)) { pulled = performance.now(); pulling = requestAnimationFrame(pull); }
     }
     function up(event) {
@@ -70,6 +80,7 @@ export function watchLand(canvas, { moves, cellOf, move, over, done, drop, step,
         if (!from) { if (began && gone < TAP && event.type === 'pointerup') tap(began); began = null; return; }
         const [first, last] = [from, to];
         from = to = null;
+        if (drawn) return ended();
         if (event.type === 'pointerup') done(first, last); else drop();
     }
     function wheel(event) {

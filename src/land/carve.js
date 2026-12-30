@@ -14,7 +14,7 @@ function besideWay(x, y, [ax, ay], [bx, by]) {
     return Math.hypot(x - ax - dx * share, y - ay - dy * share);
 }
 
-/** field: of field.js, ground and soil as there; seed: of the land. Points are [x, y] in cells. -> { stroke, taken, tidied } */
+/** field: of field.js, ground and soil as there; seed: of the land. Points are [x, y] in cells. -> { gives, stroke, taken, tidied, filled } */
 export function createShovel({ field, ground, soil, seed }) {
     /** The blade is not quite even: a little wider here and narrower there, always the same at one place. */
     function bladeAt(x, y) {
@@ -45,9 +45,20 @@ export function createShovel({ field, ground, soil, seed }) {
         }
         return next;
     }
+    /** Earth was set back into these cells: where the shovel had cut through one beside them, that is filled as far as the new clod reaches. */
+    const filled = (land, cells) => cells.reduce((done, [cx, cy]) => {
+        let next = done;
+        for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
+            const cut = dugIn(next, x, y);
+            if (!cut) continue;
+            const clod = field.apart(x, y, (u, v) => u === cx && v === cy), now = written(field.at(next, x, y).map((far, n) => Math.max(far, -clod[n])));
+            if (now !== cut) next = withCut(next, x, y, now);
+        }
+        return next;
+    }, land);
     /** The finger is lifted: the cells along its way that are more than half gone and still count as ground. way: all its points */
     const taken = (land, way) => reachedOn(way).filter(([x, y]) => gives(land, x, y) && openShare(field.at(land, x, y)) > 0.5);
     /** And when they are taken: the land without the cuts that tell nothing the cells do not tell themselves. */
     const tidied = (land, way) => reachedOn(way).reduce((next, [x, y]) => (dugIn(next, x, y) && alike(field.at(next, x, y), field.natural(next, x, y)) ? withCut(next, x, y, null) : next), land);
-    return { stroke, taken, tidied };
+    return { gives, stroke, taken, tidied, filled };
 }

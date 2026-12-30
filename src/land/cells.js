@@ -43,6 +43,8 @@ export function cellAt(ground, land, x, y) {
 
 /** Whether something stands or lies on it: a ladder is no ground. */
 export const isGround = ({ kind }) => kind !== 'air' && !PIECES[kind]?.open;
+/** Natural ground, and earth that was set back: what the shovel cuts through. */
+export const isSoil = (cell) => isGround(cell) && (cell.kind === 'earth' || !PIECES[cell.kind]);
 /** Whether nothing is there, so a piece can be set. */
 export const isFree = ({ kind }) => kind === 'air';
 

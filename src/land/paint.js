@@ -5,10 +5,12 @@ import { CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
 import { fidelity } from '../fidelity.js';
 import { createBehind } from './behind.js';
 import { createBuilt } from './built/draw.js';
-import { cellAt, isGround } from './cells.js';
+import { cellAt, isGround, isSoil } from './cells.js';
 import { createClods, maskOf, outlinesOf } from './clods.js';
 import { chance } from './ground.js';
+import { createHollows } from './hollows.js';
 import { createPainted } from './painted.js';
+import { createSheets } from './sheets.js';
 import { createStood } from './stood.js';
 import { createStrands } from './strands.js';
 import { swayOf, unswayed } from './sway.js';
@@ -25,7 +27,6 @@ const SEAM = { wide: 4, strong: 0.32 }; // the darkening inside the edge of a na
 const AROUND = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy]));
 const FOOT = 0.3, UNDER = 0.1; // of a cell: so far down the ground under a built piece fills its own square, and so far it reaches up under the piece
 const BEYOND = 2; // cells round the window that are drawn too: there the outlines close, out of sight
-const isSoil = (cell) => isGround(cell) && !SOFT.includes(cell.kind); // natural ground, and earth that was set back: drawn as clods
 const isPiece = ({ kind }) => SOFT.includes(kind) || OPEN.includes(kind); // drawn on the net of cells
 const BLADES = { many: 9, tall: [5, 20], lean: 7, wide: 1.8 }; // of grass on a cell of lawn; px
 const WHOLE = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]];
@@ -39,20 +40,22 @@ function shade(colour, [r, g, b, faded = 0]) {
 const rgb = (colour) => `rgb(${colour.map(Math.round).join(' ')})`;
 
 /**
- * ground: of ground.js; seed: of the land; time: 'day', 'dusk' or 'night'; light: of data/light.js; the land is what is tapped, so it keeps the light of the things there.
+ * ground: of ground.js; field: of field.js; seed: of the land; time: 'day', 'dusk' or 'night'; light: of data/light.js; the land is what is tapped, so it keeps the light of the things there.
  * changed(): a picture has come, the land wants to be painted again.
- * -> { paint(scene), cellOf(x, y): the cell under a point of the canvas, spotOf(x, y): where a point of the land is, px, footOf(x, y): where somebody's feet are
- *      who stands there, on the ground as it is drawn, leave() }
+ * -> { paint(scene), cellOf(x, y): the cell under a point of the canvas, pointOf(x, y): the point of the land there, in cells, spotOf(x, y): where a point of the land is, px, footOf(x, y): where somebody's feet are
+ *      who stands there, on the ground as it is drawn, floorOf(x, y): the same for who goes about, in a hole on its floor, leave() }
  * scene: { land, view: { x, y, near }: the point of the land in the middle of the window, in cells, and how large the land is seen (1, or less from far),
- *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top }, { things, not: garden things held over their places } (stood.js) or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }] }
+ *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top }, { things, not: garden things held over their places } (stood.js) or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }], digs: whether the shovel is at work: only the hole changes from picture to picture }
  */
-export function createPainter(canvas, { ground, seed, time, light, changed }) {
+export function createPainter(canvas, { ground, field, seed, time, light, changed }) {
     const pen = canvas.getContext('2d'), push = swayOf(seed), clods = createClods(seed), knots = new Map();
     const inLight = (colour) => rgb(shade(colour, light.things)); // every colour in the light of the hour
     const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part,
         part === 'glow' || part === 'tile' || part === 'fringe' ? colour : Array.isArray(colour) ? colour.map(inLight) : inLight(colour)]))]));
-    const behind = createBehind({ time, light: light.place, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
-    const painted = createPainted({ light: light.things, changed }), stood = createStood({ light: light.things, changed });
+    let pictures = 0; // that have come
+    const came = () => { pictures++; changed(); }, sheets = createSheets(canvas, pen);
+    const behind = createBehind({ time, light: light.place, changed: came }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, came);
+    const painted = createPainted({ light: light.things, changed: came }), stood = createStood({ light: light.things, changed: came });
     const corners = new WeakMap(); // a clod's corner -> where it is pushed to: the clods round it share it, and every picture asks for it again
     let shown = null; // the land of the last picture: what a point of the canvas means follows from what is drawn there
     let wide = 0, high = 0, left = 0, top = 0, near = 1; // of the window, px as the land is drawn; where the land's nought lies in it; near: how large the land is seen: less than 1 from far, more in a large window
@@ -78,6 +81,7 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
     }
     /** A corner of a clod: where it is pushed to, in cells. */
     const pushed = (corner) => corners.get(corner) ?? corners.set(corner, pushedTo(...corner)).get(corner);
+    const hollows = createHollows({ field, placeOf: pushedTo });
     const strands = createStrands(pen, { looks, clods, pushed, seed });
     const pieces = createBuilt(pen, { seed, spotOf: (x, y) => pushedTo(x, y).map((part) => part * CELL) }), gleam = shade('#fffaeb', light.things).map(Math.round).join(' ');
     /** A point of the land (cells) on the screen (px). */
@@ -85,9 +89,10 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
         const at = pushedTo(x, y);
         return [left + at[0] * CELL, top + at[1] * CELL];
     }
+    const pointOf = (x, y) => unswayed(push, (x - left) / CELL, (y - top) / CELL);
     /** The cell that is drawn under a point of the canvas: back through the push, then the clod there; a built piece is its square of the net, and lies on top. */
     function cellOf(x, y) {
-        const at = unswayed(push, (x - left) / CELL, (y - top) / CELL);
+        const at = pointOf(x, y);
         const square = at.map(Math.floor), clod = clods.cellAt(...at);
         return shown && (isPiece(cellAt(ground, shown, ...square)) || isPiece(cellAt(ground, shown, ...clod))) ? square : clod;
     }
@@ -102,6 +107,8 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
         const row = Math.floor(y), down = y - row;
         return spotOf(x, y + (down ? sunkAt(x, row) * (1 - down) + sunkAt(x, row + 1) * down : sunkAt(x, row)));
     }
+    /** The same for somebody who goes about: in a hole, on its floor. */
+    const floorOf = (x, y) => { const floor = shown && field.floorAt(shown, x, y); return floor ? spotOf(x, floor) : footOf(x, y); };
     /** A cell as a soft frame, lying where the cell is drawn: on the pen's path, or on all of `paths`. */
     function frameOf(x, y, rim = 0.07, paths = [pen]) {
         const far = 1 - rim, corners = [[rim, rim], [far, rim], [far, far], [rim, far]].map(([u, v]) => spotOf(x + u, y + v)), part = (a, b) => [a[0] + (b[0] - a[0]) * 0.22, a[1] + (b[1] - a[1]) * 0.22];
@@ -130,23 +137,24 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
 
     /**
      * All clods of one mask as the pen's path: one outline round them, rounded through the middles of its edges. rise: px it stands higher.
-     * bent(point, beside): where a corner lies instead, or null (beside: the cells that meet there and are not in the mask).
+     * bent(point, beside): where a corner lies instead, or null (beside: the cells that meet there and are not in the mask). path: another one than the pen's.
      */
-    function clodsPath(box, has, rise = 0, bent = null) {
+    function clodsPath(box, has, rise = 0, bent = null, path = pen) {
         const far = top - rise;
-        pen.beginPath();
+        if (path === pen) pen.beginPath();
         for (const { points, beside } of outlinesOf(clods.shapeOf, box, maskOf(box, has))) {
             const ring = points.map((point, n) => { const moved = bent?.(point, beside[n]); return moved ? pushedTo(...moved) : pushed(point); }), last = ring.length - 1;
             let x = left + ring[last][0] * CELL, y = far + ring[last][1] * CELL, nextX = left + ring[0][0] * CELL, nextY = far + ring[0][1] * CELL;
-            pen.moveTo((x + nextX) / 2, (y + nextY) / 2);
+            path.moveTo((x + nextX) / 2, (y + nextY) / 2);
             for (let n = 0; n <= last; n++) {
                 x = nextX; y = nextY;
                 const next = ring[n === last ? 0 : n + 1];
                 nextX = left + next[0] * CELL; nextY = far + next[1] * CELL;
-                pen.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
+                path.quadraticCurveTo(x, y, (x + nextX) / 2, (y + nextY) / 2);
             }
-            pen.closePath();
+            path.closePath();
         }
+        return path;
     }
     /** All clods of one mask, as one filled path, with the kind's painted tile or its colour, or with `fill`. rim: inside its outline it is a little darker, in its own tone. bent: of clodsPath. */
     function soil(box, has, kind, { rim = true, rise = 0, fill = null, bent = null } = {}) {
@@ -301,7 +309,8 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
         if (down > 1) plate(String(down), Math.max(20, side - 20), y);
     }
 
-    function paint({ land, view, ghost, frame, counts }) {
+    let earthly = null; // the outline of all natural ground, as if nothing had been dug, and of what was set back
+    function paint({ land, view, ghost, frame, counts, digs = false }) {
         fit(view);
         shown = land;
         const span = { left: Math.floor(-left / CELL) - 1, right: Math.floor((wide - left) / CELL) + 1, top: Math.floor(-top / CELL) - 1, bottom: Math.floor((high - top) / CELL) + 1 };
@@ -311,50 +320,73 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
         const within = (x, y) => x >= box.left - 1 && x <= box.right + 1 && y >= box.top - 1 && y <= box.bottom + 1;
         const at = (x, y) => (within(x, y) ? seen[(y - box.top + 1) * row + x - box.left + 1] : { kind: 'air' });
         for (let y = span.top; y <= span.bottom; y++) for (let x = span.left; x <= span.right; x++) of[at(x, y).kind]?.push([x, y]);
-        const rank = (x, y) => { const { kind, lump } = at(x, y); return RANKS[lump ? ground.plainAt(x, y) : kind] ?? 0; };
-
-        behind(pen, { wide, high, view, cell: CELL });
         const natural = (x, y) => y >= ground.lawnAt(x);
-        const dug = seen.map((cell, n) => (!isGround(cell) || !isSoil(cell)) && natural(box.left - 1 + n % row, box.top - 1 + Math.floor(n / row)));
-        const dugAt = (x, y) => within(x, y) && dug[(y - box.top + 1) * row + x - box.left + 1];
-        // the wall of earth behind what was dug away, and behind what was built there: it reaches under the cells around, so no sky shows where their outlines are rounded
-        soil(box, (x, y) => natural(x, y) && AROUND.some(([dx, dy]) => dugAt(x + dx, y + dy)), 'back', { rim: false });
-        for (const kind of ['deep', 'clay']) { soil(box, (x, y) => rank(x, y) >= RANKS[kind], kind, { rim: kind === 'clay' }); marks(of[kind], kind); }
+        const rank = (x, y) => { const { kind, lump } = at(x, y); return RANKS[lump || natural(x, y) && !RANKS[kind] ? ground.plainAt(x, y) : kind] ?? 0; }; // the ground is drawn whole, and cut off at the edges of the holes
+        hollows.look(land, box);
         const isLawn = (x, y) => y === ground.lawnAt(x) && at(x, y).kind === 'earth' && !at(x, y).built && !isGround(at(x, y - 1)); // under a wall or a block there is no grass
-        soil(box, isLawn, 'lawn', { rim: false, rise: GRASS });
         // earth lies over clay as one slow wave (ground.clayLine): where nothing but clay meets a corner of it, the corner lies on the wave, not on the clod's own edge
         const onWave = ([x], beside) => (beside.every(([u, v]) => rank(u, v) === RANKS.clay) ? [x, ground.clayLine(x - 0.5)] : null);
-        soil(box, (x, y) => rank(x, y) >= RANKS.earth, 'earth', { bent: onWave });
-        marks(of.earth, 'earth');
-        blades(of.earth.filter(([x, y]) => isLawn(x, y)));
-        const deeper = pen.createLinearGradient(0, top, 0, top + DEPTH.rows * CELL); // the ground gets slowly darker with depth
-        deeper.addColorStop(0, 'rgb(24 14 10 / 0)');
-        deeper.addColorStop(1, `rgb(24 14 10 / ${DEPTH.dark})`);
-        soil(box, natural, 'back', { rim: false, fill: deeper });
-        for (const kind of LUMP_LOOKS) {
-            if (!of[kind].length) continue;
-            const here = (x, y) => at(x, y).kind === kind, grass = looks[kind].fringe === 'grass'; // it lies in a hollow and over its edge; roots come out from under theirs
-            const fringe = () => strands.draw(new Set(of[kind].map(([x, y]) => at(x, y).lump)), kind, left, top);
-            if (grass) { clodsPath(box, here); strands.hollow(); } else if (looks[kind].fringe) fringe();
-            soil(box, here, kind, { rim: !grass });
-            if (grass) fringe();
-            marks(of[kind], kind);
+
+        /** What lies behind, and the wall of earth that stays where something was dug away or built. */
+        function under() {
+            behind(pen, { wide, high, view, cell: CELL });
+            soil(box, natural, 'back', { rim: false });
         }
-        built(at, of);
-        cracks(LUMP_LOOKS.flatMap((kind) => of[kind]).filter(([x, y]) => land.hits[at(x, y).lump.id]));
-        for (const [x, y] of of.ladder) {
-            // a ladder is one thing: all its pieces stand as its uppermost one does, and one ends where the next begins, however the net's corners are pushed
-            let first = y;
-            while (at(x, first - 1).kind === 'ladder') first--;
-            const [from] = spotOf(x, first), [to] = spotOf(x + 1, first), spot = (u, v) => [from + (to - from) * u, spotOf(x + 0.5, y + v)[1]];
-            if (!painted.ladder(pen, first === y, spot)) drawLadder(pen, looks.ladder, spot);
+        /** The ground as if nothing had been dug, with its grass. */
+        function whole() {
+            for (const kind of ['deep', 'clay']) { soil(box, (x, y) => rank(x, y) >= RANKS[kind], kind, { rim: kind === 'clay' }); marks(of[kind], kind); }
+            soil(box, isLawn, 'lawn', { rim: false, rise: GRASS });
+            soil(box, (x, y) => rank(x, y) >= RANKS.earth, 'earth', { bent: onWave });
+            marks(of.earth, 'earth');
+            blades(of.earth.filter(([x, y]) => isLawn(x, y)));
         }
-        for (const [x, y] of of.lamp) { const spot = (u, v) => spotOf(x + u, y + v); if (!painted.lamp(pen, spot)) drawLamp(pen, looks.lamp, spot); }
-        stood.draw(pen, land.things, footOf, { wide, high });
-        if (time !== 'day') {
-            for (const [x, y] of of.lamp) glow(pen, looks.lamp.glow, spotOf(x + 0.5, y + 0.45), PIECES.lamp.glows * CELL);
-            stood.shine(pen, land.things, spotOf);
+        /** What lies and stands in the ground, and in the holes. */
+        function over() {
+            const deeper = pen.createLinearGradient(0, top, 0, top + DEPTH.rows * CELL); // the ground gets slowly darker with depth
+            deeper.addColorStop(0, 'rgb(24 14 10 / 0)');
+            deeper.addColorStop(1, `rgb(24 14 10 / ${DEPTH.dark})`);
+            soil(box, natural, 'back', { rim: false, fill: deeper });
+            for (const kind of LUMP_LOOKS) {
+                if (!of[kind].length) continue;
+                const here = (x, y) => at(x, y).kind === kind, grass = looks[kind].fringe === 'grass'; // it lies in a hollow and over its edge; roots come out from under theirs
+                const fringe = () => strands.draw(new Set(of[kind].map(([x, y]) => at(x, y).lump)), kind, left, top);
+                if (grass) { clodsPath(box, here); strands.hollow(); } else if (looks[kind].fringe) fringe();
+                soil(box, here, kind, { rim: !grass });
+                if (grass) fringe();
+                marks(of[kind], kind);
+            }
+            built(at, of);
+            cracks(LUMP_LOOKS.flatMap((kind) => of[kind]).filter(([x, y]) => land.hits[at(x, y).lump.id]));
+            for (const [x, y] of of.ladder) {
+                // a ladder is one thing: all its pieces stand as its uppermost one does, and one ends where the next begins, however the net's corners are pushed
+                let first = y;
+                while (at(x, first - 1).kind === 'ladder') first--;
+                const [from] = spotOf(x, first), [to] = spotOf(x + 1, first), spot = (u, v) => [from + (to - from) * u, spotOf(x + 0.5, y + v)[1]];
+                if (!painted.ladder(pen, first === y, spot)) drawLadder(pen, looks.ladder, spot);
+            }
+            for (const [x, y] of of.lamp) { const spot = (u, v) => spotOf(x + u, y + v); if (!painted.lamp(pen, spot)) drawLamp(pen, looks.lamp, spot); }
+            stood.draw(pen, land.things, footOf, { wide, high });
+            if (time !== 'day') {
+                for (const [x, y] of of.lamp) glow(pen, looks.lamp.glow, spotOf(x + 0.5, y + 0.45), PIECES.lamp.glows * CELL);
+                stood.shine(pen, land.things, spotOf);
+            }
         }
+        const layers = [under, whole, over], still = digs && sheets.steady([land.cells, land.hits, land.things, left, top, near, canvas.width, canvas.height, pictures]);
+        if (still) sheets.make(layers); else if (!digs) sheets.drop();
+        const lay = (n) => (still ? sheets.lay(n) : layers[n]());
+        lay(0);
+        if (!still || !earthly) earthly = clodsPath(box, (x, y) => natural(x, y) || isSoil(at(x, y)), 0, null, new Path2D());
+        pen.save();
+        pen.clip(earthly);
+        hollows.shade(pen, left, top);
+        pen.restore();
+        pen.save();
+        hollows.cut(pen, left, top);
+        lay(1);
+        pen.clip(earthly);
+        hollows.edge(pen, left, top);
+        pen.restore();
+        lay(2);
 
         if (ghost?.things) stood.held(pen, ghost, footOf, { wide, high });
         if (ghost?.cells) showGhost(ghost, at);
@@ -372,7 +404,7 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
     }
 
     /** The land is left: all sheets give their memory back at once. */
-    function leave() { behind.drop(); tiles.drop(); painted.drop(); stood.drop(); canvas.width = canvas.height = 0; }
+    function leave() { behind.drop(); sheets.drop(); tiles.drop(); painted.drop(); stood.drop(); canvas.width = canvas.height = 0; }
 
-    return { paint, cellOf: (x, y) => cellOf(x / near, y / near), spotOf: (x, y) => spotOf(x, y).map((part) => part * near), footOf: (x, y) => footOf(x, y).map((part) => part * near), leave };
+    return { paint, cellOf: (x, y) => cellOf(x / near, y / near), pointOf: (x, y) => pointOf(x / near, y / near), spotOf: (x, y) => spotOf(x, y).map((part) => part * near), footOf: (x, y) => footOf(x, y).map((part) => part * near), floorOf: (x, y) => floorOf(x, y).map((part) => part * near), leave };
 }
