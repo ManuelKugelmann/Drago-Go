@@ -133,4 +133,93 @@ export const ITALIAN = [
             ['Quale frase descrive la faccia di Andrea?', 0],
         ] },
     ] },
+    { id: 'compleanno', from: 3, to: 7, place: 'base/view-pantry', title: 'Il compleanno di Leo', pages: [
+        { say: ['Oggi è il compleanno di Leo.', 'Leo ha otto anni.', 'La mamma fa una torta.'], asks: [
+            ['Wie alt ist Leo?', 1, 'acht', ['sechs', 'sieben', 'neun', 'elf']],
+            ['Was macht die Mutter?', 2, 'einen Kuchen', ['eine Pizza', 'ein Bild', 'einen Salat', 'eine Suppe']],
+            ['Welcher Satz sagt, was heute gefeiert wird?', 0],
+        ] },
+        { say: ['Nella torta ci sono uova, latte e fragole.', 'Leo mangia una fragola.', 'Poi mangia un’altra fragola.', '“Leo!”, dice la mamma.'], asks: [
+            ['Was ist im Kuchen?', 0, 'Eier, Milch und Erdbeeren', ['Mehl, Salz und Käse', 'Äpfel und Nüsse', 'Zitronen und Honig']],
+            ['Was nascht Leo?', [1, 2], 'Erdbeeren', ['Kirschen', 'Nüsse', 'Eier', 'Brot']],
+            ['In welchem Satz spricht jemand?', 3],
+        ] },
+        { say: ['Alle quattro arrivano gli amici.', 'Anna porta un libro.', 'Paolo porta una palla verde.', 'Cantano insieme.'], asks: [
+            ['Wann kommen die Freunde?', 0, 'um vier Uhr', ['um drei Uhr', 'um fünf Uhr', 'am Abend', 'am Morgen']],
+            ['Wer bringt einen Ball?', 2, 'Paolo', ['Anna', 'Leo', 'die Mutter', 'niemand']],
+            ['Was machen sie zusammen?', 3, 'Sie singen.', ['Sie lesen.', 'Sie tanzen.', 'Sie malen.', 'Sie laufen.']],
+        ] },
+        { say: ['Leo apre la finestra.', 'Fuori c’è un piccolo drago.', 'Il drago soffia: ora otto candele sono accese!', 'Tutti ridono e mangiano la torta.'], asks: [
+            ['Wer ist draußen?', 1, 'ein kleiner Drache', ['ein Hund', 'die Oma', 'ein Vogel', 'ein Nachbar']],
+            ['Wie viele Kerzen brennen?', 2, 'acht', ['zwei', 'vier', 'sechs', 'zehn']],
+            ['Welcher Satz sagt, was Leo aufmacht?', 0],
+        ] },
+    ] },
+    { id: 'neve', from: 3, to: 7, place: 'encounter-ice', title: 'La prima neve', pages: [
+        { say: ['È inverno.', 'Fa freddo e nevica.', 'Marta guarda dalla finestra.'], asks: [
+            ['Welche Jahreszeit ist es?', 0, 'Winter', ['Sommer', 'Herbst', 'Frühling']],
+            ['Wie ist das Wetter?', 1, 'Es schneit.', ['Es regnet.', 'Es ist warm.', 'Die Sonne scheint.']],
+            ['Welcher Satz sagt, was Marta tut?', 2],
+        ] },
+        { say: ['Marta mette la giacca, il cappello e i guanti.', 'I guanti sono gialli.', 'Suo fratello Pietro dorme ancora.', '“Pietro, vieni!”, dice Marta.'], asks: [
+            ['Welche Farbe haben die Handschuhe?', 1, 'gelb', ['rot', 'blau', 'grün', 'schwarz']],
+            ['Was macht Pietro?', 2, 'Er schläft.', ['Er isst.', 'Er liest.', 'Er spielt.', 'Er ruft.']],
+            ['Welcher Satz sagt, was Marta anzieht?', 0],
+        ] },
+        { say: ['Nel parco fanno una grande palla di neve.', 'Poi fanno una palla piccola.', 'Il naso è una carota.', 'Gli occhi sono due sassi.'], asks: [
+            ['Wo sind sie?', 0, 'im Park', ['im Garten', 'in der Schule', 'im Wald', 'zu Hause']],
+            ['Was ist die Nase?', 2, 'eine Karotte', ['ein Stein', 'ein Ast', 'ein Apfel', 'ein Knopf']],
+            ['Was sind die Augen?', 3, 'Steine', ['Knöpfe', 'Nüsse', 'Karotten', 'Blätter']],
+        ] },
+        { say: ['Il pupazzo di neve ha freddo?', 'No, lui ama la neve!', 'Ma Pietro ha freddo.', 'Vanno a casa e bevono una cioccolata calda.'], asks: [
+            ['Wem ist kalt?', 2, 'Pietro', ['dem Schneemann', 'der Mutter', 'dem Hund', 'niemandem']],
+            ['Was trinken sie?', 3, 'heiße Schokolade', ['Tee', 'kalte Milch', 'Saft', 'Wasser']],
+            ['Welcher Satz ist eine Frage?', 0],
+        ] },
+    ] },
+    { id: 'motocarro', from: 8, to: 13, place: 'encounter-field', title: 'La biblioteca su tre ruote', pages: [
+        { say: ['Tra le colline del Sud ci sono paesi con poche centinaia di persone.', 'Molti non hanno più una libreria.', 'Il maestro Vito, ormai in pensione, non voleva accettarlo.', 'Così ha messo i suoi libri su un vecchio motocarro a tre ruote.'], asks: [
+            ['Che cosa manca in molti paesi?', 1, 'una libreria', ['una strada', 'una chiesa', 'un bar']],
+            ['Che lavoro faceva Vito?', 2, 'il maestro', ['l’autista', 'il libraio', 'il contadino']],
+            ['Quale frase dice con che cosa viaggia?', 3],
+        ] },
+        { say: ['Il motocarro sembra una casetta: ha un tetto, due finestre e perfino un camino.', 'Dentro ci sono centinaia di libri.', 'Quando arriva in piazza, si sente una musica.', 'Allora i bambini escono di casa e corrono.'], asks: [
+            ['Che aspetto ha il motocarro?', 0, 'È come una piccola casa.', ['È come una nave.', 'È come un autobus.', 'È come un treno.']],
+            ['Come sanno i bambini che è arrivato?', 2, 'Sentono la musica.', ['Vedono il fumo.', 'Suona la campana.', 'Lo dice la radio.']],
+            ['Quale frase mostra che i bambini hanno fretta?', 3],
+        ] },
+        { say: ['I libri non si comprano, si prendono in prestito.', 'Dopo due settimane Vito torna e li riprende.', 'A ogni bambino chiede: “Com’è andata a finire?”', 'Così nessuno può fare finta di aver letto.'], asks: [
+            ['Quanto costano i libri?', 0, 'niente', ['due euro', 'dipende dal libro', 'molto']],
+            ['Quando torna Vito?', 1, 'dopo due settimane', ['ogni giorno', 'dopo due mesi', 'una volta all’anno']],
+            ['Perché chiede il finale?', [2, 3], 'Vuole sapere se hanno letto davvero.', ['Non conosce la storia.', 'Ha dimenticato il libro.', 'Vuole scrivere un libro.']],
+        ] },
+        { say: ['Un giorno una bambina gli ha restituito un libro con un foglio dentro.', 'C’era scritto un altro finale, “perché il tuo era troppo triste”.', 'Vito l’ha letto due volte.', 'Poi ha rimesso il foglio nel libro, per il prossimo lettore.'], asks: [
+            ['Perché la bambina ha scritto un altro finale?', 1, 'Quello del libro era troppo triste.', ['Mancava l’ultima pagina.', 'Era un compito di scuola.', 'Non aveva capito la storia.']],
+            ['Che cosa ha fatto Vito con il foglio?', 3, 'L’ha lasciato nel libro.', ['L’ha buttato via.', 'L’ha portato a casa.', 'L’ha dato alla bambina.']],
+            ['Quale frase dice quante volte Vito ha letto il testo?', 2],
+        ] },
+    ] },
+    // checked 2026-12-30: 78 yellow barriers, raised for the first time on 3 October 2020, the square dry; November 2019: the highest tide in 53 years
+    { id: 'mose', from: 8, to: 13, place: 'story-bay', title: 'Una porta contro il mare', pages: [
+        { say: ['Venezia vive con il mare da più di mille anni.', 'Ma quando il vento spinge l’acqua e la marea è alta, il mare entra in città.', 'Nel novembre 2019 è arrivata la marea più alta da 53 anni.', 'Negozi, case e chiese erano sott’acqua.'], asks: [
+            ['Che cosa porta il mare in città?', 1, 'il vento e la marea', ['la pioggia e i fiumi', 'le barche', 'la neve']],
+            ['Che cosa è successo nel 2019?', [2, 3], 'Molti edifici erano sott’acqua.', ['È stato costruito un ponte.', 'La laguna era asciutta.', 'È caduta molta neve.']],
+            ['Quale frase dice da quanto tempo Venezia vive con il mare?', 0],
+        ] },
+        { say: ['Dal 2020 la laguna ha una specie di porta.', 'Sul fondo del mare ci sono 78 paratoie gialle, alte come case.', 'Di solito sono piene d’acqua e nessuno le vede.', 'Quando serve, l’aria spinge fuori l’acqua e le paratoie si alzano.'], asks: [
+            ['Dove sono le paratoie?', 1, 'sul fondo del mare', ['in piazza', 'sulla spiaggia', 'sotto i ponti']],
+            ['Perché di solito non si vedono?', 2, 'Sono piene d’acqua, là sotto.', ['Sono trasparenti.', 'Sono molto piccole.', 'Sono in un’altra città.']],
+            ['Quale frase spiega come si alzano?', 3],
+        ] },
+        { say: ['Il 3 ottobre 2020 la porta si è chiusa per la prima volta con l’acqua alta.', 'Fuori il mare era alto, ma la piazza è rimasta asciutta.', 'Chi aveva preparato gli stivali li ha rimessi nell’armadio.'], asks: [
+            ['Com’era la piazza quel giorno?', 1, 'asciutta', ['sott’acqua', 'chiusa', 'piena di neve']],
+            ['Perché gli stivali non servivano più?', [1, 2], 'L’acqua non era entrata.', ['Erano rotti.', 'Erano troppo piccoli.', 'Faceva troppo caldo.']],
+            ['Quale frase dice quando è successo?', 0],
+        ] },
+        { say: ['Ma chiudere la porta costa molto, ogni volta.', 'Quando è chiusa, le navi devono aspettare.', 'E il livello del mare continua a salire.', 'La porta regala tempo a Venezia, ma non per sempre.'], asks: [
+            ['Che cosa succede alle navi quando la porta è chiusa?', 1, 'Devono aspettare.', ['Entrano più in fretta.', 'Vanno sott’acqua.', 'Restano sempre in città.']],
+            ['Che cosa vuol dire l’ultima frase?', 3, 'La porta aiuta, ma non risolve tutto.', ['La porta è un regalo per i turisti.', 'La porta è arrivata troppo tardi.', 'A Venezia non serve la porta.']],
+            ['Quale frase dice che il problema cresce?', 2],
+        ] },
+    ] },
 ];

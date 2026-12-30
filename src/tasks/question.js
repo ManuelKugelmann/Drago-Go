@@ -2,7 +2,7 @@
 import { whole } from './notation.js';
 
 const HELD = '\u00a0'; // a space where no line ends
-const UNIT = '(?=(?:€|%|ct|[cdkm]?m|k?g|m?l|h|min|s|Uhr)(?![\\p{L}\\d]))', UNITS = new RegExp(`(\\d) ${UNIT}`, 'gu'), UNIT_FIRST = new RegExp(`^ ${UNIT}`, 'u');
+const UNIT = '(?=(?:€|%|ct|[cdkm]?m|k?g|m?l|h|min|s|Uhr|Liter)(?![\\p{L}\\d]))', UNITS = new RegExp(`(\\d) ${UNIT}`, 'gu'), UNIT_FIRST = new RegExp(`^ ${UNIT}`, 'u');
 /** A unit stays with its number, and with the gap for one, in whose place a line is cut in two. */
 export const withUnits = (text) => text.replace(UNITS, `$1${HELD}`).replace(UNIT_FIRST, HELD);
 /** "14 €", "8-mal", "y-Wert", "f′(x)", a point "(3 | −2)", "x = 5" and a short bracket of a sum, "(5x − 15)", stay in one piece. */

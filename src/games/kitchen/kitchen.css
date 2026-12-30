@@ -58,22 +58,26 @@
 .kitchen:not([data-step='buy']) .kitchen-pot.filled::before { content: ''; inset: auto 0 0; aspect-ratio: 230 / 186; --liquid: var(--soup); --tone: var(--soup-tone); }
 .stirs .kitchen-pot { animation: kitchen-stir 0.35s linear infinite; }
 /* buying: no fire and no pot yet, the full basket stands there and before it the bowl for the money */
-.kitchen[data-step='buy'] .kitchen-hearth::before { bottom: calc(2% - 0.025 * min(46cqw, 112cqh)); /* right under both, measured like .kitchen-pot */ background: radial-gradient(38% 9% at 38% 88%, rgb(20 10 6 / 0.6), transparent), radial-gradient(26% 7% at 80% 90%, rgb(20 10 6 / 0.6), transparent); }
+.kitchen[data-step='buy'] .kitchen-hearth::before { bottom: calc(2% - 0.025 * min(46cqw, 112cqh)); /* right under both, measured like .kitchen-pot */ background: radial-gradient(38% 9% at 38% 88%, rgb(20 10 6 / 0.6), transparent), radial-gradient(32% 7% at 73% 90%, rgb(20 10 6 / 0.6), transparent); }
 .kitchen[data-step='buy'] .kitchen-pot { background: var(--basket) 8% 88% / 64% auto no-repeat; animation: none; }
 /* what the slate names looks out of the basket, between its back and its front rim (basket.js) */
 .kitchen-goods { position: absolute; inset: 0; }
 .kitchen:not([data-step='buy']) .kitchen-goods { display: none; }
 .kitchen-goods i { position: absolute; left: calc(35% + var(--x) * 1%); bottom: calc(36% + var(--y) * 1%); width: calc(var(--wide) * 1%); translate: -50% 0; rotate: var(--turn); transform-origin: 50% 80%; }
 .kitchen-goods img { display: block; width: 100%; filter: drop-shadow(0 2px 2px rgb(25 12 6 / 0.55)); }
-.kitchen-goods::after { content: ''; position: absolute; inset: 0; background: var(--bowl) 104% 100% / 46% auto no-repeat, var(--basket-front) 8% 88% / 64% auto no-repeat; }
-/* what was put down stays to be seen: the money over the bowl's rim, the hourglasses in a row before the pot */
+.kitchen-goods::after { content: ''; position: absolute; inset: 0; background: var(--bowl) 100% 100% / 56% auto no-repeat, var(--basket-front) 8% 88% / 64% auto no-repeat; }
+/* what was put down stays to be seen: the money in the bowl, the hourglasses in a row before the pot */
 .kitchen-laid { position: absolute; display: flex; align-items: flex-end; justify-content: center; }
 .kitchen-laid .kitchen-thing { flex: none; isolation: isolate; margin-inline: calc(var(--px) * -22); }
-/* the money lies in two rows of four, the later ones on the first; many hourglasses move together, --room is what they have beside the first */
-.kitchen[data-step='buy'] .kitchen-laid { --px: min(0.075cqw, 0.17cqh); right: calc(2% - var(--px) * 40); bottom: 17%; display: grid; grid-template-columns: repeat(4, calc(var(--px) * 82)); justify-items: center; }
-.kitchen[data-step='buy'] .kitchen-laid .note { scale: 0.87; transform-origin: 50% 100%; } /* as small as they are beside the coins, or they would hide each other */
+/* the money stands in the bowl, whose front is drawn over it (cut along the lower edge of its opening), in two rows of four, the later ones on the first; many hourglasses move together, --room is what they have beside the first */
+.kitchen[data-step='buy'] .kitchen-laid { --px: min(0.06cqw, 0.136cqh); right: 0; bottom: 0; box-sizing: border-box; width: 56%; aspect-ratio: 200 / 107; min-height: 0; padding-bottom: calc(var(--px) * 130); display: grid; grid-template-columns: repeat(4, calc(var(--px) * 75)); align-content: end; justify-items: center; }
+.kitchen[data-step='buy'] .kitchen-laid::after { content: ''; position: absolute; inset: auto 0 0; aspect-ratio: 200 / 107; background: var(--bowl) 100% 100% / 100% auto no-repeat; clip-path: polygon(0% 20.2%, 7.3% 20.2%, 8.7% 23.8%, 13.0% 27.1%, 19.7% 30.0%, 28.5% 32.2%, 38.8% 33.5%, 49.8% 34.0%, 60.8% 33.5%, 71.0% 32.2%, 79.9% 30.0%, 86.6% 27.1%, 90.9% 23.8%, 92.3% 20.2%, 100% 20.2%, 100% 100%, 0% 100%); }
+.kitchen[data-step='buy'] .kitchen-laid .kitchen-thing { rotate: -5deg; }
+.kitchen[data-step='buy'] .kitchen-laid .kitchen-thing:nth-child(3n + 2) { rotate: 4deg; }
+.kitchen[data-step='buy'] .kitchen-laid .kitchen-thing:nth-child(3n) { rotate: 9deg; }
+.kitchen[data-step='buy'] .kitchen-laid .note { scale: 0.87; margin-bottom: calc(var(--px) * 24); transform-origin: 50% 100%; } /* as small as they are beside the coins, or they would hide each other */
 .kitchen[data-step='buy'] .kitchen-laid :nth-child(-n + 4 of .kitchen-thing) { grid-row: 2; }
-.kitchen[data-step='buy'] .kitchen-laid :nth-child(n + 5 of .kitchen-thing) { grid-row: 1; margin-bottom: calc(var(--px) * -44); }
+.kitchen[data-step='buy'] .kitchen-laid :nth-child(n + 5 of .kitchen-thing) { grid-row: 1; margin-bottom: calc(var(--px) * -58); translate: calc(var(--px) * 30) 0; }
 .kitchen[data-step='cook'] .kitchen-laid { --px: min(0.1cqw, 0.225cqh); --room: 400; right: 74%; bottom: -3%; width: 60%; }
 .kitchen[data-step='cook'] .kitchen-laid .kitchen-thing { margin-inline: calc(var(--px) * -0.5 * (125 - min(81, var(--room) / max(1, var(--many, 1) - 1)))); }
 /* cooking: the fire is high */

@@ -142,7 +142,7 @@
     .quests-camp { gap: 6px; padding: 4px 8px 0; }
     .quests-says { margin-bottom: 0; padding: 7px 12px 8px; font-size: 14px; line-height: 1.22; }
     .quests-way { font-size: 0.8rem; line-height: 1.1; }
-    .quests-company { --wide: min(44vw, 27dvh); }
+    .quests-company { --wide: min(44vw, 20dvh); }
 }
 /* a tablet or a desk: read from farther away */
 @media (min-width: 700px) and (min-height: 760.1px) {

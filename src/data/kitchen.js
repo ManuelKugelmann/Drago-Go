@@ -75,7 +75,7 @@ export const GOOD_ART = {
 };
 // What the child reads. The three steps of a meal: buy, measure, cook.
 export const KITCHEN_TEXT = {
-    goal: (needed, all) => `${needed} von ${all} sollen gleich stimmen.`,
+    goal: (needed, all) => `${needed}\u00a0von\u00a0${all} sollen gleich stimmen.`,
     start: (meal) => `Wir kochen ${meal}!`,
     ask: {
         buy: 'Zuerst einkaufen! Lege das Geld genau hin.',

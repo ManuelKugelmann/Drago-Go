@@ -2,7 +2,7 @@
 // spot: { x, y: the middle of its feet, height, keep: [left, right] of a thing that stays in sight beside the bubble }; where the bubble hangs over something else than the dragon, also
 //       mouth: [x, y] of the dragon and mate: { left, right, top, foot }, which is then not covered, and low: from there on down lies something that would better stay free
 // room: { wide, high, top: so far down hangs something }, size: { wide, high } of the bubble
-const EDGE = 8, NARROW = 220, TAIL = 12, MOUTH = 0.72; // EDGE: air round it; NARROW: the least width of a question; TAIL: room for the tail; MOUTH: how high the mouth is, a share of the dragon
+const EDGE = 8, NARROW = 220, TAIL = 12, MOUTH = 0.72, FEET = 0.3; // EDGE: air round it; NARROW: the least width of a question; TAIL: room for the tail; MOUTH: how high the mouth is, a share of the dragon; FEET: so high points the tail of a bubble under it, so that it does not cross the dragon
 
 const over = ({ y, height }, size) => y - height - TAIL - size.high;
 const isUnder = ({ y }, room, size) => room.high - y - EDGE >= size.high + EDGE;
@@ -32,7 +32,7 @@ export function hangs(spot, room, size) {
     const middle = Math.max(EDGE, Math.min(room.wide - size.wide - EDGE, x - size.wide / 2)), free = mate ? besideMate(spot, room, size, middle) : null;
     if (free !== null) return at(middle, free, free > y - height, mouth);
     if (!isTight(spot, room, size)) return at(middle, over(spot, size), false, mouth);
-    if (isUnder(spot, room, size)) return at(middle, y + EDGE, true, mouth);
+    if (isUnder(spot, room, size)) return at(middle, y + EDGE, true, mouth ?? [x, y - FEET * height]);
     if (room.wide <= room.high) return at(middle, room.top + EDGE, true, mouth);
     const right = x > room.wide / 2, left = right ? EDGE : room.wide - size.wide - EDGE, apart = right ? left + size.wide < x : left > x;
     return at(left, Math.max(room.top + EDGE, (room.high - size.high) / 2), true, mouth ?? (apart ? [x, y - MOUTH * height] : undefined));

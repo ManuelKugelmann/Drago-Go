@@ -11,6 +11,7 @@ import { NATURE_SUBJECT } from '../data/natureLessons.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { emit } from '../events.js';
 import { figureOf } from '../kit/figure.js';
+import { glanceAt } from '../kit/glances.js';
 import { lights } from '../kit/lights.js';
 import { seenOf } from '../kit/seen.js';
 import { fetchSome, pictureOf } from '../kit/task-picture.js';
@@ -120,6 +121,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
             }
             at = Math.min(at, pages.length - 1);
             write();
+            glanceAt(live, $('.lessons-dragon'), [text]);
         }
         function read() { lines = [...linesOf(subject, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }), ...(subject === NATURE_SUBJECT ? quietLines() : [])]; }
         function shelf() {
