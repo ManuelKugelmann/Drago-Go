@@ -413,12 +413,12 @@ function playTurn(frame, turn, at) {
         const draws = smooth(Math.max(0, Math.min(1, at / SNEEZE.draws, (SNEEZE.bursts - at) / 0.04))), bursts = smooth(Math.max(0, Math.min(1, (at - SNEEZE.draws) / 0.05, (SNEEZE.over - at) / 0.24)));
         frame.draws = draws;
         frame.puff = 0.8 * bursts;
-        frame.lid = Math.max(frame.lid, 0.7 * draws, bursts);
+        frame.lid = Math.max(frame.lid, 0.5 * draws, bursts); // no further down for longer than a moment: that looks sly
         if (frame.lid > 0.6) frame.cell = 'blink';
         frame.squash += 0.08 * bursts - 0.045 * draws;
         frame.gaze = { eye: frame.gaze.eye, head: [frame.gaze.head[0] * (1 - share), 0.75 * bursts - 0.5 * draws] };
     } else if (turn === 'giggle') {
-        frame.lid = Math.max(frame.lid, 0.9 * share);
+        frame.lid = Math.max(frame.lid, share);
         if (frame.lid > 0.6) frame.cell = 'blink';
         frame.joy = Math.max(frame.joy, 0.4 * share);
         frame.lean = 1.2 * share * Math.sin(TAU * 6 * at);

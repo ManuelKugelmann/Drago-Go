@@ -48,7 +48,7 @@ const SMOOTH = { kind: [1, 0, 0, 0], size: 3.4, deep: 0 }; // skins: which chann
 const SINKS = [0.3, 1.2], UNDER_EYE = 1.5, STEEPEST = 1.45; // how far the middle of its mouth goes down when it smiles, against its corners; halves of an eye these stay under it; SMILED in shade.js
 const BROADEST = 0.064; // heights: a smile that pulls its corners higher would be a grin
 const LEAN = 0.62, AHEAD = 0.67, COOL = [0.8, 0.85, 0.95], THROWN = 0.9; // how much of the light its place throws back is seen on it
-const BROWS = { rise: 0.01, frown: 0.017, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.1, droop: 0.26 }; // what a mood does: heights its brow goes up, its inner end down, sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs, and more that of a worn-out one; one brow higher than the other
+const BROWS = { rise: 0.01, frown: 0.017, lid: 0.22, sorry: 0.08, cock: 0.006, sad: 0.1, droop: 0.26, tired: 0.12 }; // what a mood does: heights its brow goes up, its inner end down, sorry: inner ends up and outer ones down; how far the lid comes down there; the outer corner of a sad eye hangs, and more that of a worn-out one; one brow higher than the other
 const SAME = { inner: ['LAID', 'HIDED', 'HEADED'], worn: ['HEADED'], winged: ['HIDED', 'HEADED'] }; // what makes no difference to a part: for that no other program is made
 const JAW = { words: -0.26, wide: -0.36 }, UNCUT = -0.09, HEAD_BACK = 0.12, WORDS = 0.6; // turns: up to WORDS its mouth opens for words, which do not shake its head, then wide, for a yawn or a bite
 const HOLLOWS = 0.6; // how much darker it is where little light gets in
@@ -230,9 +230,9 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             uniforms.browCock.value = BROWS.cock * cock;
             uniforms.eyeInk.value.z = eyes.blush + blush;
             uniforms.eyeForm.value.x = eyes.low + cheek;
-            const awake = Math.max(0, 1 - 4 * shut); // a lid that sinks for sleep is level, or it looks cross
+            const awake = Math.max(0, 1 - 4 * shut); // a lid that sinks for sleep hangs a little to the outside, or it looks cross
             uniforms.eyeLook.value.y = Math.max(0, fierce + BROWS.lid * frown) * awake;
-            uniforms.eyeLook.value.x = eyes.slant * awake + BROWS.sad * Math.min(0, frown) - BROWS.droop * slack;
+            uniforms.eyeLook.value.x = eyes.slant * awake - BROWS.tired * 4 * shut * (1 - shut) + BROWS.sad * Math.min(0, frown) - BROWS.droop * slack;
             if (own?.folds) foldTo(own, 1 - spread);
             for (const { key } of list) { const [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0]; bones[key].rotation.set(x, y, z, order); }
             uniforms.lifted.value.set(...['fore1L', 'fore1R'].map((key) => liftOf(bones[key].quaternion)));
