@@ -4,6 +4,7 @@
   desert-wide    where the sides are joined on: one horizon without a step, lines of dunes run out instead of stopping, no wedge of another tone
   town-wide      beside both joins the pavement of the middle walks on, instead of ending at a kerb that lies higher; one edge of shade, one straight wall
   fire-wide      no ink lines across the clouds, their edges soft; moon, stars and mountains as they were
+  fire           the boulders stand on the ground again: shadows and small stones at their feet, out of the painting in one piece (encounter-fire.webp)
   field-wide     no smear in the wood, no end of a way beside the bush on the left
   place-forest   (after light-place.py) water instead of grass under the lower waterfall, where a dragon lays stepping stones; the foot of the rock beside it whole again
 
@@ -45,6 +46,8 @@ SKY = dict(clear=9, line=13, dark=0.13, wide=2, calm=7, crisp=0.6, star=0.05)  #
 MOON, SPRAY = (773, 207, 62), ((735, 262, 812, 330), (0, 0, 640, 330))  # middle and radius; where dots beside a cloud are no stars
 SMEAR = (((152, 625), (206, 625), (206, 632.6), (152, 632.6)), (112, 616, 246, 632)),  # of the meadow, in the wood behind the field
 STUMP, MEADOW = ((274, 651), (290, 640), (304, 632.6), (322, 632.6), (329, 638), (332, 646), (331, 651), (332.5, 660), (332, 664), (274, 664)), 64  # the end of a way that leads nowhere, up to the edge of the bush; so many px to the left there is grass
+SIDES = ((-20, 935), (236, 935), (240, 1040), (228, 1130), (205, 1200), (216, 1364), (-20, 1364)), ((512, 1010), (560, 1000), (788, 935), (788, 1364), (724, 1364), (674, 1284), (612, 1268), (585, 1210), (512, 1200))  # of the upright fire land: the ground beside the middle, where the dragon stands
+LOOSE_STONE = (110, 1240)  # a piece of a stone in its front layer; the whole stone lies on the ground now
 FOOT = ((1209, 1579), (1197, 1598), (1186, 1613), (1173, 1631), (1163, 1642))  # the rock beside the ford: its outline against the water, continued
 CRACK = ((1205, 1580), (1185.5, 1588), (1181.5, 1600), (1176, 1611), (1170, 1622), (1164, 1641))  # beside the crack inside it: so far its dark side reaches
 STONE, POOL = (1190, 1568, 1202, 1578), (1242, 1398, 1346, 1470)  # where the dark side is whole; calm water between the two waterfalls
@@ -66,8 +69,8 @@ LOOSE = (
 )
 
 
-def painting(name):
-    data = subprocess.run(['git', 'show', f'{BEFORE}:public/art/deep/{name}.webp'], cwd=ART, capture_output=True, check=True).stdout
+def painting(name, folder='deep/'):
+    data = subprocess.run(['git', 'show', f'{BEFORE}:public/art/{folder}{name}.webp'], cwd=ART, capture_output=True, check=True).stdout
     return np.asarray(Image.open(io.BytesIO(data))).astype(np.float32) / 255
 
 
@@ -213,6 +216,14 @@ def ford():
     yield 'place-forest', colour * (1 - soft(np.float32(ink[..., 0]) / 255, 0.5)[..., None] * 0.9)
 
 
+def grounded():
+    behind, near, whole = painting('fire-behind'), painting('fire-near'), painting('encounter-fire', folder=''); there = np.uint8(near[..., 3] > 0.5)
+    _, pieces = cv2.connectedComponents(np.uint8(near[..., 3] > 0.02)); loose = pieces == pieces[LOOSE_STONE[1], LOOSE_STONE[0]]; near[loose, 3] = 0; there[loose] = 0
+    sides = np.maximum.reduce([soft(np.float32(area(behind, one)), 7) for one in SIDES]) * (1 - soft(np.float32(cv2.erode(there, np.ones((17, 17), np.uint8))), 2))
+    yield 'fire-behind', behind * (1 - sides[..., None]) + whole * sides[..., None]
+    yield 'fire-near', near
+
+
 def layers(place, spots=(), cut=lambda near: near):
     behind, near = without(painting(f'{place}-behind'), spots), cut(painting(f'{place}-near')); there = near[..., 3:]
     laid = np.dstack([near[..., :3] * there, there]); seen = behind * (1 - there) + laid[..., :3]
@@ -220,7 +231,7 @@ def layers(place, spots=(), cut=lambda near: near):
     done = smoothed(laid, seen); yield f'{place}-near', np.dstack([done[..., :3] / np.maximum(done[..., 3:], 1 / 255), done[..., 3:]])
 
 
-PLACES = {'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'place-forest': ford, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
+PLACES = {'fire': grounded, 'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'place-forest': ford, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
 
 
 if __name__ == '__main__':
