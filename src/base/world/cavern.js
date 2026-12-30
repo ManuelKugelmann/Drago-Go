@@ -189,7 +189,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         dim(next) { share = next; hour = dimmed(hourIn(world, dark), share); },
         clear(options, make = createClearing) {
             clearing?.drop();
-            clearing = options && make({ node, stage, homes, name: sign, head, watch, ...options });
+            clearing = options && make({ node, stage, homes, front: world.flight.front, name: sign, head, watch, ...options });
             if (clearing && at === INSIDE) clearing.place();
             shift();
             return clearing;

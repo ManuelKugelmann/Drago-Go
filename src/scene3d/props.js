@@ -14,6 +14,7 @@ const STIRS = { every: 5.2, apart: 1.1, seconds: 0.5, taller: 0.07, slimmer: 0.0
 const ROUND = { shade: 1.4, before: 0.3 }; // where its outline gives none: a round one, firm, as the things are heavy and stand near by; so much of it lies before the foot
 const STONE = { wide: 1.45, sunk: 0.55 }; // what lies under a thing where there is no ground: so many times as wide as it; so much of its front lies in the water
 const NOTHING = { positions: [], uvs: [] };
+const SHINING = [1, 1, 1]; // what burns is seen in its own colours, whatever the light of the place
 const DOWN = 0.12; // so much flatter while a finger is on it
 const ROOM = 4; // px a thing and its word keep to the edge of the screen while the eye leans
 const COMES = { apart: 0.09, seconds: 0.34 }; // they come in one after the other, growing out of the ground
@@ -23,7 +24,7 @@ const spring = (t) => Math.sin(Math.PI * t);
 const springsUp = (t) => (t >= 1 ? 1 : 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2);
 
 const KEPT = 24; // drawings whose pictures are kept for the next place: a basket with every number of berries, the things of the home
-const pictures = new Map(); // drawing -> what became of it, { picture, below, grows, form, lies: it is several pieces on the ground }
+const pictures = new Map(); // drawing -> what became of it, { picture, below, grows, form, lies: it is several pieces on the ground, shines: it burns }
 let line = Promise.resolve();
 /** work() in a turn of the page of its own, after those asked for before: three drawings made into pictures at once make the page stand still */
 const inTurn = (work) => { const mine = line.then(() => new Promise((next) => { setTimeout(next, 0); })).then(work); line = mine.catch(() => {}); return mine; };
@@ -32,7 +33,7 @@ function pictureOf(svg) {
     const drawing = svg.outerHTML, known = pictures.get(drawing);
     if (known) { pictures.delete(drawing); pictures.set(drawing, known); } // the one not asked for longest is the first to go
     else {
-        const made = { lies: 'lies' in svg.dataset };
+        const made = { lies: 'lies' in svg.dataset, shines: 'shines' in svg.dataset };
         pictures.set(drawing, made);
         if (pictures.size > KEPT) pictures.delete(pictures.keys().next().value);
         drawnPicture(svg, HIGH).then((drawn) => inTurn(() => Object.assign(made, drawn, { form: formOfPicture(drawn.picture) }))).catch((error) => { pictures.delete(drawing); console.warn(error); }); // then the page's own drawing stays
@@ -114,7 +115,7 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
                     const round = own ? null : shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), shade: ROUND.shade, tone: dark });
                     stage.sheet(`shadow-${one.index}`, { ...(own ?? { ...round, at: [round.at[0], one.foot[1], round.at[2]], below: ROUND.before }), over: true, always: true });
                 }
-                stage.sheet(`prop-${one.index}`, { at: [x, one.foot[1], one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, light: light(one.keeps), onTop: true, over: true, always: true });
+                stage.sheet(`prop-${one.index}`, { at: [x, one.foot[1], one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, light: made.shines ? SHINING : light(one.keeps), onTop: true, over: true, always: true });
             }
             return moved;
         },

@@ -55,7 +55,7 @@ const EMBER_LIGHT = `<path d="M0 -46V-83" fill="none" stroke="#3a2418" stroke-wi
 
 /** The lantern burns in a colour: its light fades into the air round it, and what the painter saw through the glass takes that colour on. */
 const inColour = (color) => { const id = `base-light-${color.slice(1)}`; return `<radialGradient id="${id}"><stop offset="0.12" stop-color="${color}" stop-opacity="0.85"/><stop offset="0.4" stop-color="${color}" stop-opacity="0.42"/><stop offset="0.7" stop-color="${color}" stop-opacity="0.12"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>
-    <circle cx="0" cy="-29" r="48" fill="url(#${id})"/>${put('lantern', 35)}<ellipse cx="0" cy="-29" rx="11.5" ry="13" fill="${color}" style="mix-blend-mode:color"/><ellipse cx="0" cy="-27" rx="9" ry="10" fill="url(#${id})" opacity="0.6"/>`; };
+    <circle cx="0" cy="-31" r="38" fill="url(#${id})"/>${put('lantern', 35)}<ellipse cx="0" cy="-29" rx="11.5" ry="13" fill="${color}" style="mix-blend-mode:color"/><ellipse cx="0" cy="-27" rx="9" ry="10" fill="url(#${id})" opacity="0.6"/>`; };
 
 // needs: the pictures without which the thing stays drawn; svg(state): as in things.js
 const PAINTED = {
