@@ -135,6 +135,7 @@ export const LESSONS = {
     dataValues: ['Ordne die Zahlen zuerst der Größe nach. In der Mitte steht der Median.', 'Die Spannweite ist die größte minus die kleinste Zahl.', 'Der Modalwert ist die Zahl, die am häufigsten vorkommt.'],
     circles: ['Der Durchmesser ist zweimal der Radius. Umfang = 2 · r · π, Flächeninhalt = r · r · π.', 'Das Volumen eines Zylinders ist Grundfläche mal Höhe: r · r · π · h.'],
     equationPair: ['Zwei Gleichungen, zwei Unbekannte: Eine davon muss weg.', 'Addieren: x + y = 9 und x − y = 1 ergeben zusammen 2x = 10.', 'Einsetzen: Steht da y = 2x, dann schreib 2x statt y.'],
+    wordEquation: ['Übersetze Stück für Stück: das Doppelte von x ist 2x, vermehrt um 3 heißt + 3.', 'Nenne das Gesuchte x. Schreib alles andere mit x auf, dann steht die Gleichung fast schon da.', 'Wird eine Summe als Ganzes malgenommen oder geteilt, braucht sie eine Klammer.'],
     equation: ['x ist eine Zahl, die du suchst. Tu links und rechts immer dasselbe, dann stimmt die Waage.', 'Geh rückwärts: Erst weg, was dazugezählt wurde, dann teilen.'],
     binomial: ['(a + b)² = a² + 2ab + b² und (a − b)² = a² − 2ab + b².', '(a + b) · (a − b) = a² − b². Die mittleren Teile heben sich auf.'],
     equationWithSigns: ['Es geht wie bei jeder Gleichung: links und rechts dasselbe. Achte auf die Vorzeichen.', 'Steht − 5 da, rechnest du + 5. Teilst du durch eine Minuszahl, dreht sich das Vorzeichen um.'],

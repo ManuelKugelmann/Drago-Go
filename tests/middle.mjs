@@ -11,6 +11,31 @@ const numbersIn = (text) => text.match(/-?\d+/g).map(Number);
 const isPrime = (one) => one > 1 && Array.from({ length: one - 2 }, (_, i) => i + 2).every((by) => one % by);
 const middle = (numbers) => numbers.sort((a, b) => a - b)[(numbers.length - 1) / 2];
 
+const MANY = { Doppelte: 2, Dreifache: 3, Vierfache: 4, 'Fünffache': 5, Sechsfache: 6, 'die Hälfte': 2, 'ein Drittel': 3, 'ein Viertel': 4, 'ein Fünftel': 5 };
+/** 3(x + 4), x : 2 - 5 or a whole equation with a number for x. */
+const withX = (text, x) => Function('x', `return ${text.replaceAll('·', '*').replaceAll(':', '/').replace(/(\d)(?=[x(])/g, '$1*').replace('=', '===')}`)(x);
+/** What is said about x -> what it is worth. */
+const SAID = [
+    [/^das (\S+) von x, (vermehrt|vermindert) um (\d+)$/, (m, x) => MANY[m[1]] * x + (m[2] === 'vermehrt' ? +m[3] : -m[3])],
+    [/^das (\S+) der (Summe|Differenz) aus x und (\d+)$/, (m, x) => MANY[m[1]] * (x + (m[2] === 'Summe' ? +m[3] : -m[3]))],
+    [/^(\d+) weniger als das (\S+) von x$/, (m, x) => MANY[m[2]] * x - m[1]],
+    [/^(\S+ \S+) von x, vermehrt um (\d+)$/, (m, x) => x / MANY[m[1]] + +m[2]],
+    [/^(\S+ \S+) der Summe aus x und (\d+)$/, (m, x) => (x + +m[2]) / MANY[m[1]]],
+];
+/** A short story -> the number looked for, reckoned backwards. */
+const LOOKED_FOR = [
+    [/^Das (\S+) einer Zahl, (vermehrt|vermindert) um (\d+), ist (\d+)$/, (m) => (m[2] === 'vermehrt' ? m[4] - m[3] : +m[4] + +m[3]) / MANY[m[1]]],
+    [/^Eine Zahl plus (\d+), das Ganze mal (\d+), ist (\d+)$/, (m) => m[3] / m[2] - m[1]],
+    [/^Das (\S+) einer Zahl ist um (\d+) größer als sie$/, (m) => m[2] / (MANY[m[1]] - 1)],
+    [/^Drei Zahlen hintereinander sind zusammen (\d+)$/, (m) => m[1] / 3 - 1],
+    [/^Zwei Drachen sind zusammen (\d+), einer (\d+) Jahre älter$/, (m) => (m[1] - m[2]) / 2],
+    [/^Buch und Stift kosten (\d+) €, das Buch (\d+) € mehr$/, (m) => (m[1] - m[2]) / 2],
+    [/^Rechteck: (\d+) cm länger als breit, Umfang (\d+) cm$/, (m) => (m[2] / 2 - m[1]) / 2],
+    [/^Gleichschenkliges Dreieck: Basis (\d+) cm, Umfang (\d+) cm$/, (m) => (m[2] - m[1]) / 2],
+    [/^Eine Fahrt: (\d+) € und dazu (\d+) € je km, zusammen (\d+) €$/, (m) => (m[3] - m[1]) / m[2]],
+];
+const found = (list, text, ...rest) => { for (const [says, way] of list) { const m = text.match(says); if (m) return way(m, ...rest); } return assert.fail(`nobody knows: ${text}`); };
+
 /** What goes with what, sorted by hand. */
 const TOGETHER = {
     direkt: /^(Zahl der Brezen|Fahrzeit|Seitenlänge und Umfang|Menge Benzin|Arbeitsstunden|Umdrehungen|Blätter|Länge auf der Karte|Gewicht|Betrag)/,
@@ -71,6 +96,9 @@ const WAYS = [
     [/^Regelmäßiges (\S+eck): ein Winkel innen = \?$/, (m) => [180 - 360 / CORNERS[m[1]], '°']],
     [/^Regelmäßiges (\S+eck): Seite (\d+) cm\. {2}Umfang = \?$/, (m) => [CORNERS[m[1]] * m[2], 'cm']],
     [/^Regelmäßiges (\d+)-Eck: Seite (\d+) cm, Abstand zur Mitte (\d+) cm\. {2}Fläche = \?$/, (m) => [(m[1] * m[2] * m[3]) / 2, 'cm²']],
+    [/^Welcher Term passt\? {2}(.+)$/, (m) => ({ one: (choice) => [3, 7.5].every((x) => Math.abs(withX(plain(choice), x) - found(SAID, m[1], x)) < 1e-9) })],
+    [/^Welche Gleichung\? {2}(.+)$/, (m) => ({ one: (choice) => withX(plain(choice), found(LOOKED_FOR, m[1])) })],
+    [/^(.+)\. {2}(?:Die Zahl|Die kleinste|Der jüngere|Der Stift|Breite|Schenkel|Weg) = \?$/, (m) => (LOOKED_FOR.some(([says]) => says.test(m[1])) ? [found(LOOKED_FOR, m[1]), / € je km/.test(m[1]) ? 'km' : / cm$/.test(m[1]) ? 'cm' : /€/.test(m[1]) ? '€' : /Jahre/.test(m[1]) ? 'Jahre' : ''] : undefined)],
     [/^(?:Von|In) (\d+) .*? (\d+)[- ].*Relative Häufigkeit = \?$/, (m) => [(100 * m[2]) / m[1], '%']],
     [/^An (\d+) von (\d+) Tagen .*Relative Häufigkeit = \?$/, (m) => [(100 * m[1]) / m[2], '%']],
     [/^Wer trifft besser\? {2}Rot: (\d+) von (\d+) Würfen {2}Blau: (\d+) von (\d+) Würfen$/, (m) => ({ word: m[1] * m[4] > m[3] * m[2] ? 'Rot' : m[1] * m[4] < m[3] * m[2] ? 'Blau' : 'beide gleich' })],

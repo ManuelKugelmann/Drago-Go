@@ -192,6 +192,7 @@ export const MATHS_HINTS = {
     shapes: [[/Wie viele/, 'Stell sie dir vor und geh mit dem Finger rundherum. Zähl dabei mit.']],
     stories: [[ELSE, 'Kommt etwas dazu, geht etwas weg, sind es immer gleich viele, oder wird geteilt?']],
     rounding: [[/^Welches Ergebnis/, 'Runde beide Zahlen und rechne damit im Kopf. Welches Ergebnis liegt in der Nähe?']],
+    wordEquation: [[/Summe|Differenz/, 'Was wird zuerst gerechnet? Das kommt in die Klammer.'], [/Term/, 'Was passiert zuerst mit x? Und was danach?'], [/das Ganze/, 'Geh rückwärts: Mach erst das Malnehmen rückgängig.'], [/Umfang/, 'Mach eine Skizze. Schreib an jede Seite, wie lang sie ist: x oder x und etwas dazu.'], [/hintereinander/, 'Die kleinste ist x. Wie heißen dann die nächsten beiden?'], [ELSE, 'Nenne das Gesuchte x. Wie schreibst du das andere mit x auf?']],
     frequency: [[/besser/, 'Nimm nicht die Treffer, sondern den Anteil: Wie viele wären es bei 100 Würfen?'], [/ungefähr/, 'Wie viele Seiten oder Felder gibt es? Auf jedes kommt ungefähr gleich viel.'], [/Häufigkeit/, 'Wie viele wären es, wenn es 100 wären?'], [/etwa/, 'Wievielmal so viele sind es jetzt? So viel mehr kommt auch heraus.'], [ELSE, 'Weiß die Münze oder der Würfel, was vorher war?']],
     proportions: [[/^Proportional\?.*x: /s, 'Teile immer y durch x. Bleibt es nicht gleich, nimm x mal y.'], [/^Proportional\?/, 'Nimm vom Ersten doppelt so viel. Was passiert mit dem Zweiten?']],
     inCommon: [[/^Welche/, 'Teile beide Zahlen durch jede davon. Bei welcher bleibt zweimal kein Rest?']],

@@ -117,6 +117,7 @@ export const TOPIC_SAMPLES = {
     'math:mean': 'Mittelwert von 4 und 8: 6',
     'math:angles': 'Dreieck: 50° + 60° + 70°',
     'math:dataValues': 'Median von 2, 5 und 9: 5',
+    'math:wordEquation': 'das Doppelte plus 3: 2x + 3',
     'math:equation': '3x + 2 = 14, x = 4',
     'math:binomial': '(a + b)² = a² + 2ab + b²',
     'math:equationWithSigns': '−2x + 3 = 11, x = −4',

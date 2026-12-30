@@ -17,13 +17,14 @@ import * as powers from '../src/tasks/maths-powers.js';
 import * as wholes from '../src/tasks/maths-whole.js';
 import * as proportion from '../src/tasks/maths-proportion.js';
 import * as often from '../src/tasks/maths-frequency.js';
+import * as texts from '../src/tasks/maths-texts.js';
 import { entryOf, fits } from '../src/tasks/entry.js';
 import { mathsTask } from '../src/tasks/maths.js';
 import { assertMiddle, isMiddle } from './middle.mjs';
 import { assertQuantity, isQuantity } from './quantities.mjs';
 import { seeded } from './seeded.mjs';
 
-const middle = { ...numbers, ...plane, ...bodies, ...money, ...powers, ...wholes, ...proportion, ...often, ...data, ...figures, ...graphs, ...shares, ...algebra, ...tenth, ...last };
+const middle = { ...numbers, ...plane, ...bodies, ...money, ...powers, ...wholes, ...proportion, ...often, ...texts, ...data, ...figures, ...graphs, ...shares, ...algebra, ...tenth, ...last };
 const LONGEST_QUESTION = 70, LONGEST_ANSWER = 15; // what a gate in Funkenfluss has room for
 const asked = MATHS_BY_GRADE.flatMap((row) => Object.keys(row.kinds).filter((kind) => middle[kind]).map((kind) => ({ kind, row })));
 const draws = ({ kind, row }, count = 3000) => { const random = seeded(row.from * 37 + kind.length); return Array.from({ length: count }, () => middle[kind](random, row)); };
