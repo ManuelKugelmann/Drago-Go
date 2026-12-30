@@ -161,7 +161,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         if (at !== stood) post.style.translate = stood = at;
     }
 
-    const shown = { gone: -1, good: 0, bad: 0, score: '' };
+    const shown = { gone: -1, good: 0, bad: false, score: '' };
     function frame(ms) {
         if (!canvas.isConnected) { hints.stop(); return sizes.disconnect(); } // the game was closed
         const dt = pacer.due(ms);
@@ -179,7 +179,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
             for (let more = run.good - shown.good; more > 0; more--) counted(chapterOf(row), true); // every number of the row the child took is an answer in the exercise book
             goal.all(lit(needed, shown.good = run.good));
         }
-        for (; shown.bad < run.bad; shown.bad++) counted(chapterOf(row), false); // a number that is not of the row: the dragons ask that chapter next
+        if (run.bad && !shown.bad) { shown.bad = true; counted(chapterOf(row), false); } // the first number of a ride that is not of the row: the dragons ask that chapter next (once: a slip of the finger is no sum)
         if (score !== shown.score) count.innerHTML = shown.score = score;
         if (going) {
             // What a hand shows on the picture: at a fork the swipe, until the child has picked a route itself; the first time also

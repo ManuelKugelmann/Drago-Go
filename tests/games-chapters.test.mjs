@@ -160,13 +160,15 @@ test('Drachen-Paare: the two cards of a pair name the same chapter: a sum its ta
     for (const prompt of Object.keys(boards)) assert.ok(seen.has(prompt), prompt);
 });
 
-test('Satz-Baumeister: an English or Italian sentence counts for the sentences of that language, a German one nowhere', () => {
+test('Satz-Baumeister: an English or Italian sentence counts for a chapter of its class wherever the game is played, a German one nowhere', () => {
     for (const grade of GRADES) {
         assert.equal(sentenceRound({ subject: 'german', grade, random: seeded(grade) }).chapter, null);
-        assert.equal(sentenceRound({ subject: 'english', grade, random: seeded(grade) }).chapter, 'english:englishSentence');
-        assert.equal(sentenceRound({ subject: 'italian', grade, random: seeded(grade) }).chapter, 'italian:italianSentence');
+        for (const [subject, first] of [['english', 5], ['italian', 6]]) {
+            const { sentences, chapter } = sentenceRound({ subject, grade, random: seeded(grade) });
+            if (grade < first) { assert.equal(sentences.length, 0, `${subject} in class ${grade}`); continue; }
+            assert.ok(chapter?.startsWith(`${subject}:`) && chapterOf(chapter, grade), `${subject} in class ${grade}: ${chapter}`);
+        }
     }
-    assert.ok(chapterOf('english:englishSentence', 4) && chapterOf('italian:italianSentence', 4));
 });
 
 test('every game tells the exercise book of its answers, or is named here as one that does not', async () => {

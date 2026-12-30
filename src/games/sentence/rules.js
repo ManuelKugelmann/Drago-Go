@@ -2,6 +2,7 @@
 // checks. Chance comes from the injected `random`.
 import { SENTENCES, SENTENCE_CHAPTERS, SENTENCE_HINTS } from '../../data/sentences.js';
 import { shuffled } from '../../tasks/chance.js';
+import { chapterOf } from '../../tasks/chapters.js';
 import { createFresh } from '../fresh.js';
 
 export const ROUND = 8; // sentences in a round
@@ -53,5 +54,5 @@ function sentenceOf(random, row) {
 export function newRound({ subject, grade, random, fresh = createFresh() }) {
     const number = Math.round(Number(grade)) || 1;
     const rows = (SENTENCES[subject] ?? []).filter((row) => inBand(row, number));
-    return { sentences: fresh.take(random, rows, ROUND, (row) => row.tiles.join(' ')).map((row) => sentenceOf(random, row)), chapter: SENTENCE_CHAPTERS[subject] ?? null };
+    return { sentences: fresh.take(random, rows, ROUND, (row) => row.tiles.join(' ')).map((row) => sentenceOf(random, row)), chapter: (SENTENCE_CHAPTERS[subject] ?? []).find((id) => chapterOf(id, number)) ?? null };
 }
