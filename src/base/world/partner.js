@@ -80,6 +80,9 @@ export function createPartner({ node, stage, sign, head, friend, kind, look, hom
     return {
         stand,
         place() { size(); place(); },
+        painted: () => Boolean(live.head()),
+        /** Another place is its own from now on: that is where it goes back to. */
+        livesAt(place, way) { [home, bow] = [place, way]; },
         paint() { stage.follow(holder.querySelector('canvas'), floor(), home, bow, stays); }, // the drawn dragon may have taken the painted one's place
         set(next) { looks = { ...looks, ...next }; live.set(next); },
         glows: () => live.glows?.() ?? [],
