@@ -30,6 +30,9 @@ export const FITTING_STEPS = {
     writtenTimes: [[ELSE, 1]],
     writtenDivide: [[ELSE, 1]],
     // 5 to 7
+    rounding: [[/^Welche/, 2], [/Einer|Zehntel|Hundertstel/, 1], [ELSE, 0]],
+    romanNumbers: [[/IV|IX|XL|XC|CD|CM|[49]\d*\?$/, 1], [ELSE, 0]],
+    inCommon: [[/Vielfaches/, 1], [ELSE, 0]],
     primes: [[/durch 3/, 2], [/durch/, 1], [ELSE, 0]],
     unitsComma: [[/\b(h|min)\b/, 2], [ELSE, 0]],
     rectangles: [[/² = /, 1], [ELSE, 0]],

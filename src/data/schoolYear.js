@@ -7,8 +7,8 @@
 // Maths in the classes 5 to 13: the parts of the year in LehrplanPLUS (Gymnasium) in their order, each with the lessons it names for it, and the topics
 // that begin in it, evenly spread over it. That schools keep to this order is an assumption, too.
 export const MATHS_LESSONS = {
-    5: [[12, ['minusLine']], [18, ['negativeSums']], [14, ['gridPoint', 'angleRead', 'triangleKinds', 'quadrilaterals']], [20, ['primes', 'counting', 'negativeTimes', 'power']], [14, ['terms']], [18, ['unitsComma', 'ruleOfThree']], [16, ['rectangles', 'surfaces']]],
-    6: [[13, ['shownFraction', 'shortenFraction']], [11, ['decimalLine']], [15, ['fractionSums', 'decimalSums']], [14, ['fractionTimes', 'fractionDivide', 'decimalTimes', 'decimalDivide', 'powerBelow', 'powersOfTen']], [15, ['linkedTerms']], [12, ['areas']], [12, ['volumes']],
+    5: [[12, ['rounding', 'romanNumbers', 'minusLine']], [18, ['negativeSums']], [14, ['gridPoint', 'angleRead', 'triangleKinds', 'quadrilaterals']], [20, ['primes', 'counting', 'negativeTimes', 'power']], [14, ['terms']], [18, ['unitsComma', 'ruleOfThree']], [16, ['rectangles', 'surfaces']]],
+    6: [[13, ['shownFraction', 'inCommon', 'shortenFraction']], [11, ['decimalLine']], [15, ['fractionSums', 'decimalSums']], [14, ['fractionTimes', 'fractionDivide', 'decimalTimes', 'decimalDivide', 'powerBelow', 'powersOfTen']], [15, ['linkedTerms']], [12, ['areas']], [12, ['volumes']],
         [20, ['percent', 'percentTurned', 'percentPoints', 'charts', 'mean']]],
     7: [[13, ['matchTerm']], [24, ['expand', 'binomial']], [12, ['mirroredPoint']], [9, ['angles', 'polygons']], [17, ['equation', 'pricePercent', 'interest']], [8, ['dataValues', 'quartiles', 'boxPlot']], [29, ['congruent']]],
     8: [[8, ['functionValue']], [16, ['lineTerm', 'slope', 'equationWithSigns', 'lineCross', 'inequality']], [13, ['poleLine']], [13, ['fractionTerms', 'fractionEquation']], [14, ['laplace']], [10, ['equationPair']], [10, ['circles']]],

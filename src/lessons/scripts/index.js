@@ -12,6 +12,7 @@ import { moreByWay, shorterAndShorter } from './rates.js';
 import { backToBefore, forAYear, interestOnInterest, monthByMonth, taxOnTop } from './money.js';
 import { fromOneCorner, layersInside, likeACorner, sixAlike, twoNames, wrappedAround } from './bodies.js';
 import { belowOne, commaRunsRight, squareComesOut } from './tens.js';
+import { digitBehind, firstInBoth, largestInBoth, smallBeforeLarge } from './whole.js';
 import { askForThePart, hearTheVowel, littleWords, madeIntoNouns, onlyThought, otherVowel, sameStem, sharpAndAgain, toldOn, whatItTells, whichHelper } from './grammar.js';
 import { almostNothing, bendTurns, evenOrOdd, highAndLong, insideTurnsRound, meetWithoutJump, middleIsHighest, whereItTears } from './graphs.js';
 import { endAndBeginning, endSaysWho, haveOrBe, lastLetter } from './italian.js';
@@ -136,6 +137,9 @@ const SCRIPTS = {
     'math:interest': (grade) => (grade < 9 ? [forAYear] : [forAYear, monthByMonth, interestOnInterest]),
     'math:powersOfTen': () => [commaRunsRight, belowOne],
     'math:rootTerms': () => [squareComesOut],
+    'math:rounding': () => [digitBehind],
+    'math:romanNumbers': () => [smallBeforeLarge],
+    'math:inCommon': () => [largestInBoth, firstInBoth],
     'math:dataValues': () => [inARow],
     'math:percentTurned': () => [wholeFromPart],
     'math:linkedTerms': () => [whatSuitsFirst],

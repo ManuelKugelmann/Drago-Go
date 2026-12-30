@@ -11,6 +11,9 @@ const numbersIn = (text) => text.match(/-?\d+/g).map(Number);
 const isPrime = (one) => one > 1 && Array.from({ length: one - 2 }, (_, i) => i + 2).every((by) => one % by);
 const middle = (numbers) => numbers.sort((a, b) => a - b)[(numbers.length - 1) / 2];
 
+const STEPS = { Hundertstel: 0.01, Zehntel: 0.1, Einer: 1, Zehner: 10, Hunderter: 100, Tausender: 1000, Zehntausender: 10000 }, countdown = (from) => Array.from({ length: from }, (_, i) => from - i);
+/** From the right: a letter smaller than the largest one behind it is taken away. */
+const romanWorth = (text) => [...text].reverse().map((letter) => ({ I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 })[letter]).reduce(({ value, most }, one) => ({ value: value + (one < most ? -one : one), most: Math.max(most, one) }), { value: 0, most: 0 }).value;
 const raised = (text) => Number([...text].map((one) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(one)).join(''));
 /** 3 * (x - 4) + 2x and the like at two places: equal terms are equal there, however they are written. */
 const termAt = (text) => [3, 7.5].map((x) => Function('x', `return ${text.replaceAll('·', '*').replace(/(\d)x/g, '$1*x').replaceAll('x²', '(x*x)')}`)(x)).join('|');
@@ -25,6 +28,13 @@ const WAYS = [
     [/^(\d+) = ([\d ·]+) · \?$/, (m) => m[1] / all(m[2]).reduce((a, b) => a * b)],
     [/^Welche Zahl ist eine Primzahl\?$/, () => isPrime],
     [/^Welche Zahl ist durch (\d+) teilbar\?$/, (m) => (one) => one % m[1] === 0],
+    [/^([\d.]+) auf (\S+) gerundet = \?$/, (m) => +(Math.round(m[1] / STEPS[m[2]] + 1e-9) * STEPS[m[2]]).toFixed(3)],
+    [/^Welche Zahl wird auf (\S+) gerundet zu (\d+)\?$/, (m) => ({ one: (choice) => Math.round(plain(choice) / STEPS[m[1]]) * STEPS[m[1]] === +m[2] })],
+    [/^([IVXLCDM]+) = \?$/, (m) => romanWorth(m[1])],
+    [/^Welche Zahl ist (\d+)\?$/, (m) => ({ one: (choice) => romanWorth(choice) === +m[1] })],
+    [/^Größter gemeinsamer Teiler von (\d+) und (\d+)$/, (m) => countdown(+m[1]).find((one) => m[1] % one === 0 && m[2] % one === 0)],
+    [/^Kleinstes gemeinsames Vielfaches von (\d+) und (\d+)$/, (m) => countdown(m[1] * m[2]).reverse().find((one) => one % m[1] === 0 && one % m[2] === 0)],
+    [/^Welche Zahl teilt (\d+) und (\d+)\?$/, (m) => ({ one: (choice) => m[1] % choice === 0 && m[2] % choice === 0 })],
     [/^Welche Zahl ist durch 2 und durch 3 teilbar\?$/, () => (one) => one % 6 === 0],
     [/^Rechteck: (\d+) (\w+) lang, (\d+) \2 breit\. {2}Flächeninhalt = \?$/, (m) => [m[1] * m[3], `${m[2]}²`]],
     [/^Rechteck: (\d+) (\w+) lang, (\d+) \2 breit\. {2}Umfang = \?$/, (m) => [2 * m[1] + 2 * m[3], m[2]]],

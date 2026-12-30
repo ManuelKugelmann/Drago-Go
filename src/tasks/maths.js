@@ -13,6 +13,7 @@ import * as middle from './maths-middle.js';
 import * as bodies from './maths-bodies.js';
 import * as money from './maths-money.js';
 import * as powers from './maths-powers.js';
+import * as wholes from './maths-whole.js';
 import * as shares from './maths-shares.js';
 import * as tenth from './maths-10-11.js';
 import * as last from './maths-12-13.js';
@@ -30,7 +31,7 @@ import { SEEN, clock, coins, dots, numberLine, seenShapes, tensAndOnes } from '.
 import * as upper from './maths-upper.js';
 import * as written from './maths-written.js';
 
-export const MATHS_GENERATORS = { ...primary, ...numbers, ...quantities, ...secondary, ...middle, ...bodies, ...money, ...powers, ...data, ...figures, ...shares, ...algebra, ...tenth, ...upper, ...last, ...graphs, ...linked, ...applied, ...drawn, ...plane, ...written, unitSquares, cubes, cubeNet, enlarged, boxPlot, lineTerm, poleLine, parabolaTerm, waveTerm, tangentSlope, dots, tensAndOnes, numberLine, clock, coins, seenShapes };
+export const MATHS_GENERATORS = { ...primary, ...numbers, ...quantities, ...secondary, ...middle, ...bodies, ...money, ...powers, ...wholes, ...data, ...figures, ...shares, ...algebra, ...tenth, ...upper, ...last, ...graphs, ...linked, ...applied, ...drawn, ...plane, ...written, unitSquares, cubes, cubeNet, enlarged, boxPlot, lineTerm, poleLine, parabolaTerm, waveTerm, tangentSlope, dots, tensAndOnes, numberLine, clock, coins, seenShapes };
 
 // Callers may pass a number, a string from an input field, or nothing yet (before the grade is entered).
 const clamped = (grade) => Math.min(Math.max(Math.round(Number(grade)) || 1, 1), HIGHEST_GRADE);

@@ -21,7 +21,7 @@ export const SCHOOLS = [
  */
 export const MATHS_YEARS = {
     mittelschule: {
-        5: ['terms', 'minusLine', 'negativeSums', 'angleRead', 'triangleKinds', 'rectangles', 'unitsComma', 'charts'], // 1, 2, 3, 4, 5, 6
+        5: ['rounding', 'terms', 'minusLine', 'negativeSums', 'angleRead', 'triangleKinds', 'rectangles', 'unitsComma', 'charts'], // 1, 2, 3, 4, 5, 6
         6: ['shownFraction', 'shortenFraction', 'decimalLine', 'fractionSums', 'decimalSums', 'fractionTimes', 'fractionDivide', 'decimalTimes', 'decimalDivide', 'linkedTerms', 'gridPoint', 'quadrilaterals', 'volumes', 'surfaces', 'mean'], // 1, 3, 4, 5, 6
         7: ['percent', 'percentTurned', 'negativeTimes', 'angles', 'areas', 'dataValues', 'matchTerm', 'expand', 'equation', 'ruleOfThree'], // 1, 2, 3, 4, 6, 7, 8
         8: ['pricePercent', 'percentPoints', 'squareRoot', 'circles', 'equationWithSigns'], // 1, 2, 3 to 5, 7
@@ -30,7 +30,7 @@ export const MATHS_YEARS = {
             'squareEquation', 'fractionEquation', 'quadraticValue', 'vertex', 'parabolaTerm', 'parabolaUses'], // 1 to 7
     },
     realschule: {
-        5: ['terms', 'power', 'primes', 'counting', 'minusLine', 'negativeSums', 'negativeTimes', 'quadrilaterals', 'gridPoint', 'angleRead', 'unitsComma', 'ruleOfThree', 'rectangles', 'charts'], // 1 to 6
+        5: ['rounding', 'romanNumbers', 'terms', 'power', 'primes', 'inCommon', 'counting', 'minusLine', 'negativeSums', 'negativeTimes', 'quadrilaterals', 'gridPoint', 'angleRead', 'unitsComma', 'ruleOfThree', 'rectangles', 'charts'], // 1 to 6
         6: ['shownFraction', 'shortenFraction', 'decimalLine', 'fractionSums', 'decimalSums', 'fractionTimes', 'fractionDivide', 'decimalTimes', 'decimalDivide', 'linkedTerms', 'mirroredPoint', 'triangleKinds', 'areas', 'surfaces', 'volumes', 'matchTerm',
             'percent'], // 1 to 6
         7: ['powerBelow', 'powersOfTen', 'angles', 'expand', 'equation', 'inequality', 'percentTurned', 'pricePercent', 'interest', 'percentPoints', 'mean', 'dataValues'], // 1, 2, 4, 5, 6
@@ -77,7 +77,7 @@ export const SCHOOL_SAMPLES = {
 export const ADULT_ROWS = {
     math: [
         { from: 7, max: 1000, kinds: { times: 1, divide: 1, unitsComma: 1.5, ruleOfThree: 2, percent: 2, percentTurned: 2, percentPoints: 1, pricePercent: 1.5, interest: 0.7, mean: 1, charts: 1, dataValues: 0.5, shownFraction: 0.5, shortenFraction: 1,
-            fractionSums: 1, decimalSums: 1.5, decimalTimes: 1, decimalDivide: 1, negativeSums: 1, terms: 1, rectangles: 1, areas: 0.7, volumes: 1, surfaces: 0.5, equation: 1, counting: 0.5 } },
+            fractionSums: 1, decimalSums: 1.5, decimalTimes: 1, decimalDivide: 1, negativeSums: 1, terms: 1, rectangles: 1, areas: 0.7, volumes: 1, surfaces: 0.5, equation: 1, counting: 0.5, rounding: 1, romanNumbers: 0.3 } },
         { from: 10, max: 1000, kinds: { percent: 0.7, percentTurned: 0.7, percentPoints: 0.7, pricePercent: 1, interest: 1, ruleOfThree: 0.7, fractionTimes: 0.7, negativeTimes: 0.7, power: 0.7, dataValues: 0.7, expand: 1, binomial: 1, equationWithSigns: 1.5,
             equationPair: 1, inequality: 0.7, fractionEquation: 0.7, functionValue: 1, slope: 1, lineCross: 1, squareRoot: 0.7, rootTerms: 0.5, powersOfTen: 0.7, squareEquation: 1, quadraticValue: 1, vertex: 0.7, angles: 0.7, pythagoras: 1.5,
             rightTriangleRatio: 1, similar: 1, circles: 1, solids: 1, laplace: 1, stages: 1, growth: 1.5, logValue: 0.7 } },
