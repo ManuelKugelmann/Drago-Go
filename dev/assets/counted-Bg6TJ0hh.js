@@ -1,0 +1,1 @@
+import{Xs as e}from"./index-BYv6MDzT.js";function t(t,n){t&&e(n?`task:right`:`task:missed`,{chapter:t})}export{t};
