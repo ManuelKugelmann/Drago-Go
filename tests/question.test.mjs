@@ -51,5 +51,8 @@ test('what is said keeps a number and its word on one line', () => {
     assert.equal(heldNumbers('Im Tal! 5 richtig, 6 daneben. Nochmal?'), 'Im Tal! 5\u00a0richtig, 6\u00a0daneben. Nochmal?');
     assert.equal(heldNumbers('6 von 8 Wörtern richtig.'), '6\u00a0von\u00a08\u00a0Wörtern richtig.');
     assert.equal(heldNumbers('Noch 3 Himbeersträucher!'), 'Noch 3 Himbeersträucher!');
+    assert.equal(heldNumbers('−x + 3 = x − 1 gilt für x = 2.'), '−x +\u00a03 =\u00a0x −\u00a01\u00a0gilt für x =\u00a02.');
+    assert.equal(heldNumbers('y = −(−3)² − 3 · (−3) − 1: Hochpunkt'), 'y =\u00a0−(−3)² −\u00a03 ·\u00a0(−3) −\u00a01: Hochpunkt');
+    assert.equal(heldNumbers('Drache – 3 Beeren'), 'Drache – 3\u00a0Beeren');
     assert.equal(heldNumbers(''), '');
 });
