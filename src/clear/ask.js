@@ -10,7 +10,7 @@ import { drawWritten, showSigns, writing } from '../encounter/written.js';
 import { howMany } from '../games/how-many.js';
 import { figureOf, helpOf } from '../kit/figure.js';
 import { choice } from '../kit/reply.js';
-import { begin, seenOf } from '../kit/seen.js';
+import { seenOf, sheetBegun } from '../kit/seen.js';
 import { speaks } from '../kit/speaks.js';
 import { fetchSome, isThere, pictureOf } from '../kit/task-picture.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
@@ -171,12 +171,12 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     }
     /** After the first miss: what helps, under the question, where there is room for it over the dragon. */
     function help(task) {
-        begin(question, task.seen);
+        sheetBegun(question, task.seen);
         const line = helpOf(task, 'clear-help'), was = node.classList.contains('beside');
         if (!line) return;
         question.append(line);
         place();
-        if (!was && node.classList.contains('beside')) { line.remove(); place(); }
+        if ((!was && node.classList.contains('beside')) || node.getBoundingClientRect().bottom > host.getBoundingClientRect().bottom) { line.remove(); place(); } // the pebbles stay in the window
     }
     /** How it is worked out; with its drawing (tasks/figures.js) where there is room for it over the dragon, or in the place of the pebbles. -> is it drawn */
     function explain(words, one) {

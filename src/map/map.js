@@ -326,22 +326,22 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         hush();
         const to = await openHome(options);
         if (to) goInto(LANDS[to]);
-        await cameBack();
+        await backOutside();
     }
     async function visitField() {
         hush();
         await visitFarm();
-        await cameBack();
+        await backOutside();
     }
     /** The shopping list in the kitchen, and with it to the market (errand/errand.js). */
     async function visitMarket() {
         hush();
         const line = await goShopping();
-        await cameBack();
+        await backOutside();
         if (line) toast(line, 5000);
     }
     /** What the child did in there may have changed everything that is shown out here. */
-    async function cameBack() {
+    async function backOutside() {
         friends = await load('friends', []);
         showFood(await load('food', START_FOOD));
         showTreats();
@@ -1144,7 +1144,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     mayAsk(null, { free: () => Boolean(view) && !inEncounter && (byTaps() || speed < STANDS), async ask(many) {
         inEncounter = true;
         try { await askBetween(many, outside()); } finally { inEncounter = false; }
-        await cameBack();
+        await backOutside();
     } });
     watchShare();
 

@@ -68,3 +68,18 @@ test('every name a module uses is declared there, imported or known to the brows
     assert.ok(files.length > 1000);
     assert.deepEqual(files.flatMap((file) => unknownIn(readFileSync(new URL(file.replaceAll('\\', '/'), SRC), 'utf8')).map((name) => `${file}: ${name}`)), []);
 });
+
+/** Functions inside others that carry the name of an import: whoever calls the import there gets them instead. */
+function hiddenIn(text) {
+    const { body } = parseAst(text), imported = new Set(), found = [];
+    for (const node of body) if (node.type === 'ImportDeclaration') for (const { local } of node.specifiers) imported.add(local.name);
+    const go = (node) => { if (node.type === 'FunctionDeclaration' && imported.has(node.id?.name)) found.push(node.id.name); for (const part of parts(node)) go(part); };
+    go(body);
+    return found;
+}
+
+test('no function hides an import of the same name', () => {
+    assert.deepEqual(hiddenIn("import { begin, end } from './a.js'; function open() { function begin() {} const end = 1; begin(end); }"), ['begin']);
+    const files = readdirSync(SRC, { recursive: true }).filter((file) => file.endsWith('.js'));
+    assert.deepEqual(files.flatMap((file) => hiddenIn(readFileSync(new URL(file.replaceAll('\\', '/'), SRC), 'utf8')).map((name) => `${file}: ${name}`)), []);
+});

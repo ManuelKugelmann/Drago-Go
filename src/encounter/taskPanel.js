@@ -8,7 +8,7 @@ import { check, newTask, remembered } from '../tasks/tasks.js';
 import { emit } from '../events.js';
 import { figureOf, helpOf } from '../kit/figure.js';
 import { reply } from '../kit/reply.js';
-import { begin, seenOf } from '../kit/seen.js';
+import { seenOf, sheetBegun } from '../kit/seen.js';
 import { fetchSome, isThere, pictureOf } from '../kit/task-picture.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { dayOf } from '../quests/rules.js';
@@ -114,7 +114,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
         /** Not this answer: the same task once more, with its drawing or a line that helps, if it has one (the bubble grows with it). */
         again(input) {
             const help = first && helpOf(task, 'encounter-why');
-            if (first) begin(question, task.seen);
+            if (first) sheetBegun(question, task.seen);
             if (help) question.append(help);
             first = false;
             const tapped = task.entry ? null : choice(input);
