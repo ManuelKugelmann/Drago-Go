@@ -29,7 +29,7 @@ export function asManyTimes(random) {
             { say: `Schatten: Ein Stab von ${stick} m wirft ${shade} m Schatten, ein Baum ${shade * far} m. Wievielmal so lang ist das?`, line: `${shade * far} : ${shade} = _`, answer: far, help: 'Vergleich die beiden Schatten.', once: true },
             { say: 'So viel höher ist dann auch der Baum.', line: `${far} · ${stick} m = _ m`, answer: far * stick, help: 'Höhe und Schatten wachsen gleich.', once: true },
         ],
-        alone: { say: `Und jetzt ganz allein! Alle Seiten werden ${by}-mal so lang. Und die Fläche?`, line: 'Fläche: _-mal so groß', answer: by * by, help: `${by}-mal nebeneinander und ${by}-mal übereinander.` },
+        alone: { given: `Seiten: ${by}-mal so lang`, say: 'Und jetzt ganz allein! Und die Fläche?', line: 'Fläche: _-mal so groß', answer: by * by, help: `${by}-mal nebeneinander und ${by}-mal übereinander.` },
     };
 }
 

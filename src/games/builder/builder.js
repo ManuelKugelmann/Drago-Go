@@ -27,7 +27,7 @@ import { burst, createScene, drawScene, isPainted, isStripping, layoutScene, res
 import { fitSign } from './sign.js';
 import { ROPE, STEEL, WOOD, cellOf, createSite, isClosed, join, joints, laidPlanks, lay, madeOf, openings, strutFault, strutsLeft, takePlank, takeStrut, turnStrut } from './site.js';
 import { placeOf, themeFor } from './themes.js';
-import { LEAD, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
+import { LEAD, backFor, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
 import { weightFor } from './weight.js';
 import { advanceTumble, createTumble, fadeOut, spill } from './tumble.js';
 import { hourOfPlace } from '../hour.js';
@@ -49,6 +49,7 @@ const AT_REST = 30; // ms between two pictures while nothing is built or driven:
 const DONE_KEY = 'builder'; // rounds won, on the device: later rounds have harder bridges
 const CARTED_KEY = 'builderCarted'; // a cart was pulled over a bridge on a way once: how it is loaded is not shown again
 const WEIGHT = 'weight'; // the one question of clear/ask.js here
+const ASK = { wide: 330, edge: 8, clear: 6 }; // px: its bubble (builder.css), the air it keeps from the window (clear/where.js), and from the dragon
 const SHORT = 480; // px of height: a phone held sideways, or a small one with its writing set large
 const ASKED = 264; // px a question's bubble takes under the dragon's feet with a line of help: words in two lines, that line, the board and two rows of pebbles
 
@@ -103,7 +104,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     let scene = null, view = null, moving = null, stripped = '', wanted = { size: 0, sharp: '' }, signs = 0, hurried = false; // signs: px from the top that the bubble takes; hurried: a tap has told the drive to go on
     const looks = createLooks({ friend, others: round.others, time, canvas }); // the dragons' moving pictures
     const pacer = createPacer(MAX_FRAME), pace = createDevicePace('builder'); // a phone that cannot keep up gets fewer pixels
-    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, weight: null, stock: null, freight: [], loading: false, starting: false, train: null, tumble: null, loads: [], dock: null, heap: [], tag: null };
+    const model = { site: null, joints: [], run: null, drag: null, picked: null, tint: null, tags: {}, gap: '', sum: '', board: null, done: false, count: false, call: null, mark: null, hint: null, guide: null, cargo: null, weight: null, stock: null, freight: [], loading: false, starting: false, aside: false, train: null, tumble: null, loads: [], dock: null, heap: [], tag: null };
 
     // of the exercise book: once for each deck and each load (planks can be taken off and laid again)
     function counts(record, chapter) {
@@ -165,6 +166,11 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
             stripped = wanted.sharp;
         }
         if (!model.train.afoot) model.train.lead = Math.max(LEAD, 2 + (0.3 * scene.tall * dragonSize(view.cell)) / view.cell); // a dragon that is large beside a small wagon stands further in front of it
+        // Held sideways the bubble with the sum hangs at the far side of the window (clear/where.js): the train does not come up to the bridge for it, and
+        // waits so far from it that the dragon stands clear of the bubble.
+        const room = asks.clientWidth, taken = room - Math.min(ASK.wide, room - 2 * ASK.edge) - ASK.edge;
+        model.aside = low && Boolean(model.weight);
+        model.train.back = model.aside ? backFor(canvas.offsetLeft + toX(view, START) + size / 2 + ASK.clear, taken, view.cell) : 0;
         layoutScene(scene, canvas, view, model.site.level, RATIOS[pace.level]);
         placeAsk();
     }
@@ -230,7 +236,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     // ---------- the wagon's load ----------
     // Asked for at the first "Los!" over a closed deck: the pile's places hold supplies then, and the next "Los!" judges what is in the wagon.
     const docked = () => model.loading && !model.cargo.done && isClosed(model.site); // loading: only ever in a round with a load
-    const up = () => docked() || weighing(); // the train stands at the bridge: what its wagons carry is being laid in, or reckoned
+    const up = () => docked() || (weighing() && !model.aside); // the train stands at the bridge: what its wagons carry is being laid in, or reckoned (held sideways it waits meanwhile: fit)
     const aboard = () => model.cargo.loaded.filter(Boolean).length;
     const weighed = (text) => measured(model.cargo, text);
     const story = () => TEXT.load[model.cargo.story](fullText(model.cargo), supply(model.cargo.kind)?.many); // how much may come along; the rest is seen
@@ -496,6 +502,8 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
     });
     sizes.observe(root);
     if (bubble) sizes.observe(bubble); // when it grows, the site gives way
+    const grown = new ResizeObserver(() => { if (ask.at() !== null) placeAsk(); }); // a line of help makes the bubble with the sum taller: it is hung anew, clear of the lower edge
+    grown.observe(asks.firstElementChild);
 
     const loop = createLoop(frame, () => false);
     /** -> for how long nothing new is wanted, ms */
@@ -503,6 +511,7 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         if (!canvas.isConnected) { // the game was closed
             loop.stop();
             sizes.disconnect();
+            grown.disconnect();
             ask.drop();
             return 0;
         }

@@ -109,7 +109,7 @@ export function whenItIs(random) {
             ask(then, 'früher: _', 'Welcher Satz war früher, zum Beispiel gestern?', 'Setz „gestern“ davor.'),
             ask(later, 'später: _', 'Und welcher kommt erst noch? Dort hilft das Wort „werden“ mit.', 'Such „werde“, „wird“ oder „werden“.'),
         ],
-        alone: { say: `Und jetzt ganz allein! „${last[1]}“ Wann ist das?`, line: `Es ist _.`, answer: last[0], wrong: ['jetzt', 'früher', 'später'].filter((one) => one !== last[0]), help: 'Setz „jetzt gerade“, „gestern“ oder „morgen“ davor.' },
+        alone: { given: `„${last[1]}“`, say: 'Und jetzt ganz allein! Wann ist das?', line: `Es ist _.`, answer: last[0], wrong: ['jetzt', 'früher', 'später'].filter((one) => one !== last[0]), help: 'Setz „jetzt gerade“, „gestern“ oder „morgen“ davor.' },
     };
 }
 

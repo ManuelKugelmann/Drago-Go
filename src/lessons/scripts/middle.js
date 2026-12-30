@@ -84,8 +84,9 @@ export function commaUnderComma(random) {
     const two = (hundredths) => `${Math.floor(hundredths / 100)},${String(hundredths % 100).padStart(2, '0')}`, short = `${Math.floor(tenths / 10)},${tenths % 10}`;
     return {
         key: `${a}${sign}${b}`,
+        given: `${short} ${sign} ${two(b)}`,
         steps: [
-            { say: `${short} ${sign} ${two(b)}: Beide sollen gleich viele Stellen haben. Häng hinten eine Null an.`, line: `${short} = _`, answer: two(a), wrong: [`${short.replace(',', ',0')}`, `${tenths},0`], help: 'Die Null kommt ganz nach hinten. So ändert sich der Wert nicht.' },
+            { say: `Beide sollen gleich viele Stellen haben. Häng hinten eine Null an.`, line: `${short} = _`, answer: two(a), wrong: [`${short.replace(',', ',0')}`, `${tenths},0`], help: 'Die Null kommt ganz nach hinten. So ändert sich der Wert nicht.' },
             { say: 'Schreib sie untereinander, Komma unter Komma. Denk dir das Komma weg und rechne.', draw: { figure: hintOf(belowFigure(two(a), two(b), two(sum), up)) }, line: `${a} ${sign} ${b} = _`, answer: sum, help: 'Rechne wie mit ganzen Zahlen, Stelle für Stelle.' },
             { say: 'Jetzt kommt das Komma zurück: Zwei Stellen bleiben dahinter.', line: `${two(a)} ${sign} ${two(b)} = _`, answer: two(sum), signs: [','], help: `Zähl bei der ${sum} von hinten zwei Stellen ab.` },
         ],
@@ -98,8 +99,9 @@ export function placesTogether(random) {
     const a = integer(random, 2, 9), b = pick(random, [2, 3, 4, 5, 6, 7, 8, 9].filter((one) => (a * one) % 10)), product = a * b, small = random() < 0.5, right = small ? `0,${String(product).padStart(2, '0')}` : `${Math.floor(product / 10)},${product % 10}`, first = small ? `0,${a}` : `${a}`;
     return {
         key: `${first}·${b}`,
+        given: `${first} · 0,${b}`,
         steps: [
-            { say: `${first} · 0,${b}: Rechne zuerst so, als gäbe es kein Komma.`, line: `${a} · ${b} = _`, answer: product, help: `Denk an die ${b}er-Reihe.` },
+            { say: `Rechne zuerst so, als gäbe es kein Komma.`, line: `${a} · ${b} = _`, answer: product, help: `Denk an die ${b}er-Reihe.` },
             { say: 'Zähl jetzt, wie viele Ziffern bei beiden Zahlen zusammen hinter dem Komma stehen.', line: 'Stellen hinter dem Komma: _', answer: small ? 2 : 1, help: 'Sieh dir beide Zahlen an und zähl zusammen.' },
             { say: 'Genauso viele Stellen hat das Ergebnis hinter dem Komma.', line: `${first} · 0,${b} = _`, answer: right, signs: [','], help: `Zähl bei der ${product} so viele Stellen von hinten ab${small && product < 10 ? '. Fehlt eine, schreib eine Null' : ''}.` },
         ],
@@ -154,8 +156,9 @@ export function forBoth(random) {
     const times = integer(random, 2, 9), add = integer(random, 2, 9), up = random() < 0.5, sign = up ? '+' : MINUS, right = `${times}x ${sign} ${times * add}`;
     return {
         key: `${times}(x${sign}${add})`,
+        given: `${times} · (x ${sign} ${add})`,
         steps: [
-            { say: `${times} · (x ${sign} ${add}): Die ${times} gehört zu allem in der Klammer. Nimm sie erst mal x.`, line: `${times} · x = _`, answer: `${times}x`, wrong: [`x + ${times}`, 'x'], help: 'Zwischen Zahl und Buchstabe lässt man das Malzeichen weg.' },
+            { say: `Die ${times} gehört zu allem in der Klammer. Nimm sie erst mal x.`, line: `${times} · x = _`, answer: `${times}x`, wrong: [`x + ${times}`, 'x'], help: 'Zwischen Zahl und Buchstabe lässt man das Malzeichen weg.' },
             { say: `Und jetzt mal die ${add}.`, line: `${times} · ${add} = _`, answer: times * add, help: `Denk an die ${times}er-Reihe.` },
             { say: 'Das Zeichen aus der Klammer bleibt dazwischen stehen.', line: `${times} · (x ${sign} ${add}) = _`, answer: right, wrong: [`${times}x ${sign} ${add}`, `x ${sign} ${times * add}`], help: `Die ${times} muss bei beiden Teilen angekommen sein.` },
         ],
@@ -168,8 +171,9 @@ export function squareOfSum(random) {
     const a = integer(random, 2, 9), up = random() < 0.5, sign = up ? '+' : MINUS, right = `x² ${sign} ${2 * a}x + ${a * a}`, wrong = [`x² ${sign} ${a * a}`, `x² ${sign} ${a}x + ${a * a}`];
     return {
         key: `x${sign}${a}`,
+        given: `(x ${sign} ${a})²`,
         steps: [
-            { say: `(x ${sign} ${a})² heißt: die Klammer mal sich selbst. Vorn steht x mal x, also x².`, line: `(x ${sign} ${a}) · (x ${sign} ${a}) = x² …`, once: true },
+            { say: `Das heißt: die Klammer mal sich selbst. Vorn steht x mal x, also x².`, line: `(x ${sign} ${a}) · (x ${sign} ${a}) = x² …`, once: true },
             { say: `In der Mitte trifft das x zweimal die ${a}. Wie viele x sind das zusammen?`, line: `2 · ${a}x = _x`, answer: 2 * a, help: `Verdopple die ${a}.` },
             { say: `Hinten steht ${a} mal ${a}.`, line: `${a}² = _`, answer: a * a, help: `Rechne ${a} · ${a}.` },
             { say: 'Setz die drei Teile zusammen. Das letzte Zeichen ist immer ein Plus.', line: `(x ${sign} ${a})² = _`, answer: right, wrong, help: 'Es müssen drei Teile sein: vorn, in der Mitte und hinten.' },
@@ -196,8 +200,9 @@ export function putIn(random) {
     const m = integer(random, 2, 6), t = integer(random, 1, 9), x = integer(random, 2, 6), up = random() < 0.6, sign = up ? '+' : MINUS, value = m * x + (up ? t : -t);
     return {
         key: `${m}x${sign}${t},${x}`,
+        given: `f(x) = ${m}x ${sign} ${t}`,
         steps: [
-            { say: `f(x) = ${m}x ${sign} ${t} ist eine Regel für jedes x. Bei f(${x}) kommt die ${x} dorthin, wo x steht.`, line: `f(${x}) = _ ${sign} ${t}`, answer: `${m} · ${x}`, wrong: [`${m} + ${x}`, `${m}${x}`], help: `${m}x heißt ${m} mal x.` },
+            { say: `Das ist eine Regel für jedes x. Bei f(${x}) kommt die ${x} dorthin, wo x steht.`, line: `f(${x}) = _ ${sign} ${t}`, answer: `${m} · ${x}`, wrong: [`${m} + ${x}`, `${m}${x}`], help: `${m}x heißt ${m} mal x.` },
             { say: 'Mal kommt zuerst.', line: `${m} · ${x} = _`, answer: m * x, help: `Denk an die ${m}er-Reihe.` },
             { say: up ? 'Und jetzt noch dazuzählen.' : 'Und jetzt noch abziehen.', line: `f(${x}) = ${m * x} ${sign} ${t} = _`, answer: signed(value), signs: [MINUS], help: `Rechne von der ${m * x} aus.` },
         ],
@@ -210,8 +215,9 @@ export function upPerStep(random) {
     const m = integer(random, 2, 5), run = integer(random, 2, 4), x = integer(random, 1, 4), y = integer(random, 1, 5), [x2, y2] = [x + run, y + m * run];
     return {
         key: `${x},${y},${x2},${y2}`,
+        given: `(${x}|${y}) und (${x2}|${y2})`,
         steps: [
-            { say: `Eine Gerade geht durch (${x}|${y}) und (${x2}|${y2}). Wie weit geht es nach oben? Nimm die hinteren Zahlen.`, line: `${y2} ${MINUS} ${y} = _`, answer: y2 - y, help: 'Hinten im Punkt steht, wie hoch er liegt.' },
+            { say: `Eine Gerade geht durch diese beiden Punkte. Wie weit geht es nach oben? Nimm die hinteren Zahlen.`, line: `${y2} ${MINUS} ${y} = _`, answer: y2 - y, help: 'Hinten im Punkt steht, wie hoch er liegt.' },
             { say: 'Und wie weit nach rechts? Das sagen die vorderen Zahlen.', line: `${x2} ${MINUS} ${x} = _`, answer: run, help: 'Vorn im Punkt steht, wie weit rechts er liegt.' },
             { say: 'Die Steigung ist: nach oben geteilt durch nach rechts.', line: `${y2 - y} : ${run} = _`, answer: m, help: `${run} mal wie viel ist ${y2 - y}?` },
         ],
@@ -224,8 +230,9 @@ export function whichPower(random) {
     const [base, power] = pick(random, [[2, 3], [2, 4], [2, 5], [3, 3], [3, 4], [5, 3], [4, 3], [10, 3], [10, 4]]), all = base ** power, low = String(base).replace(/\d/g, (digit) => '₀₁₂₃₄₅₆₇₈₉'[digit]);
     return {
         key: `${base}^${power}`,
+        given: `log${low} ${whole(all)}`,
         steps: [
-            { say: `log${low} ${whole(all)} fragt: ${base} hoch wie viel ist ${whole(all)}? Fang vorn an.`, line: `${base} · ${base} = _`, answer: base * base, help: `Zähl ${base}-mal die ${base}.` },
+            { say: `Das fragt: ${base} hoch wie viel ist ${whole(all)}? Fang vorn an.`, line: `${base} · ${base} = _`, answer: base * base, help: `Zähl ${base}-mal die ${base}.` },
             ...Array.from({ length: power - 2 }, (_, n) => ({ say: n ? `Und noch einmal mal ${base}.` : `Das ist ${base} hoch 2. Nimm noch einmal mal ${base}.`, line: `${whole(base ** (n + 2))} · ${base} = _`, answer: whole(base ** (n + 3)), help: `Rechne ${base} mal ${whole(base ** (n + 2))}.` })),
             { say: `${whole(all)} = ${Array(power).fill(base).join(' · ')}. Wie oft steht die ${base} da?`, line: `log${low} ${whole(all)} = _`, answer: power, help: 'So oft sie malgenommen dasteht, so groß ist die Hochzahl.' },
         ],
@@ -238,11 +245,12 @@ export function whatSuits(random) {
     const [first, second] = shuffled(random, ['rote', 'blaue', 'grüne', 'gelbe']), [a, b] = pick(random, [[2, 3], [3, 2], [2, 5], [5, 2], [3, 4], [4, 3], [5, 3], [3, 5], [4, 5], [5, 4], [7, 2], [3, 7], [7, 3], [5, 6]]), all = a + b; // nothing to shorten
     return {
         key: `${a}${first}${b}`,
+        given: `${a} ${first}, ${b} ${second} Kugeln`,
         steps: [
-            { say: `Im Beutel sind ${a} ${first} und ${b} ${second} Kugeln. Wie viele kannst du überhaupt ziehen?`, line: 'alle Kugeln: _', answer: all, help: 'Zähl beide Farben zusammen.' },
+            { say: 'Diese Kugeln sind im Beutel. Wie viele kannst du überhaupt ziehen?', line: 'alle Kugeln: _', answer: all, help: 'Zähl beide Farben zusammen.' },
             { say: `Du möchtest eine ${first}. Wie viele passen dazu?`, line: `${first} Kugeln: _`, answer: a, help: 'Das steht schon in der Aufgabe.' },
             { say: 'Die Wahrscheinlichkeit ist ein Bruch: oben, was passt, und unten alle.', line: `P(${first.slice(0, -1)}) = _`, answer: `${a}/${all}`, wrong: [`${a}/${b}`, `${b}/${all}`], help: 'Unten steht nicht die andere Farbe, sondern alles zusammen.' },
         ],
-        alone: { say: `Und jetzt ganz allein! Im Beutel sind ${a} ${first} und ${b} ${second} Kugeln.`, line: `P(${first.slice(0, -1)}) = _`, answer: `${a}/${all}`, wrong: [`${a}/${b}`, `${b}/${all}`], help: 'Oben steht, was passt, unten alle.' },
+        alone: { say: 'Und jetzt ganz allein! Diese Kugeln sind im Beutel.', line: `P(${first.slice(0, -1)}) = _`, answer: `${a}/${all}`, wrong: [`${a}/${b}`, `${b}/${all}`], help: 'Oben steht, was passt, unten alle.' },
     };
 }

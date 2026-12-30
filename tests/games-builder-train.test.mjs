@@ -5,7 +5,7 @@ import { LEVELS } from '../src/data/builder.js';
 import { START, WATER, createCrossing, isOver, report, stepCrossing, testDrive } from '../src/games/builder/crossing.js';
 import { followerLoads, loadFor } from '../src/games/builder/load.js';
 import { COMPANY, walkersFor as chosen } from '../src/games/builder/rules.js';
-import { APART, BED_MOST, LEAD, PITCH, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from '../src/games/builder/train.js';
+import { APART, BED_MOST, LEAD, PITCH, backFor, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from '../src/games/builder/train.js';
 import { MOST, advanceTumble, createTumble, fadeOut, shownOf, spill } from '../src/games/builder/tumble.js';
 import { STEP } from '../src/games/builder/truss.js';
 import { braced, decked, decksOf, holding } from './builder-static.mjs';
@@ -196,4 +196,21 @@ test('on foot with company over a bridge that gives way: nobody stands on nothin
         above += flown;
     }
     assert.ok(fell.length >= 3 && above > 0, `only ${fell} fall without struts, ${above} steps with one of the company over a fallen deck`);
+});
+
+test('a train that waits further back stands as a whole so many cells before the bridge, and comes up to the same place', () => {
+    const still = (train, up) => { followTrain(train, null, 4, up); return train; };
+    const usual = still(createTrain(2), false), back = still(Object.assign(createTrain(2), { back: 3 }), false);
+    assert.ok(Math.abs(back.dragon.x - (START - 3)) < 1e-9, 'the dragon stands three cells before its usual place');
+    back.wagons.forEach((wagon, k) => assert.ok(Math.abs(wagon.x - (usual.wagons[k].x - 3)) < 1e-9, 'and every wagon with it'));
+    still(usual, true);
+    still(back, true);
+    assert.ok(isUp(back));
+    back.wagons.forEach((wagon, k) => assert.ok(Math.abs(wagon.x - usual.wagons[k].x) < 1e-9, 'at the bridge it stands where every train stands'));
+});
+
+test('the train waits only as far back as the room on the screen asks, and never more than two wagons', () => {
+    assert.equal(backFor(200, 230, 13), 0, 'the dragon ends before what is taken');
+    assert.equal(backFor(256, 230, 13), 2);
+    assert.equal(backFor(900, 230, 13), 2 * PITCH);
 });

@@ -27,14 +27,15 @@ export function oneFallsOut(random) {
     const y = integer(random, 2, 8), x = y + integer(random, 1, 7), sum = x + y, less = x - y;
     return {
         key: `${sum},${less}`,
+        given: `x + y = ${sum}, x ${MINUS} y = ${less}`,
         steps: [
-            { say: `x + y = ${sum} und x ${MINUS} y = ${less}. Zähl beide Gleichungen zusammen. Was wird aus + y und ${MINUS} y?`, line: `+ y ${MINUS} y = _`, answer: 0, help: 'Erst kommt eins dazu, dann geht eins weg.' },
+            { say: `Zähl beide Gleichungen zusammen. Was wird aus + y und ${MINUS} y?`, line: `+ y ${MINUS} y = _`, answer: 0, help: 'Erst kommt eins dazu, dann geht eins weg.' },
             { say: 'Das y ist weg. Links bleiben zwei x. Und rechts?', line: `2x = ${sum} + ${less} = _`, answer: sum + less, help: 'Zähl die beiden rechten Seiten zusammen.' },
             { say: 'Teile durch 2.', line: 'x = _', answer: x, help: `Die Hälfte von ${sum + less}.` },
             { say: `Setz das in die erste Gleichung ein: ${x} + y = ${sum}.`, line: 'y = _', answer: y, help: `Was fehlt von ${x} bis ${sum}?` },
             { say: 'Mach die Probe mit der zweiten Gleichung.', line: `${x} ${MINUS} ${y} = _`, answer: less, help: `Es muss herauskommen, was bei x ${MINUS} y stand.`, once: true },
         ],
-        alone: { say: `Und jetzt ganz allein! x + y = ${sum} und x ${MINUS} y = ${less}.`, line: 'x = _', answer: x, help: 'Zähl beide Gleichungen zusammen, dann fällt y weg.' },
+        alone: { say: 'Und jetzt ganz allein! Wie groß ist x?', line: 'x = _', answer: x, help: 'Zähl beide Gleichungen zusammen, dann fällt y weg.' },
     };
 }
 
@@ -43,8 +44,9 @@ export function sameHeight(random) {
     const m = integer(random, 2, 6), x = integer(random, 2, 7), t = m * x, k = integer(random, 2, 4), at = integer(random, 2, 6), low = integer(random, 1, 5), high = (k - 1) * at + low;
     return {
         key: `${m}x-${t}`,
+        given: `f(x) = ${m}x ${MINUS} ${t}`,
         steps: [
-            { say: `f(x) = ${m}x ${MINUS} ${t}. An der Nullstelle trifft die Gerade die x-Achse. Welchen Wert hat y dort?`, draw: { figure: hintOf(meetingFigure([[-t, m]], x)) }, line: 'y = _', answer: 0, help: 'Wie hoch liegt die x-Achse selbst?' },
+            { say: `An der Nullstelle trifft die Gerade die x-Achse. Welchen Wert hat y dort?`, draw: { figure: hintOf(meetingFigure([[-t, m]], x)) }, line: 'y = _', answer: 0, help: 'Wie hoch liegt die x-Achse selbst?' },
             { say: `Setz das ein: 0 = ${m}x ${MINUS} ${t}. Bring die ${t} auf die andere Seite.`, line: `${m}x = _`, answer: t, help: `Rechne auf beiden Seiten + ${t}.` },
             { say: `Teile durch ${m}.`, line: 'x = _', answer: x, help: `${m} mal wie viel ist ${t}?` },
             { say: `Zwei Geraden treffen sich, wo beide gleich hoch sind: ${k}x + ${low} = x + ${high}. Nimm auf beiden Seiten x weg.`, draw: { figure: hintOf(meetingFigure([[low, k], [high, 1]], at)) }, line: `${k - 1 === 1 ? '' : k - 1}x + ${low} = _`, answer: high, help: 'Rechts bleibt nur die Zahl stehen.', once: true },
@@ -61,7 +63,7 @@ export function signTurns(random) {
         key: `${a},${x}${sign}`,
         steps: [
             { say: `${small} < ${large} stimmt. Nimm beide Zahlen mal ${MINUS}1. Was gilt jetzt?`, line: `${MINUS}${small} _ ${MINUS}${large}`, answer: '>', wrong: ['<'], help: 'Weiter rechts auf der Zahlengeraden ist größer.', once: true },
-            { say: `${MINUS}${a}x ${sign} ${all}. x soll allein stehen. Durch welche Zahl teilst du?`, line: `beide Seiten : _`, answer: `(${MINUS}${a})`, wrong: [`${a}`, `(${all})`], help: 'Durch genau das, was vor dem x steht, mit Vorzeichen.' },
+            { say: `${MINUS}${a}x ${sign} ${all}. x soll allein stehen. Durch welche Zahl teilst du?`, line: `${MINUS}${a}x ${sign} ${all}   | : _`, answer: `(${MINUS}${a})`, wrong: [`${a}`, `(${all})`], help: 'Durch genau das, was vor dem x steht, mit Vorzeichen.' },
             { say: 'Rechne die rechte Seite aus.', line: `${all} : (${MINUS}${a}) = _`, answer: x, help: 'Minus geteilt durch Minus ist Plus.' },
             { say: 'Du hast durch eine negative Zahl geteilt. Dabei dreht sich das Zeichen um.', line: `x _ ${x}`, answer: turned, wrong: [sign], help: `Vorher stand ${sign} da.` },
         ],
@@ -89,8 +91,9 @@ export function twoSolutions(random) {
     const a = integer(random, 2, 5), x = integer(random, 2, 9), square = x * x;
     return {
         key: `${a}x²=${a * square}`,
+        given: `${a}x² = ${a * square}`,
         steps: [
-            { say: `${a}x² = ${a * square}. Zuerst soll x² allein stehen. Teile durch ${a}.`, line: 'x² = _', answer: square, help: `${a} mal wie viel ist ${a * square}?` },
+            { say: `Zuerst soll x² allein stehen. Teile durch ${a}.`, line: 'x² = _', answer: square, help: `${a} mal wie viel ist ${a * square}?` },
             { say: 'Zieh die Wurzel. Welche Zahl über 0 passt?', line: 'x = _', answer: x, help: `Welche Zahl mit sich selbst malgenommen ergibt ${square}?` },
             { say: 'Rechne nach, was mit der Zahl unter 0 herauskommt. Minus mal Minus ist Plus.', line: `(${MINUS}${x}) · (${MINUS}${x}) = _`, answer: square, help: 'Rechne ohne Vorzeichen und denk dann an Minus mal Minus.' },
             { say: 'Dasselbe! Es gibt also zwei Lösungen.', line: `x = ${x} oder x = _`, answer: signed(-x), signs, help: 'Dieselbe Zahl auf der anderen Seite der Null.' },
@@ -104,10 +107,11 @@ export function squareFirst(random) {
     const b = integer(random, 2, 9), n = pick(random, [2, 3, 4, 5, 6].filter((one) => one !== b)), y = n * n - b * n, up = integer(random, 2, 6);
     return {
         key: `${b},${n}`,
+        given: `f(x) = x² + ${b}x`,
         steps: [
-            { say: `f(x) = x² + ${b}x. Setz x = ${up} ein. Zuerst kommt das Quadrat.`, line: `${up}² = _`, answer: up * up, help: `Rechne ${up} · ${up}.`, once: true },
+            { say: `Setz x = ${up} ein. Zuerst kommt das Quadrat.`, line: `${up}² = _`, answer: up * up, help: `Rechne ${up} · ${up}.`, once: true },
             { say: 'Dann das zweite Stück, und zusammenzählen.', line: `${up * up} + ${b} · ${up} = _`, answer: up * up + b * up, help: 'Mal kommt vor Plus.', once: true },
-            { say: `f(x) = x² + ${b}x. Setz x = ${MINUS}${n} ein. Mit Klammern, damit das Minus mitkommt!`, line: `(${MINUS}${n})² = _`, answer: n * n, signs, help: 'Minus mal Minus ist Plus.' },
+            { say: `Setz x = ${MINUS}${n} ein. Mit Klammern, damit das Minus mitkommt!`, line: `(${MINUS}${n})² = _`, answer: n * n, signs, help: 'Minus mal Minus ist Plus.' },
             { say: 'Und das zweite Stück.', line: `${b} · (${MINUS}${n}) = _`, answer: signed(-b * n), signs, help: 'Plus mal Minus ist Minus.' },
             { say: 'Jetzt beides zusammen.', line: `${n * n} ${MINUS} ${b * n} = _`, answer: signed(y), signs, help: y < 0 ? 'Du kommst unter die Null.' : 'Zieh einfach ab.' },
         ],
@@ -120,8 +124,9 @@ export function wherePitLies(random) {
     const x = integer(random, 2, 6) * (random() < 0.5 ? -1 : 1), y = pick(random, [1, 2, 3, 4, 5, 6].filter((one) => one !== Math.abs(x))), term = `(x ${plus(-x)})²`, point = (a, b) => `(${signed(a)} | ${signed(b)})`;
     return {
         key: `${x},${y}`,
+        given: `y = ${term} + ${y}`,
         steps: [
-            { say: `y = ${term} + ${y}. Für welches x wird die Klammer zu 0?`, line: `x ${plus(-x)} = 0, also x = _`, answer: signed(x), signs, help: `Rechne auf beiden Seiten ${plus(x)}.` },
+            { say: `Für welches x wird die Klammer zu 0?`, line: `x ${plus(-x)} = 0, also x = _`, answer: signed(x), signs, help: `Rechne auf beiden Seiten ${plus(x)}.` },
             { say: 'Ein Quadrat ist nie kleiner als 0. Dort liegt also der tiefste Punkt. Wie groß ist y?', line: `y = 0² + ${y} = _`, answer: y, help: 'Die Klammer fällt weg. Was bleibt?' },
             { say: 'Dieser Punkt heißt Scheitel. Zuerst kommt x, dann y.', line: 'Scheitel _', answer: point(x, y), wrong: [point(-x, y), point(y, x)], help: 'Achte auf das Vorzeichen: In der Klammer steht es andersherum.' },
             { say: 'Schau es dir an: Hier liegt er.', draw: { figure: vertexFigure(x, y, point(x, y)) }, line: `y = ${term} + ${y}`, once: true },
@@ -164,13 +169,14 @@ export function timesOver(random) {
     const start = integer(random, 2, 7), by = integer(random, 2, 4), hours = integer(random, 4, 8), more = 10 * integer(random, 1, 5), three = start * by ** 3, up = '³';
     return {
         key: `${start}·${by}`,
+        given: `Start: ${start}, jede Stunde · ${by}`,
         steps: [
             { say: `Am Anfang sind es ${start}. Jede Stunde werden es ${by}-mal so viele. Und nach einer Stunde?`, line: `${start} · ${by} = _`, answer: start * by, help: 'Nur einmal malnehmen.' },
             { say: 'Nach zwei Stunden?', line: `${start * by} · ${by} = _`, answer: start * by * by, help: 'Nimm wieder mal, nicht plus.' },
             { say: `Kurz heißt das ${start} · ${by}². Welche Hochzahl steht nach ${hours} Stunden da?`, line: `${start} · ${by} hoch _`, answer: hours, help: 'Die Hochzahl zählt, wie oft du malgenommen hast.' },
             { say: `Und bei ${more} % mehr in jedem Jahr? Dann sind es danach ${100 + more} %. Mit welcher Zahl nimmst du mal?`, line: 'Faktor = _', answer: decimal(100 + more), help: `${100 + more} % heißt ${100 + more} von 100.`, once: true },
         ],
-        alone: { say: `Und jetzt ganz allein! Start ${start}, jede Stunde ${by}-mal so viele. Und nach 3 Stunden?`, line: `${start} · ${by}${up} = _`, answer: three, help: `Nimm die ${start} dreimal mal ${by}.` },
+        alone: { say: 'Und jetzt ganz allein! Wie viele sind es nach 3 Stunden?', line: `${start} · ${by}${up} = _`, answer: three, help: `Nimm die ${start} dreimal mal ${by}.` },
     };
 }
 
@@ -186,5 +192,37 @@ export function timesBecomesPlus(random) {
             { say: 'ln und e heben sich auf.', line: `ln e${{ 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶' }[a]} = _`, answer: a, help: 'ln fragt: e hoch wie viel?', once: true },
         ],
         alone: [{ line: `ln ${a} + ln ${b} = ln _`, answer: a * b, help: 'Aus Plus wird Mal.' }, { line: `ln ${a * b} ${MINUS} ln ${b} = ln _`, answer: a, help: 'Aus Minus wird Geteilt.' }, { line: `${power} · ln ${c} = ln _`, answer: whole(c ** power), help: 'Die Zahl vorn wird zur Hochzahl.' }][kind],
+    };
+}
+
+/** (x + 10)/x = 3: get the x from below. */
+export function upFromBelow(random) {
+    const k = integer(random, 3, 7), at = integer(random, 2, 9), more = (k - 1) * at, left = `(x + ${more})/x`;
+    return {
+        key: `${left}=${k}`,
+        given: `${left} = ${k}`,
+        steps: [
+            { say: `Unten stört das x. Nimm beide Seiten mal x. Was steht dann rechts?`, line: `x + ${more} = _`, answer: `${k}x`, wrong: [`${k}`, `x + ${k}`], help: 'Auch die rechte Seite wird mal x genommen.' },
+            { say: 'Zieh auf beiden Seiten ein x ab.', line: `${more} = _`, answer: `${k - 1}x`, wrong: [`${k + 1}x`, `${k}x`], help: `Von ${k} x geht eins weg.` },
+            { say: 'Jetzt teilst du wie immer.', line: 'x = _', answer: at, help: `Rechne ${more} : ${k - 1}.` },
+            { say: 'Mach die Probe. Es muss die Zahl von rechts herauskommen.', line: `(${at} + ${more}) : ${at} = _`, answer: k, help: `Rechne ${at + more} : ${at}.`, once: true },
+        ],
+        alone: { line: `${left} = ${k}\nx = _`, answer: at, help: 'Nimm zuerst beide Seiten mal x.' },
+    };
+}
+
+/** Three unknowns, one of them told already. */
+export function whatYouKnowGoesIn(random) {
+    const z = integer(random, 1, 9), y = integer(random, 1, 9), apart = integer(random, 1, 8), x = y + apart, all = x + y + z, two = x + y, asked = pick(random, ['x', 'y']), three = `x + y + z = ${all}, z = ${z}, x ${MINUS} y = ${apart}`;
+    return {
+        key: three,
+        given: three,
+        steps: [
+            { say: `Setz zuerst ein, was du schon weißt.`, line: `x + y = _`, answer: two, help: `Zieh ${z} von ${all} ab.` },
+            { say: `Zähl x + y = ${two} und x ${MINUS} y = ${apart} zusammen. Das y fällt weg.`, line: '2x = _', answer: two + apart, help: `Rechne ${two} + ${apart}.` },
+            { say: 'Rechne x aus.', line: 'x = _', answer: x, help: 'Nimm die Hälfte.' },
+            { say: `Setz das in x + y = ${two} ein.`, line: 'y = _', answer: y, help: `Was fehlt von x bis ${two}?` },
+        ],
+        alone: { line: `${three}\n${asked} = _`, answer: { x, y }[asked], help: 'Erst z einsetzen, dann zwei Zeilen zusammenzählen.' },
     };
 }

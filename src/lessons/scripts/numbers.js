@@ -219,8 +219,9 @@ export function noughtAway(random, grade) {
     const a = integer(random, 3, 9), b = pick(random, [3, 4, 6, 7, 8, 9].filter((one) => one !== a)), size = grade > 3 && random() < 0.5 ? 100 : 10, noughts = size > 10 ? 'Nullen' : 'Null';
     return {
         key: `${a}·${b * size}`,
+        given: `${a} · ${b * size}`,
         steps: [
-            { say: `${a} · ${b * size} sieht groß aus. Deck die ${noughts} zu, dann ist es leicht.`, line: `${a} · ${b} = _`, answer: a * b, help: a > 5 ? `Denk an 5 · ${b} und zähl von dort weiter.` : `Zähl ${a}-mal die ${b} zusammen.` },
+            { say: `Das sieht groß aus. Deck die ${noughts} zu, dann ist es leicht.`, line: `${a} · ${b} = _`, answer: a * b, help: a > 5 ? `Denk an 5 · ${b} und zähl von dort weiter.` : `Zähl ${a}-mal die ${b} zusammen.` },
             { say: `Jetzt ${size > 10 ? 'kommen die Nullen' : 'kommt die Null'} wieder dazu.`, line: `${a} · ${b * size} = _`, answer: a * b * size, help: `Häng ${size > 10 ? 'zwei Nullen' : 'eine Null'} an die ${a * b}.` },
         ],
         alone: { line: `${a} · ${b * size} = _`, answer: a * b * size, help: `Rechne erst ${a} · ${b}.` },

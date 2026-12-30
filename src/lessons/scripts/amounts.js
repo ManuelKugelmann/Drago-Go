@@ -35,7 +35,7 @@ export function eachWithEach(random) {
             { say: 'Einer ist schon im Ziel. Wie viele können noch auf Platz 2 kommen?', line: 'Platz 2: _', answer: racing - 1, help: 'Wer schon im Ziel ist, zählt nicht mehr mit.' },
             { say: 'Nimm auch diese beiden Zahlen mal.', line: `${racing} · ${racing - 1} = _`, answer: racing * (racing - 1), help: `Rechne ${racing} · ${racing} und zieh ${racing} ab.` },
         ],
-        alone: { say: `Und jetzt ganz allein! ${racing} Drachen fliegen ein Rennen. Es geht um Platz 1 und 2.`, line: 'Möglichkeiten: _', answer: racing * (racing - 1), help: 'Für Platz 2 ist es einer weniger als für Platz 1.' },
+        alone: { given: `${racing} Drachen, Platz 1 und 2`, say: 'Und jetzt ganz allein! Sie fliegen ein Rennen.', line: 'Möglichkeiten: _', answer: racing * (racing - 1), help: 'Für Platz 2 ist es einer weniger als für Platz 1.' },
     };
 }
 
@@ -44,8 +44,9 @@ export function bothCommas(random) {
     const by = integer(random, 2, 9), times = pick(random, [2, 3, 4, 6, 7, 8, 9].filter((n) => (n * by) % 10)), all = by * times, [long, short] = [decimal(10 * all), decimal(10 * by)];
     return {
         key: `${long}:${short}`,
+        given: `${long} : ${short}`,
         steps: [
-            { say: `${long} : ${short} – durch eine ganze Zahl teilt es sich leichter. Rück das Komma um eine Stelle nach rechts.`, line: `${short} wird zu _`, answer: by, help: 'Das ist dasselbe wie mal 10.' },
+            { say: `Durch eine ganze Zahl teilt es sich leichter. Rück das Komma um eine Stelle nach rechts.`, line: `${short} wird zu _`, answer: by, help: 'Das ist dasselbe wie mal 10.' },
             { say: 'Mach es bei der ersten Zahl genauso. Sonst stimmt das Ergebnis nicht mehr.', line: `${long} wird zu _`, answer: all, help: 'Auch hier rückt das Komma um eine Stelle.' },
             { say: 'Jetzt teilst du wie immer.', line: `${all} : ${by} = _`, answer: times, help: `${by} mal wie viel ist ${all}?` },
             { say: 'Mach die Probe mit mal.', line: `${times} · ${short} = _`, answer: long, help: `Rechne ${times} · ${by} und setz das Komma wieder ein.`, once: true },
@@ -90,15 +91,16 @@ export function inARow(random) {
     while (row.length < 5) row.push(row.at(-1) + integer(random, 1, 5));
     let mixed = shuffled(random, row);
     if (mixed[2] === row[2]) mixed = [mixed[2], mixed[1], mixed[0], mixed[3], mixed[4]]; // the one in the middle is not the median by chance
-    const almost = [row[0], row[2], row[1], row[3], row[4]], said = (list) => `${list.slice(0, -1).join(', ')} und ${list.at(-1)}`;
+    const almost = [row[0], row[2], row[1], row[3], row[4]];
     return {
         key: row.join(),
+        given: mixed.join(', '),
         steps: [
-            { say: `Hier sind fünf Zahlen: ${said(mixed)}. Ordne sie zuerst. Welche Reihe stimmt?`, line: 'geordnet: _', answer: row.join(', '), wrong: [almost.join(', ')], help: 'Fang bei der kleinsten an. Jede Zahl ist größer als die davor.' },
+            { say: `Hier sind fünf Zahlen. Ordne sie zuerst. Welche Reihe stimmt?`, line: 'geordnet: _', answer: row.join(', '), wrong: [almost.join(', ')], help: 'Fang bei der kleinsten an. Jede Zahl ist größer als die davor.' },
             { say: 'Der Median steht genau in der Mitte.', line: 'Median = _', answer: row[2], help: 'Links und rechts von ihm stehen gleich viele Zahlen.' },
             { say: 'Die Spannweite sagt, wie weit die Zahlen auseinanderliegen: die größte minus die kleinste.', line: `${row[4]} ${MINUS} ${row[0]} = _`, answer: row[4] - row[0], help: 'Alles dazwischen zählt hier nicht.' },
         ],
-        alone: { say: `Und jetzt ganz allein! ${said(mixed)}`, line: 'Median = _', answer: row[2], help: 'Ordne die Zahlen zuerst.' },
+        alone: { say: 'Und jetzt ganz allein!', line: 'Median = _', answer: row[2], help: 'Ordne die Zahlen zuerst.' },
     };
 }
 
@@ -107,8 +109,9 @@ export function wholeFromPart(random) {
     const cent = pick(random, [10, 20, 25, 50]), part = integer(random, 2, 12), times = 100 / cent, all = part * times;
     return {
         key: `${cent}%${part}`,
+        given: `${cent} % sind ${part} €`,
         steps: [
-            { say: `${cent} % sind ${part} €. Gesucht ist das Ganze. Wie oft passen ${cent} % in 100 %?`, line: `100 : ${cent} = _`, answer: times, help: `Zähl in ${cent}er-Schritten bis 100.` },
+            { say: `Gesucht ist das Ganze. Wie oft passen ${cent} % in 100 %?`, line: `100 : ${cent} = _`, answer: times, help: `Zähl in ${cent}er-Schritten bis 100.` },
             { say: 'So oft nimmst du auch das Geld.', line: `${times} · ${part} € = _ €`, answer: all, help: 'Was für die Prozente gilt, gilt auch für die Euro.' },
             { say: `Im Laden: Etwas für ${all} € wird ${cent} % billiger. Wie viel Prozent zahlst du noch?`, line: `100 % ${MINUS} ${cent} % = _ %`, answer: 100 - cent, help: 'Der alte Preis ist 100 %.' },
             { say: `${cent} % von ${all} € kennst du schon. Zieh sie ab.`, line: `${all} € ${MINUS} ${part} € = _ €`, answer: all - part, help: 'So viel kostet es jetzt.' },

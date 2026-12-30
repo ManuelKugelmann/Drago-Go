@@ -26,8 +26,9 @@ export function wayBack(random, grade) {
     const [sign, back] = times ? ['·', ':'] : up ? ['+', MINUS] : [MINUS, '+'], done = times ? x * by : up ? x + by : x - by;
     return {
         key: `${x}${sign}${by}`,
+        given: `? ${sign} ${by} = ${done}`,
         steps: [
-            { say: 'Bei einem Rätsel ist die erste Zahl versteckt. Rechne rückwärts, dann findest du sie.', line: `? ${sign} ${by} = ${done}`, once: true },
+            { say: 'Bei einem Rätsel ist die erste Zahl versteckt. Rechne rückwärts, dann findest du sie.', once: true },
             { say: `Mit der versteckten Zahl wurde ${sign} ${by} gerechnet. Was macht das rückgängig?`, line: 'zurück mit _', answer: `${back} ${by}`, wrong: [`${sign} ${by}`], help: 'Plus und Minus heben sich auf. Mal und Geteilt auch.' },
             { say: `Fang bei der ${done} an und rechne zurück.`, line: `${done} ${back} ${by} = _`, answer: x, help: times ? `${by} mal wie viel ist ${done}?` : `Geh von der ${done} aus ${by} Schritte ${up ? 'zurück' : 'weiter'}.` },
             { say: 'Mach die Probe: Setz deine Zahl vorn ein.', line: `${x} ${sign} ${by} = _`, answer: done, help: 'Es muss dasselbe herauskommen wie im Rätsel.', once: true },
@@ -46,7 +47,7 @@ export function backMoney(random) {
             { say: 'Und von dort bis zu deinem Schein?', line: `${next} € + _ € = ${note} €`, answer: second, help: 'Zähl in Zehnern weiter.' },
             { say: 'Beide Stücke zusammen sind dein Rückgeld.', line: `${first} € + ${second} € = _ €`, answer: first + second, help: 'Erst die Zehner, dann die Einer.' },
         ],
-        alone: { say: `Und jetzt ganz allein! Es kostet ${price} €, und du zahlst mit ${note} €.`, line: 'Rückgeld: _ €', answer: note - price, help: 'Zähl vom Preis aus hoch bis zu deinem Schein.' },
+        alone: { given: `Preis: ${price} €, Schein: ${note} €`, say: 'Und jetzt ganz allein!', line: 'Rückgeld: _ €', answer: note - price, help: 'Zähl vom Preis aus hoch bis zu deinem Schein.' },
     };
 }
 
@@ -104,7 +105,7 @@ export function whatHappens(random, grade) {
             { say: 'Jetzt rechne.', line: `${it.one} ${first} ${it.other} = _`, answer: it.right, help: { [MINUS]: 'Erst die Zehner weg, dann die Einer.', '+': 'Erst die Zehner dazu, dann die Einer.', '·': `Zähl ${it.one}-mal die ${it.other}.`, ':': `${it.other} mal wie viel ist ${it.one}?` }[first] },
             { say: 'Passt das zur Geschichte? Rechne rückwärts.', line: `${it.back} = _`, answer: it.one, help: 'Es muss wieder eine Zahl aus der Geschichte herauskommen.', once: true },
         ],
-        alone: { say: `Und jetzt ganz allein! ${next.told}`, line: next.end, answer: next.right, help: 'Überleg zuerst: Wird es mehr oder weniger?' },
+        alone: { given: next.told, say: 'Und jetzt ganz allein!', line: next.end, answer: next.right, help: 'Überleg zuerst: Wird es mehr oder weniger?' },
     };
 }
 

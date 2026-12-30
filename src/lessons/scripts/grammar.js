@@ -47,7 +47,7 @@ export function hearTheVowel(random) {
             { say: `${clue}: ${open(end)} Am Ende klingen ${letter} und ${heard} gleich. Mach das Wort länger!`, line: 'viele _', answer: longer, wrong: [never], help: 'Sag es laut, wenn es mehrere sind.' },
             { say: 'Jetzt hörst du, welcher Buchstabe es ist.', ...last },
         ],
-        alone: twice ? { say: `Und jetzt ganz allein! ${what}.`, ...first, help: `Ist das ${vowel} kurz oder lang?` } : { say: `Und jetzt ganz allein! ${clue}.`, ...last, help: 'Mach das Wort länger.' },
+        alone: twice ? { given: `${what}:`, say: 'Und jetzt ganz allein!', ...first, help: `Ist das ${vowel} kurz oder lang?` } : { given: `${clue}:`, say: 'Und jetzt ganz allein!', ...last, help: 'Mach das Wort länger.' },
     };
 }
 
@@ -61,7 +61,7 @@ export function sharpAndAgain(random) {
             { say: 'Nach einem langen Vokal steht ß, nach einem kurzen ss.', ...sharp, help: 'Eben hast du gehört, ob er kurz oder lang ist.' },
             { say: '„Wieder“ heißt noch einmal oder zurück. „Wider“ heißt gegen. Was passt hier?', ...which, help: 'Setz „noch einmal“ oder „gegen“ davor.' },
         ],
-        alone: { say: `Und jetzt ganz allein! ${what}.`, ...sharp, help: `Zieh das ${vowel} in die Länge. Geht das?` },
+        alone: { given: `${what}:`, say: 'Und jetzt ganz allein!', ...sharp, help: `Zieh das ${vowel} in die Länge. Geht das?` },
     };
 }
 
@@ -79,7 +79,7 @@ export function whichHelper(random) {
             { say: `Liegt etwas noch weiter zurück, steht auch „${helper}“ in der Vergangenheit.`, line: `Ich _ ${rest} ${third}.`, answer: before, wrong: [helper, 'werde'], help: `Wie heißt „ich ${helper}“ gestern?` },
             { say: 'Und was erst noch kommt?', line: `Morgen _ ich ${rest} ${verb}.`, answer: 'werde', wrong: [helper, before], help: 'Hinten steht diesmal der Infinitiv.' },
         ],
-        alone: { say: `Und jetzt ganz allein! „${said[last]}“`, draw: null, line: 'Zeit: _', answer: last, wrong: twoOf(random, names, last), help: 'Hat das Verb ein Wort oder zwei? Welches hilft?' },
+        alone: { given: `„${said[last]}“`, say: 'Und jetzt ganz allein! Welche Zeit ist das?', draw: null, line: 'Zeit: _', answer: last, wrong: twoOf(random, names, last), help: 'Hat das Verb ein Wort oder zwei? Welches hilft?' },
     };
 }
 
@@ -93,7 +93,7 @@ export function askForThePart(random) {
             { say: `Frag nach „${part}“. Welche Frage passt?`, line: `${before} ${part}.\n_`, answer: question, wrong: twoOf(random, PART_ROWS.map(([one]) => one), question), help: 'Stell die Frage und antworte nur mit diesen Wörtern.' },
             { say: 'Jede Frage gehört zu einem Satzglied. Such sie in der Tabelle!', draw: rowsWith(PART_ROWS, [name, ...others]), line: 'Satzglied: _', answer: name, wrong: others, help: 'Bleib in der Zeile mit deiner Frage.' },
         ],
-        alone: { say: `Und jetzt ganz allein! Was ist „${asked}“?`, draw: null, line: `${other} ${asked}.\n_`, answer: last, wrong: twoOf(random, names, last), help: 'Frag zuerst: wem, wen, wo, wann, wie oder warum?' },
+        alone: { given: `${other} ${asked}.`, say: `Und jetzt ganz allein! Was ist „${asked}“?`, draw: null, line: `${asked}: _`, answer: last, wrong: twoOf(random, names, last), help: 'Frag zuerst: wem, wen, wo, wann, wie oder warum?' },
     };
 }
 
@@ -110,7 +110,7 @@ export function littleWords(random) {
             { say: 'Eine Konjunktion verbindet zwei Sätze. Meistens steht ein Komma davor.', line: 'Konjunktion: _', answer: conjunction, wrong: [preposition, adverb], help: 'Schau hinter das Komma.' },
             { say: 'Ein Adverb sagt, wann, wo oder wie etwas geschieht.', line: 'Adverb: _', answer: adverb, wrong: [small, conjunction], help: 'Es gehört zum Verb und braucht kein Nomen.' },
         ],
-        alone: { say: `Und jetzt ganz allein! Welche Wortart ist „${kinds[last]}“?`, line: `${piece[last]}\n_`, answer: last, wrong: twoOf(random, names, last), help: 'Steht es für ein Nomen, vor einem Nomen, oder verbindet es Sätze?' },
+        alone: { given: piece[last], say: `Und jetzt ganz allein! Welche Wortart ist „${kinds[last]}“?`, line: `${kinds[last]}: _`, answer: last, wrong: twoOf(random, names, last), help: 'Steht es für ein Nomen, vor einem Nomen, oder verbindet es Sätze?' },
     };
 }
 
