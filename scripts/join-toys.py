@@ -118,7 +118,7 @@ def story():
 
 
 def trio():
-    return Toy().put('kit/flint-1', 50, 48, 46, text='5', size=0.62, tone=ROSE).put('kit/flint-2', 25, 95, 46, text='2', size=0.62, tone=SKY).put('kit/flint-3', 75, 95, 46, text='3', size=0.62, tone=MOSS)
+    return Toy().put('kit/flint-2', 26, 97, 46, text='2', size=0.62, tone=SKY).put('kit/flint-3', 74, 97, 46, text='3', size=0.62, tone=MOSS).put('kit/flint-1', 50, 63, 46, text='5', size=0.62, tone=ROSE, shade=0.6)  # it lies on the two others
 
 
 def gems():

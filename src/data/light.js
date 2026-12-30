@@ -26,7 +26,7 @@ export const DUSKS = { snow: [0.9, 0.82, 0.9, 0.12] };
 export const DUSK_THINGS = {
     snow: { dragon: [1, 0.96, 0.98], things: [0.98, 0.92, 0.96, 0.06], mates: [0.96, 0.88, 0.94, 0.08] },
     cool: { dragon: [0.95, 0.98, 0.98], things: [0.9, 0.95, 0.96, 0.08], mates: [0.82, 0.9, 0.92, 0.1] }, // inside the earth, by water, moss and crystal
-    ice: { dragon: [0.96, 0.97, 1], things: [0.93, 0.94, 0.98, 0.06], mates: [0.98, 1, 1.06, 0.1] }, // in ice below the earth, where no evening sun comes: with the rose of the snow blue dragons turned brown, with the cool light green
+    ice: { dragon: [0.96, 0.97, 1], things: [0.96, 0.9, 0.98, 0.12], mates: [0.98, 1, 1.06, 0.1] }, // in ice below the earth, where no evening sun comes: with the rose of the snow blue dragons turned brown, with the cool light green
 };
 
 /**
