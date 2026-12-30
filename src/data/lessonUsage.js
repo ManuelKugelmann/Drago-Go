@@ -32,3 +32,12 @@ export const TURNED = [ // [a sentence, the same turned round, which one it is a
     ['Die alte Uhr tickt in der Nacht.', 'In der Nacht tickt die alte Uhr.', 'Welche Uhr', 'Uhr', 'alte', 'in der Nacht', 'tickt'], ['Der Mann mit Bart winkt am Ufer.', 'Am Ufer winkt der Mann mit Bart.', 'Welcher Mann', 'Mann', 'mit Bart', 'am Ufer', 'winkt'],
     ['Der Duft der Rose verfliegt bald.', 'Bald verfliegt der Duft der Rose.', 'Welcher Duft', 'Duft', 'der Rose', 'bald', 'verfliegt'], ['Der neue Koch singt am Abend.', 'Am Abend singt der neue Koch.', 'Welcher Koch', 'Koch', 'neue', 'am Abend', 'singt'],
 ];
+
+export const LEARNED = [ // [what happened, what is asked about it, what one learns from it, what not, the proverb, a look at its picture]
+    ['Ida übt jeden Tag Geige. Nun spielt sie ohne Fehler.', 'Warum ist sie so gut?', 'Wer übt, wird gut', ['Geigen sind leicht', 'Sie hatte Glück'], 'Übung macht den Meister.', 'Ida konnte es nicht von Anfang an. Was hat sie so weit gebracht?'],
+    ['Tom sagt: „Der Hund hat mein Heft gefressen.“ Er hat gar keinen Hund.', 'Wie geht das wohl aus?', 'Lügen fliegen auf', ['Alle glauben ihm', 'Tom kauft ein Tier'], 'Lügen haben kurze Beine.', 'Wie weit kommt Tom wohl mit seiner Ausrede?'],
+    ['Fünf Kinder malen ein Bild. Jedes übermalt, was die anderen malen.', 'Warum wird es nicht schön?', 'Zu viele stören', ['Es fehlt Farbe', 'Malen ist schwer'], 'Viele Köche verderben den Brei.', 'Was passiert, wenn alle zugleich im Topf rühren?'],
+    ['Ben versteckt Mias Schuhe. Dann stolpert er selbst darüber.', 'Was lernt er daraus?', 'Bosheit rächt sich', ['Schuhe sind schwer', 'Suchen macht Spaß'], 'Wer andern eine Grube gräbt, fällt selbst hinein.', 'Ben wollte Mia ärgern. Wen hat es getroffen?'],
+    ['Eine Kette sieht kostbar aus. Nach einer Woche ist sie grün.', 'Was lernt man daraus?', 'Der Schein trügt', ['Grün ist schön', 'Ketten sind teuer'], 'Es ist nicht alles Gold, was glänzt.', 'Sie sah kostbar aus. War sie es auch?'],
+    ['Jeden Tag legt Emma zehn Cent zurück. Am Ende reicht es für ein Buch.', 'Was lernt man daraus?', 'Kleines zählt auch', ['Bücher sind billig', 'Sparen ist schwer'], 'Kleinvieh macht auch Mist.', 'Ein Huhn ist klein. Und viele Hühner zusammen?'],
+];

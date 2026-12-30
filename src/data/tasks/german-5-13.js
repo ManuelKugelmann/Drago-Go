@@ -6,7 +6,7 @@ import {
     WORD_KINDS_MORE, WORDS_BY_KIND, SENTENCE_PART_NAMES_MORE, SENTENCE_PARTS_MORE, COMMAS, CLAUSE_NAMES, CLAUSES, PASSIVES, DAS_DASS,
     SUBJUNCTIVES, FOREIGN_WORDS, FIGURE_NAMES, FIGURES, TERMS, DEVICE_NAMES, DEVICES, REGISTER_NAMES, REGISTERS, NOMINALISATIONS,
 } from '../german-secondary.js';
-import { APART_OR_NOT, ARGUMENT_NAMES, ARGUMENTS, ATTRIBUTES, RELATIVES, TEXT_KIND_NAMES, TEXT_KINDS } from '../german-usage.js';
+import { APART_OR_NOT, ARGUMENT_NAMES, ARGUMENTS, ATTRIBUTES, PROVERBS, RELATIVES, TEXT_KIND_NAMES, TEXT_KINDS } from '../german-usage.js';
 
 export const KINDS = {
     wordKindMore: {
@@ -26,6 +26,7 @@ export const KINDS = {
         source: 'Gym Deutsch 6, 4.2: Relativsatz, temporale, kausale, finale Adverbialsätze; 7: konditional, konzessiv',
     },
     relativeWord: { shape: 'gap', question: 'Welches Wort passt?  {text}', items: RELATIVES, source: 'Gym Deutsch 6, 4.2: Relativsatz; RS Deutsch 5 and MS Deutsch 7, 4.2: Relativpronomen' },
+    proverb: { shape: 'pick', question: 'Was bedeutet „{word}“?', items: PROVERBS, source: 'RS Deutsch 6, 4.1 and MS Deutsch 6 and 7, 4.1: Redensarten und Sprichwörter; at the Gymnasium only Redensarten (game\'s own there)' },
     attribute: { shape: 'pick', question: 'Was ist das Attribut?  {text}', items: ATTRIBUTES, source: 'Gym Deutsch 6, 4.2: Attribute, auch Relativsatz; RS 7, 4.2: Satzglieder und Attribute, vorangestellt und nachgestellt; MS 8, 4.2: Satzgliedteile (Attribute)' },
     apartOrNot: { shape: 'gap', question: 'Wie schreibt man es?  {text}', items: APART_OR_NOT, source: 'Gym, RS and MS Deutsch 7, 4.3: Getrennt- und Zusammenschreibung, Nominalisierung' },
     argument: { shape: 'sort', question: 'Was ist das?  {text}', groups: ARGUMENT_NAMES, even: true, items: ARGUMENTS, source: 'Gym Deutsch 6, 1.3 and 7, 3.2: Behauptung, Begründung, Beispiel; MS 6, 3.2: Behauptung and Begründung, 8, 3.2: Beispiele; RS from 5, 1.3 on: argumentieren, without these three names' },

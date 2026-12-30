@@ -1,5 +1,5 @@
-// Lessons about using the language: idioms, relative clauses, attributes, writing apart or together, arguments, kinds of text. A script picks its own rows and gives the steps in which a dragon shows it (plan.js: round); *a* is written in red. Pure.
-import { DOING, JOINED, SCENES, SIGNS, TURNED } from '../../data/lessonUsage.js';
+// Lessons about using the language: idioms, proverbs, relative clauses, attributes, writing apart or together, arguments, kinds of text. A script picks its own rows and gives the steps in which a dragon shows it (plan.js: round); *a* is written in red. Pure.
+import { DOING, JOINED, LEARNED, SCENES, SIGNS, TURNED } from '../../data/lessonUsage.js';
 import { ARGUMENT_NAMES, MATTERS } from '../../data/german-usage.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 
@@ -24,6 +24,21 @@ export function pictureOfWords(random) {
             { say: 'Dafür gibt es ein Bild aus Worten. Welches?', line: '_', answer: picture, wrong: without(random, PICTURES, picture), help: look },
         ],
         alone: { say: 'Ganz allein: Was heißt das?', line: `${picture}:\n_`, answer: meant, wrong, help: 'Wörtlich stimmt es nicht. Wann sagt jemand so etwas?' },
+    };
+}
+
+const SAYINGS = LEARNED.map(([, , , , saying]) => saying), MEANT = LEARNED.map(([, , lesson]) => lesson);
+/** Something happens, somebody learns from it, and there is an old sentence for just that. */
+export function oldAdvice(random) {
+    const [[scene, asked, lesson, wrong, saying, look], [, , other, , last]] = shuffled(random, LEARNED);
+    return {
+        key: saying,
+        steps: [
+            { say: 'Ein Sprichwort ist ein fester Satz, den viele kennen. Es steckt eine Lehre darin.', draw: { words: [['*Aller Anfang ist schwer.*'], ['bedeutet: Neues fällt schwer.']] }, once: true },
+            { say: `Lies, was da passiert ist. ${asked}`, draw: onPage(scene), line: '_', answer: lesson, wrong, help: 'Stell dir vor, du bist dabei. Was würdest du sagen?' },
+            { say: 'Dazu gibt es ein Sprichwort. Welches passt?', line: '_', answer: saying, wrong: without(random, SAYINGS, saying), help: look },
+        ],
+        alone: { say: 'Ganz allein: Was bedeutet dieses Sprichwort?', draw: onPage(last), line: 'Es bedeutet: _', answer: other, wrong: without(random, MEANT, other), help: 'Wann sagt jemand so etwas?' },
     };
 }
 

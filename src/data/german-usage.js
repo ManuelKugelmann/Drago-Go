@@ -19,6 +19,25 @@ export const IDIOMS = [
         + 'den Ast absägen, auf dem man sitzt/sich schaden/Holz holen/hoch klettern|etwas aus dem Ärmel schütteln/es leicht schaffen/sich ausziehen/es verstecken|die Kirche im Dorf lassen/nicht übertreiben/gern zu Hause sein/etwas abreißen|das Handtuch werfen/aufgeben/abtrocknen/schwimmen gehen'),
 ];
 
+// Proverbs: whole sentences with something to learn from them, all of them old and nobody's. What is right comes first, then what the words alone would say. No full stop at the end: they stand inside a question.
+export const PROVERBS = [
+    ...rowsOf(6, 'word', 'Übung macht den Meister/Wer übt, wird gut/Nur Meister üben/Üben nützt nichts|Ohne Fleiß kein Preis/Streng dich an/Alles ist teuer/Fleiß kostet Geld|Aller Anfang ist schwer/Neues fällt schwer/Fang nie etwas an/Nimm das Schwerste'
+        + '|Lügen haben kurze Beine/Lügen fliegen auf/Lügner sind klein/Lügner laufen weg|Viele Köche verderben den Brei/Zu viele stören/Brei ist ungesund/Köche essen viel'
+        + '|Wer andern eine Grube gräbt, fällt selbst hinein/Bosheit rächt sich/Graben ist schwer/Löcher sind tief|Der Apfel fällt nicht weit vom Stamm/Kinder wie Eltern/Obst ist gesund/Äpfel rollen weit'
+        + '|Es ist noch kein Meister vom Himmel gefallen/Jeder muss lernen/Fliegen ist schwer/Meister irren nie|Morgenstund hat Gold im Mund/Steh früh auf/Putz die Zähne/Such nach Gold'
+        + '|Ende gut, alles gut/Der Schluss zählt/Alles hört auf/Nichts ist gut|Aus Schaden wird man klug/Aus Fehlern lernen/Mach viel kaputt/Kluge irren nie|Irren ist menschlich/Jeder macht Fehler/Tiere irren nie/Alle lügen gern'
+        + '|Erst die Arbeit, dann das Vergnügen/Pflicht geht vor/Arbeit macht Spaß/Spiel zuerst|Einem geschenkten Gaul schaut man nicht ins Maul/Nimm es dankbar an/Pferde beißen gern/Kauf dir ein Pferd'
+        + '|Wer nicht wagt, der nicht gewinnt/Trau dich ruhig/Spiel nie um Geld/Du verlierst immer|Vorsicht ist besser als Nachsicht/Pass vorher auf/Schau nie zurück/Trag eine Brille'
+        + '|Der frühe Vogel fängt den Wurm/Sei früh dran/Vögel sind hungrig/Vögel schlafen nie|Viele Hände, schnelles Ende/Hilfe spart Zeit/Wasch die Hände/Hör bald auf'),
+    ...rowsOf(7, 'word', 'Es ist nicht alles Gold, was glänzt/Der Schein trügt/Gold ist teuer/Putz alles blank|Wer zuletzt lacht, lacht am besten/Warte das Ende ab/Lachen ist gesund/Lach immer leise'
+        + '|Wo ein Wille ist, ist auch ein Weg/Wer will, der kann/Geh immer zu Fuß/Nimm eine Karte|Stille Wasser sind tief/Still, aber oho/Bade nie im See/Wasser ist leise'
+        + '|Wer rastet, der rostet/Bleib in Bewegung/Öl hilft bei Rost/Mach viele Pausen|In der Kürze liegt die Würze/Sag es knapp/Nimm viel Salz/Iss nur wenig|Geteiltes Leid ist halbes Leid/Teil deinen Kummer/Teile dein Brot/Leid zählt doppelt'
+        + '|Kleinvieh macht auch Mist/Kleines zählt auch/Tiere sind lästig/Fege den Stall|Steter Tropfen höhlt den Stein/Dranbleiben wirkt/Regen macht nass/Steine sind hart'
+        + '|Reden ist Silber, Schweigen ist Gold/Sei auch mal still/Silber ist schöner/Rede immer laut|Gleich und gleich gesellt sich gern/Ähnliches zieht an/Alle sind gleich/Rechne noch mal'
+        + '|Gegensätze ziehen sich an/Anderes reizt uns/Zieh dich warm an/Streit tut gut|Alte Liebe rostet nicht/Zuneigung bleibt/Gold rostet nicht/Liebe ist selten|Eile mit Weile/Hetz dich nicht/Lauf schneller/Komm zu spät'
+        + '|Kommt Zeit, kommt Rat/Warte ruhig ab/Kauf eine Uhr/Frag sofort jeden|Kleider machen Leute/Aussehen wirkt/Nähen ist wichtig/Leute kaufen viel|Andere Länder, andere Sitten/Dort ist es anders/Bleib zu Hause/Reisen ist teuer'),
+];
+
 // The word at the head of a relative clause: the noun before it says which gender, the question which case.
 const relative = (rule, from, list) => rowsOf(from, 'text', list, { rule });
 export const RELATIVES = [
