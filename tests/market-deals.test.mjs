@@ -66,6 +66,7 @@ test('what is asked fits the class: no rows before they are learned, no comma be
             assert.ok(one.gives > 0 && one.key && one.how, what);
             assert.ok(fits({ entry: one.entry, question: one.text }, one.entry.numbers), what);
             assert.ok(one.shown.includes(one.entry.numbers[0]) , what);
+            if (one.key.startsWith('three:')) assert.match(one.how, /^1 [^\n]+\.\n\d [^\n]+\.$/, `a line for every step: ${what}`);
             if (one.lies) { assert.ok(one.lies.length > 1 && one.lies.length <= 9, what); assert.equal(euros(one.lies.reduce((a, b) => a + b, 0)), one.entry.numbers[0] + one.entry.between[1]); }
             if (one.chapter) assert.ok([...chaptersOf(MATHS, Math.min(grade, 6)), ...chaptersOf(MATHS, grade)].some(({ id: chapter }) => chapter === one.chapter), what);
         }
