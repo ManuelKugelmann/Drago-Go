@@ -38,7 +38,7 @@ export const LUMPS = {
 /** What is held in the hand and set into the land: `price` is paid from the purse (care/materials.js) and comes back whole when the piece is taken down. */
 export const PIECES = {
     earth: { name: 'Erde', price: {} },
-    stone: { name: 'Mauerstein', price: { stone: 1 } },
+    stone: { name: 'Mauer', price: { stone: 1 } },
     plank: { name: 'Brett', price: { wood: 1 } },
     thatch: { name: 'Strohdach', price: { fibre: 1 } },
     ladder: { name: 'Leiter', price: { wood: 1 }, open: true }, // open: a dragon walks through it, and it is no ground
@@ -93,9 +93,9 @@ export const LOOKS = {
     ghost: { dig: '#fff6d8', set: '#ffffff' },
 };
 /**
- * What is built is a net of pieces, one stone, two boards, one sheaf for a cell, no two alike (src/land/built/), so that "4 rows of 6" can be counted: between
- * two stones the joint shows, over every cell's edge a board has a nail, and between two sheaves the straw goes in. light, shade: how strong the strokes of both
- * are on a piece; tints: the tones a piece may have over its material, by its place in the net (one piece in so many and one keeps the material's own).
+ * What is built looks as people build it (src/land/built/): stone is masonry, two courses to a cell, whose stones run on over the cells' edges; boards run on, too, with
+ * a nail over every cell's edge; straw hangs in sheaves, one a cell. light, shade: how strong the strokes of both are on a piece; tints: the tones a piece may have over
+ * its material (one piece in so many and one keeps the material's own).
  */
 export const BLOCKS = {
     stone: { light: 0.34, shade: 0.26, tints: ['rgb(86 98 114 / 0.2)', 'rgb(176 130 82 / 0.17)', 'rgb(44 34 26 / 0.13)'] }, // greyer, warmer, a little darker
