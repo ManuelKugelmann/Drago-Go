@@ -36,12 +36,14 @@
 /* where the child says it: its balloon, whose tail hangs between two pebbles */
 .encounter-entry.reply { z-index: 1; padding: 5px 19px; border-radius: 0; filter: none; }
 .encounter-entry.reply:has(button) { padding: 6px 25px; }
+.encounter-entry.reply.speaks { text-wrap: nowrap; } /* a number and its unit stay together */
 .encounter-entry.reply.right { background: none; border-image: none; }
 .encounter-task .right > .balloon { overflow: visible; filter: drop-shadow(0 0 3px #fff3c4) drop-shadow(0 0 9px #ffe9a0); }
 .encounter-task .right.reply > .balloon .paper { fill: #cfe0a2; }
 /* an answer of several numbers: each has its place on the board, the one that is written is lighter */
 .encounter-number { font: inherit; color: inherit; }
 button.encounter-number { min-width: 1.9em; min-height: 40px; padding: 0 6px; border: 0; border-radius: 10px; background: rgb(255 246 222 / 0.28); }
+.encounter-entry.reply:not(.right) button.encounter-number:not(.on) { border-radius: 6px 6px 2px 2px; box-shadow: inset 0 -2.5px rgb(58 36 24 / 0.5); } /* a line to write on */
 button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0 0 2px rgb(58 36 24 / 0.6); }
 .encounter-entry.right .encounter-number { background: none; box-shadow: none; }
 
