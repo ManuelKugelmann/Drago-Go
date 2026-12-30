@@ -1,7 +1,7 @@
 // The ribbon of ribbon.js as a mesh on the bones of a dragon: cloth, in the light that falls on the dragon, with the same thin line at its edges.
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, NoColorSpace, ShaderMaterial, SkinnedMesh } from 'three';
 import { ribbonOf } from './ribbon.js';
-import { INKED, LAMP } from './shade.js';
+import { INKED, LAMPS_ON } from './shade.js';
 
 const WARM = [1.05, 1.03, 1], COOL = [0.60, 0.57, 0.68], LARGEST = 1.6; // px its line is wide
 const CLOTH = {
@@ -19,13 +19,13 @@ void main() {
     gl_Position = projectionMatrix * viewMatrix * there;
 }`,
     fragmentShader: `uniform vec3 sun, lampAt[2], lampTone[2], tone; uniform float line; varying vec2 on; varying vec3 vN, vP;
-${LAMP}${INKED}
+${LAMPS_ON}${INKED}
 void main() {
     vec3 n = normalize(vN), to = isOrthographic ? vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]) : normalize(cameraPosition - vP);
     float edge = clamp((on.x - 1.) / max(fwidth(on.x), 1e-4) + min(line * 1.6, ${LARGEST.toFixed(1)}) + .5, 0., 1.), faces = dot(n, to);
     if (faces < 0.) n = -n;
     float lit = dot(n, sun) * .5 + .5;
-    vec3 c = tone * on.y * (.95 + .08 * sin(on.x * 5.)), made = c * (mix(vec3(${COOL}), vec3(${WARM}), smoothstep(.24, .66, lit)) + lamp(n, lampAt[0], lampTone[0]) + lamp(n, lampAt[1], lampTone[1]));
+    vec3 c = tone * on.y * (.95 + .08 * sin(on.x * 5.)), made = lampsOn(c * mix(vec3(${COOL}), vec3(${WARM}), smoothstep(.24, .66, lit)), c, n);
     made = mix(made, inked(c, vP, lit), .82 * max(edge, smoothstep(.22, .06, abs(faces)))); // where it turns away, its line goes on
     gl_FragColor = vec4(airOver(made), 1.);
 }`,
