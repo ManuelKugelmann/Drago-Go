@@ -59,11 +59,11 @@ export function orderDoesNotMatter(random) {
         steps: [
             { say: `Von ${n} Drachen dürfen ${k} mitkommen. Stell sie erst in eine Reihe. Wie viele können vorn stehen?`, line: 'erster Platz: _', answer: n, help: 'Noch ist keiner vergeben.', once: true },
             { say: `${n} können vorn stehen. Und wie viele dann auf dem zweiten Platz?`, line: 'zweiter Platz: _', answer: n - 1, help: 'Einer steht schon.' },
-            { say: 'Nimm das mal. So viele Reihen gibt es.', line: `${factors.join(' · ')} = _`, answer: rows, help: 'Von links nach rechts.' },
+            { say: 'Auf jedem Platz ist es ein Drache weniger. Nimm die Zahlen miteinander mal: So viele Reihen gibt es.', line: `${factors.join(' · ')} = _`, answer: rows, help: k > 2 ? `Rechne erst ${n} · ${n - 1}, dann mal ${n - 2}.` : `Denk an die ${n}er-Reihe.` },
             { say: `Die Reihenfolge ist aber egal. Auf wie viele Arten stehen dieselben ${k} in einer Reihe?`, line: 'gleiche Gruppe: _-mal', answer: same, help: k > 2 ? 'Drei Plätze: 3 · 2 · 1.' : 'Mal steht der eine vorn, mal der andere.' },
             { say: `Teile dadurch. Das ist „${n} über ${k}“.`, line: `${rows} : ${same} = _`, answer: rows / same, help: 'Jede Gruppe zählt nur noch einmal.' },
         ],
-        alone: { line: `${n} über ${k} = _`, answer: rows / same, help: `Oben ${factors.join(' · ')}. Unten so viele Zahlen, von 1 an.` },
+        alone: { line: `${n} über ${k} = _`, answer: rows / same, help: `Oben ${factors.join(' · ')}, unten ${k > 2 ? '3 · 2 · 1' : '2 · 1'}. Dann teilen.` },
     };
 }
 
@@ -110,7 +110,7 @@ export function productTells(random) {
         steps: [
             { say: `Ändert A nichts an B, nimmst du beide mal, um P(A ∩ B) zu finden.`, line: `${decimal(10 * a)} · ${decimal(10 * b)} = _`, answer: decimal(both), help: `Rechne ${a} · ${b}, dann zwei Stellen hinter das Komma.` },
             { say: 'Wie viel Prozent sind das?', line: `${decimal(both)} = _ %`, answer: both, help: 'Rück das Komma um zwei Stellen nach rechts.' },
-            { say: `Gezählt wurde: P(A ∩ B) = ${seen} %. Sind A und B unabhängig?`, line: `gezählt: ${seen} %, unabhängig: _`, answer: fits ? 'ja' : 'nein', wrong: [fits ? 'nein' : 'ja'], help: 'Ist es genau das, was du ausgerechnet hast?' },
+            { say: `Bekannt ist: P(A ∩ B) = ${seen} %. Sind A und B unabhängig?`, line: `bekannt: ${seen} %, unabhängig: _`, answer: fits ? 'ja' : 'nein', wrong: [fits ? 'nein' : 'ja'], help: 'Ist es genau das, was du ausgerechnet hast?' },
         ],
         alone: { say: 'Und jetzt ganz allein! A und B sind unabhängig.', line: 'P(A ∩ B) = _ %', answer: both, help: 'Nimm die beiden mal.' },
     };

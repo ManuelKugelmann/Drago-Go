@@ -113,7 +113,7 @@ test('the dragon\u2019s words lead to one place only', () => {
                 assert.ok(Math.abs(Math.tan((said * Math.PI) / 180) - Number(tangent.replace(',', '.'))) < 0.00051, clue);
                 for (const edge of near(from)) assert.ok(edge.to === to ? Math.abs(angle(edge) - asked) <= 0.25 : Math.abs(angle(edge) - asked) > 1.2, clue);
             } else if (kind === 'mean') {
-                const asked = Number(text.match(/um (\d+)\s%/)[1]) * (text.includes('steigen') ? 1 : -1), share = (by, end) => ((step(end) - step(from)) * band.lines * 100) / (far(from, by) + far(by, end));
+                const asked = Number(text.match(/um (\d+)\s%/)[1]) * (text.includes('steigt') ? 1 : -1), share = (by, end) => ((step(end) - step(from)) * band.lines * 100) / (far(from, by) + far(by, end));
                 assert.equal(share(...spot.path), asked, clue);
                 for (const one of near(from)) for (const two of near(one.to)) if (two.to !== from && two.to !== to) assert.ok(Math.abs(share(one.to, two.to) - asked) >= 1.5, clue);
             } else assert.fail(kind);

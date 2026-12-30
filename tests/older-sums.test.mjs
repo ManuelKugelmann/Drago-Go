@@ -43,9 +43,9 @@ test('every sum comes out even, is worked out rightly, ends at its answer and fi
 
 test('the sums say what the numbers mean', () => {
     const row = (place, chapter) => OLDER[place].find((one) => one.chapter === chapter), right = (place, chapter, numbers) => row(place, chapter).right(numbers);
-    assert.equal(right('embers', 'math:quadraticValue', { all: [60, 120], way: 90 }), 360);
+    assert.equal(right('embers', 'math:quadraticValue', { all: [60, 120], way: 150 }), 600);
     assert.equal(right('embers', 'math:derivative', { half: 0.5, time: 20 }), 20);
-    assert.equal(right('embers', 'math:antiderivative', { grows: 0.6, time: 10 }), 30);
+    assert.equal(right('embers', 'math:integral', { grows: 0.6, time: 10 }), 30);
     assert.equal(right('ticket', 'math:lineCross', { card: 20, less: 3, saves: 2 }), 10);
     assert.equal(right('ticket', 'math:growth', { now: 1000, more: 10, years: 2 }), 1210);
     assert.equal(right('water', 'math:percentTurned', { guests: 4, each: 0.6, lost: 20, jug: 0.5 }), 6);

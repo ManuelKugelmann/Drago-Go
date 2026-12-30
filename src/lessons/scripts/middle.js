@@ -30,9 +30,9 @@ export function minusTimes(random) {
         steps: [
             { say: `${a} · ${one(b)} heißt: ${a}-mal ${MINUS}${b}. So viele Schritte geht es unter die Null.`, line: `${a} · ${one(b)} = _`, answer: `${MINUS}${a * b}`, signs: [MINUS], help: `Rechne erst ${a} · ${b}. Es geht unter die Null.` },
             { say: 'Drehst du bei einer der beiden Zahlen das Zeichen um, dreht es sich auch beim Ergebnis um.', line: `${one(a)} · ${one(b)} = _`, answer: a * b, signs: [MINUS], help: 'Eben war das Ergebnis unter der Null. Jetzt ist es darüber.' },
-            { say: 'Merk dir: Zwei gleiche Zeichen geben Plus, zwei verschiedene geben Minus.', line: `${one(a)} · ${b} = _`, answer: `${MINUS}${a * b}`, signs: [MINUS], help: 'Vergleich die Zeichen: Sind sie gleich oder verschieden?' },
+            { say: 'Merk dir fürs Malnehmen: Gleiche Zeichen geben Plus, verschiedene geben Minus.', line: `${one(a)} · ${b} = _`, answer: `${MINUS}${a * b}`, signs: [MINUS], help: 'Vergleich die Zeichen: Sind sie gleich oder verschieden?' },
         ],
-        alone: both ? { line: `${one(a)} · ${one(b)} = _`, answer: a * b, signs: [MINUS], help: 'Zwei gleiche Zeichen geben Plus.' } : { line: `${one(a)} · ${b} = _`, answer: `${MINUS}${a * b}`, signs: [MINUS], help: 'Zwei verschiedene Zeichen geben Minus.' },
+        alone: both ? { line: `${one(a)} · ${one(b)} = _`, answer: a * b, signs: [MINUS], help: 'Beim Malnehmen geben gleiche Zeichen Plus.' } : { line: `${one(a)} · ${b} = _`, answer: `${MINUS}${a * b}`, signs: [MINUS], help: 'Beim Malnehmen geben verschiedene Zeichen Minus.' },
     };
 }
 
@@ -86,7 +86,7 @@ export function commaUnderComma(random) {
         key: `${a}${sign}${b}`,
         given: `${short} ${sign} ${two(b)}`,
         steps: [
-            { say: `Beide sollen gleich viele Stellen haben. Häng hinten eine Null an.`, line: `${short} = _`, answer: two(a), wrong: [`${short.replace(',', ',0')}`, `${tenths},0`], help: 'Die Null kommt ganz nach hinten. So ändert sich der Wert nicht.' },
+            { say: 'Beide sollen gleich viele Stellen hinter dem Komma haben. Häng hinten eine Null an.', line: `${short} = _`, answer: two(a), wrong: [`${short.replace(',', ',0')}`, `${tenths},0`], help: 'Die Null kommt ganz nach hinten. So ändert sich der Wert nicht.' },
             { say: 'Schreib sie untereinander, Komma unter Komma. Denk dir das Komma weg und rechne.', draw: { figure: hintOf(belowFigure(two(a), two(b), two(sum), up)) }, line: `${a} ${sign} ${b} = _`, answer: sum, help: 'Rechne wie mit ganzen Zahlen, Stelle für Stelle.' },
             { say: 'Jetzt kommt das Komma zurück: Zwei Stellen bleiben dahinter.', line: `${two(a)} ${sign} ${two(b)} = _`, answer: two(sum), signs: [','], help: `Zähl bei der ${sum} von hinten zwei Stellen ab.` },
         ],
@@ -160,7 +160,7 @@ export function forBoth(random) {
         steps: [
             { say: `Die ${times} gehört zu allem in der Klammer. Nimm sie erst mal x.`, line: `${times} · x = _`, answer: `${times}x`, wrong: [`x + ${times}`, 'x'], help: 'Zwischen Zahl und Buchstabe lässt man das Malzeichen weg.' },
             { say: `Und jetzt mal die ${add}.`, line: `${times} · ${add} = _`, answer: times * add, help: `Denk an die ${times}er-Reihe.` },
-            { say: 'Das Zeichen aus der Klammer bleibt dazwischen stehen.', line: `${times} · (x ${sign} ${add}) = _`, answer: right, wrong: [`${times}x ${sign} ${add}`, `x ${sign} ${times * add}`], help: `Die ${times} muss bei beiden Teilen angekommen sein.` },
+            { say: `Die ${times} ist positiv, also bleibt das Zeichen aus der Klammer dazwischen stehen.`, line: `${times} · (x ${sign} ${add}) = _`, answer: right, wrong: [`${times}x ${sign} ${add}`, `x ${sign} ${times * add}`], help: `Die ${times} muss bei beiden Teilen angekommen sein.` },
         ],
         alone: { line: `${times} · (x ${sign} ${add}) = _`, answer: right, wrong: [`${times}x ${sign} ${add}`, `x ${sign} ${times * add}`], help: 'Nimm beide Teile der Klammer mal die Zahl davor.' },
     };
@@ -176,7 +176,7 @@ export function squareOfSum(random) {
             { say: `Das heißt: die Klammer mal sich selbst. Vorn steht x mal x, also x².`, line: `(x ${sign} ${a}) · (x ${sign} ${a}) = x² …`, once: true },
             { say: `In der Mitte trifft das x zweimal die ${a}. Wie viele x sind das zusammen?`, line: `2 · ${a}x = _x`, answer: 2 * a, help: `Verdopple die ${a}.` },
             { say: `Hinten steht ${a} mal ${a}.`, line: `${a}² = _`, answer: a * a, help: `Rechne ${a} · ${a}.` },
-            { say: 'Setz die drei Teile zusammen. Das letzte Zeichen ist immer ein Plus.', line: `(x ${sign} ${a})² = _`, answer: right, wrong, help: 'Es müssen drei Teile sein: vorn, in der Mitte und hinten.' },
+            { say: 'Setz die drei Teile zusammen. Die Mitte hat das Zeichen aus der Klammer, hinten steht immer Plus.', line: `(x ${sign} ${a})² = _`, answer: right, wrong, help: 'Es müssen drei Teile sein: vorn, in der Mitte und hinten.' },
         ],
         alone: { line: `(x ${sign} ${a})² = _`, answer: right, wrong, help: 'Vergiss den Teil in der Mitte nicht, und nimm ihn doppelt.' },
     };
@@ -197,7 +197,7 @@ export function lastCorner(random) {
 
 /** f(3): the number goes in where the x stands. */
 export function putIn(random) {
-    const m = integer(random, 2, 6), t = integer(random, 1, 9), x = integer(random, 2, 6), up = random() < 0.6, sign = up ? '+' : MINUS, value = m * x + (up ? t : -t);
+    const m = integer(random, 2, 6), t = integer(random, 1, 9), x = integer(random, m > 2 ? 2 : 3, 6), up = random() < 0.6, sign = up ? '+' : MINUS, value = m * x + (up ? t : -t);
     return {
         key: `${m}x${sign}${t},${x}`,
         given: `f(x) = ${m}x ${sign} ${t}`,
@@ -236,7 +236,7 @@ export function whichPower(random) {
             ...Array.from({ length: power - 2 }, (_, n) => ({ say: n ? `Und noch einmal mal ${base}.` : `Das ist ${base} hoch 2. Nimm noch einmal mal ${base}.`, line: `${whole(base ** (n + 2))} · ${base} = _`, answer: whole(base ** (n + 3)), help: `Rechne ${base} mal ${whole(base ** (n + 2))}.` })),
             { say: `${whole(all)} = ${Array(power).fill(base).join(' · ')}. Wie oft steht die ${base} da?`, line: `log${low} ${whole(all)} = _`, answer: power, help: 'So oft sie malgenommen dasteht, so groß ist die Hochzahl.' },
         ],
-        alone: { line: `log${low} ${whole(all)} = _`, answer: power, help: `Nimm die ${base} so lange mal sich selbst, bis es passt.` },
+        alone: { line: `log${low} ${whole(all)} = _`, answer: power, help: `Schreib ${base} · ${base} · … auf, bis ${whole(all)} herauskommt. Wie oft steht die ${base} da?` },
     };
 }
 

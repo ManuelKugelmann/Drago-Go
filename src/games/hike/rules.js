@@ -246,7 +246,7 @@ export function whyNot(hike, { kind, from, to, spot }, given) {
         return miss(riseOf(hike, linesTo(hike, from, given), total(route)) ?? WHY.level);
     }
     const word = (direction) => (kind === 'side' || kind === 'sides' ? DIRECTIONS[direction].side.german : DIRECTIONS[direction].german);
-    if (path.length === 2) return miss(given === path[0] ? WHY.half(word(directions[1])) : WHY.after(...directions.map(word)));
+    if (path.length === 2) return miss(given === path[0] ? WHY.half(...directions.map(word)) : WHY.after(...directions.map(word)));
     if (kind === 'side' || kind === 'way') {
         const { [language]: way, german, side } = DIRECTIONS[directions[0]], there = word(edge.seen[roseOf(hike)].direction);
         if (language !== 'german') return miss(kind === 'side' ? WHY.means(side[language], side.german) : WHY.means(way, german));

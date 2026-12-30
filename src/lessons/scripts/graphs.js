@@ -13,7 +13,7 @@ export function middleIsHighest(random) {
         steps: [
             { say: `Ein Ball fliegt. Klammere t aus: t · (${speed} ${MINUS} 5t). Wann ist die Klammer 0?`, line: '5t = _', answer: speed, help: 'Bring 5t auf die andere Seite.' },
             { say: 'Dann landet er. Nach wie vielen Sekunden?', line: 't = _', answer: land, help: `Teile ${speed} durch 5.` },
-            { say: 'Eine Parabel ist genau in der Mitte zwischen ihren Nullstellen am höchsten.', line: `${land} : 2 = _`, answer: top, help: 'Er startet bei t = 0. Such die Mitte.' },
+            { say: 'Diese Parabel ist nach unten offen. In der Mitte zwischen ihren Nullstellen ist sie am höchsten.', line: `${land} : 2 = _`, answer: top, help: 'Er startet bei t = 0. Such die Mitte.' },
             { say: `Setz t = ${top} ein. So hoch fliegt er.`, line: `${speed} · ${top} ${MINUS} 5 · ${top}² = _`, answer: high, help: `Rechne ${speed * top} ${MINUS} ${high}.` },
         ],
         alone: asksHigh ? { line: `Höhe = ${speed}t ${MINUS} 5t²\ngrößte Höhe: _ m`, answer: high, help: 'Such erst die Mitte zwischen Start und Landung.' } : { line: `Höhe = ${speed}t ${MINUS} 5t²\nEr landet nach _ s.`, answer: land, help: 'Klammere t aus und setz die Klammer gleich 0.' },
@@ -28,7 +28,7 @@ export function highAndLong(random) {
         key: f,
         given: `f(x) = ${f}`,
         steps: [
-            { say: `Der Sinus wird höchstens 1. Wie groß wird dann f?`, line: `${a} · 1 + ${c} = _`, answer: a + c, help: 'Erst mal, dann plus.' },
+            { say: `Der Sinus wird höchstens 1. Wie groß wird dann f?`, line: `${a} · 1 + ${c} = _`, answer: a + c, help: 'Erst malnehmen, dann dazuzählen.' },
             { say: `Am kleinsten ist der Sinus ${MINUS}1. Und f?`, line: `${a} · (${MINUS}1) + ${c} = _`, answer: signed(c - a), signs, help: `Fang bei ${MINUS}${a} an und geh ${c} nach oben.` },
             { say: `Eine Welle von sin(x) ist 2π lang. Mit ${b}x läuft sie ${b}-mal so schnell. Wie lang ist sie jetzt?`, line: 'Periode: _', answer: long, wrong, help: `Schneller heißt kürzer: Teile 2π durch ${b}.` },
         ],
@@ -36,7 +36,7 @@ export function highAndLong(random) {
     };
 }
 
-const SIDES = [['alle gerade', 'zur y-Achse'], ['alle ungerade', 'zum Ursprung'], ['gemischt', 'gar nicht']];
+const SIDES = [['alle gerade', 'zur y‑Achse'], ['alle ungerade', 'zum Ursprung'], ['gemischt', 'zu keinem von beiden']]; // not "gar nicht": x³ − 3x² is symmetric about its point of inflection
 /** Even powers, odd powers, both. */
 export function evenOrOdd(random) {
     const [a, b, c] = [2, 1, 1].map((least) => integer(random, least, 6)), at = integer(random, 0, 2), sign = pick(random, ['+', MINUS]), x = (many) => (many === 1 ? 'x' : `${many}x`), s = integer(random, 2, 3);
@@ -48,7 +48,7 @@ export function evenOrOdd(random) {
             { say: `Ob links und rechts gleich sind, siehst du an den Hochzahlen. Rechne x² bei x = ${MINUS}${s}.`, line: `(${MINUS}${s})² = _`, answer: s * s, signs, help: 'Minus mal minus ergibt plus.' },
             { say: `Bei ${s} kommt dasselbe heraus. Und x³?`, line: `(${MINUS}${s})³ = _`, answer: signed(-(s ** 3)), signs, help: 'Drei Minuszeichen: Eins bleibt übrig.' },
             { say: `Jetzt zu f(x). Welche Hochzahlen hat es? Eine Zahl ohne x zählt als gerade.`, line: 'Hochzahlen: _', answer: powers, wrong: SIDES.map(([one]) => one).filter((one) => one !== powers), help: 'Ein x ohne Hochzahl heißt hoch 1.' },
-            { say: 'Such das in der Tabelle. Wie ist der Graph symmetrisch?', draw: { words: SIDES }, line: 'symmetrisch _', answer: name, wrong: SIDES.map(([, one]) => one).filter((one) => one !== name), help: 'Bleib in deiner Zeile.' },
+            { say: 'Such das in der Tabelle. Ist der Graph symmetrisch zur y‑Achse oder zum Ursprung?', draw: { words: SIDES }, line: 'symmetrisch _', answer: name, wrong: SIDES.map(([, one]) => one).filter((one) => one !== name), help: 'Bleib in deiner Zeile.' },
         ],
         alone: { draw: null, line: `f(x) = ${f}\nsymmetrisch _`, answer: name, wrong: SIDES.map(([, one]) => one).filter((one) => one !== name), help: 'Sind alle Hochzahlen gerade, alle ungerade oder gemischt?' },
     };
@@ -62,7 +62,7 @@ export function whereItTears(random) {
         given: `f(x) = ${f}`,
         steps: [
             { say: `Durch 0 kann man nicht teilen. Wann steht hinten 0?`, line: `${b}x = _`, answer: d, help: 'Bring die Zahl auf die andere Seite.' },
-            { say: 'Rechne x aus. Dort reißt der Graph ab: Das ist die senkrechte Asymptote.', line: 'x = _', answer: at, help: `Teile durch ${b}.` },
+            { say: 'Rechne x aus. Vorn steht dort keine 0, also reißt der Graph ab: Das ist die senkrechte Asymptote.', line: 'x = _', answer: at, help: `Teile durch ${b}.` },
             { say: `Für riesige x zählen nur noch ${a}x und ${b}x. Was bleibt übrig?`, line: `${a}x : ${b}x = _`, answer: k, help: 'Das x kürzt sich weg.' },
             { say: 'So hoch liegt die Linie, der sich der Graph weit draußen nähert. Wie schreibst du sie auf?', line: 'waagrecht: _', answer: `y = ${k}`, wrong: [`x = ${k}`, `y = ${at}`], help: 'Eine waagrechte Linie ist überall gleich hoch.' },
         ],
@@ -76,7 +76,7 @@ export function insideTurnsRound(random) {
     return {
         key: `${c},${up},${n},${way}`,
         steps: [
-            { say: `Bei x² liegt der tiefste Punkt bei x = 0. Und bei (x ${MINUS} ${c})²? Wann ist die Klammer 0?`, line: `x ${MINUS} ${c} = 0, also x = _`, answer: c, help: 'Was minus sich selbst ergibt 0?' },
+            { say: `Bei x² liegt der tiefste Punkt bei x = 0. Und bei (x ${MINUS} ${c})²? Wann ist die Klammer 0?`, line: `x ${MINUS} ${c} = 0, also x = _`, answer: c, help: 'Welche Zahl musst du für x einsetzen, damit nichts übrig bleibt?' },
             { say: 'Wohin ist die Parabel also gerutscht, obwohl ein Minus dasteht?', line: 'nach _', answer: 'rechts', wrong: ['links'], help: `Zeig auf dem Zahlenstrahl von 0 auf ${c}.` },
             { say: `Bei x² + ${up} steht die Zahl hinten. Wie hoch liegt der tiefste Punkt?`, line: `bei x² + ${up}: y = _`, answer: up, help: 'Setz x = 0 ein.' },
             { say: 'In der Klammer geht es also nach rechts und links, und zwar andersherum. Hinten geht es hinauf und hinunter.', once: true },
@@ -123,7 +123,7 @@ export function bendTurns(random) {
             { say: `An der Wendestelle ist die zweite Ableitung 0. Leite erst einmal ab.`, line: 'f′(x) = _', answer: first, wrong: [`${3 * a}x² ${MINUS} ${square}x`, `${3 * a}x³ ${MINUS} ${2 * square}x²`], help: 'Hochzahl nach vorn, oben eins weniger. Die Zahl hinten fällt weg.' },
             { say: 'Und jetzt noch einmal.', line: 'f″(x) = _', answer: second, wrong: [`${6 * a}x`, `${3 * a}x ${MINUS} ${2 * square}`], help: 'Leite die Zeile darüber ab.' },
             { say: 'Setz das gleich 0 und bring die Zahl auf die andere Seite.', line: `${6 * a}x = _`, answer: 2 * square, help: 'Aus minus wird auf der anderen Seite plus.' },
-            { say: 'Rechne x aus.', line: 'x = _', answer: at, help: `Teile durch ${6 * a}.` },
+            { say: 'Rechne x aus. Dort wechselt f″ das Vorzeichen, also ist es wirklich eine Wendestelle.', line: 'x = _', answer: at, help: `Teile durch ${6 * a}.` },
         ],
         alone: { line: `f(x) = ${f}\nWendestelle bei x = _`, answer: at, help: 'Zweimal ableiten, dann gleich 0 setzen.' },
     };

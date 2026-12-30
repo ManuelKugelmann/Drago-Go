@@ -13,7 +13,7 @@ export function xAlone(random) {
             { say: `Zuerst muss die ${add} weg. Was tust du auf beiden Seiten?`, line: 'beide Seiten _', answer: `${MINUS} ${add}`, wrong: [`+ ${add}`, `: ${times}`], help: `Links steht + ${add}. Was hebt das auf?` },
             { say: `Was bleibt rechts von der ${all} übrig?`, line: `${times}x = _`, answer: all - add, help: `Rechne ${all} ${MINUS} ${add}.` },
             { say: `${times}x heißt ${times}-mal x. Teile beide Seiten durch ${times}!`, line: 'x = _', answer: x, help: `Rechne ${times * x} : ${times}.` },
-            { say: `Mach die Probe: Setz deine Zahl ein. Kommt ${all} heraus?`, line: `${times} · ${x} + ${add} = _`, answer: all, help: 'Erst mal, dann plus.', once: true },
+            { say: `Mach die Probe: Setz deine Zahl ein. Kommt ${all} heraus?`, line: `${times} · ${x} + ${add} = _`, answer: all, help: 'Erst malnehmen, dann dazuzählen.', once: true },
         ],
         alone: { line: `${times}x + ${add} = ${all}\nx = _`, answer: x, help: `Erst ${MINUS} ${add} auf beiden Seiten, dann : ${times}.` },
     };
@@ -69,7 +69,7 @@ export function timesItself(random) {
     return {
         key: `${base}^${power}`,
         steps: [
-            { say: `Die kleine Zahl oben heißt Hochzahl. Sie sagt, wie oft die ${base} dasteht. Was ist hier gemeint?`, line: `${base}${up} = _`, answer: long, wrong: [`${base} · ${power}`, Array(base === power ? power + 1 : base).fill(power).join(' · ')], help: `Schreib die ${base} so oft auf, wie es oben steht.` },
+            { say: `Die kleine Zahl oben heißt Hochzahl. Sie sagt, wie oft die ${base} dasteht. Was ist hier gemeint?`, line: `${base}${up} = _`, answer: long, wrong: [`${base} · ${power}`, (power ** base === base ** power ? Array(power + 1).fill(base) : Array(base).fill(power)).join(' · ')], help: `Schreib die ${base} so oft auf, wie es oben steht.` },
             ...upTo.map((so, n) => ({ say: n ? `Und noch einmal mal ${base}.` : 'Rechne der Reihe nach.', line: `${so} · ${base} = _`, answer: so * base, help: `Zähl ${base}-mal die ${so}.` })),
         ],
         alone: { line: `${base}${up} = _`, answer: base ** power, help: `Schreib es erst lang auf: ${long}.` },
@@ -115,7 +115,7 @@ export function longestSide(random) {
         steps: [
             { say: `Die kurzen Seiten sind ${a} cm und ${b} cm lang. Nimm jede Zahl mit sich selbst mal, zuerst die ${a}.`, draw: { figure: { kind: 'sides', legs: [a, b], says: [`${a} cm`, `${b} cm`, 'c'] } }, line: `${a}² = _`, answer: a * a, help: `Rechne ${a} · ${a}.` },
             { say: `Und jetzt die ${b}.`, line: `${b}² = _`, answer: b * b, help: `Rechne ${b} · ${b}.` },
-            { say: 'Zusammen sind sie so groß wie das Quadrat über der langen Seite.', line: `c² = ${a * a} + ${b * b} = _`, answer: c * c, help: 'Zähl die beiden Quadrate zusammen.' },
+            { say: 'Im rechtwinkligen Dreieck sind sie zusammen so groß wie das Quadrat über der längsten Seite.', line: `c² = ${a * a} + ${b * b} = _`, answer: c * c, help: 'Zähl die beiden Quadrate zusammen.' },
             { say: 'Welche Zahl ergibt das, wenn du sie mit sich selbst malnimmst?', line: `c = √${c * c} = _`, answer: c, help: 'c ist die längste Seite, also länger als die beiden anderen.' },
         ],
         alone: { say: 'Und jetzt ganz allein! Wie lang ist c?', draw: { figure: { kind: 'sides', legs: [a, b], says: [`${a} cm`, `${b} cm`, 'c'] } }, line: 'c = _ cm', answer: c, help: 'Erst beide Quadrate zusammenzählen, dann die Wurzel ziehen.' },

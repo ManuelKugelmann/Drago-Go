@@ -19,7 +19,7 @@ export const GOODS = {
 
 /** What is weighed at the stall with the scales, for those who ask for it. heavy: how one asks how heavy it is; kilo: [least, most] cents for a kilogram: what it could cost; shape: it is one piece, larger or smaller; dries: it gets lighter with the days */
 export const WEIGHED = {
-    flour: { art: 'things/supply-flour', loose: 'Mehl', heavy: 'Wie schwer ist der Sack Mehl?', kilo: [160, 400] },
+    flour: { art: 'things/supply-flour', loose: 'Mehl', heavy: 'Wie schwer ist der Sack Mehl?', kilo: [80, 200] },
     cheese: { art: 'things/supply-cheese', loose: 'Käse', heavy: 'Wie schwer ist der Käse?', kilo: [800, 2000], shape: true, dries: true },
     pumpkin: { art: 'things/supply-pumpkin', loose: 'Kürbis', heavy: 'Wie schwer ist der Kürbis?', kilo: [200, 400], shape: true },
     honey: { art: 'things/supply-honey', loose: 'Honig', heavy: 'Wie schwer ist der Topf Honig?', kilo: [600, 1600] },

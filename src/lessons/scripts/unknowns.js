@@ -13,7 +13,7 @@ export function signsToo(random) {
     return {
         key: `${a}x-${b}=${all}`,
         steps: [
-            { say: `x soll allein stehen. Links steht noch ${MINUS} ${b}. Was tust du auf beiden Seiten?`, line: `${a}x ${MINUS} ${b} = ${signed(all)} | _`, answer: `+ ${b}`, wrong: [`${MINUS} ${b}`, `: ${a}`], help: 'Minus hebst du mit dem Gegenteil auf.' },
+            { say: `x soll allein stehen. Zuerst muss links die ${MINUS} ${b} weg. Was tust du auf beiden Seiten?`, line: `${a}x ${MINUS} ${b} = ${signed(all)} | _`, answer: `+ ${b}`, wrong: [`${MINUS} ${b}`, `: ${a}`], help: 'Minus hebst du mit dem Gegenteil auf.' },
             { say: `Rechne die rechte Seite aus: ${signed(all)} + ${b}.`, line: `${a}x = _`, answer: signed(a * x), signs, help: 'Geh auf der Zahlengeraden nach rechts. Die Null erreichst du noch nicht.' },
             { say: `Teile durch ${a}. Eine negative Zahl geteilt durch eine positive bleibt negativ.`, line: 'x = _', answer: signed(x), signs, help: `Rechne ${-a * x} : ${a} und denk an das Vorzeichen.` },
             { say: 'Mach die Probe: Setz deine Zahl ein.', line: `${a} · ${inBrackets(x)} ${MINUS} ${b} = _`, answer: signed(all), signs, help: 'Es muss die rechte Seite vom Anfang herauskommen.', once: true },
@@ -77,7 +77,7 @@ export function closerAndCloser(random) {
     return {
         key: `${all},${small}`,
         steps: [
-            { say: `√${small * small} fragt: Welche Zahl mit sich selbst malgenommen ergibt ${small * small}?`, line: `√${small * small} = _`, answer: small, help: 'Probier es der Reihe nach: 2 · 2, 3 · 3 und so weiter.', once: true },
+            { say: `√${small * small} fragt: Welche Zahl über 0 ergibt mit sich selbst malgenommen ${small * small}?`, line: `√${small * small} = _`, answer: small, help: 'Probier es der Reihe nach: 2 · 2, 3 · 3 und so weiter.', once: true },
             { say: `Jetzt √${all}. Fang bei der 10 an.`, line: '10 · 10 = _', answer: 100, help: 'Zehn Zehner.' },
             { say: `Das ist kleiner als ${all}. Probier eine größere Zahl.`, line: `${n - 1} · ${n - 1} = _`, answer: (n - 1) ** 2, help: `Rechne ${n - 1} · 10 und ${n - 1} · ${n - 11}, dann zusammen.` },
             { say: 'Immer noch zu klein, aber ganz knapp. Welche Zahl ist es?', line: `√${all} = _`, answer: n, help: 'Geh nur einen Schritt weiter.' },
@@ -156,7 +156,7 @@ export function noughtTimes(random) {
         key: `${a}`,
         steps: [
             { say: `f(x) = x² ${MINUS} ${a}x. In beiden Teilen steckt ein x. Klammere es aus!`, line: `x² ${MINUS} ${a}x = x · _`, answer: `(x ${MINUS} ${a})`, wrong: [`(x + ${a})`, `(x² ${MINUS} ${a})`], help: `Nimm zur Probe wieder mal: Kommt x² ${MINUS} ${a}x heraus?` },
-            { say: 'Ein Produkt ist 0, wenn ein Faktor 0 ist. Der erste Faktor ist x selbst.', line: 'Nullstelle 1: x = _', answer: 0, help: 'x ist allein der erste Faktor.' },
+            { say: 'Ein Produkt ist 0, wenn ein Faktor 0 ist. Der erste Faktor ist x selbst.', line: 'Nullstelle 1: x = _', answer: 0, help: 'Der erste Faktor heißt nur x. Welche Zahl muss x dann sein?' },
             { say: `Und wann ist die Klammer x ${MINUS} ${a} gleich 0?`, line: 'Nullstelle 2: x = _', answer: a, help: `Von welcher Zahl kannst du ${a} abziehen, sodass nichts bleibt?` },
             { say: `Genauso bei (x ${MINUS} 1) · (x + ${b}). Wann ist die zweite Klammer 0?`, line: `x + ${b} = 0, also x = _`, answer: signed(-b), signs, help: 'Diese Zahl liegt unter 0.', once: true },
         ],

@@ -1,6 +1,6 @@
 // What is reckoned while the dragons build with stone, fire and glass: walls, a floor of slabs, a smithy, a telescope.
 // How a row is written: workSums.js.
-import { RIGHT_ANGLED, range } from './workRanges.js';
+import { LADDERS, RIGHT_ANGLED, range } from './workRanges.js';
 
 export const STONE_SUMS = {
     wall: [
@@ -14,7 +14,7 @@ export const STONE_SUMS = {
         { from: 5, chapter: 'math:divide', draw: { a: range(100, 450, 25) }, text: ({ a }) => `Ein Eimer Mörtel reicht für 25 Steine. Wie viele Eimer brauchen wir für ${a} Steine?`, right: ({ a }) => a / 25, how: ({ a }) => `${a} : 25` },
         { from: 7, chapter: 'math:percent', draw: { a: range(40, 400, 20), b: [5, 10, 15, 20, 25] }, fits: ({ a, b }) => (a * b) % 100 === 0, text: ({ a, b }) => `Von ${a} Steinen haben ${b}\u00a0% einen Riss. Wie viele Steine sind ganz?`, right: ({ a, b }) => a - (a * b) / 100, how: ({ a, b }) => `${a} : 100 · ${100 - b}` },
         { from: 7, chapter: 'math:ruleOfThree', draw: { a: [2, 3, 4], b: range(5, 12), c: range(5, 9) }, text: ({ a, b, c }) => `${a} Drachen mauern in einer Stunde ${a * b} Steine. Wie viele Steine schaffen ${c} Drachen in einer Stunde?`, right: ({ a, b, c }) => b * c, how: ({ a, b, c }) => `${a * b} : ${a} · ${c}` },
-        { from: 9, chapter: 'math:pythagoras', draw: { all: RIGHT_ANGLED }, text: ({ all: [c, b] }, say) => `Eine Leiter ist ${say(c)} m lang. Unten steht sie ${say(b)} m vor der Mauer. Wie viele Meter hoch reicht sie?`, right: ({ all: [, , a] }) => a, how: ({ all: [c, b] }, say) => `√(${say(c)}² − ${say(b)}²)` },
+        { from: 9, chapter: 'math:pythagoras', draw: { all: LADDERS }, text: ({ all: [c, b] }, say) => `Eine Leiter ist ${say(c)} m lang. Unten steht sie ${say(b)} m vor der Mauer. Wie viele Meter hoch reicht sie?`, right: ({ all: [, , a] }) => a, how: ({ all: [c, b] }, say) => `√(${say(c)}² − ${say(b)}²)` },
         { from: 9, chapter: 'math:percentTurned', draw: { a: range(80, 400, 20), b: [10, 20, 25, 50] }, fits: ({ a, b }) => (a * b) % 100 === 0, text: ({ a, b }) => `${(a * b) / 100} Steine sind schon da. Das sind ${b}\u00a0% von allen. Wie viele Steine brauchen wir insgesamt?`, right: ({ a, b }) => a, how: ({ a, b }) => `${(a * b) / 100} : ${b} · 100` },
     ],
     floor: [
@@ -43,7 +43,7 @@ export const STONE_SUMS = {
         { from: 5, chapter: 'math:times', draw: { a: range(12, 30), b: range(15, 45, 5) }, text: ({ a, b }) => `${a} Haken wiegen je ${b} g. Wie viele Gramm Eisen sind das?`, right: ({ a, b }) => a * b, how: ({ a, b }) => `${a} · ${b}` },
         { from: 5, draw: { a: range(700, 1100, 50), b: range(60, 180, 20) }, text: ({ a, b }) => `Das Eisen ist ${a} Grad heiß. Jede Minute wird es ${b} Grad kühler. Wie viel Grad hat es nach 3 Minuten?`, right: ({ a, b }) => a - 3 * b, how: ({ a, b }) => `${a} − 3 · ${b}` },
         { from: 7, chapter: 'math:percent', draw: { a: range(200, 800, 50), b: [8, 10, 12, 20] }, fits: ({ a, b }) => (a * b) % 100 === 0, text: ({ a, b }) => `Bronze ist Kupfer mit etwas Zinn. In ${a} g Bronze sind ${b}\u00a0% Zinn. Wie viele Gramm Zinn sind das?`, right: ({ a, b }) => (a * b) / 100, how: ({ a, b }) => `${a} : 100 · ${b}` },
-        { from: 7, chapter: 'math:ruleOfThree', draw: { a: [2, 3, 4, 5], b: range(40, 120, 10), c: range(6, 9) }, text: ({ a, b, c }) => `${a} Haken wiegen zusammen ${a * b} g. Wie viele Gramm wiegen ${c} Haken?`, right: ({ a, b, c }) => b * c, how: ({ a, b, c }) => `${a * b} : ${a} · ${c}` },
+        { from: 7, chapter: 'math:ruleOfThree', draw: { a: [2, 3, 4, 5], b: range(40, 120, 10), c: range(6, 9) }, text: ({ a, b, c }) => `${a} gleiche Haken wiegen zusammen ${a * b} g. Wie viele Gramm wiegen ${c} Haken?`, right: ({ a, b, c }) => b * c, how: ({ a, b, c }) => `${a * b} : ${a} · ${c}` },
         { from: 9, chapter: 'math:percentTurned', draw: { a: range(500, 4000, 500), b: [8, 10, 20] }, fits: ({ a, b }) => (a * b) % 100 === 0, text: ({ a, b }) => `In einer Glocke aus Bronze sind ${(a * b) / 100} g Zinn. Das sind ${b}\u00a0%. Wie viele Gramm wiegt die Glocke?`, right: ({ a, b }) => a, how: ({ a, b }) => `${(a * b) / 100} : ${b} · 100` },
         { from: 9, chapter: 'math:pythagoras', draw: { all: RIGHT_ANGLED }, text: ({ all: [, b, a] }, say) => `Ein Balken stützt das Dach. Er beginnt ${say(b)} m neben dem Pfosten und endet ${say(a)} m hoch an ihm. Wie viele Meter lang ist er?`, right: ({ all: [c] }) => c, how: ({ all: [, b, a] }, say) => `√(${say(a)}² + ${say(b)}²)` },
     ],
@@ -57,7 +57,7 @@ export const STONE_SUMS = {
         { from: 5, chapter: 'math:times', draw: { a: range(20, 60, 5), b: range(3, 9) }, text: ({ a, b }) => `Ein Turm ist ${b} mm hoch zu sehen, durch das Fernrohr ${a}-mal so hoch. Wie viele Millimeter sind das?`, right: ({ a, b }) => a * b, how: ({ a, b }) => `${a} · ${b}` },
         { from: 5, draw: { a: [4, 5, 6, 8, 9, 10, 12, 15, 18, 20, 24, 30] }, text: ({ a }) => `Die Kuppel dreht sich in ${a} Minuten einmal ganz herum. Wie viel Grad schafft sie in einer Minute?`, right: ({ a }) => 360 / a, how: ({ a }) => `360 : ${a}` },
         { from: 7, draw: { a: range(3, 14) }, text: ({ a }) => `Schall schafft in einer Sekunde etwa 340 m. Wir hören den Donner ${a} Sekunden nach dem Blitz. Wie viele Meter ist er weg?`, right: ({ a }) => 340 * a, how: ({ a }) => `340 · ${a}` },
-        { from: 7, chapter: 'math:percent', draw: { a: range(40, 360, 20), b: [5, 10, 15, 20, 25] }, fits: ({ a, b }) => (a * b) % 100 === 0, text: ({ a, b }) => `Von ${a} Nächten waren ${b}\u00a0% neblig. Wie viele Nächte waren klar?`, right: ({ a, b }) => a - (a * b) / 100, how: ({ a, b }) => `${a} : 100 · ${100 - b}` },
+        { from: 7, chapter: 'math:percent', draw: { a: range(40, 360, 20), b: [5, 10, 15, 20, 25] }, fits: ({ a, b }) => (a * b) % 100 === 0, text: ({ a, b }) => `Von ${a} Nächten waren ${b}\u00a0% neblig. Wie viele Nächte waren ohne Nebel?`, right: ({ a, b }) => a - (a * b) / 100, how: ({ a, b }) => `${a} : 100 · ${100 - b}` },
         { from: 9, chapter: 'math:pythagoras', draw: { all: RIGHT_ANGLED }, text: ({ all: [, b, a] }, say) => `Wir gehen ${say(b)} km nach Osten und dann ${say(a)} km nach Norden. Wie viele Kilometer sind es geradeaus zurück?`, right: ({ all: [c] }) => c, how: ({ all: [, b, a] }, say) => `√(${say(a)}² + ${say(b)}²)` },
         { from: 9, chapter: 'math:percent', draw: { a: range(20, 100, 20), b: [5, 10, 20, 25, 50] }, fits: ({ a, b }) => (a * b) % 100 === 0, text: ({ a, b }) => `Unser Fernrohr vergrößert ${a}-fach. Ein neues schafft ${b}\u00a0% mehr. Wievielfach vergrößert das neue?`, right: ({ a, b }) => a + (a * b) / 100, how: ({ a, b }) => `${a} : 100 · ${100 + b}` },
     ],

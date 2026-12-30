@@ -15,7 +15,7 @@ export function minusTheRest(random) {
             blunt
                 ? { say: `Jetzt der hintere Teil. cos 120° ist ${MINUS}0,5.`, line: `2 · ${a} · ${b} · (${MINUS}0,5) = _`, answer: `${MINUS}${rest}`, signs: [MINUS], help: `2 mal ${MINUS}0,5 ist ${MINUS}1.` }
                 : { say: 'Jetzt der hintere Teil. cos 60° ist 0,5.', line: `2 · ${a} · ${b} · 0,5 = _`, answer: rest, help: '2 mal 0,5 ist 1.' },
-            { say: blunt ? 'Zieh das ab. Minus einer negativen Zahl heißt plus.' : 'Zieh das ab.', line: blunt ? `${squares} ${MINUS} (${MINUS}${rest}) = _` : `${squares} ${MINUS} ${rest} = _`, answer: c * c, help: blunt ? `Rechne ${squares} + ${rest}.` : 'Schritt für Schritt.' },
+            { say: blunt ? 'Zieh das ab. Minus einer negativen Zahl heißt plus.' : 'Zieh das ab.', line: blunt ? `${squares} ${MINUS} (${MINUS}${rest}) = _` : `${squares} ${MINUS} ${rest} = _`, answer: c * c, help: blunt ? `Rechne ${squares} + ${rest}.` : rest % 10 ? `Zieh erst ${rest - (rest % 10)} ab, dann ${rest % 10}.` : 'Die letzte Ziffer bleibt stehen.' },
             { say: 'Das ist c². Zieh die Wurzel.', line: `√${c * c} = _`, answer: c, help: `Welche Zahl mit sich selbst malgenommen ergibt ${c * c}?` },
         ],
         alone: { line: `a = ${a}, b = ${b}, γ = ${wide}°\nc = _`, answer: c, help: `c² = a² + b² ${MINUS} 2ab · cos γ` },
@@ -49,7 +49,7 @@ export function overTheNormal(random) {
             { say: `Eine Ebene. Die Zahlen vor den x sind der Normalenvektor. Er steht senkrecht auf ihr.`, line: 'n = _', answer: vector(n), wrong: [vector([n[0], n[1], right]), vector(squares)], help: 'Ein x ohne Zahl davor heißt 1.' },
             { say: 'Wie lang ist er? Zähl die Quadrate zusammen.', line: `${squares.join(' + ')} = _`, answer: long * long, help: 'Der Reihe nach.' },
             { say: 'Und die Wurzel daraus.', line: `√${long * long} = _`, answer: long, help: `Welche Zahl mit sich selbst malgenommen ergibt ${long * long}?` },
-            { say: 'Teile die Zahl rechts vom Gleichheitszeichen durch diese Länge. Das ist der Abstand vom Ursprung.', line: `${right} : ${long} = _`, answer: far, help: `${long} mal wie viel ist ${right}?` },
+            { say: 'Teile die Zahl rechts, ohne ihr Vorzeichen, durch diese Länge. Das ist der Abstand vom Ursprung.', line: `${right} : ${long} = _`, answer: far, help: `${long} mal wie viel ist ${right}?` },
         ],
         alone: { line: `${plane}\nAbstand vom Ursprung: _`, answer: far, help: 'Die Zahl rechts geteilt durch die Länge des Normalenvektors.' },
     };
@@ -64,7 +64,7 @@ export function normalsKnow(random) {
         steps: [
             { say: 'Zwei Ebenen stehen so zueinander wie ihre Normalen. Rechne zuerst das Skalarprodukt.', line: `${vector(a)} ∘ ${vector(b)} = _`, answer: dot, help: 'Stelle mal Stelle, dann zusammenzählen.' },
             { say: `Du brauchst auch die Längen. Wie lang ist ${vector(b)}?`, line: `Länge von ${vector(b)}: _`, answer: LONG[size(b)], wrong: ['1', '√2', '2'].filter((one) => one !== LONG[size(b)]), help: 'Quadrate zusammenzählen, dann die Wurzel.' },
-            { say: `Teile das Skalarprodukt durch beide Längen, ${LONG[size(a)]} und ${LONG[size(b)]}.`, line: 'cos φ = _', answer: cosine, wrong: others(0), help: size(a) > 1 ? '√2 · √2 ist 2.' : 'Unten steht das Produkt der Längen.' },
+            { say: `Teile den Betrag des Skalarprodukts durch beide Längen, ${LONG[size(a)]} und ${LONG[size(b)]}.`, line: 'cos φ = _', answer: cosine, wrong: others(0), help: size(a) > 1 ? '√2 · √2 ist 2.' : 'Unten steht das Produkt der Längen.' },
             { say: 'Welcher Winkel gehört dazu?', draw: { words: [['cos φ', 'φ'], ...ANGLES] }, line: 'φ = _', answer: angle, wrong: others(1), help: 'Bleib in der Zeile mit deinem Kosinus.' },
         ],
         alone: { draw: null, line: `Normalen ${vector(a)}, ${vector(b)}\nφ = _`, answer: angle, wrong: others(1), help: 'Skalarprodukt durch beide Längen. Welcher Kosinus ist das?' },

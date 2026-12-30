@@ -16,9 +16,9 @@ export function levelThere(random) {
         key: f,
         given: `f(x) = ${f}`,
         steps: [
-            { say: 'Am höchsten und am tiefsten Punkt geht es weder bergauf noch bergab. Wie groß ist die Steigung dort?', line: 'f′(x) = _', answer: 0, help: 'Die Tangente liegt dort ganz waagrecht.' },
+            { say: 'Am höchsten und am tiefsten Punkt geht es weder bergauf noch bergab. Wie groß ist die Steigung dort?', line: 'Steigung dort: _', answer: 0, help: 'Die Tangente liegt dort ganz waagrecht.' },
             { say: 'Leite f(x) ab.', line: 'f′(x) = _', answer: slope, wrong, help: 'Die Hochzahl kommt nach vorn. Eine Zahl ohne x fällt weg.' },
-            { say: `Setz das gleich 0 und bring die Zahl ohne x auf die andere Seite.`, line: `${2 * a}x = _`, answer: b, help: `Es war ${slope} = 0.` },
+            { say: `Setz das gleich 0 und bring ${low ? 'die Zahl ohne x' : 'den Teil mit x'} auf die andere Seite.`, line: `${2 * a}x = _`, answer: b, help: `Es war ${slope} = 0.` },
             { say: 'Rechne x aus.', line: 'x = _', answer: at, help: `Teile durch ${2 * a}.` },
             { say: `Vor x² steht ${low ? 'kein Minus: Die Parabel ist nach oben offen' : 'ein Minus: Die Parabel ist nach unten offen'}. Was liegt also bei x = ${at}?`, line: 'ein _', answer: name, wrong: [other], help: 'Zeichne die Parabel mit dem Finger in die Luft.' },
         ],
@@ -77,7 +77,7 @@ export function backwards(random) {
 
 /** Upper end minus lower end. */
 export function upperMinusLower(random) {
-    const n = integer(random, 1, 2), k = integer(random, 2, 4), low = integer(random, 0, 1), high = integer(random, low + 1, 3), f = powered(k * (n + 1), n), F = powered(k, n + 1), at = (x) => k * x ** (n + 1);
+    const n = integer(random, 1, 2), k = integer(random, 2, 4), low = integer(random, 0, 1), high = integer(random, low + 1, 3), f = powered(k * (n + 1), n), F = powered(k, n + 1), at = (x) => k * x ** (n + 1), sum = `∫${LOW[low]}${HIGH[high]} ${f} dx`;
     return {
         key: `${n},${k},${low},${high}`,
         given: `f(x) = ${f}, von ${low} bis ${high}`,
@@ -85,9 +85,9 @@ export function upperMinusLower(random) {
             { say: `Gesucht ist die Fläche unter dem Graphen. Du brauchst eine Stammfunktion.`, line: 'F(x) = _', answer: F, wrong: [powered(k * (n + 1), n + 1), powered(k, n)], help: 'Leite die Vorschläge ab. Bei welchem kommt f heraus?' },
             { say: `Setz das obere Ende ein, die ${high}.`, line: `F(${high}) = _`, answer: at(high), help: `Zuerst ${high}${UP[n + 1]}, dann mal ${k}.` },
             { say: `Und das untere, die ${low}.`, line: `F(${low}) = _`, answer: at(low), help: `Setz für x die ${low} ein.` },
-            { say: 'Oberes minus unteres Ende, das ist die Fläche.', line: `${at(high)} ${MINUS} ${at(low)} = _`, answer: at(high) - at(low), help: 'Zieh ab, was vor dem Anfang liegt.' },
+            { say: `Oberes minus unteres Ende ist ${sum}, hier die Fläche: Der Graph liegt über der x‑Achse.`, line: `${at(high)} ${MINUS} ${at(low)} = _`, answer: at(high) - at(low), help: 'Zieh ab, was vor dem Anfang liegt.' },
         ],
-        alone: { line: `∫${LOW[low]}${HIGH[high]} ${f} dx = _`, answer: at(high) - at(low), help: `Rechne F(${high}) ${MINUS} F(${low}).` },
+        alone: { line: `${sum} = _`, answer: at(high) - at(low), help: `Rechne F(${high}) ${MINUS} F(${low}).` },
     };
 }
 
@@ -133,9 +133,9 @@ export function topFirst(random) {
         given: `f(x) = (${top}) : (${bottom})`,
         steps: [
             { say: `Leite den Zähler für sich ab.`, line: `(${top})′ = _`, answer: a, help: 'Wie steil ist diese Gerade?' },
-            { say: 'Und den Nenner.', line: `(${bottom})′ = _`, answer: 1, help: 'Ein x allein steigt um so viel wie es selbst.', once: true },
+            { say: 'Und den Nenner.', line: `(${bottom})′ = _`, answer: 1, help: 'Auch das ist eine Gerade. Um wie viel steigt sie bei jedem Schritt nach rechts?', once: true },
             { say: `Zähler abgeleitet mal Nenner ist ${a} · (${bottom}). Welche Zahl steht darin ohne x?`, line: `${a} · ${c} = _`, answer: a * c, help: 'Löse die Klammer auf.' },
-            { say: `Davon geht der Zähler ab: ${a}x + ${a * c} ${MINUS} (${top}). Die ${a}x fallen weg.`, line: `${a * c} ${MINUS} ${b} = _`, answer: a * c - b, help: 'Nur die Zahlen ohne x bleiben.' },
+            { say: `Davon ab geht Zähler mal Nenner abgeleitet: ${a}x + ${a * c} ${MINUS} (${top}) · 1. Die ${a}x fallen weg.`, line: `${a * c} ${MINUS} ${b} = _`, answer: a * c - b, help: 'Nur die Zahlen ohne x bleiben.' },
             { say: 'Und worüber steht das alles?', line: `f′(x) = ${a * c - b} : _`, answer: `(${bottom})²`, wrong: [`(${bottom})`, `2 · (${bottom})`], help: 'Der Nenner wird mit sich selbst malgenommen.', once: true },
         ],
         alone: { line: `f(x) = (${top}) : (${bottom})\nf′(x) = _ : (${bottom})²`, answer: a * c - b, help: 'Zähler ableiten mal Nenner, minus Zähler mal Nenner ableiten.' },
@@ -152,7 +152,7 @@ export function roundAndRound(random) {
             { say: 'So werden Sinus und Kosinus abgeleitet. Ein Faktor in der Klammer kommt nach vorn.', draw: { words: [['sin(x)', 'cos(x)'], ['cos(x)', `*${MINUS}*sin(x)`], ['sin(3x)', '*3* · cos(3x)']] }, once: true },
             { say: 'Leite f(x) ab.', line: 'f′(x) = _', answer: `${a} + ${b} · cos(x)`, wrong: [`${a} ${MINUS} ${b} · cos(x)`, `${a}x + ${b} · cos(x)`], help: 'Schau in die erste Zeile der Tabelle.' },
             { say: 'Setz x = 0 ein. Wie groß ist der Kosinus dort?', line: 'cos(0) = _', answer: 1, help: 'Am Einheitskreis stehst du ganz rechts.' },
-            { say: 'Rechne die Steigung bei x = 0 aus.', line: `${a} + ${b} · 1 = _`, answer: a + b, help: 'Erst mal, dann plus.' },
+            { say: 'Rechne die Steigung bei x = 0 aus.', line: `${a} + ${b} · 1 = _`, answer: a + b, help: 'Erst malnehmen, dann dazuzählen.' },
         ],
         alone: { draw: null, line: `f(x) = ${a}x + ${b} · sin(x)\nf′(0) = _`, answer: a + b, help: 'Ableiten, dann 0 einsetzen. cos(0) ist 1.' },
     };

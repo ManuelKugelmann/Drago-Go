@@ -57,7 +57,7 @@ const MIRRORS = {
 };
 export function whoTurnsItsSign(random) {
     const [first, second] = shuffled(random, Object.keys(MIRRORS)), at = (name, [x, y]) => [x * MIRRORS[name][1][0], y * MIRRORS[name][1][1]], p = spot(random), q = spot(random), [to, last] = [at(first, p), at(second, q)], others = (name, from) => Object.keys(MIRRORS).filter((one) => one !== name).map((one) => point(...at(one, from)));
-    const [where, turns, how] = MIRRORS[first], helped = (turn) => (turn > 0 ? 'Auf dieser Achse bleibt der Punkt, wo er war.' : 'Er kommt gleich weit auf die andere Seite.');
+    const [where, turns, how] = MIRRORS[first], helped = (turn) => (turn > 0 ? 'In dieser Richtung bewegt sich der Punkt nicht.' : 'Er kommt gleich weit auf die andere Seite.');
     return {
         key: `${first},${p}`,
         given: `P${point(...p)}, gespiegelt ${where}`,
@@ -127,7 +127,7 @@ export function whereTheBoxEnds(random) {
             { say: 'Die Box beginnt beim unteren Quartil und endet beim oberen. Wo beginnt sie?', line: 'unteres Quartil: _', answer: first, help: 'Lies den linken Rand der Box ab.' },
             { say: 'Und wo endet sie?', line: 'oberes Quartil: _', answer: third, help: 'Lies den rechten Rand der Box ab.' },
             { say: 'So lang ist die Box. Das ist der Quartilsabstand.', line: `${third} ${MINUS} ${first} = _`, answer: third - first, help: 'Vom rechten Rand zum linken.' },
-            { say: 'Die Spannweite reicht vom kleinsten bis zum größten Wert, also über beide Striche außen.', line: `${high} ${MINUS} ${low} = _`, answer: high - low, help: 'Der größte Wert weniger der kleinste.' },
+            { say: 'Die Spannweite reicht vom kleinsten bis zum größten Wert: vom linken bis zum rechten Ende.', line: `${high} ${MINUS} ${low} = _`, answer: high - low, help: 'Der größte Wert weniger der kleinste.' },
         ],
         alone: { draw: plot(last), line: 'Quartilsabstand: _', answer: last.v[3] - last.v[1], help: 'Wie lang ist die Box?' },
     };
@@ -155,7 +155,7 @@ export function nearerAndNearer(random) {
         key: `${a},${b}`,
         steps: [
             { say: 'An einer Stelle reißt der Graph ab und geht steil nach oben und nach unten. Bei welchem x ist das?', draw: curve('pole', [a, b], { ask: 'x' }), line: 'x = _', answer: whole(a), signs, help: 'Lies auf der x‑Achse ab, zwischen den beiden Ästen.' },
-            { say: 'Diese Gerade berührt er nie. Steht sie aufrecht oder liegt sie quer?', line: `${at('x', a)}: _`, answer: 'senkrecht', wrong: ['waagrecht'], help: 'Alle Punkte mit demselben x liegen übereinander.' },
+            { say: 'Er schmiegt sich dort an eine Gerade, seine Asymptote. Steht sie aufrecht oder liegt sie quer?', line: `${at('x', a)}: _`, answer: 'senkrecht', wrong: ['waagrecht'], help: 'Alle Punkte mit demselben x liegen übereinander.' },
             { say: 'Jetzt geh weit nach rechts und weit nach links. Welchem y kommt der Graph immer näher?', draw: curve('pole', [a, b], { ask: 'y' }), line: 'y = _', answer: whole(b), signs, help: 'Lies auf der y‑Achse ab, auf welcher Höhe er flach ausläuft.' },
             { say: 'Welche der beiden ist also die waagrechte Asymptote?', line: 'waagrecht: _', answer: at('y', b), wrong: [at('x', a), at('y', -b)], help: 'Waagrecht heißt: überall gleich hoch.' },
         ],
@@ -187,9 +187,9 @@ export function highMiddleLong(random) {
             { say: 'Und wie tief?', line: 'tiefstes y = _', answer: whole(up - high), signs, help: 'Lies an der y‑Achse ab, wo die Täler enden.' },
             { say: 'Die Kurve sin(x) schwingt um die Null. Auf welcher Höhe liegt hier die Mitte?', line: 'Mitte: y = _', answer: whole(up), signs, help: 'Die Mitte liegt genau zwischen dem höchsten und dem tiefsten Wert.' },
             { say: 'Eine ganze Welle von sin(x) ist 2π lang, von Berg zu Berg. Wie lang ist sie hier?', line: 'eine Welle: _', answer: fast > 1 ? 'π' : '2π', wrong: [fast > 1 ? '2π' : 'π'], help: 'Such zwei Berge nebeneinander und lies an der x‑Achse ab.' },
-            { say: ahead ? 'Und bei x = 0? Dort ist sie ganz oben. Bei sin(x) wäre sie dort in der Mitte.' : 'Höhe, Mitte und Länge verraten den Term.', line: 'y = _', answer: one.term, wrong: wrong(one), help: 'Vergleich Höhe, Mitte und Länge mit sin(x).' },
+            { say: ahead ? 'Und bei x = 0? Dort ist sie ganz oben. Bei sin(x) wäre sie dort in der Mitte.' : 'Höhe, Mitte, Länge und der Wert bei x = 0 verraten den Term.', line: 'y = _', answer: one.term, wrong: wrong(one), help: 'Vergleich Höhe, Mitte und Länge mit sin(x).' },
         ],
-        alone: { draw: curve('wave', last.numbers), line: 'y = _', answer: last.term, wrong: wrong(last), help: 'Schau auf die höchste Stelle, auf die Mitte und auf die Länge einer Welle.' },
+        alone: { draw: curve('wave', last.numbers), line: 'y = _', answer: last.term, wrong: wrong(last), help: 'Vergleich den höchsten Wert, die Mitte, die Länge einer Welle und die Höhe bei x = 0.' },
     };
 }
 
@@ -204,8 +204,8 @@ export function oneStepAlongTheTangent(random) {
             ...(Math.abs(m) < 1 ? [ // half a square is hard to read, and two steps of a steep one lead off the paper
                 { say: 'Geh auf der Tangente zwei Schritte nach rechts. Um wie viel geht es hinauf? Hinunter zählt minus.', line: 'bei zwei Schritten: _', answer: whole(2 * m), signs, help: 'Zähl die Kästchen nach oben oder nach unten.' },
                 { say: 'Bei einem Schritt ist es die Hälfte. Das ist die Ableitung an dieser Stelle.', line: `${f(one)} = _`, answer: said(m), signs, help: `Teil ${whole(2 * m)} durch 2.` },
-            ] : [{ say: 'Geh auf der Tangente einen Schritt nach rechts. Wie weit geht es hinauf? Hinunter zählt minus.', line: `${f(one)} = _`, answer: said(m), signs, help: 'Zähl die Kästchen nach oben oder nach unten.' }]),
+            ] : [{ say: `Geh auf der Tangente einen Schritt nach rechts. Wie weit hinauf? Das ist ${f(one)}. Hinunter zählt minus.`, line: `${f(one)} = _`, answer: said(m), signs, help: 'Zähl die Kästchen nach oben oder nach unten.' }]),
         ],
-        alone: { draw: touched(last), line: `${f(last)} = _`, answer: said(k), signs, help: 'Geh auf der roten Geraden nach rechts und zähl, wie weit es hinauf oder hinunter geht.' },
+        alone: { draw: touched(last), line: `${f(last)} = _`, answer: said(k), signs, help: 'Geh auf der roten Geraden nach rechts bis zur nächsten Ecke eines Kästchens. Teile den Weg hinauf durch den Weg nach rechts.' },
     };
 }

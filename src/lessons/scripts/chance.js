@@ -13,7 +13,7 @@ export function countedOnce(random) {
         steps: [
             { say: `Manche Drachen können beides. Wie viele fliegen nur?`, line: `${both + fly} ${MINUS} ${both} = _`, answer: fly, help: 'Nimm die weg, die auch schwimmen.' },
             { say: 'Und wie viele schwimmen nur?', line: `${both + swim} ${MINUS} ${both} = _`, answer: swim, help: 'Nimm die weg, die auch fliegen.' },
-            { say: 'Wer kann mindestens eines von beiden? Jeder Drache zählt nur einmal.', line: `${fly} + ${swim} + ${both} = _`, answer: some, help: 'Nur fliegen, nur schwimmen und beides.' },
+            { say: 'Wie viele können mindestens eines von beiden? Jeder Drache zählt nur einmal.', line: `${fly} + ${swim} + ${both} = _`, answer: some, help: 'Nur fliegen, nur schwimmen und beides.' },
             { say: `Der Rest von allen ${all} kann keines von beiden.`, line: `${all} ${MINUS} ${some} = _`, answer: none, help: 'Das ist das vierte Feld der Tafel.' },
         ],
         alone: { say: 'Und jetzt ganz allein! Wie viele können keines von beiden?', line: 'keines von beiden: _', answer: none, help: 'Rechne erst aus, wer nur fliegt und wer nur schwimmt.' },
@@ -38,7 +38,7 @@ export function alongTheBranches(random) {
 
 /** What is known already makes the whole smaller. */
 export function newWhole(random) {
-    const sing = integer(random, 5, 12), small = integer(random, 2, sing - 2), all = sing + integer(random, 8, 20);
+    const sing = integer(random, 5, 12), small = integer(random, 2, sing - 2), all = sing + pick(random, [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].filter((more) => small * (sing + more) !== sing * sing)); // else sing/all would be the same share
     const share = { answer: `${small}/${sing}`, wrong: [`${small}/${all}`, `${sing}/${all}`] };
     return {
         key: `${all},${sing},${small}`,

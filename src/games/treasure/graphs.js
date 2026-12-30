@@ -60,8 +60,9 @@ const MAKERS = {
         return clue('bend', spot, TEXT.turnAsk.bend, [cubicText(curve, side, zero(t))], TEXT.bendWhy([[6 * side, 'x'], [2 * side * curve.b, '']], spot.x, spot.y));
     },
     corner(random, grid) {
-        const [a, b, c] = [0, 1, 2].map(() => somewhere(random, grid)), d = { x: a.x + c.x - b.x, y: a.y + c.y - b.y };
-        if (!onMap(grid, d) || Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) < 2) return null;
+        const [one, b, two] = [0, 1, 2].map(() => somewhere(random, grid)), d = { x: one.x + two.x - b.x, y: one.y + two.y - b.y }, wide = (b.x - one.x) * (two.y - one.y) - (b.y - one.y) * (two.x - one.x);
+        if (!onMap(grid, d) || Math.abs(wide) < 2) return null;
+        const [a, c] = wide > 0 ? [one, two] : [two, one]; // A, B, C, D go round against the clock, as at school
         return clue('corner', d, TEXT.cornerAsk, [`${TEXT.named('A', a)}, ${TEXT.named('B', b)}`, TEXT.named('C', c)], TEXT.cornerWhy(a, b, c, d));
     },
     halfway(random, grid) {

@@ -73,7 +73,7 @@ export function questionsOf(row, names, { grade, closed = [] }) {
 }
 
 /** What a row of a meal is for the sums of data/tableSums.js. */
-export const plateOf = ({ good, eaters: { length: many }, each }) => ({ all: counted(good, many * each), many, each, grams: PIECE_GRAMS[good][(many + each) % PIECE_GRAMS[good].length], ...FOOD_FACTS[good] });
+export const plateOf = ({ good, eaters: { length: many }, each }) => ({ all: counted(good, many * each), many, each, grams: PIECE_GRAMS[good][(many + each) % PIECE_GRAMS[good].length], ...FOOD_FACTS[good] }); // the facts may say what a piece weighs themselves
 /** At the table: what lies there is shared out; null where there is nothing to be shared, or who has not divided yet. */
 export function shareOf(row, { grade, random, closed = [] }) {
     const { good, eaters, each } = row, many = eaters.length, all = many * each;

@@ -111,14 +111,14 @@ export function doTheyMeet(random) {
     };
 }
 
-const KNOWN = [['drei Seiten', 3, 'SSS', ['SWS', 'WSW'], 'Gleiches neben Gleichem: nur Seiten.'], ['zwei Seiten und der Winkel dazwischen', 2, 'SWS', ['SSS', 'WSW'], 'Der Winkel steht in der Mitte.'], ['eine Seite und die Winkel an ihren Enden', 1, 'WSW', ['SWS', 'SSS'], 'Die Seite steht in der Mitte.']];
+const BETWEEN = 'Fahr am Dreieck entlang: Was liegt zwischen den beiden anderen Stücken?', KNOWN = [['drei Seiten', 3, 'SSS', ['SWS', 'WSW'], 'Gleiches neben Gleichem: nur Seiten.'], ['zwei Seiten und der Winkel dazwischen', 2, 'SWS', ['SSS', 'WSW'], BETWEEN], ['eine Seite und die Winkel an ihren Enden', 1, 'WSW', ['SWS', 'SSS'], BETWEEN]];
 export function inTheirOrder(random) {
     const [[given, sides, right, wrong, help], last] = shuffled(random, KNOWN);
     return {
         key: right,
         given,
         steps: [
-            { say: 'Drei Stücke reichen, um zu wissen, ob Dreiecke kongruent sind. Wie viele sind hier Seiten?', line: 'Seiten: _', answer: sides, help: 'Lies oben nach: Was ist gegeben?' },
+            { say: 'Manchmal reichen drei Stücke, und zwei Dreiecke sind sicher kongruent. Wie viele sind hier Seiten?', line: 'Seiten: _', answer: sides, help: 'Lies oben nach: Was ist gegeben?' },
             { say: 'Und wie viele sind Winkel?', line: 'Winkel: _', answer: 3 - sides, help: 'Drei Stücke sind es immer.' },
             { say: 'S heißt Seite, W heißt Winkel. Schreib sie so auf, wie sie am Dreieck nebeneinander liegen.', line: 'Kongruenzsatz: _', answer: right, wrong, help },
         ],
@@ -137,7 +137,7 @@ export function heightAndSide(random) {
         steps: [
             { say: 'Der Punkt läuft im Einheitskreis vom rechten Rand aus herum. Der Sinus ist seine Höhe. Und der Kosinus?', draw: draw(degrees, name, halves(value)), line: 'cos: der _', answer: 'x‑Wert', wrong: ['y‑Wert'], help: 'Die Höhe ist der y‑Wert. Was bleibt übrig?', once: true },
             { say: sine ? 'Du suchst den Sinus, also die Höhe. Liegt der Punkt über oder unter der x‑Achse?' : 'Du suchst den Kosinus. Liegt der Punkt rechts oder links von der y‑Achse?', line: 'Er liegt _', answer: sine ? (value > 0 ? 'darüber' : 'darunter') : value > 0 ? 'rechts' : 'links', wrong: [sine ? (value > 0 ? 'darunter' : 'darüber') : value > 0 ? 'links' : 'rechts'], help: 'Dreh vom rechten Rand aus gegen den Uhrzeigersinn. Bei 90° bist du ganz oben, bei 180° ganz links.' },
-            { say: 'Wie weit ist er von dieser Achse weg? Der Kreis hat den Radius 1.', line: 'Abstand: _', answer: far, wrong: ['0', '0,5', '1'].filter((one) => one !== far), help: Math.abs(value) > 1 ? 'Er liegt am äußersten Rand des Kreises.' : 'Er liegt auf halbem Weg zum Rand.' },
+            { say: 'Wie weit ist er von dieser Achse weg? Der Kreis hat den Radius 1.', line: 'Abstand: _', answer: far, wrong: ['0', '0,5', '1'].filter((one) => one !== far), help: Math.abs(value) > 1 ? 'Weiter weg geht es nicht: Der Abstand ist so lang wie der Radius.' : 'Der Abstand ist genau halb so lang wie der Radius.' },
             { say: 'Oben und rechts zählt plus, unten und links minus.', line: `${name} ${degrees}° = _`, answer: halves(value), signs: [MINUS], help: 'Setz das Vorzeichen vor den Abstand.' },
         ],
         alone: { draw: draw(turn, other, halves(end)), line: `${other} ${turn}° = _`, answer: halves(end), signs: [MINUS], help: other === 'sin' ? 'Wie hoch steht der Punkt?' : 'Wie weit steht er rechts oder links?' },
@@ -165,10 +165,10 @@ export function onlyByChance(random) {
         key: `${level},${tests}`,
         given: `α = ${level} %, ${tests} Tests`,
         steps: [
-            { say: 'Auch wenn H₀ stimmt, wird sie durch Zufall manchmal abgelehnt: höchstens so oft, wie α sagt.', line: `1 % von ${tests} = _`, answer: tests / 100, help: 'Teil durch hundert.' },
-            { say: `Bei α = ${level} % sind es ${level}-mal so viele.`, line: `${level} · ${tests / 100} = _`, answer: (level * tests) / 100, help: 'Nimm das eine Prozent mal.' },
+            { say: 'Auch wenn H₀ stimmt, wird sie manchmal abgelehnt: im Schnitt höchstens so oft, wie α sagt.', line: `1 % von ${tests} = _`, answer: tests / 100, help: 'Teil durch hundert.' },
+            { say: `Bei α = ${level} % sind es ${level}-mal so viele.`, line: `${level} · ${tests / 100} = _`, answer: (level * tests) / 100, help: `Nimm die ${tests / 100} aus dem Schritt davor ${level}-mal.` },
         ],
-        alone: { given: `α = ${level} %, ${more} Tests`, say: 'Und jetzt ganz allein! H₀ stimmt immer. Wie viele Fehler sind es höchstens im Mittel?', line: 'Fehler: _', answer: (level * more) / 100, help: 'Erst ein Prozent, dann mal.' },
+        alone: { given: `α = ${level} %, ${more} Tests`, say: 'Und jetzt ganz allein! H₀ stimmt immer. Wie viele Fehler sind es höchstens im Mittel?', line: 'Fehler: _', answer: (level * more) / 100, help: 'Rechne erst 1 % aus, dann nimm es mal α.' },
     };
 }
 
