@@ -59,7 +59,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         const $ = (selector) => sheet.querySelector(selector);
         const { id, vaulted } = placeOf(scene), hour = blend(time, (name) => lightOf(id, name, weather)), place = buildScene(id, weathered(hour, weather), vaulted);
         const holder = $('.encounter-picture'), bubble = $('.encounter-bubble');
-        const panel = createTaskPanel({ subject: friend.subject, grade, only, onAnswer: answered, onClose: () => close() });
+        const panel = createTaskPanel({ subject: friend.subject, grade, only, onAnswer: answered });
         const onwards = document.createElement('div'), more = document.createElement('button'), show = document.createElement('button');
         onwards.className = 'home-onward';
         onwards.hidden = true;
@@ -74,7 +74,6 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         bubble.append(panel.question);
         speaks(bubble);
         panel.node.hidden = false;
-        panel.node.querySelector('.encounter-away').remove(); // there are only tasks here: the way out is the wooden sign, as everywhere
         asSignpost($('.encounter-close'));
         lightSigns(sheet, time);
         $('.encounter-close').addEventListener('click', () => close());

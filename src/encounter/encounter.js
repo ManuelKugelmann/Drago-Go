@@ -31,6 +31,7 @@ import { appear, drawn } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { groundSigns } from '../kit/grounded.js';
 import { lights } from '../kit/lights.js';
+import { reply } from '../kit/reply.js';
 import { speaks } from '../kit/speaks.js';
 import { asSignpost, signLine } from '../signpost.js';
 import { likes } from '../storage/learned.js';
@@ -102,7 +103,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         groundSigns(sheet, id, light);
         const place = buildScene(id, light, vaulted); // the flat picture: until the stage is there, and wherever it cannot be
         const withCamera = () => place.classList.contains('with-camera');
-        const panel = createTaskPanel({ subject: dragon.subject, grade, onAnswer: answered, onClose: () => putAway() });
+        const panel = createTaskPanel({ subject: dragon.subject, grade, onAnswer: answered });
         sheet.append(panel.node);
         const dry = letFall($('.encounter-picture'), weather, () => playing || document.hidden);
         const holder = $('.encounter-picture'), tap = $('.encounter-tap'), bubble = $('.encounter-bubble'), row = $('.world-wishes');
@@ -252,6 +253,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             asking = false;
             panel.node.hidden = panel.question.hidden = true;
             sheet.classList.remove('encounter-asking');
+            say(line('later'));
             measure();
             showWishes();
         }
@@ -361,7 +363,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             done({ joined });
         }
         asSignpost($('.encounter-close')); // the way out is the wooden sign, as everywhere
-        $('.encounter-close').addEventListener('click', close);
+        $('.encounter-close').addEventListener('click', () => (asking ? putAway() : close())); // a task is put away first
+        reply($('.encounter-done'));
         $('.encounter-done').addEventListener('click', close);
 
         document.body.append(sheet);

@@ -4,7 +4,8 @@
 .speaks > .balloon { position: absolute; z-index: -1; overflow: visible; pointer-events: none; }
 
 /* What the child says (reply.js): a button without its board. */
-.reply.reply { position: relative; border: 0; border-image: none; color: #33211a; text-shadow: none; font-family: var(--lettering); }
+:where(.reply) { position: relative; } /* where a screen gives it no place of its own */
+.reply.reply { border: 0; border-image: none; color: #33211a; text-shadow: none; font-family: var(--lettering); }
 .reply:not(.secondary) > .balloon .paper { fill: #ffdf9a; }
 .reply:active > .balloon .paper { fill: #ffd07a; }
 .reply.reply:is(:focus-visible, .game-point) { outline: 0; box-shadow: none; } /* a ring lies round the balloon, not round the box */
