@@ -13,6 +13,7 @@ import { pause, READ_MISSED } from '../../pause.js';
 import { showFitted } from '../fit.js';
 import { snowFor } from '../in-snow.js';
 import { placeDragon } from '../standing.js';
+import { answered as counted } from '../counted.js';
 import { CHECKS, NEEDED, ROUND, isRight, isWon, mistake, newRound } from './rules.js';
 import { END_MARK, endsFor, plainRows, stoneFor, wallFor } from './wall.js';
 
@@ -38,7 +39,7 @@ const element = (tag, className, text) => {
 export const options = { ownDragon: true, quiet: true };
 
 export function start(stage, { friend, grade, random, fresh, say, finish, count: inBubble, teach, onDragon = null, around }) {
-    const { sentences } = newRound({ subject: friend.subject, grade, random, fresh });
+    const { sentences, chapter } = newRound({ subject: friend.subject, grade, random, fresh });
     let current = 0, right = 0, misses = 0, locked = false;
     let laid = []; // per place: the slab lying there, or null
     let shown = null; // the order the game shows, once the child's checks are used up
@@ -166,6 +167,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count:
     function solved(byChild) {
         const sentence = sentences[current];
         if (byChild) { right += 1; teach.done(); }
+        if (byChild && !misses) counted(chapter, true); // at the first check
         way.set(current, byChild ? 'lit' : 'low');
         line.className = `sentence-line ${byChild ? 'right' : 'shown'}`;
         if (!byChild) shown = sentence.orders[0]; // a sentence the game shows is the first right order; the child's own order stays as laid
@@ -189,6 +191,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count:
         locked = true;
         if (isRight(sentence, texts)) return solved(true);
         misses += 1;
+        if (misses === 1) counted(chapter, false); // once for a sentence, however many checks follow
         again(line);
         if (misses >= CHECKS) {
             say('Das war knifflig. Ich zeige dir den Satz.');
