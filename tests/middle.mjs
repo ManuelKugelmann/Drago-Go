@@ -11,6 +11,13 @@ const numbersIn = (text) => text.match(/-?\d+/g).map(Number);
 const isPrime = (one) => one > 1 && Array.from({ length: one - 2 }, (_, i) => i + 2).every((by) => one % by);
 const middle = (numbers) => numbers.sort((a, b) => a - b)[(numbers.length - 1) / 2];
 
+/** What goes with what, sorted by hand. */
+const TOGETHER = {
+    direkt: /^(Zahl der Brezen|Fahrzeit|Seitenlänge und Umfang|Menge Benzin|Arbeitsstunden|Umdrehungen|Blätter|Länge auf der Karte|Gewicht|Betrag)/,
+    indirekt: /^(Tempo|Gleich schnelle|Zahl der (Gäste|Pumpen|Drachen)|Länge und Breite|Schrittlänge|Fläche|Ausgaben|Preis für)/,
+    'weder noch': /^(Alter|Seitenlänge und Fläche|Weg und Preis|Dein Alter|Zahl der (Eier|Sänger)|Brenndauer|Uhrzeit|Schuhgröße|Gespräch)/,
+};
+const howTogether = (xs, ys) => (new Set(xs.map((x, i) => ys[i] / x)).size === 1 ? 'direkt' : new Set(xs.map((x, i) => x * ys[i])).size === 1 ? 'indirekt' : 'weder noch');
 const STEPS = { Hundertstel: 0.01, Zehntel: 0.1, Einer: 1, Zehner: 10, Hunderter: 100, Tausender: 1000, Zehntausender: 10000 }, countdown = (from) => Array.from({ length: from }, (_, i) => from - i);
 /** From the right: a letter smaller than the largest one behind it is taken away. */
 const romanWorth = (text) => [...text].reverse().map((letter) => ({ I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 })[letter]).reduce(({ value, most }, one) => ({ value: value + (one < most ? -one : one), most: Math.max(most, one) }), { value: 0, most: 0 }).value;
@@ -64,6 +71,12 @@ const WAYS = [
     [/^Regelmäßiges (\S+eck): ein Winkel innen = \?$/, (m) => [180 - 360 / CORNERS[m[1]], '°']],
     [/^Regelmäßiges (\S+eck): Seite (\d+) cm\. {2}Umfang = \?$/, (m) => [CORNERS[m[1]] * m[2], 'cm']],
     [/^Regelmäßiges (\d+)-Eck: Seite (\d+) cm, Abstand zur Mitte (\d+) cm\. {2}Fläche = \?$/, (m) => [(m[1] * m[2] * m[3]) / 2, 'cm²']],
+    [/^Proportional\? {2}x: ([\d, ]+) {2}y: ([\d, ]+)$/, (m) => ({ word: howTogether(...m.slice(1, 3).map((list) => list.split(', ').map(Number))) })],
+    [/^Proportional\? {2}(\D+\d*\D*)$/, (m) => ({ word: Object.keys(TOGETHER).find((sort) => TOGETHER[sort].test(m[1])) })],
+    [/^(Direkt|Indirekt) proportional: Zu (\d+) gehört (\d+)\. {2}Zu (\d+) gehört \?$/, (m) => (m[1] === 'Direkt' ? (m[3] * m[4]) / m[2] : (m[2] * m[3]) / m[4])],
+    [/^(?:\d+ (?:Eier kochen|Kinder singen|Hemden trocknen|Drachen fliegen)|Ein Zug mit \d+).*? (\d+) (Minuten|Stunden)/, (m) => [+m[1], m[2]]],
+    [/^Du bist (\d+), deine Schwester (\d+)\. Wie alt ist sie, wenn du (\d+) bist\?$/, (m) => [m[2] - m[1] + +m[3], 'Jahre']],
+    [/^Taxi: (\d+) € Grundgebühr, dazu (\d+) € für jeden Kilometer\. {2}(\d+) km = \?$/, (m) => [+m[1] + m[2] * m[3], '€']],
     [/^Netto (\d+) €, dazu (\d+) % Steuer\. {2}Brutto = \?$/, (m) => [(m[1] * (100 + +m[2])) / 100, '€']],
     [/^Mit (\d+) % Steuer kostet es (\d+) €\. {2}Ohne Steuer = \?$/, (m) => [(m[2] * 100) / (100 + +m[1]), '€']],
     [/^Rechnung über (\d+) €, (\d+) % Skonto\. {2}Du zahlst = \?$/, (m) => [(m[1] * (100 - m[2])) / 100, '€']],

@@ -91,6 +91,7 @@ export const KIND_NAMES = {
     terms: 'Klammern und Punkt vor Strich',
     unitsComma: 'Größen mit Komma',
     ruleOfThree: 'Dreisatz',
+    proportions: 'Proportional oder nicht',
     rectangles: 'Umfang und Flächeninhalt',
     fractionSums: 'Plus und Minus mit Brüchen',
     shortenFraction: 'das Kürzen von Brüchen',

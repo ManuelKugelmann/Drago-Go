@@ -90,6 +90,7 @@ export const TOPIC_SAMPLES = {
     'math:powersOfTen': '3,2 · 10⁴ = 32 000',
     'math:rootTerms': '√72 = 6 · √2',
     'math:percent': '20 % von 50 = 10',
+    'math:proportions': 'Indirekt: 2 · 12 = 4 · 6',
     'math:ruleOfThree': '2 kosten 8 €: 3 kosten 12 €',
     'math:percentTurned': '10 % sind 4 €: 100 % sind 40',
     'math:powerBelow': '2⁻³ = 1/8',

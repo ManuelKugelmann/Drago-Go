@@ -37,6 +37,7 @@ export const FITTING_STEPS = {
     unitsComma: [[/\b(h|min)\b/, 2], [ELSE, 0]],
     rectangles: [[/² = /, 1], [ELSE, 0]],
     counting: [[/doppelt|Platz|jeder/, 1], [ELSE, 0]],
+    proportions: [[/^Direkt/, 0], [/^Indirekt/, 1], [ELSE, 2]],
     ruleOfThree: [[/decken|füllen|reicht|graben/, 1], [ELSE, 0]],
     fractionSums: [[ELSE, 0]], // the fractions of these tasks have the same denominator
     areas: [[/Parallelogramm/, 1], [/Trapez/, 2], [ELSE, 0]],
