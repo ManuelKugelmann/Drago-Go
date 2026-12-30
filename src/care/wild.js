@@ -20,6 +20,7 @@ import { skinsFor } from '../data/dragonSkins.js';
 import { snoutsFor } from '../dragons/painted/snout.js';
 import { tipsFor } from '../dragons/painted/tails/place.js';
 import { builtAtBirth, mushroomAtBirth, sortAtBirth, typicalAtBirth, wingsLike } from '../dragons/form/born.js';
+import { variedAtBirth } from '../dragons/form/varied.js';
 import { paintingOf } from '../dragons/kinds.js';
 import { hashText, seeded } from '../dragons/random.js';
 import { growthOf, OLD_FROM, OLDEST } from './growth.js';
@@ -51,7 +52,7 @@ function pickOf(names, share, seed, what) {
     return names.length && chance() * 100 < share ? names[Math.floor(chance() * names.length)] : undefined;
 }
 
-/** born: how many are built like their kind, how many go on four legs and have another neck. -> how it differs from the painting of its species: { element?, style?, shape?, horns?, wings?, wingShape?, wingType?, wingClaws?, stature?, eyes?, lashes?, tail?, fins?, back?, claws?, iris?, snout?, head?, wears?, skin?, marks?, gait?, neck? } (data/dragonElements.js, dragonShapes.js, dragonStatures.js, dragonEyeShapes.js, dragonLashes.js, dragonTailTips.js, dragonFins.js, dragonBackFins.js, dragonClaws.js, dragonIrisColours.js, dragonSnouts.js, dragonHeadShapes.js, dragonWears.js, dragonSkins.js, dragonMarks.js), or null. It is kept with a dragon that joins, so what is added later never changes one that is at home. */
+/** born: how many are built like their kind, how many go on four legs and have another neck. -> how it differs from the painting of its species: { element?, style?, shape?, horns?, wings?, wingShape?, wingType?, wingClaws?, stature?, eyes?, lashes?, tail?, fins?, back?, claws?, iris?, snout?, head?, wears?, skin?, marks?, gait?, neck? } and what it has of its own beside its build (dragonVaried.js: ridge?, crest?, plume?, spurs?, skirt?, coat?, ears?, pupils?, pupilSize?, irisSize?, eyeCut?, teeth?, tongue?) (data/dragonElements.js, dragonShapes.js, dragonStatures.js, dragonEyeShapes.js, dragonLashes.js, dragonTailTips.js, dragonFins.js, dragonBackFins.js, dragonClaws.js, dragonIrisColours.js, dragonSnouts.js, dragonHeadShapes.js, dragonWears.js, dragonSkins.js, dragonMarks.js), or null. It is kept with a dragon that joins, so what is added later never changes one that is at home. */
 export function wildLook(seed, kind, born = BORN) {
     const species = paintingOf(kind); // what suits it depends on the painting
     const typical = typicalAtBirth(seed, kind, born), grows = { ...mushroomAtBirth(seed, species), ...sortAtBirth(seed, species) };
@@ -77,5 +78,7 @@ export function wildLook(seed, kind, born = BORN) {
     const snout = shape === 'snouty' || skull ? undefined : pickOf(snoutsFor(species), SNOUTED, seed, 'snout');
     const wears = pickOf(thingsFor(species, { horns }), DRESSED, seed, 'wears'), skin = born.shown ? pickOf(skinsFor(species), SKINNED, seed, 'skin') : undefined, marks = skin === 'chameleon' ? undefined : pickOf(marksFor(species), MARKED, seed, 'marks'), built = typical ? { ...(typical.gait && { gait: typical.gait }), ...(typical.neck && { neck: typical.neck }) } : builtAtBirth(seed, species, stature, born);
     const clawed = (wingType && !['butterfly', 'dragonfly', 'stubs'].includes(wingType)) || (!wingType && (built.gait || built.neck)), wingClaws = pickOf(clawed ? ['thumb', 'thumb', 'fingers'] : [], WING_CLAWED, seed, 'wing claws'); // only one that is a 3D form on every device already
-    return element || style || shape || horns || wings || wingShape || wingType || wingClaws || stature || eyes || lashes || tail || fins || back || claws || iris || snout || skull || wears || skin || marks || Object.keys(grows).length || built.gait || built.neck ? { ...(element && { element }), ...(style && { style }), ...(shape && { shape }), ...(horns && { horns }), ...(wings && { wings }), ...(wingShape && { wingShape }), ...(wingType && { wingType }), ...(wingClaws && { wingClaws }), ...(stature && { stature }), ...(eyes && { eyes }), ...(lashes && { lashes }), ...(tail && { tail }), ...(fins && { fins }), ...(back && { back }), ...(claws && { claws }), ...(iris && { iris }), ...(snout && { snout }), ...(skull && { head: skull }), ...(wears && { wears }), ...(skin && { skin }), ...(marks && { marks }), ...grows, ...built } : null;
+    const look = { ...(element && { element }), ...(style && { style }), ...(shape && { shape }), ...(horns && { horns }), ...(wings && { wings }), ...(wingShape && { wingShape }), ...(wingType && { wingType }), ...(wingClaws && { wingClaws }), ...(stature && { stature }), ...(eyes && { eyes }), ...(lashes && { lashes }), ...(tail && { tail }), ...(fins && { fins }), ...(back && { back }), ...(claws && { claws }), ...(iris && { iris }), ...(snout && { snout }), ...(skull && { head: skull }), ...(wears && { wears }), ...(skin && { skin }), ...(marks && { marks }), ...grows, ...built };
+    const all = { ...look, ...(born.shown && variedAtBirth(seed, species, categoryOf(kind), { ...look, ...SPECIES.find(({ id }) => id === kind)?.look })) };
+    return Object.keys(all).length ? all : null;
 }
