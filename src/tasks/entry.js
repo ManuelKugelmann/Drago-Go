@@ -16,7 +16,7 @@ const valueOf = (number) => Number(String(number).replace(/\u00a0| /g, '').repla
 export function entryOf(task) {
     if (task.input === 'number') return { between: ['', ''], numbers: [String(task.answer)], signs: [], ...(task.places && { places: task.places }) };
     const right = cut(task.answer), like = right.between.join('#');
-    if (!right.numbers.length || right.numbers.length > MOST || PICKED.test(task.question)) return null;
+    if (!right.numbers.length || right.numbers.length > MOST || PICKED.test(task.question) || task.answer.includes('|')) return null; // a point in space: three numbers and a minus have no room
     if (/[a-zα]²|[²³]\S|x/.test(right.between.join('').replace(UNIT, '')) || !task.choices.every((choice) => cut(choice).between.join('#') === like)) return null;
     return { ...right, signs: ['−', ','].filter((sign) => task.choices.some((choice) => cut(choice).numbers.some((number) => number.includes(sign)))) };
 }

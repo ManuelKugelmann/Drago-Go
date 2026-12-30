@@ -43,7 +43,7 @@ test('there is enough of everything', () => {
 test('numbers are typed, also those with a unit; only what lies there to be chosen is picked', () => {
     for (const each of asked) for (const task of draws(each, 400)) {
         const entry = entryOf(task);
-        assert.equal(entry === null, /^(Welche[rn]?|Wo) /.test(task.question) || !/\d/.test(task.answer) || /x/.test(task.answer) || /π/.test(task.answer) && entry === null, task.question);
+        assert.equal(entry === null, /^(Welche[rn]?|Wo) /.test(task.question) || !/\d/.test(task.answer) || /x|\|/.test(task.answer) || /π/.test(task.answer) && entry === null, task.question);
         if (entry) assert.ok(fits({ ...task, entry }, entry.numbers.map((one) => one.replace(/\u00a0/g, ''))), task.question);
     }
     const { entry } = { entry: entryOf({ input: 'choice', question: 'Quadrat: 20\u00a0cm Umfang.  Flächeninhalt = ?', answer: '25\u00a0cm²', choices: ['25\u00a0cm²', '5\u00a0cm²', '100\u00a0cm²'] }) };
