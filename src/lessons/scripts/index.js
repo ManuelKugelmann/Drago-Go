@@ -1,5 +1,5 @@
 // Which chapter of the exercise book has lessons of its own; several for one chapter take turns by chance. Every other chapter is taught out of its steps and tasks (plan.js).
-import { bothCommas, commaMoves, eachWithEach, filledAndWrapped, inARow, minusOnTop, whatSuitsFirst, wholeFromPart } from './amounts.js';
+import { bothCommas, commaMoves, eachWithEach, inARow, minusOnTop, whatSuitsFirst, wholeFromPart } from './amounts.js';
 import { asIfItWereANumber, backwards, besideAndLifted, levelThere, mostOfIt, outsideInside, placeByPlace, roundAndRound, sameSteepness, squaresThenRoot, topFirst, upperMinusLower } from './calculus.js';
 import { everySide, layerOnLayer, onceAroundWithMatches, onlyTheLids, platesRodsCubes, rowByRow, sixFields, towerByTower, twoStepsOn } from './blocks.js';
 import { alongTheBranches, countedOnce, newWhole, onAverage } from './chance.js';
@@ -9,6 +9,9 @@ import { backMoney, inThousands, pieceOfAUnit, smallLengths, smallLitres, smallW
 import { askForIt, clapping, commaBefore, itIsDone, largeLetter, moreAndMost, moreThanOne, rightArticle, threeKinds, threeParts, twoInOne, whenItIs, whichOrThat, whoDoesIt } from './german.js';
 import { bracketsFirst, numbersThenX, xBelowBoth } from './fraction-terms.js';
 import { moreByWay, shorterAndShorter } from './rates.js';
+import { backToBefore, forAYear, interestOnInterest, monthByMonth, taxOnTop } from './money.js';
+import { fromOneCorner, layersInside, likeACorner, sixAlike, twoNames, wrappedAround } from './bodies.js';
+import { belowOne, commaRunsRight, squareComesOut } from './tens.js';
 import { askForThePart, hearTheVowel, littleWords, madeIntoNouns, onlyThought, otherVowel, sameStem, sharpAndAgain, toldOn, whatItTells, whichHelper } from './grammar.js';
 import { almostNothing, bendTurns, evenOrOdd, highAndLong, insideTurnsRound, meetWithoutJump, middleIsHighest, whereItTears } from './graphs.js';
 import { endAndBeginning, endSaysWho, haveOrBe, lastLetter } from './italian.js';
@@ -125,7 +128,14 @@ const SCRIPTS = {
     'math:counting': () => [eachWithEach],
     'math:decimalDivide': () => [bothCommas],
     'math:powerBelow': () => [minusOnTop],
-    'math:volumes': () => [filledAndWrapped],
+    'math:volumes': () => [layersInside],
+    'math:surfaces': () => [wrappedAround, sixAlike],
+    'math:triangleKinds': (grade) => (grade < 6 ? [likeACorner] : [likeACorner, twoNames]),
+    'math:polygons': () => [fromOneCorner],
+    'math:pricePercent': () => [taxOnTop, backToBefore],
+    'math:interest': (grade) => (grade < 9 ? [forAYear] : [forAYear, monthByMonth, interestOnInterest]),
+    'math:powersOfTen': () => [commaRunsRight, belowOne],
+    'math:rootTerms': () => [squareComesOut],
     'math:dataValues': () => [inARow],
     'math:percentTurned': () => [wholeFromPart],
     'math:linkedTerms': () => [whatSuitsFirst],

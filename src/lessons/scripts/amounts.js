@@ -1,5 +1,4 @@
-// Lessons for classes 5 to 8: units and commas, possibilities, the order of terms, solids, a row of numbers, the whole behind a part. A script draws its own numbers and gives the steps in which a dragon shows it (plan.js: round). Pure.
-import { boxFigure } from '../../tasks/shape-figures.js';
+// Lessons for classes 5 to 8: units and commas, possibilities, the order of terms, a row of numbers, the whole behind a part. A script draws its own numbers and gives the steps in which a dragon shows it (plan.js: round). Pure.
 import { MINUS, decimal, whole } from '../../tasks/notation.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 
@@ -66,22 +65,6 @@ export function minusOnTop(random) {
             { say: 'Setz das in den Bruch ein.', line: `${base}${BELOW[power]} = 1/_`, answer: whole(all), help: `Unten steht, was du für ${base}${UP[power]} hast.` },
         ],
         alone: { line: `${base}${BELOW[power]} = 1/_`, answer: whole(all), help: `Unten steht ${base}${UP[power]}.` },
-    };
-}
-
-/** How much goes in, and how much goes round it. */
-export function filledAndWrapped(random) {
-    const [a, b, c] = pick(random, [[5, 3, 4], [4, 3, 2], [6, 2, 3], [5, 2, 4], [6, 4, 3], [5, 4, 2], [7, 2, 3], [5, 3, 2]]), draw = { figure: boxFigure([a, b, c], [`${a} cm`, `${b} cm`, `${c} cm`]) }, inside = random() < 0.5, round = 2 * (a * b + a * c + b * c);
-    return {
-        key: `${a},${b},${c}`,
-        steps: [
-            { say: 'Leg den Boden mit Würfeln aus, die 1 cm groß sind. Wie viele passen hin?', draw, line: `${a} · ${b} = _`, answer: a * b, help: `${b} Reihen mit je ${a} Würfeln.` },
-            { say: `Der Quader ist ${c} cm hoch. Also liegen ${c} Schichten übereinander. Das ist das Volumen.`, line: `${a * b} · ${c} = _ cm³`, answer: a * b * c, help: 'Jede Schicht hat gleich viele Würfel.' },
-            { say: 'Jetzt außen herum: Boden und Deckel hast du schon. Wie groß ist die Seite vorn?', line: `${a} · ${c} = _ cm²`, answer: a * c, help: 'Breite mal Höhe.' },
-            { say: 'Und die Seite rechts?', line: `${b} · ${c} = _ cm²`, answer: b * c, help: 'Tiefe mal Höhe.' },
-            { say: 'Jede Fläche gibt es zweimal. Das ist die Oberfläche.', line: `2 · (${a * b} + ${a * c} + ${b * c}) = _ cm²`, answer: round, help: 'Rechne zuerst die Klammer aus.' },
-        ],
-        alone: inside ? { draw, line: 'Volumen = _ cm³', answer: a * b * c, help: 'Länge mal Breite mal Höhe.' } : { draw, line: 'Oberfläche = _ cm²', answer: round, help: 'Drei verschiedene Flächen, und jede gibt es zweimal.' },
     };
 }
 

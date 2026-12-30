@@ -1,23 +1,12 @@
 // What the Gymnasium has beside reckoning with new kinds of numbers: brackets, primes, units with a comma, rectangles (class 5), triangles and trapeziums, bodies, mean values (6), angles, median (7), circles, two equations (8).
 // Each generator takes (random) and returns a task; the wrong answers are the mistakes that come up in class (from left to right without a bracket, the whole rectangle instead of the triangle).
 // Placed after LehrplanPLUS Gymnasium Mathematik: 5, 3.1 (prime factors, divisible by 2, 3, 5, 10), 3.2 (terms), 4.1 and 4.2 (units with a comma, Umfang, Flächeninhalt); 6, 2.1, 2.2 and 3; 7, 2.2, 4 and 5 (Thales); 8, 6 and 7.
+import { amount, commas, GAP, number, of, positive } from './amount.js';
 import { tapped, typed } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
 import { MINUS, whole } from './notation.js';
 import { orderFigure, stepsFigure } from './written-figures.js';
 import { boxFigure, circleFigure, cornersFigure, crossFigure, flatFigure, pieFigure, solidFigure, thalesFigure } from './shape-figures.js';
-
-const GAP = '\u00a0';
-const of = (number, unit) => `${commas(number)}${unit === '°' ? '' : GAP}${unit}`;
-/** With as many places behind the comma as it needs, three at the most: 3.5 -> '3,5', 12000 -> '12 000'. */
-function commas(number) {
-    const [before, behind] = String(Number(number.toFixed(3))).split('.');
-    return behind ? `${whole(Number(before))},${behind}` : whole(Number(before));
-}
-const positive = (numbers) => numbers.filter((number) => number > 0);
-/** The answer is a number, with its unit if there is one: only the number is typed wherever there is a board. */
-const number = (random, question, right, wrong, why) => tapped(random, question, commas(right), positive(wrong).map(commas), why);
-const amount = (random, question, unit, right, wrong, why, figure) => tapped(random, question, of(right, unit), positive(wrong).map((one) => of(one, unit)), why, figure);
 
 // Brackets first, then times and divided, then plus and minus.
 const POINT = 'Punkt vor Strich', BRACKET = 'Erst die Klammer', same = (words) => words;
@@ -116,7 +105,7 @@ export function volumes(random) {
     const way = integer(random, 0, 5), a = integer(random, 3, 10), b = integer(random, 2, 6), c = integer(random, 2, 5), box = (unit, sides, asked) => boxFigure(sides, sides.map((one) => of(one, unit)), asked);
     if (way < 2) return amount(random, `Quader: ${of(a, 'cm')} lang, ${of(b, 'cm')} breit, ${of(c, 'cm')} hoch.  Volumen = ?`, 'cm³', a * b * c, [2 * (a * b + b * c + a * c), a * b + c, a + b + c], `Länge mal Breite mal Höhe: ${a} · ${b} = ${a * b}. ${a * b} · ${c} = ${a * b * c}.`, box('cm', [a, b, c]));
     if (way === 2) { const edge = integer(random, 2, 6); return amount(random, `Würfel: Jede Kante ist ${of(edge, 'cm')} lang.  Volumen = ?`, 'cm³', edge ** 3, [edge * 3, 6 * edge * edge, edge * edge], `Kante mal Kante mal Kante: ${edge} · ${edge} · ${edge} = ${edge ** 3}.`, box('cm', [edge, edge, edge])); }
-    if (way === 3) { const edge = integer(random, 2, 10); return amount(random, `Würfel: Jede Kante ist ${of(edge, 'cm')} lang.  Oberfläche = ?`, 'cm²', 6 * edge * edge, [4 * edge * edge, edge ** 3, 12 * edge], `Eine Fläche: ${edge} · ${edge} = ${edge * edge}. Alle sechs: 6 · ${edge * edge} = ${6 * edge * edge}.`, box('cm', [edge, edge, edge])); }
+    if (way === 3) { const edge = integer(random, 2, 10), all = edge ** 3; return amount(random, `Würfel: ${of(all, 'cm³')} Volumen.  Kante = ?`, 'cm', edge, [all / 3, edge + 1, edge + 2, edge * edge], `Welche Zahl dreimal mit sich malgenommen ist ${whole(all)}? ${edge} · ${edge} · ${edge} = ${whole(all)}.`); }
     if (way === 4) return amount(random, `Becken: ${of(a, 'm')} lang, ${of(b, 'm')} breit, ${of(a * b * c, 'm³')} Wasser.  Tiefe = ?`, 'm', c, [c + 1, c + 2, a], `Der Boden: ${a} · ${b} = ${a * b}. ${a * b * c} : ${a * b} = ${c}.`, box('m', [a, b, c], 2));
     const [big, small, factor, list] = pick(random, VOLUME_UNITS), many = pick(random, list);
     return amount(random, `${of(many, big)} = ?`, small, many * factor, [many * 100, many * 10_000], `1${GAP}${big} = ${whole(factor)}${GAP}${small}. ${commas(many)} · ${whole(factor)} = ${whole(many * factor)}.`);
@@ -157,14 +146,20 @@ export function dataValues(random) {
     return number(random, `Wie groß ist die Spannweite von ${said}?`, wide, [row.at(-1), row.at(-1) - row[1], wide + 1], `Größte minus kleinste Zahl: ${row.at(-1)} ${MINUS} ${row[0]} = ${wide}.`);
 }
 
+const PARTS = [['Halbkreis', 2], ['Viertelkreis', 4]];
 /** Circles and cylinders as multiples of π: nobody has to multiply by 3,14 in the head. */
 export function circles(random) {
-    const way = integer(random, 0, 3), r = integer(random, 2, 12), pi = (unit) => `? · π${GAP}${unit}`;
+    const way = integer(random, 0, 5), r = integer(random, 2, 12), pi = (unit) => `? · π${GAP}${unit}`;
+    if (way === 4) { // a part of it
+        const [name, part] = pick(random, PARTS), radius = 2 * integer(random, 1, 6), all = radius * radius, right = all / part;
+        return typed(`${name}: Radius ${of(radius, 'cm')}.  Flächeninhalt = ${pi('cm²')}`, right, `Der ganze Kreis hat ${radius} · ${radius} = ${all}, mal π. Davon ${part === 2 ? 'die Hälfte' : 'ein Viertel'}: ${all} : ${part} = ${right}.`);
+    }
     if (way === 0) return typed(`Kreis: Radius ${of(r, 'cm')}.  Umfang = ${pi('cm')}`, 2 * r, `Umfang = 2 · r · π, und 2 · ${r} = ${2 * r}.`, circleFigure(`r = ${of(r, 'cm')}`, { round: true }));
     if (way === 1) return typed(`Kreis: Radius ${of(r, 'cm')}.  Flächeninhalt = ${pi('cm²')}`, r * r, `Flächeninhalt = r² · π, und ${r} · ${r} = ${r * r}.`, circleFigure(`r = ${of(r, 'cm')}`));
     if (way === 2) return typed(`Kreis: Durchmesser ${of(2 * r, 'cm')}.  Flächeninhalt = ${pi('cm²')}`, r * r, `Der Radius ist die Hälfte: ${2 * r} : 2 = ${r}. ${r} · ${r} = ${r * r}.`, circleFigure(`d = ${of(2 * r, 'cm')}`, { across: true }));
-    const radius = integer(random, 2, 6), high = integer(random, 2, 10);
-    return typed(`Zylinder: Radius ${of(radius, 'cm')}, Höhe ${of(high, 'cm')}.  Volumen = ${pi('cm³')}`, radius * radius * high, `Grundfläche mal Höhe: ${radius} · ${radius} · ${high} = ${radius * radius * high}, und das mal π.`, solidFigure('cylinder', { r: `r = ${of(radius, 'cm')}`, h: `h = ${of(high, 'cm')}` }));
+    const radius = integer(random, 2, 6), high = integer(random, 2, 10), ends = 2 * radius * radius, mantle = 2 * radius * high, drawn = solidFigure('cylinder', { r: `r = ${of(radius, 'cm')}`, h: `h = ${of(high, 'cm')}` });
+    if (way === 5) return typed(`Zylinder: Radius ${of(radius, 'cm')}, Höhe ${of(high, 'cm')}.  Oberfläche = ${pi('cm²')}`, ends + mantle, `Zwei Kreise: 2 · ${radius} · ${radius} = ${ends}. Der Mantel: 2 · ${radius} · ${high} = ${mantle}. Zusammen ${ends + mantle}, mal π.`, drawn);
+    return typed(`Zylinder: Radius ${of(radius, 'cm')}, Höhe ${of(high, 'cm')}.  Volumen = ${pi('cm³')}`, radius * radius * high, `Grundfläche mal Höhe: ${radius} · ${radius} · ${high} = ${radius * radius * high}, und das mal π.`, drawn);
 }
 
 /** Two equations with two unknown numbers: put together, or one put into the other. */
