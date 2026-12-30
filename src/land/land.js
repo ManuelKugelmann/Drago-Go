@@ -24,8 +24,10 @@ import { darkNow } from '../sunset.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
-import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
-import { cellAt, hitLump, isGround, lumpGone, validLand } from './cells.js';
+import { afterBuild, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
+import { createShovel } from './carve.js';
+import { cellAt, hitLump, isGround, isSoil, lumpGone, validLand } from './cells.js';
+import { createClods } from './clods.js';
 import { helper } from '../greeter.js';
 import { createCompanion } from './companion.js';
 import { deckRise, freePlace, priceOf, pricesOf, relooked, rowPlan, spanPlan, thingAt, walkerSees, withThing } from './garden.js';
@@ -33,6 +35,7 @@ import { isAsked, thingQuestion } from './garden-sums.js';
 import { farReach, glideAt } from './glide.js';
 import { openingView } from './opening.js';
 import { windowOf } from './roam.js';
+import { createField } from './field.js';
 import { createGround } from './ground.js';
 import { landGrowth } from './grow.js';
 import { createHeld } from './held.js';
@@ -40,6 +43,7 @@ import { createPainter } from './paint.js';
 import { createPrice } from './price.js';
 import { roomOf } from './room.js';
 import { picturesBox } from './stood.js';
+import { createStroke } from './stroke.js';
 import { watchLand } from './touch.js';
 
 const START = -3; // the column the dragon stands in at first, beside the middle
@@ -51,7 +55,7 @@ const warn = (error) => console.warn(error);
 export async function openLand({ friend, grade }) {
     const [stored, purseStored, keeper, goes] = await Promise.all([load('land', null), load('materials', null), createKeeper({ load, update, earnStars, emit }), friend ?? helper()]);
     let land = validLand(stored, Math.floor(Math.random() * 2 ** 31)), have = validMaterials(purseStored);
-    const ground = createGround(land.seed);
+    const ground = createGround(land.seed), field = createField({ ground, clods: createClods(land.seed), soil: isSoil }), tools = { ground, field, shovel: createShovel({ field, ground, soil: isSoil, seed: land.seed }) };
 
     return new Promise((done) => {
         const screen = element('div', 'land'), canvas = element('canvas', 'land-place'), header = element('header', 'land-header top-signs');
@@ -78,14 +82,15 @@ export async function openLand({ friend, grade }) {
         const view = { x: 0, y: 0, near: 1, grow: 1 }, cell = (near = view.near) => CELL * near * view.grow; // px of a cell on the screen
         const grow = () => { view.grow = landGrowth(window.innerWidth, window.innerHeight); screen.style.setProperty('--grow', view.grow); screen.style.setProperty('--row', 'currentCSSZoom' in screen ? view.grow : 1); }; // the row grows by css zoom: only where its box is then measured on the glass
         grow();
-        const painter = createPainter(canvas, { ground, seed: land.seed, time, light, changed: () => show() });
-        const companion = createCompanion(screen, goes, { what: (x, y) => walkerSees(ground, land, x, y), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.footOf, nearOf: () => view.near * view.grow, far: () => view.near < 1, start: { x: START, y: ground.lawnAt(START) - 1 },
+        const painter = createPainter(canvas, { ground, field, seed: land.seed, time, light, changed: () => show() });
+        const companion = createCompanion(screen, goes, { what: (x, y) => walkerSees(ground, land, x, y, field), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.floorOf, nearOf: () => view.near * view.grow, far: () => view.near < 1, start: { x: START, y: ground.lawnAt(START) - 1 },
             seenIn: (x, y) => (y >= ground.lawnAt(x) ? { name: SEEN_IN.below, much: 1 } : { name: SEEN_IN.above, much: light.thrown }) });
         const purse = createPurse({ host: screen, sign }), signs = () => sign.getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
         const price = createPrice(screen);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
         let asked = null, lastKind = null, lastSum = null, sums = 0, quiet = 0, fade = 0, looks = 0; // asked: { id, lump }, { id, thing, plan, sum, kind } or { id, things, price, question, plan }
+        let stroke = null; // of the shovel, while the finger draws it (stroke.js)
         let hint = null, flight = null, place = null, before = null; // flight: { from, to, began } while the land steps back or comes near; place: { x, y } it comes near to, or null: its middle; before: what two fingers took out of the hand
 
         const loop = createLoop((ms) => {
@@ -98,7 +103,7 @@ export async function openLand({ friend, grade }) {
             }
             if (!fresh) return REST_MS;
             fresh = false;
-            painter.paint({ land, view, ghost, frame: view.near < 1 ? null : frame, counts });
+            painter.paint({ land: stroke?.land() ?? land, view, ghost, frame: view.near < 1 ? null : frame, counts, digs: Boolean(stroke) });
             if (ghost?.price) price.show(picturesBox([...ghost.things, ...ghost.not], painter.footOf), ghost.price, ghost.needs, ghost.have, { top: signs().bottom, bottom: held.node.getBoundingClientRect().top }); else price.show(null);
             companion.place();
             return 0;
@@ -133,7 +138,7 @@ export async function openLand({ friend, grade }) {
         function follows() { clearTimeout(looks); looks = setTimeout(() => { companion.sight(sight()); point(); }, FOLLOWS_MS); }
         function open(next) { asked = next; says.hidden = true; ask.open(next.id); if (next.lump) { companion.beside(next.lump.cells, sight()); companion.feel('talk', { seconds: 1.6 }); } point(); }
         /** The dragon comes to what was worked at; where the ground under it went, or something stands in its place now, it flutters aside. */
-        function comes(cells) { companion.beside(cells, sight()); companion.settle(); }
+        function comes(cells, end = null) { companion.beside(cells, sight(), end); companion.settle(); }
         function leaveAsk() { if (!asked) return; asked = null; ghost = null; ask.close(); show(); }
 
         /** Into the purse or out of it; from: the cell it comes from, so it is seen flying. */
@@ -190,7 +195,7 @@ export async function openLand({ friend, grade }) {
         function set(thing, plan) {
             ghost = null;
             purseTo(spend(have, plan.price));
-            land = afterBuild(ground, land, thing, plan);
+            land = withPieces(thing, plan.sets);
             keep();
             emit('land:set');
             comes(plan.sets);
@@ -199,14 +204,14 @@ export async function openLand({ friend, grade }) {
         /** A wall row by row from the ground, with the number of pieces so far beside every row. It is paid and kept at once: who leaves meanwhile has lost nothing. */
         async function countAlong(thing, plan, sum) {
             purseTo(spend(have, plan.price));
-            keep(afterBuild(ground, land, thing, plan));
+            keep(withPieces(thing, plan.sets));
             comes(plan.sets);
-            if (calm()) { land = afterBuild(ground, land, thing, plan); say(LAND_WORDS.counted(sum.wide, sum.high)); emit('land:set'); show(); return; }
+            if (calm()) { land = withPieces(thing, plan.sets); say(LAND_WORDS.counted(sum.wide, sum.high)); emit('land:set'); show(); return; }
             counting = true;
             say(LAND_WORDS.count);
             for (let row = sum.high - 1; row >= 0 && !over; row--) {
                 const y = sum.top + row;
-                land = afterBuild(ground, land, thing, { sets: plan.sets.filter(([, at]) => at === y) });
+                land = withPieces(thing, plan.sets.filter(([, at]) => at === y));
                 counts = [...counts, { x: sum.left + sum.wide, y, text: String((sum.high - row) * sum.wide) }];
                 emit('land:set'); // a note for every row: it is counted along
                 show();
@@ -219,20 +224,47 @@ export async function openLand({ friend, grade }) {
             fade = setTimeout(() => { counts = []; show(); }, COUNTS_STAY);
         }
 
-        function dig(cells) {
-            const plan = digPlan(ground, land, cells);
-            if (cells.length === 1 && plan.lump) return open({ id: `lump ${plan.lump.id}`, lump: plan.lump });
-            const gone = [...plan.takes, ...plan.things.flatMap(roomOf)];
-            if (!gone.length) {
-                if (cells.some(([x, y]) => cellAt(ground, land, x, y).kind === 'deep')) say(LAND_WORDS.deep); else if (cells.length === 1 && isGround(cellAt(ground, land, ...cells[0]))) say(LAND_WORDS.stands);
-                return;
-            }
-            land = afterDig(ground, land, plan);
+        /** The shovel has done its work: `next` is the land without what came away; end: where it was lifted, if the dragon shall come there. */
+        function dug(next, { takes, things, back }, end = null) {
+            const gone = [...takes, ...things.flatMap(roomOf)];
+            land = next;
             keep();
             emit('land:dig');
-            comes(gone);
-            if (Object.values(plan.back).some(Boolean)) purseTo(gather(have, plan.back), plan.back, gone[0]);
+            comes(gone, end);
+            if (Object.values(back).some(Boolean)) purseTo(gather(have, back), back, gone[0]);
         }
+        /** What the shovel has done, in these cells or up to that end. */
+        function lift(work, cells, end = null) {
+            const { land: next, plan } = work.lifted();
+            if (next !== land) return dug(next, plan, end);
+            const there = cells.map(([x, y]) => cellAt(ground, land, x, y));
+            if (there.some(({ kind }) => kind === 'deep')) say(LAND_WORDS.deep); else if (there.length === 1 && isGround(there[0]) && !there[0].lump) say(LAND_WORDS.stands);
+        }
+        /** The finger draws a line with the shovel, and lifts it. */
+        function line(at) {
+            if (counting) return;
+            if (!stroke) { leaveAsk(); counts = []; frame = null; stroke = createStroke(tools, land); }
+            stroke.to(painter.pointOf(...at));
+            const cells = stroke.met();
+            ghost = cells.length ? { kind: 'dig', cells } : null;
+            show();
+        }
+        function lined() {
+            if (!stroke) return;
+            const work = stroke, end = work.end();
+            stroke = ghost = null;
+            lift(work, [end.map(Math.floor)], end);
+            show();
+        }
+        function dig(cells) {
+            const { lump } = cellAt(ground, land, ...cells[0]);
+            if (cells.length === 1 && lump) return open({ id: `lump ${lump.id}`, lump });
+            const work = createStroke(tools, land);
+            cells.forEach(work.scoop);
+            lift(work, cells);
+        }
+        /** The land with a piece in these cells; the shovel's cuts beside them follow. */
+        function withPieces(thing, sets) { const next = afterBuild(ground, land, thing, { sets }); return tools.shovel.fitted(next, sets); }
         function build(thing, cells) {
             const plan = buildPlan(ground, land, thing, cells);
             if (!plan.sets.length) { if (plan.loose) say(LAND_WORDS.loose); return; }
@@ -358,7 +390,8 @@ export async function openLand({ friend, grade }) {
         let petted = false;
         const unwatch = watchLand(canvas, {
             strokes: (event) => (petted = held.at() === 'hand' && !asked && !flight && companion.under(event.clientX, event.clientY)),
-            moves: roams, cellOf: painter.cellOf, move, over: preview, done: act,
+            moves: roams, cellOf: painter.cellOf, move, over: preview, done: act, line, lined,
+            draws: () => held.at() === 'shovel',
             tap: comeNear, near: comeNear,
             room: () => ({ left: 0, top: 0, right: canvas.clientWidth, bottom: held.node.getBoundingClientRect().top - canvas.getBoundingClientRect().top }), // down to the row of things
             back() { if (held.at() === 'spyglass') return; const had = held.at(); held.take('spyglass'); before = had; },
@@ -375,7 +408,7 @@ export async function openLand({ friend, grade }) {
         if (!Object.keys(land.cells).length && !Object.keys(land.hits).length) {
             // seen from far nothing can be dug: the hand is away at once, and back when the land is near again
             hint = () => hand.show(() => {
-                if (asked || ghost || flight || view.near < 1) return null;
+                if (asked || ghost || stroke || flight || view.near < 1) return null;
                 const shovel = held.node.children[HELD.indexOf('shovel')].getBoundingClientRect(), box = canvas.getBoundingClientRect(), [x, y] = painter.spotOf(1.5, ground.lawnAt(1) + 0.5);
                 const lawn = [box.left + x, box.top + y];
                 return { points: held.at() === 'shovel' ? [lawn] : [[shovel.left + shovel.width / 2, shovel.top + shovel.height / 2], lawn], taps: true };
@@ -391,6 +424,7 @@ export async function openLand({ friend, grade }) {
         appear(screen, null);
         canvas.focus({ preventScroll: true });
         back.addEventListener('click', () => {
+            lined();
             over = true;
             clearTimeout(quiet);
             clearTimeout(fade);

@@ -3,9 +3,11 @@
 // This file is the only one that talks to WebGL; scenes use the stage through what createStage returns, so
 // another renderer can take its place here without a scene noticing.
 import { fidelity } from '../fidelity.js';
+import { SUMMER } from '../map/three/seasons.js';
 import { sizeOf } from '../unpacked.js';
 import { airAt } from './air.js';
 import { levelRight, project, sheetAcross } from './maths.js';
+import { TURNING } from './season.js';
 import { SHINE, setShine, sunFrom } from './shine.js';
 
 const SURFACE_VERTEX = `
@@ -67,6 +69,7 @@ uniform float u_glow; // 1: the picture is light and only makes brighter what li
 uniform vec4 u_foot; // share of its height, wobbles across, softness: over so much of it it runs out into the ground, not in a straight line; below the last share nothing is seen of it
 ${LIT}
 ${SHINE}
+${TURNING}
 varying vec2 v_uv;
 varying vec3 v_at;
 void main() {
@@ -76,6 +79,7 @@ void main() {
         color *= smoothstep(0.0, u_foot.z, (1.0 - v_uv.y - u_foot.w) / u_foot.x - tuft * (1.0 - u_foot.z));
     }
     if (color.a < 0.02) discard;
+    if (u_season.x + u_season.y + u_season.z > 0.0) color.rgb = inSeason(color.rgb, color.a, u_season.w);
     vec3 seen = color.rgb, lamps = vec3(0.0);
     if (u_much > 0.0) {
         vec3 faces = u_shaped > 0.5 ? facesOf(texture2D(u_shape, v_uv).rg) : normalize(vec3((v_uv.x - 0.5) * 1.5, (0.5 - v_uv.y) * 0.8, 0.8));
@@ -155,6 +159,7 @@ uniform float u_solid; // what is more see-through than this is not there
 uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
 ${LIT}
 ${FORMED}
+${TURNING}
 varying vec2 v_uv;
 varying vec4 v_color;
 varying float v_far;
@@ -162,6 +167,7 @@ varying vec3 v_at;
 void main() {
     vec4 color = texture2D(u_picture, v_uv) * v_color;
     if (color.a < u_solid) discard;
+    if (u_season.x + u_season.y + u_season.z > 0.0) color.rgb = inSeason(color.rgb, color.a, 1.0 - smoothstep(0.3, 1.0, v_at.y)); // near the ground it is grass;
     vec3 seen = lit(color, formed(color, v_uv, v_at));
     if (u_shaped > 0.5 && u_forms.x > 0.0) {
         vec3 shape = texture2D(u_shape, v_uv).rgb;
@@ -218,6 +224,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    how small the shine is; painted: where the painter's light comes from
  *   around({ up, down, left, right })   the colours of the place, as factors (around.js): sheets with a `form` take them on
  *   snow(share)                      so much snow lies on what faces up, where that is known
+ *   season(mix)                      how much of each season there is (seasonMix() of map/three/seasons.js): what is green in the meshes and in sheets that are `grown` turns with it
  *   lamps([{ at, color, strength, reach }], pulse)   what shines near by, three at most (shine.js): it lights the meshes with a shape and the sheets with a `form`;
  *                                    pulse: how strongly what shines by itself in the paintings does so right now, around 1
  *   surface(key, corners, picture, projector)   a flat four-cornered piece of the world; projector = { view, sheet, fade }:
@@ -249,7 +256,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    over: nothing painted ever covers it, it is what the child reaches for;
  *                                    lies: it stands on a mesh that covers sheets (`front`): the part under its feet lies level on that, not in it;
  *                                    form: light falls on it, 'round' or a picture of which way its spots face (blown.js), 'tint': only the colours of the
- *                                    place come over it, none: it stays as it is; outside: snow may lie on it
+ *                                    place come over it, none: it stays as it is; outside: snow may lie on it; grown: it turns with the season, 'leaves' or 'grass'
  *   repaint(key)                     the picture of a sheet has changed (a live canvas)
  *   ready()                          see there: for a patient stage
  *   dispose()
@@ -273,7 +280,7 @@ export function createStage(canvas, { patient = false } = {}) {
     const surfaces = new Map(), panels = new Map(), meshes = new Map(), sheets = new Map(), textures = new Map();
     const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels and surfaces show it
     const sizes = new Map(), sizeKnown = (picture) => sizes.get(picture) ?? sizes.set(picture, sizeOf(picture)).get(picture); // a picture whose pixels were let go after the hand-over no longer knows its size
-    let view = null, steady = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] }, forms = null, around = EVEN, lamps = [], pulse = 1, white = 0;
+    let view = null, steady = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] }, forms = null, around = EVEN, lamps = [], pulse = 1, white = 0, season = SUMMER;
 
     function handOver({ made, picture, small }) {
         gl.bindTexture(gl.TEXTURE_2D, made);
@@ -342,6 +349,7 @@ export function createStage(canvas, { patient = false } = {}) {
                 if (one.soft !== soft || one.edges !== edges) continue;
                 gl.uniform4f(meshProgram.uniform('u_light'), ...(one.glow ? PLAIN : one.light ?? light));
                 gl.uniform1f(meshProgram.uniform('u_glow'), one.glow ? 1 : 0);
+                gl.uniform4f(meshProgram.uniform('u_season'), ...(one.glow ? SUMMER : season));
                 gl.uniform3f(meshProgram.uniform('u_move'), ...one.at);
                 gl.uniform4f(meshProgram.uniform('u_forms'), ...(formed && !one.glow && !depthOnly ? forms.how : NO_FORMS));
                 gl.uniform2f(meshProgram.uniform('u_step'), ...one.step);
@@ -432,6 +440,8 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.uniform1f(sheetProgram.uniform('u_shaped'), one.shape ? 1 : 0);
             gl.uniform1f(sheetProgram.uniform('u_tinted'), one.form === 'tint' ? 1 : 0);
             gl.uniform1f(sheetProgram.uniform('u_white'), formed && one.outside && one.shape ? white : 0);
+            const now = one.grown ? season : SUMMER;
+            gl.uniform4f(sheetProgram.uniform('u_season'), now[0], now[1], now[2], one.grown === 'grass' ? 1 : 0);
             gl.uniform1f(sheetProgram.uniform('u_side'), Math.sign(one.width));
             if (one.shape && formed) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, one.shape); gl.activeTexture(gl.TEXTURE0); }
             gl.bindTexture(gl.TEXTURE_2D, one.texture);
@@ -447,6 +457,7 @@ export function createStage(canvas, { patient = false } = {}) {
         forms({ sun, painted = sun, deep, sheen = 0, gloss = 20 }) { forms = { ...sunFrom(sun, painted), how: [deep, sheen, gloss, 0] }; },
         around(colors) { around = colors; },
         snow(lies) { white = lies; },
+        season(now) { season = now; },
         lamps(list, now = 1) { lamps = list; pulse = now; },
         surface(key, points, picture, projector) {
             const buffer = surfaces.get(key)?.buffer ?? gl.createBuffer();
@@ -480,11 +491,11 @@ export function createStage(canvas, { patient = false } = {}) {
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         lightOn(key, colour) { const one = meshes.get(key); if (one) one.light = colour && lightFrom(colour); },
         air(color, near, far, mist = null) { air = { color, reach: [near, far], mist }; },
-        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, cut = 0, tufts = false, soft = 0.7, light: own = null, shared = false, form = null, over = false, turn = null, turns = false, outside = false, lies = false }) {
+        sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, cut = 0, tufts = false, soft = 0.7, light: own = null, shared = false, form = null, over = false, turn = null, turns = false, outside = false, grown = null, lies = false }) {
             const known = sheets.get(key);
             const made = shared ? sharedOf(picture) : known?.picture === picture ? known.texture : texture(picture, Boolean(newer), false);
             if (known && known.texture !== made && !known.shared) { notWaiting(known.texture); gl.deleteTexture(known.texture); }
-            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, cut, tufts, soft, light: own && lightFrom(own), shared, over, across: turn === null ? null : [Math.cos(turn), 0, -Math.sin(turn)], turns, outside, lies, form, shape: form && !NO_PICTURE.includes(form) ? textureOf(form) : null, texture: made });
+            sheets.set(key, { at, width, height, below, picture, onTop, always, haze, glow, foot, cut, tufts, soft, light: own && lightFrom(own), shared, over, across: turn === null ? null : [Math.cos(turn), 0, -Math.sin(turn)], turns, outside, grown, lies, form, shape: form && !NO_PICTURE.includes(form) ? textureOf(form) : null, texture: made });
         },
         remove(key) {
             const one = sheets.get(key);

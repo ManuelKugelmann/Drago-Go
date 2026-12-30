@@ -41,6 +41,7 @@ import { flyBerry, middleOf } from '../base/feeding.js';
 import { materialPicture } from '../clear/material.js';
 import { arrive } from '../motion.js';
 import { darken, lighten } from '../kit/darkness.js';
+import { seasonIn } from '../season.js';
 import { loadThings } from '../base/painted.js';
 import { distanceMeters, offset, towards } from './geo.js';
 import { childsEveningNow, sleepinessNow } from '../care/evening.js';
@@ -213,7 +214,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** Spawn id -> species id, so a dragon keeps its kind for the whole session. */
     const resolved = new Map();
     /** Spawn id -> { dragon, stood, element } for dragons on the map. */
-    const outside = () => ({ time: Number($('.map-screen').dataset.dark ?? darkNow()), weather: skyNow }); // a meeting in the light the map has just now, as it glides (sunset.js)
+    const outside = () => ({ time: Number($('.map-screen').dataset.dark ?? darkNow()), weather: skyNow, season: seasonIn(land) }); // a meeting in the light the map has just now, as it glides (sunset.js), and in its season
     const shown = new Map(), THROWN_NEAR = 26, SMELLS_IT = 2; // px beside a dragon where a berry still reaches it; it comes from so many times as far as the child reaches
     let foodShown = null;
     loadThings().then(() => { if (foodShown !== null) showFood(foodShown); }); // the basket, and the berry a child takes out of it
@@ -1150,7 +1151,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     // tasks in between: never while the child is on its way
     mayAsk(null, { free: () => Boolean(view) && !inEncounter && (byTaps() || speed < STANDS), async ask(many) {
         inEncounter = true;
-        try { await askBetween(many, outside()); } finally { inEncounter = false; }
+        try { await askBetween(many, { ...outside(), scene: sceneAt(view, me.lat, me.lon, Boolean(land.vault)) }); } finally { inEncounter = false; }
         await backOutside();
     } });
     watchShare();

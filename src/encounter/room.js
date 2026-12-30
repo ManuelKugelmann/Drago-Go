@@ -1,7 +1,7 @@
 // Where the things of a meeting place stand so that none stands in another: each has a coarse body (src/space/, src/data/extents.js),
 // the most important find their room first, and what finds none is left out. Pure.
 import { DRAGON_FEET, EXTENT, EXTENTS } from '../data/extents.js';
-import { IN_SNOW } from '../data/meetings.js';
+import { IN_SNOW, PAST_BLOOM } from '../data/meetings.js';
 import { TURNED, facingOn } from '../scene3d/facing.js';
 import { arrange } from '../space/arrange.js';
 import { gap } from '../space/gap.js';
@@ -56,6 +56,9 @@ export function inSnow(card) {
     const other = IN_SNOW[card.art];
     return other === undefined ? card : other && { ...card, art: other.art, height: card.height * (other.taller ?? 1) };
 }
+
+/** The same in autumn, and in a winter without snow. */
+export const pastBloom = (card) => (card.art in PAST_BLOOM ? { ...card, art: PAST_BLOOM[card.art] } : card);
 
 /** What a card of data/meetings.js is there for; list: 'hides', 'cards' or 'flat', where it is written. */
 export function roleOf(card, list) {

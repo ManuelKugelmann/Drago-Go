@@ -7,7 +7,7 @@ import { CELL_PX } from '../data/land.js';
 import { mountDragon, tallOf, walkOf } from '../dragons/canvas.js';
 import { LIVE } from '../dragons/painted/canvas.js';
 import { touched } from '../dragons/touched.js';
-import { inSight, settled, wayBeside } from './roam.js';
+import { inSight, settled, wayBeside, wayInto } from './roam.js';
 
 const YOUNG = 2; // cells: a young dragon is a metre high (data/sizes.js), and a cell is half a metre
 const ASPECT = 1.5; // of a live dragon's picture, wide to high
@@ -19,8 +19,8 @@ const MISS = 10; // px: a finger that misses the dragon by so much still means i
  * host: the land's screen; friend: the dragon that goes along, with its growth. what(x, y): 'ground', 'open' or 'air' (roam.js);
  * rise(x, y): cells its feet stand higher than the ground at x (not a whole column) in the row y: on the planks of a bridge;
  * seenIn(x, y): { name, much } of the place whose colours lie on it in that cell (mountDragon's place);
- * spotOf(x, y): where a point of the land is on the screen, px; nearOf(): how large the land is seen (less from far, more in a large window); far(): whether it is seen from far; start: { x, y } the cell it is in at first (it finds the nearest place with room).
- * -> { place(): puts it where the land is now, beside(cells, windows): it comes to what was worked at, as far as that is in sight,
+ * spotOf(x, y): where the feet are of who stands at a point of the land, on the screen, px; nearOf(): how large the land is seen (less from far, more in a large window); far(): whether it is seen from far; start: { x, y } the cell it is in at first (it finds the nearest place with room).
+ * -> { place(): puts it where the land is now, beside(cells, windows, end): it comes to what was worked at, as far as that is in sight; end: the point where a way ends that was dug: into that, if it has room there,
  *      sight(windows): it comes into the first of the windows that has a place for it (each of roam.js windowOf), settle(): the land around it has changed,
  *      feel(action): of mountDragon, tall, wide: cells it takes, column: where it is at first, where(): its column now, stands(): the room it takes there in the window,
  *      under(x, y): whether its own shape lies under that point of the window (not the ground beside it, not while it walks or is seen from far),
@@ -36,8 +36,9 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, far = () =
     host.append(node);
 
     let at = settled(what, start, tall), seen = { x: at.x, y: at.y, lift: 0 }, legs = [], began = 0, frame = 0, walks = false; // at: where it is going; seen: where it is drawn
+    const footOf = (at) => spotOf(at.x + 0.5, at.y + 1), between = ([ax, ay], [bx, by], share) => [ax + (bx - ax) * share, ay + (by - ay) * share];
     function place() {
-        const [x, y] = spotOf(seen.x + 0.5, seen.y + 1), by = nearOf(); // as small or as large as everything
+        const [x, y] = seen.over ? between(footOf(seen.over.from), footOf(seen.over.to), seen.over.share) : footOf(seen), by = nearOf(); // as small or as large as everything
         node.style.transform = `translate(${(x - (wide / 2) * by).toFixed(1)}px, ${(y - (LIVE.floor * high + (seen.lift + rise(seen.x + 0.5, Math.round(seen.y))) * CELL_PX) * by).toFixed(1)}px)${by === 1 ? '' : ` scale(${by.toFixed(3)})`}`;
     }
     /** Where it has come to, the colours of that place lie on it: the meadow's on the lawn, the earth's in a tunnel. */
@@ -57,7 +58,7 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, far = () =
         if (!leg) return rest();
         began ||= now;
         const share = Math.min(1, (now - began) / leg.ms), soft = leg.flies ? share * share * (3 - 2 * share) : share;
-        seen = { x: leg.from.x + (leg.to.x - leg.from.x) * soft, y: leg.from.y + (leg.to.y - leg.from.y) * soft, lift: Math.sin(share * Math.PI) * (leg.flies ? ARC : leg.to.y === leg.from.y ? 0 : HOP) };
+        seen = { x: leg.from.x + (leg.to.x - leg.from.x) * soft, y: leg.from.y + (leg.to.y - leg.from.y) * soft, lift: Math.sin(share * Math.PI) * (leg.flies ? ARC : leg.to.y === leg.from.y ? 0 : HOP), over: leg.flies && share < 1 ? { ...leg, share: soft } : null }; // in the air it goes straight, whatever floors lie under it
         place();
         if (share >= 1) { legs.shift(); began = 0; tint(); if (legs[0]) begin(legs[0]); }
         frame = requestAnimationFrame(move);
@@ -94,7 +95,7 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, far = () =
         where: () => at.x,
         /** The room it takes there in the window, px. */
         stands() { const [left, top] = spotOf(at.x + 0.5 - (tall * WIDE) / 2, at.y + 1 - tall), [right, foot] = spotOf(at.x + 0.5 + (tall * WIDE) / 2, at.y + 1); return { left, right, top, foot }; },
-        beside(cells, windows) { const way = wayBeside(what, at, cells, tall), end = way[way.length - 1] ?? at, seen = seenFrom(end, windows); go(seen === end ? way : [seen]); },
+        beside(cells, windows, into = null) { const way = (into && wayInto(what, at, into, tall)) ?? (cells.length ? wayBeside(what, at, cells, tall) : []), end = way[way.length - 1] ?? at, seen = seenFrom(end, windows); go(seen === end ? way : [seen]); },
         sight(windows) { const next = seenFrom(at, windows); if (next !== at) go([next]); },
         settle() { const next = settled(what, at, tall); if (next !== at) go([next]); },
         feel: (action, options) => live?.action(action, options),
