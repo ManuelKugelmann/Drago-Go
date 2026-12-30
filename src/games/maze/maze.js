@@ -4,6 +4,7 @@
 import './maze.css';
 import { artPath, artUrl } from '../../art.js';
 import { emit } from '../../events.js';
+import { glanceAt } from '../../kit/glances.js';
 import { lights } from '../../kit/lights.js';
 import { fidelity } from '../../fidelity.js';
 import { fly } from '../../motion.js';
@@ -71,7 +72,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
     const lamps = lights(TUNNELS); // a lamp for every cave; it burns when the first opening was the right one
     count(lamps.node); // in the bubble's lower edge
 
-    const live = mountDragon($('.maze-dragon'), friend, { mood: 'curious', growth: friend.growth, gap: GAP.stands, place: hall });
+    const live = mountDragon($('.maze-dragon'), friend, { mood: 'curious', growth: friend.growth, gap: GAP.stands, look: 'child', place: hall });
     speaker?.(live); // what the bubble says, this dragon says
     // The shell throws the stage away when the game is left or the round ends; the dragon has to be told.
     const watch = new MutationObserver(() => { if (!root.isConnected) { live.destroy(); watch.disconnect(); fit.disconnect(); } });
@@ -137,6 +138,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         walker.classList.remove('gone');
         live.set({ facing: facing = 'right' });
         stand();
+        glanceAt(live, $('.maze-dragon'), [...signs.children, ...doors.children]);
         state = 'asks';
         root.classList.remove('dark');
         const goal = TEXT.goal(NEEDED, TUNNELS);

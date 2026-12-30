@@ -15,6 +15,7 @@ import { mountDragon } from '../dragons/canvas.js';
 import { emit } from '../events.js';
 import { createLearner } from '../home/learner.js';
 import { appear } from '../kit/appear.js';
+import { glanceAt } from '../kit/glances.js';
 import { flyGoods } from '../market/flying.js';
 import { arrive } from '../motion.js';
 import { READ_RIGHT, pause } from '../pause.js';
@@ -71,6 +72,7 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
             spot.style.setProperty('--piece', `${PIECE * tall}px`);
         });
         cooking?.lay();
+        for (const { live, spot } of guests) glanceAt(live, spot, [basket, sheet.node, ...guests.filter((one) => one.spot !== spot).map((one) => one.spot)]);
     }
     const pictures = (good, many) => Array.from({ length: many }, () => thingPicture(GOODS[good].art));
     /** Those that eat this come in; the others have left. */
