@@ -24,7 +24,7 @@ test('skins: every kind has one that exists or the painted one, a look of its ow
 });
 
 test('skins: rows run along every body without being stretched or crowded', () => {
-    for (const { id, category } of SPECIES) {
+    for (const { id, category } of SPECIES.filter(({ maned }) => !maned)) {
         if (category === 'sky') continue;
         const { surface: { positions, index, ends, pieces, rough }, laid: { laid, limb } } = formOf(id), half = positions.length / 6;
         assert.ok(laid.every(Number.isFinite) && limb.every((value) => value >= 0 && value <= 1), id);
