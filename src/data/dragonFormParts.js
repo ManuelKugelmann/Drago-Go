@@ -5,8 +5,8 @@
 export const SKULL = 0.31;
 /** Their roots lie so deep in the head. */
 export const SEAT = 0.055;
-/** The hide that has grown up round the root of a horn or a tail tip: how much wider than that it is, how high it reaches, how uneven its edge is, how many rows of small scales it has. */
-export const COLLAR = { horn: { wide: 1.2, high: 0.02, uneven: 0.013, folds: 3 }, tail: { wide: 1.05, high: 0.022, uneven: 0.014, folds: 3 } };
+/** The hide that has grown up round the root of a horn or a tail tip: how much wider than that it is, how high it reaches, how uneven its edge is, how many rows of small scales it has, how much wider it is where it comes out of the skin, how many corners round it. */
+export const COLLAR = { horn: { wide: 1.2, high: 0.02, uneven: 0.013, folds: 3, foot: 0.024, sides: 14 }, tail: { wide: 1.05, high: 0.022, uneven: 0.014, folds: 3 } };
 /** Kinds whose tail rolls in at its end while they stand or walk: radians for every one of its bones, below 0 towards the back. */
 export const TAIL_CURLS = { flackerschweif: [0, 0.05, 0.15, 0.1, -0.75, -1.25] };
 /** The same for hatchlings whose tail would go through what they wear on their head; it unrolls while they grow from the one to the other. */

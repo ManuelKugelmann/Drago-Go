@@ -24,6 +24,7 @@ export const CARD = -3;
 
 const vertex = (outline, tongue = false) => `
 #include <common>
+#define LAID_LOW .004
 #include <skinning_pars_vertex>
 #ifdef OWN
 attribute vec3 made; // where it was on the form of its kind: eyes, mouth and markings are drawn there
@@ -67,6 +68,11 @@ void main() {
 ${tongue ? '    if (abs(rough - 3.) < .5) transformed = tongued(vUv, objectNormal);\n' : ''}    #include <skinbase_vertex>
     #include <skinnormal_vertex>
     #include <skinning_vertex>
+    ${outline ? '' : `if (rough < -2.5 && transformed.y < LAID_LOW) { // a beard, or fronds: what would hang through the ground lies on it, spread away from the middle of what it grows on
+        vec2 away = transformed.xz - (skinMatrix * vec4(eyeSpot.xy, 0., 1.)).xz;
+        transformed.xz += away / max(length(away), .01) * (LAID_LOW - transformed.y) * .8;
+        transformed.y = LAID_LOW;
+    }`}
     vec4 place = modelMatrix * vec4(transformed, 1.);
     vP = place.xyz;
     vN = normalize(mat3(modelMatrix) * objectNormal);
@@ -375,11 +381,12 @@ void main() {
     else if (vTone.a > .5) { float ring = abs(fract(vTone.a) - .5) * 2.;
         if (vUv.y > ${(HIDE - 0.5).toFixed(1)}) { // small scales in rows, each row half a scale farther round
             float row = floor(vTone.a); vec2 cell = vec2(fract(vUv.x * 7. + row * .5) - .5, fract(vTone.a) - .5);
-            vec3 round_ = mix(texture2D(map, hideAt.xy, 4.).rgb, texture2D(map, hideAt.zw, 4.).rgb, .5);
+            bool here = vAt.x < 8.999; // round a horn: the place of the painting it stands on
+            vec3 round_ = here ? texture2D(map, vAt.xy - ${PLACED.toFixed(1)}, 3.).rgb : mix(texture2D(map, hideAt.xy, 4.).rgb, texture2D(map, hideAt.zw, 4.).rgb, .5);
 #ifdef LAID
-            dab = texture2D(dabs, vAt.xz / DAB_WIDE); round_ = backed(round_, max(hideBack, .75)) * .90 * (1. + dabHow.y * (dab.a - .5) * vec3(1.15, 1., .8)); // it lies on the back, and is painted as that
+            dab = texture2D(dabs, vAt.xz / DAB_WIDE); if (!here) round_ = backed(round_, max(hideBack, .75)) * .90 * (1. + dabHow.y * (dab.a - .5) * vec3(1.15, 1., .8)); // it lies on the back, and is painted as that
 #endif
-            round_ = tinted(round_).rgb; c = round_ * min(1.04, 1.3 * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05)); // the colour of the skin it grew out of
+            round_ = tinted(round_).rgb; if (here) c = mix(round_, vec3(.90, .885, .85) * (.42 + .72 * dot(round_, vec3(.3, .55, .15))), grey * .40); else c = round_ * min(1.04, 1.3 * dot(c, vec3(1.)) / max(dot(round_, vec3(1.)), .05)); // the colour of the skin it grew out of
             c *= mix(1.03, .89, smoothstep(.30, .52, length(cell * vec2(1., .95)))) * (.95 + .13 * abs(sin(vUv.x * 27. + 1.4 * sin(vTone.a * 1.3)))); // and strands of what lies under it run along
         } else if (vTone.a > 1.001) c *= mix(.74, 1.06, smoothstep(.1, .75, ring)); }
     else {

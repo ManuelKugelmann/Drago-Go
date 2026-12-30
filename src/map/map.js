@@ -568,7 +568,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
     function addDragon(spawn, species) {
         // The seed drives the look and is kept when the dragon joins: never the spawn's own, see tag.js.
-        const seed = mixSeed(spawn.seed, salt), look = wildLook(seed, species.id), dragon = { ...spawn, seed, growth: wildGrowth(seed), look, species: species.id, name: nameOf(species.id, seed, look), category: species.category, subject: species.subject };
+        const seed = mixSeed(spawn.seed, salt), look = wildLook(seed, species.id), alone = !friends.length, dragon = { ...spawn, seed, xp: wildXp(seed, alone), growth: wildGrowth(seed, alone), look, species: species.id, name: nameOf(species.id, seed, look), category: species.category, subject: species.subject };
         return putUp(dragon);
     }
     function putUp(dragon) {
@@ -829,7 +829,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         };
         metIds.add(tag(dragon.id));
         // It is as old at home as it was out here.
-        await update('growth', {}, (all) => grow(all, friend.id, wildXp(dragon.seed)));
+        await update('growth', {}, (all) => grow(all, friend.id, dragon.xp));
         // update() is a serialized read-change-write, so other screens never lose this write.
         [friends] = await Promise.all([
             update('friends', [], (list) => [...list, friend]),
