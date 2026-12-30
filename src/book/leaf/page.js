@@ -1,6 +1,7 @@
 // The sheet of parchment every page of the book is written on, in its binding, and how the lamp lights it.
 import { blend } from '../../map/three/sunlit.js';
 import { drawParchment } from './draw.js';
+import { DRAWN_ONCE } from './gilding.js';
 
 const SKIN = 1, LAMP = { day: [1, 0], dusk: [0.88, 0.12], night: [0.66, 0.16] }; // SKIN: pixels for each px, it is soft; LAMP: how bright it is, how yellow
 let laid = null; // the sheet of this window, painted once for all pages
@@ -10,7 +11,7 @@ export function sized(canvas, width, height, most) {
     const ratio = Math.min(window.devicePixelRatio || 1, most), size = [Math.round(width * ratio), Math.round(height * ratio)];
     if (canvas.width === size[0] && canvas.height === size[1]) return null;
     [canvas.width, canvas.height] = size;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', DRAWN_ONCE);
     ctx.scale(ratio, ratio);
     return ctx;
 }
