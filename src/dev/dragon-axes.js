@@ -48,7 +48,7 @@ const STYLE_NAMES = { soft: 'zart', deep: 'kräftig', forward: 'Farbton vor', ba
 const SHAPE_NAMES = { sturdy: 'kräftig', slender: 'schlank', snouty: 'lange Schnauze', bigEyed: 'große Augen', longHorned: 'lange Hörner', roundCheeked: 'Pausbacken' };
 const SNOUT_NAMES = { fox: 'Fuchs', lizard: 'Echse', badger: 'Dachs', hooked: 'Schnabel', gecko: 'Gecko', ram: 'Widder', crocodile: 'Krokodil', platypus: 'Schnabeltier', seahorse: 'Seepferdchen', deer: 'Reh', upturned: 'Stupsnase', tapir: 'Tapir', falcon: 'Falkenschnabel', tortoise: 'Schildkrötenschnabel' };
 const MANE_NAMES = { water: 'Wasser', fire: 'Feuer', sand: 'Sand', forest: 'Wald' };
-const IRIS_NAMES = { amber: 'Bernstein', green: 'grün', ice: 'eisblau', sea: 'meerblau', honey: 'honig', hazel: 'haselbraun', moss: 'moosgrün' };
+const IRIS_NAMES = { amber: 'Bernstein', green: 'grün', ice: 'eisblau', sea: 'meerblau', honey: 'honig', hazel: 'haselbraun', moss: 'moosgrün', jade: 'jadegrün', dusk: 'abendblau', gold: 'goldgelb' };
 const EYE_NAMES = { bold: 'kühn', dreamy: 'verträumt', gentle: 'sanft', almond: 'mandelförmig', narrow: 'schmal', drooping: 'hängend', slanted: 'schräg', heavy: 'schwere Lider' }, STATURE_NAMES = { long: 'lang', stocky: 'stämmig', tall: 'hochbeinig', swan: 'langhalsig', small: 'klein und flink' };
 const MARK_NAMES = { dapples: 'Tupfen', stripes: 'Streifen', rosettes: 'Rosetten', heart: 'Herz', star: 'Stern', snowflake: 'Schneeflocke' };
 const DRESSING_NAMES = { cap: 'Pilzhut', flower: 'Blüte', wreath: 'Mooskranz', pebbles: 'Kiesel', butterfly: 'Schmetterling', shell: 'Muschel', acorns: 'Eicheln', iceCrystals: 'Eiskristalle', feather: 'Feder' };
