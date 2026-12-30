@@ -2,6 +2,7 @@
   mountain-wide  a second, faint outline over the highest peak: cloud from around it stands there
   ice-wide       its lines had stairs: they are smoothed along their own way, what glitters stays; loose ends of lines in the openings are gone
   desert-wide    where the sides are joined on: one horizon without a step, lines of dunes run out instead of stopping, no wedge of another tone
+  town-wide      beside both joins the pavement of the middle walks on, instead of ending at a kerb that lies higher; one edge of shade, one straight wall
 
   python scripts/mend-paintings.py [folder] [place …]     writes public/art/deep/<place>-*.webp and their sums in one-tone.json, or only pictures to look at into the folder
 The paintings are taken from the commit BEFORE, so it can be run again. After carry_by_seam.py or one-tone.py made one of them anew, BEFORE is that commit.
@@ -12,6 +13,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
+
+from carry_by_seam import seam
 
 NOTES = Path(__file__).resolve().parent / 'one-tone.json'
 ART = NOTES.parent.parent / 'public/art'
@@ -26,6 +29,14 @@ STAINS = (  # the wedge of another tone, and what is left of the step beside the
     (((2212, 640), (2247, 634), (2285, 627), (2330, 617), (2360, 640), (2345, 692), (2212, 692)), (2130, 641, 2430, 760)),
     (((562, 596), (582, 596), (582, 610), (562, 610)), (536, 585, 606, 610)), (((562, 619), (580, 619), (580, 629), (562, 629)), (536, 619, 606, 645)),
 )
+VANISHING = (1465, 698)  # where the kerbs of the town meet
+PAVING = (  # beside both joins the pavement of the middle walks on: above: how steeply its upper edge falls away from the middle; nearer: so many times as large; band: columns in which the seam may lie; shade: polygon in the tone of (from a box, to a box)
+    dict(side=-1, above=0.668, nearer=1.35, band=(704, 790), shade=None),
+    dict(side=1, above=0.628, nearer=1.3, band=(2190, 2284), shade=((2100, 1110, 2200, 1170), (2320, 1200, 2420, 1250))),
+)
+JOINT = (0.3, 0.38, 0.36)  # how much darker the line between two pavings is: red, green, blue
+SHADE = (((694, 1150), (640, 1152), (585, 1172), (548, 1215), (500, 1290), (470, 1344), (694, 1344)), (560, 1200, 660, 1300), (700, 1170, 760, 1260))  # the shadow of the house goes on beyond the left join
+WALL = dict(at=691, rows=(728, 1096), own=704, wide=16)  # its edge there: column, rows, from which column on it is whole, px
 WATER, PATCH = 26, 50  # px: so deep into a layer remains of water are looked for; px in all: a patch between stems is water from this size on
 REACH, SOFT = 6, 2.4  # px along a line that are taken together; px over which its way is measured
 # remains of a cave wall that looked out past the front layer: their outline, and the box the sky or the slope is taken from
@@ -125,6 +136,42 @@ def without_water(near):
     return np.dstack([near[..., :3], near[..., 3] * (1 - np.clip(soft(np.float32(rim), 0.7) * 1.6 - 0.2, 0, 1))])
 
 
+def walks_on(colour, side, above, nearer, band, shade):
+    """Enlarged from the vanishing point, a pavement lies on itself again: the kerb stays where it is, and what was farther along the way comes to stand beside the join."""
+    rows, columns = colour.shape[:2]; ys, xs = np.mgrid[0:rows, 0:columns].astype(np.float32); x, y = VANISHING
+    moved = cv2.remap(colour, x + (xs - x) / nearer, y + (ys - y) / nearer, cv2.INTER_CUBIC)
+    if shade: moved = moved * tone(colour, *shade)
+    edge = y + above * np.abs(xs - x); below = np.clip(ys - edge, 0, 1); left, right = band; top = int(y + above * (min(abs(left - x), abs(right - x))))
+    way, _ = seam(np.square(cv2.GaussianBlur(moved - colour, (0, 0), 1.5)[top:, left:right]).sum(2)); at = np.full(rows, left + way[0], np.float32); at[top:] = left + way
+    beside = soft(np.float32((xs - at[:, None]) * side > 0), 1.2) * below
+    done = colour * (1 - beside[..., None]) + moved * beside[..., None]
+    joint = np.exp(-np.square((ys - edge - 1.2 * np.sin(xs / 17)) / 1.5)) * ((xs - (band[0] if side < 0 else band[1])) * side > 0)
+    return done * (1 - joint[..., None] * np.float32(JOINT))
+
+
+def tone(colour, lit, dark):
+    mean = lambda box: np.median(colour[box[1]:box[3], box[0]:box[2]].reshape(-1, 3), 0); return mean(dark) / mean(lit)
+
+
+def shaded(colour, points, lit, dark):
+    mask = np.zeros(colour.shape[:2], np.uint8); cv2.fillPoly(mask, [np.int32(points)], 1); change = tone(colour, lit, dark)
+    bright = cv2.GaussianBlur(colour.mean(2), (0, 0), 3); x0, y0, x1, y1 = lit; most = np.median(colour[y0:y1, x0:x1].mean(1)); in_light = np.clip((bright / most - change.mean()) / (0.85 - change.mean()), 0, 1)  # what lies in the shade already stays as it is
+    return colour * (1 - (soft(np.float32(mask), 2.2) * in_light)[..., None] * (1 - change))
+
+
+def straight_wall(colour, at, rows, own, wide):
+    done = colour.copy(); strip = np.s_[rows[0]:rows[1], at:at + wide]; share = np.clip((np.arange(wide) - (own - at)) / 3 + 1, 0, 1)[None, :, None]
+    done[strip] = colour[strip] * share + colour[rows[0]:rows[1], own:own + 1] * (1 - share); begins = np.clip(np.arange(rows[1] - rows[0]) / 60, 0, 1)[:, None, None]
+    done[strip] = colour[strip] * (1 - begins) + done[strip] * begins; done[rows[0]:rows[1], at:at + 2] *= 1 - 0.42 * begins
+    return done
+
+
+def town():
+    colour = shaded(painting('town-wide-behind'), *SHADE)
+    for one in PAVING: colour = walks_on(colour, **one)
+    yield 'town-wide-behind', straight_wall(colour, **WALL)
+
+
 def layers(place, spots=(), cut=lambda near: near):
     behind, near = without(painting(f'{place}-behind'), spots), cut(painting(f'{place}-near')); there = near[..., 3:]
     laid = np.dstack([near[..., :3] * there, there]); seen = behind * (1 - there) + laid[..., :3]
@@ -132,7 +179,7 @@ def layers(place, spots=(), cut=lambda near: near):
     done = smoothed(laid, seen); yield f'{place}-near', np.dstack([done[..., :3] / np.maximum(done[..., 3:], 1 / 255), done[..., 3:]])
 
 
-PLACES = {'mountain-wide': mountains, 'desert-wide': desert, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
+PLACES = {'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
 
 
 if __name__ == '__main__':
