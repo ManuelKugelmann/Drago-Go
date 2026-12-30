@@ -73,4 +73,5 @@
     .game.game-counts:has(> .game-stage:not([hidden]) .race) .game-count { padding-top: 4px; flex-direction: column; align-items: flex-end; gap: 3px; } /* the place under the lamps */
     .game:has(> .game-stage:not([hidden]) .race) .game-close { top: 0; left: 0; } /* the head is what it is placed in here */
     .game .game-count .lights.race-gates { --lamp: 12px; }
+    .game .game-count .lights.race-gates:has(i:nth-child(9)) { --lamp: 9.6px; } /* ten of them hang on a rope as long as that of eight, in one row */
 }
