@@ -1,21 +1,23 @@
 // Where everything stands in the kitchen of the errand, seen by one eye: the painted room, the dragons on its floor, the basket before them, and the list that hangs in front. Pure.
 /** The paintings of the kitchen: how large, and where the horizon lies in them, px. */
 export const ROOM = { upright: { art: 'cave-pantry', wide: 768, high: 1344, horizon: 712 }, across: { art: 'deep/cave-pantry-wide-behind', wide: 2048, high: 1344, horizon: 712 } };
-const EYE = 1.45, SIGNS = 54, ASKED = 308, ASKED_LARGE = 505, APART = [0, 0, 1.2, 0.98, 0.76], AWAY = 5; // metres: how high the eye is; px that hang at the upper edge; so many px of an upright window lie under the dragons' feet, for the basket and the question, and on a tablet, where that is written larger (clear.css); metres between two of so many dragons, and from the eye to the first of them
+const EYE = 1.45, SIGNS = 54, NAME = [52, 78], ASKED = 308, ASKED_LARGE = 505, APART = [0, 0, 1.2, 0.98, 0.7], AWAY = 5; // metres: how high the eye is; px that hang at the upper edge; half the name that hangs in the middle there, in a small and in a large window; so many px of an upright window lie under the dragons' feet, for the basket and the question, and on a tablet, where that is written larger (clear.css); metres between two of so many dragons, and from the eye to the first of them
+const EDGE = 6; // px from the edge of the window to the list
 const DEEP = [0.1, 0.75, 0, 0.6]; // metres each of them stands farther back
-const BASKET = { x: -1.38, z: -0.9 };
+const BASKET = { x: -1.38, z: -0.9 }, EATS = 1.66; // EATS: so high over the floor, in metres, ends what one of them eats, two rows of it over its head
 
 /** many: dragons that stand there. -> { across, room: box in px, spots: [{ x, foot, tall }], basket: { x, foot, unit: px a metre there }, sheet: { x, y, size } } */
 export function layoutOf(width, height, many) {
-    const across = width > height * 1.1, wide = across ? width * 0.52 : width, foot = across ? height * 0.88 : height - (width >= 700 && height >= 900 ? ASKED_LARGE : ASKED), space = foot - SIGNS;
+    const large = Math.min(width, height) >= 700, across = width > height * 1.1, wide = across ? width * 0.52 : width, foot = across ? height * 0.88 : height - (width >= 700 && height >= 900 ? ASKED_LARGE : ASKED), space = foot - SIGNS;
     const unit = Math.min(wide / 3.2, space / 2.6), horizon = foot - EYE * unit, view = across ? ROOM.across : ROOM.upright;
     const size = Math.max((width * 1.02) / view.wide, horizon / view.horizon, (height - horizon) / (view.high - view.horizon)), left = (width - view.wide * size) / 2;
     const at = (x, z) => { const scale = (unit * AWAY) / (AWAY + z); return { x: wide / 2 + x * scale, foot: horizon + EYE * scale, unit: scale }; };
-    const spots = Array.from({ length: many }, (_, i) => { const { x, foot: down, unit: tall } = at((i - (many - 1) / 2) * APART[many] + (many < 4 ? 0.22 : 0.1), DEEP[(i + (many === 2 ? 1 : 0)) % DEEP.length]); return { x, foot: down, tall }; });
-    const top = Math.min(...spots.map((spot) => spot.foot - spot.tall * 1.3)), sheet = Math.max(96, Math.min(top - SIGNS, wide * 0.56, 330)), basket = at(BASKET.x, BASKET.z);
+    const spots = Array.from({ length: many }, (_, i) => { const { x, foot: down, unit: tall } = at((i - (many - 1) / 2) * APART[many] + (many < 4 ? 0.22 : 0.33), DEEP[(i + (many === 2 ? 1 : 0)) % DEEP.length]); return { x, foot: down, tall }; });
+    // the list hangs beside the name, and ends over what they eat: that is counted
+    const sheet = Math.max(96, Math.min(foot - EATS * unit - EDGE, wide / 2 - NAME[Number(large)] - EDGE, 330)), basket = at(BASKET.x, BASKET.z);
     return {
         across, room: { art: view.art, x: left, y: horizon - view.horizon * size, width: view.wide * size, height: view.high * size, size: [view.wide, view.high] },
-        spots, basket, sheet: { x: across ? (wide - sheet) / 2 : wide - sheet - 6, y: SIGNS, size: sheet },
+        spots, basket, sheet: { x: wide - sheet - EDGE, y: EDGE, size: sheet },
     };
 }
 

@@ -59,7 +59,7 @@ export function pieceIn({ picture }, { x, tall, small = 1 }, high, shape, depth 
 /** Its room, coarsely: a stone stands there, a trunk lies. */
 export const solidOf = ({ at, high, width }) => (width > 1.8 * high ? lying(at, width, high / 2) : upright(at, Math.min(width, high * 1.2) / 2, high));
 
-const APART = 0.06, ASIDES = [[0.16, 1], [0.5, 1], [0.5, 0.8], [0.9, 1], [0.9, 0.8], [1.3, 1], [1.3, 0.8], [1.6, 1], [1.6, 0.8], [2, 1], [2, 0.8]]; // so far from the piece; so much nearer to the child than it, and there a little before it
+const APART = 0.06, ASIDES = [[0.16, 1], [0.5, 1], [0.5, 0.8], [0.9, 1], [0.9, 0.8], [1.3, 1], [1.3, 0.8], [1.6, 1], [1.6, 0.8], [2, 1], [2, 0.8], [2.4, 0.9], [2.8, 0.9], [3.2, 0.9]]; // so far from the piece; so much nearer to the child than it, and there a little before it: farther where rocks leave no room
 /**
  * Where a dragon so long stands that works at a piece: beside it, where it touches nothing else and is seen best, rather towards the middle.
  * others: solids. unseen(at): how much of it nobody would see there, 0 .. 1. -> { at, side: 1 at its right }

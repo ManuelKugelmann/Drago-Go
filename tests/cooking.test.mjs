@@ -47,3 +47,11 @@ test('pot, wood, water and all that is laid down lie inside every window, before
         else assert.ok(pot.foot > Math.max(...place.spots.map(({ foot }) => foot)), where);
     }
 });
+
+test('the shopping list hangs beside the name and covers nothing the dragons eat, two rows of it over every head', () => {
+    for (const [width, height] of [[360, 640], [390, 780], [412, 915], [768, 1024], [800, 1280], [780, 360], [844, 390], [1180, 800], [1280, 800], [1920, 1000]]) for (let many = 1; many <= 4; many++) {
+        const { across, spots, sheet } = layoutOf(width, height, many), where = `${width}x${height}, ${many}`, wide = across ? width * 0.52 : width;
+        assert.ok(sheet.y + sheet.size <= Math.min(...spots.map(({ foot, tall }) => foot - tall * 1.635)), `${where}: ${JSON.stringify(sheet)}`);
+        assert.ok(sheet.size >= 96 && sheet.x >= wide / 2 + 48 && sheet.x + sheet.size <= wide, where);
+    }
+});

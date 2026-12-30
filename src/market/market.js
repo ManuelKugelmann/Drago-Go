@@ -86,7 +86,7 @@ export async function openMarket({ friend, grade, list = null }) {
         till.node.append(weighing.node);
         const scene = createNearer(square, stall.node, spot);
         screen.append(scene.node, till.node, header, says);
-        const sheet = wanted && createSheet({ brief: true });
+        const sheet = wanted && createSheet();
         if (sheet) { sheet.show(wanted.rows); screen.classList.add('errands'); header.after(sheet.node); }
         document.body.append(screen);
         const ask = createAsk({ host: screen, subject: 'maths', grade, own: () => { show(); return deal.question; }, onAnswer: answered, done: () => rest() });

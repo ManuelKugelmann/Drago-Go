@@ -213,6 +213,7 @@ ${LAID.known}${DABBED}
 #endif
 ${LAMPS_ON}
 float litAt(vec3 n, float more) { return smoothstep(edge.x, edge.y, dot(n, sun) * .5 + .5 + more); }
+float throughAt(vec3 n) { return max(litAt(n, 0.), .92 * litAt(-n, 0.)); } // the sun shines through what is thin: with one side only, all of a tuft would go dark at once when the tail swings
 // In sun or shade, and by the lamps near by; darker towards its feet
 vec3 shone(vec3 c, vec3 n, vec3 shade, float lit) {
     vec3 round_ = mix(vec3(1.), mix(below, above, smoothstep(-.8, .7, n.y)), thrown * mix(1., .25, lit)); // most of it where the sun does not come
@@ -403,7 +404,7 @@ void main() {
 #ifdef LAID
     if (hide > .01 && vRough < -1.5) n = bent(n, (dab.b - .5) * dabHow.z * hide);
 #endif
-    float sunny = sunnyAt(n, brushed, paint.a, 1.);
+    float sunny = vRough < -2.5 ? throughAt(n) : sunnyAt(n, brushed, paint.a, 1.);
     c = brushedOver(shone(c, n, shadeAt(own ? 1. : distance(paint.rgb, bellyTone)), vRough < -.5 && vRough > -2.5 && covered > 0. ? mix(1., sunny, hide * .9) : sunny), n, sunny, brushed, 0.);
     ${LAST}
 }`;
@@ -419,7 +420,7 @@ void main() {
         if (vUv.y > 80.) c *= 1. + .34 * (texture2D(dabs, vec2(vUv.x * 5., vUv.y * 2.6)).a - .5) * vec3(1.15, 1., .75); // a mushroom is painted in strokes as its dragon is
 #endif
     }
-    if (vUv.y < 80. || vUv.y > PLUMES) lit = max(lit, .92 * litAt(-n, 0.)); // the sun shines through a wing
+    if (vUv.y < 80. || vUv.y > PLUMES) lit = throughAt(n);
     c = shone(rainbowed(c), n, cool, lit);
     ${LAST}
 }`;
