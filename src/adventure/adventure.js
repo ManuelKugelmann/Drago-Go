@@ -67,6 +67,7 @@ function pictureOf(friend, place) {
 
 const quietly = (promise) => Promise.resolve(promise).catch((error) => console.warn(error));
 
+const KEPT_IN_SIGHT = new Set(['shrine', 'exit', 'chest', 'captive']); // what the words of the place do not lie on where they have the choice
 const COUNTED = ['', '', 'zwei', 'drei', 'vier', 'fünf']; // so many ember crystals a place gives at most (crystalsBrought)
 const YOUNG = 0.5; // how grown the dragon is that the void holds: smaller than most that come to free it
 /** The two pictures of the dragon the void holds in this place, by the names thingsArt.js asks for: asleep while it is held, glad once it is free. They are made, not loaded; without them only the void is seen. */
@@ -156,10 +157,11 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     }
     const carried = createCarried(root, island), spoken = createSpoken(root);
     const showBag = () => carried.show(state);
+    const inSight = () => island.things.filter(({ kind }) => KEPT_IN_SIGHT.has(kind)).map((thing) => spotOf(scene, thing)).filter(Boolean); // for the words of a phone held sideways (spoken.js)
     function draw() {
         if (left) return; // what stays is its last picture
         drawScene(scene, canvas, state, walking.pose(), walking.target());
-        spoken.lay(spotOf(scene, walking.pose()), finished, carried.lay(scene, walking.pose(), finished));
+        spoken.lay(spotOf(scene, walking.pose()), finished, carried.lay(scene, walking.pose(), finished), inSight);
     }
     const keep = () => quietly(update('adventure', {}, (all) => {
         const states = { ...savedStates(all?.[friend.id]) };
