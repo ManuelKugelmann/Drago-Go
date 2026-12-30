@@ -36,7 +36,7 @@ import { askQuietly } from './quiet.js';
 import { scriptsOf } from './scripts/index.js';
 
 const ROW_PX = 52, PLACE = 'deep/library-behind', PAINTED = [768, 1344];
-const shownOf = new Map(), BEGUN = Math.floor(Math.random() * 60); // chapter id -> how many lessons of it there were since the game was opened; where their round begins (60: every number of scripts up to 6 divides it)
+const shownOf = new Map(), BEGUN = Math.floor(Math.random() * 420); // chapter id -> how many lessons of it there were since the game was opened; where their round begins (420: every number of scripts up to 7 divides it)
 const large = (name) => name[0].toUpperCase() + name.slice(1);
 
 function lamps(number) {

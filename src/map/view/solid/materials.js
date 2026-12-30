@@ -178,7 +178,8 @@ const COUNTRY = `uniform sampler2D cover, realm; uniform vec3 coverAt;
         // crowns, some of them warmer; the wide dabs make groves of them, and between them the ground shows: the trees near by stand loosely, too
         float lit = clamp(by.b * 1.25 - 0.18 + 0.9 * dab, 0.0, 1.0);
         c = mix(c, woodIn(mix(vec3(0.23, 0.38, 0.27), vec3(0.42, 0.55, 0.30), lit), smoothstep(0.10, 0.75, 0.6 * lit + 0.4 * small.g), clamp(2.0 * small.r - 0.5, 0.0, 1.0)), there.x * (0.66 + 0.34 * smoothstep(0.42, 0.54, by.g)));
-        return mix(c, vec3(0.93, 0.96, 1.0) * (0.80 + 0.2 * (1.0 - there.x)), 0.93 * weather.w);
+        // snow lies on the tops of a wood, and between them the twigs show
+        return mix(c, vec3(0.93, 0.96, 1.0) * (0.80 + 0.2 * (1.0 - there.x)), 0.93 * weather.w * (1.0 - there.x * mix(0.62, 0.12, smoothstep(0.30, 0.62, lit))));
     }`;
 
 // The painting of a surface as a factor: middle grey is 1. Seen once more much larger and turned, so a wide meadow does
