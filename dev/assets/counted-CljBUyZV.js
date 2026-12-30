@@ -1,0 +1,1 @@
+import{os as e}from"./index-CUqs7-1E.js";function t(t,n){t&&e(n?`task:right`:`task:missed`,{chapter:t})}export{t};
