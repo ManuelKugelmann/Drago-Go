@@ -10,7 +10,7 @@ export const UNLOCKS = [
     { id: 'purse', stars: 5, where: 'home', line: 'Sterne für dich! Damit machen wir es hier schöner.' },
     { id: 'library', stars: 10, where: 'home', line: 'Hier sind Bücher! Hilfst du mir?' },
     { id: 'chest', stars: 25, where: 'home', line: 'In der Kiste sind noch mehr Spiele. Such dir eins aus!' },
-    { id: 'portals', stars: 35, where: 'map', line: 'Da leuchtet ein Portal! Komm, wir gehen durch.' },
+    { id: 'portals', stars: 35, where: 'map', line: 'Siehst du den Kristall? Das ist ein Portal. Komm!' },
     { id: 'garden', stars: 50, where: 'home', line: 'Hier duftet es! Hilfst du mir?' },
     { id: 'market', stars: 70, where: 'home', line: 'Da pfeift ein Zug! Hilfst du mir?' },
     { id: 'photo', stars: 85, where: 'home', line: 'Machst du ein Foto von mir?' },

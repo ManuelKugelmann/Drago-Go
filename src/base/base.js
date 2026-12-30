@@ -413,6 +413,10 @@ export async function openBase({ berry = false, to = null } = {}) {
         }
         /** In the main cavern: a star flies into the purse, or one of the dragons goes to stones that can be cleared now. What belongs to a dragon that has come is shown there (greet). -> whether there was something */
         async function showNew() {
+            if (due && hollow.waits()) { // on a slow phone the child may be somewhere else by the time there is something to be seen: then it is shown another time
+                await hollow.seen();
+                if (closed || busy || cavern || partner) return true;
+            }
             const who = due && helper(), work = who && DISCOVERIES.find((one) => one.id === due.id), { id, line } = due ?? {};
             if (!who || (!work && id !== 'purse')) return false;
             met(id);
