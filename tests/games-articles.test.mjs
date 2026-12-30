@@ -4,7 +4,7 @@ import { WORDS, NEEDED, newRound, isRight, isWon } from '../src/games/articles/r
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { MORE_WORDS } from '../src/data/english.js';
 import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
-import { LONGEST_ON_A_SIGN, SORTS, SORTS_BY_GRADE } from '../src/data/sorts.js';
+import { LONGEST_ON_A_SIGN, LONGEST_ON_THE_BOARD, SORTS, SORTS_BY_GRADE } from '../src/data/sorts.js';
 import { seeded } from './seeded.mjs';
 
 const FIRST = [...NOUNS, ...VERBS, ...ADJECTIVES];
@@ -62,7 +62,7 @@ test('German: every grade sorts what it has learnt, in three bins that stay, eac
                 assert.ok(round.items.filter(({ right }) => right === bin).length >= 3, `grade ${grade}, ${round.prompt}: ${bin}`);
                 assert.ok(Math.max(...bin.split(' ').map((word) => word.length)) <= LONGEST_ON_A_SIGN, bin);
             }
-            for (const item of round.items) assert.ok(item.why && item.why.length <= 100 && item.word.length <= 45, `${item.word}: ${item.why}`);
+            for (const item of round.items) assert.ok(item.why && item.why.length <= 100 && item.word.length <= LONGEST_ON_THE_BOARD, `${item.word}: ${item.why}`);
         }
         assert.deepEqual(asked, new Set(kinds.map((id) => SORTS[id].ask)), `grade ${grade}`);
     }
