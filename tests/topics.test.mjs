@@ -228,7 +228,7 @@ test('how much of the school year is over, and which one it is', () => {
 
 test('from class 5 on the lessons named in the curriculum say when a topic of maths begins', () => {
     for (const [grade, parts] of Object.entries(MATHS_LESSONS)) {
-        const listed = parts.flatMap(([, kinds]) => kinds).filter(Boolean).map((kind) => `${MATHS}:${kind}`), usual = listed.map((id) => USUAL_FROM[grade][id]);
+        const listed = parts.flatMap(([, kinds]) => kinds).map((kind) => `${MATHS}:${kind}`), usual = listed.map((id) => USUAL_FROM[grade][id]);
         assert.deepEqual(listed.toSorted(), topicsOf(MATHS, Number(grade)).map(({ id }) => id).toSorted(), grade);
         assert.ok(usual.every((share, i) => share >= 0.05 && share < 1 && (!i || share > usual[i - 1])), `${grade}: ${usual}`);
     }

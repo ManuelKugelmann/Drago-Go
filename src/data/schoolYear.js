@@ -27,7 +27,7 @@ const fromLessons = (parts, ends = 1) => {
     return Object.fromEntries(parts.flatMap(([lessons, kinds]) => {
         const begins = kinds.map((kind, i) => [`math:${kind}`, BEGINS + (ends - BEGINS) * (before + (lessons * i) / kinds.length) / all]);
         before += lessons;
-        return begins.filter((_, i) => kinds[i]);
+        return begins;
     }));
 };
 
