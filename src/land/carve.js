@@ -1,7 +1,7 @@
 // The shovel cuts along the finger: a round blade that takes away what it goes over. The same stroke makes the same hole from whichever end it is drawn, in one go or in many steps:
 // a point remembers only how near the blade came. Lumps, the deep rock and the ground that bears something stay whole, with their own edges. Pure.
 import { DIG } from '../data/land.js';
-import { cellAt, dugIn, withCut } from './cells.js';
+import { cellAt, dugIn, isGround, withCut } from './cells.js';
 import { NET, alike, openShare, remembered, written } from './field.js';
 import { bears } from './garden.js';
 import { chance } from './ground.js';
@@ -14,7 +14,7 @@ function besideWay(x, y, [ax, ay], [bx, by]) {
     return Math.hypot(x - ax - dx * share, y - ay - dy * share);
 }
 
-/** field: of field.js, ground and soil as there; seed: of the land. Points are [x, y] in cells. -> { gives, stroke, taken, tidied, filled } */
+/** field: of field.js, ground and soil as there; seed: of the land. Points are [x, y] in cells. -> { gives, stroke, taken, tidied, fitted } */
 export function createShovel({ field, ground, soil, seed }) {
     /** The blade is not quite even: a little wider here and narrower there, always the same at one place. */
     function bladeAt(x, y) {
@@ -36,6 +36,8 @@ export function createShovel({ field, ground, soil, seed }) {
     function stroke(land, a, b = a) {
         let next = land;
         for (const [x, y] of reached(a, b)) {
+            const cell = cellAt(ground, land, x, y);
+            if (isGround(cell) && !soil(cell)) continue; // what is built stands or comes away whole: a cut in it would mean nothing
             const before = field.at(land, x, y), firm = field.apart(x, y, (u, v) => gives(land, u, v) === false);
             const cut = written(before.map((far, n) => {
                 const px = x + NET[n][0], py = y + NET[n][1];
@@ -45,13 +47,15 @@ export function createShovel({ field, ground, soil, seed }) {
         }
         return next;
     }
-    /** Earth was set back into these cells: where the shovel had cut through one beside them, that is filled as far as the new clod reaches. */
-    const filled = (land, cells) => cells.reduce((done, [cx, cy]) => {
+    /** These cells have changed: earth was set back into them, or a piece was taken out. Where the shovel had cut through one beside them, that is filled or opened as far as their clods reach. */
+    const fitted = (land, cells) => cells.reduce((done, [cx, cy]) => {
+        const cell = cellAt(ground, done, cx, cy), earth = soil(cell);
+        if (!earth && isGround(cell)) return done; // a piece: neither ground nor hole
         let next = done;
         for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
             const cut = dugIn(next, x, y);
             if (!cut) continue;
-            const clod = field.apart(x, y, (u, v) => u === cx && v === cy), now = written(field.at(next, x, y).map((far, n) => Math.max(far, -clod[n])));
+            const clod = field.apart(x, y, (u, v) => u === cx && v === cy), now = written(field.at(next, x, y).map((far, n) => (earth ? Math.max(far, -clod[n]) : Math.min(far, clod[n]))));
             if (now !== cut) next = withCut(next, x, y, now);
         }
         return next;
@@ -60,5 +64,5 @@ export function createShovel({ field, ground, soil, seed }) {
     const taken = (land, way) => reachedOn(way).filter(([x, y]) => gives(land, x, y) && openShare(field.at(land, x, y)) > 0.5);
     /** And when they are taken: the land without the cuts that tell nothing the cells do not tell themselves. */
     const tidied = (land, way) => reachedOn(way).reduce((next, [x, y]) => (dugIn(next, x, y) && alike(field.at(next, x, y), field.natural(next, x, y)) ? withCut(next, x, y, null) : next), land);
-    return { gives, stroke, taken, tidied, filled };
+    return { gives, stroke, taken, tidied, fitted };
 }

@@ -24,7 +24,7 @@ import { darkNow } from '../sunset.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
-import { afterBuild, afterDig, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
+import { afterBuild, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
 import { createShovel } from './carve.js';
 import { cellAt, hitLump, isGround, isSoil, lumpGone, validLand } from './cells.js';
 import { createClods } from './clods.js';
@@ -43,7 +43,7 @@ import { createPainter } from './paint.js';
 import { createPrice } from './price.js';
 import { roomOf } from './room.js';
 import { picturesBox } from './stood.js';
-import { createStroke, scoops } from './stroke.js';
+import { createStroke } from './stroke.js';
 import { watchLand } from './touch.js';
 
 const START = -3; // the column the dragon stands in at first, beside the middle
@@ -233,35 +233,38 @@ export async function openLand({ friend, grade }) {
             comes(gone, end);
             if (Object.values(back).some(Boolean)) purseTo(gather(have, back), back, gone[0]);
         }
+        /** What the shovel has done, in these cells or up to that end. */
+        function lift(work, cells, end = null) {
+            const { land: next, plan } = work.lifted();
+            if (next !== land) return dug(next, plan, end);
+            const there = cells.map(([x, y]) => cellAt(ground, land, x, y));
+            if (there.some(({ kind }) => kind === 'deep')) say(LAND_WORDS.deep); else if (there.length === 1 && isGround(there[0]) && !there[0].lump) say(LAND_WORDS.stands);
+        }
         /** The finger draws a line with the shovel, and lifts it. */
         function line(at) {
             if (counting) return;
-            const point = painter.pointOf(...at);
-            if (stroke) stroke.to(point); else { leaveAsk(); counts = []; frame = null; stroke = createStroke(tools, land, point); }
+            if (!stroke) { leaveAsk(); counts = []; frame = null; stroke = createStroke(tools, land); }
+            stroke.to(painter.pointOf(...at));
             const cells = stroke.met();
             ghost = cells.length ? { kind: 'dig', cells } : null;
             show();
         }
         function lined() {
             if (!stroke) return;
-            const { land: next, plan, end } = stroke.lifted();
+            const work = stroke, end = work.end();
             stroke = ghost = null;
-            if (next !== land) dug(next, plan, end); else if (cellAt(ground, land, ...end.map(Math.floor)).kind === 'deep') say(LAND_WORDS.deep);
+            lift(work, [end.map(Math.floor)], end);
             show();
         }
         function dig(cells) {
-            const plan = digPlan(ground, land, cells);
-            if (cells.length === 1 && plan.lump) return open({ id: `lump ${plan.lump.id}`, lump: plan.lump });
-            if (cells.length === 1 && scoops(tools, land, cells[0])) { const { land: next, plan: scooped } = createStroke(tools, land, cells[0].map((part) => part + 0.5)).lifted(); return dug(next, scooped); }
-            const gone = [...plan.takes, ...plan.things.flatMap(roomOf)];
-            if (!gone.length) {
-                if (cells.some(([x, y]) => cellAt(ground, land, x, y).kind === 'deep')) say(LAND_WORDS.deep); else if (cells.length === 1 && isGround(cellAt(ground, land, ...cells[0]))) say(LAND_WORDS.stands);
-                return;
-            }
-            dug(afterDig(ground, land, plan), plan);
+            const { lump } = cellAt(ground, land, ...cells[0]);
+            if (cells.length === 1 && lump) return open({ id: `lump ${lump.id}`, lump });
+            const work = createStroke(tools, land);
+            cells.forEach(work.scoop);
+            lift(work, cells);
         }
-        /** The land with a piece in these cells; earth that is set back fills the shovel's cuts beside it too. */
-        function withPieces(thing, sets) { const next = afterBuild(ground, land, thing, { sets }); return thing === 'earth' ? tools.shovel.filled(next, sets) : next; }
+        /** The land with a piece in these cells; the shovel's cuts beside them follow. */
+        function withPieces(thing, sets) { const next = afterBuild(ground, land, thing, { sets }); return tools.shovel.fitted(next, sets); }
         function build(thing, cells) {
             const plan = buildPlan(ground, land, thing, cells);
             if (!plan.sets.length) { if (plan.loose) say(LAND_WORDS.loose); return; }
