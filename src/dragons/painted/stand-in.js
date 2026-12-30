@@ -2,7 +2,7 @@
 // stands in its place and breathes: one for each kind and way to rest, made by scripts/stand-ins.mjs. Its painting would look like another dragon,
 // so the still pictures stay where a form cannot be made at all. Of a dragon that lives with the child there may be some of its own (own-stills.js).
 import { artPath } from '../../art.js';
-import { MANE_COLOURS } from '../../data/dragonManes.js';
+import { MANED_KINDS } from '../../data/dragonManes.js';
 import { MOODS } from '../../data/dragonMoods.js';
 import { unpacked } from '../../unpacked.js';
 import { HOME } from '../form/neck.js';
@@ -23,15 +23,16 @@ export function restingFrame(cell) {
 }
 const HEAD = 0.3, BREATHES = 0.012, SHADE = { high: 0.05, much: 0.5 }, FILLS = 0.86; // how much smaller it is where a picture has little room beside it
 
+const MANED = new Map(Object.values(MANED_KINDS).flat().map(({ look }) => [look.element, look]));
 /** The still pictures of this dragon: { name, ways: those there are }. One with a mane has its own, which only stand: it looks like no other of the kind it is built on. */
-export const stillsOf = ({ species, look }) => (Object.hasOwn(MANE_COLOURS, look?.element ?? '') ? { name: `maned-${look.element}`, ways: ['standing'] } : { name: species, ways: Object.values(WAYS).map((way) => way.in) });
+export const stillsOf = ({ species, look }) => (MANED.has(look?.element) ? { name: `maned-${look.element}`, ways: ['standing'] } : { name: species, ways: Object.values(WAYS).map((way) => way.in) });
 /** cells: of motion.js -> a promise of these pictures for them, { standing, sitting, lying }, or null: there is none for the first */
 export async function standInsOf(dragon, ...cells) {
     const { name, ways: all } = stillsOf(dragon), ways = [...new Set(cells.map((cell) => (all.includes(wayOf(cell).in) ? wayOf(cell).in : all[0])))], found = await Promise.all(ways.map((way) => unpacked(artPath(`dragons/${way}/${name}`)).catch(() => null)));
     return found[0] && Object.fromEntries(ways.map((way, i) => [way, found[i]]).filter(([, picture]) => picture));
 }
 /** Whether these pictures show the dragon itself, not only another one of its kind: it has nothing of its own and is about as old as the one that was drawn. */
-export const isLikeItsKind = ({ look, ribbon }, growth) => !ribbon && !Object.keys(look ?? {}).length && Math.abs(growth - DRAWN.growth) <= LIKE;
+export const isLikeItsKind = ({ look, ribbon }, growth) => !ribbon && Object.keys(look ?? {}).length === Object.keys(MANED.get(look?.element) ?? {}).length && Math.abs(growth - DRAWN.growth) <= LIKE;
 /** The way it rests that is shown for this cell: one there is a picture of. */
 const shownFor = (pictures, cell) => (pictures[wayOf(cell).in] ? wayOf(cell) : Object.values(WAYS).find((way) => pictures[way.in]));
 

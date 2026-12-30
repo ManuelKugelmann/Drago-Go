@@ -43,7 +43,7 @@ test('what the owner has chosen stays whole: each has all of the look of its fam
         assert.equal(painted, undefined, 'whoever draws it need not know of it');
         for (const [key, value] of Object.entries(family.look)) assert.equal(rest[key], value, `${id} ${key}`);
         for (const key of Object.keys(rest)) assert.ok(Object.hasOwn(family.look, key) || MORE.includes(key), `${id} ${key}`);
-        assert.ok(!look.marks || coatOf(look), `${id}: ${look.marks}`);
+        assert.ok(!look.marks || (coatOf(look) && !MANE_COLOURS[look.element].patches), `${id}: ${look.marks} would not be seen under the patches of a giraffe`);
         assert.ok(!look.wingClaws || !['butterfly', 'dragonfly', 'stubs'].includes(look.wingType), `${id}: claws on ${look.wingType}`);
     }
 });
@@ -77,7 +77,7 @@ test('a still picture of each look stands in for it until its form is there, nev
             const bytes = new Uint8Array(readFileSync(new URL(`../public/art/dragons/${way}/${name}.webp`, import.meta.url))), [wide, high] = packedSize(bytes);
             assert.ok(Math.abs(wide / high - DRAWN.wide / DRAWN.high) < 0.01 && bytes.length < 24_000, `${name}: ${wide} x ${high}, ${bytes.length}`);
         }
-        assert.ok(!isLikeItsKind(dragon, DRAWN.growth));
+        assert.ok(isLikeItsKind(dragon, DRAWN.growth) && !isLikeItsKind(asPainted({ species: id, look: { painted: species, marks: 'tiger' } }), DRAWN.growth) && !isLikeItsKind(dragon, 1), 'at once only if it shows the dragon itself');
     }
     assert.equal(names.size, 16);
     assert.deepEqual(stillsOf({ species: 'frostling', look: { element: 'fire' } }), { name: 'frostling', ways: ['standing', 'sitting', 'lying'] });

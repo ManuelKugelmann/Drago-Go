@@ -7,6 +7,7 @@ import { GROWN } from '../data/dragonHeads.js';
 import { BORN_HEADS, OTHER_HEADED } from '../data/dragonHeadShapes.js';
 import { LASHES } from '../data/dragonLashes.js';
 import { SPECIES } from '../data/dragons.js';
+import { MANE_COLOURS } from '../data/dragonManes.js';
 import { coatOf, marksFor } from '../data/dragonMarks.js';
 import { SHAPES } from '../data/dragonShapes.js';
 import { BUILDS, STATURES } from '../data/dragonStatures.js';
@@ -56,7 +57,7 @@ function pickOf(names, share, seed, what) {
 
 /** What one with a mane has of its own besides the look of its family (data/dragonManes.js): all else would break its one colour or grow through its mane. */
 const FREE = ['wings', 'wingShape', 'wingClaws', 'eyeCut', 'pupilSize', 'irisSize', 'tongue', 'marks'];
-const fits = (key, value, { wingType }) => FREE.includes(key) && (key !== 'marks' || coatOf({ marks: value })) && (key !== 'wingClaws' || !CLAWLESS.includes(wingType));
+const fits = (key, value, { wingType, element }) => FREE.includes(key) && (key !== 'marks' || (coatOf({ marks: value }) && !MANE_COLOURS[element].patches)) && (key !== 'wingClaws' || !CLAWLESS.includes(wingType));
 /** The look of its family it has is told by the painting that one is built on. */
 const wildManed = (seed, { species, look }, born) => ({ painted: species, ...Object.fromEntries(Object.entries(wildLook(seed, species, born) ?? {}).filter(([key, value]) => fits(key, value, look))) });
 

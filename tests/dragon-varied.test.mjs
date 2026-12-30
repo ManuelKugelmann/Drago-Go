@@ -12,7 +12,7 @@ import { TONGUES } from '../src/data/dragonTongues.js';
 import { EARS_OF, FACES, GROWS, KEEPS, OFTEN } from '../src/data/dragonVaried.js';
 import { SPECIES } from '../src/data/dragons.js';
 import { formFor } from '../src/dragons/form/which.js';
-import { asPainted, paintingOf } from '../src/dragons/kinds.js';
+import { asPainted } from '../src/dragons/kinds.js';
 import { variedAtBirth } from '../src/dragons/form/varied.js';
 
 const seeds = Array.from({ length: 800 }, (_, i) => (i * 2654435761 + 17) >>> 0), KINDS = SPECIES.filter(({ id }) => KIND_GROWTHS[id]);
