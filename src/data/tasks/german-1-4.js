@@ -64,7 +64,7 @@ export const KINDS = {
         shape: 'gap', question: 'Welches Zeichen fehlt?  {text}', items: QUOTE_MARKS,
         source: 'GS Deutsch 3/4, 4.3: wörtliche Rede; Gym Deutsch 5–7, RS and MS Deutsch 5, 4.3: Redezeichen',
     },
-    joinWord: { shape: 'gap', question: 'Welches Bindewort passt?  {text}', items: JOINS, source: 'GS Deutsch 3/4, 4.3: Bindewörter; Gym, RS and MS Deutsch 5, 4.2: Konjunktionen' },
+    joinWord: { shape: 'gap', question: 'Welches Bindewort passt?  {text}', items: JOINS, source: 'GS Deutsch 3/4, 4.3: Sätze verknüpfen, auch mit geläufigen Bindewörtern; Gym, RS and MS Deutsch 5, 4.2: Konjunktionen' },
     wordField: { shape: 'pick', question: 'Zu welchem Wortfeld gehört „{word}“?', items: FIELD_WORDS, source: 'GS Deutsch 3/4, 4.3; Gym, RS and MS Deutsch 5, 4.2: Wortfelder' },
     idiom: { shape: 'pick', question: 'Was heißt „{word}“?', items: IDIOMS, source: 'GS Deutsch 3/4, 2.4; Gym Deutsch 6 and MS Deutsch 7, 4.1: Redewendungen, Redensarten' },
     wordBreak: { shape: 'pick', question: 'Wie trennt man „{word}“ am Ende der Zeile?', items: PARTED, source: 'GS Deutsch 3/4, 4.4; Gym Deutsch 5, 4.3: Silbentrennung; MS Deutsch 5 and 7, 4.3: Worttrennung' },

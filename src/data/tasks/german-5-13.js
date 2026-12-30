@@ -27,10 +27,10 @@ export const KINDS = {
     },
     relativeWord: { shape: 'gap', question: 'Welches Wort passt?  {text}', items: RELATIVES, source: 'Gym Deutsch 6, 4.2: Relativsatz; RS Deutsch 5 and MS Deutsch 7, 4.2: Relativpronomen' },
     apartOrNot: { shape: 'gap', question: 'Wie schreibt man es?  {text}', items: APART_OR_NOT, source: 'Gym, RS and MS Deutsch 7, 4.3: Getrennt- und Zusammenschreibung, Nominalisierung' },
-    argument: { shape: 'sort', question: 'Was ist das?  {text}', groups: ARGUMENT_NAMES, even: true, items: ARGUMENTS, source: 'Gym Deutsch 6, 1.3 and 7, 3.2: Behauptung, Begründung, Beispiel' },
+    argument: { shape: 'sort', question: 'Was ist das?  {text}', groups: ARGUMENT_NAMES, even: true, items: ARGUMENTS, source: 'Gym Deutsch 6, 1.3 and 7, 3.2: Behauptung, Begründung, Beispiel; MS 6, 3.2: Behauptung and Begründung, 8, 3.2: Beispiele; RS from 5, 1.3 on: argumentieren, without these three names' },
     textKind: {
         shape: 'sort', question: 'Welche Textsorte ist das?  {text}', groups: TEXT_KIND_NAMES, even: true, items: TEXT_KINDS,
-        source: 'Gym, RS and MS Deutsch 5, 2.2: Märchen, Fabel; GS 3/4 and Gym 6: Sage; Gym and RS 7: Ballade; RS 7, 2.3: Bericht (Anleitung: game\'s own)',
+        source: 'Gym, RS and MS Deutsch 5, 2.2: Märchen, Fabel; GS 3/4 and Gym 6: Sage; Gym and RS 7: Ballade; RS 6 and 7, 2.3: Bericht, at the Gymnasium only as informierende Texte (Anleitung: game\'s own)',
     },
     passive: { shape: 'gap', question: 'Passiv – was passt?  {text}', items: PASSIVES, source: 'Gym Deutsch 6, 4.2: Aktiv und Passiv' },
     dasDass: { shape: 'gap', question: 'das oder dass?  {text}', items: DAS_DASS, source: 'Gym Deutsch 6, 4.3: das/dass-Schreibung' },
