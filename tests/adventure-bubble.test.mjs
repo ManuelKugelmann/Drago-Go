@@ -74,7 +74,7 @@ test('the words take the right corner, at the thumb, while nothing of the pictur
 
 test('with the shrine in the right corner they take the left one', () => {
     assert.equal(cornerFor(corners, [thing(390, 180), thing(600, 310)]), 'left');
-    assert.equal(cornerFor(corners, [thing(600, 280)]), 'left', 'its foot reaches under the words');
+    assert.equal(cornerFor(corners, [thing(600, 290)]), 'left', 'its foot reaches under the words');
     assert.equal(cornerFor(corners, [thing(600, 240)]), 'right', 'a thing that ends above the words is not under them');
 });
 
@@ -82,4 +82,19 @@ test('with both corners taken they take the one with less under them', () => {
     assert.equal(cornerFor(corners, [thing(600, 310), thing(650, 320), thing(100, 320)]), 'left', 'one thing against two');
     assert.equal(cornerFor(corners, [thing(600, 320), thing(20, 320)]), 'left', 'a thing half out of the left corner against a whole one');
     assert.equal(cornerFor(corners, [thing(600, 320), thing(172, 320)]), 'right', 'as much under them on both sides: at the thumb');
+});
+
+test('words that follow others keep their corner unless the other one has fewer things under it', () => {
+    const both = [thing(600, 320), thing(20, 320)];
+    assert.equal(cornerFor(corners, both, 'right'), 'right', 'less of a thing at the left is no reason to go over');
+    assert.equal(cornerFor(corners, both, 'left'), 'left');
+    assert.equal(cornerFor(corners, [], 'left'), 'left', 'nothing under them on either side: they stay');
+    assert.equal(cornerFor(corners, [thing(100, 320)], 'left'), 'right', 'something has come under them: over to the free corner');
+    assert.equal(cornerFor(corners, [thing(600, 320)], 'right'), 'left');
+});
+
+test('a thing that only just reaches under the words does not count', () => {
+    assert.equal(cornerFor(corners, [thing(600, 275)]), 'right', '3 px of its foot');
+    assert.equal(cornerFor(corners, [thing(430, 320)]), 'right', '6 px of its side');
+    assert.equal(cornerFor(corners, [thing(600, 285)]), 'left', 'a third of a tile');
 });

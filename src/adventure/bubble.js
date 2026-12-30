@@ -25,19 +25,21 @@ export const hangsAtDragon = (width, height) => width > height && height > 480;
 /** Whether a window is a phone held sideways: there the words lie in a lower corner (adventure.css has the same numbers). */
 export const liesInCorner = (width, height) => width >= 560 && height <= 480;
 
-const STAND = { half: 0.6, up: 1.1, down: 0.4 }; // tiles a thing takes in the picture, from the middle of its tile
+const STAND = { half: 0.6, up: 1.1, down: 0.4, least: 0.2 }; // tiles a thing takes in the picture, from the middle of its tile; so much of it under the words counts
 
 /**
  * The lower corner for the words on a phone held sideways: the right one, at the thumb, unless something of the picture lies under them there and
  * less of it would at the left. boxes: { left, right }, where the words lie in either corner, each { left, top, right, bottom } in px; spots: [{ x, y, unit }] of
- * the dragon and of the things that should stay in sight. -> 'left' | 'right'
+ * the dragon and of the things that should stay in sight; was: the corner of the words before, which they only leave for one with fewer things under them,
+ * so they do not go to and fro while the picture moves a little. -> 'left' | 'right'
  */
-export function cornerFor(boxes, spots) {
+export function cornerFor(boxes, spots, was = null) {
     const under = (box) => spots.reduce((all, { x, y, unit }) => {
         const wide = Math.min(box.right, x + unit * STAND.half) - Math.max(box.left, x - unit * STAND.half);
         const high = Math.min(box.bottom, y + unit * STAND.down) - Math.max(box.top, y - unit * STAND.up);
-        return wide > 0 && high > 0 ? { things: all.things + 1, px: all.px + wide * high } : all;
+        return wide > unit * STAND.least && high > unit * STAND.least ? { things: all.things + 1, px: all.px + wide * high } : all;
     }, { things: 0, px: 0 });
     const left = under(boxes.left), right = under(boxes.right);
-    return left.things < right.things || (left.things === right.things && left.px < right.px) ? 'left' : 'right';
+    if (left.things !== right.things) return left.things < right.things ? 'left' : 'right';
+    return was ?? (left.px < right.px ? 'left' : 'right');
 }

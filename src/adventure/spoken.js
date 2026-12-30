@@ -28,7 +28,8 @@ export function createSpoken(root) {
     function corner(spots) {
         const at = (left) => { talk.classList.toggle('at-left', left); return lying(); };
         if (!liesInCorner(size.width, size.height)) return talk.classList.remove('at-left');
-        at(cornerFor({ left: at(true), right: at(false) }, spots) === 'left');
+        const was = read === null ? null : talk.classList.contains('at-left') ? 'left' : 'right';
+        at(cornerFor({ left: at(true), right: at(false) }, spots, was) === 'left');
     }
     const balloon = speaks(words, () => (tip === null ? null : [Math.round(tip / STEP) * STEP, above ? words.offsetHeight + MOUTH : -MOUTH]));
     const point = (px) => { if (px === tip) return; tip = px; balloon.again(); };
@@ -50,8 +51,8 @@ export function createSpoken(root) {
             if (hangs !== talk.classList.contains('at-dragon')) { put(hangs ? 'translate(0, 0)' : null, false); said = null; tall = 0; was = undefined; } // measured as it is laid out there
             if (key !== said || !box) {
                 if (hangs) talk.classList.remove('at-left');
-                else if (words.textContent !== read) corner([here, ...things()].filter(Boolean)); // a button that comes to words being read moves nothing
-                read = hangs ? null : words.textContent;
+                else if (words.textContent && words.textContent !== read) corner([here, ...things()].filter(Boolean)); // a button that comes to words being read moves nothing, and no words keep the corner of the last ones
+                read = hangs ? null : words.textContent || read;
                 measure(key);
             }
             if (!hangs) return point(here ? Math.round(Math.max(CORNER, Math.min(box.width - CORNER, here.x - (box.left - size.left)))) : tip);
