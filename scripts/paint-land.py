@@ -1,6 +1,5 @@
 """Paints what the endless land behind the garden is made of and what one holds there, public/art/land/, by code.
-Seamless tiles, 512 x 512, in the manner of the layers of "Steinschatz" (paint-layers.py): the face of hewn stone, boards, straw, fibre plants, roots, a vein of crystals.
-The earth, 1024 x 1024: most of what one sees of the land is earth, so it is large and nothing in it comes back soon.
+Seamless tiles, 512 x 512, in the manner of the layers of "Steinschatz" (paint-layers.py): the face of hewn stone, boards, straw, fibre plants. Earth, roots and the vein of crystals: paint-underground.py.
 Things, 96 x 96: glove, spyglass, shovel, crystal lamp (its crystal is the painted one of the caves), a whole small ladder for the board.
 The ladder in the land, 96 x 96, one cell each: a piece that goes on above and below, and its upper end.
 
@@ -11,7 +10,7 @@ import importlib, math, random, sys
 from cel import body, edge, mix, painted, painting
 
 layers = importlib.import_module('paint-layers')
-around, dots, pebbles, spread = layers.around, layers.dots, layers.pebbles, layers.spread
+around, dots, spread = layers.around, layers.dots, layers.spread
 ART = layers.ART.parent / 'land'
 
 
@@ -61,49 +60,6 @@ def fibre(c):
     return out
 
 
-def root(c):
-    """Thick roots that wind across, others under them from top to bottom, with bark lines and light on their upper side."""
-    out = ''
-    for y, wide, wave, tone, down in ((22, 6, 9, '#6b4d33', True), (70, 8, 7, '#6b4d33', True), (45, 4, 12, '#765638', True), (10, 8, 8, '#8d6a45', False), (56, 5, 13, '#7d5c3b', False), (38, 11, 6, '#8d6a45', False), (80, 9, 10, '#94714b', False)):
-        out += '<g transform="matrix(0 1 1 0 0 0)">' if down else '<g>'
-        p, q, a, b = c.uniform(0, 6.3), c.uniform(0, 6.3), wave * c.uniform(0.7, 1), wave * c.uniform(0.2, 0.45)
-        at = lambda x, off: y + off * wide * (1 + 0.16 * math.sin(x * math.pi / 25 + q)) + a * math.sin(x * math.pi / 50 + p) + b * math.sin(x * math.pi / 25 + q)
-        line = lambda off, dy, first=-2, last=102: 'M' + 'L'.join(f'{x} {at(x, off) + dy:.2f}' for x in range(first, last + 1, 2))
-        for dy in (-100, 0, 100):
-            if not -20 < y + dy < 120: continue
-            back = ''.join(f'L{x} {at(x, 0.5) + dy:.2f}' for x in range(102, -3, -2))
-            out += f'<path d="{line(0.62, dy)}" fill="none" stroke="#2f2015" stroke-width="{wide * 0.4:.1f}" opacity="0.35"/><path d="{line(-0.5, dy)}{back}Z" fill="{tone}" stroke="{edge(tone)}" stroke-width="0.7"/>'
-            out += f'<path d="{line(-0.32, dy)}" fill="none" stroke="#c39c6c" stroke-width="{wide * 0.13:.1f}" opacity="0.6"/><path d="{line(0.34, dy)}" fill="none" stroke="#3f2a1a" stroke-width="{wide * 0.2:.1f}" opacity="0.3"/>'
-            marks = random.Random(f'{y}')
-            for off in (-0.12, 0.06, 0.22):
-                x = marks.uniform(0, 14)
-                while x < 88:
-                    long = marks.uniform(8, 22); first = int(x) // 2 * 2; last = min(100, int(x + long) // 2 * 2)
-                    out += f'<path d="{line(off, dy, first, last)}" fill="none" stroke="#4a3120" stroke-width="0.45" stroke-linecap="round" opacity="0.6"/>'; x += long + marks.uniform(4, 12)
-        out += '</g>'
-    return dots(c, 60, (0.4, 0.9), ['#2f2015', '#8a6446'], 0.6) + out
-
-
-def crystal(x, y, turn, long, wide, tone):
-    """One crystal, seen as three faces that meet in its tip; lines in its own tone."""
-    line = mix(tone, '#5a5c86', 0.6)
-    faces = ((f'M{-wide} 0L{-wide} {-long * 0.68:.1f}L{-wide * 0.1:.1f} {-long:.1f}L{-wide * 0.3:.1f} {-long * 0.6:.1f}L{-wide * 0.3:.1f} 0Z', mix(tone, '#ffffff', 0.35)),
-             (f'M{-wide * 0.3:.1f} 0L{-wide * 0.3:.1f} {-long * 0.6:.1f}L{-wide * 0.1:.1f} {-long:.1f}L{wide * 0.45:.1f} {-long * 0.62:.1f}L{wide * 0.45:.1f} 0Z', tone),
-             (f'M{wide * 0.45:.1f} 0L{wide * 0.45:.1f} {-long * 0.62:.1f}L{-wide * 0.1:.1f} {-long:.1f}L{wide} {-long * 0.7:.1f}L{wide} 0Z', mix(tone, '#6a6c9c', 0.4)))
-    return around(x, y, long + 3, lambda px, py: f'<g transform="translate({px:.1f} {py:.1f}) rotate({turn:.0f})">' + ''.join(f'<path d="{path}" fill="{colour}" stroke="{line}" stroke-width="0.45" stroke-linejoin="round"/>' for path, colour in faces) + '</g>')
-
-
-def vein(c):
-    """Grey rock with cracks out of which crystals grow in small groups, every one another way."""
-    out = pebbles(c, 16, 17, (4, 7.5), ['#9a958f', '#8d8a8a', '#a7a198'], '#6a676c', shine=0.14)
-    for x, y in spread(c, 9, 29):
-        lean = c.uniform(0, 360)
-        out += around(x, y, 17, lambda px, py: f'<ellipse cx="{px:.1f}" cy="{py:.1f}" rx="13" ry="9.5" fill="#55535f" opacity="0.5" transform="rotate({lean:.0f} {px:.1f} {py:.1f})"/>')
-        for turn, long, wide in ((-48, 13, 2.8), (46, 14, 3), (-23, 19, 3.6), (21, 17, 3.4), (0, 23, 4.3)):
-            out += crystal(x, y, lean + turn + c.uniform(-6, 6), long * c.uniform(0.85, 1.12), wide, c.choice(['#c3c6dc', '#cfd2e8', '#b7bcd8']))
-    return out
-
-
 def wall(c):
     """The face of hewn stone, without a joint: the land draws those between its cells. Flat strokes of a brush, marks of the chisel, short cracks, a breath of moss."""
     out = '<filter id="soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="0.7"/></filter>'
@@ -129,45 +85,9 @@ def wall(c):
     return out + dots(c, 110, (0.14, 0.42), ['#7d7568', '#e2dbcd', '#8f8678'], 0.6)
 
 
-def earth(c):
-    """Loose soil: crumbs, fine roots of every length that fork, pebbles alone and in little groups, a few large stones and two snail shells."""
-    out = dots(c, 620, (0.12, 0.36), ['#3a271a', '#4a3322', '#8f6a4a', '#a07a55'], 0.55)
-    def rooted(x, y, long, side):
-        at, turn, way, branches = [(0, 0)], c.uniform(-0.35, 0.35), side * c.uniform(0.02, 0.1), ''
-        for k in range(int(long)):
-            turn = max(-1.1, min(1.1, turn + way + c.uniform(-0.28, 0.28)))
-            at.append((at[-1][0] + math.sin(turn), at[-1][1] + math.cos(turn)))
-            if k > 1 and c.random() < 0.3:
-                off, far = turn + c.choice((-1, 1)) * c.uniform(0.6, 1.1), c.uniform(1.4, 3.6)
-                (a, b), (p, q) = at[-1], (math.sin(off), math.cos(off))
-                branches += f'<path d="M{a:.2f} {b:.2f}q{p * far * 0.5 + 0.3:.2f} {q * far * 0.4:.2f} {p * far:.2f} {q * far:.2f}" stroke-width="{c.uniform(0.12, 0.2):.2f}"/>'
-        parts, strong = '', c.uniform(0.3, 0.42)
-        for k, (a, b) in enumerate(zip(at, at[1:])):  # thinner and thinner towards its end
-            parts += f'<path d="M{a[0]:.2f} {a[1]:.2f}L{b[0]:.2f} {b[1]:.2f}" stroke-width="{strong * (1 - 0.72 * k / len(at)):.2f}"/>'
-        tone, clear = c.choice(['#a98058', '#9a7450', '#b48d63']), c.uniform(0.5, 0.85)
-        return around(x, y, long + 5, lambda px, py: f'<g transform="translate({px:.2f} {py:.2f})" fill="none" stroke="{tone}" stroke-linecap="round" opacity="{clear:.2f}">{parts}{branches}</g>')
-    for x, y in spread(c, 24, 13):
-        out += rooted(x, y, c.choice((4, 5, 7, 9, 13)), c.choice((-1, 1)))
-    greys, line = ['#a08a74', '#8d7a69', '#b39c82', '#94867a', '#a58f6d'], '#3a271a'
-    def lying(x, y, r, flat):
-        return around(x, y, r * 1.5, layers.stone(c, x, y, r, r * flat, c.choice(greys), line, shine=0.2, wide=0.16))
-    for x, y in spread(c, 34, 11):
-        many = c.choice((1, 1, 2, 3, 4))
-        for k in range(many):
-            r = c.uniform(0.45, 1.25) * (1 if k == 0 else 0.6)
-            out += lying(x + (0 if k == 0 else c.uniform(1.3, 2.6) * c.choice((-1, 1))), y + (0 if k == 0 else c.uniform(-1.2, 1.4)), r, c.uniform(0.6, 0.85))
-    for x, y in spread(c, 5, 34):
-        out += lying(x, y, c.uniform(2, 3), c.uniform(0.55, 0.7))
-    for x, y, turn in ((31, 44, -20), (79, 83, 25)):
-        out += around(x, y, 3, lambda px, py: f'<g transform="translate({px} {py}) rotate({turn})" stroke="#5b4028" stroke-width="0.14" stroke-linecap="round" fill="none"><circle r="1" fill="#c3a57c"/><path d="M0.95 0.2C0.7 1.1 -0.8 0.9 -0.7 -0.1C-0.6 -0.8 0.4 -0.8 0.45 -0.1C0.4 0.4 -0.25 0.35 -0.2 0"/></g>')
-    return out
-
-
 TILES = {
-    'earth': (['6a4b33', '745338', '7c5a3d', '856344'], 84, 1.9, earth, 1024),
     'wall': (['a39b8d', 'afa799', 'b9b1a4'], 40, 1.6, wall),
     'plank': (['ab7a48', 'b98953', 'c5965f'], 46, 5, plank), 'thatch': (['a8823a', 'c29c4b'], 40, 1, thatch), 'fibre': (['4c5a2c', '5a6833'], 40, 1.4, fibre),
-    'root': (['47301f', '54382a', '614232'], 60, 1.6, root), 'vein': (['7f7c80', '8b888a', '989490'], 54, 1.6, vein),
 }
 
 
