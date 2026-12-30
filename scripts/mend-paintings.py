@@ -5,6 +5,7 @@
   town-wide      beside both joins the pavement of the middle walks on, instead of ending at a kerb that lies higher; one edge of shade, one straight wall
   fire-wide      no ink lines across the clouds, their edges soft; moon, stars and mountains as they were
   field-wide     no smear in the wood, no end of a way beside the bush on the left
+  place-forest   (after light-place.py) water instead of grass under the lower waterfall, where a dragon lays stepping stones; the foot of the rock beside it whole again
 
   python scripts/mend-paintings.py [folder] [place …]     writes public/art/deep/<place>-*.webp and their sums in one-tone.json, or only pictures to look at into the folder
 The paintings are taken from the commit BEFORE, so it can be run again. After carry_by_seam.py or one-tone.py made one of them anew, BEFORE is that commit.
@@ -44,6 +45,11 @@ SKY = dict(clear=9, line=13, dark=0.13, wide=2, calm=7, crisp=0.6, star=0.05)  #
 MOON, SPRAY = (773, 207, 62), ((735, 262, 812, 330), (0, 0, 640, 330))  # middle and radius; where dots beside a cloud are no stars
 SMEAR = (((152, 625), (206, 625), (206, 632.6), (152, 632.6)), (112, 616, 246, 632)),  # of the meadow, in the wood behind the field
 STUMP, MEADOW = ((274, 651), (290, 640), (304, 632.6), (322, 632.6), (329, 638), (332, 646), (331, 651), (332.5, 660), (332, 664), (274, 664)), 64  # the end of a way that leads nowhere, up to the edge of the bush; so many px to the left there is grass
+FOOT = ((1209, 1579), (1197, 1598), (1186, 1613), (1173, 1631), (1163, 1642))  # the rock beside the ford: its outline against the water, continued
+CRACK = ((1205, 1580), (1185.5, 1588), (1181.5, 1600), (1176, 1611), (1170, 1622), (1164, 1641))  # beside the crack inside it: so far its dark side reaches
+STONE, POOL = (1190, 1568, 1202, 1578), (1242, 1398, 1346, 1470)  # where the dark side is whole; calm water between the two waterfalls
+FORD = ((1207, 1583), (1222, 1583), (1236, 1584), (1250, 1587), (1262, 1587), (1278, 1591), (1292, 1594), (1303, 1599), (1318, 1607), (1321, 1622), (1312, 1634), (1297, 1643), (1278, 1650), (1254, 1649), (1244, 1643), (1222, 1642), (1208, 1643), (1198, 1640), (1195, 1634), (1188, 1636), (1163, 1639))
+BESIDE = (1190, 1646, 1290, 1654)  # water beside the ford: its tone
 QUALITY = {'field-wide-behind': 80}  # every ear of the corn is drawn: 40 KB for nothing one sees; all others 84
 WATER, PATCH = 26, 50  # px: so deep into a layer remains of water are looked for; px in all: a patch between stems is water from this size on
 REACH, SOFT = 6, 2.4  # px along a line that are taken together; px over which its way is measured
@@ -197,6 +203,16 @@ def field():
     yield 'field-wide-behind', colour * (1 - there) + np.roll(colour, MEADOW, 1) * there
 
 
+def ford():
+    colour = painting('place-forest'); ink = np.zeros((*colour.shape[:2], 1), np.uint8); median = lambda box: np.median(colour[box[1]:box[3], box[0]:box[2]].reshape(-1, 3), 0)
+    (x0, y0, x1, y1), (left, top, wide, high) = POOL, cv2.boundingRect(np.float32(FORD)); left, top, wide, high = left - 6, top - 6, wide + 12, high + 12; water = np.zeros_like(colour)
+    water[top:top + high, left:left + wide] = cv2.resize(colour[y0:y1, x0:x1], (wide, high), interpolation=cv2.INTER_CUBIC) + median(BESIDE) - median(POOL)
+    for points, over, blur in ((FORD + FOOT[::-1], water, 1.2), (FOOT + CRACK[::-1], np.full_like(colour, median(STONE)), 0.7)):
+        there = soft(np.float32(area(colour, points)), blur)[..., None]; colour = colour * (1 - there) + over * there
+    cv2.polylines(ink, [np.round(np.float32(FOOT) * 16).astype(np.int32)], False, 255, 2, cv2.LINE_AA, 4)
+    yield 'place-forest', colour * (1 - soft(np.float32(ink[..., 0]) / 255, 0.5)[..., None] * 0.9)
+
+
 def layers(place, spots=(), cut=lambda near: near):
     behind, near = without(painting(f'{place}-behind'), spots), cut(painting(f'{place}-near')); there = near[..., 3:]
     laid = np.dstack([near[..., :3] * there, there]); seen = behind * (1 - there) + laid[..., :3]
@@ -204,7 +220,7 @@ def layers(place, spots=(), cut=lambda near: near):
     done = smoothed(laid, seen); yield f'{place}-near', np.dstack([done[..., :3] / np.maximum(done[..., 3:], 1 / 255), done[..., 3:]])
 
 
-PLACES = {'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
+PLACES = {'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'place-forest': ford, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
 
 
 if __name__ == '__main__':
@@ -213,5 +229,5 @@ if __name__ == '__main__':
         for name, values in PLACES[place]():
             picture = Image.fromarray((values.clip(0, 1) * 255).round().astype(np.uint8))
             if folder: picture.save(folder / f'{name}.png', compress_level=1); continue
-            file = ART / f'deep/{name}.webp'; picture.save(file, quality=QUALITY.get(name, 84), method=6); sums[f'deep/{name}'] = hashlib.sha1(file.read_bytes()).hexdigest(); print(name, file.stat().st_size)
+            file = ART / f'deep/{name}.webp'; picture.save(file, quality=QUALITY.get(name, 84), method=6); sums.update({one: hashlib.sha1(file.read_bytes()).hexdigest() for one in (f'deep/{name}',) if one in sums}); print(name, file.stat().st_size)
     if not folder: NOTES.write_text(json.dumps(sums, indent=1) + '\n', newline='\n')
