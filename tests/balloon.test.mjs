@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { around, balloon, outline, towards } from '../src/kit/balloon.js';
+import { around, balloon, notches, outline, thought, towards } from '../src/kit/balloon.js';
 
 test('the outline keeps to its box, a hand\'s breadth uneven', () => {
     for (const [wide, high] of [[300, 80], [140, 120], [60, 40]]) for (const [x, y] of outline(wide, high)) assert.ok(x > -2 && x < wide + 2 && y > -2 && y < high + 2);
@@ -47,4 +47,16 @@ test('only the paper of a balloon is marked as paper, so that the child\'s own c
     const drawn = balloon(120, 60, { mouth: [60, 130] });
     assert.equal(drawn.match(/class="paper"/g).length, 2, 'the balloon and its tail');
     assert.ok(!/class="paper"[^>]*stroke/.test(drawn));
+});
+
+test('the cloud of a thought goes once round its box, has room for one mark and for three, and its bubbles hang under it', () => {
+    for (const [wide, high] of [[37, 35], [60, 35], [83, 35]]) {
+        const at = notches(wide, high), turned = at.map(([x, y]) => Math.atan2(y - high / 2, x - wide / 2)), ways = turned.map((way, i) => (turned[(i + 1) % turned.length] - way + Math.PI * 2) % (Math.PI * 2));
+        assert.ok(at.length >= 7);
+        assert.ok(Math.abs(ways.reduce((sum, way) => sum + way, 0) - Math.PI * 2) < 1e-6 && Math.max(...ways) < 1.4, 'once round, no notch over another one');
+        for (const [x, y] of at) assert.ok(Math.abs(x - wide / 2) > wide / 2 - 8 || Math.abs(y - high / 2) > high / 2 - 7, `${wide}: a notch at ${x}, ${y} lies on a mark`);
+        const drawn = thought(wide, high);
+        assert.ok(!/NaN|undefined/.test(drawn));
+        assert.equal(drawn.match(/class="paper"/g).length, 3, 'the cloud and two bubbles');
+    }
 });
