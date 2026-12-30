@@ -1,10 +1,15 @@
 // Which chapter of the exercise book has lessons of its own; several for one chapter take turns by chance. Every other chapter is taught out of its steps and tasks (plan.js).
+import { bothCommas, commaMoves, eachWithEach, filledAndWrapped, inARow, minusOnTop, whatSuitsFirst, wholeFromPart } from './amounts.js';
+import { backwards, levelThere, outsideInside, placeByPlace, sameSteepness, squaresThenRoot, upperMinusLower } from './calculus.js';
+import { alongTheBranches, countedOnce, newWhole, onAverage } from './chance.js';
 import { afterHave, smallS, yesterdayEd } from './english.js';
-import { backMoney, inThousands, smallLengths, smallLitres, smallWeights, twoRows, wayBack } from './everyday.js';
+import { backMoney, inThousands, pieceOfAUnit, smallLengths, smallLitres, smallWeights, twoRows, wayBack, whatHappens } from './everyday.js';
 import { askForIt, clapping, commaBefore, itIsDone, largeLetter, moreAndMost, moreThanOne, rightArticle, threeKinds, threeParts, twoInOne, whenItIs, whichOrThat, whoDoesIt } from './german.js';
 import { fullHour, halfPast, largestFirst, onceAround, overTheHour, toTheMinute } from './measures.js';
 import { commaUnderComma, evenedOut, forBoth, halfOfIt, lastCorner, minusTimes, placesTogether, pulledApart, putIn, sameButCoarser, squareOfSum, squaresInside, topAndBottom, turnedOver, upPerStep, whatSuits, whichPower } from './middle.js';
 import { alikeRows, backOverTheTen, fromFive, goesOn, leftOver, minusInParts, nextDoor, noughtAway, openSide, overTheTen, pairOfTen, placesOf, plusInParts, sharedOut, twiceAndHalf } from './numbers.js';
+import { asManyTimes, onlyAThird, partOfPi, piStays, whichSide } from './solids.js';
+import { closerAndCloser, noughtTimes, oneFallsOut, rootOnTop, sameHeight, signTurns, signsToo, squareFirst, timesBecomesPlus, timesOver, twoSolutions, wherePitLies } from './unknowns.js';
 import { acrossNought, firstForOne, firstThings, longestSide, sameBottom, steepness, tenPerCent, timesItself, xAlone } from './upper.js';
 
 const SCRIPTS = {
@@ -58,6 +63,44 @@ const SCRIPTS = {
     'math:slope': () => [upPerStep],
     'math:logValue': () => [whichPower],
     'math:laplace': () => [whatSuits],
+    'math:stories': () => [whatHappens],
+    'math:everydayFractions': () => [pieceOfAUnit],
+    'math:unitsComma': () => [commaMoves],
+    'math:counting': () => [eachWithEach],
+    'math:decimalDivide': () => [bothCommas],
+    'math:powerBelow': () => [minusOnTop],
+    'math:volumes': () => [filledAndWrapped],
+    'math:dataValues': () => [inARow],
+    'math:percentTurned': () => [wholeFromPart],
+    'math:linkedTerms': () => [whatSuitsFirst],
+    'math:equationWithSigns': () => [signsToo],
+    'math:equationPair': () => [oneFallsOut],
+    'math:lineCross': () => [sameHeight],
+    'math:inequality': () => [signTurns],
+    'math:squareRoot': () => [closerAndCloser],
+    'math:squareEquation': () => [twoSolutions],
+    'math:quadraticValue': () => [squareFirst],
+    'math:vertex': () => [wherePitLies],
+    'math:rootPower': () => [rootOnTop],
+    'math:manyZeros': () => [noughtTimes],
+    'math:growth': () => [timesOver],
+    'math:logRules': () => [timesBecomesPlus],
+    'math:circles': () => [piStays],
+    'math:similar': () => [asManyTimes],
+    'math:rightTriangleRatio': () => [whichSide],
+    'math:solids': () => [onlyAThird],
+    'math:radians': () => [partOfPi],
+    'math:fourField': () => [countedOnce],
+    'math:stages': () => [alongTheBranches],
+    'math:given': () => [newWhole],
+    'math:expectedValue': () => [onAverage],
+    'math:turning': () => [levelThere],
+    'math:tangent': () => [sameSteepness],
+    'math:chains': () => [outsideInside],
+    'math:antiderivative': () => [backwards],
+    'math:integral': () => [upperMinusLower],
+    'math:dotProduct': () => [placeByPlace],
+    'math:vectorLength': () => [squaresThenRoot],
     'german:article': () => [rightArticle],
     'german:syllables': () => [clapping],
     'german:plural': () => [moreThanOne],
