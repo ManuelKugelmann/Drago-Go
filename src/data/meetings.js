@@ -146,6 +146,7 @@ export const MEETING_LINES = {
     hides: 'Psst! Wer versteckt sich da?',
     found: 'Hihi, du hast mich gefunden!',
     ask: 'Weißt du das?',
+    later: 'Gut, später! Was machen wir jetzt?',
     fed: 'Mmh, lecker! Danke!',
     best: 'Oh, das mag ich am liebsten! Danke!',
     played: 'Das hat Spaß gemacht!',

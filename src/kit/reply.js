@@ -2,9 +2,16 @@
 import { speaks } from './speaks.js';
 
 const OUT = [16, 30]; // px from the middle of its lower edge to where the child is
+const LEAST = 14; // so much of the tail is there also where the next answer is nearer: it lies over its edge
 
+/** How far down the tail may hang before it comes to the next answer under it. */
+function roomUnder(button) {
+    const end = button.offsetTop + button.offsetHeight, x = button.offsetLeft + button.offsetWidth / 2 + OUT[0];
+    const under = [...button.parentElement?.children ?? []].filter((one) => one !== button && one.matches('.reply') && one.offsetTop >= end && one.offsetLeft < x && one.offsetLeft + one.offsetWidth > x);
+    return Math.max(LEAST, Math.min(OUT[1], ...under.map((one) => one.offsetTop - end)));
+}
 /** button: with its words in it, which may change. secondary: in the plain paper. -> as speaks() */
 export function reply(button) {
     button.classList.add('reply');
-    return speaks(button, () => [button.offsetWidth / 2 + OUT[0], button.offsetHeight + OUT[1]]);
+    return speaks(button, () => [button.offsetWidth / 2 + OUT[0], button.offsetHeight + roomUnder(button)]);
 }
