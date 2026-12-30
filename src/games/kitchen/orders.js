@@ -2,13 +2,13 @@
 // it cooks, in words that have to be worked out first ("¾ l Milch", "4 Zitronen zu je 40 ct", "von 14:40 bis 15:25 Uhr"), and which four scoops –
 // measures, coins or hourglasses – lie ready to put the amount together.
 import { COSTS_AT_MOST, FOODS, GOODS, KILO_AT_MOST, SCOOPS } from '../../data/kitchen.js';
-import { integer, pick } from '../../tasks/chance.js';
+import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { euros } from '../../tasks/money.js';
 import { MINUS, decimal, whole } from '../../tasks/notation.js';
 import { reachOf, within } from '../../tasks/reach.js';
 import { divideWhy, minusWhy, missingWhy, pairWhy, plusWhy, timesWhy, togetherWhy } from '../../tasks/why.js';
 import {
-    changeHow, cheaperHow, commaHow, commaPlusHow, firesHow, guestsHow, halfHow, hourPartHow, hundredHow, mixHow, namedIn, overOneHow, partHow, percentHow, quarterKiloHow, spanHow, splitHow, tenthsHow, twelfthsHow,
+    changeHow, cheaperHow, commaHow, commaPlusHow, coolingHow, firesHow, fullPriceHow, guestsHow, halfHow, hourPartHow, hundredHow, mixHow, namedIn, overOneHow, partHow, percentHow, quarterKiloHow, spanHow, splitHow, tenthsHow, tinHow, togetherHow, twelfthsHow, twiceHow, twoBillsHow,
 } from './how.js';
 
 const GAP = '\u00a0'; // number and unit stay on one line
@@ -110,6 +110,16 @@ const KINDS = {
         return { unit: 'ml', target: second * one, ask: `Wasser und Saft ${first}${GAP}:${GAP}${second}, zusammen ${amount('ml', (first + second) * one)}`, how: mixHow(first, second, one), food: 'Saft' };
     },
 
+    // a tin of the same form, two or three times as long: a flat cake of the same height takes 4 or 9 times as much, a cube 8 or 27 times
+    tin: (random) => {
+        const flat = random() < 0.5, times = flat ? pick(random, [2, 2, 3]) : pick(random, [2, 2, 2, 3]), one = stepped(random, 50, times === 3 ? 150 : 400, 50), all = one * times ** (flat ? 2 : 3);
+        return all > 4500 ? {} : { unit: 'g', target: all, ask: flat ? `Runder Fladen: ${one}${GAP}g. Nun ${times}-mal so breit, gleich dick!` : `Würfelform: ${one}${GAP}g. Nun ist die Kante ${times}-mal so lang!`, how: tinHow(one, times, flat ? 2 : 3), food: 'Teig' };
+    },
+    rising: (random) => {
+        const one = pick(random, [50, 100, 150, 200, 250]), hours = integer(random, 2, 4), target = one * 2 ** hours;
+        return target > 3000 ? {} : { unit: 'g', target, ask: `${one}${GAP}g, jede Stunde doppelt so viel. Nach ${hours}${GAP}h?`, how: twiceHow(one, hours), food: 'Drachenhefe' };
+    },
+
     // ---------- buying: what does it cost? ----------
     prices: (random, reach) => { const a = integer(random, 2, 9), b = integer(random, 2, 11); return within(reach, Math.max(a, b), a + b) ? listed(random, a * 100, b * 100, 'euros') : {}; },
     each: (random) => priced(random, factor(random), pick(random, CORE) * 100, GOODS.dear, 'euros'),
@@ -138,6 +148,16 @@ const KINDS = {
         const before = stepped(random, 200, 1200, 50), rate = pick(random, [10, 20, 25, 30, 40, 50]), target = before - (before * rate) / 100;
         return target % 5 === 0 ? buys(target, `${goodFor(random, GOODS.all, before)} für ${euros(before)}, heute ${rate}${GAP}% billiger`, cheaperHow(before, rate)) : {};
     },
+    // what it cost before the price went down
+    before: (random) => {
+        const full = stepped(random, 200, 1200, 50), rate = pick(random, [10, 20, 25, 30, 40, 50]), now = full - (full * rate) / 100;
+        return now % 5 === 0 ? buys(full, `${goodFor(random, GOODS.all, full)}: ${rate}${GAP}% billiger, nur noch ${euros(now)}. Und vorher?`, fullPriceHow(now, rate)) : {};
+    },
+    twoBills: (random) => {
+        const [one, other] = shuffled(random, GOODS.small), same = integer(random, 2, 4), first = integer(random, 2, 4), more = integer(random, 2, 3), wanted = pick(random, [3, 5, 6]), a = stepped(random, 20, 60, 5), b = stepped(random, 20, 80, 5);
+        const bill = (many) => same * a + many * b;
+        return buys(wanted * b, `${same} ${one}, ${first} ${other}: ${euros(bill(first))}. ${same} ${one}, ${first + more} ${other}: ${euros(bill(first + more))}. ${wanted} ${other}?`, twoBillsHow(bill(first), bill(first + more), more, b, wanted, other));
+    },
     otherWeight: (random) => {
         const before = pick(random, [200, 300, 400, 600]), now = pick(random, [100, 250, 300, 500, 700, 750].filter((grams) => grams !== before)), hundred = stepped(random, 40, 160, 20), target = (hundred * now) / 100;
         return target % 5 === 0 ? buys(target, `${before}${GAP}g kosten ${euros((hundred * before) / 100)}. Wir brauchen ${now}${GAP}g!`, hundredHow(before, now, hundred)) : {};
@@ -156,6 +176,15 @@ const KINDS = {
     again: (random) => { const by = integer(random, 3, 6), one = pick(random, [15, 20, 25, 35]); return by * one <= 150 ? cooks(by * one, `${by}-mal ${one}${GAP}min`, splitHow(by, one)) : {}; },
     shorter: (random) => { const hours = integer(random, 1, 3), less = stepped(random, 15, 55, 5); return cooks(hours * 60 - less, `${less}${GAP}min weniger als ${hours}${GAP}h`, `${hours}${GAP}h = ${hours * 60}${GAP}min. ${minusWhy(hours * 60, less)}`); },
     partOfHour: (random) => { const parts = pick(random, [2, 3, 4, 8, 9, 10, 14, 15, 16, 18, 20]); return cooks(parts * 5, `${twelfths(parts)}${GAP}h`, hourPartHow(parts)); },
+    // one is ready so many times while the other is ready once
+    bothFires: (random) => {
+        const times = pick(random, [1.5, 2, 2, 3, 4]), slow = pick(random, [30, 45, 60, 90, 120, 150, 180]), fast = slow / times, target = slow / (1 + times);
+        return Number.isInteger(fast) && fast % 5 === 0 && target % 5 === 0 ? cooks(target, `Ein Feuer braucht ${slow}${GAP}min, das andere ${fast}${GAP}min. Und beide?`, togetherHow(slow, fast)) : {};
+    },
+    cooling: (random) => {
+        const times = integer(random, 2, 4), rest = pick(random, [5, 10, 20]), one = pick(random, [5, 10, 15, 20]), hot = rest * 2 ** times;
+        return hot > 80 ? {} : cooks(times * one, `Noch ${hot} Grad zu heiß, alle ${one}${GAP}min halb so viel. Bis ${rest} Grad?`, coolingHow(hot, rest, one));
+    },
     // the more fires, the shorter
     fires: (random) => {
         const before = integer(random, 2, 4), now = pick(random, [2, 3, 4, 5, 6].filter((count) => count !== before)), all = pick(random, [60, 90, 120, 180, 240, 300]);

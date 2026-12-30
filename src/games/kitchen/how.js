@@ -59,3 +59,22 @@ export function hourPartHow(twelfths) {
 }
 export const firesHow = (before, now, all) => `Ein Feuer allein braucht ${before} · ${all / before} = ${quantity(all, 'min')}. ${all} : ${now} = ${all / now}.`;
 export const halfHow = (half, doubled) => `${half} + ${half} = ${half * 2}${doubled ? '' : `, also ist ${half} die Hälfte von ${half * 2}`}.`;
+/** power: 2 where only the area grows, 3 where the height does, too. */
+export const tinHow = (one, times, power) => `${times}-mal so lang${power === 3 ? ', breit und hoch' : ' und breit'}: ${Array(power).fill(times).join(' · ')} = ${times ** power}-mal so viel. ${times ** power} · ${one} = ${whole(one * times ** power)}.`;
+export const twiceHow = (one, hours) => `${hours}-mal verdoppelt: ${Array.from({ length: hours + 1 }, (_, n) => whole(one * 2 ** n)).join(', ')}. Das ist ${one} · 2${['', '', '²', '³', '⁴'][hours]}.`;
+export function coolingHow(hot, rest, one) {
+    const way = [hot];
+    while (way.at(-1) > rest) way.push(way.at(-1) / 2);
+    return `${way.join(', ')}: ${way.length - 1}-mal halbiert. ${way.length - 1} · ${one} = ${(way.length - 1) * one}.`;
+}
+/** In one and a half times the time of the slower one both have cooked whole pots, too: then twice of it is taken. */
+export function togetherHow(slow, fast) {
+    const time = Number.isInteger(slow / fast) ? slow : slow * 2, [a, b] = [time / slow, time / fast];
+    return `In ${time}${GAP}min schaffen sie ${a} + ${b} = ${a + b} Töpfe. ${time} : ${a + b} = ${time / (a + b)}.`;
+}
+/** What is left of a price that went down by rate per cent is the rest of a hundred. */
+export function fullPriceHow(now, rate) {
+    const left = 100 - rate, step = rate === 25 ? 25 : rate === 50 ? 50 : 10, one = (now * step) / left;
+    return `${euros(now)} sind ${left}${GAP}%.${left > step ? ` ${step}${GAP}% sind ${euros(now)} : ${left / step} = ${euros(one)}.` : ''} 100${GAP}% sind ${100 / step} · ${euros(one)} = ${euros((now * 100) / left)}.`;
+}
+export const twoBillsHow = (first, second, more, one, wanted, name) => `Der Unterschied: ${more} ${name} kosten ${euros(second)} ${MINUS} ${euros(first)} = ${euros(second - first)}, eins ${euros(one)}. ${wanted} · ${euros(one)} = ${euros(wanted * one)}.`;
