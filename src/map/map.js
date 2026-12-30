@@ -578,7 +578,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         element.setAttribute('aria-label', asleep ? `${dragon.name} schläft` : dragon.name);
         // The rigged dragon itself stands on the map; the drawn head is the fallback.
         try {
-            element.append(dragonImage(dragon, picturePx(), { compact: true, growth: dragon.growth, ...lookOf({ dragon, asleep }) }));
+            element.append(dragonImage(dragon, picturePx(), { compact: true, patient: true, growth: dragon.growth, ...lookOf({ dragon, asleep }) }));
         } catch (error) {
             console.warn(error);
             element.innerHTML = dragonSvg(dragon, MARKER_PX);
