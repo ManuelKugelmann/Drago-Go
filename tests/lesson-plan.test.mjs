@@ -102,3 +102,22 @@ test('after a miss at the last task its own drawing stays there, never the one o
     assert.ok(own > 40, `${own} last tasks with a drawing of their own`);
     assert.deepEqual([...wrong], []);
 });
+
+/** What is written in a drawing, number by number and word by word. */
+const written = ({ figure }) => [...drawnFigure(figure).matchAll(/<text[^>]*>(.*?)<\/text>/g)].flatMap(([, one]) => { const text = one.replace(/<[^>]*>/g, '').replace(/^\+/, ''); return [text, ...text.split(/[\s/]+/)]; });
+/** Here it is to be read off the drawing, or the same number stands there for something else, as in 4 − 4 = 0. */
+const READ_OFF = ['squaresInside: _|', 'goesOn: # + _', 'goesOn: # − _', 'acrossNought', 'topAndBottom', 'allRound: x kommt', 'twoNames: der größte: _', 'whichSide: Gegenkathete = _', 'whichSide: Hypotenuse = _', 'piStays: Umfang = _', 'fullHour', 'halfPast', 'highMiddleLong', 'evenOrOdd', 'whereItCrossesThenSteps', 'vertexFirst', 'nearerAndNearer', 'oneStepAlongTheTangent'];
+
+test('no drawing says what is asked beside it, neither before the answer nor after a miss', () => {
+    const told = new Map(), SEEDS = 10;
+    for (const subject of SUBJECTS) for (const grade of GRADES) for (const chapter of chaptersOf(subject, grade)) for (const script of scriptsOf(chapter, grade)) for (let seed = 1; seed <= SEEDS; seed++) {
+        const once = new Set();
+        for (const { ask, draw, line, alone } of lesson(chapter, grade, seeded(seed), [script])) for (const [when, one] of [['before', draw], ['after a miss', ask?.helped]]) {
+            if (!ask || !one?.figure || !written(one).includes(ask.answer)) continue;
+            once.add(`${script.name}: ${`${line.before}_`.replace(/\d+/g, '#')}|${when}${alone ? ', last task' : ''}, class ${grade}`);
+        }
+        for (const key of once) told.set(key, (told.get(key) ?? 0) + 1);
+    }
+    const often = [...told].filter(([key, times]) => times > SEEDS / 2 && !READ_OFF.some((one) => key.startsWith(one))).map(([key, times]) => `${key}: ${times} of ${SEEDS}`);
+    assert.deepEqual(often, []);
+});

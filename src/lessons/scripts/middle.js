@@ -44,9 +44,9 @@ export function squaresInside(random) {
         steps: [
             { say: `In eine Reihe passen ${a} Quadrate von 1\u00a0cm². Wie viele Reihen passen übereinander?`, draw: box({ a: `${a} cm`, h: `${h} cm` }), line: '_ Reihen', answer: h, help: 'Schau auf die Höhe des Rechtecks.' },
             { say: 'Der Flächeninhalt ist also Länge mal Breite.', line: `${a} cm · ${h} cm = _ cm²`, answer: a * h, help: `Rechne ${h} Reihen mit je ${a}.` },
-            { say: 'Und umgekehrt: Kennst du die Fläche und eine Seite, dann teile.', line: `${a * h} cm² : ${a} cm = _ cm`, answer: h, help: `${a} mal wie viel ist ${a * h}?` },
+            { say: 'Und umgekehrt: Kennst du die Fläche und eine Seite, dann teile.', draw: box({ a: `${a} cm`, h: '? cm' }), line: `${a * h} cm² : ${a} cm = _ cm`, answer: h, help: `${a} mal wie viel ist ${a * h}?` },
         ],
-        alone: back ? { say: `Und jetzt ganz allein! Ein Rechteck ist ${a * h} cm² groß und ${a} cm lang.`, line: 'Breite: _ cm', answer: h, help: 'Teile die Fläche durch die Länge.' } : { say: 'Und jetzt ganz allein! Wie groß ist die Fläche?', draw: box({ a: `${a} cm`, h: `${h} cm` }), line: 'Flächeninhalt: _ cm²', answer: a * h, help: 'Rechne Länge mal Breite.' },
+        alone: back ? { say: `Und jetzt ganz allein! Ein Rechteck ist ${a * h} cm² groß und ${a} cm lang.`, line: 'Breite: _ cm', answer: h, help: 'Teile die Fläche durch die Länge.', helped: box({ a: `${a} cm`, h: '? cm' }) } : { say: 'Und jetzt ganz allein! Wie groß ist die Fläche?', draw: box({ a: `${a} cm`, h: `${h} cm` }), line: 'Flächeninhalt: _ cm²', answer: a * h, help: 'Rechne Länge mal Breite.' },
     };
 }
 
@@ -74,7 +74,7 @@ export function sameButCoarser(random) {
             { say: 'Und jetzt unten durch dieselbe Zahl.', line: `${b} : ${by} = _`, answer: bottom, help: `${by} mal wie viel ist ${b}?` },
             { say: 'Gleich viel, nur in größeren Stücken! Schau auf die beiden Streifen.', draw: { figure: { kind: 'parts', rows: [...rows, { of: bottom, first: top, says: `${top}/${bottom}` }] } }, line: `${a}/${b} = ${top}/${bottom}`, once: true },
         ],
-        alone: { line: `${a}/${b} = _/${bottom}`, answer: top, help: `Durch welche Zahl wird aus der ${b} unten eine ${bottom}? Teile oben genauso.` },
+        alone: { line: `${a}/${b} = _/${bottom}`, answer: top, help: `Durch welche Zahl wird aus der ${b} unten eine ${bottom}? Teile oben genauso.`, helped: { figure: { kind: 'parts', rows: [...rows, { of: bottom, first: top, says: `?/${bottom}` }] } } },
     };
 }
 

@@ -2,7 +2,7 @@
 // {root}: the word or the part of it that helps, named by the row. By subject, then by the `rule` of a row in data/{german,german-secondary,english,italian}.js. At most 62 letters, so that sentence and rule stay together in the dragon's bubble.
 export const RULES = {
     german: {
-        attributeBefore: 'Es steht vor dem Nomen und sagt, wie es ist.',
+        attributeBefore: 'Es steht vor dem Nomen und beschreibt es genauer.',
         attributeOwner: 'Frag: Wessen? So ein Attribut steht im Genitiv.',
         attributeBehind: 'Es steht hinter dem Nomen und wandert immer mit ihm mit.',
         attributeClause: 'Der ganze Relativsatz beschreibt das Nomen genauer.',

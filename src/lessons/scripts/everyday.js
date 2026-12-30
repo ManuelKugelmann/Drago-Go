@@ -43,9 +43,9 @@ export function backMoney(random) {
     return {
         key: `${price},${note}`,
         steps: [
-            { say: `Es kostet ${price} €, und du zahlst mit ${note} €. Zähl vom Preis hoch: erst bis zum nächsten Zehner.`, draw: jumps(price, [first, second], 'way'), line: `${price} € + _ € = ${next} €`, answer: first, help: `Wie viele fehlen von ${ones} bis 10?` },
-            { say: 'Und von dort bis zu deinem Schein?', line: `${next} € + _ € = ${note} €`, answer: second, help: 'Zähl in Zehnern weiter.' },
-            { say: 'Beide Stücke zusammen sind dein Rückgeld.', line: `${first} € + ${second} € = _ €`, answer: first + second, help: 'Erst die Zehner, dann die Einer.' },
+            { say: `Es kostet ${price} €, und du zahlst mit ${note} €. Zähl vom Preis hoch: erst bis zum nächsten Zehner.`, draw: jumps(price, [first, second], 0), line: `${price} € + _ € = ${next} €`, answer: first, help: `Wie viele fehlen von ${ones} bis 10?` },
+            { say: 'Und von dort bis zu deinem Schein?', draw: jumps(price, [first, second], 1), line: `${next} € + _ € = ${note} €`, answer: second, help: 'Zähl in Zehnern weiter.' },
+            { say: 'Beide Stücke zusammen sind dein Rückgeld.', draw: jumps(price, [first, second]), line: `${first} € + ${second} € = _ €`, answer: first + second, help: 'Erst die Zehner, dann die Einer.' },
         ],
         alone: { given: `Preis: ${price} €, Schein: ${note} €`, say: 'Und jetzt ganz allein!', line: 'Rückgeld: _ €', answer: note - price, help: 'Zähl vom Preis aus hoch bis zu deinem Schein.' },
     };

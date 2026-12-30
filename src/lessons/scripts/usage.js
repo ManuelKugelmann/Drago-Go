@@ -92,7 +92,7 @@ export function staysBeside(random) {
     return {
         key: given,
         steps: [
-            { say: `Ein Attribut beschreibt ein Nomen genauer. ${which} ist hier gemeint?`, draw: { words: [[given]] }, line: `gehört zu „${noun}“: _`, answer: attribute, wrong: [alone, verb], help: `Was steht gleich neben „${noun}“ und sagt mehr darüber?` },
+            { say: `Ein Attribut beschreibt ein Nomen genauer. ${which} ist hier gemeint?`, draw: { words: [[given]] }, line: `gehört zu „${noun}“: _`, answer: attribute, wrong: [alone, verb], help: `Frag: „${which}?“ Welcher Teil gibt die Antwort?` },
             { say: `Mach die Probe und stell den Satz um. Was ist mit „${noun}“ mitgewandert?`, draw: { words: [[given], [turned]] }, line: 'mitgewandert: _', answer: attribute, wrong: [alone], help: `Such „${noun}“ im neuen Satz. Was steht wieder daneben?` },
             { say: 'Und was steht jetzt ganz allein vorne?', line: 'allein vorne: _', answer: alone, wrong: [attribute], help: 'Lies den unteren Satz bis zum Verb.' },
             { say: 'Was allein wandern kann, ist ein Satzglied. Was beim Nomen bleibt, ist ein Attribut.', line: `„${alone}“: _`, answer: 'Satzglied', wrong: ['Attribut'], help: 'Konnte es allein wandern?' },
