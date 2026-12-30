@@ -5,6 +5,9 @@
 // "game's own" marks a kind the plan does not name: practice in reading and in words.
 import { PICTURES, PICTURE_SENTENCES } from '../pictures.js';
 import { NOUNS, ARTICLE_NOUNS, VERBS, ADJECTIVES } from '../words.js';
+import { FIELD_WORDS, LOOKED_UP, NEIGHBOUR_LETTERS, PARTED } from '../german-lookup.js';
+import { IDIOMS } from '../german-usage.js';
+import { END_MARK_NAMES, END_MARKS, JOINS, QUOTE_MARKS, SENTENCE_KIND_NAMES, SENTENCE_KINDS } from '../german-sentences.js';
 import { PLURALS, SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_TIMES, TENSE_SENTENCES } from '../german.js';
 import { SPELLINGS_MORE } from '../german-secondary.js';
 import {
@@ -47,6 +50,24 @@ export const KINDS = {
         shape: 'sort', question: 'Welches Satzglied steht in [ ]?  {text}', groups: SENTENCE_PART_NAMES, even: true, items: SENTENCE_PARTS,
         source: 'GS Deutsch 3/4, 4.3: Subjekt, Prädikat, Objekte, Orts- und Zeitangaben',
     },
+    alphabet: { shape: 'pick', question: 'Welcher Buchstabe kommt im ABC {word}?', items: NEIGHBOUR_LETTERS, source: 'GS Deutsch 1/2, 4.4: Alphabet, nachschlagen' },
+    dictionary: {
+        shape: 'pick', question: 'Welches Wort steht im Wörterbuch vor „{word}“?', items: LOOKED_UP,
+        source: 'GS Deutsch 1/2 and 3/4, 4.4: Wörterbuch; RS Deutsch 5 and MS Deutsch 5, 4.3: nachschlagen',
+    },
+    endMark: { shape: 'sort', question: 'Welches Zeichen fehlt am Ende?  {text} ___', groups: END_MARK_NAMES, items: END_MARKS, source: 'GS Deutsch 1/2, 4.3: Satzschlusszeichen' },
+    sentenceKind: {
+        shape: 'sort', question: 'Welche Satzart ist das?  „{text}“', groups: SENTENCE_KIND_NAMES, even: true, items: SENTENCE_KINDS,
+        source: 'GS Deutsch 3/4, 4.3: Satzarten; RS Deutsch 5, 4.2: Aussage-, Ausrufe-, Frage- und Aufforderungssatz',
+    },
+    quoteMarks: {
+        shape: 'gap', question: 'Welches Zeichen fehlt?  {text}', items: QUOTE_MARKS,
+        source: 'GS Deutsch 3/4, 4.3: wörtliche Rede; Gym Deutsch 5–7, RS and MS Deutsch 5, 4.3: Redezeichen',
+    },
+    joinWord: { shape: 'gap', question: 'Welches Bindewort passt?  {text}', items: JOINS, source: 'GS Deutsch 3/4, 4.3: Bindewörter; Gym, RS and MS Deutsch 5, 4.2: Konjunktionen' },
+    wordField: { shape: 'pick', question: 'Zu welchem Wortfeld gehört „{word}“?', items: FIELD_WORDS, source: 'GS Deutsch 3/4, 4.3; Gym, RS and MS Deutsch 5, 4.2: Wortfelder' },
+    idiom: { shape: 'pick', question: 'Was heißt „{word}“?', items: IDIOMS, source: 'GS Deutsch 3/4, 2.4; Gym Deutsch 6 and MS Deutsch 7, 4.1: Redewendungen, Redensarten' },
+    wordBreak: { shape: 'pick', question: 'Wie trennt man „{word}“ am Ende der Zeile?', items: PARTED, source: 'GS Deutsch 3/4, 4.4; Gym Deutsch 5, 4.3: Silbentrennung; MS Deutsch 5 and 7, 4.3: Worttrennung' },
     // grades 3 and 4: when does it happen; the names of the tenses come from grade 5 on
     tenseTime: {
         shape: 'sort', question: 'Wann passiert das?  „{text}“', groups: ['jetzt', 'früher', 'später'], items: byTense(TENSE_TIMES),

@@ -35,6 +35,7 @@ const SIDES = ['left', 'top', 'width', 'height'];
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const VALLEY_RATIO = 1.5, WIDE = 960; // the painted valley is soft anyway; a window wider than so many px gets its land at 1
 const LONG_QUESTION = 16; // letters; longer ones are written smaller
+const TURNED = 9; // px: the smallest letters of a sign whose gate became narrower while it stood (the phone was turned)
 const GIFT_OVER = 20; // px over the beam the word of a right gate begins to rise
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
 const DANCE = 2.9, SIGH = 1; // seconds the end is shown: the star rises, or the dragon looks at what they reached
@@ -140,8 +141,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     }
 
     function writeSign(gate, written) {
-        // what belongs together is never broken ('+ 21', '1 550 g', 'y-Achse'); the rules gave the answer a gate it has room on (round.signs)
-        showFitted(gate.lastElementChild, piecesOf(written).map((piece) => piece.replaceAll(' ', '\u00a0').replaceAll('-', '\u2011')).join(' '));
+        // what belongs together is never broken ('+ 21', '1 550 g', 'y-Achse'); the rules gave the answer a gate it has room on (round.signs).
+        // Only a set that stood while the window changed its shape may meet a gate too narrow: rather smaller letters once than a word cut off
+        const text = piecesOf(written).map((piece) => piece.replaceAll(' ', '\u00a0').replaceAll('-', '\u2011')).join(' ');
+        if (!showFitted(gate.lastElementChild, text)) showFitted(gate.lastElementChild, text, TURNED);
     }
 
     // How wide a line is on a gate in the smallest writing: the rules ask before a set gets its gates.

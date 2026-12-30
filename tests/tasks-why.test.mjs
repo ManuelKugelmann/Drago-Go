@@ -62,7 +62,7 @@ test('every language kind has its line, for every group', () => {
     for (const id of Object.keys(WHY)) assert.ok(LANGUAGE_KINDS[id], id);
 });
 
-const RULED = { german: ['spelling', 'personForm', 'comparison', 'caseGap', 'comma', 'passive', 'subjunctive', 'nominalisation'], english: ['grammar', 'participle'], italian: ['italianArticle', 'italianPlural', 'italianVerb', 'italianGrammar'] };
+const RULED = { german: ['spelling', 'personForm', 'comparison', 'caseGap', 'comma', 'passive', 'subjunctive', 'nominalisation', 'quoteMarks', 'wordBreak', 'relativeWord', 'apartOrNot'], english: ['grammar', 'participle'], italian: ['italianArticle', 'italianPlural', 'italianVerb', 'italianGrammar'] };
 
 test('every gap of the grammar names its rule, no rule is left over, none has two meanings', () => {
     for (const [subject, ids] of Object.entries(RULED)) {

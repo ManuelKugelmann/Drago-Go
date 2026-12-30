@@ -45,6 +45,7 @@ export const LANGUAGES_COME_IN = {
     mittelschule: {
         term: 10, styleDevice: 10, register: null, // the names of what a text does are for certain only in 9 and 10 (D9 and D10, 2.2)
         participle: 7, // the present perfect (E7)
+        relativeWord: 7, // (D7, 4.2)
     },
     realschule: {},
 };
@@ -83,7 +84,7 @@ export const ADULT_ROWS = {
             rightTriangleRatio: 1, similar: 1, circles: 1, solids: 1, laplace: 1, frequency: 0.7, stages: 1, growth: 1.5, logValue: 0.7 } },
     ],
     german: [
-        { from: 7, kinds: { spelling: 3, comma: 3, dasDass: 2, foreignWord: 2, caseGap: 2, tense: 1, wordKindMore: 1, clauseKind: 1, passive: 1, subjunctive: 1, figure: 1 } },
-        { from: 10, kinds: { spelling: 2, comma: 2, dasDass: 1, foreignWord: 3, nominalisation: 2, register: 2, subjunctive: 2, passive: 1, clauseKind: 1, figure: 1, styleDevice: 1, term: 1 } },
+        { from: 7, kinds: { idiom: 0.5, relativeWord: 1, apartOrNot: 1.5, argument: 0.5, quoteMarks: 0.7, joinWord: 1, spelling: 3, comma: 3, dasDass: 2, foreignWord: 2, caseGap: 2, tense: 1, wordKindMore: 1, clauseKind: 1, passive: 1, subjunctive: 1, figure: 1 } },
+        { from: 10, kinds: { apartOrNot: 1, argument: 0.5, spelling: 2, comma: 2, dasDass: 1, foreignWord: 3, nominalisation: 2, register: 2, subjunctive: 2, passive: 1, clauseKind: 1, figure: 1, styleDevice: 1, term: 1 } },
     ],
 };
