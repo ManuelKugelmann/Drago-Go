@@ -99,7 +99,7 @@
 
 /* The page: under every lantern a drawing in ink that gets its colours the nearer the goal is (drawing.js). It has its place before it is there. */
 .quests-drawing { flex: none; width: var(--page-wide); height: var(--page-high); margin-top: calc(var(--lamp-wide) * -0.62); }
-.quests-string { --page-wide: min(100%, 210px); --page-high: clamp(78px, 44dvh - 172px, 340px); --lamp-wide: clamp(30px, 5.6dvh, 54px); }
+.quests-string { --page-wide: min(100%, 210px); --page-high: clamp(78px, min(44dvh - 172px, 66dvh - 336px), 340px); --lamp-wide: clamp(30px, 5.6dvh, 54px); }
 .quests-paged .quests-paper { z-index: 1; width: var(--lamp-wide); }
 .quests-paged :is(.quests-paper :is(img, canvas), .lights) { display: none; }
 .quests-paged .quests-way { display: block; }
