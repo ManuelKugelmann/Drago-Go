@@ -4,7 +4,7 @@ import { LIGHTS } from '../src/data/light.js';
 import { GROUNDS, groundOf } from '../src/data/grounds.js';
 import { PLACES } from '../src/data/meetings.js';
 import { WORLDS } from '../src/data/worlds.js';
-import { signsFor, tonedFor } from '../src/kit/grounded.js';
+import { inShade, signsFor, tonedFor } from '../src/kit/grounded.js';
 
 const looks = ([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b;
 
@@ -27,6 +27,12 @@ test('a thing takes the hue of its place, less by night unless the ground glows,
     assert.ok(more('desert', LIGHTS.night) < more('desert', LIGHTS.day));
     assert.ok(Math.abs(more('fire', LIGHTS.night) - more('fire', LIGHTS.day)) < 1e-9);
     assert.deepEqual(tonedFor('somewhere', { signs: 1, things: [0.5, 0.6, 0.7, 0.1] }), [0.5, 0.6, 0.7, 0.1]);
+});
+
+test('a thing in a dark corner takes less light, but never less than a sign, and no light grows by that', () => {
+    assert.deepEqual(inShade([1, 0.9, 0.8, 0.1]), [1, 0.9, 0.8, 0.1]);
+    assert.ok(Math.abs(looks(inShade([1, 1, 1, 0], 0.8)) - 0.8) < 1e-9 && Math.abs(looks(inShade([1, 1, 1, 0], 0.3)) - 0.76) < 1e-9);
+    assert.deepEqual(inShade([0.5, 0.5, 0.6, 0.2], 0.8), [0.5, 0.5, 0.6, 0.2]); // it is night already
 });
 
 test('by moonlight the wood of a sign stays wood: warm, near to the signs that are only dimmed', () => {
