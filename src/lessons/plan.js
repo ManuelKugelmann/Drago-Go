@@ -115,6 +115,9 @@ function named(random, words, language) {
     return [...parts, made({ say: TEXT.wordBack, line: cut(`${last.other}\n${GAP}`), ask: { ...askOf(random, { answer: last.de, wrong: others.map(({ de }) => de) }), helped: { words: [last, ...others].map(({ de, other }) => [de, other]) }, help: TEXT.wordHelp }, alone: true })];
 }
 
+/** Which of the scripts comes next. fresh: the child has not been right in this chapter yet, so it begins with the first one, what it is all about; had: how many lessons of it there were since the game was opened, begun: any number, where the round begins then */
+export const lessonInTurn = (scripts, { fresh, had, begun }) => scripts.slice((had + (fresh ? 0 : begun)) % (scripts.length || 1)).slice(0, 1);
+
 /** The lesson of a chapter. scripts: those of its kind, or none; steps: of data/lessons.js; words: [{ de, other }] of a chapter of words; deal(): a task of the chapter. -> its steps, see made() */
 export function lessonOf({ kind, grade, random, scripts = [], steps = [], words = [], language = '', deal }) {
     if (words.length >= WORDS) return named(random, words, language);
