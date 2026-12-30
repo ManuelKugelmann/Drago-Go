@@ -76,7 +76,7 @@
 .base-looks .base-thing { height: 84px; }
 .base-looks .base-thing svg { height: 56px; }
 
-/* ---------- the board for words that belong to no dragon ---------- */
+/* ---------- the caption for words that belong to no dragon (its look: .map-hint in style.css) ---------- */
 
 .base-board {
     position: absolute;
@@ -86,14 +86,8 @@
     width: max-content;
     max-width: calc(100% - 24px);
     margin: 0;
-    padding: 8px 14px;
-    border: 3px solid #3a2418;
-    border-image: url(/art/kit/board.webp) 60 fill / 17px / 1px;
-    border-radius: 12px;
-    background: #d7a468 padding-box;
-    font: 700 16px/1.35 var(--lettering);
-    font-variant-numeric: lining-nums;
-    text-align: center;
+    padding: 7px 16px 9px;
+    font-size: 16px;
     transform: translate(-50%, -40px);
     opacity: 0;
     transition: transform 0.3s, opacity 0.3s;

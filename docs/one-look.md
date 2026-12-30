@@ -13,6 +13,7 @@ with detail on what matters. Toning and reuse only; **no painting run without th
 | the name of a thing or a place in a picture | bright letters only, no box | `#fff4dc`, `var(--lettering)`, `var(--breath)` |
 | what happens at a tap | `button`: honey-coloured wood; `button.secondary`: weathered wood for what stands beside it. In a game add the class `act`, it gets the painted letters | `src/style.css` |
 | a question, a task, a rule | a box of paper with a line of ink, as the captions in a graphic novel, plain letters | `.sheet` (`b` its heading, `small` its second line); in games also `.game-slip`; for a box of its own `var(--paper)`, `var(--boxed)`, `border-radius: 3px` |
+| a notice that nobody says | the same box of paper, its words lettered: a caption | `.map-toast`, `.map-hint`, `.base-board` in `src/style.css` |
 | what is learned with: digits, letters, words, answers | plain letters, never the painted ones | the game's own stones, cards, tiles |
 | how far one is | small paper lamps on a string: dark, `lit`, `low` (done, but not right the first time), `now` | `src/kit/lights.js` |
 | a map, a sheet with a drawing on it, in a place seen from above | `weighed`: it lies on the ground, its shade close, a pebble on two corners | `src/kit/weighed.css` |

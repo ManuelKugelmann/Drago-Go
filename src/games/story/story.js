@@ -5,6 +5,7 @@ import { artUrl } from '../../art.js';
 import { calm } from '../../calm.js';
 import { earnStars } from '../../garden/earn.js';
 import { lights } from '../../kit/lights.js';
+import { reply } from '../../kit/reply.js';
 import { again, arrive, fly, gather, hop, right as cheer } from '../../motion.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { canListen, startListening } from '../../voice/listen.js';
@@ -71,6 +72,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
         const read = plank('Gelesen', 'act', () => ask(0)), aloud = plank('Ich lese vor', 'act secondary', listen);
         begin.append(wave, read);
         if (canListen() && !memory.deaf) begin.append(aloud);
+        for (const answer of [read, aloud]) reply(answer);
         return { ...page, number, node, text, sentences, questions, begin, read, aloud, wave };
     }
 
