@@ -176,7 +176,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         say(`Flieg durchs richtige Tor! Mit ${needed} von ${gates.length} seid ihr Erster.`);
         teach.steps(() => [
             { line: 'Über den Toren steht die Aufgabe.' }, // the question's class is the game's own, so no ring
-            { line: 'Zieh den Finger zur Seite und flieg durch das Tor mit der richtigen Antwort.', way: goOver(root, [[0.5, 0.78], [0.2, 0.78], [0.8, 0.78]]) },
+            { line: 'Flieg durch das Tor mit der richtigen Antwort!', way: goOver(root, [[0.5, 0.78], [0.2, 0.78], [0.8, 0.78]]) },
         ]);
         requestAnimationFrame((ms) => { frame(ms); seen(); });
     });
