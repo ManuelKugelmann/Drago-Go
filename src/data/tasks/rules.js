@@ -2,6 +2,17 @@
 // {root}: the word or the part of it that helps, named by the row. By subject, then by the `rule` of a row in data/{german,german-secondary,english,italian}.js. At most 62 letters, so that sentence and rule stay together in the dragon's bubble.
 export const RULES = {
     german: {
+        relativeWho: 'Es steht für das Nomen davor. Frag: Wer oder was?',
+        relativeWhom: 'Es steht für das Nomen davor. Frag: Wen oder was?',
+        relativeToWhom: 'Es steht für das Nomen davor. Frag: Wem? Womit? Wo?',
+        relativeWhose: 'Frag: Wessen? Bei der und das heißt es dessen, bei die deren.',
+        apartNoun: 'Nomen und Verb schreibt man meistens getrennt.',
+        togetherAsNoun: 'Nach „das“, „beim“, „zum“ oder „vom“ ist es ein Nomen.',
+        apartVerbs: 'Zwei Verben schreibt man meistens getrennt.',
+        togetherFixed: 'Das ist zu einem einzigen Wort zusammengewachsen.',
+        togetherParticle: 'Die Betonung liegt vorn: Dann ist es ein einziges Wort.',
+        apartBe: 'Vor „sein“ wird immer getrennt.',
+        apartPair: 'Das sind immer zwei Wörter.',
         quoteBefore: 'Wer spricht, steht vorn. Danach kommt ein Doppelpunkt.',
         quoteAfter: 'Wer spricht, steht dahinter. Davor kommt ein Komma.',
         quoteSplit: 'Wer spricht, steht mittendrin. Davor und dahinter ist ein Komma.',

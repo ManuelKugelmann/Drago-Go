@@ -6,6 +6,7 @@
 import { PICTURES, PICTURE_SENTENCES } from '../pictures.js';
 import { NOUNS, ARTICLE_NOUNS, VERBS, ADJECTIVES } from '../words.js';
 import { FIELD_WORDS, LOOKED_UP, NEIGHBOUR_LETTERS, PARTED } from '../german-lookup.js';
+import { IDIOMS } from '../german-usage.js';
 import { END_MARK_NAMES, END_MARKS, JOINS, QUOTE_MARKS, SENTENCE_KIND_NAMES, SENTENCE_KINDS } from '../german-sentences.js';
 import { PLURALS, SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_TIMES, TENSE_SENTENCES } from '../german.js';
 import { SPELLINGS_MORE } from '../german-secondary.js';
@@ -65,6 +66,7 @@ export const KINDS = {
     },
     joinWord: { shape: 'gap', question: 'Welches Bindewort passt?  {text}', items: JOINS, source: 'GS Deutsch 3/4, 4.3: Bindewörter; Gym, RS and MS Deutsch 5, 4.2: Konjunktionen' },
     wordField: { shape: 'pick', question: 'Zu welchem Wortfeld gehört „{word}“?', items: FIELD_WORDS, source: 'GS Deutsch 3/4, 4.3; Gym, RS and MS Deutsch 5, 4.2: Wortfelder' },
+    idiom: { shape: 'pick', question: 'Was heißt „{word}“?', items: IDIOMS, source: 'GS Deutsch 3/4, 2.4; Gym Deutsch 6 and MS Deutsch 7, 4.1: Redewendungen, Redensarten' },
     wordBreak: { shape: 'pick', question: 'Wie trennt man „{word}“ am Ende der Zeile?', items: PARTED, source: 'GS Deutsch 3/4, 4.4; Gym Deutsch 5, 4.3: Silbentrennung; MS Deutsch 5 and 7, 4.3: Worttrennung' },
     // grades 3 and 4: when does it happen; the names of the tenses come from grade 5 on
     tenseTime: {

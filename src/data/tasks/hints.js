@@ -42,6 +42,10 @@ export const HINTS = {
     joinWord: ['Lies den Satz mit jedem der drei Wörter. Welches ergibt einen Sinn?'],
     wordField: ['{tip}'],
     wordBreak: ['{rule}', 'Sprich es langsam in Silben.'],
+    idiom: ['Wörtlich stimmt es nicht. Wann sagt jemand so etwas?'],
+    relativeWord: ['{rule}', 'Mach zwei Sätze daraus. Was steht im zweiten vor dem Nomen?'],
+    argument: ['Meint da jemand etwas? Sagt er, warum? Oder erzählt er von einem Fall?'],
+    textKind: ['Zauber? Sprechende Tiere? Ein echter Ort? Reime? Oder ganz sachlich?'],
     numberWord: ['{made}'],
     grammar: ['{rule}'],
     irregularPast: ['Dieses Verb ist unregelmäßig: Es endet nicht auf -ed.'],
@@ -55,6 +59,13 @@ export const HINTS = {
 
 // By rule (data/tasks/rules.js), where the rule itself would name the answer: a question that leads to it.
 export const RULE_HINTS = {
+    apartNoun: 'Steht „das“, „beim“ oder „zum“ davor? Nur dann wird daraus ein Nomen.',
+    togetherAsNoun: 'Welches kleine Wort steht davor? Macht es daraus ein Nomen?',
+    apartVerbs: 'Das sind zwei Verben. Kann jedes für sich allein stehen?',
+    togetherFixed: 'Sprich es laut. Hört man eine Betonung oder zwei?',
+    togetherParticle: 'Sprich es laut. Hört man eine Betonung oder zwei?',
+    apartBe: 'Mit „sein“ ist es immer gleich. Denk an „froh sein“ und „müde sein“.',
+    apartPair: 'Sprich jedes Wort einzeln. Kannst du es auch allein gebrauchen?',
     quoteBefore: 'Wer spricht, steht vorn. Was kündigt an, dass gleich etwas gesagt wird?',
     quoteAfter: 'Wer spricht, steht dahinter. Was trennt die beiden Teile?',
     quoteSplit: 'Wer spricht, steht mittendrin. Vorn ist schon ein Zeichen: Welches?',

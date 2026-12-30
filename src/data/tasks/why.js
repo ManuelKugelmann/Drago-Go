@@ -126,6 +126,22 @@ export const WHY = {
     },
     wordField: '„{word}“ gehört zum Wortfeld „{answer}“.',
     wordBreak: '{word}: {answer}. {rule}',
+    idiom: '„{word}“ heißt: {answer}.',
+    relativeWord: '„{full}“ {rule}',
+    apartOrNot: 'Man schreibt „{answer}“. {rule}',
+    argument: {
+        Behauptung: 'Er sagt, was jemand meint: eine Behauptung.',
+        'Begründung': 'Er sagt, warum das so ist: eine Begründung.',
+        Beispiel: 'Er erzählt von einem Fall, der dazu passt: ein Beispiel.'
+    },
+    textKind: {
+        'Märchen': 'Zauber, Wünsche oder „Es war einmal“: ein Märchen.',
+        Fabel: 'Tiere handeln wie Menschen, und man lernt etwas daraus: eine Fabel.',
+        Sage: 'Sie erzählt von einem Ort, den es wirklich gibt: eine Sage.',
+        Ballade: 'Ein Gedicht, das eine spannende Geschichte erzählt: eine Ballade.',
+        Bericht: 'Er sagt sachlich, was wann und wo geschah: ein Bericht.',
+        Anleitung: 'Sie sagt Schritt für Schritt, was zu tun ist: eine Anleitung.'
+    },
     // English
     topic: '„{text}“ heißt „{means}“. Das gehört zu „{answer}“.',
     colourDay: '„{word}“ heißt „{answer}“.',

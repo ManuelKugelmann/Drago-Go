@@ -210,6 +210,11 @@ export const LESSONS = {
     joinWord: ['Bindewörter sagen, wie zwei Sätze zusammenhängen: weil nennt den Grund, damit das Ziel, bevor und als die Zeit.', 'obwohl sagt, dass etwas trotzdem geschieht. aber und sondern stellen zwei Dinge einander gegenüber.'],
     wordField: ['Wörter, die fast dasselbe sagen, bilden ein Wortfeld: wandern, schleichen und schlendern sind alle ein Gehen.'],
     wordBreak: ['Passt ein Wort nicht mehr in die Zeile, trennt man es nach Silben: Gar-ten, Kis-sen, Fens-ter.', 'ck, ch und sch bleiben zusammen: Zu-cker, Kü-che, Ta-sche.', 'Ein Buchstabe allein bleibt nie stehen: Ofen und Igel trennt man gar nicht.'],
+    idiom: ['Redewendungen sind Bilder aus Worten. Wörtlich stimmen sie nicht: Niemand hat Tomaten auf den Augen.', 'Überleg, wann jemand das sagt. So findest du heraus, was gemeint ist.'],
+    relativeWord: ['Ein Relativsatz erklärt ein Nomen genauer. Sein erstes Wort richtet sich nach dem Nomen davor: der Hund, der bellt.', 'Mach zwei Sätze daraus: Das ist der Ball. Den Ball warf Mia. Also: der Ball, den Mia warf.', 'Frag Wessen? bei dessen und deren: der Mann, dessen Hut fehlt, und die Frau, deren Hut fehlt.'],
+    apartOrNot: ['Nomen und Verb, zwei Verben und alles vor „sein“ schreibt man meist getrennt: Rad fahren, schwimmen lernen, da sein.', 'Wird ein Nomen daraus, schreibt man es groß und zusammen: das Radfahren, beim Klavierspielen.', 'Liegt die Betonung ganz vorn, ist es meist ein Wort: zurückgeben, teilnehmen, vorlesen.'],
+    argument: ['Eine Behauptung sagt, was jemand meint. Die Begründung sagt, warum: oft mit denn, weil oder nämlich.', 'Ein Beispiel erzählt von einem Fall, der dazu passt. Erst alle drei zusammen überzeugen.'],
+    textKind: ['Märchen haben Zauber und Wunder. In Fabeln reden Tiere, und am Ende steht eine Lehre.', 'Sagen erzählen von einem Ort, den es gibt. Balladen sind Gedichte, die eine Geschichte erzählen.', 'Ein Bericht sagt sachlich, was geschah. Eine Anleitung sagt, was man nacheinander tun muss.'],
     // English
     topic: ['Wörter merkst du dir besser in Gruppen: dog, cat, horse sind Tiere. Was fällt dir noch ein?'],
     colourDay: ['Die Tage enden alle auf -day: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.', 'Farben übst du überall: Schau dich um und sag sie auf Englisch!'],

@@ -215,6 +215,11 @@ export const KIND_NAMES = {
     joinWord: 'Bindewörter',
     wordField: 'Wortfelder',
     wordBreak: 'das Trennen von Wörtern',
+    idiom: 'Redewendungen',
+    relativeWord: 'Relativsätze',
+    apartOrNot: 'getrennt oder zusammen',
+    argument: 'Behaupten und Begründen',
+    textKind: 'Textsorten',
     // English
     words: 'englische Wörter',
     topic: 'englische Wortfelder',
