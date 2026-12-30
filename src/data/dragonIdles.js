@@ -8,7 +8,7 @@ export const IDLES = {
     // something is up there
     skies: { seconds: 3, sits: true, turns: { neck1: [0, 0, 0.16], neck2: [0, 0, 0.14], head: [[[0, 0], [0.25, 0.08], [0.6, -0.08], [1, 0]], 0, 0.26] } },
     // shakes its head, as if a fly had sat on it
-    shakes: { seconds: 1.15, sits: true, lids: 0.9, turns: { neck1: [0, 0, -0.06] }, shakes: { head: { axis: 0, much: 0.24, times: 4, from: 0.08, to: 0.92 }, neck2: { axis: 0, much: 0.07, times: 4, from: 0.08, to: 0.92 } } },
+    shakes: { seconds: 1.15, sits: true, lids: 1, turns: { neck1: [0, 0, -0.06] }, shakes: { head: { axis: 0, much: 0.24, times: 4, from: 0.08, to: 0.92 }, neck2: { axis: 0, much: 0.07, times: 4, from: 0.08, to: 0.92 } } },
     // its wings lie better so
     settles: { seconds: 1.7, turns: { chest: [0, 0, 0.03], wing1: [0.2, 0, 0.06] }, shakes: { wing1: { axis: 0, much: 0.11, times: 3, from: 0.2, to: 0.85 } } },
     // the end of its tail
@@ -18,7 +18,7 @@ export const IDLES = {
     // puts something right on its shoulder
     preens: { seconds: 3.8, far: true, mouth: 0.16, turns: { neck1: [0, -0.42, 0.05], neck2: [0, -0.5, -0.1], head: [0.12, -0.62, -0.34] }, shakes: { head: { axis: 2, much: 0.06, times: 7, from: 0.3, to: 0.75 } } },
     // makes itself long
-    stretches: { seconds: 3.2, far: true, lids: 0.75, turns: { hip: [0, 0, -0.1], chest: [0, 0, -0.06], neck1: [0, 0, -0.16], neck2: [0, 0, 0.12], head: [0, 0, 0.22], wing1: [0.3, 0, 0], tail1: [0, 0, -0.16], tail2: [0, 0, -0.1] } },
+    stretches: { seconds: 3.2, far: true, lids: 1, turns: { hip: [0, 0, -0.1], chest: [0, 0, -0.06], neck1: [0, 0, -0.16], neck2: [0, 0, 0.12], head: [0, 0, 0.22], wing1: [0.3, 0, 0], tail1: [0, 0, -0.16], tail2: [0, 0, -0.1] } },
 };
 
 /** Seconds until the next one: at least, and up to so many more. On a device that is short of breath so many times as long. */

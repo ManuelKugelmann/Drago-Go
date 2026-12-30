@@ -5,6 +5,8 @@ import { LASHES_DECLARED } from '../painted/lashes.js';
 /** So many places its brow is drawn through. */
 export const BROW = 6;
 
+const ARCH = 0.34; // how high the bow of a lid is that is half shut, in halves of an eye
+
 /** What an eye is drawn by, and its lids: two bows. */
 export const EYE = `
 uniform vec3 eyeSpot, eyeFace, eyeView; uniform float grey;
@@ -31,6 +33,7 @@ float corners(float x) { return cutTop.w * .5 * x; }
 float upperLid(float x) { float high = bow(x, cutTop.xy + eyeForm.y * vec2(.14, .20)); return corners(x) + cutTop.z * high - eyeLook.y * .62 * smoothstep(.7, -1., x) * min(1., high * 2.); }
 float lowerLid(float x) { return corners(x) - cutLow.z * bow(x, cutLow.xy + eyeForm.y * vec2(.14, .16)) * (1. - 1.6 * eyeForm.x); }
 float closed(float x) { return mix(-.34 - .30 * (1. - x * x), -.52 + .66 * (1. - x * x), glad); } // a sleeping eye is one calm bow, a laughing one a bow upwards
+float upperAt(float x) { return mix(mix(upperLid(x), lowerLid(x) + .10 * bow(x, vec2(.5)), eyeLook.z), closed(x), shut) + ${ARCH.toFixed(2)} * 4. * shut * (1. - shut) * bow(x, vec2(.5)); } // on its way down it keeps a bow: straight across, it looks cross
 // All of it is drawn by the way from the middle of its ball (eyeballs.js), so no dent of the skin gets into it. The lids lean a little towards who looks at it, so they stay wide from the front and from the side; the iris turns behind them.
 vec3 to, up0, side0, across, up, way; vec2 p; float side, near_, lid_, low, lid; // to: who looks at it; p: halves of an eye from its middle, x grows towards the ear; low, lid: how high the edges of its lids are there
 // within: on the eyeball itself. -> false: this is no part of an eye
@@ -53,8 +56,7 @@ bool eyed(bool within, vec3 d) {
     p = vec2(-dot(ball_, across), dot(ball_, up)) * mix(far, ${LIDS.toFixed(2)}, smoothstep(.8, 1., lid_)); // halves of an eye; p.x grows towards the ear
     if (lid_ < .999) { float out_ = length(p), beside = smoothstep(.92, 1.10, out_); near_ *= beside; p *= max(1., (1.10 + .15 * (1. - lid_)) / max(out_, .01)); lid_ = smoothstep(.0, .55, lid_) * beside; if (near_ < .01) return false; } // skin round the lids is never open, though it may lie in the same direction
     p.y = (p.y - eyeLook.x * p.x) * eyeForm.z;
-    low = lowerLid(p.x); lid = mix(mix(upperLid(p.x), low + .10 * bow(p.x, vec2(.5)), eyeLook.z), closed(p.x), shut);
-    low = mix(low, closed(p.x), shut);
+    low = mix(lowerLid(p.x), closed(p.x), shut); lid = upperAt(p.x);
     return true;
 }
 `;
@@ -68,7 +70,7 @@ vec3 keptAt(vec2 at, float high) {
     vec3 right = normalize(cross(vec3(0., 1., 0.), to)); vec2 on_ = at / ${LIDS.toFixed(2)};
     vec3 faces = right * (-side * on_.x) + cross(to, right) * on_.y + to * sqrt(max(0., 1. - dot(on_, on_))), way_ = normalize(vec3(dot(faces, eyeFace) * eyeBall.x, dot(faces, up0) * eyeBall.y, dot(faces, side0))), ball_ = eyeFace * way_.x + up0 * way_.y + side0 * way_.z;
     vec2 is_ = vec2(-dot(ball_, across), dot(ball_, up)) * ${LIDS.toFixed(2)}; is_.y = (is_.y - eyeLook.x * is_.x) * eyeForm.z;
-    float turned = clamp(dot(cross(up, across), to), .4, 1.), wide = min(.62, high * .85 / turned), most_ = max(.1, .94 - wide - .6 * (1. - max(0., dot(eyeFace, to)))), x = clamp(is_.x, -most_, most_), edge = x + .6 * wide * sign(x), least = lowerLid(edge), most = mix(mix(upperLid(edge), least + .10 * bow(edge, vec2(.5)), eyeLook.z), closed(edge), shut), size_ = clamp((most - least - .10) / (2. * high), .3, 1.);
+    float turned = clamp(dot(cross(up, across), to), .4, 1.), wide = min(.62, high * .85 / turned), most_ = max(.1, .94 - wide - .6 * (1. - max(0., dot(eyeFace, to)))), x = clamp(is_.x, -most_, most_), edge = x + .6 * wide * sign(x), least = lowerLid(edge), most = upperAt(edge), size_ = clamp((most - least - .10) / (2. * high), .3, 1.);
     float y = clamp(is_.y, least + .05 + high * size_, max(least + .05 + high * size_, most - .05 - high * size_));
     return vec3(at + vec2(side * (x - is_.x) * turned, (y - is_.y) / eyeForm.z), size_);
 }

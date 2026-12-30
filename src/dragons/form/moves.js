@@ -22,12 +22,14 @@ const WAVING = [[1, 0.1, 0.25], [1.2, 1, 0.1], [0.5, 1, 0]], OPEN = [[0.8, 0.1, 
 const EYES = [0.8, 0.8], GLANCES = 0.7, CHEEK = 0.45, SMILES = 0.036, GLAD = 0.5, AVERTED = [0.5, -0.5], LOOKS_UP = 0.45, COCK = 3.3; // the cheek of a smiling one pushes the lower lid up, the corner of its mouth goes up so many heights and the inner ends of its brows go up; a shy one looks aside and down, and now and then up; a very curious one raises one brow
 const AT_FOOD = [0.35, -0.5]; // where it looks when it eats: right and up
 const SAME = { blink: 'stand', stand: 'stand', sit: 'sit', hungry: 'sit', sleep: 'lie' };
+const LAID_BACK = { much: 0.7, from: [0.4, 0.8], to: [1, 1.22] }; // radians: half turned to who looks at it, its far wing would stand edge-on before its chin like a blade: there it lies farther back, behind the neck; angles from the side .. from the front, at which it begins and ends
 /** cell: of a painted sheet -> how a form stands or rests then */
 export const actionOf = (cell) => SAME[cell];
 
 /** Where it looks when it stands: 0 to the right, -HALF at who looks at it. frame: { view, flip: 1 right .. -1 left, turned }, or heading: on its way round */
 export const headingOf = ({ view = 'side', flip = 1, turned = 0, heading }) => heading ?? headingFor(view, flip, turned);
 
+const smooth = (from, to, x) => { const t = Math.max(0, Math.min(1, (x - from) / (to - from))); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t, turned = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t; // the short way round
 /** Out of two ways to lie of the same bones. */
 function blended(one, other, t) {
@@ -74,10 +76,12 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     add('neck1', 0, 0, (-(mood.neck ?? 0) * 0.7 + 0.12 * joy - 0.42 * bow + 0.2 * draws - 0.16 * puff) * up);
     add('head', tilt * side + 0.02 * lean, 0, (0.62 * bow + 0.04 * lean + 0.1 * draws + 0.14 * puff) * up);
     add('tail1', 0, 0, -(mood.tailUp ?? 0) * 0.8 * up);
-    const stands = [morph?.from ?? cell, morph?.to ?? cell].map((kind) => Number(SAME[kind] === 'stand')), away = Math.max(0, Math.sin(heads)) * Math.max(OTHER[1], 1 - OTHER[0] * Math.max(0, Math.cos(heads))), towards = Math.max(0, -Math.sin(heads)) * Math.max(0, 1 - TOWARDS * Math.abs(Math.cos(heads))), aside = (away + towards) * mix(...stands, morph?.t ?? 1);
+    const onFeet = mix(...[morph?.from ?? cell, morph?.to ?? cell].map((kind) => Number(SAME[kind] === 'stand')), morph?.t ?? 1), away = Math.max(0, Math.sin(heads)) * Math.max(OTHER[1], 1 - OTHER[0] * Math.max(0, Math.cos(heads))), towards = Math.max(0, -Math.sin(heads)) * Math.max(0, 1 - TOWARDS * Math.abs(Math.cos(heads))), aside = (away + towards) * onFeet;
     if (aside) SWEEPS.forEach((much, i) => add(`tail${i + 1}`, 0, much * aside, 0));
     if (mood.slack) SAGS.tail.forEach((more, i) => add(`tail${i + 1}`, 0, 0, more * mood.slack * up));
+    const angle = Math.atan2(-Math.sin(heads), Math.abs(Math.cos(heads))), back = LAID_BACK.much * smooth(...LAID_BACK.from, angle) * (1 - smooth(...LAID_BACK.to, angle)) * onFeet;
     for (const [key, sign] of [['L', 1], ['R', -1]]) {
+        if (back && rest.wings && Math.cos(heads) * sign < 0) add(`wing1${key}`, 0, -back * sign, 0);
         reach(key, sign, joy, OPEN, 0.2 * beat);
         add(`wing1${key}`, sign * ((mood.wings ?? 0) * 0.6 + SAGS.wings * (mood.slack ?? 0)) * up, 0, 0);
     }
