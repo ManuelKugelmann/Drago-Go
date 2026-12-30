@@ -308,12 +308,15 @@ function puddle(ctx, px, py, T) {
 }
 
 // The stones in shallow water, the farthest first, each with foam at its foot. What lies in a tile is seen at a slant: so they are drawn that much higher.
-const STEPPING = { wide: 0.38, tall: 0.6, across: [[0.17, 0.4], [0.51, 0.52], [0.84, 0.44]], along: [[0.62, 0.26], [0.34, 0.47], [0.6, 0.7]] }; // size of one and where they lie, in tiles; along: the way leads away from the eye
+const STEPPING = { // tiles: size of a stone and where they lie; along: the way leads away from the eye, over a brook that is seen narrow, up to a higher bank
+    across: { wide: 0.38, tall: 0.6, at: [[0.17, 0.64], [0.51, 0.76], [0.84, 0.68]] },
+    along: { wide: 0.46, tall: 0.78, at: [[0.68, 0.75], [0.32, 0.93]] },
+};
 function stones(ctx, images, px, py, T, turned) {
-    (turned ? STEPPING.along : STEPPING.across).forEach(([x, y], n) => {
-        const foot = py + T * (y + STEPPING.tall * 0.4);
-        ellipse(ctx, px + T * x, foot, T * STEPPING.wide * 0.56, T * STEPPING.tall * 0.3, 'rgb(228 246 250 / 0.55)');
-        ctx.drawImage(images[n], px + T * (x - STEPPING.wide / 2), foot - T * STEPPING.tall * 0.9, T * STEPPING.wide, T * STEPPING.tall);
+    const { wide, tall, at } = turned ? STEPPING.along : STEPPING.across;
+    at.forEach(([x, foot], n) => {
+        ellipse(ctx, px + T * x, py + T * foot, T * wide * 0.56, T * 0.18, 'rgb(228 246 250 / 0.55)');
+        ctx.drawImage(images[n], px + T * (x - wide / 2), py + T * (foot - tall * 0.9), T * wide, T * tall);
     });
 }
 
