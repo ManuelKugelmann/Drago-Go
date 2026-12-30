@@ -204,8 +204,6 @@ export const LESSONS = {
     italianGrammar: ['Das passato prossimo baut man mit avere oder essere: ho mangiato, sono andato.', 'Bei essere richtet sich das Ende nach der Person: Maria è andata.'],
 };
 
-/** Games that practise one chapter with questions of their own: a round that is won counts there like GAME_RIGHT right answers. Of several chapters it is the first one this class has. */
-export const GAME_CHAPTERS = { dig: 'nature:stones', gears: 'nature:build', pyramid: 'math:plus' };
+/** Games that teach something beside their sums: a round that is won counts in that chapter like GAME_RIGHT right answers. What is reckoned in a game counts answer by answer (games/counted.js). */
+export const GAME_CHAPTERS = { dig: 'nature:stones', gears: 'nature:build' };
 export const GAME_RIGHT = 3;
-/** The last class it is so in; above it the game says itself with every won board which chapter that was (task:right). */
-export const GAME_UP_TO = { pyramid: 4 };

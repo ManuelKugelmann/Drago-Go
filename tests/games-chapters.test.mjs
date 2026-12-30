@@ -16,7 +16,7 @@ import { newRound as doubleRound } from '../src/games/double/rules.js';
 import { LOVERS_BY_GRADE } from '../src/data/lovers.js';
 import { chapterOf as loversChapter, newRound as loversRound } from '../src/games/lovers/rules.js';
 import { CHAPTER_OF, COUNTED, TRIES, newRound as pathRound } from '../src/games/path/rules.js';
-import { COUNTS, newPyramid } from '../src/games/pyramid/rules.js';
+import { newPyramid } from '../src/games/pyramid/rules.js';
 import { SQUARES, chapterOf as rideChapter, rowsFor } from '../src/games/ride/rules.js';
 import { chapterOf as orderChapter, createOrders } from '../src/games/slice/rules.js';
 import { TREASURE_BANDS, TREASURE_CHAPTERS } from '../src/data/treasure.js';
@@ -33,20 +33,19 @@ test('Zahlenweg: a way counts for the chapter of its kind of board', () => {
     assert.ok(COUNTED >= 1 && COUNTED < TRIES); // not the way that is found at the last go
 });
 
-test('Zahlenmauer and Verliebte Zahlen: from class 5 on a wall or a board counts in a chapter of that class, below that only the whole game does', () => {
-    assert.ok(COUNTS >= 1 && COUNTS <= 3);
+test('Zahlenmauer: every brick counts for sums, in a wall with numbers below 0 for sums of whole numbers; the boards of Verliebte Zahlen name their chapter from class 5 on', () => {
     for (const grade of GRADES) for (let seed = 1; seed <= 30; seed++) {
         const wall = newPyramid({ grade, random: seeded(seed) }), plain = newPyramid({ grade, random: seeded(seed), closed: ['math:negativeSums'] });
         const boards = loversRound({ grade, random: seeded(seed) }).boards;
-        if (grade < 5) { assert.ok(!wall.chapter && !plain.chapter && boards.every((board) => !board.chapter), `grade ${grade}`); continue; }
-        assert.equal(wall.chapter, 'math:negativeSums');
-        assert.equal(plain.chapter, 'math:plus'); // class 5 has it; a later class does not, and nothing is counted
+        assert.equal(plain.chapter, 'math:plus'); // classes 1 to 5 have it; a later class does not, and nothing is counted
+        assert.equal(wall.chapter, grade < 5 ? 'math:plus' : 'math:negativeSums');
+        if (grade <= 5) assert.ok(chapterOf(wall.chapter, grade), `grade ${grade}`);
+        if (grade < 5) { assert.ok(boards.every((board) => !board.chapter), `grade ${grade}`); continue; }
         for (const board of boards) {
             assert.equal(board.chapter, board.writes ? `math:${{ decimal: 'decimalSums', fraction: 'fractionSums', percent: 'percent' }[board.writes.at(-1)]}` : board.stones.some((stone) => stone < 0) ? 'math:negativeSums' : undefined);
         }
     }
     for (const { from, boards } of LOVERS_BY_GRADE) for (const { chapter } of boards.flat()) if (chapter) assert.ok(from >= 5 && chapterOf(chapter, from), `${chapter} in class ${from}`);
-    assert.ok(chapterOf('math:negativeSums', 5) && chapterOf('math:plus', 5));
 });
 
 test('Obstsalat: a bowl counts for the chapter of its line, in the subject the line stands under', () => {
