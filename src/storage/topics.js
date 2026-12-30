@@ -8,7 +8,7 @@ import { SUBJECTS } from '../data/dragons.js';
 import { START_FOOD, addFood } from '../care/food.js';
 import { STAGES, answered, forTasks, nextQuestion, sampleOf, stageOf, topicsFor, topicsState, withGuess, withStages } from './topics-value.js';
 import { artPath } from '../art.js';
-import { cornersOf, leaves, turnPage, wipeToTurn } from '../page-turn.js';
+import { cornersOf, leaves, rowsFor, turnPage, wipeToTurn } from '../page-turn.js';
 import { openAsking, wall } from './asking.js';
 import { pageLine, pageOn, rule } from './page.js';
 import { woodenSign } from './sign.js';
@@ -59,7 +59,6 @@ export async function askTopics(grade, subjects, scene) {
         back: () => turn(false),
     });
     const page = world.querySelector('.page'), lines = page.querySelector('.page-lines'), next = world.querySelector('.subjects-done');
-    const longest = Math.max(...bySubject.map((group) => group.length));
     let pages = [], at = 0, rows = 0, columns = 1;
     const isLast = () => at === pages.length - 1;
 
@@ -80,7 +79,7 @@ export async function askTopics(grade, subjects, scene) {
         const fit = Math.max(1, Math.floor(lines.clientHeight / ((low && wide === 1 ? LOW_ROW : ROW) * pen)));
         lines.classList.toggle('low', low);
         lines.classList.toggle('two', wide > 1);
-        const even = Math.ceil(longest / Math.ceil(longest / fit)), high = wide > 1 ? fit : Math.max(even, Math.min(fit, FEWEST)); // the pages of the longest subject are about equally full
+        const high = wide > 1 ? fit : rowsFor(bySubject.map((group) => group.length), fit, FEWEST);
         if (high === rows && wide === columns) return;
         const top = pages[at]?.items[0];
         [rows, columns] = [high, wide];
