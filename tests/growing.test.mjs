@@ -8,7 +8,7 @@ import { SAYS, isQuiet, linesOf, nextNew, quietLines, quietQuestions, stepsOf } 
 import { chaptersOf } from '../src/tasks/chapters.js';
 import { seeded } from './seeded.mjs';
 
-const PARTS = Object.entries(GROWING).flatMap(([kind, { primary, older }]) => [[`${kind} primary`, primary], [`${kind} older`, older]]);
+const PARTS = Object.entries(GROWING).flatMap(([kind, { primary, older }]) => [[`${kind} primary`, primary], [`${kind} older`, older]]).filter(([, part]) => part);
 
 test('every chapter on growing up is there for every class, in short steps, and ends with where to get help', () => {
     for (const { chapter, state, lamps } of quietLines()) {
