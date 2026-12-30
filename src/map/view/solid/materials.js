@@ -3,6 +3,7 @@
 import { PER_STRIP, PER_WIDTH, STRIPS } from '../../three/borders.js';
 import { REACHES_M } from '../../three/cover.js';
 import { CROWN_STEP } from '../../three/country.js';
+import { COOLER } from '../../three/daylight.js';
 import { UPRIGHT } from '../../three/eye.js';
 import { STEEPEST } from '../../three/hillshade.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
@@ -259,13 +260,14 @@ const SET_BACK = { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUni
  * one behind the other as stripes, the light is even. Under the vault they are wide pools: it falls in through its openings. Goes after HAZE. */
 const BANDS = { along: [0.92, 0.39], long: 260, broad: 74, shade: [0.64, 0.76, 0.80], sunny: [1.15, 1.08, 0.80],
     snowy: { shade: [0.79, 0.86, 0.93], sunny: [1.07, 1.05, 0.98] } }; // over snow, or it lies there in yellow and green stripes
-export const CLOUDS = `uniform float time; vec3 clouds(vec2 at) {
+export const CLOUDS = `uniform float time; vec3 clouds(vec2 at, float snow) {
         vec2 way = vec2(${BANDS.along.join(', ')}), p = vec2(dot(at, way) / ${BANDS.long}.0, dot(at, vec2(-way.y, way.x)) / ${BANDS.broad}.0) * (1.0 - vault.w * vec2(0.60, 0.80)) - vec2(time * 0.018, time * 0.012);
         p.y += 0.55 * sin(p.x * 2.1 + 0.7) + 0.16 * sin(p.x * 7.3 + p.y);
         float n = 0.62 * sin(p.y * 1.9 + 0.8 * sin(p.x * 1.3)) + 0.38 * sin(p.y * 4.3 + p.x * 2.6 + 1.0) + (0.05 - 0.04 * vault.w) * sin(at.x * 0.9 + at.y * 0.35) * sin(at.y * 0.7), even = smoothstep(0.035, 0.13, fwidth(p.y));
-        vec3 shade = mix(vec3(${BANDS.shade.join(', ')}), vec3(${BANDS.snowy.shade.join(', ')}), weather.w), warm = mix(vec3(${BANDS.sunny.join(', ')}), vec3(${BANDS.snowy.sunny.join(', ')}), weather.w);
+        vec3 shade = mix(vec3(${BANDS.shade.join(', ')}), vec3(${BANDS.snowy.shade.join(', ')}), snow), warm = mix(vec3(${BANDS.sunny.join(', ')}), vec3(${BANDS.snowy.sunny.join(', ')}), snow);
         return mix(vec3(1.0), mix(mix(shade, vec3(1.0), smoothstep(-0.50, -0.18, n)), warm, smoothstep(0.34, 0.46, n)), (0.25 + 0.75 * weather.x) * (1.0 - even));
-    }`;
+    }
+    vec3 clouds(vec2 at) { return clouds(at, weather.w); }`;
 // Snow that lies. bed: the painting under it, 1 in the middle; what is dark there shows through. bare: how much of it is trodden or slides off.
 const SNOW = `vec3 snowed(vec3 c, float bed, float bare) { return mix(c, vec3(0.95, 0.99, 1.04) * (0.84 + 0.16 * bed), weather.w * (1.0 - bare) * smoothstep(0.50, 0.85, bed)); }`;
 
@@ -328,7 +330,10 @@ export function groundMaterial(skins, bare = false) {
                 { float gone = far(); if (gone > 0.0) c = mix(c, country(vAt, vAt, hand(vAt), vec3(0.5), 0.0), gone); }
                 // the foreground lies deeper and cooler, as in a painting
                 c *= mix(vec3(0.70, 0.79, 0.80), vec3(1.0), smoothstep(15.0, 95.0, length(vSeen)));
-                c = hazed(c * clouds(vAt) * sunlit(surface == ${SURFACE.water}.0 ? 0.3 * hill.x : hill.x));
+                // the ice of the hollow world is white all year: it keeps that in warm light, as lying snow does (daylight.js)
+                float snow = surface == ${SURFACE.plain}.0 ? max(weather.w, smoothstep(0.72, 0.84, vColor.b)) : weather.w;
+                c.b *= 1.0 + (snow - weather.w) * ${COOLER} * max(0.0, light.r / light.b - 1.0);
+                c = hazed(c * clouds(vAt, snow) * sunlit(surface == ${SURFACE.water}.0 ? 0.3 * hill.x : hill.x));
                 // the ring: how far the child reaches
                 float off = length(vAt - reach.xy) - reach.z, soft = fwidth(off);
                 float ring = max(0.13 * step(off, 0.0), 0.85 * (1.0 - smoothstep(0.9, 0.9 + soft, abs(off))));
