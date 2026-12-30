@@ -64,7 +64,7 @@ function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, te
     rule.className = 'pairs-rule sheet';
     rule.textContent = board.prompt;
     const count = document.createElement('p');
-    count.className = 'pairs-count sheet';
+    count.className = 'pairs-count';
     count.innerHTML = '<span></span><i> · </i><span></span>'; // two lines on the slip; one line with the dot between them where the slip lies under the stones
     const [pairsFound, , turnsTaken] = count.children;
     const buttons = board.cards.map((card, index) => {
@@ -81,7 +81,7 @@ function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, te
 
     const showCount = () => {
         pairsFound.textContent = `${found} von ${board.pairs} Paaren`;
-        turnsTaken.textContent = turns <= board.limit ? `${turns} von ${board.limit} Zügen` : `${turns} Züge, das Ziel war ${board.limit}`;
+        turnsTaken.textContent = turns <= board.limit ? `${turns} von ${board.limit} Zügen` : `${turns} Züge (Ziel: ${board.limit})`;
     };
 
     function turnUp(button, card) {

@@ -1,6 +1,8 @@
 // What is weighed and reckoned at the stall with the scales. Pure; chance comes from the injected `random`. A question: as in deals.js; `laid`: the weights it is about, which stand on the scales.
 import { SCALES, WEIGHED } from '../data/market.js';
+import { SCALE_SUMS } from '../data/scaleSums.js';
 import { integer, pick, weighted } from '../tasks/chance.js';
+import { typedSum } from '../tasks/drawn.js';
 import { euros, laidWith, moneyEntry } from '../tasks/money.js';
 import { decimal, whole } from '../tasks/notation.js';
 import { reachOf } from '../tasks/reach.js';
@@ -15,6 +17,8 @@ export function scalesOf(grade, closed = []) {
     const number = Math.max(1, Math.round(Number(grade)) || 1), row = SCALES.findLast(({ from, needs }) => from <= number && !closed.includes(needs)), { kilos, parts, ...kinds } = row.kinds, [least, most, step] = row.all;
     return {
         ...row,
+        grade: number,
+        open: (chapter) => !closed.includes(chapter),
         all: [least, Math.min(most, reachOf(number, closed).most), step],
         kinds: { ...kinds, ...(kilos && !closed.includes(TIMES) && { kilos }), ...(parts && !closed.includes(DIVIDE) && { parts }) },
         kindsOf: Object.keys(row.weights).map(Number),
@@ -79,6 +83,11 @@ export const ASKED = {
         const piece = `${by === 2 ? `500${GAP}g sind die Hälfte` : `250${GAP}g sind ein Viertel`} von 1${GAP}kg: ${kilo} : ${by} = ${euros((quarter * 4) / by)}.`;
         const more = quarters > 2 ? ` ${quarters}\u2011mal so viel: ${euros(all)}.` : '';
         return { text: `1${GAP}kg ${WEIGHED[id].loose} kostet ${kilo}. Was kosten ${much}?`, entry: moneyEntry(all), shown: `${much} kosten ${euros(all)}.`, how: piece + more, laid: [KILO], key: `parts:${quarter}x${quarters}`, chapter: partsChapter, gives: 500 };
+    },
+    /** From class 7 on: one of the newest sums that suit what was tapped, else what a part of a kilogram costs. */
+    older(random, level, id) {
+        const good = WEIGHED[id], sum = typedSum(SCALE_SUMS.filter(({ needs }) => !needs || good[needs]), { grade: level.grade, open: level.open, random, about: { good } });
+        return sum ? { ...sum, laid: laidWith(level.kindsOf, sum.stands ?? KILO), gives: 500 } : ASKED.parts(random, level, id);
     },
 };
 

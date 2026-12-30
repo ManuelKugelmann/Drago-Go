@@ -1,12 +1,13 @@
 // The station (src/station/): the way to the market by train. What a class reads off clock and timetable, what a ticket costs, and what is said there.
 // step: minutes between the times that come; words: written as people say them ("halb 4"); trains: lines on the board; arrives: whether it says so; ride: how long, in minutes;
-// asks: what can be asked about them (station/journey.js). LehrplanPLUS Bayern, Mathematik 1/2 and 3/4, "Größen und Messen": clocks and simple spans in 1 and 2, timetables and how long a ride takes in 3 and 4.
+// asks: what can be asked about them (station/journey.js; older: data/tableSums.js). LehrplanPLUS Bayern, Mathematik 1/2 and 3/4, "Größen und Messen": clocks and simple spans in 1 and 2, timetables and how long a ride takes in 3 and 4.
 export const TIMETABLES = [
     { from: 1, step: 30, words: true, trains: 3, every: [60, 90], asks: ['read', 'next'] },
     { from: 2, step: 15, trains: 3, every: [30, 45, 60], asks: ['read', 'next', 'wait', 'wait'] },
     { from: 3, step: 5, trains: 3, every: [35, 45, 50, 65], arrives: true, ride: [25, 55], asks: ['next', 'wait', 'ride', 'ride', 'reach'] },
     { from: 4, step: 5, trains: 4, every: [25, 35, 45, 55], arrives: true, ride: [35, 85], asks: ['wait', 'ride', 'ride', 'reach', 'late'] },
     { from: 5, step: 1, trains: 4, every: [23, 34, 47, 52], arrives: true, ride: [38, 118], asks: ['ride', 'ride', 'reach', 'late'] },
+    { from: 7, step: 5, trains: 4, every: [25, 35, 45, 55], arrives: true, ride: [40, 80], asks: ['older', 'older', 'older', 'older', 'reach', 'late'] },
 ];
 
 /** A ticket, in cents, by grade. percent: so much less it may cost today. */

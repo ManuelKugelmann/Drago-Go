@@ -8,7 +8,7 @@ import { WHY } from '../src/data/tasks/why.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { MATHS_GENERATORS } from '../src/tasks/maths.js';
 import { endings } from '../src/tasks/notation.js';
-import { divideWhy, minusWhy, pairWhy, plusWhy, restWhy, tensWhy, timesWhy } from '../src/tasks/why.js';
+import { divideWhy, minusWhy, pairWhy, plusWhy, restWhy, tensWhy, timesWhy, workedOut } from '../src/tasks/why.js';
 
 const LONGEST = 125; // letters: four lines in the bubble of a small phone
 function seeded(seed) { let at = seed; return () => { at = (at * 1664525 + 1013904223) % 4294967296; return at / 4294967296; }; }
@@ -96,4 +96,12 @@ test('a language task says why, filled in to the end and short enough to read', 
 test('an ending keeps its stroke, a word with a hyphen and a sign stay as they are', () => {
     assert.equal(endings('Nach -bar und (-ig) steht -keit.'), 'Nach \u2011bar und (\u2011ig) steht \u2011keit.');
     for (const text of ['T-Shirt', '3 - 1', 'Ich-Form', '5 -3']) assert.equal(endings(text), text);
+});
+
+test('what is said after the last miss says nothing twice', () => {
+    assert.equal(workedOut({ shown: '3 · 4 = 12', how: '4, 8, 12.' }), '3 · 4 = 12\n4, 8, 12.');
+    assert.equal(workedOut({ shown: '9 + 4 = 13', how: '9 + 1 = 10. 10 + 3 = 13.' }), '9 + 4 = 13\n9 + 1 = 10. 10 + 3 = 13.');
+    assert.equal(workedOut({ shown: '4 · 10 ct = 40 ct', how: '50 g kosten 10 ct. 4 · 10 ct = 40 ct.' }), '50 g kosten 10 ct. 4 · 10 ct = 40 ct.');
+    assert.equal(workedOut({ shown: 'x = 3', how: '2x = 6. x = 3', steps: ['2x = 6', 'x = 3'] }), '2x = 6\nx = 3');
+    assert.equal(workedOut({ how: 'Eulen jagen nachts.' }), 'Eulen jagen nachts.');
 });

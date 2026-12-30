@@ -45,13 +45,13 @@ test('every question is short, says its answer and how it is worked out, and bel
             assert.ok(one.shown.includes(one.entry.numbers[0]), what);
             assert.ok(fits({ entry: one.entry, question: one.text }, one.entry.numbers.map((number) => number.replaceAll('\u00a0', ''))), what);
             assert.ok(grade > 4 || !/\d,\d/.test(words), what);
-            if (one.chapter && !(grade > 4 && closed.includes('math:weights'))) assert.ok(chaptersOf(MATHS, Math.min(grade, 6)).some(({ id: chapter }) => chapter === one.chapter), what);
+            if (one.chapter && !(grade > 4 && closed.includes('math:weights'))) assert.ok([grade, Math.min(grade, 6)].flatMap((one) => chaptersOf(MATHS, one)).some(({ id: chapter }) => chapter === one.chapter), what);
         }
     }
 });
 
 test('what is missing: to a kilogram first, to any weight with a comma from class 5', () => {
-    for (const grade of [3, 4, 5, 6, 9]) for (let seed = 0; seed < 100; seed++) {
+    for (const grade of [3, 4, 5, 6]) for (let seed = 0; seed < 100; seed++) {
         const level = scalesOf(grade), { text, how, entry, laid } = ASKED.missing(seeded(seed), level, 'honey'), left = Number(entry.numbers[0].replaceAll('\u00a0', '')), goal = sumOf(laid) + left;
         assert.ok(left >= 50 && laid.length <= MOST_LAID, text);
         if (grade < 5) assert.ok(goal === 1000 && text.includes('soll 1\u00a0kg'), text);
@@ -82,4 +82,13 @@ test('class 1 weighs up to ten until it has had the larger numbers', () => {
         assert.ok(Math.max(...all) <= most && new Set(all).size >= 5, `${closed} ${Math.max(...all)}`);
     }
     assert.deepEqual(scalesOf(2, ['math:range']).all, SCALES[1].all);
+});
+
+test('from class 7 on whoever sells there asks what the upper classes learn, about the good that was tapped', () => {
+    for (const grade of [7, 8, 9, 10, 11, 12, 13]) for (const id of Object.keys(WEIGHED)) {
+        const level = scalesOf(grade), asked = Array.from({ length: 80 }, (_, seed) => ASKED.older(seeded(seed), level, id)), newest = asked.filter(({ key }) => !key.startsWith('parts:'));
+        assert.ok(newest.length > 20, `${grade} ${id}: ${newest.length}`);
+        for (const { laid, text } of asked) assert.ok(laid.length && laid.length <= MOST_LAID, text);
+    }
+    assert.ok(!Object.keys(scalesOf(6).kinds).includes('older'));
 });

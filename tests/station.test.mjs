@@ -26,8 +26,9 @@ test('every stop has questions with one right answer that a child of the grade c
         const one = journey.ask(stop);
         assert.ok(one.text.length <= 92 && one.how.length <= 100 && !/NaN|undefined|null/.test(JSON.stringify([one.text, one.how, one.shown ?? '', one.answers ?? ''])), `${one.text} ${one.how}`);
         if (one.entry) {
-            assert.ok(one.entry.numbers.every((text) => /^\d+(,\d+)?$/.test(text) && Number(text.replace(',', '.')) > 0), one.text);
-            assert.ok(fits({ input: 'number', entry: one.entry, answer: one.entry.numbers.join(' ') }, one.entry.numbers));
+            const typed = one.entry.numbers.map((text) => text.replaceAll('\u00a0', '')); // as the child writes them
+            assert.ok(typed.every((text) => /^\d+(,\d+)?$/.test(text) && Number(text.replace(',', '.')) > 0), one.text);
+            assert.ok(fits({ input: 'number', entry: one.entry, answer: one.entry.numbers.join(' ') }, typed));
             assert.ok(one.chapter === null || ids.has(one.chapter) || grade > 4, `${grade}: ${one.chapter}`);
         } else assert.ok(one.answers.length >= 2 && one.answers.length <= 4 && new Set(one.answers).size === one.answers.length && one.right >= 0, one.answers.join());
     }

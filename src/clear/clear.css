@@ -61,7 +61,7 @@
 /* what was gathered, on the sign with the name of the place (purse.js) */
 .clear-purse { display: flex; justify-content: center; gap: 9px; margin: 0; font: 700 16px/1 var(--lettering); font-variant-numeric: lining-nums; }
 .clear-purse span { display: flex; align-items: center; gap: 3px; min-width: 40px; }
-.clear-purse img { display: block; width: 24px; height: 24px; }
+.clear-purse img { display: block; width: 24px; height: 24px; filter: drop-shadow(0 0 1px #2b2118) drop-shadow(0 1px 2px #2b2118aa); }
 .clear-find { position: absolute; z-index: 3; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: none; }
 @media (max-width: 300px) { .clear-purse { gap: 5px; font-size: 13px; } .clear-purse span { min-width: 32px; } .clear-purse img { width: 18px; height: 18px; } .clear-ask .clear-question { font-size: 22px; } .clear-ask .clear-question.long { font-size: 17px; } .clear-question > .why { font-size: 15px; } .clear-ask .encounter-choices button { min-width: 58px; min-height: 48px; padding: 2px 6px 6px; } }
 @media (min-width: 700px) and (min-height: 700px) {

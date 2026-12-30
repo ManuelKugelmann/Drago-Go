@@ -2,6 +2,7 @@
 // A question is one of clear/ask.js: { text, answers, right, key, how } to be picked, or { text, entry, shown, how, key, chapter } to be written.
 import { OLDER } from '../data/olderSums.js';
 import { EMBERS, TICKETS, TIMETABLES, WAGONS } from '../data/station.js';
+import { TIMETABLE_SUMS } from '../data/tableSums.js';
 import { WAYS } from '../data/ways.js';
 import { inDigits, inWords } from '../games/clock/rules.js';
 import { integer, pick, shuffled } from '../tasks/chance.js';
@@ -135,6 +136,10 @@ const TIME = {
     ride(random, { trains, next }) {
         const { leaves, arrives } = pick(random, trains.slice(next));
         return { text: `Abfahrt ${inDigits(leaves)}: Wie viele Minuten dauert die Fahrt?`, entry: written(arrives - leaves, 'Minuten'), shown: `Von ${inDigits(leaves)} bis ${inDigits(arrives)}: ${arrives - leaves} Minuten`, how: spanHow(leaves, arrives), key: `ride:${leaves}`, chapter: SPANS };
+    },
+    older(random, { grade, open, trains, next }) {
+        const { leaves, arrives } = pick(random, trains.slice(next));
+        return typedSum(TIMETABLE_SUMS, { grade, open, random, about: { leaves: inDigits(leaves), ride: arrives - leaves } }) ?? TIME.ride(random, { trains, next });
     },
     reach(random, { trains, next, table: { step } }) {
         const last = integer(random, next, trains.length - 2), by = Math.min(trains[last + 1].arrives - step, Math.ceil(trains[last].arrives / 5) * 5);
