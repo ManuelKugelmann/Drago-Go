@@ -19,7 +19,7 @@ import { actionOf, headingOf, movesOf } from './moves.js';
 import { netReady } from './nets.js';
 import { ribbonTone } from './ribbon.js';
 import { coloursReady } from './tint.js';
-import { inTurn } from './turns.js';
+import { inTurn, takePlace } from './turns.js';
 
 const EYE = 0.16, FAR = 4000; // so far from above it is seen, radians; px the eye is away
 const SIZE = 0.86; // how large it is against a painted one, which was painted without its long horns
@@ -45,7 +45,7 @@ const brightOf = (species) => { const [from, to] = PALE, light = COLOURS[species
 
 /** options: { growth, fed } it will be asked for. -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, warm(): gets ready for a meal, tie(on): a ribbon round its neck or none, drop() }; rejects where it cannot be shown */
 export async function figuresOf(dragon, name, { growth, fed } = {}) {
-    const asked = performance.now(), shared = await filesOf(name), leave = stay(), there = performance.now();
+    const asked = performance.now(), place = takePlace(), shared = await filesOf(name), leave = stay(), there = performance.now();
     let made = null;
     /** Its body depends on how old and how full it is, not on how large it is drawn. */
     function formOf(growth, fed, net) {
@@ -60,9 +60,9 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
         made = null;
     }
     try {
-        await coloursReady(dragon);
+        await coloursReady(dragon, place);
         const net = await netReady(shared, dragon, { growth, fed, fine: isFine() });
-        const { group } = (await inTurn(() => formOf(growth, fed, net))).form, whole = performance.now();
+        const { group } = (await inTurn(() => formOf(growth, fed, net), place)).form, whole = performance.now();
         await compiled(group);
         noteForm({ files: there - asked, body: whole - there, programs: performance.now() - whole });
     } catch (error) { leave(); throw error; }
