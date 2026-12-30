@@ -106,7 +106,8 @@ function program(gl, vertex, fragment) {
 }
 
 /**
- * -> { resize(layout, ratio, valley, hour), draw(scene, flow), free() }, or null when the browser gives no WebGL.
+ * -> { resize(layout, ratio, valley, hour), draw(scene, flow), free() }, or null when the browser gives no WebGL. valley: its picture, or null for the one it has.
+ * createPlainPainter (flat.js) takes the same.
  * hour: [r, g, b, faded], what the valley is multiplied with far from the sun and how much colour it loses (EVENING for the drawn valley).
  * sheet: canvas of sprites.js. tints: colours 0..1, three numbers each. most: sparks there will ever be.
  */
@@ -136,13 +137,14 @@ export function createPainter(canvas, sheet, tints, most) {
     const largest = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1];
 
     return {
+        holds: true, // the valley lies on the graphics card after resize(): its canvas may be given back
         resize(layout, ratio, valley, [red, green, blue, faded = 0] = EVENING) {
             const { width, across, left, height, sunX, sunY, lowY, topY } = layout;
             canvas.width = Math.round(across * ratio);
             canvas.height = Math.round(height * ratio);
             gl.viewport(0, 0, canvas.width, canvas.height);
             gl.activeTexture(gl.TEXTURE0);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, valley);
+            if (valley) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, valley);
             gl.useProgram(ground.made);
             gl.uniform1i(ground.places.valley, 0);
             gl.uniform1i(ground.places.line, 1);

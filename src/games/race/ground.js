@@ -167,15 +167,20 @@ function paintLevel(level, land, art, veil) {
     return { canvas, half, deep, width, height, px, pz };
 }
 
-/** haze: what the far pictures are veiled with, or a promise of it; the near ones are painted without waiting for it. -> the pictures of the ground, finest first. */
-export async function prepareGround(land, haze = land.haze) {
+const NEAR = 2; // so many of the pictures are the large ones
+/**
+ * haze: what the far pictures are veiled with, or a promise of it; the near ones are painted without waiting for it. coarse: the two near pictures at half their
+ * size, for a flight that has few pixels anyway (6 MB less on the graphics card). -> the pictures of the ground, finest first.
+ */
+export async function prepareGround(land, haze = land.haze, coarse = false) {
+    const sized = coarse ? LEVELS.map((level, i) => (i < NEAR ? { ...level, width: level.width / 2, height: level.height / 2 } : level)) : LEVELS;
     const painted = await Promise.all(land.sheets ? [picture(land.sheets.way), picture(land.sheets.ground)] : []), whole = painted.length && painted.every(Boolean);
     const [ground, way] = whole ? [] : await Promise.all([picture(land.ground.art), picture(land.way.art)]);
     const levels = [];
-    for (const [i, level] of LEVELS.entries()) {
+    for (const [i, level] of sized.entries()) {
         await breather();
-        const veil = i > 1 ? { haze: await haze, share: i === 2 ? 0.12 : 0.3 } : null;
-        levels.push(whole ? layPainted(level, i, LEVELS[0], { way: painted[0], ground: painted[1] }, land.sheets, veil) : paintLevel(level, land, { ground, way }, veil));
+        const veil = i >= NEAR ? { haze: await haze, share: i === 2 ? 0.12 : 0.3 } : null;
+        levels.push(whole ? layPainted(level, i, sized[0], { way: painted[0], ground: painted[1] }, land.sheets, veil) : paintLevel(level, land, { ground, way }, veil));
     }
     return levels;
 }

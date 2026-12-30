@@ -41,9 +41,11 @@ export function createPlainPainter(canvas, sheet, tints) {
 
     return {
         resize(next, nextRatio, valley, hour) {
-            [layout, ratio, light] = [next, nextRatio, inHour(valley, hour ?? null)];
+            [layout, ratio] = [next, nextRatio];
             canvas.width = Math.round(layout.across * ratio);
             canvas.height = Math.round(layout.height * ratio);
+            if (!valley) return;
+            light = inHour(valley, hour ?? null);
             dull = document.createElement('canvas');
             dull.width = valley.width;
             dull.height = valley.height;
