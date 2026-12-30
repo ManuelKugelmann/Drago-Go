@@ -1,6 +1,6 @@
 /* The flight is the whole window; the head and what is counted lie on its sky. */
-.game:has(.race) { --tail: 46%; }
-.game.game-counts:has(.race) { --count-wide: calc(100% - 20px); } /* gates and place take the bubble's whole width: beside a tail in its middle there is no room for them */
+.game:has(.race) { --tail: calc(100% - 93px); } /* between the gates and the place, which take the bubble's whole width */
+.game.game-counts:has(.race) { --count-wide: calc(100% - 20px); }
 
 .race {
     position: absolute;
@@ -28,9 +28,9 @@
     text-align: right;
     white-space: nowrap;
 }
-/* ten lamps and the place share the bubble's lower edge: the lamps are as large as the room beside the place lets them be */
-.game .game-count .lights.race-gates { --lamp: clamp(9px, 8.4 * var(--vw) - 15.5px, 16px); }
-@container game (max-width: 300px) { .race-place { font-size: 12px; } }
+/* ten lamps and the place share the bubble's lower edge: the lamps are as large as the room before the tail lets them be */
+.game .game-count .lights.race-gates { --lamp: clamp(9px, 8.3 * var(--vw) - 17.1px, 16px); }
+@container game (max-width: 300px) { .race-place { font-size: 12px; } .game:has(.race) { --tail: calc(100% - 73px); } }
 
 /* The question: as large as its words need, and moved by the game to stand right over the boards (race.js). */
 .race-question {
@@ -68,7 +68,7 @@
 /* A low, wide window (a phone held sideways), during the flight: the picture is the whole window. In one row on the sky
    stand the way out (in the window's corner, as everywhere: shell.css) and what the dragon says, with the gates and the place at its right end. */
 @container game (min-width: 560px) and (max-height: 480px) {
-    .game:has(> .game-stage:not([hidden]) .race) { --row: var(--at-top); --left: var(--at-left); --right: var(--at-right); --head-high: 48px; --count-high: 0px; --count-wide: 118px; --count-side: 126px; --count-foot: auto; padding: 0; }
+    .game:has(> .game-stage:not([hidden]) .race) { --row: var(--at-top); --left: var(--at-left); --right: var(--at-right); --tail: 46%; --head-high: 48px; --count-high: 0px; --count-wide: 118px; --count-side: 126px; --count-foot: auto; padding: 0; }
     .game:has(> .game-stage:not([hidden]) .race) > .game-head { position: absolute; top: var(--row); left: var(--left); right: var(--right); width: auto; max-width: none; padding-left: calc(var(--way) + var(--head-gap)); }
     .game.game-counts:has(> .game-stage:not([hidden]) .race) .game-count { padding-top: 4px; flex-direction: column; align-items: flex-end; gap: 3px; } /* the place under the lamps */
     .game:has(> .game-stage:not([hidden]) .race) .game-close { top: 0; left: 0; } /* the head is what it is placed in here */
