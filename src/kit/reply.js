@@ -10,8 +10,8 @@ function roomUnder(button) {
     const under = [...button.parentElement?.children ?? []].filter((one) => one !== button && one.matches('.reply') && one.offsetTop >= end && one.offsetLeft < x && one.offsetLeft + one.offsetWidth > x);
     return Math.max(LEAST, Math.min(OUT[1], ...under.map((one) => one.offsetTop - end)));
 }
-/** button: with its words in it, which may change. secondary: in the plain paper. -> as speaks() */
-export function reply(button) {
+/** button: with its words in it, which may change; or a box in which the child writes. secondary: in the plain paper. how, -> as speaks() */
+export function reply(button, how) {
     button.classList.add('reply');
-    return speaks(button, () => [button.offsetWidth / 2 + OUT[0], button.offsetHeight + roomUnder(button)]);
+    return speaks(button, () => [button.offsetWidth / 2 + OUT[0], button.offsetHeight + roomUnder(button)], how);
 }
