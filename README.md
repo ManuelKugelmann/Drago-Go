@@ -42,7 +42,8 @@ Grundlagen oder Erweitert.
 - Durch das große Tor geht es in die Hohlwelt: acht erfundene Täler zum Herumlaufen, auch ohne Standort.
 
 **Lernen**
-- Beim ersten Start fragt ein Drache nach Schule, Klasse, Sprachen und danach, wie weit die Klasse ist; danach richten sich die Aufgaben. Einen Namen kann man eintragen, muss man aber nicht.
+- Beim ersten Start fragt ein Drache nach Name (kann leer bleiben), Schule, Klasse, wie weit die Klasse in Mathe ist (nach dem Datum geschätzt, ein Tipp genügt) und Sprachen; danach richten sich die Aufgaben.
+  Hinter den drei Punkten auf dem Startbildschirm lässt sich alles ändern, auch der Stand in jedem einzelnen Thema, oder ganz neu anfangen.
 - Neues kommt nach und nach: Erst Karte und Drachenhöhle, dann öffnen sich Bücherei, Zauberportale, Garten, Markt und Hohlwelt, jedes Mal erklärt von einem Drachen. Was offen ist, bleibt offen.
 - Aufgaben nach dem bayerischen LehrplanPLUS: Mathe für die Klassen 1–13, auch was es nur an Mittelschule oder Realschule gibt, dazu Deutsch, Englisch und Italienisch, Lesen mit
   Geschichten und Fragen zu Natur, Technik und Gestein.
@@ -58,8 +59,9 @@ Grundlagen oder Erweitert.
 **Zu Hause bei den Drachen**
 - Drachenhöhle mit Nestern, Küche, Bücherei, Spielwiese und einer eigenen Höhle für jede Drachenart. Die Drachen wachsen und schlafen nachts.
 - Im Nest liegt manchmal ein Drachenei. Glut aus Kristallen wärmt es, bis das Kleine mit dem Eizahn die Schale aufbricht.
+- 32 Drachenarten, vom Frostling bis zu den vieren mit Mähne: Wogenlocke, Flammenlocke, Sandlocke und Laubschopf. Keiner sieht aus wie der andere, und jeder Name passt zu seinem Drachen.
 - Drachenbuch mit allen Arten, gemalt wie eine alte Handschrift, und ein Glutkristall, der mit jedem Lerntag wächst.
-- Brett „Heute“ vorn in der Höhle: jeden Tag zwei Arbeiten rund ums Haus (Markt, Wasser, Kochen, Aufräumen, Ernten, Füttern …) und etwas anderes, zum Beispiel Neues lernen in der Bücherei. Ein Tipp führt direkt hin.
+- Brett „Heute“ vorn in der Höhle und unten auf der Karte: jeden Tag zwei Arbeiten rund ums Haus (Markt, Wasser, Kochen, Aufräumen, Ernten, Füttern …) und etwas anderes, zum Beispiel Neues lernen in der Bücherei. Ein Tipp führt direkt hin.
 
 **Arbeiten rund ums Haus** – sie hängen zusammen, und zu jeder gehört eine Aufgabe
 - *Füttern*: Beeren und Essen für hungrige Drachen

@@ -61,10 +61,11 @@ export const SQUARE = { floor: 0.86, height: 0.8 };
 export const COMPACT = { floor: 0.93, height: 0.86 }; // on the map
 export const COMPACT_BACK = { floor: 0.875, height: 0.79 }; // seen from behind the tail hangs lower than the feet and the wings are wide
 export const STRETCHED = { floor: 0.79, height: 0.73 }; // flying away stretched out (level.js): the tail hangs far down, the wings go high up
+export const ROOMY = { floor: 0.72, height: 0.6 }; // `roomy`, for one seen large from the side in the air: nothing of its tail and of wings that hang down is cut off
 export const LIVE = { floor: 0.91, height: 0.85 };
 
 /** Of the pictures of a strip. */
-const placeOf = ({ compact, level, view }) => (compact ? (view === 'back' ? COMPACT_BACK : COMPACT) : level ? STRETCHED : SQUARE);
+const placeOf = ({ compact, level, view, roomy }) => (compact ? (view === 'back' ? COMPACT_BACK : COMPACT) : level ? STRETCHED : roomy ? ROOMY : SQUARE);
 
 const inTurn = createQueue();
 const stills = new WeakMap(); // canvas of a still picture -> the promise that it is painted

@@ -14,12 +14,13 @@ const ORDER = [1, 4, 7, 0, 10, 5, 9, 2, 8, 3, 6], FEW = 7, FEW_WIDER = 1.4;
 const LEAVES = 3, FALLS_S = 9, LEAF_M = 0.62, CARRIED_M = 7, NEAR_M = 45;
 const float = (number) => number.toFixed(3);
 
-const TUFT = `attribute vec4 spot; attribute vec4 blade; uniform float time; uniform vec3 reach; uniform vec2 right, less; varying vec3 vOn; varying float vOwn, vKind; varying vec2 vAt; ${FAR} ${LAND} ${UPRIGHT} ${WIND}
+const TUFT = `attribute vec4 spot; attribute vec4 blade; uniform float time; uniform vec3 reach; uniform vec4 season; uniform vec2 right, less; varying vec3 vOn; varying float vOwn, vKind; varying vec2 vAt; ${FAR} ${LAND} ${UPRIGHT} ${WIND}
     float dice(float n) { return fract(sin(n * 12.9898 + spot.w * 78.233 + dot(spot.xy, vec2(0.37, 0.71))) * 43758.5453); }
     void main() {
         // blade: which one, how far along it, -1 to 1 across, and 1 for a flower; less: how far the grass reaches, as a share, and how much wider a blade is, on a slow phone
         float n = blade.x, up = min(blade.y, 1.0), there = 1.0 - smoothstep(${float(BLADES_M[0])}, ${float(BLADES_M[1])}, distance(spot.xy, reach.xy) / less.x + 34.0 * dice(77.0)); vKind = floor(spot.w); vOwn = dice(n + 31.0);
-        if (there < 0.02 || (blade.w > 0.5 && vKind < 0.5)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        // in autumn few of them still bloom, in winter none
+        if (there < 0.02 || (blade.w > 0.5 && (vKind < 0.5 || dice(83.0) < 0.75 * season.y + season.z))) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         float scale = spot.z * there * mix(${float(NEAR)}, 1.0, smoothstep(80.0, 260.0, distance(cameraPosition.xy, spot.xy))), tall = ${float(TALL_M)} * scale * (0.5 + 0.5 * dice(n));
         // they spread out of one foot, the outer ones bend more, and all give way to the wind
         float side = (n + 0.5) / ${BLADES}.0 * 2.0 - 1.0, lean = side * (0.55 + 0.5 * dice(n + 5.0)) + 14.0 * wind(spot.xy + side) * up;
@@ -43,19 +44,19 @@ const TUFT_PAINT = `varying vec3 vOn; varying float vOwn, vKind; varying vec2 vA
             c = vOwn < 0.55 ? mix(vec3(0.22, 0.36, 0.20), vec3(0.32, 0.48, 0.26), vOn.y) : mix(vec3(0.30, 0.45, 0.23), vec3(0.68, 0.75, 0.42), vOn.y);
             // from afar they are only a little darker or lighter than the meadow
             c = mix(c, vec3(0.40, 0.53, 0.28), 0.8 * smoothstep(90.0, 210.0, length(vSeen)));
-            c = mix(c, vec3(0.90, 0.94, 0.98), 0.8 * weather.w * vOn.y);
+            c = mix(dried(c), vec3(0.90, 0.94, 0.98), 0.8 * weather.w * vOn.y);
         }
         gl_FragColor = vec4(hazed(c * clouds(vAt)), 1.0);
     }`;
 
-const LEAF = `attribute vec4 spot; uniform float time; varying vec2 vOn; varying float vOwn, vLight; ${FAR} ${LAND} ${WIND}
+const LEAF = `attribute vec4 spot; uniform float time; uniform vec4 season; varying vec2 vOn; varying float vOwn, vLight; ${FAR} ${LAND} ${WIND}
     float dice(float n) { return fract(sin(n * 12.9898 + spot.w * 78.233 + dot(spot.xy, vec2(0.37, 0.71))) * 43758.5453); }
     void main() {
         // one round after the other, each from another twig
         float n = position.z, clock = time / ${float(FALLS_S)} + dice(n), round_ = floor(clock), t = fract(clock), turn = 6.2832 * dice(n + round_), p = 6.2832 * dice(n + round_ + 0.5);
         vOwn = dice(n + round_ + 3.0); vOn = position.xy;
-        // on some rounds nothing falls
-        float there = step(0.35, dice(n + round_ + 7.0)) * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.94, 1.0, t)) * smoothstep(0.0, 0.2, 200.0 - length((viewMatrix * vec4(spot.xy, 0.0, 1.0)).xyz) * 0.5);
+        // on some rounds nothing falls: on none of them in autumn, on all of them from bare trees
+        float there = step(0.35 * (1.0 - season.y) + 2.0 * season.w, dice(n + round_ + 7.0)) * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.94, 1.0, t)) * smoothstep(0.0, 0.2, 200.0 - length((viewMatrix * vec4(spot.xy, 0.0, 1.0)).xyz) * 0.5);
         if (there < 0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         vec2 at = spot.xy + vec2(cos(turn), sin(turn)) * spot.z * 0.28 + vec2(0.86, 0.5) * ${float(CARRIED_M)} * t * (0.6 + vOwn) + vec2(sin(time * 1.7 + p), cos(time * 1.3 + p)) * 0.9 * t;
         float high = spot.z * 0.62 * (1.0 - t) + 0.35 * sin(time * 2.4 + p) * (1.0 - t);
@@ -72,6 +73,7 @@ const LEAF_PAINT = `varying vec2 vOn; varying float vOwn, vLight; ${HAZE}
         float wide = 0.52 * (1.0 - vOn.y * vOn.y) * (1.0 - 0.25 * vOn.y);
         if (abs(vOn.x) > wide) discard;
         vec3 c = vOwn < 0.45 ? vec3(0.52, 0.62, 0.30) : vOwn < 0.8 ? vec3(0.72, 0.64, 0.32) : vec3(0.70, 0.46, 0.28);
+        c = mix(c, leafIn(fract(vOwn * 7.7)), season.y);
         gl_FragColor = vec4(hazed(c * vLight * (vOn.x > 0.0 ? 1.0 : 0.86)), 1.0);
     }`;
 

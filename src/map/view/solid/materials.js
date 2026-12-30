@@ -7,6 +7,8 @@ import { COOLER } from '../../three/daylight.js';
 import { UPRIGHT } from '../../three/eye.js';
 import { STEEPEST } from '../../three/hillshade.js';
 import { NET_M, NET_SIDE } from '../../three/relief.js';
+import { SUMMER } from '../../three/seasons.js';
+import { SEASON } from './season.js';
 import { COMING_UP_M, EDGING_M, VIEW, WAY_M } from '../../three/scale.js';
 import { LIGHT } from '../../three/light.js';
 import { CUT_AWAY } from '../../../dragons/form/wing-shade.js';
@@ -42,6 +44,8 @@ export const shared = {
     lamps: { value: 0 },
     /** How sharp the shadows are, clouds, fog, lying snow: each 0–1. */
     weather: { value: new Vector4(1, 0, 0, 0) },
+    /** How much of spring, autumn and winter there is, and 1 when the trees are bare (three/seasons.js); all 0 in summer and in the hollow world. */
+    season: { value: new Vector4(...SUMMER) },
     /** From here on, metres from the eye, houses and trees are lower and lower, and here the built land ends (BUILT in three/scale.js). */
     ends: { value: new Vector2(600, 700) },
     // the heights of the land (three/relief.js): a picture with a number per node, its lower left node, and how far it has risen
@@ -104,7 +108,7 @@ const AIR = { each: 0.108, from: 330, blue: 0.46 };
 export const VEIL = `uniform vec3 haze, mist, blue; uniform vec4 weather, vault; vec3 veil(float rise) { return mix(mist, haze, smoothstep(-0.075, 0.0, rise)); }
     float airAt(float away) { return min(0.94, ${AIR.each} * log2(1.0 + away / ${AIR.from}.0) * (1.0 + 0.8 * smoothstep(0.5, 1.0, weather.y) + 0.6 * vault.w)); }
     vec3 airy(vec3 c, float away) { return mix(c, mix(mix(haze, blue, ${AIR.blue}), haze, smoothstep(0.0, 0.9, weather.z)), max(airAt(away), weather.z * smoothstep(90.0, 900.0, away))); }`;
-export const HAZE = `${VEIL} uniform vec3 light; uniform float faded; uniform vec2 ends; varying vec3 vSeen;
+export const HAZE = `${VEIL} ${SEASON} uniform vec3 light; uniform float faded; uniform vec2 ends; varying vec3 vSeen;
     vec3 veil() { return veil(dot(vSeen, viewMatrix[2].xyz) / length(vSeen)); }
     // 1 where the built land ends: what is small is gone there
     float far() { return smoothstep(0.66 * ends.x, ends.x, length(vSeen)); }
@@ -170,9 +174,10 @@ const COUNTRY = `uniform sampler2D cover, realm; uniform vec3 coverAt;
             vec3 garden = mix(vec3(0.47, 0.59, 0.32), vec3(0.41, 0.54, 0.31), smoothstep(0.52, 0.60, by.r));
             c = mix(c, mix(garden, townAfar(small), smoothstep(1500.0, 2500.0, distance(at, coverAt.xy))), 0.9 * homes);
         }
-        c *= 1.0 + dab * vec3(0.56, 0.44, 0.24);
+        c = inSeason(c * (1.0 + dab * vec3(0.56, 0.44, 0.24)));
         // crowns, some of them warmer; the wide dabs make groves of them, and between them the ground shows: the trees near by stand loosely, too
-        c = mix(c, mix(vec3(0.23, 0.38, 0.27), vec3(0.42, 0.55, 0.30), clamp(by.b * 1.25 - 0.18 + 0.9 * dab, 0.0, 1.0)), there.x * (0.66 + 0.34 * smoothstep(0.42, 0.54, by.g)));
+        float lit = clamp(by.b * 1.25 - 0.18 + 0.9 * dab, 0.0, 1.0);
+        c = mix(c, woodIn(mix(vec3(0.23, 0.38, 0.27), vec3(0.42, 0.55, 0.30), lit), smoothstep(0.10, 0.75, 0.6 * lit + 0.4 * small.g), clamp(2.0 * small.r - 0.5, 0.0, 1.0)), there.x * (0.66 + 0.34 * smoothstep(0.42, 0.54, by.g)));
         return mix(c, vec3(0.93, 0.96, 1.0) * (0.80 + 0.2 * (1.0 - there.x)), 0.93 * weather.w);
     }`;
 
@@ -327,6 +332,7 @@ export function groundMaterial(skins, bare = false) {
                 // far away the brush strokes grow calm, or a wide meadow looks woven
                 c = mix(c, vColor, 0.6 * smoothstep(170.0, 480.0, length(vSeen)));
                 if (surface == ${SURFACE.grass}.0 || surface == ${SURFACE.wood}.0 || (surface == ${SURFACE.gravel}.0 && vOn.z < 0.5)) c = slopes(c, vAt, hill.y, vDown, surface == ${SURFACE.gravel}.0 ? vColor : vec3(0.72, 0.60, 0.43));
+                if (surface != ${SURFACE.water}.0) c = inSeason(c);
                 if (weather.w > 0.01 && surface != ${SURFACE.water}.0) c = snowed(c, skin(${SURFACE.grass}.0, vAt * 0.7).g, surface == ${SURFACE.border}.0 ? 0.2 : surface == ${SURFACE.paving}.0 || surface == ${SURFACE.gravel}.0 || surface == ${SURFACE.earth}.0 ? 0.5 : 0.05);
                 // where the built land ends it looks like the country behind it
                 { float gone = far(); if (gone > 0.0) c = mix(c, country(vAt, vAt, hand(vAt), vec3(0.5), 0.0), gone); }

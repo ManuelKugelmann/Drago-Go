@@ -11,3 +11,6 @@ export const BOOK_LEAVES = {
     mountain: { stem: '#66705c', leaves: ['#6f7f58', '#8a8f8c', '#8d7a94', '#566a50'], flower: '#a893b0', ground: '#4c5a66', field: '#74302b', hills: ['#7c8584', '#a7a493'], art: ['plants/dwarf-pine', 'sprites/flowers-blue', 'plants/heather-2'], foot: 'sprites/valley-crag' },
     sky: { stem: '#7a8a72', leaves: ['#7f9ab8', '#a9b890', '#5f82ac', '#c0a866'], flower: '#a8c0d8', ground: '#4a6fa2', field: '#73304a', hills: ['#a9c0d8', '#f0eef0'], art: ['farm/flax-tall', 'encounter/cloud-high', 'sprites/valley-willow', 'encounter/cloud-wide'], foot: 'sprites/valley-willow' },
 };
+
+/** The camera beside a dragon: its field in the table of marks (public/art/kit/kit.json), [column, row, columns, rows]. */
+export const BOOK_CAMERA = { art: 'kit/marks', part: [8, 0, 11, 1] };
