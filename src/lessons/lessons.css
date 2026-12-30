@@ -42,7 +42,7 @@
     line-height: 1.1;
     text-align: left;
 }
-.lessons-line small { display: block; margin-top: 2px; font-size: 13px; font-weight: 500; color: #7a6a52; }
+.lessons-line small { display: block; margin-top: 2px; font-size: 14px; font-weight: 500; color: #7a6a52; }
 .lessons-line:is([data-state='now'], [data-state='weak']) small { color: #8a4a1c; }
 .lessons-line[data-state='can'] small, .lessons-line[data-state='full'] small { color: #3f6b2c; }
 .lessons-line[data-state='not'] > span:first-child { opacity: 0.66; }

@@ -154,7 +154,16 @@ button:disabled { opacity: 0.7; }
 .about-page > .about-note { padding: 1px 10px; background: rgb(58 36 24 / 0.1); font: 12px/1.45 monospace; overflow-wrap: anywhere; }
 .about-page > .about-copy { min-height: 48px; margin-bottom: 12px; padding: 0 18px; font-size: 16px; }
 .about-book > .page-corner { --corner-paper: #dccfa9; margin: 0 13px 11px 2px; } /* where the painted sheet ends */
-.about-number { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; color: var(--soft-ink); font-size: 12.5px; line-height: 14px; text-align: center; pointer-events: none; }
+.about-number { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0; color: var(--soft-ink); font-size: 14px; line-height: 14px; text-align: center; pointer-events: none; }
+@media (min-width: 700px) and (min-height: 700px) { /* read from farther away */
+    .about { font-size: 22px; }
+    .about-page { border-width: 26px 40px 38px 46px; }
+    .about h3 { font-size: 24px; }
+    .about-page > .about-thanks { font-size: 19px; }
+    .about-page > .about-note { font-size: 16px; }
+    .about-page > .about-copy { font-size: 20px; }
+    .about-number { bottom: 18px; font-size: 18px; line-height: 18px; }
+}
 
 
 /* A name on a wooden sign that hangs from the upper edge of the screen by two ropes: who plays, what a place is called. It has to begin at that edge.
@@ -304,7 +313,10 @@ body:has(> [role='dialog']) { overflow: hidden; }
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 210px); /* over what a dragon calls out of the portal */
     font-size: 17px;
 }
-@media (min-width: 700px) and (min-height: 700px) { .map-toast { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 252px); } }
+@media (min-width: 700px) and (min-height: 700px) {
+    :is(.map-hint, .map-toast) { padding: 10px 22px 12px; font-size: 22px; }
+    .map-toast { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 252px); }
+}
 @media (max-height: 480px) { .map-toast { top: calc(max(12px, env(safe-area-inset-top)) + 58px); bottom: auto; } } /* a low window has room under the sign only */
 
 .map-food { touch-action: none; } /* a berry can be thrown out of it */
@@ -415,6 +427,12 @@ body:has(> [role='dialog']) { overflow: hidden; }
     bottom: -7px;
     width: 12px;
     height: 12px;
+}
+@media (min-width: 700px) and (min-height: 700px) {
+    .camp-call { max-width: 340px; padding: 10px 22px 12px; }
+    .camp-call > b { gap: 6px; font-size: 19px; }
+    .camp-call > b > svg { width: 31px; height: 31px; }
+    .camp-call > span { font-size: 23px; }
 }
 @keyframes camp-call { from { scale: 0.2; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .camp-call { animation: none; } }
