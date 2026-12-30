@@ -10,7 +10,7 @@ import { fitWords } from '../../fit-words.js';
 import { lights } from '../../kit/lights.js';
 import { reply } from '../../kit/reply.js';
 import { again, arrive, count as countTo, fly, land, right } from '../../motion.js';
-import { pause } from '../../pause.js';
+import { pause, toRead } from '../../pause.js';
 import { dragOver } from '../hand.js';
 import { BOARDS, COUNTED, GOAL_LINE, TRIES, drawnOut, fitsOn, isNextTo, isRight, isWon, lostLine, newRound, step, takenBack, tooMuchLine, totalOf, triesLine, whyWrong } from './rules.js';
 import { closed } from '../../storage/learned.js';
@@ -174,7 +174,8 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         screen.classList.add('wrong');
         const last = tries >= TRIES;
         say([`Fast! ${reason}`, reason]);
-        after(PAUSE, () => play(takenBack(way), BACK, last ? showSolution : unlock));
+        if (last) pause(screen, toRead(reason), () => play(takenBack(way), BACK, showSolution)); // other words follow: time to read these
+        else after(PAUSE, () => play(takenBack(way), BACK, unlock));
     }
 
     // The child goes on: what was said about the last way or the last tap has done its work.
