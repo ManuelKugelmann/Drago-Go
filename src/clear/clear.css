@@ -49,7 +49,7 @@
 .clear-write.answered :is(.encounter-pad, .encounter-write > button) { display: none; }
 .clear-ask .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px 11px; max-width: none; }
 .clear-ask .encounter-choices button { flex: 0 1 auto; min-width: 72px; min-height: 52px; padding: 4px 16px; background: none; filter: none; font-size: 21px; } /* in balloons: kit/reply.js, choice() */
-.clear-ask .right.reply > .balloon { filter: drop-shadow(0 0 3px #fff3c4) drop-shadow(0 0 9px #ffe9a0); }
+.clear-ask .right.reply > .balloon { filter: drop-shadow(0 0 2px #fff3c4) drop-shadow(0 0 5px #ffe9a0); } /* its light ends before the ink of the bubble */
 .clear-ask .right.reply > .balloon .paper { fill: #cfe0a2; }
 .clear-ask .encounter-choices .long { font-size: 17px; }
 @media (max-width: 599px) { /* three or four long answers lie two by two, so the dragon is seen below them */
