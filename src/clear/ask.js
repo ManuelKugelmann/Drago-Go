@@ -21,6 +21,7 @@ import { afterPress, blank, entryOf, fits, keyOf } from '../tasks/entry.js';
 import { firstStep } from '../tasks/help.js';
 import { picturesFor } from '../tasks/language.js';
 import { explained } from '../tasks/question.js';
+import { workedOut } from '../tasks/why.js';
 import { drawQuestion } from './question.js';
 import { hangs, narrowed } from './where.js';
 
@@ -165,7 +166,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         if (button) shake(button);
         hop(shown);
         if (one.entry) { node.style.minHeight = `${node.offsetHeight}px`; write.classList.add('answered'); } // how it is worked out takes the place of the digits
-        const drawn = one.how && explain([one.shown, one.how].filter(Boolean).join('\n'), one);
+        const drawn = one.how && explain(workedOut(one), one);
         pause(host, one.how || one.why ? toRead(one.how ?? one.why) + (drawn ? LOOKED : 0) : READ_MISSED, () => { if (at === id && node.isConnected) show(id); });
     }
     /** After the first miss: what helps, under the question, where there is room for it over the dragon. */
