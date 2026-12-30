@@ -23,20 +23,21 @@ export function readToTheEnd(random) {
     };
 }
 
-/** Classes 1 and 2: put one word after the other into the gap and look whether it is true. */
-export function tryEveryWord(random) {
-    const [one, last] = several(random, PRIMARY.pictureSentence.items, 2), { picture, text, forms: [right, ...wrong] } = one, tries = shuffled(random, [[right, 'ja'], [wrong[0], 'nein']]), full = (word) => text.replace('___', word);
-    const look = 'Lies den Satz noch einmal. Schau dann auf das Bild.', test = ([word, is]) => ({ line: `${full(word)} _`, answer: is, wrong: [is === 'ja' ? 'nein' : 'ja'], help: look });
+/** Put one word after the other into the gap and look whether it is true: sentences about pictures, in any language. items: rows of a chapter; yes, no: as one says it there */
+export const trying = (items, yes, no, first) => (random) => {
+    const [one, last] = several(random, items, 2), { picture, text, forms: [right, ...wrong] } = one, tries = shuffled(random, [[right, yes], [wrong[0], no]]), full = (word) => text.replace('___', word);
+    const look = 'Lies den Satz noch einmal. Schau dann auf das Bild.', test = ([word, is]) => ({ line: `${full(word)} _`, answer: is, wrong: [is === yes ? no : yes], help: look });
     return {
         key: text,
         steps: [
-            { say: 'Lies den ganzen Satz. Stimmt das auf dem Bild?', draw: { picture }, ...test(tries[0]) },
+            { say: first, draw: { picture }, ...test(tries[0]) },
             { say: 'Jetzt mit einem anderen Wort. Stimmt es so?', ...test(tries[1]) },
             { say: 'Welches Wort gehört also hinein?', line: text.replace('___', '_'), answer: right, wrong: two(wrong), help: 'Setz jedes Wort in den Satz ein. Nur einmal stimmt es.' },
         ],
         alone: { say: 'Und jetzt ganz allein! Was stimmt?', draw: { picture: last.picture }, line: last.text.replace('___', '_'), answer: last.forms[0], wrong: two(last.forms.slice(1)), help: 'Setz jedes Wort in den Satz ein und schau auf das Bild.' },
     };
-}
+};
+export const tryEveryWord = trying(PRIMARY.pictureSentence.items, 'ja', 'nein', 'Lies den ganzen Satz. Stimmt das auf dem Bild?');
 
 const VOWELS = /[aeiou]/, gapped = (word) => word.replace(VOWELS, '_');
 /** Classes 1 and 2: the vowel in the middle, and what happens if it is another one. */
