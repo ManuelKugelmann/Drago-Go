@@ -405,7 +405,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** 'never': this device cannot draw the map at all. */
     let mapMissing = false;
     function refreshHint() {
-        const evening = EVENING.map[friends.length ? childsEveningNow(grade) : allSleep() ? 'late' : 'day'];
+        const evening = EVENING.map[friends.length ? childsEveningNow(grade) : 'day'];
         const text = evening && friends.length + shown.size ? evening
             : mapMissing === 'never' ? 'Dieses Gerät kann die Karte nicht zeichnen. Deine Drachen kannst du trotzdem besuchen!'
             : mapMissing ? 'Die Karte lädt nicht. Hast du gerade Internet? Deine Drachen kannst du trotzdem besuchen.'
@@ -563,8 +563,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         toast(exploreLine('found', friend.name), 7000);
     }
 
-    /** The wild ones go to bed first: when they are tired they sleep already (care/bedtime.js). By and by, or all at once: also the oldest. */
-    const sleepsNow = (growth) => sleepinessNow(grade, growth) !== 'awake', allSleep = () => sleepsNow(1);
+    /** The wild ones go to bed first: when they are tired they sleep already (care/bedtime.js). For a child without a dragon they stay up: whoever begins in the evening finds the first one, too. By and by, or all at once: also the oldest. */
+    const sleepsNow = (growth) => friends.length > 0 && sleepinessNow(grade, growth) !== 'awake', allSleep = () => sleepsNow(1);
     const lookOf = ({ dragon, asleep }) => (asleep ? { mood: 'sleepy', pose: 'lie' } : { mood: natureOf(dragon) });
     /** Evening has come, or morning: it lies down where it is, or gets up. */
     function turnIn(entry) {
