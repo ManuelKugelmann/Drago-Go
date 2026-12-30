@@ -59,10 +59,11 @@ export function squareEquation(random) {
 export function pythagoras(random) {
     const place = integer(random, 0, 2) ? null : pick(random, TRIANGLE_PLACES), [a, b, c] = pick(random, TRIPLES.filter((one) => one[2] <= (place?.most ?? Infinity)));
     const long = place ? place.asks === 'c' : integer(random, 0, 1) === 1;
+    const lying = place ? [a, b] : [b, a], names = [`${place ? 'a' : 'b'} = ${lying[0]}`, `${place ? 'b' : 'a'} = ${lying[1]}`, `c = ${c}`]; // out there a lies on the ground and b goes up
     const question = place ? place.says(a, b, c) : long ? `Rechtwinkliges Dreieck: a = ${a}, b = ${b};  c` : `Rechtwinkliges Dreieck: c = ${c}, a = ${a};  b`;
     return long
-        ? typed(question, c, `c² = a² + b² = ${a * a} + ${b * b} = ${c * c}. Die Wurzel davon ist ${c}.`, sidesFigure([b, a], [`b = ${b}`, `a = ${a}`, `c = ${c}`], 2))
-        : typed(question, b, `b² = c² − a² = ${c * c} − ${a * a} = ${b * b}. Die Wurzel davon ist ${b}.`, sidesFigure([b, a], [`b = ${b}`, `a = ${a}`, `c = ${c}`], 0));
+        ? typed(question, c, `c² = a² + b² = ${a * a} + ${b * b} = ${c * c}. Die Wurzel davon ist ${c}.`, sidesFigure(lying, names, 2))
+        : typed(question, b, `b² = c² − a² = ${c * c} − ${a * a} = ${b * b}. Die Wurzel davon ist ${b}.`, sidesFigure(lying, names, place ? 1 : 0));
 }
 
 /** So many x, as one writes it: x, 2x, 3x. */
