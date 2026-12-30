@@ -112,7 +112,7 @@ guardBack({
     },
 });
 
-// While the child looks at the hill the map's code is fetched and its shaders are compiled: on a phone that takes seconds the first time. Not while the hill
+// While the child looks at the hill the map's code is fetched and its shaders are compiled, then those of its dragons: on a phone that takes seconds the first time. Not while the hill
 // itself is still being built: both at once would stop the picture.
 const CALM_MS = 2000;
 const theMap = () => import('./map/map.js');
@@ -120,6 +120,8 @@ async function readyMap() {
     await theMap();
     const { warmUp } = await import('./map/view/solid/shaders.js');
     await warmUp(() => !playing);
+    const { programsAhead } = await import('./dragons/form/ahead.js');
+    await programsAhead(() => !playing);
 }
 
 const goButton = document.getElementById('go'), goBoard = goButton.querySelector('.start-board');

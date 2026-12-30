@@ -41,19 +41,34 @@ export async function compiled(body) {
     if (!gl.isContextLost() && renderer.info.programs.some((one) => !kept.has(one) && one.isReady() && !gl.getProgramParameter(one.program, gl.LINK_STATUS))) throw new Error('A program for the dragons does not work here');
 }
 
-/** A form that is not needed any more. Its programs stay, for they take longest to get ready and dragons with other wings, skins or lights have others: three.js drops a program with the last material
- * that has it, so one of each is kept, without its pictures. */
+/** Programs take longest to get ready, and dragons with other wings, skins or lights have others. three.js drops one with the last material that has it: so one of each is kept, without its pictures.
+ * -> whether it is this one */
+function keep(material) {
+    const known = desk.renderer.properties.get(material), { currentProgram: program } = known;
+    if (!program || desk.kept.has(program)) return false;
+    desk.kept.set(program, material);
+    material.uniforms = known.uniforms = {};
+    return true;
+}
+
+/** For whoever has time: the programs of these bodies are made one after the other, and stay. Only where a dragon is shown already and the graphics card makes them beside the page.
+ * calm(): Promise of whether to go on, asked before each */
+export async function compiledAhead(bodies, calm) {
+    if (!desk?.renderer.extensions.has('KHR_parallel_shader_compile')) return;
+    const done = stay();
+    try {
+        for (const body of bodies) {
+            if (!await calm()) return;
+            await compiled(body);
+            if (!keep(body.material)) body.material.dispose();
+        }
+    } finally { done(); }
+}
+
+/** A form that is not needed any more. Its programs stay. */
 export function putAway(form) {
     const spared = new Set();
-    if (desk) form.group.traverse(({ material }) => {
-        for (const one of [material ?? []].flat()) {
-            const known = desk.renderer.properties.get(one), { currentProgram: program } = known;
-            if (!program || desk.kept.has(program)) continue;
-            desk.kept.set(program, one);
-            spared.add(one);
-            one.uniforms = known.uniforms = {};
-        }
-    });
+    if (desk) form.group.traverse(({ material }) => { for (const one of [material ?? []].flat()) if (keep(one)) spared.add(one); });
     form.dispose(spared);
 }
 
