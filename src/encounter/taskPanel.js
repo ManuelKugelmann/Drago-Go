@@ -46,7 +46,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
     const answer = (input) => {
         if (locked || !input.length) return;
         solved = check(task, input);
-        const over = solved && practice.right(task.chapter, { first, day: dayOf(Date.now()) });
+        const over = solved && practice.right(task.chapter, { first, day: dayOf(Date.now()), fact: task.fact });
         if (solved) emit('task:right', { chapter: task.chapter });
         onAnswer(solved, input, over);
     };
@@ -81,7 +81,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
         question,
         ask(own = null) {
             const about = asked(subject), shut = closed();
-            task = own ?? newTask({ subject: about, grade, random: Math.random, recent, closed: shut, only: only ?? practice.take(about, grade, { random: Math.random, closed: shut }), shown: isThere });
+            task = own ?? newTask({ subject: about, grade, random: Math.random, recent, closed: shut, only: only ? practice.within(only, grade, { random: Math.random }) : practice.take(about, grade, { random: Math.random, closed: shut }), shown: isThere });
             first = true;
             recent = remembered(recent, task);
             [written, locked, solved] = [task.entry && blank(task.entry), false, false];

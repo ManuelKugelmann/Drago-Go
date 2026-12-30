@@ -48,11 +48,11 @@ const RANGE = `${MATHS}:range`; // the larger numbers of the year: until they ha
 
 // `entry` says how the answer is typed (entry.js), null where it is picked.
 // shown (optional): the caller shows what is drawn beside a question (task.seen, maths-seen.js); without it nothing is asked that needs it.
-// `chapter`: the id of what it belongs to. closed (optional): topics of this grade the class has not had yet (src/tasks/topics.js). only (optional): { kind } that is asked.
+// `chapter`: the id of what it belongs to. closed (optional): topics of this grade the class has not had yet (src/tasks/topics.js). only (optional): { kind } that is asked, with `fact`: that sum (facts.js).
 export function mathsTask(grade, random, closed, only = null, shown = null) {
     const { kinds, past, row, before } = levelOf(MATHS, clamped(grade), closed);
     const askable = shown ? kinds : Object.fromEntries(Object.entries(kinds).filter(([kind]) => !SEEN.has(kind) && !CALM.has(kind)));
-    const kind = only && (shown || !(SEEN.has(only.kind) || CALM.has(only.kind))) ? only.kind : weighted(random, askable), task = MATHS_GENERATORS[kind](random, past.has(kind) ? before : closed?.includes(RANGE) ? { ...row, max: before.max } : row);
+    const kind = only && (shown || !(SEEN.has(only.kind) || CALM.has(only.kind))) ? only.kind : weighted(random, askable), level = past.has(kind) ? before : closed?.includes(RANGE) ? { ...row, max: before.max } : row, task = MATHS_GENERATORS[kind](random, only?.fact ? { ...level, fact: only.fact } : level);
     const { hint: _, ...rest } = task, hint = task.figure ? null : stepHelp(kind, task); // what helps after the first miss: a drawing, or else a line
     return { ...rest, ...(hint ? { hint } : {}), entry: entryOf(task), chapter: `${MATHS}:${kind}` };
 }

@@ -64,7 +64,7 @@ test('lamps light up with right answers, the last one when the chapter is full',
     for (let n = 0; n < FULL + 5; n++) state = withRight(state, 'math:times');
     assert.equal(state.right['math:times'], FULL);
     assert.deepEqual(chaptersState(state, 3), state);
-    assert.deepEqual(chaptersState(state, 4), { grade: 4, right: {}, weak: {} }, 'a new school year begins with empty lamps');
+    assert.deepEqual(chaptersState(state, 4), { grade: 4, right: {}, weak: {}, facts: {} }, 'a new school year begins with empty lamps');
     assert.deepEqual(chaptersState({ grade: 3, right: { a: 'x', b: 2 } }, 3).right, { b: 2 });
 });
 

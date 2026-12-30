@@ -105,13 +105,13 @@ function assertRemainder(task) {
 function assertTask(task) {
     const text = `${task.question} -> ${task.answer}`;
     if (task.input === 'number') {
-        assert.deepEqual(Object.keys(task).filter((key) => key !== 'figure' && key !== 'hint').sort(), ['answer', 'chapter', 'entry', 'input', 'question', 'why'], text);
+        assert.deepEqual(Object.keys(task).filter((key) => !['figure', 'hint', 'fact'].includes(key)).sort(), ['answer', 'chapter', 'entry', 'input', 'question', 'why'], text);
         assert.match(task.answer, /^\d{1,5}$/, `${text}: must fit the number pad`);
         if (isMiddle(task)) return assertMiddle(task);
         assert.ok(same(solve(task.question), Number(task.answer)), text);
         return;
     }
-    assert.deepEqual(Object.keys(task).filter((key) => key !== 'figure' && key !== 'hint').sort(), ['answer', 'chapter', 'choices', 'entry', 'input', 'question', 'why'], text);
+    assert.deepEqual(Object.keys(task).filter((key) => !['figure', 'hint', 'fact'].includes(key)).sort(), ['answer', 'chapter', 'choices', 'entry', 'input', 'question', 'why'], text);
     assert.equal(task.input, 'choice', text);
     assert.equal(task.choices.length, 3, text);
     assert.equal(new Set(task.choices).size, 3, `${text}: ${task.choices}`);

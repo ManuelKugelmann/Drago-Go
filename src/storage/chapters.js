@@ -20,7 +20,7 @@ const store = () => save(KEY, state).catch((error) => console.warn(error));
 /** Loads what this child has done in its grade. */
 export async function ensureChapters(grade) {
     state = chaptersState(await load(KEY, null), grade);
-    practice.keep(state.weak, (weak) => { state = { ...state, weak }; store(); });
+    practice.keep(state, (change) => { state = { ...state, ...change }; store(); });
     tell();
 }
 
@@ -42,8 +42,8 @@ function count(id, many) {
 
 on('task:right', ({ chapter }) => count(chapter, 1));
 // a sum of a game that went wrong is practised with the dragons afterwards, like one of theirs (tasks/practice.js)
-on('task:missed', ({ chapter: id }) => {
+on('task:missed', ({ chapter: id, fact }) => {
     const chapter = state && chapterOf(id, state.grade), shut = closed();
-    if (chapter && !shut.includes(id) && !shut.includes(chapter.topic)) practice.missedInGame(id, dayOf(Date.now()));
+    if (chapter && !shut.includes(id) && !shut.includes(chapter.topic)) practice.missedInGame(id, dayOf(Date.now()), fact);
 });
 on('game:won', ({ game }) => count(GAME_CHAPTERS[game], GAME_RIGHT));

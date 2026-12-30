@@ -155,7 +155,7 @@ export function createAsk({ host, subject, grade, own = null, speaker = null, on
         for (const other of row.children) if (other !== shown) other.disabled = true;
         const chapter = one.task?.chapter ?? one.chapter, day = dayOf(Date.now());
         if (!right) practice.missed(chapter, day, one.task ?? null);
-        else if (chapter) { practice.right(chapter, { first: !one.missed, day }); emit('task:right', { chapter }); }
+        else if (chapter) { practice.right(chapter, { first: !one.missed, day, fact: one.task?.fact }); emit('task:right', { chapter }); }
         onAnswer(id, right);
         question.classList.toggle('answered', Boolean(one.why ?? one.shown));
         if (right) {

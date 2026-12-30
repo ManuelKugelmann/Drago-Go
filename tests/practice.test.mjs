@@ -77,12 +77,12 @@ test('what was missed is asked more often, but not only that, and not while the 
 test('it is got over with right answers at the first try, the last one on another day, and that is stored', () => {
     let stored = null;
     const practice = createPractice(), id = 'math:minus', right = (day, first = true) => practice.right(id, { first, day });
-    practice.keep({}, (weak) => { stored = weak; });
+    practice.keep({ weak: {}, facts: {} }, ({ weak = stored }) => { stored = weak; });
     practice.missed(id, DAY);
     assert.deepEqual([right(DAY), right(DAY), right(DAY), right(DAY)], [false, false, false, false]);
     assert.ok(practice.isWeak(id));
     const later = createPractice();
-    later.keep(weakOf(JSON.parse(JSON.stringify(stored))), (weak) => { stored = weak; });
+    later.keep({ weak: weakOf(JSON.parse(JSON.stringify(stored))), facts: {} }, ({ weak = stored }) => { stored = weak; });
     assert.equal(later.right(id, { first: false, day: DAY + 1 }), false, 'not at the first try');
     assert.equal(later.right(id, { first: true, day: DAY + 1 }), true);
     assert.deepEqual(stored, {});
