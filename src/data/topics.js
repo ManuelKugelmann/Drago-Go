@@ -137,7 +137,7 @@ export const KIND_NAMES = {
     sigma: 'Normal\u00adverteilung',
     mean: 'Mittelwert und Anteil',
     angles: 'Winkel berechnen',
-    dataValues: 'Median und Spannweite',
+    dataValues: 'Median, Modalwert, Spannweite',
     equation: 'Gleichungen',
     binomial: 'binomische Formeln',
     equationWithSigns: 'Gleichungen mit Minuszahlen',

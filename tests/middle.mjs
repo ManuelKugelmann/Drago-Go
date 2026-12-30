@@ -112,6 +112,7 @@ const WAYS = [
     [/^(\d+) von (\d+) [A-Z][a-zä]+ [a-z ]+\. Wie viel Prozent sind das\?$/, (m) => [(100 * m[1]) / m[2], '%']],
     [/^Wie groß ist der Mittelwert von ([\d, u]+nd \d+)\?$/, (m) => sum(all(m[1])) / all(m[1]).length],
     [/^Wie groß ist der Median von ([\d, u]+nd \d+)\?$/, (m) => middle(all(m[1]))],
+    [/^Wie groß ist der Modalwert von ([\d, u]+nd \d+)\?$/, (m) => { const row = all(m[1]), times = (one) => row.filter((each) => each === one).length; return row.reduce((best, one) => (times(one) > times(best) ? one : best)); }],
     [/^Wie groß ist die Spannweite von ([\d, u]+nd \d+)\?$/, (m) => Math.max(...all(m[1])) - Math.min(...all(m[1]))],
     [/^Dreieck: Zwei Winkel haben (\d+)° und (\d+)°\. {2}Der dritte = \?$/, (m) => [180 - m[1] - m[2], '°']],
     [/^Viereck: Drei Winkel haben (\d+)°, (\d+)° und (\d+)°\. {2}Der vierte = \?$/, (m) => [360 - m[1] - m[2] - m[3], '°']],

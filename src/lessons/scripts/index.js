@@ -1,5 +1,5 @@
 // Which chapter of the exercise book has lessons of its own; several for one chapter take turns by chance. Every other chapter is taught out of its steps and tasks (plan.js).
-import { bothCommas, commaMoves, eachWithEach, inARow, minusOnTop, whatSuitsFirst, wholeFromPart } from './amounts.js';
+import { bothCommas, commaMoves, eachWithEach, inARow, minusOnTop, whatSuitsFirst, wholeFromPart, whatIsThereMost } from './amounts.js';
 import { asIfItWereANumber, backwards, besideAndLifted, levelThere, mostOfIt, outsideInside, placeByPlace, roundAndRound, sameSteepness, squaresThenRoot, topFirst, upperMinusLower } from './calculus.js';
 import { everySide, layerOnLayer, onceAroundWithMatches, onlyTheLids, platesRodsCubes, rowByRow, sixFields, towerByTower, twoStepsOn } from './blocks.js';
 import { alongTheBranches, countedOnce, newWhole, onAverage } from './chance.js';
@@ -144,7 +144,7 @@ const SCRIPTS = {
     'math:frequency': () => [ofHundred, whoIsBetter, chanceForgets],
     'math:proportions': () => [sameFactor, sameProduct, neitherNor],
     'math:inCommon': () => [largestInBoth, firstInBoth],
-    'math:dataValues': () => [inARow],
+    'math:dataValues': () => [inARow, whatIsThereMost],
     'math:percentTurned': () => [wholeFromPart],
     'math:linkedTerms': () => [whatSuitsFirst],
     'math:equationWithSigns': () => [signsToo],

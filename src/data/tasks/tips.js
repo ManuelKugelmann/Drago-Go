@@ -55,7 +55,7 @@ export const FITTING_STEPS = {
     powerBelow: [[/⁻/, 1], [ELSE, 0]],
     charts: [[/steht für/, 1], [/Kreisdiagramm: Ein Teil/, 0]],
     angles: [[/Parallelen/, 2], [/Geraden/, 1], [ELSE, 0]],
-    dataValues: [[/Spannweite/, 1], [ELSE, 0]],
+    dataValues: [[/Spannweite/, 1], [/Modalwert/, 2], [ELSE, 0]],
     percentPoints: [[/wie viel Prozent/, 1], [ELSE, 0]],
     power: [[/hoch \?/, 2], [ELSE, 0]],
     quadrilaterals: [[/Linie/, 2], [ELSE, 0]],

@@ -132,7 +132,7 @@ export const LESSONS = {
     inCommon: ['Schreib alle Teiler der kleineren Zahl auf. Der größte davon, der auch die andere teilt, ist es.', 'Zähl in Schritten der größeren Zahl. Die erste, die auch die kleinere ohne Rest teilt, ist es.'],
     mean: ['Der Mittelwert teilt gerecht auf: Zähl alles zusammen und teile durch die Anzahl der Zahlen.', '5 von 20 ist ein Anteil: 5/20 = 1/4 = 25 %.'],
     angles: ['Im Dreieck sind alle Winkel zusammen 180°, im Viereck 360°.', 'Nebenwinkel sind zusammen 180°, Scheitelwinkel gleich groß.', 'An zwei Parallelen sind auch Stufenwinkel und Wechselwinkel gleich groß.'],
-    dataValues: ['Ordne die Zahlen zuerst der Größe nach. In der Mitte steht der Median.', 'Die Spannweite ist die größte minus die kleinste Zahl.'],
+    dataValues: ['Ordne die Zahlen zuerst der Größe nach. In der Mitte steht der Median.', 'Die Spannweite ist die größte minus die kleinste Zahl.', 'Der Modalwert ist die Zahl, die am häufigsten vorkommt.'],
     circles: ['Der Durchmesser ist zweimal der Radius. Umfang = 2 · r · π, Flächeninhalt = r · r · π.', 'Das Volumen eines Zylinders ist Grundfläche mal Höhe: r · r · π · h.'],
     equationPair: ['Zwei Gleichungen, zwei Unbekannte: Eine davon muss weg.', 'Addieren: x + y = 9 und x − y = 1 ergeben zusammen 2x = 10.', 'Einsetzen: Steht da y = 2x, dann schreib 2x statt y.'],
     equation: ['x ist eine Zahl, die du suchst. Tu links und rechts immer dasselbe, dann stimmt die Waage.', 'Geh rückwärts: Erst weg, was dazugezählt wurde, dann teilen.'],
