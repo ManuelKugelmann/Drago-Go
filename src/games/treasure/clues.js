@@ -53,10 +53,10 @@ export function soundWay({ start, legs, at }, count, taken) {
     return legs.length === count && unlike && x !== 0 && y !== 0 && Math.abs(x) !== Math.abs(y) && !taken.some((place) => same(place, at));
 }
 
-/** So many steps, written as a task of one of these kinds (`steps` of a band). */
+/** So many steps, written as a task of one of these kinds (`steps` of a band). -> { text, sort: 'whole' | 'by' } */
 function written(random, steps, kinds) {
     const pairs = kinds.filter((kind) => kind.whole), { whole, by } = pick(random, steps === 1 && pairs.length ? pairs : kinds); // 8 : 8 is no task
-    return whole ? TEXT.missing(whole, steps) : TEXT.shared(pick(random, by), steps);
+    return whole ? { text: TEXT.missing(whole, steps), sort: 'whole' } : { text: TEXT.shared(pick(random, by), steps), sort: 'by' };
 }
 
 /** A way of `count` legs from `start`, its steps written as tasks if there are `kinds` of them; sound (soundWay) unless the map left no such way – the round then starts anew. */
@@ -64,10 +64,10 @@ export function wayClue(random, { grid, start, mark, count, most, taken, kinds =
     const { legs, way, at } = drawn(() => walk(random, grid, start, count, most), (made) => soundWay({ start, ...made }, count, taken));
     const tasks = kinds.length ? legs.map((leg) => written(random, leg.steps, kinds)) : null;
     return {
-        kind: 'way', start, mark: mark.id, legs, at, way,
+        kind: 'way', start, mark: mark.id, legs, at, way, sort: tasks?.[0].sort ?? null, // sort: of the first leg's task, for the exercise book
         note: {
-            title: TEXT.start(mark.at), lines: legs.map((leg, i) => (tasks ? TEXT.legTask(tasks[i], leg.direction) : TEXT.leg(leg.steps, leg.direction))),
-            ...(tasks && { solved: legs.map((leg, i) => TEXT.legSolved(tasks[i], leg.steps, leg.direction)) }),
+            title: TEXT.start(mark.at), lines: legs.map((leg, i) => (tasks ? TEXT.legTask(tasks[i].text, leg.direction) : TEXT.leg(leg.steps, leg.direction))),
+            ...(tasks && { solved: legs.map((leg, i) => TEXT.legSolved(tasks[i].text, leg.steps, leg.direction)) }),
         },
     };
 }

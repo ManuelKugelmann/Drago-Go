@@ -11,7 +11,8 @@ import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
 import { closed } from '../../storage/learned.js';
 import { TREASURE_FLAG, TREASURE_TEXT as TEXT } from '../../data/treasure.js';
-import { CLUES, NEEDED, bandFor, isRight, isWon, newRound, slip } from './rules.js';
+import { answered as counted } from '../counted.js';
+import { CLUES, NEEDED, bandFor, chapterOf, isRight, isWon, newRound, slip } from './rules.js';
 import { createBoard, fitOf } from './board.js';
 import { drawWhatFails, iconImage } from './icons.js';
 
@@ -90,6 +91,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, count, t
         const clue = round.clues[current], right = isRight(clue, spot);
         [locked, dig.disabled] = [true, true];
         if (right) found += 1;
+        counted(chapterOf(clue), right); // every clue has one dig
         if (right && !clue.choices) teach.done(); // a lucky answer among three does not end the hints for the mark and the dig
         else teach.point(null);
         way.set(current, right ? 'lit' : 'low');

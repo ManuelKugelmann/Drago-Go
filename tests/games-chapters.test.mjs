@@ -17,6 +17,8 @@ import { CHAPTER_OF, COUNTED, TRIES, newRound as pathRound } from '../src/games/
 import { COUNTS, newPyramid } from '../src/games/pyramid/rules.js';
 import { SQUARES, chapterOf as rideChapter, rowsFor } from '../src/games/ride/rules.js';
 import { chapterOf as orderChapter, createOrders } from '../src/games/slice/rules.js';
+import { TREASURE_BANDS, TREASURE_CHAPTERS } from '../src/data/treasure.js';
+import { chapterOf as treasureChapter, newRound as treasureRound } from '../src/games/treasure/rules.js';
 import { chapterOf } from '../src/tasks/chapters.js';
 import { unitsOf } from '../src/tasks/units.js';
 
@@ -101,4 +103,19 @@ test('Steinschatz: every find counts for the chapter of its clue, one the class 
         assert.ok(id && chapterOf(id, band.fromGrade), `${id} in class ${band.fromGrade}`);
     }
     for (const grade of GRADES) for (const clue of digRound({ grade, random: seeded(grade) }).clues) assert.ok(DIG_CHAPTERS[clue.kind], clue.kind);
+});
+
+test('Schatzkarte: a treasure counts for the task of its way (what is missing, dividing) or for points in the grid; a way that is only counted out for nothing', () => {
+    const seen = new Set();
+    for (const grade of GRADES) for (let seed = 1; seed <= 12; seed++) {
+        const round = treasureRound({ grade, random: seeded(seed) });
+        for (const [index, clue] of round.clues.entries()) {
+            const id = treasureChapter(clue);
+            if (clue.kind === 'way') assert.equal(id, index === 0 ? null : TREASURE_CHAPTERS[clue.sort], `grade ${grade}`); // the first way shows how it goes: plain steps
+            else assert.equal(id, TREASURE_CHAPTERS[clue.kind]);
+            if (id) { seen.add(id); assert.ok(GRADES.some((year) => year <= grade && chapterOf(id, year)), `${id} up to class ${grade}`); } // a later class may have left the chapter behind: nothing is counted then
+        }
+    }
+    assert.deepEqual([...seen].sort(), [...new Set(Object.values(TREASURE_CHAPTERS))].sort());
+    assert.ok(TREASURE_BANDS.length);
 });

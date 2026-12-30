@@ -1,7 +1,7 @@
 // "Schatzkarte": a round of clues on one map, and what a dig is worth. Pure; chance is handed in.
 // What each grade is asked stands in src/data/treasure.js.
 import { integer, pick, shuffled } from '../../tasks/chance.js';
-import { TREASURE_BANDS, TREASURE_FLAG, TREASURE_MARKS } from '../../data/treasure.js';
+import { TREASURE_BANDS, TREASURE_CHAPTERS, TREASURE_FLAG, TREASURE_MARKS } from '../../data/treasure.js';
 import { lineClue, pointClue, readClue, same, soundWay, wayClue } from './clues.js';
 
 export const CLUES = 8, NEEDED = 6;
@@ -89,6 +89,8 @@ export function newRound({ grade, random, closed = [], fit }) {
 }
 
 export const isRight = (clue, spot) => same(clue.at, spot);
+/** Of the exercise book (data/treasure.js): the chapter, or null for a way that is only counted out. */
+export const chapterOf = (clue) => TREASURE_CHAPTERS[clue.kind === 'way' ? clue.sort : clue.kind] ?? null;
 export const isWon = (right) => right >= NEEDED;
 
 /**

@@ -15,6 +15,10 @@
 // Grundschule has no coordinates (LehrplanPLUS M1/2, M3/4): there the game asks ways only.
 import { MINUS, whole } from '../tasks/notation.js';
 
+// Of the exercise book: the chapter a treasure dug up at the right place counts for. A way whose steps are tasks: by the task of its first leg
+// (whole: what is missing to a number, by: a division); a way with plain steps is counting, no chapter. A point read or found, and a point on a line.
+export const TREASURE_CHAPTERS = { whole: 'math:minus', by: 'math:divide', point: 'math:gridPoint', read: 'math:gridPoint', line: 'math:functionValue' };
+
 export const TREASURE_BANDS = [
     { fromGrade: 1, kind: 'way', size: 5, legs: [2], most: 3, marks: 0, steps: [{ whole: 10 }], source: 'LehrplanPLUS Grundschule M1/2 2.1: Lagebegriffe, Wege nach Anweisung verfolgen' },
     { fromGrade: 2, kind: 'way', size: 5, legs: [2], most: 4, marks: 0, steps: [{ whole: 10 }, { whole: 20 }, { whole: 100, needs: 'math:range' }, { by: [2, 5, 10], needs: 'math:divide' }, { by: [2, 5, 10], needs: 'math:divide' }], source: 'LehrplanPLUS Grundschule M1/2 2.1: Lagebegriffe, Wege nach Anweisung verfolgen' },
