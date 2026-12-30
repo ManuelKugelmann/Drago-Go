@@ -121,4 +121,3 @@
     .farm-seed-row { min-height: 218px; } /* three rows, on both pages */
 }
 @media (min-aspect-ratio: 1) { .farm-beds { grid-template-columns: repeat(3, 1fr); } }
-body:has(.farm) > .learn-pop { top: auto; bottom: calc(env(safe-area-inset-bottom) + 10px); } /* above hangs the question */

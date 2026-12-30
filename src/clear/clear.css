@@ -85,4 +85,3 @@
     .clear-ask .encounter-choices { gap: 10px; }
 }
 @media (min-width: 760px) and (min-height: 760px) { .clear-purse { gap: 14px; font-size: 24px; } .clear-purse img { width: 34px; height: 34px; } }
-@media (max-width: 300px) { body:has(:is(.garden, .world) > .clear-ask:not([hidden])) > .learn-pop { top: auto; bottom: calc(env(safe-area-inset-bottom) + 10px); } } /* above hangs the question */
