@@ -13,7 +13,7 @@ const DRAWS = 40, WORDS = 3, GAP = '_';
 
 /** What one step of a lesson is, for the page (lesson.js):
  *  { say: the dragon's words, draw: { figure | seen, solved | picture | words } or null, given: what it is about, at the head of the page as long as that lasts, or null, above: lines that stand there already, line: { before, after, long, answer: already in its gap } or null, note: small below it, or null,
- *    ask: null (the child reads and goes on) or { answer, choices: or null, entry: how it is written (tasks/entry.js), help: said after the first miss, helped: drawn then, why and solved: said and drawn with the answer after the second }, alone: this one counts for the chapter } */
+ *    ask: null (the child reads and goes on) or { answer, choices: or null, entry: how it is written (tasks/entry.js), help: said after the first miss, helped: drawn then, why: said after the second, solved: drawn with the answer }, alone: this one counts for the chapter } */
 const made = ({ say, draw = null, given = null, above = [], line = null, note = null, ask = null, alone = false }) => ({ say: explained(say), draw, given: given && heldNumbers(explained(given)), above, line, note, ask, alone });
 
 const LONG = 24, WIDE = 17; // letters of a question that is no sum any more; WIDE: of a line that only fits on the page in smaller letters

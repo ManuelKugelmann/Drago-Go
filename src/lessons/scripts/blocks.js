@@ -135,7 +135,7 @@ export function sixFields(random) {
             { say: 'Jedes Feld wird eine Fläche des Körpers. Sind alle Felder gleich große Quadrate?', ...(one.answer && { draw: shown(one.seen) }), line: 'lauter gleiche Quadrate: _', answer: alike, wrong: [not], help: 'Such das größte und das kleinste Feld. Haben sie die gleiche Größe und die gleiche Form?' },
             { say: 'Welcher Körper wird es dann? Nimm den Namen, der am genauesten passt.', line: 'am genauesten: _', answer: one.answer, wrong: [other(one.answer), 'Pyramide'], help: 'Nur gleiche Quadrate oder auch Rechtecke? Danach richtet sich der Name.' },
         ],
-        alone: { draw: shown(last.seen), line: 'am genauesten: _', answer: last.answer, wrong: [other(last.answer), 'Pyramide'], help: 'Schau, ob alle Felder gleich sind.' },
+        alone: { say: 'Ganz allein: Welcher Körper wird aus diesem Netz?', draw: shown(last.seen), line: 'am genauesten: _', answer: last.answer, wrong: [other(last.answer), 'Pyramide'], help: 'Schau, ob alle Felder gleich sind.' },
     };
 }
 

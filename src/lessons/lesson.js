@@ -98,6 +98,7 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
         open = false;
         if (step.ask.entry) written = { texts: step.ask.entry.numbers.map((number) => number.replace(/\u00a0/g, '')), at: 0 };
         write(true);
+        if (step.ask.solved) show(step.ask.solved);
     }
     /** solved with help or without: the next step comes by itself; after the last one there are tasks to go on with. */
     function answered(correct) {
@@ -120,7 +121,6 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
             return;
         }
         solved();
-        if (step.ask.solved) show(step.ask.solved);
         say(step.ask.why ?? TEXT.solved);
         end(steps[at + 1] ? TEXT.onward : TEXT.practise);
     }
