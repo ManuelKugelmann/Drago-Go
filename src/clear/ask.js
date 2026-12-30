@@ -9,6 +9,7 @@ import { element } from '../base/dom.js';
 import { drawWritten, showSigns, writing } from '../encounter/written.js';
 import { howMany } from '../games/how-many.js';
 import { figureOf, helpOf } from '../kit/figure.js';
+import { choice } from '../kit/reply.js';
 import { seenOf } from '../kit/seen.js';
 import { speaks } from '../kit/speaks.js';
 import { fetchSome, isThere, pictureOf } from '../kit/task-picture.js';
@@ -90,6 +91,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
             return button;
         }));
         node.hidden = false;
+        for (const button of row.children) choice(button);
         arrive([...row.children]);
         place();
     }
@@ -221,6 +223,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         }));
         node.style.minHeight = '';
         node.hidden = false;
+        for (const button of row.children) choice(button);
         place(box, top);
     }
 

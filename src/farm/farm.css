@@ -62,7 +62,6 @@
 
 /* the bubbles: question, seeds, and what the dragon says */
 .farm > .clear-ask, .farm > .farm-says {
-    --slab: url(/art/kit/slab-1.webp);
     z-index: 3;
     left: var(--bubble-left, 8px); /* farm.js */
     top: calc(var(--at-top) + 54px);

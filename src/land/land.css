@@ -12,7 +12,6 @@
 
 /* question and answers hang over the piece they are about (clear/ask.js places them); what is said hangs under the signs */
 .land > .clear-ask {
-    --slab: url(/art/kit/slab-1.webp);
     z-index: 3;
     left: 0;
     width: min(330px * var(--grow, 1), calc(100% - 16px)); /* as much wider as the land is larger (grow.js) */
@@ -24,7 +23,6 @@
     text-align: center;
 }
 .land > .land-says {
-    --slab: url(/art/kit/slab-1.webp);
     z-index: 3;
     left: 50%;
     top: calc(var(--at-top) + 92px);

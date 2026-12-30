@@ -109,7 +109,7 @@
 .market > .market-says { z-index: 3; top: calc(var(--at-top) + 52px); left: 50%; width: min(340px, calc(100% - 16px)); min-height: 52px; padding: 9px 14px 11px; border-image: none; box-shadow: none; color: var(--ink); font: 600 17px/1.22 var(--lettering); text-align: center; text-wrap: balance; text-shadow: none; }
 .market > .market-says[hidden] { display: none; }
 .market > .market-says::after { left: 56%; }
-.market > .clear-ask { --slab: url(/art/kit/slab-1.webp); z-index: 3; left: 50%; top: auto; bottom: 8px; width: min(390px, calc(100% - 12px)); padding: 10px 10px 12px; translate: -50% 0; text-align: center; }
+.market > .clear-ask { z-index: 3; left: 50%; top: auto; bottom: 8px; width: min(390px, calc(100% - 12px)); padding: 10px 10px 12px; translate: -50% 0; text-align: center; }
 .market > .clear-ask::after { top: -7px; bottom: auto; left: 56%; rotate: 225deg; }
 .market .clear-ask .clear-question.long { font-size: 19px; }
 body:has(.market) > .learn-pop { top: 17.5%; } /* before the awning: above hangs what is said */

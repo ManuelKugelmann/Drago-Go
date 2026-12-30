@@ -1,7 +1,6 @@
 /* Clearing up: the question of the dragon that helps, with the answers in the same bubble, and the purse with what was gathered.
    Both classes are named: world.css hides every bubble that has nothing to say, and which of the two files comes later is not certain. */
 :is(.world, .garden) > .world-bubble.clear-ask {
-    --slab: url(/art/kit/slab-1.webp);
     z-index: 2;
     left: 0;
     width: min(330px, calc(100% - 16px));
@@ -47,12 +46,14 @@
 .clear-ask:has(> .clear-write.answered) .clear-question { flex: 1; align-content: center; }
 .clear-ask:has(> .clear-write.answered) .clear-question > .why { font-size: 19px; line-height: 1.25; }
 .clear-write.answered :is(.encounter-pad, .encounter-write > button) { display: none; }
-.clear-ask .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: none; }
-.clear-ask .encounter-choices button { flex: 0 1 auto; min-width: 72px; min-height: 52px; padding: 2px 12px 6px; border-image-width: 15px 18px; font-size: 21px; font-variant-numeric: lining-nums; text-wrap: balance; }
+.clear-ask .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px 11px; max-width: none; }
+.clear-ask .encounter-choices button { flex: 0 1 auto; min-width: 72px; min-height: 52px; padding: 4px 16px; background: none; filter: none; font-size: 21px; } /* in balloons: kit/reply.js, choice() */
+.clear-ask .encounter-choices > .right > .balloon { filter: drop-shadow(0 0 3px #fff3c4) drop-shadow(0 0 9px #ffe9a0); }
+.clear-ask .encounter-choices > .right > .balloon .paper { fill: #cfe0a2; }
 .clear-ask .encounter-choices .long { font-size: 17px; }
 @media (max-width: 599px) { /* three or four long answers lie two by two, so the dragon is seen below them */
     .clear-ask .encounter-choices:has(.long):has(:nth-child(3)) { display: grid; grid-template-columns: repeat(2, auto); }
-    .clear-ask .encounter-choices:has(.long):has(:nth-child(3)) button { min-width: 0; padding: 2px 9px 6px; font-size: 16px; line-height: 1.15; }
+    .clear-ask .encounter-choices:has(.long):has(:nth-child(3)) button { min-width: 0; padding: 4px 13px; font-size: 16px; line-height: 1.15; }
     .clear-ask .encounter-choices .long:nth-child(3):last-child { grid-column: 1 / -1; justify-self: center; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1) { .garden > .world-bubble.clear-ask { width: min(330px, 50%); } } /* beside the dragon, not over it */

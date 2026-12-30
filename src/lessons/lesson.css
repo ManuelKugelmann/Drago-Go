@@ -6,7 +6,7 @@
 }
 .teaching .lessons-shelf { display: none; }
 .teaching .lessons-dragon { width: min(calc(var(--talk) * 1.3), calc(var(--page) * 0.34)); }
-.lesson-hand { --rows: 2; --slab: url(/art/kit/slab-1.webp); position: relative; grid-area: 4 / 1 / 5 / -1; box-sizing: border-box; height: calc(var(--rows) * (var(--key) + 6px) + 10px); padding: 2px 4px 8px; display: grid; place-items: center; container-type: inline-size; }
+.lesson-hand { --rows: 2; position: relative; grid-area: 4 / 1 / 5 / -1; box-sizing: border-box; height: calc(var(--rows) * (var(--key) + 6px) + 10px); padding: 2px 4px 8px; display: grid; place-items: center; container-type: inline-size; }
 .lesson-hand.high { --rows: 3; }
 .lesson-hand > * { grid-area: 1 / 1; }
 .lesson-hand > [hidden], .lesson-hand [hidden] { display: none; }

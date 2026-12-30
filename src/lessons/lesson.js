@@ -85,7 +85,7 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
         choices.replaceChildren(...(ask?.choices ?? []).map((text) => Object.assign(element('button', '', text), { type: 'button' })));
         if (ask) write();
         fit();
-        [...choices.children].forEach(reply);
+        for (const button of choices.children) reply(button);
         say(step.say);
         open = Boolean(ask);
         arrive([ask?.entry ? pad : ask ? choices : on]);

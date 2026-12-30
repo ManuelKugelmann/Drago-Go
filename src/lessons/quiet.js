@@ -33,7 +33,7 @@ export function askQuietly({ questions, onStep, onDone }) {
         if (!one) { write(...HELP.map((line) => element('p', 'lesson-line long now', line))); return; }
         choices.replaceChildren(...one.choices.map((text) => Object.assign(element('button', '', text), { type: 'button' })));
         write(asked());
-        [...choices.children].forEach(reply);
+        for (const button of choices.children) reply(button);
         arrive([...choices.children]);
     }
     function answered(slab) {
