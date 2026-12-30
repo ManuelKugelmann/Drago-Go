@@ -5,7 +5,7 @@ import { AREAS, SCENE, STEPS } from '../src/data/garden.js';
 import { GARDEN_ART } from '../src/data/gardenArt.js';
 import { FEET, WILD } from '../src/data/gardenWild.js';
 import { BEHIND, FRONT_SPEED, PLANTS, drawnLayers } from '../src/garden/landscape.js';
-import { blades, grassOver } from '../src/garden/grass.js';
+import { blades, grassOver, linesOf } from '../src/garden/grass.js';
 import { SHAPES, WILD_PLANTS, sceneSvg, shiningSvg, wildPath } from '../src/garden/scene.js';
 
 const all = (look) => ({ done: Object.fromEntries(STEPS.map((step) => [step.id, step.looks[Math.min(look, step.looks.length - 1)].id])) });
@@ -74,9 +74,14 @@ test('grass of the painted lawn grows over the feet of what was built, inside th
 });
 
 test('blades stand on the line of the feet, no higher than they may, and always the same', () => {
-    const line = blades([100, 160, 500], 12), ys = [...line.matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map(([, y]) => +y);
-    assert.equal(line, blades([100, 160, 500], 12));
-    assert.ok(Math.min(...ys) < 495 && Math.min(...ys) >= 488 && Math.max(...ys) <= 503);
+    const level = linesOf([[100, 160, 500]])[0], line = blades(level, 12), ys = [...line.matchAll(/-?[\d.]+ (-?[\d.]+)/g)].map(([, y]) => +y);
+    assert.equal(line, blades(level, 12));
+    assert.ok(Math.min(...ys) < 495 && Math.min(...ys) >= 488 && Math.max(...ys) <= 509);
+});
+
+test('feet beside each other are one line without steps, those apart are not', () => {
+    assert.deepEqual(linesOf([[40, 80, 20], [0, 50, 10], [90, 100, 5]]), [[[0, 10], [25, 10], [60, 20], [80, 20]], [[90, 5], [95, 5], [100, 5]]]);
+    for (const [id, feet] of Object.entries(FEET)) for (const line of linesOf(feet)) assert.ok(line.every(([x], i) => !i || x > line[i - 1][0]), id);
 });
 
 test('every finished step takes its painted picture when it is there, keeps its shadow, and lies where it is drawn', () => {

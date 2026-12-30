@@ -65,7 +65,7 @@
 .kitchen:not([data-step='buy']) .kitchen-goods { display: none; }
 .kitchen-goods i { position: absolute; left: calc(35% + var(--x) * 1%); bottom: calc(36% + var(--y) * 1%); width: calc(var(--wide) * 1%); translate: -50% 0; rotate: var(--turn); transform-origin: 50% 80%; }
 .kitchen-goods img { display: block; width: 100%; filter: drop-shadow(0 2px 2px rgb(25 12 6 / 0.55)); }
-.kitchen-goods::after { content: ''; position: absolute; inset: 0; background: var(--bowl) 104% 100% / 46% auto no-repeat, var(--basket-front) 8% 88% / 64% auto no-repeat; }
+.kitchen-goods::after { content: ''; position: absolute; inset: 0; background: var(--bowl) 100% 100% / 46% auto no-repeat, var(--basket-front) 8% 88% / 64% auto no-repeat; }
 /* what was put down stays to be seen: the money over the bowl's rim, the hourglasses in a row before the pot */
 .kitchen-laid { position: absolute; display: flex; align-items: flex-end; justify-content: center; }
 .kitchen-laid .kitchen-thing { flex: none; isolation: isolate; margin-inline: calc(var(--px) * -22); }
