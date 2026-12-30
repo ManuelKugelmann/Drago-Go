@@ -5,6 +5,7 @@
 import { tapOn } from '../hand.js';
 import './treasure.css';
 import { lights } from '../../kit/lights.js';
+import { reply } from '../../kit/reply.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
@@ -26,6 +27,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, count, t
         <button type="button" class="treasure-dig act" disabled>${TEXT.dig}</button>`;
     drawWhatFails(screen);
     const $ = (selector) => screen.querySelector(selector);
+    reply($('.treasure-dig'));
     const way = lights(CLUES); // a lamp for every treasure
     count(way.node); // in the bubble's lower edge
     const [title, steps, map, dig, choices] = [$('.treasure-title'), $('.treasure-steps'), $('.treasure-map'), $('.treasure-dig'), $('.treasure-choices')];

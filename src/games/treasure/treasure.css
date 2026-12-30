@@ -130,7 +130,6 @@
     font-size: 20px;
 }
 
-.treasure-dig:disabled { border-image: var(--frame-plain); background: var(--under-plain) padding-box; color: rgb(58 36 24 / 0.55); }
 
 /* a point to be read off the map: two to four answers in the dig button's place and as high as it, so the map keeps its size */
 .treasure-choices {

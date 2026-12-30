@@ -2,3 +2,10 @@
 .speaks.speaks { isolation: isolate; overflow: visible; border-color: transparent; background: none; box-shadow: none; text-align: center; text-wrap: balance; font-variant-numeric: lining-nums; } /* lines of even length; figures as high as letters: they are read as numbers */
 .speaks.speaks::after { visibility: hidden; }
 .speaks > .balloon { position: absolute; z-index: -1; overflow: visible; pointer-events: none; }
+
+/* What the child says (reply.js): a button without its board. */
+.reply.reply { position: relative; border: 0; border-image: none; color: #33211a; text-shadow: none; font-family: var(--lettering); }
+.reply:not(.secondary) > .balloon .paper { fill: #ffdf9a; }
+.reply:active > .balloon .paper { fill: #ffd07a; }
+.reply.reply:is(:focus-visible, .game-point) { outline: 0; box-shadow: none; } /* a ring lies round the balloon, not round the box */
+.reply:is(:focus-visible, .game-point) > .balloon { outline: 3px solid #fff4dc; outline-offset: 4px; border-radius: 26px; box-shadow: 0 0 0 9px #26150c; }

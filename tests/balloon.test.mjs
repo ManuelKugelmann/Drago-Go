@@ -42,3 +42,9 @@ test('a balloon is as round as its box lets it be, and never smaller than its wo
     assert.ok(wide > 300 && high > 44);
     assert.deepEqual(around([], 200, 60), { x: 0, y: 0, wide: 200, high: 60, full: 3.6 });
 });
+
+test('only the paper of a balloon is marked as paper, so that the child\'s own can be warm (speaks.css)', () => {
+    const drawn = balloon(120, 60, { mouth: [60, 130] });
+    assert.equal(drawn.match(/class="paper"/g).length, 2, 'the balloon and its tail');
+    assert.ok(!/class="paper"[^>]*stroke/.test(drawn));
+});

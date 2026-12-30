@@ -35,6 +35,7 @@ import { hourOf, hourOnDragon, lightGame, placeOfGame } from './hour.js';
 import { snowLies } from './in-snow.js';
 import { hangPainting } from './place.js';
 import { appear, drawn, pictures } from '../kit/appear.js';
+import { reply } from '../kit/reply.js';
 import { speaks } from '../kit/speaks.js';
 import { asSignpost } from '../signpost.js';
 import './shell.css';
@@ -93,6 +94,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             </div>`;
         if (onDragon) hangLights(overlay, { dragon: onDragon });
         const $ = (selector) => overlay.querySelector(selector);
+        const answers = [...overlay.querySelectorAll('.game-leave button, .game-end button')].map(reply);
         const painting = hangPainting(overlay, art, options.quiet);
         const memory = {};
         const stopGrowing = growWithWindow(frame);
@@ -213,6 +215,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             painting.stop();
             refit.disconnect();
             balloon.stop();
+            for (const answer of answers) answer.stop();
             company.go();
             calmDown();
             frame.remove();
@@ -288,7 +291,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.
-        // The dragon asks as it stands at the end of a round: large, on the upper button, its words over it (shell.css).
+        // The dragon asks as it stands at the end of a round: large, on the ground of the painting, its words over it and the child's answers under it (shell.css).
         function ask(now) {
             if (now === asking) return;
             if (now) hush();
