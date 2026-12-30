@@ -45,7 +45,7 @@ export const WALLS = {
         ['Was gibt nachts am längsten Wärme ab?', 'eine dicke Steinmauer', ['ein dünnes Blech', 'ein Holzzaun', 'eine Glasscheibe'], 'Viel Masse nimmt am Tag viel Wärme auf. Darum ist es neben der Mauer nachts milder.'],
         ['Wovon hängt ab, wie viel Wärme ein Stein aufnimmt?', 'von Masse und Erwärmung', ['nur von der Farbe', 'nur von der Form', 'von seinem Alter'], 'Q = c · m · ΔT. Das c steht für den Stoff, aus dem er ist.'],
         ['Wie sprengt Wasser im Winter Steine?', 'Es gefriert und dehnt sich.', ['Es zieht sich zusammen.', 'Es wird zu Dampf.', 'Es löst jeden Stein auf.'], 'Eis braucht rund ein Zehntel mehr Platz als Wasser. Das heißt Frostsprengung.'],
-        ['Wie nennt man das Zusammenleben in einer Flechte?', 'Symbiose', ['Parasitismus', 'Konkurrenz', 'Räuber und Beute'], 'Beide haben etwas davon: Der Pilz bekommt Zucker, die Alge Wasser und Schutz.'],
+        ['Wie nennt man das Zusammenleben in einer Flechte?', 'Symbiose', ['Brutpflege', 'Konkurrenz', 'Räuber und Beute'], 'Beide haben etwas davon: Der Pilz bekommt Zucker, die Alge Wasser und Schutz.'],
         ['Warum leben an einer Trockenmauer so viele Arten?', 'viele kleine Lebensräume', ['Es gibt dort keine Feinde.', 'Es regnet dort nie.', 'Es ist immer gleich warm.'], 'Oben ist es heiß und trocken, am Fuß kühl und feucht, innen dunkel.'],
         ['Was steigt im Körper der Eidechse mit der Wärme?', 'das Tempo des Stoffwechsels', ['die Zahl der Schuppen', 'die Länge der Knochen', 'die Zahl der Rippen'], 'Bei 10 Grad mehr laufen viele Vorgänge zwei- bis dreimal so schnell: die RGT-Regel.'],
     ],

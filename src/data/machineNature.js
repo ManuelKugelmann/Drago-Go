@@ -31,7 +31,7 @@ export const MACHINES = {
     five: [
         ['20 kg sitzen 2 m weit außen. Wo halten 40 kg dagegen?', '1 m von der Mitte', ['2 m von der Mitte', '4 m von der Mitte', 'genau in der Mitte'], 'Gewicht mal Abstand muss auf beiden Seiten gleich sein: 20 · 2 = 40 · 1.'],
         ['24 Zähne drehen einmal. Wie oft dreht das Rad mit 8?', 'dreimal', ['einmal', 'zweimal', 'achtmal'], 'Es müssen gleich viele Zähne vorbei: 24 : 8 = 3.'],
-        ['Was spart ein Hebel?', 'Kraft, aber keinen Weg', ['Kraft und Weg', 'nur Weg', 'gar nichts'], 'Dein Ende bewegt sich weiter als die Last. Das heißt Goldene Regel der Mechanik.'],
+        ['Ein Hebel spart Kraft. Was brauchst du dafür?', 'einen längeren Weg', ['ein größeres Gewicht', 'mehr Wärme', 'gar nichts'], 'Dein Ende bewegt sich weiter als die Last. Das heißt Goldene Regel der Mechanik.'],
         ['Wie heißt der Punkt, um den sich ein Hebel dreht?', 'Drehpunkt', ['Schwerpunkt', 'Nullpunkt', 'Nordpol'], 'Bei der Schere ist es die Schraube, bei der Schubkarre die Achse des Rades.'],
         ['Was ändert eine feste Rolle an der Decke?', 'nur die Richtung der Kraft', ['sie halbiert das Gewicht', 'sie verdoppelt die Kraft', 'gar nichts'], 'Du ziehst nach unten, und die Last geht nach oben. Das ist bequemer.'],
         ['Welcher Gang hilft am Berg?', 'vorn klein, hinten groß', ['vorn groß, hinten klein', 'der Gang ist egal', 'gar keiner'], 'So trittst du leichter. Dafür musst du öfter treten.'],
@@ -50,6 +50,6 @@ export const MACHINES = {
         ['Flaschenzug, 4 tragende Seile: Wie viel Kraft?', 'ein Viertel der Last', ['die Hälfte der Last', 'die ganze Last', 'das Vierfache der Last'], 'Dafür zieht man das Seil viermal so weit. Reibung ist nicht mitgerechnet.'],
         ['Du hebst 50 N um 2 m hoch. Wie groß ist die Arbeit?', '100 J', ['25 J', '52 J', '200 J'], 'W = F · s = 50 N · 2 m = 100 J.'],
         ['100 J in 5 s: Wie groß ist die Leistung?', '20 W', ['500 W', '95 W', '105 W'], 'P = W : t = 100 J : 5 s = 20 W.'],
-        ['Was sagt ein Wirkungsgrad von 80 % aus?', '80 % sind nutzbar.', ['80 % gehen verloren.', 'Sie läuft 80 % der Zeit.', 'Sie braucht 80 Watt.'], 'Der Rest der Energie wird meist durch Reibung zu Wärme.'],
+        ['Eine Maschine hat 80 % Wirkungsgrad. Was heißt das?', '80 % sind nutzbar.', ['80 % gehen verloren.', 'Sie läuft 80 % der Zeit.', 'Sie braucht 80 Watt.'], 'Der Rest der Energie wird meist durch Reibung zu Wärme.'],
     ],
 };

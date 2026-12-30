@@ -64,6 +64,6 @@ export const HATCHING = {
         ['Womit öffnen viele Kaulquappen ihre Eihülle?', 'mit Enzymen', ['mit den Hinterbeinen', 'mit den Krallen', 'mit einem Stachel'], 'Drüsenzellen am Embryo geben sie ab und lösen damit die Hülle auf.'],
         ['Welche lebenden Tiere sind Vögeln am nächsten verwandt?', 'die Krokodile', ['die Eidechsen', 'die Schlangen', 'die Fledermäuse'], 'Auch bei ihnen rufen die Jungen schon im Ei.'],
         ['Woher kommt das meiste Calcium für die Kükenknochen?', 'aus der Schale', ['aus dem Eiklar', 'aus der Luftkammer', 'aus der Hagelschnur'], 'Sie wird dabei von innen dünner. Das hilft beim Schlüpfen.'],
-        ['Wo beginnen beim Vogelei die Zellteilungen?', 'in der Keimscheibe', ['im ganzen Dotter', 'im Eiklar', 'in der Schalenhaut'], 'Der viele Dotter wird nicht mitgeteilt: discoidale Furchung.'],
+        ['Wo beginnen beim Vogelei die Zellteilungen?', 'in der Keimscheibe', ['im ganzen Dotter', 'im Eiklar', 'in der Schalenhaut'], 'Der viele Dotter bleibt ungeteilt: Das heißt discoidale Furchung.'],
     ],
 };
