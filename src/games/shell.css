@@ -132,7 +132,7 @@
 }
 .game-counts:not(.game-over, .game-asked) .game-say { padding-bottom: calc(5.5px + var(--count-high)); padding-right: calc(10.5px + var(--count-side, 0px)); }
 .game-count > :only-child { margin: 0 auto; } /* lamps alone hang in the middle */
-.game-count:has(> :only-child) { justify-content: flex-end; } /* and too many for the row begin further left, not beyond the bubble's end */
+.game-counts:not(.game-over, .game-asked) .game-count:has(> :only-child) { justify-content: flex-end; } /* and too many for the row begin further left, not beyond the bubble's end */
 .game .game-count .lights { --lamp: clamp(11px, 4.4 * var(--vw), 16px); flex: none; }
 
 .game-close { position: absolute; z-index: 2; top: var(--at-top); left: var(--at-left); }
