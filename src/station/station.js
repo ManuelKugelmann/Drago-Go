@@ -76,17 +76,14 @@ export async function openStation({ friend, grade, load = 0 }) {
 
         // ---------- the stops ----------
         let stop = 0, turn = 0, dealt = 0, last = '', question = null, over = false;
-        const ask = createAsk({ host: screen, subject: 'maths', grade, onAnswer: answered, done: solved, sees: () => (stop || question.alone ? null : [things.clock, things.board.querySelector('.station-lines')]), own() {
+        const ask = createAsk({ host: screen, subject: 'maths', grade, onAnswer: answered, done: solved, own() {
             for (let i = 0; i < 8; i++) { question = journey.ask(stops[stop]); if (question.key !== last) break; }
             last = question.key;
             return question;
         } });
         const go = () => ask.open((turn += 1)), later = (ms, next) => setTimeout(() => { if (!over) next(); }, ms);
         /** A line of the board is as good as the answer that says the same. */
-        function picked(text) {
-            const answer = [...screen.querySelectorAll('.clear-ask .encounter-choices button')].find((button) => button.textContent === text);
-            if (answer) answer.click(); else ask.fold();
-        }
+        function picked(text) { [...screen.querySelectorAll('.clear-ask .encounter-choices button')].find((button) => button.textContent === text)?.click(); }
         function answered(_, right) {
             live?.action(right ? 'happy' : 'think');
             if (!right) return;

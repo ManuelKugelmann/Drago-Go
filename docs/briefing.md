@@ -50,6 +50,8 @@ Typed into the other sessions' chats later that evening: "Seamless sunrise / sun
 lets map, start, home, garden, farm, market, station and lessons follow it); "Larger kitchen, larger library" (artist: wings to the left and right as files of their own; map session: how far they are panned, where things stand);
 "Mor painterly fruit" (artist: `public/art/slice/`, food and supplies); "Improve Text placement in inked baloons" (techartist: `src/kit/speaks.js`, `balloon.js`, the bubbles' css); "Drachenbuch = dragodex = medieval scripture" (techartist, with the book).
 
+2026-12-30, typed into the artist's chat: "Smallest screen m30". Nothing narrower than 360 px is looked at or mended any more: 360x640 (the browser's bar takes some of the 780), 780x360, a tablet and a desktop are the sizes to check.
+
 ## Places with a purpose
 
 A game is played where it makes sense in the dragons' world, and what it earns is used somewhere else in it. Nothing here costs real money.
