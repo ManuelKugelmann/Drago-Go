@@ -82,9 +82,9 @@ export const LOOKS = {
     earth: { fill: '#7b593a', rim: '#5a3f28', marks: '#8f6c4b', tile: { art: 'land/earth', wide: 800, plain: true } }, // a large tile: the same root comes back only after many cells
     lawn: { fill: '#90a86d', rim: '#748e5e', blades: ['#66804f', '#748e5e', '#7d9763', '#90a86d', '#a0b47e'] },
     rock: { fill: '#a39c8e', rim: '#6f695f', marks: '#bdb6a8', tile: { art: 'dig/gravel', wide: 220 } },
-    root: { fill: '#8d6a45', rim: '#5a4029', marks: '#a5825b', tile: { art: 'land/root', wide: 220, plain: true } },
+    root: { fill: '#8d6a45', rim: '#5a4029', marks: '#a5825b', fringe: 'roots', strands: ['#785b40', '#8f6f4d', '#a07e5a', '#b08c65'], tile: { art: 'land/root', wide: 220, plain: true } },
     vein: { fill: '#c3c6dc', rim: '#8184a8', marks: '#eceefa', tile: { art: 'land/vein', wide: 200, plain: true } }, // its crystals stay lighter than the rock around them
-    fibre: { fill: '#8c9a4e', rim: '#56642c', marks: '#a9b76a', tile: { art: 'land/fibre', wide: 220, plain: true } },
+    fibre: { fill: '#8c9a4e', rim: '#3d4a24', marks: '#a9b76a', fringe: 'grass', strands: ['#4d6130', '#5f7539', '#758a45', '#8b9b52', '#93874a'], tile: { art: 'land/fibre', wide: 220, plain: true } },
     stone: { fill: '#aaa396', rim: '#746d62', marks: '#8f887c', joint: '#6a6156', tile: { art: 'land/wall', wide: 300, plain: true } }, // hewn stones, one a cell: the painting is a stone's face without joints, the net cuts the stones
     plank: { fill: '#b88a56', rim: '#7d5a34', marks: '#9c7143', joint: '#6e4a28', tile: { art: 'land/plank', wide: 192, plain: true } }, // eight boards, half a cell each: their joints fall on the cells
     thatch: { fill: '#d2b25c', rim: '#96782f', marks: '#b3913f', joint: '#8a6c2a', tile: { art: 'land/thatch', wide: 220, plain: true } },
