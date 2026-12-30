@@ -4,7 +4,7 @@
 // Needs the card in the page. A card that gets another size later (the phone is turned) is fitted anew, with the words it shows.
 import { sumParts } from './sum-parts.js';
 
-const SMALLEST = 14; // px: smaller writing is too hard to read for a child in grade 1 or 2
+export const SMALLEST = 14; // px: smaller writing is too hard to read for a child in grade 1 or 2
 const STEP = 0.5;
 const LINES = 2;
 const HELD = '\u00a0'; // a space at which nothing is broken

@@ -9,10 +9,11 @@ import { dayOf } from '../../quests/rules.js';
 import { emit } from '../../events.js';
 import { pick } from '../../tasks/chance.js';
 import { grouped } from '../../tasks/question.js';
-import { showFitted } from '../fit.js';
+import { SMALLEST, showFitted } from '../fit.js';
 import { MOST } from '../how-many.js';
 import { ASKED, advance, createRound, sluiceX, steer } from './sim.js';
-import { gatesAcross, writingRoom, keptOnScreen, layoutOf, rowOf, sluiceBoxes } from './layout.js';
+import { gatesAcross, writingOn, keptOnScreen, layoutOf, rowOf, sluiceBoxes } from './layout.js';
+import { piecesOf } from './rules.js';
 import { attachInput } from './input.js';
 import { placeDragon } from './dragon.js';
 import { RATIOS, createPacer } from '../pace.js';
@@ -34,8 +35,6 @@ const SIDES = ['left', 'top', 'width', 'height'];
 const MAX_FRAME = 0.05; // a longer gap (the tab was hidden) counts as this many seconds
 const VALLEY_RATIO = 1.5, WIDE = 960; // the painted valley is soft anyway; a window wider than so many px gets its land at 1
 const LONG_QUESTION = 16; // letters; longer ones are written smaller
-const WORDS = /\p{L}{3}/u; // a sign with a word on it may be written in two lines
-const SMALLEST = 11; // px of the letters on a gate at the least, where a word would be cut otherwise
 const GIFT_OVER = 20; // px over the beam the word of a right gate begins to rise
 const GIFT_GROWS = 1.2; // the word over a gate swells to this (ember-rise in ember.css)
 const DANCE = 2.9, SIGH = 1; // seconds the end is shown: the star rises, or the dragon looks at what they reached
@@ -115,7 +114,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         if (painter && hillKnown) hangValley();
         Object.assign(round.row, rowOf(layout)); // the sparks fly to where the gates stand
         round.most = gatesAcross(layout, MOST); // so many of them have room there
-        round.room = writingRoom(layout); // and so much narrower than usual the writing on them is
         for (const side of SIDES) ask.style[side] = `${layout.beam[side]}px`;
         const standing = (round.gates ?? round.shown)?.texts;
         if (standing) placeGates(standing.length, (round.gates ?? round.shown).lane);
@@ -142,12 +140,22 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     }
 
     function writeSign(gate, written) {
-        const sign = gate.lastElementChild, text = WORDS.test(written) ? written : written.replaceAll(' ', '\u00a0'); // '+ 21' and '1 550 g' are never broken
-        sign.classList.remove('two');
-        if (showFitted(sign, text) && sign.scrollHeight <= sign.clientHeight) return;
-        sign.classList.add('two'); // two lines need smaller letters, and so does a word too long for the sign ("understanded")
-        showFitted(sign, text, SMALLEST); // rather small than a word cut in two
+        // what belongs together is never broken ('+ 21', '1 550 g', 'y-Achse'); the rules gave the answer a gate it has room on (round.signs)
+        showFitted(gate.lastElementChild, piecesOf(written).map((piece) => piece.replaceAll(' ', '\u00a0').replaceAll('-', '\u2011')).join(' '));
     }
+
+    // How wide a line is on a gate in the smallest writing: the rules ask before a set gets its gates.
+    const pen = document.createElement('canvas').getContext('2d');
+    let spacing = null; // px between two letters in that writing
+    function lineWide(line) {
+        if (spacing === null) {
+            const { fontFamily, fontWeight, fontSize, letterSpacing } = getComputedStyle(gates[0].lastElementChild);
+            pen.font = `${fontWeight} ${SMALLEST}px ${fontFamily}`;
+            spacing = (parseFloat(letterSpacing) || 0) / parseFloat(fontSize) * SMALLEST;
+        }
+        return pen.measureText(line).width + line.length * spacing;
+    }
+    round.signs = { rooms: (many, lane) => writingOn(layout, many, lane), measure: lineWide };
 
     // What the round has to tell: words, sounds and what the gates look like.
     // The game explains itself: how the river is led, and with gates in the valley what they are for (toGates: the hand's way to them).

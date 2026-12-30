@@ -6,7 +6,7 @@ import { LANES, laneX } from '../src/games/ember/flow.js';
 
 const ROWS = [{ left: 0.02, right: 0.98 }, { left: 0.1, right: 0.9 }, { left: 0, right: 1 }];
 
-test('the gates never close the whole row: in the river\'s lane an opening stays, and they stand beside it, all of one width', () => {
+test('the gates never close the whole row: in the river\'s lane an opening stays, and they stand beside it, those of a side all of one width', () => {
     for (const row of ROWS) {
         for (let lane = 0; lane < LANES; lane++) {
             for (let many = 2; many <= 5; many++) {
@@ -15,7 +15,8 @@ test('the gates never close the whole row: in the river\'s lane an opening stays
                 assert.ok(open >= 0 && open <= many && wide > 0, label);
                 assert.ok(gap.left <= laneX(lane) - OPENING / 2 + 1e-9 && gap.right >= laneX(lane) + OPENING / 2 - 1e-9, `${label}: the opening is ${gap.left} .. ${gap.right}`);
                 for (const [index, gate] of gates.entries()) {
-                    assert.ok(Math.abs(gate.right - gate.left - wide) < 1e-9, `${label}: gate ${index} has another width`);
+                    const beside = gates[index < open ? 0 : many - 1];
+                    assert.ok(gate.right - gate.left >= wide - 1e-9 && Math.abs(gate.right - gate.left - (beside.right - beside.left)) < 1e-9, `${label}: gate ${index} has another width than its side`);
                     assert.ok(gate.left >= row.left - 1e-9 && gate.right <= row.right + 1e-9, `${label}: gate ${index} stands beside the row`);
                     assert.ok(gate.right <= gap.left + 1e-9 || gate.left >= gap.right - 1e-9, `${label}: gate ${index} stands in the opening`);
                     assert.equal(gate.right <= gap.left + 1e-9, index < open, `${label}: gate ${index} is on the wrong side`);
@@ -37,6 +38,10 @@ test('as many gates stand on each side that they are as wide as they can be', ()
     assert.deepEqual([2, 3, 4, 5].map((many) => rowPlan(row, many, 1).open), [1, 1, 2, 2]);
     assert.deepEqual([2, 3, 4, 5].map((many) => rowPlan(row, many, 0).open), [0, 0, 0, 0]);
     assert.deepEqual([2, 3, 4, 5].map((many) => rowPlan(row, many, 2).open), [2, 3, 4, 5]);
+    // the gates of a side share its room: beside an opening in the middle the one alone is as wide as the two on the other side together
+    const three = rowPlan(row, 3, 1).gates.map((gate) => gate.right - gate.left);
+    assert.ok(Math.abs(three[0] - 2 * three[1]) < 1e-9 && Math.abs(three[1] - three[2]) < 1e-9 && Math.abs(three[1] - rowPlan(row, 3, 1).wide) < 1e-9, `${three}`);
+    assert.ok(Math.abs(rowPlan(row, 3, 1).gap.right - rowPlan(row, 3, 1).gap.left - OPENING) < 1e-9, 'and the opening is no wider than the river needs');
     for (let lane = 0; lane < LANES; lane++) {
         for (let many = 2; many <= 5; many++) {
             const { wide } = rowPlan(row, many, lane);

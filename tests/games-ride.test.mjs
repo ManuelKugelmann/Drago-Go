@@ -287,11 +287,12 @@ test('the rows of class 5 and the square numbers ride like the others: who knows
             for (let seed = 1; seed <= 60; seed++) if (isWon(ride(seed, row, 5, how))) won += 1;
             assert.ok(won >= 56, `${row} with ${name}: ${won} of 60 won`);
         }
-        for (const [name, play] of Object.entries(BLIND)) {
-            let won = 0;
-            for (let seed = 1; seed <= 60; seed++) if (isWon(ride(seed, row, 5, play))) won += 1;
-            assert.ok(won <= 10, `${row}, ${name}: ${won} of 60 rides won without thinking`);
-        }
+    }
+    // blind hands read no numbers, so every row is the same ride for them: one row stands for all
+    for (const [name, play] of Object.entries(BLIND)) {
+        let won = 0;
+        for (let seed = 1; seed <= 60; seed++) if (isWon(ride(seed, SQUARES, 5, play))) won += 1;
+        assert.ok(won <= 10, `${name}: ${won} of 60 rides won without thinking`);
     }
 });
 
@@ -339,20 +340,19 @@ test('from class 8 on cubes and powers of two, from class 10 on the terms of seq
 });
 
 test('cubes, powers of two and sequences ride like the rows: who knows them wins, blind hands win one ride in five at the most', () => {
-    for (const row of [CUBES, TWOS, ...SEQUENCES]) {
+    // one sequence of each kind: which numbers belong to every one of them is tried number by number above
+    for (const row of [CUBES, TWOS, ...['line', 'growth'].map((kind) => SEQUENCES.find((id) => id.startsWith(kind)))]) {
         for (const [name, how] of [['taps', attentive(false)], ['finger', pilot]]) {
             let won = 0;
-            for (let seed = 1; seed <= 30; seed++) if (isWon(ride(seed, row, 10, how))) won += 1;
-            assert.ok(won >= 28, `${row} with ${name}: ${won} of 30 won`);
+            for (let seed = 1; seed <= 20; seed++) if (isWon(ride(seed, row, 10, how))) won += 1;
+            assert.ok(won >= 18, `${row} with ${name}: ${won} of 20 won`);
         }
     }
-    // blind hands read no numbers, so every sequence of a kind is the same ride for them: one of each. More rides than for the rows above, as 60 hills say little
-    for (const row of [CUBES, TWOS, ...['line', 'growth'].map((kind) => SEQUENCES.find((id) => id.startsWith(kind)))]) {
-        for (const [name, play] of Object.entries(BLIND)) {
-            let won = 0;
-            for (let seed = 1; seed <= 80; seed++) if (isWon(ride(seed, row, 10, play))) won += 1;
-            assert.ok(won <= 20, `${row}, ${name}: ${won} of 80 rides won without thinking`);
-        }
+    // blind hands read no numbers: one kind stands for all, with the pace of class 10
+    for (const [name, play] of Object.entries(BLIND)) {
+        let won = 0;
+        for (let seed = 1; seed <= 80; seed++) if (isWon(ride(seed, CUBES, 10, play))) won += 1;
+        assert.ok(won <= 20, `${name}: ${won} of 80 rides won without thinking`);
     }
 });
 

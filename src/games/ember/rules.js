@@ -4,7 +4,8 @@ import { SEVERAL_STEPS } from '../../data/curriculum.js';
 import { newTask, taskKey } from '../../tasks/tasks.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { ambiguous } from '../../tasks/oneRight.js';
-import { asked, whyText } from '../../tasks/question.js';
+import { asked, grouped, whyText } from '../../tasks/question.js';
+import { sumParts } from '../sum-parts.js';
 import { createFresh } from '../fresh.js';
 import { LEAST, MOST } from '../how-many.js';
 import { chapterOf } from '../../tasks/chapters.js';
@@ -12,10 +13,10 @@ import { EMBER_BY_GRADE, EMBER_TEXT, MORE_NEEDS, SPARK_SORTS } from '../../data/
 
 export const GATES = 3; // answers a task of the task engine brings; sums get up to MOST numbers
 export const LONGEST_ANSWER = 15; // letters that can be read on a gate on a phone 360 px wide
-// The gates stand in one row across the river, so many of them make each one narrow. [letters, gates]: an answer whose
-// longest line has more letters than this stands on fewer gates. Meant for a phone 360 px wide; on a narrower one fewer letters
-// have room (room: writingRoom in layout.js).
-const ROOM = [[3, 5], [5, 4], [10, 3]];
+// The gates stand in one row across the river, so many of them make each one narrow, and an answer stands only where it can be read in the
+// smallest writing (14 px, fit.js). The screen says how much room that is (signs: { rooms(many) -> px of writing on each gate, measure(line) -> px });
+// without a screen it is taken as this: gates of one width as on a phone 360 px wide with the opening in the middle, every letter as wide as a digit.
+const PLAIN = { rooms: (many) => Array(many).fill({ 2: 130, 3: 64, 4: 56, 5: 38 }[many]), measure: (line) => line.length * 8 };
 export const LONGEST_QUESTION = 70;
 const REDRAWS = 60; // tasks looked at before one of the plain sums is taken
 const MORE_SHARE = 0.3; // of a maths dragon's gates ask where the sparks become the most
@@ -58,16 +59,39 @@ export function isClear(task) {
         && new Set(choices).size === choices.length;
 }
 
-// How wide an answer is on its gate, in letters: a number never breaks, words may stand in two lines.
-function lineOf(text) {
-    if (!text.includes(' ') || valueOf(text) !== null) return text.length;
-    return Math.max(Math.ceil(text.length / 2), ...text.split(' ').map((word) => word.length));
+const WORDS = /\p{L}{3}/u;
+/**
+ * The pieces of an answer that a gate never breaks: a word, a number with its unit ("1 550 g"), a sign with what follows it ("+ 64").
+ * A gate writes them in one line or in two: "25 Gruppen" as the number over its word, "x² − 16x" over "+ 64".
+ */
+export function piecesOf(text) {
+    if (WORDS.test(text)) return text.replace(/\u00a0(?=\p{L}{3})/gu, ' ').split(' ');
+    return sumParts(text) ?? [text];
 }
 
-/** How many gates there may be at most for these answers, so each of them can still be read. room: how much narrower than usual the writing on a gate is, 1 at the most. */
-export function gatesFor(texts, room = 1) {
-    const longest = Math.max(...texts.map(lineOf));
-    return ROOM.find(([letters]) => longest <= letters * room)?.[1] ?? LEAST;
+// px an answer takes across in the smallest writing: all in one line, or in two where that is narrower
+function across(text, measure) {
+    const pieces = piecesOf(text), line = (from, to) => measure(pieces.slice(from, to).join(' '));
+    return Math.min(line(0), ...pieces.slice(1).map((_, cut) => Math.max(line(0, cut + 1), line(cut + 1))));
+}
+
+/**
+ * The answers in the order of their gates, each on one it can be read on: as they come where that works, else the long ones on the wide gates.
+ * null: they have no room on so many gates. written: an answer as its gate writes it.
+ */
+export function onGates(texts, random, signs = PLAIN, written = (text) => text) {
+    const room = signs.rooms(texts.length), needs = new Map(texts.map((text) => [text, across(written(text), signs.measure)]));
+    if (texts.every((text, gate) => needs.get(text) <= room[gate])) return texts;
+    const gates = shuffled(random, room.map((_, gate) => gate)).sort((a, b) => room[b] - room[a]), placed = [];
+    [...texts].sort((a, b) => needs.get(b) - needs.get(a)).forEach((text, place) => { placed[gates[place]] = text; });
+    return placed.every((text, gate) => needs.get(text) <= room[gate]) ? placed : null;
+}
+
+/** How many of these answers can be read side by side, the first ones of them: so many gates there may be at most. */
+export function gatesFor(texts, signs = PLAIN) {
+    const steady = () => 0;
+    for (let many = Math.min(MOST, texts.length); many > LEAST; many--) if (onGates(texts.slice(0, many), steady, signs)) return many;
+    return LEAST;
 }
 
 /**
@@ -109,18 +133,18 @@ function someOf(random, most, many) {
 
 // "25 Funken. Wo werden es am meisten?" – one gate times (or carries a number of the class), the others add. The largest result is right; no two are equal.
 // The sums lie close to what the other gate makes, so the child has to work them out, and it is the best as often as any of them: so many of the sums lie over it.
-function moreTask(random, level, many, room, grade, closed) {
+function moreTask(random, level, many, signs, grade, closed) {
     for (let tries = 0; tries < MORE_TRIES; tries++) {
         const other = otherGate(random, level, grade, closed);
         if (!other) return null;
         const { count, makes } = other, [least, largest] = level.plus, near = Math.max(2, Math.round(makes * 0.25));
-        const letters = [other.text, `+ ${largest}`].map((text) => text.replaceAll(' ', '\u00a0')); // such a sign is never broken (ember.js): all its letters stand in one line
-        const sums = Math.min(many, gatesFor(letters, room)) - 1, above = integer(random, 0, sums);
+        const sums = gatesFor([other.text, ...Array(many - 1).fill(`+ ${largest}`)], signs) - 1, above = integer(random, 0, sums);
         const over = someOf(random, Math.min(near, largest - (makes - count), MOST_SUM - makes), above), under = someOf(random, Math.min(near, makes - count - least), sums - above);
         if (!over || !under) continue;
         const gates = [{ text: other.text, makes }, ...[...over, ...under.map((by) => -by)].map((by) => ({ text: `+ ${makes + by - count}`, makes: makes + by }))];
         const best = gates.reduce((a, b) => (b.makes > a.makes ? b : a));
-        return { question: EMBER_TEXT.more(count), answer: best.text, choices: shuffled(random, gates.map((gate) => gate.text)), sparks: count, makes: best.makes, chapter: other.chapter };
+        const texts = shuffled(random, gates.map((gate) => gate.text));
+        return { question: EMBER_TEXT.more(count), answer: best.text, choices: onGates(texts, random, signs) ?? texts, sparks: count, makes: best.makes, chapter: other.chapter };
     }
     return null;
 }
@@ -128,11 +152,15 @@ function moreTask(random, level, many, room, grade, closed) {
 // The answers of a task as gates: `many` of them, fewer where a task has no more or where they would be too narrow to read.
 const AGAIN_DRAWS = 3; // so often a task of the chapter that comes back is drawn before any other will do
 
-function toChoices(task, random, many, room) {
+// null: an answer of the task is too long for any gate.
+function toChoices(task, random, many, signs) {
     const sum = task.input !== 'choice';
     const wrong = sum ? nearMisses(task.question, task.answer, random, many - 1) : shuffled(random, [...task.choices, ...(task.more ?? [])].filter((each) => each !== task.answer)); // more: further wrong answers a language task may bring
-    const fit = Math.min(many, gatesFor([task.answer, ...wrong], room));
-    return { ...task, question: sum ? asked(task.question) : task.question, input: 'choice', choices: shuffled(random, [task.answer, ...wrong.slice(0, fit - 1)]), of: task }; // of: as the engine made it
+    for (let fit = Math.min(many, wrong.length + 1); fit >= LEAST; fit--) {
+        const choices = onGates(shuffled(random, [task.answer, ...wrong.slice(0, fit - 1)]), random, signs, (text) => grouped(task, text));
+        if (choices) return { ...task, question: sum ? asked(task.question) : task.question, input: 'choice', choices, of: task }; // of: as the engine made it
+    }
+    return null;
 }
 
 /** What the dragon says about the right answer: the sum with its result, the gap filled, or the answer itself. */
@@ -147,19 +175,19 @@ export function solutionOf({ question, answer, sparks, makes }) {
 /**
  * The next gates. -> { question, gates: [texts], right: index, solution, why, chapter, task }; task: as the engine made it, for what comes after a miss (tasks/practice.js), null for the game's own question; chapter: of the exercise book (tasks/chapters.js); why: how one gets to the answer, where the task says it (tasks/why.js)
  * many: how many gates there shall be (games/how-many.js); fewer where a task has no more answers or they are long.
- * fresh: what came lately is not asked again so soon (games/fresh.js). closed: topics the class has not had yet. room: see gatesFor.
+ * fresh: what came lately is not asked again so soon (games/fresh.js). closed: topics the class has not had yet. signs: how much room the gates of this screen have, see PLAIN.
  * only: a chapter that was hard lately and comes back (tasks/practice.js), or null; left out where its tasks do not go through gates.
  */
-export function newGates({ subject, grade, random, fresh = createFresh(), closed = [], many = GATES, room = 1, only = null }) {
+export function newGates({ subject, grade, random, fresh = createFresh(), closed = [], many = GATES, signs = PLAIN, only = null }) {
     const recent = fresh.seen;
     const { more } = levelFor(grade);
     let task = null;
-    if (!only && subject === 'math' && more && !closed.includes(MORE_NEEDS) && random() < MORE_SHARE) task = moreTask(random, more, Math.min(many, MORE_GATES), room, grade, closed);
+    if (!only && subject === 'math' && more && !closed.includes(MORE_NEEDS) && random() < MORE_SHARE) task = moreTask(random, more, Math.min(many, MORE_GATES), signs, grade, closed);
     for (let tries = 0; !task && tries < REDRAWS; tries++) {
-        const drawn = toChoices(newTask({ subject, grade, random, recent, closed, only: tries < AGAIN_DRAWS ? only : null }), random, many, room);
-        if (isClear(drawn) && !SEVERAL_STEPS.includes(drawn.chapter)) task = drawn; // nothing that takes several steps while the spark runs
+        const drawn = toChoices(newTask({ subject, grade, random, recent, closed, only: tries < AGAIN_DRAWS ? only : null }), random, many, signs);
+        if (drawn && isClear(drawn) && !SEVERAL_STEPS.includes(drawn.chapter)) task = drawn; // nothing that takes several steps while the spark runs
     }
-    task ??= toChoices(newTask({ subject: 'math', grade: Math.min(grade, 2), random, recent, closed }), random, many, room);
+    task ??= toChoices(newTask({ subject: 'math', grade: Math.min(grade, 2), random, recent, closed }), random, many, signs);
     fresh.saw([taskKey(task)]);
     return {
         question: task.question, gates: task.choices, right: task.choices.indexOf(task.answer),

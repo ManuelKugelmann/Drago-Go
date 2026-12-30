@@ -7,8 +7,9 @@ export const OPENING = 1 / 8;
 
 /**
  * row: { left, right } from where to where the gates may stand (valley widths). many: gates. lane: where the opening is.
- * -> { open: how many gates stand left of the opening, gap: { left, right } the opening, gates: [{ left, right }], wide: the width of a gate }.
- * All gates are of one width and stand side by side from the banks inwards; as many stand on each side that they are as wide as they can be.
+ * -> { open: how many gates stand left of the opening, gap: { left, right } the opening, gates: [{ left, right }], wide: the width of the narrowest gate }.
+ * As many stand on each side that the narrowest is as wide as it can be. The gates of a side share its room: beside an opening in the middle one gate
+ * alone is as wide as the two on the other side together, so a long word has a gate to stand on (rules.js, onGates).
  */
 export function rowPlan(row, many, lane) {
     const rooms = [Math.max(0, laneX(lane) - OPENING / 2 - row.left), Math.max(0, row.right - laneX(lane) - OPENING / 2)];
@@ -17,11 +18,12 @@ export function rowPlan(row, many, lane) {
         const least = Math.min(left ? rooms[0] / left : Infinity, many - left ? rooms[1] / (many - left) : Infinity);
         if (least > wide + 1e-9) [open, wide] = [left, least];
     }
+    const each = [open ? rooms[0] / open : 0, many - open ? rooms[1] / (many - open) : 0]; // the width of a gate left and right of the opening
     const gates = Array.from({ length: many }, (_, gate) => {
-        const left = gate < open ? row.left + gate * wide : row.right - (many - gate) * wide;
-        return { left, right: left + wide };
+        const side = gate < open ? 0 : 1, left = side ? row.right - (many - gate) * each[1] : row.left + gate * each[0];
+        return { left, right: left + each[side] };
     });
-    return { open, gap: { left: row.left + open * wide, right: row.right - (many - open) * wide }, gates, wide };
+    return { open, gap: { left: row.left + open * each[0], right: row.right - (many - open) * each[1] }, gates, wide };
 }
 
 /** The gate of a plan that stands at x: -1 in the opening and between it and a bank without gates; beside the row the outermost gate. */
