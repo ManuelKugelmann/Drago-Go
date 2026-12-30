@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { GRAPH_KINDS } from '../src/games/treasure/graphs.js';
 import { CLUES, LEAST, NEEDED, bandFor, gridOf, isRight, isWon, newRound, slip } from '../src/games/treasure/rules.js';
 import { TREASURE_BANDS, TREASURE_MARKS, TREASURE_TEXT } from '../src/data/treasure.js';
 import { topicsOf } from '../src/tasks/topics.js';
 import { seeded } from './seeded.mjs';
 
-const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 13];
+const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13];
 const NO_MINUS = ['math:negativeSums'];
 const STEP = { right: [1, 0], left: [-1, 0], up: [0, 1], down: [0, -1] };
 const inGrid = (grid, { x, y }) => x >= grid.fromX && x <= grid.toX && y >= grid.fromY && y <= grid.toY;
@@ -21,11 +22,14 @@ test('the bands: every one names its place in the curriculum, and Grundschule is
 
 test('a band that waits for a topic names one of its own grade, so the class can be asked about it', () => {
     const waiting = TREASURE_BANDS.filter((band) => band.needs);
-    assert.equal(waiting.length, 2);
+    assert.equal(waiting.length, 7);
     for (const band of waiting) assert.ok(topicsOf('math', band.fromGrade).some((topic) => topic.id === band.needs), band.needs);
-    assert.equal(bandFor(8, ['math:functionValue']).lines, 0, 'no lines before the class has had them');
-    assert.equal(bandFor(8).lines, 0.5);
-    assert.equal(bandFor(9, []).lines, 0.5);
+    assert.deepEqual(bandFor(8, ['math:functionValue']).asks, ['mirror'], 'no lines before the class has had them');
+    assert.deepEqual(bandFor(8, ['math:equationPair']).asks, ['line']);
+    assert.deepEqual(bandFor(8).asks, ['line', 'cross']);
+    assert.equal(bandFor(9, ['math:quadraticValue', 'math:vertex']).fromGrade, 8);
+    assert.deepEqual(bandFor(9, ['math:vertex']).asks, ['curve', 'cross']);
+    assert.equal(bandFor(12, ['math:vectorLength']).fromGrade, 11);
 });
 
 test('on the smallest map too every way is sound: no round keeps a way the generator gave up on', () => {
@@ -154,7 +158,7 @@ test('from grade 5 three clues of a round go the other way: the map shows the tr
 test('lines come from grade 8: the treasure lies on the line at the x that is named', () => {
     assert.ok(!rounds(7).some((round) => round.clues.some((clue) => clue.kind === 'line')));
     const lines = rounds(8).flatMap((round) => round.clues.filter((clue) => clue.kind === 'line'));
-    assert.ok(lines.length > 300);
+    assert.ok(lines.length > 120);
     for (const clue of lines) {
         const { m, t } = clue.line;
         assert.equal(clue.at.y, m * clue.at.x + t);
@@ -162,6 +166,35 @@ test('lines come from grade 8: the treasure lies on the line at the x that is na
         assert.equal(clue.note.lines[0], TREASURE_TEXT.line(m, t));
         assert.equal(clue.note.lines[1], TREASURE_TEXT.lineAt(clue.at.x));
     }
+});
+
+test('from class 7 on the point is worked out: the words of every clue lead to the treasure', () => {
+    const value = (text) => Number(text.replace('−', '-')), points = (text) => [...text.matchAll(/\((−?\d)\|(−?\d)\)/g)].map(([, x, y]) => ({ x: value(x), y: value(y) }));
+    const graph = (line) => { const js = line.replace('y = ', '').replaceAll('−', '-').replaceAll('·', '*').replaceAll('²', '**2').replaceAll('³', '**3').replace(/-(?=[(x])/g, '-1*'); return (x) => Function('x', `return ${js}`)(x) + 0; };
+    const near = 0.01, checks = {
+        mirror: ({ lines: [from, by], at }) => { const [{ x, y }] = points(from); assert.deepEqual(at, { x: /y-Achse|Ursprung/.test(by) ? -x : x, y: /x-Achse|Ursprung/.test(by) ? -y : y }); },
+        cross: ({ lines, at }) => { const [one, two] = lines.map(graph); assert.equal(one(at.x), at.y); assert.equal(two(at.x), at.y); assert.notEqual(one(at.x + 1), two(at.x + 1)); },
+        curve: ({ lines: [line, spot], at }) => { assert.equal(value(spot.replace('bei x = ', '')), at.x); assert.equal(graph(line)(at.x), at.y); },
+        peak: ({ lines: [line], at }) => { const f = graph(line); assert.equal(f(at.x), at.y); assert.equal(f(at.x - 1), f(at.x + 1)); },
+        even: ({ title, lines: [line, spot], at }) => { const [, x, y] = line.match(/f\((−?\d)\) = (−?\d)/); assert.equal(value(spot.replace('Schatz bei x = ', '')), at.x); assert.equal(at.x, -value(x)); assert.equal(at.y, title.includes('Ursprung') ? -value(y) : value(y)); },
+        turn: ({ title, lines: [line], at }) => { const f = graph(line), high = title.includes('Hochpunkt'); assert.equal(f(at.x), at.y); for (const x of [at.x - near, at.x + near]) assert.ok(high ? f(x) < at.y : f(x) > at.y); },
+        bend: ({ lines: [line], at }) => { const f = graph(line); assert.equal(f(at.x), at.y); assert.ok(Math.abs(f(at.x + 1) + f(at.x - 1) - 2 * at.y) < 1e-9); assert.ok(f(at.x + 1) !== f(at.x)); },
+        corner: ({ lines, at }) => { const [a, b, c] = points(lines.join()); assert.deepEqual({ x: a.x + c.x, y: a.y + c.y }, { x: b.x + at.x, y: b.y + at.y }); },
+        halfway: ({ lines, at }) => { const [a, b] = points(lines.join()); assert.deepEqual({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, at); },
+    }, had = {};
+    assert.deepEqual(Object.keys(checks), GRAPH_KINDS);
+    for (const grade of [7, 8, 9, 10, 11, 12]) for (const more of [{}, { fit: { across: 5, up: 7 } }]) for (const round of rounds(grade, 120, more)) for (const clue of round.clues) {
+        const { kind, at, note: { title, lines }, why } = clue;
+        if (!checks[kind]) { assert.ok(grade < 9 && ['point', 'read', 'line'].includes(kind), `${kind} in class ${grade}`); continue; }
+        checks[kind]({ title, lines, at });
+        (had[grade] ??= new Set()).add(kind);
+        assert.ok(title.length <= 36 && lines.length <= 2 && lines.every((line) => line.length <= 22) && why.length <= 80, `${title} ${lines} ${why}`);
+        assert.doesNotMatch(`${title}${lines}${why}`, /undefined|NaN|null|- |\+ −/, `${lines} ${why}`);
+        assert.doesNotMatch(lines.join(), / 1 · |−1 · |^1 · /);
+        assert.equal(slip(clue, { x: -at.x, y: at.y }), null);
+    }
+    for (const round of rounds(9, 60)) for (const kind of ['curve', 'peak', 'cross']) assert.ok(round.clues.filter((clue) => clue.kind === kind).length <= 4, 'every kind has its turn');
+    assert.deepEqual(Object.fromEntries(Object.entries(had).map(([grade, kinds]) => [grade, [...kinds].sort().join()])), { 7: 'mirror', 8: 'cross', 9: 'cross,curve,peak', 10: 'cross,curve,even,peak', 11: 'bend,even,peak,turn', 12: 'bend,corner,halfway,turn' });
 });
 
 test('a small window gets a smaller map, and no clue leaves it', () => {
