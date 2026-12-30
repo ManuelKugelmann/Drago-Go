@@ -83,7 +83,7 @@ export function dragonStripSteps(dragon, size, options) {
  * options.sun: [right, up, towards the child], where the light of the place comes from; left out: from the upper left, as it is painted.
  * options.place: { name, much: 0..1 } of the painted place it stands in (data/surroundings.js): a dragon drawn from its 3D form has the colours on its shaded sides that its ground, its sky and what lies behind it throw back.
  * options.lights: [{ at: [x, y, z], color: [r, g, b], strength: 0..1 }], what glows near by, four at most, as often as it changes: from its feet, in heights
- * of the dragon, x right on the screen, y up, z towards the child. glows(): the same list of what glows on the dragon itself. A slow device leaves the light out.
+ * of the dragon, x right on the screen, y up, z towards the child. glows(): the same list of what glows on the dragon itself, for the ground about it. A slow device leaves that out, and with it the light on a painted dragon.
  * options.aside: -1..1, how far to the right the eye is that sees the scene: the head is nearer to it than the body, tail and far wing are further away, and they shift a little.
  * options.ground: the dragon stands on a painted ground – a stronger shadow under it, and the container gets
  * --dragon-floor, the height of the floor under its feet as a share of the canvas height (e.g. 91.0%).
