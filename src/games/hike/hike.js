@@ -183,6 +183,7 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
         ...(band.kinds.some((kind) => kind.startsWith('way') || kind === 'told') ? [{ on: null, line: TEXT.steps.rose }] : []),
         ...(counts ? [{ on: counts.scale ? scale : null, line: counts.scale ? TEXT.steps.scale : TEXT.steps.numbers }] : []),
         ...(band.lines ? [{ on: scale, line: TEXT.steps.lines }] : []),
+        ...(band.kinds.includes('slope') ? [{ on: null, line: TEXT.steps.rise }] : []),
         ...(band.kinds.includes('sign') ? [{ on: legend, line: TEXT.steps.legend }] : []),
         { on: null, line: TEXT.steps.tap },
         { on: null, line: tasks[current].text },

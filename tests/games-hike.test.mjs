@@ -9,7 +9,7 @@ const SIZES = [{ wide: 3.3, high: 3.7, writing: 0.177 }, { wide: 3.8, high: 5.9,
 const SUBJECTS = ['math', 'german', 'english', 'italian'], HIKES = [];
 /** Some hundred maps, made once, for every subject, class and window. */
 function all(then) {
-    if (!HIKES.length) for (const subject of SUBJECTS) for (const grade of subject === 'math' ? [1, 2, 3, 4, 5, 6, 9] : [1, 3, 5, 7]) for (const size of SIZES) for (let i = 0; i < (subject === 'math' ? 4 : 2); i++) HIKES.push([newHike({ random: seeded(HIKES.length + 1), grade, subject, size, leg: i === 1 }), { subject, grade, size, seed: HIKES.length + 1 }]);
+    if (!HIKES.length) for (const subject of SUBJECTS) for (const grade of subject === 'math' ? [1, 2, 3, 4, 5, 6, 8, 12] : [1, 3, 5, 7]) for (const size of SIZES) for (let i = 0; i < (subject === 'math' ? 4 : 2); i++) HIKES.push([newHike({ random: seeded(HIKES.length + 1), grade, subject, size, leg: i === 1 }), { subject, grade, size, seed: HIKES.length + 1 }]);
     HIKES.forEach(([hike, about]) => then(hike, about));
 }
 const cross = ([a, b], [c, d]) => { const side = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)); return side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b); };
@@ -98,7 +98,13 @@ test('the dragon\u2019s words lead to one place only', () => {
             else if (kind === 'top') assert.ok(near(from).every((edge) => edge.to === to || step(edge.to) < step(to)), clue);
             else if (kind === 'band') { const [, low, high] = text.match(/zwischen (\d+)\sm und (\d+)\sm/); assert.ok(only(from, to, (edge) => hike.base + step(edge.to) * band.lines === Number(low) && Number(high) - Number(low) === band.lines), clue); }
             else if (kind === 'climb') { const lines = (Number(text.match(/\u00fcber (\d+)/)?.[1]) || 1) * (text.includes('bergauf') ? 1 : -1); assert.ok(only(from, to, (edge) => step(edge.to) - step(from) === lines), clue); }
-            else assert.fail(kind);
+            else if (kind === 'steep' || kind === 'slope') {
+                const share = (edge) => ((step(edge.to) - step(from)) * band.lines * 100) / counts.of(edge.way), asked = share(edgeOf(land, from, to));
+                assert.equal(asked > 0, /bergauf|ansteigt/.test(text), clue);
+                assert.equal(asked < 0, /bergab|abf\u00e4llt/.test(text), clue);
+                for (const edge of near(from)) if (edge.to !== to) assert.ok(kind === 'steep' ? share(edge) * Math.sign(asked) < Math.abs(asked) / 1.2 : Math.abs(share(edge) - asked) >= 1.5, clue);
+                if (kind === 'slope') assert.equal(Number(text.match(/etwa (\d+)\s%/)[1]), Math.abs(asked), clue);
+            } else assert.fail(kind);
         });
     });
 });
@@ -124,6 +130,9 @@ test('a wrong place is explained, and one no way leads to is no try', () => {
             else if (id === task.from || (task.spot.path.length === 1 && !signAt(hike, id))) assert.ok(!counts, clue);
             const sum = text.match(/^(\d+) \+ (\d+) = (\d+)\./);
             if (sum) assert.equal(Number(sum[1]) + Number(sum[2]), Number(sum[3]), clue);
+            const rise = text.match(/^Hier: (\d) \u00b7 20\sm = (\d+)\sm H\u00f6he auf (\d+)\sm Weg\. \2\s:\s\3 = ([\d,]+)\s%/);
+            assert.equal(Boolean(rise), text.startsWith('Hier: '), clue);
+            if (rise) { assert.equal(rise[1] * 20, Number(rise[2]), clue); assert.ok(Math.abs((rise[2] / rise[3]) * 100 - Number(rise[4].replace(',', '.'))) < 0.051, clue); }
         }
     });
 });
@@ -134,6 +143,7 @@ test('what is asked follows the class, and leaves out what it has not had yet', 
     assert.ok(['sum', 'rest', 'short'].every((kind) => kinds(3, 'math').has(kind) && !kinds(3, 'math', ['math:lengths']).has(kind)));
     assert.ok(kinds(4, 'math').has('top') && !kinds(3, 'math').has('top'));
     assert.ok(['climb', 'pace', 'far'].every((kind) => kinds(6, 'math').has(kind)));
+    assert.ok(['steep', 'slope'].every((kind) => kinds(8, 'math').has(kind) && !kinds(8, 'math', ['math:percent']).has(kind) && !kinds(6, 'math').has(kind)));
     assert.ok(kinds(3, 'german').has('told'));
     assert.deepEqual([...kinds(6, 'english')].sort(), ['sign', 'way', 'ways']);
     assert.equal(bandOf(3, 'italian').language, 'italian');

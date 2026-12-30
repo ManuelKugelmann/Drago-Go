@@ -193,7 +193,7 @@ test('Was ist mehr?, Trio, Rechenhöhle, Sudoku, Küche, Wanderung, Räderwerk a
         gears: (grade, random) => gearsRound({ grade, random }).map((machine) => gearsChapter(machine, (id) => chapterOf(id, grade))).filter(Boolean),
         hike: (grade, random) => newHike({ grade, random, size: { wide: 3.8, high: 5.9, writing: 0.148 } }).tasks.map(({ kind }) => hikeChapter(kind, (id) => chapterOf(id, grade))).filter(Boolean),
     };
-    const upTo = { tidy: 8, gears: 8, kitchen: 11, compare: 13, trio: 10, maze: 13, sudoku: 13, hike: 6 }; // later the class has other things to do than these games can ask
+    const upTo = { tidy: 8, gears: 8, kitchen: 11, compare: 13, trio: 10, maze: 13, sudoku: 13, hike: 9 }; // later the class has other things to do than these games can ask
     for (const [game, ids] of Object.entries(from)) for (const grade of GRADES) {
         const all = [1, 2, 3].flatMap((seed) => ids(grade, seeded(seed * 17 + grade)));
         for (const id of all) assert.ok(GRADES.some((year) => chapterOf(id, year)), `${game} ${grade}: ${id}`);
