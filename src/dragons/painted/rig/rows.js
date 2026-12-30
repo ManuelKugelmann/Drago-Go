@@ -71,12 +71,3 @@ export function swellRow(row, places) {
     for (let i = 0; i < row.length; i += 2) [row[i], row[i + 1]] = swell([row[i], row[i + 1]], places);
     return row;
 }
-
-/** Takes a row [right, down] back, each point as much as `parts` says. to: where the numbers go */
-export function slideRow(row, parts, [right, down], to) {
-    for (let i = 0; i < parts.length; i++) {
-        to[i * 2] = row[i * 2] - right * parts[i];
-        to[i * 2 + 1] = row[i * 2 + 1] - down * parts[i];
-    }
-    return to;
-}

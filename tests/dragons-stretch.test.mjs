@@ -7,17 +7,15 @@ import { POINTS } from '../src/data/dragonPoints.js';
 import { EYES, HIPS, SHAPES } from '../src/data/dragonShapes.js';
 import { SNOUTS } from '../src/data/dragonSnouts.js';
 import { STATURES } from '../src/data/dragonStatures.js';
-import { headFor, seatOf, turnedFace } from '../src/dragons/painted/ahead.js';
-import { bodyOf, swell } from '../src/dragons/painted/body.js';
+import { bodyOf } from '../src/dragons/painted/body.js';
 import { spotsIn } from '../src/dragons/painted/figure.js';
 import { stillFrame } from '../src/dragons/painted/motion.js';
 import { grownOf } from '../src/dragons/painted/rig/grown.js';
 import { placesIn } from '../src/dragons/painted/rig/places.js';
 import { depthAt, poseOf } from '../src/dragons/painted/rig/pose.js';
 import { followRow, layOf, swellRow } from '../src/dragons/painted/rig/rows.js';
-import { moved } from '../src/dragons/painted/rig/skin.js';
 import { placesAhead, spotsOf } from '../src/dragons/painted/shape.js';
-import { muzzleInView, placesOnMuzzle, snoutSpots, snoutsFor } from '../src/dragons/painted/snout.js';
+import { muzzleInView, snoutSpots, snoutsFor } from '../src/dragons/painted/snout.js';
 import { bendView } from '../src/dragons/painted/views.js';
 import { narrowedOf, wingShapeOf, wingsAt } from '../src/dragons/painted/wings.js';
 import { stretchedAt, stretchedIn, worstOf } from './stretched.mjs';
@@ -40,10 +38,6 @@ function measured(species, look, growth, turn = [0, 0]) {
     found.head = part((i) => inFace(i) && on(i, headBone) > 0.9);
     found.legs = [1, 2].map((leg) => part((i) => on(i, leg) > 0.9)).reduce((a, b) => (a.bent > b.bent ? a : b));
     found.trunk = part((i) => on(i, 0) > 0.8);
-
-    const other = headFor(species), seat = seatOf(other, rig.joints.neck.at(-1)), muzzle = placesOnMuzzle(look, other), face = turnedFace(other, turn), [middle, crown, chin, across] = other.skull;
-    const looks = poseOf(rig, { ...frame, ahead: true }), places = placesIn(rig, looks, body, { ...own, ahead: true });
-    found.ahead = worstOf(stretchedAt((point) => swell(moved(looks.head, seat(face(swell(point, muzzle)))), places), round.map(([a, b]) => [middle + 0.47 * a * across, (crown + chin) / 2 + 0.47 * b * (chin - crown)])));
 
     const [, top, , bottom] = BOXES[species].stand, { put } = grownOf(BOXES[species], POINTS[species], { body: { ...body, wings: wingsAt(body.wings, look), wingShape: wingShapeOf(look) }, spots, snout }, (bottom - top) / (rig.box[3] - rig.box[1]));
     for (const cell of ['sit', 'sleep', 'hungry']) {
@@ -78,8 +72,8 @@ test('no build, shape or muzzle pulls a head out of shape', () => {
 
 test('a head that turns as far as it can is not squeezed at its rim', () => {
     for (const species of RIGGED) for (const turn of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const { head, ahead, front } = measured(species, {}, 0.3, turn);
-        keeps({ head, ahead, front }, 1.75, 1.55, `${species} ${turn}`);
+        const { head, front } = measured(species, {}, 0.3, turn);
+        keeps({ head, front }, 1.75, 1.55, `${species} ${turn}`);
     }
 });
 

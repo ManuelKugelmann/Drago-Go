@@ -73,7 +73,7 @@ export function dragonStripSteps(dragon, size, options) {
  * at the start or with set(); the dragon changes its pose and turns round on its spot.
  * options.way: { x: to the right, z: towards the child }, of any length: where it goes on the ground of its scene; it faces that way, whatever `facing` says, until set({ way: null }).
  * Told nothing but look: 'child' it stands half turned to the child, now more, now less (painted/turned.js); told to be busy with its back half to them ('backRight') it stays like that. A painting can only stand as it was painted: sideways.
- * options.look: where it looks. 'child': out of the picture at the child, with short glances aside; standing sideways a kind of data/dragonTurnedFaces.js turns its whole face there; { x, y }: at a thing, seen from its eyes
+ * options.look: where it looks. 'child': out of the picture at the child, with short glances aside; a 3D form that stands sideways turns its whole face there; { x, y }: at a thing, seen from its eyes
  * (x to the right, y down, -1..1; the eyes go first, the head follows, and it turns round for something far behind it); null: around by itself.
  * A finger on the screen comes before the child, but not before a thing.
  * options.sights: [{ x, y }], what stands about, seen from its eyes as in `look`: what the child works with, another dragon, a fire. It glances there now and then and comes back to the child; nothing has to be told again.

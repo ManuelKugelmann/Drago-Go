@@ -23,7 +23,6 @@ const NO_FACE = [0, 0, 0, 0];
 const EYES = new Set(['ball', 'iris']); // they keep the colours they were painted in
 const FORMED = new Set(['body', 'wing', 'arm', 'lid', 'farLid']), SKINNED = new Set(['body', 'arm']); // with forms, and with scales or folds (hide.js)
 const FAR_WING = 8; // px of the painting the far wing goes with the eye that sees the scene (places.js: its head and its tail)
-const NECK = { under: 14, slope: 0.32, behind: 265 }; // where the head is taken off for one that looks at the child: px of the painting below the top joint of the neck, rising to the nape, and how far behind it
 const EYE = { x: 0.42, y: 0.26 }; // how far the iris travels (shares of its half size)
 
 // A part that has no net of its own (eyeball, iris, lid) gets a small one.
@@ -120,17 +119,16 @@ export function rigReady(sheet) {
  * warp: bends every point once more. show: how solid. over: the side of the square that is in work already (else a new one).
  * body: of body.js. mouth: where its corner lies (src/data/dragonFaces.js), for the looks of the mood; line: along which it opens (src/data/dragonMouths.js).
  * spots: of shape.js, snout: those of another muzzle (snout.js), spotAt: (name) -> where that spot is in the painting, cell: px of the painting per cell of the sheet.
- * ahead: of createHeadAhead (ahead.js), the head it shows while frame.ahead.
  * lids: of lidsOf (eyes.js), the shape of its eyes. iris: of irisOf (irises/), far: where the iris of its far eye lies, px of the painting; null: as painted.
  * worn: [{ image, grows, tail, behind, points, uv, triangles }], what grows and lies on its head or at its tail (worn.js), points: px of the painting.
  * -> { canvas, side, floor, high } the picture (its upper left square of that side), how far down in it the feet stand, in the middle, and, if measured, how far up from there it reaches; null without WebGL
  */
-export function drawRig(sheet, frame, scale, tint, { warp = null, measured = false, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], snout = [], spotAt, cell, worn = [], lids = lidsOf(null), iris = null, ahead = null } = {}) {
+export function drawRig(sheet, frame, scale, tint, { warp = null, measured = false, show = 1, over, body = { belly: 0, head: 0, short: 0, wings: 1 }, mouth = null, line = null, spots = [], snout = [], spotAt, cell, worn = [], lids = lidsOf(null), iris = null } = {}) {
     const tool = drawer();
     if (!tool) return null;
     const { gl, canvas, uniform } = tool, { rig } = sheet, { texture, parts, speaks } = netsOf(tool, sheet), [left, top, right, bottom] = rig.box;
     const room = Math.max(right - left, bottom - top) * scale * (frame.fly ? STRETCHED : 1), side = over ?? clean(tool, room), pose = poseOf(rig, { ...frame, short: body.short, neck: body.neck, head: body.head, wings: body.wings }), { mood } = frame;
-    const { neck } = rig.joints, eyeway = frame.aside ?? 0, places = placesIn(rig, pose, body, { spots, snout, spotAt, cell, ahead: Boolean(frame.ahead && ahead), aside: eyeway });
+    const eyeway = frame.aside ?? 0, places = placesIn(rig, pose, body, { spots, snout, spotAt, cell, aside: eyeway });
     const zoom = (2 * scale) / side, rests = frame.fly ? restingOn(rig, parts.body, pose, places, frame.slide) : null, middleX = rests ? rests[0] : (left + right) / 2;
     const sole = swell([rig.joints.legs[0][1][0], bottom], places)[1], ground = rests ? rests[1] : sole, below = rests ? WINGS_BELOW : 0; // what makes it slim or round lifts its foot a little: it stands on the ground all the same
     // the body swells on the graphics card, unless the points are wanted here
@@ -148,7 +146,7 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
     if (swells) tellSwells(tool, places);
     begin();
     if (!warp) { // on its way into another pose its head is where the two pictures meet (figure.js)
-        const [hx, hy] = swell(moved(pose.head, frame.ahead && ahead ? ahead.middle : rig.face.at), places);
+        const [hx, hy] = swell(moved(pose.head, rig.face.at), places);
         tool.headSeen = [(hx - middleX) * scale, (ground - hy) * scale];
         headAt(tool, side, FOOT, ...tool.headSeen);
     }
@@ -214,34 +212,21 @@ export function drawRig(sheet, frame, scale, tint, { warp = null, measured = fal
         paintIris(tool, iris, at, mood, { ...whole, at: settle(moveRow(lay, pose.head, pose.face, right, down)), uv, stays: true, triangles });
         begin();
     };
-    const other = frame.ahead ? ahead : null; // another head than the painted one
-    if (!other) {
-        dressed(true);
-        paintOnHead('ball');
-        paintOnHead('iris', {}, dx, dy);
-        if (iris) light(rig.eye.lies ??= [...rig.eye.at, ...rig.eye.size], dx, dy); // over it, behind the lids as well
-    }
-    const open = !other && line && frame.mouth > 0.01, torso = open ? speaks(line) : parts.body;
+    dressed(true);
+    paintOnHead('ball');
+    paintOnHead('iris', {}, dx, dy);
+    if (iris) light(rig.eye.lies ??= [...rig.eye.at, ...rig.eye.size], dx, dy); // over it, behind the lids as well
+    const open = line && frame.mouth > 0.01, torso = open ? speaks(line) : parts.body;
     if (open) openJaw(tool, { eye: torso.eye, gape: gapeOf(line, frame.mouth), line: line.slice(2) });
-    if (other) { const joint = neck.at(-1), [ex0, ey0] = rig.eye.at; gl.uniform4f(uniform.u_off, joint[1] + NECK.under - ey0 + NECK.slope * (ex0 - joint[0]), NECK.slope, joint[0] - NECK.behind - ex0, 1); }
     paint('body', followRow(torso.lay, pose.body, pose.face), { part: torso });
-    gl.uniform4f(uniform.u_off, 0, 0, 0, 0);
     openJaw(tool, null);
     dressed(false, true);
-    const nearWing = () => paint('wing', wingRow(wing, root, pose.wing, pose.flex));
-    if (other) { // it leans out towards the child, before the wing
-        nearWing();
-        const place = (lay, way) => settle(moveRow(lay, pose.head, way));
-        if (measured) other.measure(place, frame);
-        else { other(tool, place, frame, whole); begin(); }
-    } else {
-        for (const at of iris?.far ?? []) light(at, 0, 0);
-        const shut = Math.max(frame.lid, lids.lid);
-        if (shut > 0.02) paintOnHead('lid', { shut });
-        if (frame.lid > 0.5 && parts.farLid) paintOnHead('farLid');
-        dressed(false);
-        nearWing();
-    }
+    for (const at of iris?.far ?? []) light(at, 0, 0);
+    const shut = Math.max(frame.lid, lids.lid);
+    if (shut > 0.02) paintOnHead('lid', { shut });
+    if (frame.lid > 0.5 && parts.farLid) paintOnHead('farLid');
+    dressed(false);
+    paint('wing', wingRow(wing, root, pose.wing, pose.flex));
     paint('arm', followRow(parts.arm.lay, pose.arm));
     return { canvas, side, floor: side * (1 - FOOT) - below * scale, high: (ground - highest) * scale };
 }

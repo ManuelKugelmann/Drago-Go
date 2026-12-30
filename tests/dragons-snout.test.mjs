@@ -4,13 +4,12 @@ import assert from 'node:assert/strict';
 import { FRONT_EYES } from '../src/data/dragonEyes.js';
 import { FRONT_HEADS } from '../src/data/dragonFrontHeads.js';
 import { POINTS } from '../src/data/dragonPoints.js';
-import { QUARTER_HEADS } from '../src/data/dragonQuarterHeads.js';
 import { SNOUTS } from '../src/data/dragonSnouts.js';
 import { swell } from '../src/dragons/painted/body.js';
 import { placesOf } from '../src/dragons/painted/shape.js';
 import { muzzleInView, muzzleOf, placesOnMuzzle, snoutSpots } from '../src/dragons/painted/snout.js';
 
-const names = Object.keys(SNOUTS), heads = Object.keys(POINTS).flatMap((species) => [{ species, ...FRONT_HEADS[species], eyes: FRONT_EYES[species] }, ...(QUARTER_HEADS[species] ? [{ species, ...QUARTER_HEADS[species] }] : [])]);
+const names = Object.keys(SNOUTS), heads = Object.keys(POINTS).map((species) => ({ species, ...FRONT_HEADS[species], eyes: FRONT_EYES[species] }));
 const moved = (at, places) => { const [x, y] = swell(at, places); return Math.hypot(x - at[0], y - at[1]); };
 
 test('the muzzle lies between the eyes and the chin', () => {
