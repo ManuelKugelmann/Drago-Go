@@ -35,7 +35,7 @@ test('a list says what is missing, and that fits into the basket and can be paid
 
 test('every row has a question whose answer is right, and its words fit', () => each((rows, { grade, closed }) => {
     for (const row of rows) {
-        const asked = questionsOf(row, names, { grade, closed }), share = shareOf(row, { grade, closed });
+        const asked = questionsOf(row, names, { grade, closed }), share = shareOf(row, { grade, closed, random: seeded(row.need) });
         assert.ok(asked.length >= 1 && asked.length <= 2);
         assert.equal(Number(asked.at(-1).entry.numbers[0]), row.buy);
         assert.equal(Boolean(share), row.eaters.length > 1 && row.each > 1 && grade > 1 && !closed.includes(DIVIDE));
@@ -44,9 +44,9 @@ test('every row has a question whose answer is right, and its words fit', () => 
         if (asked[0].hides) assert.ok(grade > 4 && !asked[0].text.includes(`Jeder isst`), asked[0].text);
         for (const one of [...asked, ...(share ? [share] : [])]) {
             assert.ok(one.text.length <= 100 && one.how.length <= 100 && !/NaN|undefined|null/.test(one.text + one.how + one.shown), `${one.text.length} ${one.text} ${one.how}`);
-            assert.ok(fits({ input: 'number', entry: one.entry, answer: one.entry.numbers[0] }, one.entry.numbers));
+            assert.ok(fits({ input: 'number', entry: one.entry, answer: one.entry.numbers[0] }, one.entry.numbers.map((text) => text.replaceAll('\u00a0', ''))));
             assert.ok(!closed.includes(one.chapter), `${one.chapter}: ${one.text}`);
-            const [left, right] = one.shown.replaceAll('·', '*').replaceAll(':', '/').replaceAll('−', '-').split(' = ');
+            const [left, right] = one.shown.replaceAll('\u00a0', '').replace(/(\d),(\d)/g, '$1.$2').replaceAll('·', '*').replaceAll(':', '/').replaceAll('−', '-').split(' = ');
             assert.equal(Function(`return ${left}`)(), Number(right), one.shown);
         }
     }
@@ -54,10 +54,11 @@ test('every row has a question whose answer is right, and its words fit', () => 
 
 test('at the table class 5 reckons how heavy the share is, younger ones share pieces out', () => {
     for (const good of STALLS.fruit.goods) for (const many of [2, 3, 4]) for (const each of [2, 3]) {
-        const row = { good, eaters: Array(many).fill('a'), each }, young = shareOf(row, { grade: 4 }), older = shareOf(row, { grade: 5 });
+        const row = { good, eaters: Array(many).fill('a'), each }, random = seeded(many + each), young = shareOf(row, { grade: 4, random }), older = shareOf(row, { grade: 5, random });
         assert.equal(Number(young.entry.numbers[0]), each);
         assert.ok(older.entry.between[1].endsWith('g') && Number(older.entry.numbers[0]) % each === 0 && Number(older.entry.numbers[0]) > each, older.text);
         assert.ok(older.text.length <= 100, `${older.text.length} ${older.text}`);
+        for (let seed = 1; seed < 20; seed++) { const oldest = shareOf(row, { grade: 9, random: seeded(seed) }); assert.ok(oldest.text.length <= 100 && oldest.how.length <= 100, `${oldest.text.length} ${oldest.text}`); }
     }
 });
 

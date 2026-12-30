@@ -47,18 +47,22 @@ function asWritten({ text, answers, right, entry, how, signs = null, chapter = n
  * host: what it lies in. subject: of the dragon that asks; grade: the child's. onAnswer(id, right): at once, before it is shown.
  * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer, chapter: of the exercise book, typed: its answer is a number to be written, signs: keys beside the digits, [','] }, or null;
  *   instead of answers and right also { entry: how it is written (tasks/entry.js), shown: the whole sum, how: worked out, said after a miss, chapter }.
- * -> { open(id), at(), offer(text, ways, box): see there, place(spot, top): the dragon on the screen (where.js), top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
+ * sees(): the things on the screen the question is read from, or null: where the bubble would lie on one of them, it keeps only the question and a button until that is tapped; fold(): does so again.
+ * -> { open(id), at(), fold(), offer(text, ways, box): see there, place(spot, top): the dragon on the screen (where.js), top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
  */
-export function createAsk({ host, subject, grade, own = null, onAnswer, done }) {
+export function createAsk({ host, subject, grade, own = null, sees = null, onAnswer, done }) {
     const node = element('div', 'world-bubble clear-ask'), question = element('p', 'clear-question'), row = element('div', 'encounter-choices'), waiting = new Map(); // piece id -> its question
     const write = element('div', 'clear-write');
     write.innerHTML = writing();
     const board = write.querySelector('.encounter-entry');
+    const unfold = Object.assign(element('button', 'clear-open', 'Antworten'), { type: 'button' });
+    unfold.addEventListener('click', (event) => { event.stopPropagation(); folded(false); });
     question.setAttribute('role', 'status');
-    node.append(question, row, write);
+    node.append(question, unfold, row, write);
     node.hidden = true;
     const drawn = speaks(node, () => mouth);
     choice(board);
+    choice(unfold);
     host.append(node);
     let at = null, locked = false, spot = null, written = null, mouth; // written: see tasks/entry.js; mouth: of the dragon beside the bubble, from its corner; undefined: the style sheet says it
 
@@ -74,7 +78,11 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         recent = [...recent, next.key].slice(-KEPT);
         return next;
     };
+    const folded = (on) => { node.classList.toggle('folded', on); place(); };
+    const covers = (thing) => { const own = node.getBoundingClientRect(), its = thing.getBoundingClientRect(); return own.top < its.bottom && own.bottom > its.top && own.left < its.right && own.right > its.left; };
+    function fold() { if (!node.hidden && !locked && sees?.()?.some(covers)) folded(true); }
     function show(id, plain = false) {
+        node.classList.remove('folded');
         const one = waiting.get(id) ?? waiting.set(id, draw(id, plain)).get(id);
         at = id;
         locked = false;
@@ -99,6 +107,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         for (const button of row.children) choice(button);
         arrive([...row.children]);
         place();
+        fold();
     }
     function begin(entry) {
         written = blank(entry);
@@ -109,6 +118,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     function press(key) {
         const one = waiting.get(at);
         if (locked || !one?.entry) return;
+        if (node.classList.contains('folded')) folded(false);
         const next = afterPress(one.entry, written, key);
         if (next.ready) {
             const right = fits(one.task, next.texts);
@@ -147,6 +157,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     function answer(right, shown, button = null) {
         if (locked) return;
         locked = true;
+        node.classList.remove('folded');
         const id = at, one = waiting.get(id);
         waiting.delete(id);
         if (one.entry) drawWritten(board, one.entry, { texts: one.entry.numbers, at: 0 }, { right: true, onPick() {} });
@@ -227,5 +238,5 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         place(box, top);
     }
 
-    return { offer, open: show, at: () => at, place, close, drop() { close(); window.removeEventListener('keydown', onKey); node.remove(); } };
+    return { offer, open: show, at: () => at, fold, place, close, drop() { close(); window.removeEventListener('keydown', onKey); node.remove(); } };
 }

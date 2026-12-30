@@ -39,5 +39,5 @@ export function typedSum(rows, about) {
     const sum = newestSum(rows, about);
     if (!sum) return null;
     const { row, numbers, right, text, how, shown, chapter } = sum;
-    return { text, entry: row.money ? moneyEntry(right) : { between: row.between, numbers: [say(right)], signs: [] }, shown, how, steps: row.how(numbers, say, euros), key: text, chapter, ...(row.ticket && { ticket: row.ticket(numbers, euros) }), ...(row.stands && { stands: row.stands(numbers) }) };
+    return { text, entry: row.money ? moneyEntry(right) : { between: row.between, numbers: [say(right)], signs: [] }, shown, how, steps: row.how(numbers, say, euros), key: text, chapter, ...(row.ticket && { ticket: row.ticket(numbers, euros) }), ...(row.stands && { stands: row.stands(numbers) }), ...(row.alone && { alone: true }) };
 }

@@ -170,7 +170,7 @@ export async function eatTogether({ rows, closed, line, onServed, cut = null, ..
         const boiled = cut ? null : potOf(rows); // everybody's share of it was reckoned at the pot
         let at = 0;
         function next() {
-            const row = rows[at], share = row === boiled ? null : shareOf(row, { grade: options.grade, closed });
+            const row = rows[at], share = row === boiled ? null : shareOf(row, { grade: options.grade, random: Math.random, closed });
             pantry.invite(share ? { ...row, each: 0 } : row);
             pantry.show(row.good, row.eaters.length * row.each);
             pantry.say(at ? null : ERRAND.meal);

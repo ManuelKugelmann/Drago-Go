@@ -32,7 +32,7 @@ export const SCALE_SUMS = [
         text: ({ good, fast, start, day }, say) => `${good.loose}: m(t) = t² − ${fast}t + ${say(start)} in g, t in Tagen. Wie viel geht bei t = ${day} am Tag verloren?`,
         right: ({ fast, day }) => fast - 2 * day, how: ({ fast, day }) => [`m′(t) = 2t − ${fast}`, `${fast} − 2 · ${day} = ${fast - 2 * day}`] },
     { from: 11, chapter: 'math:derivative', between: ['', `${NB}kg`], draw: { best: range(5, 30) }, text: ({ good, best }) => `x kg ${good.loose} am Tag bringen −x² + ${2 * best}x Cent. Bei wie viel kg ist der Gewinn am größten?`,
-        right: ({ best }) => best, how: ({ best }) => [`Die Ableitung −2x + ${2 * best} ist null`, `${2 * best} : 2 = ${best}`] },
+        right: ({ best }) => best, how: ({ best }) => [`Ableitung: −2x + ${2 * best} = 0`, `${2 * best} : 2 = ${best}`] },
     { from: 12, chapter: 'math:expectedValue', between: GRAMS, draw: { low: range(420, 490, 10), share: range(10, 90, 10) }, text: ({ low, share }) => `${share}${NB}% der Beutel wiegen ${low}${NB}g, die anderen 500${NB}g. Wie viel wiegt ein Beutel im Mittel?`,
         right: mean, how: ({ low, share }, say) => [`${say(share / 100)} · ${low} + ${say(near(1 - share / 100))} · 500 = ${mean({ low, share })}`] },
 ];
