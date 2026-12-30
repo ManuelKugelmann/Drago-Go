@@ -235,6 +235,9 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   line off) and all lie on the map. Three, because a child who sets every point right but always makes the same mistake when
   reading then finds five. The crossings are closer than 48 px on small phones; that is why a tap only places
   a mark that can be moved, and the dig is a button of full size. The map lies on a beach seen from above, with pebbles on its corners.
+  Classes 7 to 13 find the point by what they learn just then (`src/games/treasure/graphs.js`): mirrored points, where lines cross, zeros, highest,
+  lowest and turning points, the bend, even and odd functions, the fourth corner of a parallelogram, the middle between two points. A round deals
+  every kind of the class before one comes twice.
 - The base shows one toy per game on the ledge (`src/base/toys.js`, keyed by game id). A game without a
   picture there gets a ball, so adding a game does not require touching the base.
 - Optional `GAMES` field `fromGradeFor: { english: 3, italian: 3 }`: a subject joins a game later than `fromGrade`.
@@ -413,7 +416,7 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   a hiking map on a sheet of parchment, a leg of the footpath to the market (four places) and a game of its own (seven). The dragon says where it wants to go, the child taps the place; the way there is marked, a miss is explained by what the map shows.
   Every map is made anew: crossings lie freely, ways bend, a lake with a brook and bridges, woods, fields and houses grow round them (`land.js`, `grown.js`, both pure). It is a flat sheet, so no dragon stands on it: a dot shows where one is.
   By class after LehrplanPLUS (HSU 1/2 and 3/4, Lernbereich 5.1; Mathematik 3/4; Geographie 5; notes in the devlog): 1 signs, left and right, two ways added in steps; 2 metres, what is missing to 100 m, the shorter of two ways;
-  3 compass and kilometres; 4 half directions, contour lines, the highest place; 5 centimetres and scale (1 : 10 000 to 1 : 50 000), heights between lines; 6 how many lines a way climbs, how long one walks. In the languages: directions and places read in German, English and Italian.
+  3 compass and kilometres; 4 half directions, contour lines, the highest place; 5 centimetres and scale (1 : 10 000 to 1 : 50 000), heights between lines; 6 how many lines a way climbs, how long one walks; 7 the slope in per cent; 8 walking time with the climb; 9 the angle of a way (tan); 11 the mean slope over two ways. From 7 on at most two questions of a round only name a direction. In the languages: directions and places read in German, English and Italian.
 - **Bedtime** (`src/care/bedtime.js`, `src/care/evening.js`, `src/data/evening.js`): the bedtime of the child's grade (19:30 in grade 1 to 22:30 in grade 13); a hatchling falls asleep
   an hour and a quarter earlier, a grown dragon half an hour later. Three quarters of an hour before it is tired and wishes for a story (a book in its thought bubble); read to, it lies down.
   Said once when it is soon and once when it is late, at home or on the map. Nothing is locked: a sleeping dragon that is called wakes up.
