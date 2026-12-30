@@ -2,11 +2,12 @@
 // from: the first grade of a row; the row with the highest one that a child has reached is asked. draw: ranges [least, most, step], or lists of what belongs together; text, right, how: out of the drawn numbers;
 // fits: only such numbers; chapter: of data/topics.js, only asked when that is open for the child.
 import { RIGHT_ANGLED, range } from './workRanges.js';
+import { UPPER_SUMS } from './workSumsUpper.js';
 import { WAY_SUMS } from './workSumsWays.js';
 import { STONE_SUMS } from './workSumsStone.js';
 import { WIND_SUMS } from './workSumsWind.js';
 
-export const WORK_SUMS = {
+const LOWER_SUMS = {
     ladder: [
         { from: 1, chapter: 'math:minus', draw: { a: range(8, 19), b: range(2, 7) }, text: ({ a, b }) => `Die Leiter hat ${a} Sprossen. ${b} sind schon fest. Wie viele fehlen noch?`, right: ({ a, b }) => a - b, how: ({ a, b }) => `${a} − ${b}` },
         { from: 1, chapter: 'math:plus', draw: { a: range(3, 9), b: range(3, 9) }, text: ({ a, b }) => `Links liegen ${a} Sprossen, rechts liegen ${b}. Wie viele sind das zusammen?`, right: ({ a, b }) => a + b, how: ({ a, b }) => `${a} + ${b}` },
@@ -57,3 +58,4 @@ export const WORK_SUMS = {
     ...STONE_SUMS,
     ...WIND_SUMS,
 };
+export const WORK_SUMS = Object.fromEntries(Object.entries(LOWER_SUMS).map(([name, rows]) => [name, [...rows, ...UPPER_SUMS[name]]]));
