@@ -1,6 +1,6 @@
 // "Räderwerk", pure: the machines of a round, what is right at each, and what each does when it is run with an answer. Chance is injected.
 // A turn to the right (as a clock's hand) is 1, to the left -1. A sack on the beam is { at: hook, counted from the middle, weight }.
-import { GEARS_BY_GRADE } from '../../data/gears.js';
+import { GEARS_BY_GRADE, gearsChapter } from '../../data/gears.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { createFresh } from '../fresh.js';
 
@@ -14,7 +14,7 @@ const FILL = { 1: [[24]], 2: [[12, 12], [10, 14], [14, 10], [16, 8], [8, 16]], 3
 const ROW = [8, 9, 10, 11, 12, 13, 14, 15, 16]; // teeth of the wheels in a row
 const DRAWS = 60, POOL = 24, TRIES = 4000;
 /** The kinds in which a number is typed. */
-export const TYPED = ['turns', 'sum', 'far'];
+export const TYPED = ['turns', 'sum', 'far', 'twins'];
 
 /** The row of a grade. closed: ids of topics the class has not had yet (src/storage/learned.js). */
 export function levelFor(grade, closed = []) {
@@ -36,11 +36,15 @@ export function tiltOf(left, right) {
     return l === r ? 0 : Math.sign(r - l) * Math.min(1, 0.35 + (1.3 * Math.abs(r - l)) / (l + r));
 }
 /** The beam with the child's answer on it. -> { left, right } */
-export const filled = ({ kind, left, right, hole, sack }, answer) => ({ left, right: [...right, kind === 'hang' ? { at: answer, weight: sack } : { at: hole, weight: answer }] });
+export const filled = ({ kind, left, right, hole, sack, empty }, answer) => (empty ? { left: [...empty.left.map((at) => ({ at, weight: answer })), ...left], right: [...empty.right.map((at) => ({ at, weight: answer })), ...right] } : { left, right: [...right, kind === 'hang' ? { at: answer, weight: sack } : { at: hole, weight: answer }] });
 
-/** Is this the answer? way: 1 or -1; gap: number of the set; turns, sum, far: the number; hang: the hook. */
+/** Is this the answer? way: 1 or -1; gap: number of the set; turns, sum, far, twins: the number; hang: the hook. */
 export const isRight = (machine, answer) => answer === machine.answer;
 export const isWon = (right) => right >= NEEDED;
+/** One sack on each side, as heavy as each other: there is nothing to reckon. */
+export const alike = ({ kind, left, right, sack }) => kind === 'hang' && !right.length && left.length === 1 && left[0].weight === sack;
+/** The chapter of the exercise book it counts for, or null. has: tells whether the class has a chapter. */
+export const chapterOf = (machine, has) => (alike(machine) ? null : gearsChapter(machine.kind, has));
 
 /** How far the little gate goes up when the machine is run with this answer: 1 open, less: it stops on the way, below 0: it is pressed shut. */
 export function opensTo(machine, answer) {
@@ -91,18 +95,27 @@ function newFar(random, { weights, left: there, right: beside }) {
     return { kind: 'far', left, right, hole, answer };
 }
 
+/** Two empty sacks that weigh the same, each at its own hook: an equation, with the unknown on one side (form 'one') or on both ('two'). empty: { left, right }, the hooks they hang from. */
+function newTwins(random, { forms, weights }) {
+    const [here, there] = [hooksOf(random, HOOKS), hooksOf(random, HOOKS)], full = (at) => ({ at, weight: integer(random, ...weights) });
+    const machine = pick(random, forms) === 'two' ? { empty: { left: [here[0]], right: [there[0]] }, left: [full(here[1])], right: [full(there[1])] }
+        : { empty: { left: [], right: there.slice(0, 2) }, left: here.slice(0, integer(random, 1, 2)).map(full), right: random() < 0.5 ? [full(there[2])] : [] };
+    const more = machine.empty.right.reduce((all, at) => all + at, 0) - (machine.empty.left[0] ?? 0), answer = more && (pullOf(machine.left) - pullOf(machine.right)) / more;
+    return Number.isInteger(answer) && answer >= 2 && answer <= 30 ? { kind: 'twins', ...machine, answer } : null;
+}
+
 function newHang(random, { same, weights, left: there = 1, right: beside = 0 }) {
     const left = sacksAt(random, there, weights), right = sacksAt(random, beside, weights), sack = same ? left[0].weight : integer(random, ...weights), answer = (pullOf(left) - pullOf(right)) / sack;
     if (!Number.isInteger(answer) || answer < 1 || answer > HOOKS || right.some(({ at }) => at === answer) || (!same && there === 1 && left[0].weight === sack)) return null;
     return { kind: 'hang', left, right, sack, answer };
 }
 
-const NEW = { way: newWay, gap: newGap, turns: newTurns, sum: newSum, far: newFar, hang: newHang };
+const NEW = { way: newWay, gap: newGap, turns: newTurns, sum: newSum, far: newFar, twins: newTwins, hang: newHang };
 
 /** What makes a machine the same task as another one, whatever its wheels look like. */
-export const keyOf = ({ kind, wheels, turns, needs, sets, ask, given, left, right, hole, sack }) => `gears:${kind}:${{
+export const keyOf = ({ kind, wheels, turns, needs, sets, ask, given, left, right, hole, sack, empty }) => `gears:${kind}:${{
     way: () => [wheels.length, turns], gap: () => [turns, needs, sets.map((set) => set.length)], turns: () => [wheels[0], wheels.at(-1), ask, given],
-}[kind]?.() ?? JSON.stringify([left, right, hole ?? sack].map((side) => (Array.isArray(side) ? side.map(({ at, weight }) => (kind === 'sum' ? weight : [at, weight])) : side)))}`;
+}[kind]?.() ?? JSON.stringify([left, right, hole ?? sack ?? empty].map((side) => (Array.isArray(side) ? side.map(({ at, weight }) => (kind === 'sum' ? weight : [at, weight])) : side)))}`;
 
 /** So many machines of a kind, none twice, those the child had lately last. */
 function some(random, fresh, kind, plan, count) {

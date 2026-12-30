@@ -9,10 +9,12 @@ import { again, arrive, fly } from '../../motion.js';
 import { pause, toRead } from '../../pause.js';
 import { closed } from '../../storage/learned.js';
 import { pick, shuffled } from '../../tasks/chance.js';
+import { chapterOf as chapterFor } from '../../tasks/chapters.js';
+import { answered } from '../counted.js';
 import { createPad } from '../pad.js';
 import { build } from './machines.js';
 import { WALL } from './places.js';
-import { ALL, NEEDED, isRight, isWon, newRound } from './rules.js';
+import { ALL, NEEDED, chapterOf, isRight, isWon, newRound } from './rules.js';
 import { loadWood } from './wheel.js';
 import { question, solution, whyNot } from './why.js';
 
@@ -37,7 +39,7 @@ export async function start(stage, { friend, grade, random, fresh, say: tellIt, 
     const wood = await loadWood();
     stage.append(root);
 
-    const here = () => root.isConnected, may = () => !busy && here();
+    const here = () => root.isConnected, may = () => !busy && here(), has = (id) => chapterFor(id, grade);
     /** It asks, it runs, or it tells what was right (gears.css: what can be touched looks so only while it asks). */
     const state = (now) => { busy = now !== 'asks'; root.dataset.state = now; };
 
@@ -80,6 +82,7 @@ export async function start(stage, { friend, grade, random, fresh, say: tellIt, 
         if (!here()) return;
         if (good) { solved(task); return; }
         misses += 1;
+        if (misses === 1) answered(chapterOf(task, has), false);
         emit('gears:off');
         again(machine.gate.node.querySelector('.gears-gate'));
         lamps.set(current, 'low');
@@ -115,7 +118,7 @@ export async function start(stage, { friend, grade, random, fresh, say: tellIt, 
 
     function solved(task) {
         const first = misses === 0, praise = pick(random, TEXT.right), sum = solution(task);
-        if (first) right += 1;
+        if (first) { right += 1; answered(chapterOf(task, has), true); }
         state('tells');
         met.add(task.kind);
         if (round.every(({ kind }) => met.has(kind))) teach.done();

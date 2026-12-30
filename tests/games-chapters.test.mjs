@@ -26,6 +26,7 @@ import { newRound as compareRound } from '../src/games/compare/rules.js';
 import { boardsFor as trioBoards } from '../src/games/trio/rules.js';
 import { chapterOf as mazeChapter, newRound as mazeRound } from '../src/games/maze/rules.js';
 import { chapterOf as sudokuChapter, newRound as sudokuRound } from '../src/games/sudoku/rules.js';
+import { chapterOf as gearsChapter, newRound as gearsRound } from '../src/games/gears/rules.js';
 import { hikeChapter } from '../src/data/hike.js';
 import { orderChapter as kitchenChapter } from '../src/data/kitchen.js';
 import { newRound as kitchenRound } from '../src/games/kitchen/rules.js';
@@ -179,16 +180,17 @@ test('Satz-Baumeister: an English or Italian sentence counts for a chapter of it
     }
 });
 
-test('Was ist mehr?, Trio, Rechenhöhle, Sudoku, Küche and Wanderung name chapters there are, and in every class some that it has', () => {
+test('Was ist mehr?, Trio, Rechenhöhle, Sudoku, Küche, Wanderung and Räderwerk name chapters there are, and in every class some that it has', () => {
     const from = {
         compare: (grade, random) => compareRound({ grade, random }).map(({ chapter }) => chapter),
         trio: (grade) => trioBoards(grade).map((board) => `math:${board.chapter ?? board.kind}`),
         maze: (grade, random) => mazeRound({ grade, random }).map((tunnel) => mazeChapter(tunnel, (id) => chapterOf(id, grade))),
         sudoku: (grade, random) => sudokuRound({ grade, random }).flatMap(({ sums }) => sums.filter(Boolean).map(sudokuChapter)),
         kitchen: (grade, random) => kitchenRound({ grade, random }).orders.map(({ kind }) => kitchenChapter(kind, (id) => chapterOf(id, grade))).filter(Boolean),
+        gears: (grade, random) => gearsRound({ grade, random }).map((machine) => gearsChapter(machine, (id) => chapterOf(id, grade))).filter(Boolean),
         hike: (grade, random) => newHike({ grade, random, size: { wide: 3.8, high: 5.9, writing: 0.148 } }).tasks.map(({ kind }) => hikeChapter(kind, (id) => chapterOf(id, grade))).filter(Boolean),
     };
-    const upTo = { kitchen: 11, compare: 13, trio: 10, maze: 13, sudoku: 13, hike: 6 }; // later the class has other things to do than these games can ask
+    const upTo = { gears: 8, kitchen: 11, compare: 13, trio: 10, maze: 13, sudoku: 13, hike: 6 }; // later the class has other things to do than these games can ask
     for (const [game, ids] of Object.entries(from)) for (const grade of GRADES) {
         const all = [1, 2, 3].flatMap((seed) => ids(grade, seeded(seed * 17 + grade)));
         for (const id of all) assert.ok(GRADES.some((year) => chapterOf(id, year)), `${game} ${grade}: ${id}`);

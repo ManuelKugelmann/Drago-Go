@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { GEARS_BEHIND, GEARS_BY_GRADE, GEARS_TEXT } from '../src/data/gears.js';
 import { createFresh } from '../src/games/fresh.js';
-import { ALL, GAP, HOOKS, NEEDED, TYPED, filled, isRight, isWon, keyOf, levelFor, newRound, opensTo, pullOf, spinsOf, tiltOf, waysOf } from '../src/games/gears/rules.js';
+import { ALL, GAP, HOOKS, NEEDED, TYPED, chapterOf, filled, isRight, isWon, keyOf, levelFor, newRound, opensTo, pullOf, spinsOf, tiltOf, waysOf } from '../src/games/gears/rules.js';
 import { AXLE, GAP_AT, GATE, HOOK, ROOM, ROOM_TAGS, gapUnit, hookAt, sackWide } from '../src/games/gears/places.js';
 import { TOOTH, inLine, layTrain, meshed, outline } from '../src/games/gears/train.js';
 import { question, solution, whyNot } from '../src/games/gears/why.js';
@@ -52,6 +52,10 @@ test('the numbers fit the grade', () => {
         if (kind === 'gap') { assert.ok(machine.sets.length >= 2 && machine.sets.length <= 3, where); for (const set of machine.sets) assert.equal(sum(set), GAP, where); }
         if (kind === 'turns') assert.ok(Number.isInteger(answer) && answer >= 1 && answer <= 20 && machine.wheels.at(-1) <= 48 && machine.wheels[0] < machine.wheels.at(-1), where);
         if (TYPED.slice(1).includes(kind)) assert.ok(Number.isInteger(answer) && answer >= 1 && answer <= 100, where);
+        if (kind === 'twins') {
+            assert.ok(answer >= 2 && answer <= 30 && machine.empty.left.length + machine.empty.right.length === 2, where);
+            for (const side of ['left', 'right']) { const hooks = [...machine.empty[side], ...machine[side].map(({ at }) => at)]; assert.equal(new Set(hooks).size, hooks.length, where); }
+        }
         if (kind === 'hang') assert.ok(answer >= 1 && answer <= HOOKS && !machine.right.some(({ at }) => at === answer), where);
         for (const side of [machine.left, machine.right]) if (side && kind !== 'sum') assert.equal(new Set(side.map(({ at }) => at)).size, side.length, where);
     });
@@ -62,6 +66,7 @@ test('what the class has not had is not asked', () => {
     assert.ok(!('turns' in levelFor(2, ['math:times']).round));
     assert.equal(levelFor(2, ['math:range']).sum.to, 20);
     assert.deepEqual(levelFor(3, ['math:times']), levelFor(3));
+    assert.ok(!('twins' in levelFor(7, ['math:equation']).round));
     assert.deepEqual(levelFor(13), GEARS_BY_GRADE.at(-1));
 });
 
@@ -163,9 +168,14 @@ test('every sentence about a machine is true, short and reaches the answer', () 
         if (kind === 'turns' || kind === 'far') assert.ok(holds(end) >= 1, end);
         if (kind === 'turns') assert.match(end, answer === 1 ? /einmal/ : new RegExp(`${answer}-mal`));
         if (kind === 'sum' || kind === 'far') assert.ok(new RegExp(`\\b${answer}\\b`).test(end), end);
+        if (kind === 'twins') { // both sides of every equation in it come to the same with the answer in the place of x
+            const same = end.split(/\. |: | und |Also /).filter((part) => part.includes('=')).map((part) => part.replace(/\.$/, '').split(' = ').map((side) => sum(side.split(' + ').map((one) => one.split(' · ').reduce((all, factor) => all * (factor === 'x' ? answer : Number(factor)), 1)))));
+            assert.ok(same.length >= 2 && same.every(([one, other]) => one === other && !Number.isNaN(one)), end);
+            assert.ok(end.endsWith(`x = ${answer}.`), end);
+        }
         if (kind === 'way') assert.match(end, answer === 1 ? /rechts herum/ : /links herum/);
         if (kind === 'gap') assert.equal(/wie die Kurbel/.test(end), machine.needs === machine.turns, end);
-        if (['sum', 'far', 'hang'].includes(kind)) { // the side that is named is the one that sinks
+        if (['sum', 'far', 'twins', 'hang'].includes(kind)) { // the side that is named is the one that sinks
             for (const one of answersOf(machine)) { if (one === answer) continue; const { left, right } = filled(machine, one), text = whyNot(machine, one); if (/zieht mehr|schwerer/.test(text) && !/Haken/.test(text)) assert.match(text, tiltOf(left, right) < 0 ? /Links (zieht|ist)/ : /Rechts (zieht|ist)/, text); }
         }
     }, 25);
@@ -176,11 +186,24 @@ test('sentences as the child reads them', () => {
     assert.equal(whyNot(beam, 3), 'Links 6 · 2 = 12, rechts 3 · 3 = 9. Links zieht mehr.');
     assert.equal(solution(beam), 'Links 6 · 2 = 12, rechts 4 · 3 = 12: Der Balken steht gerade.');
     assert.equal(whyNot({ kind: 'sum', left: [{ at: 2, weight: 3 }, { at: 2, weight: 4 }], right: [], hole: 2, answer: 7 }, 5), 'Links 3 + 4 = 7, rechts 5. Links ist schwerer.');
+    const twins = { kind: 'twins', empty: { left: [4], right: [1] }, left: [{ at: 3, weight: 2 }], right: [{ at: 2, weight: 9 }], answer: 4 };
+    assert.equal(solution(twins), '4 · x + 6 = x + 18. Beide minus x: 3 · x + 6 = 18. Also 3 · x = 12 und x = 4.');
+    assert.equal(whyNot(twins, 5), 'Links 5 · 4 + 2 · 3 = 26, rechts 5 · 1 + 9 · 2 = 23. Links zieht mehr.');
+    assert.equal(solution({ kind: 'twins', empty: { left: [], right: [2, 3] }, left: [{ at: 4, weight: 7 }], right: [{ at: 1, weight: 3 }], answer: 5 }), '28 = 5 · x + 3. Beide minus 3: 25 = 5 · x. Also 5 · x = 25 und x = 5.');
+    assert.equal(solution({ kind: 'twins', empty: { left: [2], right: [3] }, left: [{ at: 4, weight: 5 }], right: [{ at: 1, weight: 8 }], answer: 12 }), '2 · x + 20 = 3 · x + 8. Beide minus 2 · x: 20 = x + 8. Also x = 12.');
     const wheels = { kind: 'turns', wheels: [8, 24], ask: 'crank', given: 2, answer: 6 };
     assert.equal(whyNot(wheels, 4), 'Du hast 4 · 8 = 32 Zähne weitergedreht. Das große Rad braucht 2 · 24 = 48.');
     assert.equal(solution(wheels), '2 · 24 = 48 Zähne, 48 : 8 = 6. Also 6-mal kurbeln.');
     assert.equal(solution({ ...wheels, given: 1, answer: 3 }), '24 : 8 = 3. Nach 3-mal Kurbeln ist das große Rad einmal herum.');
     for (const line of Object.values(GEARS_TEXT.first)) assert.ok(line.length <= LONGEST, line);
+});
+
+test('two sacks that weigh the same at the same distance count for no chapter, everything that is reckoned does', () => {
+    const all = () => true;
+    assert.equal(chapterOf({ kind: 'hang', left: [{ at: 2, weight: 6 }], right: [], sack: 6 }, all), null);
+    assert.equal(chapterOf({ kind: 'way' }, all), null);
+    assert.equal(chapterOf({ kind: 'twins', left: [], right: [] }, all), 'math:equation');
+    assert.equal(chapterOf({ kind: 'far', left: [], right: [] }, (id) => id === 'math:times'), 'math:times');
 });
 
 test('what stands behind the gate is painted', () => {

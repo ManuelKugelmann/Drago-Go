@@ -1,6 +1,6 @@
 // "Räderwerk", pure: the sentences about a machine. Every number in them is worked out from the machine, and once more in tests/games-gears.test.mjs.
 import { GEARS_TEXT as TEXT } from '../../data/gears.js';
-import { filled, pullOf } from './rules.js';
+import { alike, filled, pullOf } from './rules.js';
 
 export const question = (machine) => TEXT[machine.kind](machine);
 
@@ -10,11 +10,18 @@ function pullText(sacks, far) {
     return parts.length > 1 || far ? `${parts.join(' + ')} = ${sum}` : `${sum}`;
 }
 
-const alike = ({ kind, left, right, sack }) => kind === 'hang' && !right.length && left.length === 1 && left[0].weight === sack;
 const sides = (machine, answer) => {
     const beam = filled(machine, answer), far = machine.kind !== 'sum';
     return { left: pullText(beam.left, far), right: pullText(beam.right, far), side: pullOf(beam.left) > pullOf(beam.right) ? 'left' : 'right', far };
 };
+/** „4 · x + 6“: the empty sacks of a side together and what else pulls there. */
+const xs = (many) => (many === 1 ? 'x' : `${many} · x`), term = (many, rest) => [many && xs(many), rest && `${rest}`].filter(Boolean).join(' + ');
+/** The equation of two empty sacks and the way to x: first the same number of x goes on both sides, then what is beside them. */
+function equation({ empty, left, right, answer }) {
+    const [a, b] = [empty.left, empty.right].map((hooks) => hooks.reduce((all, at) => all + at, 0)), [c, d] = [pullOf(left), pullOf(right)], few = Math.min(a, b), many = Math.abs(a - b);
+    const than = few ? `${term(a - few, c)} = ${term(b - few, d)}` : `${c - d} = ${xs(b)}`;
+    return { left: term(a, c), right: term(b, d), less: few ? xs(few) : d, than, many, rest: many * answer, answer };
+}
 const wheelsOf = ({ wheels, given, answer }) => ({ small: wheels[0], teeth: wheels.at(-1), given, answer });
 
 /** What the machine has just shown with this wrong answer, and why. */
@@ -35,5 +42,6 @@ export function solution(machine) {
     if (kind === 'way') return TEXT.soWay({ many: wheels.length, way: answer });
     if (kind === 'gap') return TEXT.soGap({ many: sets[answer].length });
     if (kind === 'turns') return (machine.ask === 'crank' ? TEXT.soCrank : TEXT.soBig)(wheelsOf(machine));
+    if (kind === 'twins') return TEXT.soTwins(equation(machine));
     return alike(machine) ? TEXT.soHook : TEXT.soPull(sides(machine, answer));
 }
