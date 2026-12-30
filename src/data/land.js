@@ -85,7 +85,7 @@ export const LOOKS = {
     root: { fill: '#8d6a45', rim: '#5a4029', marks: '#a5825b', fringe: 'roots', strands: ['#785b40', '#8f6f4d', '#a07e5a', '#b08c65'], tile: { art: 'land/root', wide: 220, plain: true } },
     vein: { fill: '#c3c6dc', rim: '#8184a8', marks: '#eceefa', tile: { art: 'land/vein', wide: 200, plain: true } }, // its crystals stay lighter than the rock around them
     fibre: { fill: '#8c9a4e', rim: '#3d4a24', marks: '#a9b76a', fringe: 'grass', strands: ['#4d6130', '#5f7539', '#758a45', '#8b9b52', '#93874a'], tile: { art: 'land/fibre', wide: 220, plain: true } },
-    stone: { fill: '#aaa396', rim: '#746d62', marks: '#8f887c', joint: '#4d443b', tile: { art: 'land/wall', wide: 300, plain: true } }, // hewn stones, one a cell: the painting is a stone's face without joints, the net cuts the stones
+    stone: { fill: '#aaa396', rim: '#746d62', marks: '#8f887c', joint: '#4d443b', tile: { art: 'land/wall', wide: 300, plain: true } }, // masonry: the painting is the face of its stones, the joints are drawn by the land (land/built/masonry.js)
     plank: { fill: '#b88a56', rim: '#5c3a1f', marks: '#9c7143', joint: '#4c2f1a', tile: { art: 'land/plank', wide: 192, plain: true } }, // eight boards, half a cell each: their joints fall on the cells
     thatch: { fill: '#d2b25c', rim: '#7a5526', marks: '#b3913f', joint: '#5a4018', tile: { art: 'land/thatch', wide: 220, plain: true } },
     ladder: { fill: '#9c7143', rim: '#6b4a26' },
