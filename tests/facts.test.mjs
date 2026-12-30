@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { chaptersState } from '../src/storage/chapters-value.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
-import { createFacts, factOf, factsOf } from '../src/tasks/facts.js';
+import { newRound as newMaze, sumOf } from '../src/games/maze/rules.js';
+import { createFacts, factIn, factOf, factsOf } from '../src/tasks/facts.js';
 import { mathsLevel, mathsTask } from '../src/tasks/maths.js';
 import { createPractice } from '../src/tasks/practice.js';
 import { check, newTask } from '../src/tasks/tasks.js';
@@ -21,6 +22,15 @@ test('the same sum has the same key in all its forms', () => {
     assert.deepEqual([...forms.get(SUM)].sort(), ['56 : 7', '56 : 8', '7 · 8', '7 · ? = 56', '8 · 7', '8 · ? = 56']);
     assert.deepEqual([...forms.get('ten 5 8')].sort(), ['13 − 5', '13 − 8', '5 + 8', '8 + 5']);
     assert.deepEqual([...forms.get('times 7 7')].sort(), ['49 : 7', '7 · 7', '7 · ? = 49']);
+});
+
+test('a sum is known by how it is written, in a task, a game or worked out', () => {
+    for (const text of ['7 · 8', '8 · 7 = 56', '56 : 7', '56 : 8 = ?', '7 · ? = 56', '? · 7 = 56']) assert.equal(factIn(text), SUM, text);
+    for (const text of ['3 + ? = 10', '? + 7 = 10']) assert.equal(factIn(text), 'pair 3 7', text);
+    for (const text of ['8 + 5', '13 − 5 = 8', '13 − 8']) assert.equal(factIn(text), 'ten 5 8', text);
+    for (const text of ['', '7 · 80', '57 : 7', '8 : 8', '1 · 5', '3 + 4', '12 + 5', '19 − 5', '30 + ? = 90', '7 · 8 + 2 = 58', '−7 · 8', '7 · 8 cm', '4 · 6 = 24 und 24 + 3 = 27']) assert.equal(factIn(text), null, text);
+    const random = seeded(3), sums = Array.from({ length: 200 }, () => newMaze({ grade: 2, random })).flat().map(sumOf);
+    assert.ok(sums.some((sum) => factIn(sum)?.startsWith('times')));
 });
 
 test('a sum that is wanted is asked, whatever the kind, and its answer is right', () => {

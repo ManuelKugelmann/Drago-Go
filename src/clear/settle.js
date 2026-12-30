@@ -5,6 +5,7 @@ import { again as shake, hop, right as cheer } from '../motion.js';
 import { READ_RIGHT, pause, toRead } from '../pause.js';
 import { dayOf } from '../quests/rules.js';
 import { practice } from '../storage/learned.js';
+import { factIn } from '../tasks/facts.js';
 import { heldNumbers } from '../tasks/question.js';
 
 const LOOK_MS = 1600; // at the most so long nothing can be laid after a miss
@@ -32,13 +33,13 @@ export function createSettle({ screen, sum, many, words, go, add, told, onAnswer
             onAnswer(right);
             emit(right ? 'kitchen:right' : 'kitchen:off');
             if (right) {
-                if (sum.chapter) { practice.right(sum.chapter, { first: !missed, day }); emit('task:right', { chapter: sum.chapter }); }
+                if (sum.chapter) { practice.right(sum.chapter, { first: !missed, day, fact: factIn(sum.how) }); emit('task:right', { chapter: sum.chapter }); }
                 cheer(go);
                 told(whole(sum.how), words.right);
                 pause(screen, READ_RIGHT * 1.4, done);
                 return;
             }
-            if (!missed) practice.missed(sum.chapter, day);
+            if (!missed) practice.missed(sum.chapter, day, null, factIn(sum.how));
             missed = true;
             shake(go);
             told(...lines(sum.text), whole(sum.how));

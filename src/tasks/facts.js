@@ -1,14 +1,30 @@
 // Single sums a child is to know by heart (7 · 8, with 56 : 7 and 7 · ? = 56; 3 + ? = 10; 8 + 5, with 13 − 5) that it was not right in at the first try: such a one comes back by itself, in any of its forms, after a few other
-// tasks and once more on another day, until it is known. A task that is such a sum has its key as `fact` (below). Pure; stored on the device beside `weak` (practice.js): { key: { left: right answers more, day: when it was missed } }.
+// tasks and once more on another day, until it is known. A task that is such a sum has its key as `fact` (factIn). Pure; stored on the device beside `weak` (practice.js): { key: { left: right answers more, day: when it was missed } }.
 import { pick } from './chance.js';
+import { MINUS } from './notation.js';
 
 const KINDS = { times: ['times', 'divide'], pair: ['numberPairs'], ten: ['overTen'] }; // the kinds of maths tasks that ask such a sum
 const LEFT = 2; // right at the first try so often, the last time on another day
 const AFTER = 3; // so many other tasks lie between the miss and the same sum
 const AT_ONCE = 4, SHARE = 0.4; // so many are practised side by side; so often one of them is asked, while there is one: what is known lies in between
 
+const small = (a, b, from, to) => [a, b].every((one) => Number.isInteger(one) && one >= from && one <= to);
+const IS = { times: (a, b) => small(a, b, 2, 10), pair: (a, b) => small(a, b, 1, 999) && [10, 20, 100, 1000].includes(a + b), ten: (a, b) => small(a, b, 2, 9) && a + b > 10 };
+const WRITTEN = [ // [how it is written, its sort, its two numbers]
+    [/^(\d+) · (\d+)$/, 'times', (a, b) => [a, b]], [/^(\d+) : (\d+)$/, 'times', (all, by) => [by, all / by]], [/^(\d+) · \? = (\d+)$/, 'times', (by, all) => [by, all / by]], [/^\? · (\d+) = (\d+)$/, 'times', (by, all) => [by, all / by]],
+    [/^(\d+) \+ \? = (\d+)$/, 'pair', (one, all) => [one, all - one]], [/^\? \+ (\d+) = (\d+)$/, 'pair', (one, all) => [one, all - one]],
+    [/^(\d+) \+ (\d+)$/, 'ten', (a, b) => [a, b]], [new RegExp(`^(\\d+) ${MINUS} (\\d+)$`), 'ten', (all, less) => [less, all - less]],
+];
 /** The key of a sum with these two numbers, whichever comes first. */
 export const factOf = (sort, a, b) => `${sort} ${Math.min(a, b)} ${Math.max(a, b)}`;
+/** The key of a sum as it is written in a task or a game ("56 : 7", with or without its answer), or null: it is none of those to be known by heart. */
+export function factIn(text) {
+    for (const [form, sort, numbersIn] of WRITTEN) {
+        const found = form.exec(text.replace(/^([^?]*) = [\d?]+$/, '$1')), [a, b] = found ? numbersIn(Number(found[1]), Number(found[2])) : [];
+        if (found && IS[sort](a, b)) return factOf(sort, a, b);
+    }
+    return null;
+}
 /** Its two numbers in any order, if a certain sum is wanted. */
 export function numbersOf(fact, random) {
     const [a, b] = fact.split(' ').slice(1).map(Number);

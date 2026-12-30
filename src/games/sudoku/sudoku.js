@@ -160,7 +160,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
             choose(nextCell(now(), filled), null);
             return;
         }
-        if (sum && !before) answered(chapterOf(sum), false);
+        if (sum && !before) answered(chapterOf(sum), false, sum.text.replace('|', ''));
         slip(cell);
         if (before && why) { tell(cell, why); return; }
         if (line && !sum) {

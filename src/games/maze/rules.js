@@ -64,6 +64,8 @@ function signsFor(level, value, last) {
     return signs;
 }
 
+/** A tunnel with one sign is one sum; in a longer one nobody knows which it was. */
+export const sumOf = ({ from, signs }) => (signs.length === 1 ? `${from} ${signText(signs[0])}` : '');
 /** The chapter of the exercise book a tunnel belongs to: that of its hardest step the class has a chapter for (has: tells that of an id), else of the hardest one. */
 export function chapterOf({ from, signs }, has = () => true) {
     const uses = (...kinds) => signs.some(({ kind }) => kinds.includes(kind)), below = from < 0 || signs.some(({ by, to }) => by < 0 || to < 0);

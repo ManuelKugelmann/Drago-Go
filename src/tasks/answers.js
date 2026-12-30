@@ -4,9 +4,8 @@ import { pick, shuffled } from './chance.js';
 // The pads take digits only, so typed answers are whole numbers from 0 up.
 // The screens add " = ?" to a typed question themselves, unless it has its question mark inside (asked() in question.js).
 // why (of both): how one gets there, in one or two short sentences (why.js), for whoever has missed the task; figure: the same as a drawing (figures.js), where there is one.
-/** fact: the key of a sum that is to be known by heart (facts.js). */
-export function typed(question, answer, why, figure = null, fact = null) {
-    return { question, answer: String(answer), input: 'number', why, ...(figure && { figure }), ...(fact && { fact }) };
+export function typed(question, answer, why, figure = null) {
+    return { question, answer: String(answer), input: 'number', why, ...(figure && { figure }) };
 }
 
 // `wrong` lists candidate wrong answers, most typical mistake first. The first two that differ from

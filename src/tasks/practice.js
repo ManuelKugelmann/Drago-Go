@@ -49,10 +49,10 @@ export function createPractice() {
             if (over) change(chapter, null); else if (left >= 1) change(chapter, { ...one, left });
             return over;
         },
-        /** task: { question, answer, why } of what was missed, where a step is to be told. -> a step of its lesson, or null */
-        missed(chapter, day, task = null) {
+        /** task: { question, answer, why } of what was missed, where a step is to be told; fact: as in right(). -> a step of its lesson, or null */
+        missed(chapter, day, task = null, fact = task?.fact) {
             if (!chapter) return null;
-            if (task?.fact) facts.missed(task.fact, day);
+            if (fact) facts.missed(fact, day);
             const many = (times.get(chapter) ?? 0) + 1, kind = chapter.split(':')[1], steps = (LESSONS[kind] ?? []).map(endings), others = steps.filter((one) => one !== task?.hint);
             times.set(chapter, many);
             const enough = many % REST_AFTER === 0;
