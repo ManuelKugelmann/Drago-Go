@@ -4,6 +4,7 @@ import { CATEGORIES, SPECIES, pickSpecies } from '../data/dragons.js';
 import { dragonImage, dragonStripSteps, natureOf } from '../dragons/canvas.js';
 import { dragonSvg } from '../dragons/sprite.js';
 import { campCount, createCamp } from './camp.js';
+import { createNoticeBoard } from './notice-board.js';
 import { createCover } from './cover.js';
 import { BAITED, FIRST, USUAL, arrivalsAt, isDue, rarest } from './arrivals.js';
 import { ashore } from './ashore.js';
@@ -26,6 +27,7 @@ import { watchSpeed } from '../speed.js';
 import { askBetween, mayAsk, watchShare } from '../between.js';
 import { earnStars } from '../garden/earn.js';
 // Loaded with the map, like the home screen (see there).
+import { openQuests } from '../quests/quests.js';
 import { goalCall, goalNews } from '../quests/telling-now.js';
 import { questKeeper } from '../quests/watch.js';
 import { grow, growthOf } from '../care/growth.js';
@@ -42,7 +44,6 @@ import { darken, lighten } from '../kit/darkness.js';
 import { loadThings } from '../base/painted.js';
 import { distanceMeters, offset, towards } from './geo.js';
 import { childsEveningNow, sleepinessNow } from '../care/evening.js';
-import { showSleep } from '../kit/zzz.js';
 import { awayNow, cameBack } from '../care/exploring.js';
 import { EVENING } from '../data/evening.js';
 import { TASK_TEXT } from '../data/taskWords.js';
@@ -218,9 +219,10 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     loadThings().then(() => { if (foodShown !== null) showFood(foodShown); }); // the basket, and the berry a child takes out of it
 
     /** The gate to the dragons; set once the map exists. */
-    let camp = null, portalCall = null;
+    let camp = null, board = null, portalCall = null;
     const showFriends = async () => {
         camp?.count(friends.length);
+        board?.there(friends.length > 0); // the first dragon comes before everything else
         // If a dragon in there is hungry, wants to learn or is unwell, the gate shows it – the child need not
         // open the home to find out.
         const [first] = needing(friends, await load('care', {}), Date.now());
@@ -339,6 +341,12 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const line = await goShopping();
         await backOutside();
         if (line) toast(line, 5000);
+    }
+    /** What there is to do today: a tap on one leads straight to its place, or out here. */
+    async function visitToday() {
+        hush();
+        const todo = await openQuests();
+        if (todo && todo !== 'map') await visitHome({ todo });
     }
     /** What the child did in there may have changed everything that is shown out here. */
     async function backOutside() {
@@ -532,8 +540,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             event.stopPropagation();
             meetExplorer(event);
         });
-        const stood = view.stand(element, at, { kind: 'dragon', dragon, canvas: element.querySelector('canvas') });
-        showSleep(element, asleep);
+        const stood = view.stand(element, at, { kind: 'dragon', dragon, canvas: element.querySelector('canvas'), asleep });
         explorer = { friend: away.friend, until: away.until, dragon, element, stood, asleep };
         animate(explorer);
         stood.set({ near: !asleep && distanceMeters(me, at) <= reach });
@@ -594,8 +601,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             event.stopPropagation();
             meet(dragon, event);
         });
-        showSleep(element, asleep);
-        const entry = { dragon, stood: view.stand(element, dragon, { kind: 'dragon', dragon, canvas: element.querySelector('canvas') }), element, asleep };
+        const entry = { dragon, stood: view.stand(element, dragon, { kind: 'dragon', dragon, canvas: element.querySelector('canvas'), asleep }), element, asleep };
         shown.set(dragon.id, entry);
         return entry;
     }
@@ -1004,13 +1010,14 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         };
         judge = watchPictures(() => showLess(lower('map')), showLess(detail('map')));
         camp = createCamp($('.camp-bar'), visitHome);
+        board = createNoticeBoard(camp.element, visitToday);
         for (const id of Object.keys(keepsakes)) camp.keepsake(id);
         view.camp($('.camp-bar'));
-        const showGoals = () => questKeeper.view().then(({ goals }) => camp.lights(goals.map((goal) => goal.done))).catch((error) => console.warn(error));
+        const showGoals = () => questKeeper.view().then(({ goals }) => board.show(goals.map((goal) => goal.done))).catch((error) => console.warn(error));
         showGoals();
         on('quests:changed', showGoals);
         showFriends();
-        portalCall = createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen() && toastEl.hidden, calls: callsNow, go: ({ id, want }) => (want === 'ripe' ? visitField() : want === 'shop' ? visitMarket() : visitHome({ to: { egg: EGG_PLACE.room, goal: 'nook' }[want] ?? id })) });
+        portalCall = createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen() && toastEl.hidden, calls: callsNow, go: ({ id, want }) => (want === 'ripe' ? visitField() : want === 'shop' ? visitMarket() : want === 'goal' ? visitToday() : visitHome({ to: want === 'egg' ? EGG_PLACE.room : id })) });
         on('back:map', () => { if (land !== OUTSIDE) darken().then(() => goInto(OUTSIDE)); toast('Noch einmal zurück beendet das Spiel.'); });
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         setInterval(() => { slowDown(); refresh(); refreshHint(); showThrow(); tellGoal(); wakePortals().catch((error) => console.warn(error)); }, REFRESH_MS);

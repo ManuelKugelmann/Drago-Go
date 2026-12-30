@@ -110,8 +110,9 @@ function thingButton(id, label, state) {
  * Opens the home over the map. Resolves when the child leaves it: by the signpost, or through one of the great gates; then with the land it leads to, and in the dark (kit/darkness.js).
  * to: the id of a friend or of a cavern (ROOMS): the way leads straight there.
  * berry: the child comes from the basket on the map: the way leads straight to the dragon that wants a berry most.
+ * todo: what the child has tapped on the list of today (`go` in data/quests.js): the way leads there.
  */
-export async function openBase({ berry = false, to = null } = {}) {
+export async function openBase({ berry = false, to = null, todo = null } = {}) {
     loadThings(); // nobody waits for them: what comes later is painted in its place then (late.js)
     const keeper = await createKeeper({ load, update, earnStars, emit });
     // who has come up from an adventure through a cave has found the way to it (older games kept that cave by itself)
@@ -1012,10 +1013,11 @@ export async function openBase({ berry = false, to = null } = {}) {
                 update('caves', [], (known) => [...new Set([...known, cave.kind])]).catch((error) => console.warn(error));
             }
             if (!residents.length) tell(TEXTS.findDragon);
-            else { if (!berry) showHow(to === null && !cave); if (!cave) hintAtBed(); }
+            else { if (!berry) showHow(to === null && !todo && !cave); if (!cave) hintAtBed(); }
             if (berry && keeper.hasFood() && hungriest() !== null) call(hungriest());
             else if (residentOf(to)) call(to);
             else if (roomOf(to)) openRoom(roomOf(to));
+            else if (todo) goTo(todo);
         }
 
         showPurse();

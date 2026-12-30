@@ -37,7 +37,7 @@ test('cover: a village has houses also where the map has only its name', () => {
 test('cover: crowns are high, here a little higher than there, roofs are lower, their rims are soft, beyond what is known there is nothing', () => {
     const cover = coverOf([[area('landcover', 'wood', square(-8900, 1000, 8900, 8900)), area('landuse', 'residential', square(-8900, -8900, 8900, -1000))]]);
     const heights = (north) => Array.from({ length: 200 }, (_, i) => crownAt(cover, 0, 0, i * 40 - 4000, north, 30)), woods = heights(3000), town = heights(-3000);
-    assert.ok(woods.every((high) => high >= 15 && high <= 21) && Math.max(...woods) - Math.min(...woods) > 3);
+    assert.ok(woods.every((high) => high >= 8 && high <= 14) && Math.max(...woods) - Math.min(...woods) > 3);
     for (let i = 1; i < woods.length; i++) assert.ok(Math.abs(woods[i] - woods[i - 1]) < 1.6, 'no crown stands out as a spike');
     assert.ok(town.every((high) => high === 6));
     const rim = [900, 940, 980, 1020, 1060, 1100].map((north) => crownAt(cover, 0, 0, 0, north, 120));

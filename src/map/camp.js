@@ -1,8 +1,7 @@
 // The portal to the hollow world where the dragons live: it hangs in thin air at the lower edge of the map wherever the child goes, across from the basket
-// (view/solid/camp.js puts it there). Garden, goals and adventures are in there (src/base/).
+// (view/solid/camp.js puts it there). Garden, library and adventures are in there (src/base/); what there is to do today hangs beside it (notice-board.js).
 
 import { artPath } from '../art.js';
-import { lights } from '../kit/lights.js';
 import { OUTLINES } from '../kit/outlines.js';
 import { answered, heard } from '../kit/heard.js';
 
@@ -33,17 +32,16 @@ const KEEPSAKES = {
 
 /**
  * Adds the gate to the map screen. bar: the row at its lower edge. enter(): the child goes through it.
- * -> { element, keepsake(id), need(label), count(text), lights(done) }; count: how many dragons live there;
- * lights: one little lantern at its arch for each goal of the day, lit when it is reached.
+ * -> { element, keepsake(id), need(label), count(text) }; count: how many dragons live there
  */
 export function createCamp(bar, enter) {
     const LABEL = 'Meine Drachen';
-    let opening = false, need = null, goals = '';
+    let opening = false, need = null;
     const element = document.createElement('button');
     element.type = 'button';
     element.className = 'camp-marker camp-gate';
     element.innerHTML = `<span class="camp-icon"></span>${campCount('dragon')}`;
-    const [number] = element.querySelector('.camp-count').children, name = () => element.setAttribute('aria-label', [`${LABEL}: ${number.textContent || 0}`, need, goals].filter(Boolean).join('. '));
+    const [number] = element.querySelector('.camp-count').children, name = () => element.setAttribute('aria-label', [`${LABEL}: ${number.textContent || 0}`, need].filter(Boolean).join('. '));
     name();
     hang(element.firstElementChild, 'portal', GATE_SVG);
     element.addEventListener('click', async () => {
@@ -75,14 +73,6 @@ export function createCamp(bar, enter) {
         },
         /** What a dragon in there needs, for screen readers; now and then it calls that itself (portal-call.js). */
         need(label) { need = label; name(); },
-        lights(done) {
-            goals = `Heute geschafft: ${done.filter(Boolean).length} von ${done.length}`;
-            name();
-            element.querySelector('.lights')?.remove();
-            const string = lights(done.length);
-            string.all(done.map((is) => (is ? 'lit' : '')));
-            element.append(string.node);
-        },
         count(friends) { number.textContent = friends; name(); },
     };
 }

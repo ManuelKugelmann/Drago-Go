@@ -248,7 +248,7 @@ button:disabled { opacity: 0.7; }
 .map-hits > * { position: absolute; left: 0; top: 0; pointer-events: auto; }
 .map-hits > .map-hit { filter: none; opacity: 1; transform-origin: 0 0; }
 .map-hits > .map-hit::before { content: none; }
-.map-hits > .map-hit > :not(.zzz) { display: none; }
+.map-hits > .map-hit > * { display: none; }
 /* The map's credits: one small line at the foot of the map (view/credit.js fits it to the width). */
 .map-credit {
     position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0); z-index: 3; margin: 0; padding: 0 4px 2px;
@@ -386,9 +386,10 @@ body:has(> [role='dialog']) { overflow: hidden; }
 }
 
 .camp-gate { --high: 108px; min-width: 84px; }
+.camp-today { --high: 46px; min-width: 52px; margin-right: 4px; }
 .camp-call { --high: 108px; }
 @media (max-height: 480px) { .camp-bar { --high: 54px; } .camp-gate { --high: 84px; } .camp-bar .camp-call { --high: 84px; } }
-@media (min-width: 700px) and (min-height: 700px) { .camp-bar { --high: 92px; } .camp-gate { --high: 146px; } .camp-bar .camp-call { --high: 146px; } .camp-count { height: 30px; font-size: 24px; } .camp-count > :last-child { height: 32px; } }
+@media (min-width: 700px) and (min-height: 700px) { .camp-bar { --high: 92px; } .camp-gate { --high: 146px; } .camp-today { --high: 78px; margin-right: 18px; } .camp-bar .camp-call { --high: 146px; } .camp-count { height: 30px; font-size: 24px; } .camp-count > :last-child { height: 32px; } }
 
 .camp-marker .glow { animation: twinkle 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 
@@ -448,12 +449,6 @@ body:has(> [role='dialog']) { overflow: hidden; }
 }
 
 .camp-keepsake > * { height: 32px; width: auto; }
-
-/* one little lamp for each goal of the day, on the upper rim of the portal */
-.camp-marker .lights { --lamp: 14px; position: absolute; top: calc(var(--high) * 0.15); left: 50%; flex-wrap: nowrap; transform: translateX(-50%); pointer-events: none; }
-.camp-marker .lights span { gap: calc(var(--high) * 0.045); }
-.camp-marker .lights i::before { content: none; }
-.camp-marker .lights i:first-child, .camp-marker .lights i:last-child { translate: 0 calc(var(--high) * 0.055); }
 
 /* how many are in there: a number and a small picture of what is counted, under the thing itself */
 .camp-count {

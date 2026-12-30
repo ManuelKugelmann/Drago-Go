@@ -124,6 +124,7 @@ const AFAR = HOLLOW.afar;
  * cover: where woods and houses are (three/cover.js), around the place in coverAt; beyond it woods stand somewhere.
  */
 const COUNTRY = `uniform sampler2D cover, realm; uniform vec3 coverAt;
+    float homes = 0.0; // so much of a town lies at the place country() was asked about last
     float tossed(vec2 n) { return fract(sin(dot(n, vec2(127.1, 311.7))) * 43758.5453); }
     vec3 fieldsAfar(vec2 at) {
         at.x += 0.5 * mod(floor(at.y), 2.0) + tossed(vec2(floor(at.y), 3.0));
@@ -132,10 +133,10 @@ const COUNTRY = `uniform sampler2D cover, realm; uniform vec3 coverAt;
         // between some of them is a hedge
         return c * mix(tossed(one + 5.0) < 0.3 ? 0.80 : 0.96, 1.0, edge);
     }
-    // A town from afar is roughly laid in: dabs of roofs, whole groups of them in one tone, and dark gardens between them.
+    // A town from afar is roughly laid in: dabs of roofs, whole groups of them in one tone, and gardens between them, green as the land around.
     vec3 townAfar(vec3 by) {
         vec3 roofs = mix(mix(vec3(0.50, 0.40, 0.37), vec3(0.66, 0.45, 0.35), smoothstep(0.42, 0.50, by.r)), vec3(0.74, 0.63, 0.50), smoothstep(0.58, 0.66, by.r));
-        return mix(vec3(0.33, 0.45, 0.30), roofs, smoothstep(0.34, 0.46, by.b)) * (0.90 + 0.28 * by.b);
+        return mix(vec3(0.42, 0.55, 0.32), roofs, smoothstep(0.34, 0.46, by.b)) * (0.90 + 0.28 * by.b);
     }
     // Inside the hollow world: valleys, each with a ground of its own, and around them walls of rock, worn by water from above; moss grows on them in groves, the less the higher.
     float pastAt(vec2 at) { vec2 on = clamp((at - vault.xy) / vault.z * vec2(0.5, -0.5) + 0.5, 0.004, 0.996); return textureLod(realm, vec2(on.x, 0.5 + 0.5 * on.y), 0.0).r * ${(255 * AFAR.step).toFixed(1)} + ${AFAR.least.toFixed(1)}; }
@@ -163,14 +164,15 @@ const COUNTRY = `uniform sampler2D cover, realm; uniform vec3 coverAt;
         if (vault.w > 0.5) { c = hollowAfar(at, by, small); if (known == 0.0) there.x = 0.0; }
         // what stands high up is a wood, down to its foot; it ends in dabs of the brush
         there.x = max(there.x, smoothstep(2.4, 3.6, high + 6.0 * dab) * (1.0 - there.y));
-        if (there.y > 0.0) {
+        homes = there.y;
+        if (homes > 0.0) {
             // near by single houses stand there, and gardens lie between them; the farther, the more of them are only dabs
-            vec3 garden = mix(vec3(0.46, 0.58, 0.31), vec3(0.34, 0.47, 0.30), smoothstep(0.52, 0.60, by.r));
-            c = mix(c, mix(garden, townAfar(small), smoothstep(1500.0, 2500.0, distance(at, coverAt.xy))), 0.9 * there.y);
+            vec3 garden = mix(vec3(0.47, 0.59, 0.32), vec3(0.41, 0.54, 0.31), smoothstep(0.52, 0.60, by.r));
+            c = mix(c, mix(garden, townAfar(small), smoothstep(1500.0, 2500.0, distance(at, coverAt.xy))), 0.9 * homes);
         }
         c *= 1.0 + dab * vec3(0.56, 0.44, 0.24);
-        // crowns side by side, some of them warmer; the wide dabs make groves of them
-        c = mix(c, mix(vec3(0.15, 0.29, 0.24), vec3(0.33, 0.47, 0.26), clamp(by.b * 1.25 - 0.18 + 0.9 * dab, 0.0, 1.0)), there.x);
+        // crowns, some of them warmer; the wide dabs make groves of them, and between them the ground shows: the trees near by stand loosely, too
+        c = mix(c, mix(vec3(0.23, 0.38, 0.27), vec3(0.42, 0.55, 0.30), clamp(by.b * 1.25 - 0.18 + 0.9 * dab, 0.0, 1.0)), there.x * (0.66 + 0.34 * smoothstep(0.42, 0.54, by.g)));
         return mix(c, vec3(0.93, 0.96, 1.0) * (0.80 + 0.2 * (1.0 - there.x)), 0.93 * weather.w);
     }`;
 
@@ -392,6 +394,11 @@ export function houseMaterial(skins, opens = false) {
             const float WINDOW = ${WINDOW_M}.0;
             // the thin line of a drawing along an edge that is so far away, metres, in a deep tone of the colour beside it
             vec3 drawnLine(vec3 c, float off) { float px = off / max(fwidth(off), 0.0001); return mix(c, c * vec3(0.36, 0.38, 0.46), 0.8 * (1.0 - smoothstep(0.9, 1.9, px)) * (1.0 - smoothstep(180.0, 420.0, length(vSeen)))); }
+            // how far leaves, blossoms, shutters and doors hang before the wall they are painted on, and bricks before their mortar (side: 1; on a timbered house -1, there the dark things stand out by themselves)
+            float jut(vec3 paint, float side) {
+                float most = max(paint.r, max(paint.g, paint.b)), hue = most - min(paint.r, min(paint.g, paint.b)), green = paint.g - max(paint.r, paint.b);
+                return max(0.42 * max(smoothstep(0.02, 0.045, green), smoothstep(0.24, 0.28, hue)), 0.13 * smoothstep(0.13, 0.18, hue) * step(0.0, side));
+            }
             // rows of hewn stones, wide and narrow ones: each of them sandy, ochre or a blue grey, with its joints and its lit upper edge
             vec3 hewn(vec2 at, vec2 size, float near) {
                 vec2 one = at / size; float row = floor(one.y);
@@ -432,13 +439,13 @@ export function houseMaterial(skins, opens = false) {
                 // pure green is the colour of the shutters and doors of this house
                 float key = church ? 0.0 : max(0.0, painted.g - max(painted.r, painted.b)), light = dot(vColor, vec3(0.333));
                 vec3 c = vColor * vec3(painted.r, painted.g - key, painted.b) * ${WALL_LIGHT.toFixed(2)} + trims[int(vMark.x + 0.5)] * key * 1.35 * (0.3 + 0.75 * light);
-                // what is painted light stands out, only of timbered houses it is the dark beams: their side towards the sun catches the light, joints and corners lie deeper and are dark. Glass is flat.
+                // what is painted light stands out, only of timbered houses it is the dark beams, and in front of every wall its plants, shutters and doors (jut()): their side towards the sun catches the light, joints and corners lie deeper and are dark. Glass is flat.
                 if (near * worked > 0.0) {
                     vec2 px = dFdx(grain), py = dFdy(grain), toSun = vec2(-0.045, 0.07) / ${WINDOW_M * 4}.0;
                     const vec3 grey = vec3(0.45, 0.45, 0.10);
-                    float side = surface == ${SURFACE.timber}.0 ? -1.0 : 1.0, here = dot(painted.rgb, grey);
-                    float next = dot(textureGrad(skins, vec3(at / ${WINDOW_M * 4}.0 + toSun, surface), px, py).rgb, grey), about = dot(textureLod(skins, vec3(at / ${WINDOW_M * 4}.0, surface), 4.0 - halves()).rgb, grey);
-                    float catches = clamp(1.7 * side * (here - next), -0.26, 0.30), deep = clamp(2.2 * side * (here - about), -1.0, 1.0);
+                    vec3 beside = textureGrad(skins, vec3(at / ${WINDOW_M * 4}.0 + toSun, surface), px, py).rgb;
+                    float side = surface == ${SURFACE.timber}.0 ? -1.0 : 1.0, here = side * dot(painted.rgb, grey), out_ = jut(painted.rgb, side), about = side * dot(textureLod(skins, vec3(at / ${WINDOW_M * 4}.0, surface), 4.0 - halves()).rgb, grey);
+                    float catches = clamp(1.7 * (here + out_ - side * dot(beside, grey) - jut(beside, side)), -0.26, 0.30), deep = max(clamp(2.2 * (here - about), -1.0, 1.0), min(0.0, 3.0 * out_ - 1.0));
                     c *= 1.0 + near * (1.0 - painted.a) * catches;
                     c *= mix(vec3(1.0), deep < 0.0 ? vec3(0.84, 0.82, 0.88) : vec3(1.07, 1.05, 1.00), near * (1.0 - painted.a) * abs(deep));
                 }
@@ -660,9 +667,10 @@ export function countryMaterial(skins) {
                 vec3 by = hand(place, right, down);
                 // light and shade meet in the strokes of the brush
                 float lit = vOn.x + 0.34 * (by.r - 0.5); lit = mix(vOn.x, 0.18 + 0.44 * smoothstep(0.36, 0.44, lit) + 0.38 * smoothstep(0.58, 0.68, lit), 0.55);
-                // the foot of a wood lies in the shade, its crowns in the light
-                float crown = 0.80 + 0.34 * smoothstep(5.0, 24.0, vOn.y) - 0.20 * smoothstep(0.5, 4.0, vOn.y) * (1.0 - smoothstep(4.0, 14.0, vOn.y));
-                gl_FragColor = vec4(hazed(country(vAt, vAt, by, hand(place, right, down, 1.0), vOn.y) * mix(1.0, crown, smoothstep(1.2, 3.2, vOn.y)) * (0.62 + 0.52 * lit) * clouds(vAt)), 1.0);
+                // the foot of a wood lies in the shade, its crowns in the light; a town, as high as such a foot, has none of it
+                float crown = 0.90 + 0.20 * smoothstep(3.0, 14.0, vOn.y) - 0.12 * smoothstep(0.5, 3.0, vOn.y) * (1.0 - smoothstep(3.0, 9.0, vOn.y));
+                vec3 land = country(vAt, vAt, by, hand(place, right, down, 1.0), vOn.y);
+                gl_FragColor = vec4(hazed(land * mix(1.0, crown, smoothstep(1.2, 3.2, vOn.y) * (1.0 - homes)) * (0.62 + 0.52 * lit) * clouds(vAt)), 1.0);
             }`,
         ...LEFT_OVER
     });

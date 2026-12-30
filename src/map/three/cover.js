@@ -10,7 +10,7 @@ export const COVER_SIDE = 384, REACHES_M = [FAR_M, 2300], PARTS = 4;
 /** A village whose houses the coarse map does not know is this wide, metres. */
 const VILLAGE_M = 260;
 /** How high the crowns of a wood stand, a little higher here and lower there in groves so wide, and the roofs of a town with the gardens between them. Metres. */
-const WOOD_M = [15, 21], GROVE_M = 210, TOWN_M = 6;
+const WOOD_M = [8, 14], GROVE_M = 210, TOWN_M = 6;
 
 /** The areas of a piece of the map as lists of edges: { low, high (from south to north), edges: [[x0, y0, x1, y1]] }. */
 const edgesOf = (areas) => areas.flatMap((one) => one.parts).map((rings) => {

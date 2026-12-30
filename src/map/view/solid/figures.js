@@ -6,6 +6,7 @@ import { createBlobs } from './blobs.js';
 import { createBodies } from './bodies.js';
 import { figureMaterial, shared } from './materials.js';
 import { doorMaterial } from './portal.js';
+import { createSleepers } from './sleepers.js';
 import { createThrown } from './thrown.js';
 import { comesAt } from '../../curious.js';
 import { TURNED, setsOff, strollAt, viewOf } from '../../stroll.js';
@@ -50,7 +51,7 @@ function textureOf(canvas, once = false) {
 
 /** hits: the element the buttons live in. world: createWorld(). relief: createRelief(). still: nothing moves by itself, what changes is so at once. onChange(): something looks different now. ready: of createBodies(). */
 export function createFigures(scene, { hits, world, relief, still, onChange, ready }) {
-    const all = new Set(), blobs = createBlobs(scene), bodies = createBodies(scene, ready);
+    const all = new Set(), blobs = createBlobs(scene), bodies = createBodies(scene, ready), sleepers = createSleepers(scene, still);
     let last = 0, followed = -1, calm = false;
     const spot = new Vector3(), size = sizesOn(window.innerWidth, window.innerHeight);
 
@@ -152,10 +153,10 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
         /** Whether a dragon in sight is on its way. */
         walking: () => [...all].some((one) => one.seen && one.stroll?.goes),
         /**
-         * element: the button. x, y: its place in the frame. look: { kind: 'dragon', dragon, canvas }, { kind: 'bait', canvas, from: { x, y } on the page if it is thrown there from the hand, then(): it lies there },
+         * element: the button. x, y: its place in the frame. look: { kind: 'dragon', dragon, canvas, asleep }, { kind: 'bait', canvas, from: { x, y } on the page if it is thrown there from the hand, then(): it lies there },
          * { kind: 'door', canvas: what is seen in the portal, ready: it is painted, turn: how it sways }, { kind: 'find' or 'work', canvas, ready, again(): draws it as it is now, lights(): what shines on a 'work' in the dark, { x, y, r } as shares of its picture } or { kind: 'bush' | 'lure' }. */
         add(element, x, y, look) {
-            const one = { element, x, y, home: [x, y], kind: look.kind, near: false, resting: false, start: Math.random() * 3, facing: 1, view: 'side', heads: Math.random() * 6 };
+            const one = { element, x, y, home: [x, y], kind: look.kind, near: false, resting: false, asleep: look.asleep, start: Math.random() * 3, facing: 1, view: 'side', heads: Math.random() * 6 };
             hits.append(element);
             // the figure stands in the scene; the button itself is only there for the finger
             element.classList.toggle('map-hit', look.kind !== 'dragon' || Boolean(look.canvas));
@@ -254,7 +255,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
             const dt = Math.min(0.2, Math.max(0, seconds - last));
             last = seconds;
             const { width, height } = screen, child = shared.reach.value;
-            const shaded = [], follow = still || Math.abs(seconds - followed) > FOLLOW_SECONDS;
+            const shaded = [], asleep = [], follow = still || Math.abs(seconds - followed) > FOLLOW_SECONDS;
             if (follow) followed = seconds;
             for (const one of all) {
                 if (one.thrown) {
@@ -296,6 +297,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                 const box = Math.max(TAP_PX, (one.tall ? one.tall * share : size[one.kind]) * pixels(away) * (one.shut ? OPEN.button : one.mesh ? 0.72 : 1));
                 spot.project(camera);
                 const seen = spot.z < 1 && Math.abs(spot.x) < 1.3 && Math.abs(spot.y) < 1.4 && (!one.mesh || one.mesh.visible || one.body?.shown > 0);
+                if (seen && one.asleep && !one.leaves) asleep.push({ x: one.x, y: one.y, z: one.mesh.position.z, size: one.tall * share, heads: one.facing });
                 one.seen = spot.z < 1 && Math.abs(spot.x) < 0.95 && Math.abs(spot.y) < 0.98;
                 if (seen && one.mesh && (!one.door || one.shut)) shaded.push({ x: one.x, y: one.y, deck, size: one.tall * share * (one.door ? OPEN.crystal : 1), hop: one.hop });
                 const unseen = one.element.classList.contains('map-hit');
@@ -310,6 +312,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                 write(one, 'zIndex', String(9999 - Math.min(9998, Math.round(away))));
             }
             blobs.lay(shaded);
+            sleepers.lay(asleep);
         }
     };
 }
