@@ -142,7 +142,7 @@ export const GEMS_BY_GRADE = [
 
 // Kinds of maths tasks that take several steps of reckoning, many numbers to keep in mind or much to read (a trapezium, the mean of five numbers, a riddle):
 // they are not asked where time runs, in "Drachenflug" and "Funkenfluss". On the task sheet and in the exercise book they come as ever.
-export const SEVERAL_STEPS = ['math:kites', 'math:circleParts', 'math:pointedSurfaces', 'math:gridDistance', 'math:mixtures', 'math:discriminant', 'math:areas', 'math:volumes', 'math:surfaces', 'math:polygons', 'math:pricePercent', 'math:interest', 'math:mean', 'math:frequency', 'math:wordEquation', 'math:inCommon', 'math:dataValues', 'math:ruleOfThree', 'math:proportions', 'math:percentTurned', 'math:angles', 'math:similar',
+export const SEVERAL_STEPS = ['math:binary', 'math:periodic', 'math:kites', 'math:circleParts', 'math:pointedSurfaces', 'math:gridDistance', 'math:mixtures', 'math:discriminant', 'math:areas', 'math:volumes', 'math:surfaces', 'math:polygons', 'math:pricePercent', 'math:interest', 'math:mean', 'math:frequency', 'math:wordEquation', 'math:inCommon', 'math:dataValues', 'math:ruleOfThree', 'math:proportions', 'math:percentTurned', 'math:angles', 'math:similar',
     'math:solids', 'math:stages', 'math:given', 'math:chains', 'math:planes', 'math:spread', 'math:riddle', 'math:chance', 'math:squares',
     'math:counting', 'math:charts', 'math:triangleRules', 'math:quartiles', 'math:fourField', 'math:congruent',
     'math:independent', 'math:quotientRule', 'math:significance', 'math:crossProduct', 'math:integralRules', 'math:planeAngle', 'math:linkedTerms', 'math:parabolaUses', 'math:limits', 'math:threeEquations', 'math:foundParameter', 'math:calculusUsed'];

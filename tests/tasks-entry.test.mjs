@@ -65,6 +65,7 @@ test('keys write a number: one comma, a minus that turns the sign, no leading no
     assert.equal(keys(...'1234567891234'), '123456789');
     assert.equal(shownNumber('370000'), '370\u00a0000');
     assert.equal(shownNumber('−1050'), '−1\u00a0050');
+    assert.equal(shownNumber('10011', { bits: true }), '10011', 'no thousands');
 });
 
 test('two numbers are written one after the other: "ok" goes to the one that is missing, "back" from an empty one to the one before it', () => {

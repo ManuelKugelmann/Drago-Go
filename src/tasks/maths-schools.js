@@ -6,10 +6,11 @@ import { integer, pick } from './chance.js';
 import { MINUS, whole } from './notation.js';
 
 const bits = (value) => value.toString(2), worthOf = (value) => [32, 16, 8, 4, 2, 1].filter((one) => value & one), alone = (value) => worthOf(value).length === 1, added = (value) => `${worthOf(value).join(' + ')} = ${value}`;
+const inBits = (...task) => ({ ...typed(...task), bits: true }); // written in the binary system (tasks/entry.js)
 export function binary(random) {
     const way = integer(random, 0, 4);
-    if (way === 0) { const value = integer(random, 2, 31); return typed(`Zehnersystem ${value}.  Zweiersystem = ?`, bits(value), alone(value) ? `${value} ist selbst ein Stellenwert. Er bekommt eine 1, alle Stellen rechts davon eine 0: ${bits(value)}.` : `Such die Stellenwerte: ${added(value)}. Sie bekommen eine 1, alle anderen eine 0. Nullen vorn lässt du weg: ${bits(value)}.`); }
-    if (way === 1) { const value = integer(random, 2, 30); return typed(`Zweiersystem: Nach ${bits(value)} kommt ?`, bits(value + 1), `${bits(value)} ist im Zehnersystem ${value}. Danach kommt ${alone(value + 1) ? value + 1 : `${worthOf(value + 1).join(' + ')} = ${value + 1}`}: im Zweiersystem ${bits(value + 1)}.`); }
+    if (way === 0) { const value = integer(random, 2, 31); return inBits(`Zehnersystem ${value}.  Zweiersystem = ?`, bits(value), alone(value) ? `${value} ist selbst ein Stellenwert. Er bekommt eine 1, alle Stellen rechts davon eine 0: ${bits(value)}.` : `Such die Stellenwerte: ${added(value)}. Sie bekommen eine 1, alle anderen eine 0. Nullen vorn lässt du weg: ${bits(value)}.`); }
+    if (way === 1) { const value = integer(random, 2, 30); return inBits(`Zweiersystem: Nach ${bits(value)} kommt ?`, bits(value + 1), `${bits(value)} ist im Zehnersystem ${value}. Danach kommt ${alone(value + 1) ? value + 1 : `${worthOf(value + 1).join(' + ')} = ${value + 1}`}: im Zweiersystem ${bits(value + 1)}.`); }
     const value = integer(random, 2, 63);
     return typed(`Zweiersystem ${bits(value)}.  Zehnersystem = ?`, value, `Von rechts zählen die Stellen 1, 2, 4, 8, 16${value > 31 ? ', 32' : ''}. ${alone(value) ? `Nur an einer steht eine 1: Sie zählt ${value}.` : `Wo eine 1 steht: ${added(value)}.`}`);
 }

@@ -20,6 +20,7 @@ test('what is asked and the sentence it is about have a line each', () => {
 test('with its answer a sum is whole, a question in words stays as it is', () => {
     assert.equal(answeredText({ input: 'number', question: '7 · 8', answer: '56' }), '7 · 8\u00a0=\u00a056');
     assert.equal(answeredText({ input: 'number', question: '37 + ? = 100', answer: '63' }), '37 + 63 = 100');
+    assert.match(answeredText({ input: 'number', question: 'A(5|4) und B(4|8).  Abstand = √?', answer: '17' }), /Abstand = √17$/);
     assert.equal(answeredText({ input: 'number', question: 'Wie viele cm für 240?', answer: '12' }), 'Wie viele cm für 240?\u00a012', 'the question mark of a sentence is no gap');
     assert.equal(answeredText({ input: 'choice', question: '24 : 5 = ?', answer: '4 Rest 4' }), '24 : 5 = 4 Rest 4');
     assert.equal(answeredText({ input: 'choice', question: 'Welches Wort ist ein Nomen?', answer: 'Hund' }), 'Welches Wort ist ein Nomen?');

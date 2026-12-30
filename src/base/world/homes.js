@@ -68,6 +68,7 @@ export function createHomes({ node, stage, world, level, onPick, onThing }) {
         const button = thingOf(thing), word = button.lastElementChild;
         button.classList.replace('world-wish', 'world-place');
         button.dataset.thing = thing.key ?? thing.id;
+        button.classList.toggle('is-behind', Boolean(world.stands[button.dataset.thing]?.behind));
         button.setAttribute('aria-label', word.textContent);
         word.remove();
         return button;

@@ -25,6 +25,9 @@
 .world .world-place { display: block; min-width: 0; min-height: 0; position: absolute; translate: -50% calc(-1 * var(--foot)); box-sizing: content-box; border: 0; background: none; line-height: 0; pointer-events: auto; touch-action: none; }
 .world-place svg { display: block; overflow: visible; pointer-events: none; }
 .world-place.stands svg { opacity: 0; }
+/* a gate far back on the way: its foot is behind who sleeps before it, so a finger there means the dragon */
+.world .world-place.is-behind { pointer-events: none; }
+.world-place.is-behind::before { content: ''; position: absolute; inset: 0 0 max(0px, min(24%, 100% - 48px)); pointer-events: auto; }
 /* gone exploring: the dragon is not there, footprints lead away from its place */
 .base-gone > * { visibility: hidden; }
 .base-gone::after {

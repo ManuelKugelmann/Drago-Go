@@ -11,10 +11,10 @@ const valueOf = (number) => Number(String(number).replace(/\u00a0| /g, '').repla
 /**
  * task: of a maths generator. -> { between: what stands before, between and behind the numbers, numbers: the right ones as they are written, signs: the keys it takes
  * beside the digits, '−' and ',' (also where only a wrong answer would have them, so they tell nothing) }, or null where the answer is picked: words, terms, or things
- * that differ in their unit. places: it is written like a sum on paper, the ones first, and there is room for so many digits.
+ * that differ in their unit. places: it is written like a sum on paper, the ones first, and there is room for so many digits. bits: a number of the binary system, whose digits are no thousands.
  */
 export function entryOf(task) {
-    if (task.input === 'number') return { between: ['', ''], numbers: [String(task.answer)], signs: [], ...(task.places && { places: task.places }) };
+    if (task.input === 'number') return { between: ['', ''], numbers: [String(task.answer)], signs: [], ...(task.places && { places: task.places }), ...(task.bits && { bits: true }) };
     const right = cut(task.answer), like = right.between.join('#');
     if (!right.numbers.length || right.numbers.length > MOST || PICKED.test(task.question) || task.answer.includes('|')) return null; // a point in space: three numbers and a minus have no room
     if (/[a-zα]²|[²³]\S|x/.test(right.between.join('').replace(UNIT, '')) || !task.choices.every((choice) => cut(choice).between.join('#') === like)) return null;
@@ -59,5 +59,5 @@ export function afterKey(text, key) {
 /** The same for a number that is written from the right: every digit comes in front of the ones that stand there. */
 export const fromOnes = (text, key, places) => (key === 'back' ? text.slice(1) : /\d/.test(key) && text.length < places ? key + text : text);
 
-/** A number as it stands on the board while it is written: groups of three, as in the question. */
-export const shownNumber = (text) => text.replace(/^(−?)(\d{4,})/, (_, sign, digits) => sign + digits.replace(/\B(?=(\d{3})+$)/g, '\u00a0'));
+/** A number as it stands on the board while it is written: groups of three, as in the question. entry: of the task */
+export const shownNumber = (text, entry = {}) => (entry.bits ? text : text.replace(/^(−?)(\d{4,})/, (_, sign, digits) => sign + digits.replace(/\B(?=(\d{3})+$)/g, '\u00a0')));
