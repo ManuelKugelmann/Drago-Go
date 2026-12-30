@@ -142,6 +142,7 @@ export const KIND_NAMES = {
     binomial: 'binomische Formeln',
     equationWithSigns: 'Gleichungen mit Minuszahlen',
     functionValue: 'lineare Funktionen',
+    frequency: 'Häufigkeit und Zufall',
     laplace: 'Wahrscheinlich\u00adkeiten',
     equationPair: 'zwei Gleichungen',
     circles: 'Kreis und Zylinder',

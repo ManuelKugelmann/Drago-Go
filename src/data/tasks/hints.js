@@ -192,6 +192,7 @@ export const MATHS_HINTS = {
     shapes: [[/Wie viele/, 'Stell sie dir vor und geh mit dem Finger rundherum. Zähl dabei mit.']],
     stories: [[ELSE, 'Kommt etwas dazu, geht etwas weg, sind es immer gleich viele, oder wird geteilt?']],
     rounding: [[/^Welches Ergebnis/, 'Runde beide Zahlen und rechne damit im Kopf. Welches Ergebnis liegt in der Nähe?']],
+    frequency: [[/besser/, 'Nimm nicht die Treffer, sondern den Anteil: Wie viele wären es bei 100 Würfen?'], [/ungefähr/, 'Wie viele Seiten oder Felder gibt es? Auf jedes kommt ungefähr gleich viel.'], [/Häufigkeit/, 'Wie viele wären es, wenn es 100 wären?'], [/etwa/, 'Wievielmal so viele sind es jetzt? So viel mehr kommt auch heraus.'], [ELSE, 'Weiß die Münze oder der Würfel, was vorher war?']],
     proportions: [[/^Proportional\?.*x: /s, 'Teile immer y durch x. Bleibt es nicht gleich, nimm x mal y.'], [/^Proportional\?/, 'Nimm vom Ersten doppelt so viel. Was passiert mit dem Zweiten?']],
     inCommon: [[/^Welche/, 'Teile beide Zahlen durch jede davon. Bei welcher bleibt zweimal kein Rest?']],
     primes: [[/Primzahl/, 'Versuch, jede Zahl durch 2, 3, 5 und 7 zu teilen. Bei welcher geht es nie?']],

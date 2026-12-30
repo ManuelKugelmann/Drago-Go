@@ -121,6 +121,7 @@ export const TOPIC_SAMPLES = {
     'math:binomial': '(a + b)² = a² + 2ab + b²',
     'math:equationWithSigns': '−2x + 3 = 11, x = −4',
     'math:functionValue': 'f(x) = 2x − 1, f(3) = 5',
+    'math:frequency': '12 von 40 Würfen: 30 %',
     'math:laplace': 'Würfel, eine Sechs: 1/6',
     'math:equationPair': 'x + y = 5, x − y = 1: x = 3',
     'math:circles': 'Radius 3: 9 · π groß',

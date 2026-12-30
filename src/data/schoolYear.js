@@ -9,7 +9,7 @@
 export const MATHS_LESSONS = {
     5: [[12, ['rounding', 'romanNumbers', 'minusLine']], [18, ['negativeSums']], [14, ['gridPoint', 'angleRead', 'triangleKinds', 'quadrilaterals']], [20, ['primes', 'counting', 'negativeTimes', 'power']], [14, ['terms']], [18, ['unitsComma', 'ruleOfThree']], [16, ['rectangles', 'surfaces']]],
     6: [[13, ['shownFraction', 'inCommon', 'shortenFraction']], [11, ['decimalLine']], [15, ['fractionSums', 'decimalSums']], [14, ['fractionTimes', 'fractionDivide', 'decimalTimes', 'decimalDivide', 'powerBelow', 'powersOfTen']], [15, ['linkedTerms']], [12, ['areas']], [12, ['volumes']],
-        [20, ['percent', 'percentTurned', 'percentPoints', 'charts', 'mean']]],
+        [20, ['percent', 'percentTurned', 'percentPoints', 'charts', 'mean', 'frequency']]],
     7: [[13, ['matchTerm']], [24, ['expand', 'binomial']], [12, ['mirroredPoint']], [9, ['angles', 'polygons']], [17, ['equation', 'pricePercent', 'interest']], [8, ['dataValues', 'quartiles', 'boxPlot']], [29, ['congruent']]],
     8: [[8, ['proportions', 'functionValue']], [16, ['lineTerm', 'slope', 'equationWithSigns', 'lineCross', 'inequality']], [13, ['poleLine']], [13, ['fractionTerms', 'fractionEquation']], [14, ['laplace']], [10, ['equationPair']], [10, ['circles']]],
     9: [[17, ['squareRoot', 'rootTerms']], [18, ['quadraticValue', 'vertex', 'parabolaTerm', 'squareEquation']], [18, ['threeEquations', 'parabolaUses']], [8, ['fourField']], [14, ['similar']], [9, ['rootPower']], [11, ['pythagoras']], [9, ['rightTriangleRatio']], [8, ['triangleRules']]],

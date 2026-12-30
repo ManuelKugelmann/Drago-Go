@@ -16,13 +16,14 @@ import * as money from '../src/tasks/maths-money.js';
 import * as powers from '../src/tasks/maths-powers.js';
 import * as wholes from '../src/tasks/maths-whole.js';
 import * as proportion from '../src/tasks/maths-proportion.js';
+import * as often from '../src/tasks/maths-frequency.js';
 import { entryOf, fits } from '../src/tasks/entry.js';
 import { mathsTask } from '../src/tasks/maths.js';
 import { assertMiddle, isMiddle } from './middle.mjs';
 import { assertQuantity, isQuantity } from './quantities.mjs';
 import { seeded } from './seeded.mjs';
 
-const middle = { ...numbers, ...plane, ...bodies, ...money, ...powers, ...wholes, ...proportion, ...data, ...figures, ...graphs, ...shares, ...algebra, ...tenth, ...last };
+const middle = { ...numbers, ...plane, ...bodies, ...money, ...powers, ...wholes, ...proportion, ...often, ...data, ...figures, ...graphs, ...shares, ...algebra, ...tenth, ...last };
 const LONGEST_QUESTION = 70, LONGEST_ANSWER = 15; // what a gate in Funkenfluss has room for
 const asked = MATHS_BY_GRADE.flatMap((row) => Object.keys(row.kinds).filter((kind) => middle[kind]).map((kind) => ({ kind, row })));
 const draws = ({ kind, row }, count = 3000) => { const random = seeded(row.from * 37 + kind.length); return Array.from({ length: count }, () => middle[kind](random, row)); };
@@ -45,7 +46,7 @@ test('there is enough of everything', () => {
 test('numbers are typed, also those with a unit; only what lies there to be chosen is picked', () => {
     for (const each of asked) for (const task of draws(each, 400)) {
         const entry = entryOf(task);
-        assert.equal(entry === null, /^(Welche[rsn]?|Wo) /.test(task.question) || !/\d/.test(task.answer) || /x|\|/.test(task.answer) || /π/.test(task.answer) && entry === null, task.question);
+        assert.equal(entry === null, /^(Welche[rsn]?|Wo) |ungefähr/.test(task.question) || !/\d/.test(task.answer) || /x|\|/.test(task.answer) || /π/.test(task.answer) && entry === null, task.question);
         if (entry) assert.ok(fits({ ...task, entry }, entry.numbers.map((one) => one.replace(/\u00a0/g, ''))), task.question);
     }
     const { entry } = { entry: entryOf({ input: 'choice', question: 'Quadrat: 20\u00a0cm Umfang.  Flächeninhalt = ?', answer: '25\u00a0cm²', choices: ['25\u00a0cm²', '5\u00a0cm²', '100\u00a0cm²'] }) };

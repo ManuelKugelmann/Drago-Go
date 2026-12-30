@@ -139,6 +139,7 @@ export const LESSONS = {
     binomial: ['(a + b)² = a² + 2ab + b² und (a − b)² = a² − 2ab + b².', '(a + b) · (a − b) = a² − b². Die mittleren Teile heben sich auf.'],
     equationWithSigns: ['Es geht wie bei jeder Gleichung: links und rechts dasselbe. Achte auf die Vorzeichen.', 'Steht − 5 da, rechnest du + 5. Teilst du durch eine Minuszahl, dreht sich das Vorzeichen um.'],
     functionValue: ['f(3) heißt: Setz überall für x die 3 ein und rechne aus. Mal kommt vor plus und minus.'],
+    frequency: ['Die relative Häufigkeit sagt, welcher Anteil es war: 12 von 40 sind 30 von 100, also 30 %.', 'Was oft versucht wurde, verrät etwas über später: Der Anteil bleibt ungefähr gleich.', 'Der Zufall merkt sich nichts. Aber je öfter du es versuchst, desto näher kommt der Anteil an das Erwartete.'],
     laplace: ['Sind alle Ergebnisse gleich wahrscheinlich, dann teilst du: die günstigen durch alle.'],
     squareRoot: ['Die Wurzel dreht das Quadrat um: √49 = 7, weil 7 · 7 = 49.', 'Lern die Quadratzahlen bis 15 · 15 = 225, dann siehst du die Wurzeln sofort.'],
     squareEquation: ['x² = 9 hat zwei Lösungen: 3 und −3. Denn auch (−3) · (−3) ist 9.', 'Steht noch etwas bei x², räum es zuerst weg. Aus x² + 1 = 10 wird x² = 9.'],

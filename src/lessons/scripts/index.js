@@ -12,6 +12,7 @@ import { moreByWay, shorterAndShorter } from './rates.js';
 import { backToBefore, forAYear, interestOnInterest, monthByMonth, taxOnTop } from './money.js';
 import { fromOneCorner, layersInside, likeACorner, sixAlike, twoNames, wrappedAround } from './bodies.js';
 import { belowOne, commaRunsRight, squareComesOut } from './tens.js';
+import { chanceForgets, ofHundred, whoIsBetter } from './frequency.js';
 import { neitherNor, sameFactor, sameProduct } from './proportion.js';
 import { digitBehind, firstInBoth, largestInBoth, nearEnough, smallBeforeLarge } from './whole.js';
 import { askForThePart, hearTheVowel, littleWords, madeIntoNouns, onlyThought, otherVowel, sameStem, sharpAndAgain, toldOn, whatItTells, whichHelper } from './grammar.js';
@@ -140,6 +141,7 @@ const SCRIPTS = {
     'math:rootTerms': () => [squareComesOut],
     'math:rounding': () => [digitBehind, nearEnough],
     'math:romanNumbers': () => [smallBeforeLarge],
+    'math:frequency': () => [ofHundred, whoIsBetter, chanceForgets],
     'math:proportions': () => [sameFactor, sameProduct, neitherNor],
     'math:inCommon': () => [largestInBoth, firstInBoth],
     'math:dataValues': () => [inARow],
