@@ -15,7 +15,7 @@ from joinery import ART
 
 soil = importlib.import_module('paint-soil')
 step, mix, soft, drift, clods, lit, toned = soil.step, soil.mix, soil.soft, soil.drift, soil.clods, soil.lit, soil.toned
-MEAN = {'earth': (123, 89, 58), 'root': (116, 87, 61), 'vein': (142, 141, 148), 'fibre': (98, 111, 54)}  # their colour at large: that of the material (LOOKS in src/data/land.js) with what lies in it
+MEAN = {'earth': (123, 89, 58), 'root': (130, 99, 69), 'vein': (142, 141, 148), 'fibre': (98, 111, 54)}  # their colour at large: that of the material (LOOKS in src/data/land.js) with what lies in it
 DRUSES = ((262, 300, 190, 18), (610, 120, 150, -34), (900, 420, 205, 8), (520, 560, 170, 40), (160, 760, 200, -20), (720, 820, 185, 24), (985, 930, 150, -48), (395, 985, 150, 6))  # px in the vein: where they sit in the crevices of the rock, how long the longest crystal is, how it leans
 STONES = ('encounter/rock-sand', 'encounter/rock-sand-2', 'encounter/rock-sand-3', 'things/material-stone')
 
@@ -97,9 +97,9 @@ def earth():
 
 def root():
     soil.sheet(512, 512, (380, 290)); rng = np.random.default_rng(5); wobble = drift(8, 9, 7) * 10, drift(9, 9, 7) * 7; strokes = drift(62, 60, 9) * 0.07 + drift(63, 22, 5) * 0.045 + drift(64, 150, 70) * 0.1
-    colour = lumps(lumps(toned(0.1 + strokes), 71, 0.08, lambda x, y: 0.05, wobble, strokes, 0.36, 0.3), 72, 0.17, lambda x, y: 0.12, wobble, strokes, 0.36, 0.45); bark = ((80, 58, 42), (120, 91, 64), (160, 126, 90), (196, 161, 119), (224, 194, 152))
+    colour = lumps(lumps(toned(0.26 + strokes), 71, 0.08, lambda x, y: 0.05, wobble, strokes, 0.66, 0.3), 72, 0.17, lambda x, y: 0.12, wobble, strokes, 0.66, 0.45); bark = ((80, 58, 42), (120, 91, 64), (160, 126, 90), (196, 161, 119), (224, 194, 152))
     along = np.arange(-60, soil.W + 61, 6)
-    for across, at, thick in ((1, 230, 10), (0, 880, 14), (1, 720, 24), (0, 120, 38), (0, 640, 30), (0, 370, 54)):  # the thin ones behind
+    for across, at, thick in ((1, 230, 10), (0, 880, 14), (1, 480, 13), (0, 505, 18), (1, 960, 17), (0, 245, 20), (1, 720, 24), (0, 120, 38), (0, 985, 27), (0, 640, 30), (0, 780, 36), (0, 370, 54)):  # the thin ones behind
         turn = along / soil.W * 2 * np.pi; sway = sum(rng.uniform(0.5, 1) * high * np.sin(k * turn + rng.uniform(0, 6.28)) for k, high in ((1, 62), (2, 34), (3, 12))); swell = 1 + 0.12 * np.sin(2 * turn + rng.uniform(0, 6)) + 0.08 * np.sin(5 * turn + rng.uniform(0, 6))
         tube(colour, np.stack([along, at + sway] if not across else [at + sway, along], 1), thick * swell, bark, rng.uniform(0, 9), 0.6, across)
         for part in (0.5, 0.24, 0.22): k = rng.integers(20, len(along) - 20); start = (along[k], at + sway[k]) if not across else (at + sway[k], along[k]); rootlets(colour, rng, *start, rng.uniform(90, 200) if part < 0.3 else rng.uniform(300, 460), max(2.6, min(thick * part, 13)), bark[1:] if part < 0.3 else bark, 1)
