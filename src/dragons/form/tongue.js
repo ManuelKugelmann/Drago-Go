@@ -55,7 +55,7 @@ export function tongueIn({ position, rough, uv }) {
     const own = rough.length - ROWS * SIDES.length; // it comes last, after the one of the workshop, which nothing is drawn of any more
     let root = null, tip = null, half = 0, lip = null;
     for (let i = 0; i < rough.length; i++) {
-        const [x, y, z] = position.subarray(i * 3, i * 3 + 3);
+        const x = position[i * 3], y = position[i * 3 + 1], z = position[i * 3 + 2];
         if (isGum(rough[i]) && Math.abs(z) < MIDDLE && !(lip?.[0] >= x)) lip = [x, y];
         if (i < own) continue;
         half = Math.max(half, z);
