@@ -13,7 +13,7 @@ import { BOOK_LETTERS } from '../src/data/bookLetters.js';
 import { BOOK_NATURE } from '../src/data/bookNature.js';
 import { CATEGORIES, SPECIES } from '../src/data/dragons.js';
 
-const SCREENS = [[246, 437], [320, 568], [360, 640], [360, 740], [412, 915], [568, 320], [780, 360], [844, 390], [768, 1024], [1024, 768], [1180, 800], [1920, 1080]];
+const SCREENS = [[246, 437], [320, 568], [360, 640], [360, 740], [412, 915], [568, 320], [780, 360], [844, 390], [768, 1024], [800, 1280], [1024, 768], [1180, 800], [1920, 1080]];
 const box = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
 const apart = (a, b) => a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5;
 const inside = (a, b, by = 0.5) => a.left >= b.left - by && a.top >= b.top - by && a.right <= b.right + by && a.bottom <= b.bottom + by;
