@@ -89,7 +89,19 @@
     .world-low > .world-wishes .world-wish { flex: 0 0 calc(50% - 3px); min-height: 78px; margin-top: 0; background-position: 50% 42px; font-size: 14px; }
     .world-low > .world-wishes .world-wish svg { height: 50px; }
 }
-@media (max-width: 300px) { .world-bubble { padding: 8px 12px 9px; } .world-says { font-size: 14px; } }
+/* any other phone on its side: the chest and the gaps give their room to the things and their words */
+@media (max-height: 480px) and (min-width: 700.1px) {
+    .world-low > .world-wishes { gap: 4px; }
+    .world-low > .world-wishes .world-other { flex: 0 0 56px; }
+}
+@media (max-width: 300px) {
+    .world-bubble { padding: 8px 12px 9px; }
+    .world-says { font-size: 14px; }
+    /* every thing wider than a finger, its word large enough to be read (NARROW in encounter/wished.js) */
+    .world-wishes { left: 3px; right: 3px; gap: 2px; }
+    .world-wishes .world-wish { letter-spacing: -0.03em; }
+    .world-wishes .world-other { flex: 0 0 56px; }
+}
 /* on a large screen everything around the dragon is larger, so its words are too */
 @media (min-width: 700px) and (min-height: 700px) {
     .world-bubble { width: 420px; padding: 12px 20px 14px; }

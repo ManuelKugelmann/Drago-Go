@@ -169,3 +169,14 @@
     .trio-ask { font-size: 17px; }
     .trio-words { width: min(260px, 100cqw - var(--beside) - 60px); padding-inline: 12px; justify-self: center; }
 }
+/* room for the dragon: the task and its lamps, a string under the other, hang beside it, so nothing is between it and its words */
+@container game (min-width: 700px) and (max-height: 480px) {
+    .trio-words { width: 200px; padding-inline: 0; justify-self: end; }
+    .trio .lights { width: max-content; flex-direction: column; gap: 8px; justify-self: end; margin-right: 46px; }
+}
+/* a wide window of any height (zoom.js): the board leaves less beside it, so they hang lower, past the bubble's tail */
+@container game (min-width: 700px) and (min-height: 440px) and (max-height: 480px) {
+    .trio-words { width: 166px; margin-top: 104px; }
+    .trio-ask { font-size: 15px; }
+    .trio .lights { margin-right: 28px; }
+}

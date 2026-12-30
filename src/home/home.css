@@ -4,6 +4,7 @@
 /* here nothing lies under the task: the signpost stays where it is, also beside the stones of a phone held sideways */
 .home-task .encounter-top { z-index: 1; }
 /* after a run of tasks: another one, where the answers were, and above it the lesson of what was hard */
-.home-onward { position: absolute; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); translate: -50% 0; display: grid; gap: 14px; white-space: nowrap; }
+.home-onward { position: absolute; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); translate: -50% 0; display: grid; gap: 22px; width: max-content; white-space: nowrap; }
+.home-onward button { padding: 0 24px; font-size: 20px; }
 .home-onward[hidden] { display: none; }
 @media (min-aspect-ratio: 1/1) { .home-onward { left: auto; right: 24px; bottom: 50%; translate: 0 50%; } }

@@ -185,7 +185,7 @@
 }
 /* a phone whose writing is set large */
 @media (max-width: 300px) {
-    .garden-header .sign-name { position: absolute; opacity: 0; width: 0; } /* no room for the name; it is still read out */
+    .garden-header > .sign-board { --nails: 2px; font-size: 12px; } /* as at home (base.css) */
 }
 @media (prefers-reduced-motion: reduce) {
     .garden-shadow, .garden-built .garden-shadow { animation: none; }

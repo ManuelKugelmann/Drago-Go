@@ -55,6 +55,12 @@ export function hollowOn(width, height) {
     return { unit, middle, size: [wide * (END[1] - END[0]), whole], away: HOLLOW.away, sides: SIDES, above: ABOVE, below: BELOW, front, first: Math.max(FIRST, LETTERS.px / LETTERS.units / unit), top: middle[1] - (whole / 2 - ABOVE) * unit, doors };
 }
 
+/** Where the first, second, third dragon before an opening is seen. -> { x, y: of its feet, tall }, px as in hollowOn() */
+export function standsAt({ unit, middle }, id, place) {
+    const { at, tall } = placeBefore(id, place), [x, y] = flat(at);
+    return { x: middle[0] + x * unit, y: middle[1] - y * unit, tall: (tall * unit * HOLLOW.away) / (HOLLOW.away - at[2]) };
+}
+
 /** The cavern whose opening is at a point, or next to it (within `reach` px); null: only rock there. x, y: px as in hollowOn(). */
 export function doorAt(doors, x, y, reach = 0) {
     let best = null, least = Infinity;
@@ -66,7 +72,7 @@ export function doorAt(doors, x, y, reach = 0) {
     return best;
 }
 
-export const SIGNS_END = 66, WAY_OUT = 84, NAME = 190; // px: what hangs at the upper edge reaches so far down, the way out so far to the right, the name so far to both sides
+export const SIGNS_END = 66, WAY_OUT = 84, NAME = 190, THOUGHT = 40; // px: what hangs at the upper edge reaches so far down, the way out so far to the right, the name so far to both sides; how high a thought is
 const SHIFTS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6].map((step) => step * 20); // px up or down, the nearest first
 /** Whether a cavern's board can be seen in part only: it hangs behind the way out or the name. */
 export function isCut(id, camera, seen, width, height) {
@@ -76,6 +82,8 @@ export function isCut(id, camera, seen, width, height) {
     });
     return bottom > 0 && top < SIGNS_END && right > 0 && (left < WAY_OUT || (left < width / 2 + NAME && right > width / 2 - NAME));
 }
+/** Whether a thought whose upper edge has its middle at x, y (px of the window) would hang behind the way out or the name. */
+export const isBehind = (x, y, width) => y > -THOUGHT && y < SIGNS_END - THOUGHT / 2 && (x < WAY_OUT + THOUGHT / 2 || Math.abs(x - width / 2) < NAME);
 const AIR = 16; // px: beside a dragon that shall be seen
 /** Where the first dragon before an opening is seen: [left, top, right, bottom] px of the window. */
 export function dragonSeen(id, camera, seen, width, height) {

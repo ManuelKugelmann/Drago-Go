@@ -128,9 +128,6 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 @media (max-width: 300px) {
     .encounter-top button.encounter-camera { grid-area: auto; position: absolute; top: calc(var(--at-top) + 48px); left: var(--at-left); width: 40px; min-height: 40px; margin: 0; font-size: 28px; }
     .encounter-asking .encounter-camera { display: none; }
-    /* what it wishes for: every thing as wide as a finger, its word large enough to be read (NARROW in wished.js) */
-    .encounter .world-wishes { right: 3px; gap: 2px; }
-    .encounter .world-wishes .world-other { flex: 0 0 56px; }
 }
 
 /* a small phone with large writing: the dragon needs the height more than its category does; the lamps stay, small, under the name */

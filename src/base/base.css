@@ -216,6 +216,7 @@
     animation: base-need 2.6s ease-in-out infinite;
 }
 .base-need[hidden] { display: none; }
+.base-behind:not(.base-says) { opacity: 0; pointer-events: none; } /* behind the name (hollow/hollow.js) */
 .base-need > svg:not(.thought, .balloon) { flex: none; display: block; width: 21px; height: 21px; color: #f0d9ac; }
 .base-need > .thought { position: absolute; left: 50%; top: 50%; z-index: -1; overflow: visible; translate: -50% -50%; } /* kit/thinks.js */
 .base-need.base-says.speaks { align-items: center; gap: 5px; padding: 9px 17px 10px 14px; font: 600 15.5px/1.2 var(--lettering); white-space: normal; text-wrap: balance; width: max-content; max-width: min(240px, 100vw - 24px); color: var(--ink); z-index: 6; }
