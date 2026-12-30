@@ -7,10 +7,10 @@ import { setClosed } from './learned.js';
 import { SUBJECTS } from '../data/dragons.js';
 import { START_FOOD, addFood } from '../care/food.js';
 import { STAGES, answered, forTasks, nextQuestion, sampleOf, stageOf, topicsFor, topicsState, withGuess, withStages } from './topics-value.js';
-import { kitMark } from '../kit/kit.js';
 import { artPath } from '../art.js';
 import { cornersOf, leaves, turnPage, wipeToTurn } from '../page-turn.js';
 import { openAsking, wall } from './asking.js';
+import { pageLine, pageOn, rule } from './page.js';
 import { woodenSign } from './sign.js';
 import { goneNow, today } from './today.js';
 
@@ -55,8 +55,7 @@ export async function askTopics(grade, subjects, scene) {
     const world = scene.ask({
         title: 'Wie weit seid ihr?',
         hint: 'Stimmt das so? Tippe auf eine Zeile, um sie zu ändern.',
-        world: `${wall('<div class="page"><h3></h3><div class="page-lines"></div><small class="page-number"></small></div>')}
-            <div class="asking-foot"><button type="button" class="subjects-done"></button></div>`,
+        world: pageOn('', { numbered: true }),
         back: () => turn(false),
     });
     const page = world.querySelector('.page'), lines = page.querySelector('.page-lines'), next = world.querySelector('.subjects-done');
@@ -68,8 +67,8 @@ export async function askTopics(grade, subjects, scene) {
         const { group, items } = pages[at];
         page.querySelector('h3').textContent = SUBJECTS[bySubject[group][0].subject].name;
         page.querySelector('.page-number').textContent = pages.length > 1 ? `Seite ${at + 1} von ${pages.length}` : '';
-        lines.style.gridTemplate = `repeat(${rows}, minmax(0, 1fr)) / repeat(${columns}, minmax(0, 1fr))`; // equal shares, whatever is written in them
-        lines.innerHTML = items.map(({ id, name }) => `<button type="button" class="topic-line" data-topic="${id}" aria-pressed="${PRESSED[stages[id]]}"><span class="topic-box">${kitMark('tick', '✓')}</span><span>${upper(name)}<small><i>${sampleOf(id, grade)}</i><b>${SAYS[stages[id]]}</b></small></span></button>`).join('');
+        rule(lines, rows, columns);
+        lines.innerHTML = items.map(({ id, name }) => pageLine('topic', id, PRESSED[stages[id]], `${upper(name)}<small><i>${sampleOf(id, grade)}</i><b>${SAYS[stages[id]]}</b></small>`)).join('');
         for (const small of lines.querySelectorAll('small')) small.classList.toggle('tight', small.lastElementChild.offsetTop > small.firstElementChild.offsetTop); // both parts do not stand in one line
         world.querySelector('.asking-back').style.visibility = at ? '' : 'hidden';
         next.textContent = isLast() ? 'Fertig' : 'Weiter';
