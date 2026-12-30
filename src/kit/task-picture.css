@@ -1,5 +1,9 @@
 /* A painted thing a dragon asks about, in its bubble, in the exercise book and on the page ?questions: always as high, whatever its shape. */
 .task-picture { display: block; width: 100%; height: 112px; margin: 6px 0 2px; object-fit: contain; }
 .lessons-example .task-picture { height: 72px; margin: 0 0 2px; object-position: left; }
+/* what helps or explains stands beside it (encounter/taskPanel.js) */
+.task-beside { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.task-beside > .task-picture { flex: 0 0 34%; width: 34%; }
+.task-beside > :not(.task-picture) { flex: 0 1 auto; margin-top: 0; }
 @media (max-height: 700px) { .encounter-question .task-picture { height: 88px; margin: 3px 0 0; } }
 @media (max-height: 480px) { .encounter-question .task-picture { height: 64px; } }
