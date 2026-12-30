@@ -65,6 +65,7 @@
 
 @media (min-width: 700px) and (min-height: 760px) {
     .lessons.teaching { --talk: clamp(130px, 17vh, 210px); --key: clamp(56px, 6.4vh, 74px); }
+    .teaching .lessons-dragon { width: min(calc(var(--talk) * 1.4), calc(var(--page) * 0.42)); }
     .lesson-lines { font-size: 38px; }
     .lesson-draw { --word: 34px; }
     .lessons .lesson-bubble { font-size: 25px; }
@@ -73,6 +74,11 @@
     .lesson-hand .encounter-choices button { font-size: 27px; }
     .lesson-hand .encounter-choices.wordy button { font-size: 23px; }
     .lesson-draw .figure, .lesson-draw .figure.seen { max-width: calc(var(--wide, 250) * 2.2px); max-height: 320px; }
+}
+/* the dragon stands beside the book (lessons.css) and speaks from there */
+@media (min-aspect-ratio: 5/4) and (min-height: 561px) {
+    .teaching .lessons-dragon { width: var(--large); }
+    .lessons .lesson-bubble { grid-column: 1 / -1; margin-right: 14%; }
 }
 /* a low window: the words and what one answers with stand at the left, the dragon at the corner of the page */
 @media (min-aspect-ratio: 1/1) and (max-height: 560px) {
