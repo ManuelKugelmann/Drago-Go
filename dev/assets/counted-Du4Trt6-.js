@@ -1,0 +1,1 @@
+import{os as e}from"./index-DCwu26Ia.js";function t(t,n){t&&e(n?`task:right`:`task:missed`,{chapter:t})}export{t};
