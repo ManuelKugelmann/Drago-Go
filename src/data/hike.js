@@ -76,8 +76,11 @@ export const HIKE_TOLD = [
     { from: 3, kinds: ['sign', 'ways', 'told'] },
     { from: 5, kinds: ['ways', 'told'], between: true },
 ];
-/** What a chapter of the exercise book gets for a place that was found at once; the others count for none. */
-export const HIKE_CHAPTERS = { sum: (grade) => (grade > 1 ? 'math:lengths' : 'math:plus'), rest: () => 'math:lengths', short: () => 'math:lengths', far: () => 'math:lengths', pace: () => 'math:timeSpans' };
+// The chapters of the exercise book a place can count for, the kinds that are not here for none.
+const LENGTHS = ['math:lengths', 'math:unitsComma', 'math:plus'];
+const HIKE_CHAPTERS = { sum: LENGTHS, rest: LENGTHS, short: LENGTHS, far: ['math:lengths', 'math:ruleOfThree', 'math:similar'], pace: ['math:timeSpans', 'math:ruleOfThree'] };
+/** The first of them the class has, or null. has: tells whether it has a chapter. */
+export const hikeChapter = (kind, has) => HIKE_CHAPTERS[kind]?.find(has) ?? null;
 export const PACES = [[4, 15], [4, 30], [3, 20], [3, 10], [3, 15], [3, 5], [5, 12], [5, 15], [5, 9], [6, 10], [6, 5], [6, 15], [4, 45], [5, 30]]; // km in an hour, minutes on the way
 
 export const HIKE_STEPS = { leg: 4, round: 7 }; // places to find on a way to the market, and in a whole game
