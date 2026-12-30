@@ -17,6 +17,7 @@ test('a question hangs over the head, inside the window', () => {
 test('without room over the head it hangs under the feet, in a low window at the other side with its tail to the mouth', () => {
     const under = hangs({ x: 200, y: 300, height: 120 }, UPRIGHT, SIZE);
     assert.deepEqual([under.beside, under.down], [true, 308]);
+    assert.ok(under.mouth[0] + under.left === 200 && under.mouth[1] < 0 && under.mouth[1] > -60, 'a short tail up to its feet');
     for (const [x, side] of [[600, 'left'], [150, 'right']]) {
         const at = hangs({ x, y: 320, height: 150 }, LOW, SIZE);
         assert.equal(at.beside, true);
