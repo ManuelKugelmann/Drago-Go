@@ -38,6 +38,7 @@ test('a point and what x is stay in one piece', () => {
 
 test('a unit stays with its number, also behind the gap for one', () => {
     assert.equal(explained('Es kostet 14 €, und nach 3 h 20 min sind 20 % vorbei.'), 'Es kostet 14\u00a0€, und nach 3\u00a0h 20\u00a0min sind 20\u00a0% vorbei.');
+    assert.equal(explained('10 % sind ein Zehntel: 6 € : 10 = 60 ct.'), '10\u00a0% sind ein Zehntel: 6\u00a0€\u00a0:\u00a010\u00a0=\u00a060\u00a0ct.');
     assert.equal(withUnits(' € = 20 €'), '\u00a0€ = 20\u00a0€');
     assert.equal(withUnits('5 mal, 4 gelbe'), '5 mal, 4 gelbe');
 });

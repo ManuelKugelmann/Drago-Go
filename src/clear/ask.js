@@ -20,11 +20,12 @@ import { asked, closed, practice } from '../storage/learned.js';
 import { afterPress, blank, entryOf, fits, keyOf } from '../tasks/entry.js';
 import { firstStep } from '../tasks/help.js';
 import { picturesFor } from '../tasks/language.js';
+import { explained } from '../tasks/question.js';
 import { drawQuestion } from './question.js';
 import { hangs, narrowed } from './where.js';
 
 const RIGHT_SHOWN = 650, ROUND = 12, KEPT = 24, LOOKED = 1500; // ms; questions for which the numbers of answers are mixed; keys that are remembered; ms for a drawing
-const LONG = 16; // letters
+const LONG = 16, BROAD = 12; // letters: of a question; of a word that needs a row of its own on the smallest screens
 const AGAIN_FROM = 3; // so many answers to pick from: then a wrong one leaves a second try
 let recent = []; // the last questions at any piece, so none comes twice in a row
 let counts = [];
@@ -63,7 +64,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     /** plain: nothing painted or drawn, where the bubble has no room for it */
     const draw = (id, plain) => {
         const other = own?.(id);
-        if (other) return other.typed || other.entry ? { ...other, ...asWritten(other) } : other;
+        if (other) return { ...other, ...(other.typed || other.entry ? asWritten(other) : {}), text: explained(other.text) }; // its sums stay in one piece, those of a task do
         if (!counts.length) counts = howMany(Math.random, ROUND);
         const about = asked(subject), shut = closed();
         fetchSome(picturesFor(about, grade)); // for the next questions
@@ -77,7 +78,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         at = id;
         locked = false;
         const after = one.why ?? one.shown;
-        question.replaceChildren(element('span', '', one.text), ...(after ? [element('span', one.why ? 'after why' : 'after', after)] : []), ...seenIn(one)); // both have their room from the start
+        question.replaceChildren(element('span', '', one.text), ...(after ? [element('span', one.why ? 'after why' : 'after', explained(after))] : []), ...seenIn(one)); // both have their room from the start
         question.classList.toggle('long', one.text.length > LONG);
         question.classList.remove('answered');
         row.hidden = Boolean(one.entry);
@@ -86,6 +87,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
         write.classList.remove('answered');
         if (one.entry) begin(one.entry);
         const long = one.answers.some((text) => text.length > 9);
+        row.classList.toggle('broad', one.answers.some((text) => text.split(/\s/).some((word) => word.length > BROAD)));
         row.replaceChildren(...(one.entry ? [] : one.answers).map((text, index) => {
             const button = element('button', long ? 'long' : '', text);
             button.type = 'button';
@@ -176,7 +178,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     }
     /** How it is worked out; with its drawing (tasks/figures.js) where there is room for it over the dragon, or in the place of the pebbles. -> is it drawn */
     function explain(words, one) {
-        const why = element('span', 'after why', words), figure = one.task?.figure;
+        const why = element('span', 'after why', explained(words)), figure = one.task?.figure;
         question.replaceChildren(why, ...seenIn(one, true));
         question.classList.add('answered');
         const high = node.offsetHeight;

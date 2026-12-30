@@ -2,7 +2,7 @@
 import { whole } from './notation.js';
 
 const HELD = '\u00a0'; // a space where no line ends
-const UNIT = '(?=(?:€|%|ct|[cdkm]?m|k?g|m?l|h|min|s|Uhr|Liter)(?![\\p{L}\\d]))', UNITS = new RegExp(`(\\d) ${UNIT}`, 'gu'), UNIT_FIRST = new RegExp(`^ ${UNIT}`, 'u');
+const NAMES = '(?:€|%|ct|[cdkm]?m|k?g|m?l|h|min|s|Uhr|Liter)', UNIT = `(?=${NAMES}(?![\\p{L}\\d]))`, UNITS = new RegExp(`(\\d) ${UNIT}`, 'gu'), UNIT_FIRST = new RegExp(`^ ${UNIT}`, 'u');
 /** A unit stays with its number, and with the gap for one, in whose place a line is cut in two. */
 export const withUnits = (text) => text.replace(UNITS, `$1${HELD}`).replace(UNIT_FIRST, HELD);
 /** What is said with a number in it: "5 richtig", "6 von 8" and "12 Zügen" stay in one piece; a long word may go to the next line. */
@@ -24,7 +24,9 @@ export const questionText = (task) => kept(grouped(task, task.input === 'choice'
 const answered = (text, answer) => (/(^|\s)\?/.test(text) ? text.replace(/(^|\s)\?/, (_, before) => before + answer) : `${text}${HELD}${answer}`);
 /** A task with its answer where that is a number: "7 · 8 = 56"; what is asked in words and picked stays as it is. */
 export const answeredText = (task) => (task.input === 'choice' ? questionText(task).replace(/(=\s)\?$/, (_, is) => is + task.answer) : kept(grouped(task, answered(sum(task.question), task.answer))).replace(/ {2,}/g, '\n'));
+/** A sign of a sum, behind a number or its unit. */
+const SIGN = new RegExp(`(?<=[\\d)ˣ]|\\d${HELD}${NAMES}) ([-+·:−=]) (?=[−(\\d]|eˣ)`, 'g');
 /** What is explained in sentences, a step of a lesson for instance, with every sum in it on one line; a very long one may go on in the next, from a "=" on. */
-export const explained = (text) => kept(text).replace(/(?<=[\d)ˣ]) ([-+·:−=]) (?=[−(\d]|eˣ)/g, `${HELD}$1${HELD}`).replace(/[^ \n]{25,}/g, (long) => long.replace(/\u00a0=/g, (is, at) => (at < 12 ? is : ' =')));
+export const explained = (text) => kept(text).replace(SIGN, `${HELD}$1${HELD}`).replace(/[^ \n]{25,}/g, (long) => long.replace(/\u00a0=/g, (is, at) => (at < 12 ? is : ' =')));
 /** Why it is so (task.why). */
 export const whyText = (task) => explained(grouped(task, task.why));

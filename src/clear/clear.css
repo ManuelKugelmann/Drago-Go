@@ -16,14 +16,15 @@
 .world-bubble.clear-ask.beside::after { display: none; }
 .clear-ask .clear-question { margin: 0 4px 8px; font-size: 27px; font-weight: 700; line-height: 1.15; font-variant-numeric: lining-nums; text-wrap: balance; }
 .clear-ask .clear-question.long { font-size: 20px; }
-/* the question, and in its place what is said after the answer */
+/* the question, and in its place what is said after the answer, in the hand of all balloons; a drawing in it keeps its plain letters */
 .clear-ask .clear-question { display: grid; align-items: center; }
-.clear-question > span { grid-area: 1 / 1; white-space: pre-line; }
+.clear-question > span { grid-area: 1 / 1; white-space: pre-line; overflow-wrap: break-word; }
+.clear-ask .clear-question > span { font-family: var(--lettering); }
 .clear-question > .why { font-size: 16.5px; line-height: 1.2; }
 .clear-question > :is(.clear-help, .figure-place) { grid-area: 3 / 1; }
 .clear-question > :is(.task-picture, .seen-place) { --most: 72px; grid-area: 2 / 1; margin: 5px 0 0; }
 .clear-question > .task-picture { height: 72px; }
-.clear-help { display: block; margin-top: 5px; font-size: 16.5px; font-weight: 600; line-height: 1.2; }
+.clear-help { display: block; margin-top: 5px; font-size: 16.5px; font-weight: 400; line-height: 1.2; }
 .clear-question > .after, .clear-question.answered > :not(.after, .task-picture, .seen-place) { visibility: hidden; }
 .clear-question.answered > .after { visibility: visible; }
 .clear-ask > .clear-write[hidden], .clear-ask > .encounter-choices[hidden] { display: none; }
@@ -42,20 +43,19 @@
     .clear-ask .encounter-pad [data-key='0'] { grid-area: 2 / 5; }
     .clear-ask .encounter-pad [data-key='ok'] { grid-area: 2 / 6; }
 }
-/* after a wrong one: how it is worked out takes the place of the pebbles */
-.clear-ask:not([hidden]):has(> .clear-write.answered) { display: flex; flex-direction: column; }
-.clear-ask:has(> .clear-write.answered) .clear-question { flex: 1; align-content: center; }
+/* after a wrong one: how it is worked out takes the place of the pebbles, close to the number, both in the middle of the room there was */
+.clear-ask:not([hidden]):has(> .clear-write.answered) { display: flex; flex-direction: column; justify-content: center; }
 .clear-ask:has(> .clear-write.answered) .clear-question > .why { font-size: 19px; line-height: 1.25; }
 .clear-write.answered :is(.encounter-pad, .encounter-write > button) { display: none; }
 .clear-ask .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px 11px; max-width: none; }
-.clear-ask .encounter-choices button { flex: 0 1 auto; min-width: 72px; min-height: 52px; padding: 4px 16px; font-size: 21px; } /* in balloons: kit/reply.js, choice() */
+.clear-ask .encounter-choices button { flex: 0 0 auto; min-width: 72px; max-width: 100%; min-height: 52px; padding: 4px 16px; font-size: 21px; } /* in balloons: kit/reply.js, choice() */
 .clear-ask .encounter-choices .long { font-size: 17px; }
 @media (max-width: 599px) { /* three or four long answers lie two by two, so the dragon is seen below them */
-    .clear-ask .encounter-choices:has(.long):has(:nth-child(3)) { display: grid; grid-template-columns: repeat(2, auto); }
-    .clear-ask .encounter-choices:has(.long):has(:nth-child(3)) button { min-width: 0; padding: 4px 13px; font-size: 16px; line-height: 1.15; }
+    .clear-ask .encounter-choices:has(.long):has(> :nth-child(3)) { display: grid; grid-template-columns: repeat(2, auto); }
+    .clear-ask .encounter-choices:has(.long):has(> :nth-child(3)) button { min-width: 0; padding: 4px 5px; font-size: 16px; line-height: 1.15; }
     .clear-ask .encounter-choices .long:nth-child(3):last-child { grid-column: 1 / -1; justify-self: center; }
 }
-@media (max-width: 300px) { .clear-ask .encounter-choices { gap: 6px; } .clear-ask .encounter-choices.encounter-choices:has(.long) button { padding: 4px 5px; font-size: 14px; } }
+@media (max-width: 300px) { .clear-ask .encounter-choices { gap: 6px; } .clear-ask .encounter-choices.encounter-choices:has(.long) button { padding: 4px 5px; font-size: 14px; } .clear-ask .encounter-choices.encounter-choices.broad { display: flex; } .clear-ask:has(> .clear-write.answered) .clear-question > .why { font-size: 16px; } }
 @media (max-height: 480px) and (min-aspect-ratio: 1) { .garden > .world-bubble.clear-ask { width: min(330px, 50%); } } /* beside the dragon, not over it */
 
 /* what was gathered, on the sign with the name of the place (purse.js) */
