@@ -70,6 +70,7 @@ export async function askTopics(grade, subjects, scene) {
         page.querySelector('.page-number').textContent = pages.length > 1 ? `Seite ${at + 1} von ${pages.length}` : '';
         lines.style.gridTemplate = `repeat(${rows}, minmax(0, 1fr)) / repeat(${columns}, minmax(0, 1fr))`; // equal shares, whatever is written in them
         lines.innerHTML = items.map(({ id, name }) => `<button type="button" class="topic-line" data-topic="${id}" aria-pressed="${PRESSED[stages[id]]}"><span class="topic-box">${kitMark('tick', '✓')}</span><span>${upper(name)}<small><i>${sampleOf(id, grade)}</i><b>${SAYS[stages[id]]}</b></small></span></button>`).join('');
+        for (const small of lines.querySelectorAll('small')) small.classList.toggle('tight', small.lastElementChild.offsetTop > small.firstElementChild.offsetTop); // both parts do not stand in one line
         world.querySelector('.asking-back').style.visibility = at ? '' : 'hidden';
         next.textContent = isLast() ? 'Fertig' : 'Weiter';
         corners(at, pages.length);

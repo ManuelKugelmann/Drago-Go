@@ -3,6 +3,7 @@
 import { PLANTS, STONE, TRODDEN, TUFTS } from '../data/schoolway.js';
 import { ALIKE } from '../data/alike.js';
 import { varied } from '../kit/varied.js';
+import { stoneReach } from './path-value.js';
 import { layOn, smooth, stoneMesh, wayMesh } from '../scene3d/ground.js';
 import { blend, createHillside } from '../scene3d/hillside.js';
 
@@ -50,7 +51,7 @@ export async function createMeadow(canvas, { light, column, lost, turned }) {
         const line = smooth([[places[0][0] - 0.2, 4], ...places.map(([x, , z]) => [x, z])]), room = Math.min(part.width, part.height * 0.95), half = (0.075 * room) / unit(); // in a low window the rows lie closer
         stage.mesh('way', wayMesh(height, line, { wide: () => half, color: TRODDEN }), picture('map/ground/gravel'), { soft: true });
         listed.forEach(({ size: large, text, lit, y }, i) => {
-            const [x, , z] = places[i], radius = ((0.098 + 0.02 * (1 - large) * 4) * room) / unit() / enlarge(z) * (0.82 + 0.18 * large);
+            const [x, , z] = places[i], radius = (stoneReach(large) * room) / unit() / enlarge(z);
             const { mesh, top } = stoneMesh(height, { at: [x, z], radius, high: radius * 0.3, seed: i * 2.1, color: (shine) => blend(STONE.dark, STONE.bright, shine).map((one) => one * (lit ? 1.18 : 1)) });
             stage.mesh(`under${i}`, layOn({ ...top, middle: [x + radius * 0.1, height(x, z) + 0.05, z + radius * 0.1] }, { wide: radius * 2.9, tall: radius * 2.7 }), shadow, { soft: true });
             stage.mesh(`stone${i}`, mesh, picture('map/ground/gravel'));

@@ -40,9 +40,7 @@
     border-radius: 3px 6px 4px 7px;
     background: #fffdf6;
     color: var(--ink);
-    font: inherit;
-    font-size: 19px;
-    font-weight: 700;
+    font: 700 19px/1.2 var(--lettering);
 }
 .players-own button { /* the same wood as the names, nailed to the wall beside the sheet */
     flex: none;

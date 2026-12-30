@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pathLine, stonePath } from '../src/storage/path-value.js';
+import { pathLine, stonePath, stoneReach } from '../src/storage/path-value.js';
 import { GRADES } from '../src/storage/grade-value.js';
 
 const stones = stonePath(GRADES.length);
@@ -22,6 +22,15 @@ test('the stones lie inside the world and none on another, from the smallest pho
             assert.ok(a.left >= -1 && a.right <= wide + 1 && a.top >= 0 && a.bottom <= high, `stone ${i + 1} at ${wide} x ${high}`);
             boxes.slice(i + 1).forEach((b, j) => assert.ok(a.left >= b.right - 1 || b.left >= a.right - 1 || a.top >= b.bottom - 1 || b.top >= a.bottom - 1, `stones ${i + 1} and ${i + j + 2} at ${wide} x ${high}`));
         });
+    }
+});
+
+test('as they are drawn there is grass between two stones of a row, and all of them can be read', () => {
+    const long = stonePath(14); // the ages
+    for (let i = 1; i < long.length; i++) {
+        const [a, b] = [long[i - 1], long[i]], apart = Math.abs(a.x - b.x) / 100;
+        assert.ok(stoneReach(b.size) >= 0.095, `stone ${i + 1} is large enough`);
+        if (apart > 0.05) assert.ok(apart - stoneReach(a.size) - stoneReach(b.size) > 0.012, `stones ${i} and ${i + 1}: ${apart.toFixed(3)}`);
     }
 });
 

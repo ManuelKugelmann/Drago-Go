@@ -27,7 +27,7 @@ function linesOf(node, wide) {
         return one.matches('.balloon') ? NodeFilter.FILTER_REJECT : one.matches(THINGS) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
     });
     while (walk.nextNode()) {
-        if (walk.currentNode.nodeType === Node.ELEMENT_NODE) { add(walk.currentNode.getBoundingClientRect()); continue; }
+        if (walk.currentNode.nodeType === Node.ELEMENT_NODE) { for (const one of [walk.currentNode, ...walk.currentNode.querySelectorAll('text')]) add(one.getBoundingClientRect()); continue; } // the words of a drawing may stand beside it
         range.selectNodeContents(walk.currentNode);
         for (const line of range.getClientRects()) add(line);
     }

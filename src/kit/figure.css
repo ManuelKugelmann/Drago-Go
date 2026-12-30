@@ -35,6 +35,8 @@
 /* a low window needs its room for the dragon and the words, which say the same */
 @media (max-height: 700px) {
     .encounter-question .figure { --scale: 0.8px; margin: 3px auto 0; }
+    .encounter-question .figure text { font-size: 15px; } /* 12 px on the page */
+    .encounter-question .figure .wide { letter-spacing: 1.6px; }
     .encounter-asking .encounter-bubble:has(.wordy .figure) > .world-says { display: none; }
 }
 @media (max-height: 599px) { .encounter-question .figure { display: none; } }

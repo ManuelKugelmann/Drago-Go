@@ -4,7 +4,7 @@ const ROW = 4;               // stones between two bends
 const ACROSS = [13, 87];     // the first row reaches from here to there
 const FROM = 90, STEP = 2.4; // the foot of the hill; so much higher lies the next stone
 const RISE = 24;             // from a row to the next
-const NARROWER = 0.06, SMALLER = 0.08; // each row, because it is farther away
+const NARROWER = 0.03, SMALLER = 0.08; // each row, because it is farther away
 
 /** -> [{ x, y: middle of the stone, size: 1 for the nearest }] */
 export function stonePath(count) {
@@ -13,6 +13,9 @@ export function stonePath(count) {
         return { x: 50 + (across - 50) * (1 - NARROWER * row), y: FROM - RISE * row - STEP * along, size: 1 - SMALLER * row };
     });
 }
+
+/** How large the stone is drawn: from its middle to its edge, as a share of the world's width. A far one is not as small as it would be, or nobody could read it; none lies on its neighbour. */
+export const stoneReach = (size) => (0.098 + 0.04 * (1 - size)) * (0.82 + 0.18 * size);
 
 /** A soft line through all of them, as the d of an SVG path in the same shares. */
 export function pathLine(stones) {
