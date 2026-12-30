@@ -1,5 +1,5 @@
 """Paints what the endless land behind the garden is made of and what one holds there, public/art/land/, by code.
-Seamless tiles, 512 x 512: the face of hewn stone, boards, straw, fibre plants. Earth, roots and the vein of crystals: paint-underground.py.
+Seamless tiles, 512 x 512: the face of hewn stone, boards, straw. Earth, roots, the vein of crystals and long grass: paint-underground.py.
 Things, 96 x 96: glove, spyglass, shovel, crystal lamp (its crystal is the painted one of the caves), a whole small ladder for the board.
 The ladder in the land, 96 x 96, one cell each: a piece that goes on above and below, and its upper end.
 
@@ -72,16 +72,6 @@ def thatch(c):
     return out
 
 
-def fibre(c):
-    """Matted plants: narrow blades in all directions, the dark ones deep, the light ones on top."""
-    out = ''
-    for tones, count, long in ((['#5d6b34', '#66743a'], 190, (13, 22)), (['#75843f', '#7f8d49'], 190, (12, 20)), (['#8c9a4e', '#98a45c'], 120, (10, 18)), (['#b0b872', '#a5ae64'], 34, (9, 15))):
-        for _ in range(count):
-            x, y, turn, reach, colour, bend = c.uniform(0, 100), c.uniform(0, 100), c.uniform(0, 360), c.uniform(*long), c.choice(tones), c.uniform(-0.3, 0.3)
-            out += around(x, y, 21, lambda px, py: f'<g transform="translate({px:.1f} {py:.1f}) rotate({turn:.0f})"><path d="M0 0Q{bend * reach - 2.1:.1f} {-reach * 0.5:.1f} {bend * reach * 0.6:.1f} {-reach:.1f}Q{bend * reach + 2.3:.1f} {-reach * 0.5:.1f} 0 0Z" fill="{colour}" stroke="{mix(colour, "#26301a", 0.5)}" stroke-width="0.35"/></g>')
-    return out
-
-
 def wall(c):
     """The face of hewn stone, without a joint: the land draws those between its cells. Flat strokes of a brush, marks of the chisel, short cracks, a breath of moss."""
     out = '<filter id="soft" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="0.7"/></filter>'
@@ -109,7 +99,7 @@ def wall(c):
 
 TILES = {
     'wall': (['a39b8d', 'afa799', 'b9b1a4'], 40, 1.6, wall),
-    'plank': (['ab7a48', 'b98953', 'c5965f'], 46, 5, plank), 'thatch': (['a8823a', 'c29c4b'], 40, 1, thatch), 'fibre': (['4c5a2c', '5a6833'], 40, 1.4, fibre),
+    'plank': (['ab7a48', 'b98953', 'c5965f'], 46, 5, plank), 'thatch': (['a8823a', 'c29c4b'], 40, 1, thatch),
 }
 
 

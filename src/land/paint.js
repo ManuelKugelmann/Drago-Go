@@ -10,6 +10,7 @@ import { cornerOf, rimsOf, shapesOf } from './corners.js';
 import { chance } from './ground.js';
 import { createPainted } from './painted.js';
 import { createStood } from './stood.js';
+import { createStrands } from './strands.js';
 import { swayOf, unswayed } from './sway.js';
 import { drawLadder, drawLamp, glow, lightEdges } from './things.js';
 import { createTiles } from './tiles.js';
@@ -59,7 +60,7 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
     const pen = canvas.getContext('2d'), push = swayOf(seed), clods = createClods(seed), knots = new Map();
     const inLight = (colour) => rgb(shade(colour, light.things)); // every colour in the light of the hour
     const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part,
-        part === 'glow' || part === 'tile' ? colour : Array.isArray(colour) ? colour.map(inLight) : inLight(colour)]))]));
+        part === 'glow' || part === 'tile' || part === 'fringe' ? colour : Array.isArray(colour) ? colour.map(inLight) : inLight(colour)]))]));
     const behind = createBehind({ time, light: light.place, changed }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, changed);
     const painted = createPainted({ light: light.things, changed }), stood = createStood({ light: light.things, changed });
     const corners = new WeakMap(); // a clod's corner -> where it is pushed to: the clods round it share it, and every picture asks for it again
@@ -85,6 +86,9 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
         const part = (n) => (a[n] * (1 - across) + b[n] * across) * (1 - down) + (c[n] * (1 - across) + d[n] * across) * down;
         return [part(0), part(1)];
     }
+    /** A corner of a clod: where it is pushed to, in cells. */
+    const pushed = (corner) => corners.get(corner) ?? corners.set(corner, pushedTo(...corner)).get(corner);
+    const strands = createStrands(pen, { looks, clods, pushed, seed });
     /** A point of the land (cells) on the screen (px). */
     function spotOf(x, y) {
         const at = pushedTo(x, y);
@@ -138,7 +142,7 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
      * bent(point, beside): where a corner lies instead, or null (beside: the cells that meet there and are not in the mask).
      */
     function clodsPath(box, has, rise = 0, bent = null) {
-        const pushed = (corner) => corners.get(corner) ?? corners.set(corner, pushedTo(...corner)).get(corner), far = top - rise;
+        const far = top - rise;
         pen.beginPath();
         for (const { points, beside } of outlinesOf(clods.shapeOf, box, maskOf(box, has))) {
             const ring = points.map((point, n) => { const moved = bent?.(point, beside[n]); return moved ? pushedTo(...moved) : pushed(point); }), last = ring.length - 1;
@@ -423,7 +427,11 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
         soil(box, natural, 'back', { rim: false, fill: deeper });
         for (const kind of LUMP_LOOKS) {
             if (!of[kind].length) continue;
-            soil(box, (x, y) => at(x, y).kind === kind, kind);
+            const here = (x, y) => at(x, y).kind === kind, grass = looks[kind].fringe === 'grass'; // it lies in a hollow and over its edge; roots come out from under theirs
+            const fringe = () => strands.draw(new Set(of[kind].map(([x, y]) => at(x, y).lump)), kind, left, top);
+            if (grass) { clodsPath(box, here); strands.hollow(); } else if (looks[kind].fringe) fringe();
+            soil(box, here, kind, { rim: !grass });
+            if (grass) fringe();
             marks(of[kind], kind);
         }
         built(span, at, of);
