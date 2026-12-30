@@ -29,18 +29,18 @@
 .asking .name-shelf[aria-pressed='true'] .name-sign { filter: drop-shadow(0 0 6px #ffd66b) drop-shadow(0 0 3px #ffd66b); }
 
 /* the name is written on the first line of a page (page.js): high up, so the keyboard of the phone does not cover it. The other lines stay empty */
-.name-line { --line: 62px; display: block; overflow: hidden; background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), rgb(150 140 120 / 0.6) calc(var(--line) - 1px) var(--line)); }
+.name-line { --line: calc(62 / 18 * var(--pen)); display: block; overflow: hidden; background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), rgb(150 140 120 / 0.6) calc(var(--line) - 1px) var(--line)); }
 .name-line form { height: var(--line); display: grid; align-items: center; }
 .name-line input {
     width: 100%;
-    height: 50px;
+    height: calc(50 / 18 * var(--pen));
     box-sizing: border-box;
     padding: 0 12px;
     border: 2.5px solid #5a4a3a; /* drawn by hand, as the boxes of the other pages */
     border-radius: 5px 8px 4px 7px;
     background: #fffdf6;
     color: var(--ink);
-    font: 700 21px/1.2 var(--lettering);
+    font: 700 calc(21 / 18 * var(--pen))/1.2 var(--lettering);
 }
 
 @media (max-width: 300px) {
