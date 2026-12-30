@@ -1,13 +1,13 @@
 // Where everything stands in the kitchen of the errand, seen by one eye: the painted room, the dragons on its floor, the basket before them, and the list that hangs in front. Pure.
 /** The paintings of the kitchen: how large, and where the horizon lies in them, px. */
 export const ROOM = { upright: { art: 'cave-pantry', wide: 768, high: 1344, horizon: 712 }, across: { art: 'deep/cave-pantry-wide-behind', wide: 2048, high: 1344, horizon: 712 } };
-const EYE = 1.45, SIGNS = 54, ASK = 0.44, ASKED = 300, APART = [0, 0, 1.2, 0.98, 0.76], AWAY = 5; // metres: how high the eye is; px that hang at the upper edge; so much of an upright window belongs to the question, or so many px; metres between two of so many dragons, and from the eye to the first of them
+const EYE = 1.45, SIGNS = 54, ASKED = 308, ASKED_LARGE = 470, APART = [0, 0, 1.2, 0.98, 0.76], AWAY = 5; // metres: how high the eye is; px that hang at the upper edge; so many px of an upright window lie under the dragons' feet, for the basket and the question, and on a tablet, where that is written larger (clear.css); metres between two of so many dragons, and from the eye to the first of them
 const DEEP = [0.1, 0.75, 0, 0.6]; // metres each of them stands farther back
 const BASKET = { x: -1.38, z: -0.9 };
 
 /** many: dragons that stand there. -> { across, room: box in px, spots: [{ x, foot, tall }], basket: { x, foot, unit: px a metre there }, sheet: { x, y, size } } */
 export function layoutOf(width, height, many) {
-    const across = width > height * 1.1, wide = across ? width * 0.52 : width, foot = across ? height * 0.88 : Math.max(height * (1 - ASK), height - ASKED), space = foot - SIGNS;
+    const across = width > height * 1.1, wide = across ? width * 0.52 : width, foot = across ? height * 0.88 : height - (width >= 700 && height >= 900 ? ASKED_LARGE : ASKED), space = foot - SIGNS;
     const unit = Math.min(wide / 3.2, space / 2.6), horizon = foot - EYE * unit, view = across ? ROOM.across : ROOM.upright;
     const size = Math.max((width * 1.02) / view.wide, horizon / view.horizon, (height - horizon) / (view.high - view.horizon)), left = (width - view.wide * size) / 2;
     const at = (x, z) => { const scale = (unit * AWAY) / (AWAY + z); return { x: wide / 2 + x * scale, foot: horizon + EYE * scale, unit: scale }; };

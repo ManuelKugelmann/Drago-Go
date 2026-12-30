@@ -15,6 +15,7 @@ import { emit } from '../events.js';
 import { createLearner } from '../home/learner.js';
 import { appear } from '../kit/appear.js';
 import { glanceAt } from '../kit/glances.js';
+import { mouthIn, speaks } from '../kit/speaks.js';
 import { flyGoods } from '../market/flying.js';
 import { arrive } from '../motion.js';
 import { READ_RIGHT, pause } from '../pause.js';
@@ -48,10 +49,11 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
     basket.innerHTML = thingSvg('basket', { food: 0, treats: [] });
     basket.append(has);
     screen.append(room, sheet.node, basket, header, says);
+    speaks(says, () => mouthIn(guests.at(-1)?.spot, says));
     document.body.append(screen);
     let guests = [], place = null, stopMoving = () => {}, over = false, asked = [], turn = 0, onSolved = () => {}, cooking = null; // guests: [{ spot, live, eats }]; asked: the questions that are still to come
     const ask = createAsk({
-        host: screen, subject: 'maths', grade, own: () => asked[0],
+        host: screen, subject: 'maths', grade, own: () => asked[0], speaker: () => guests.at(-1)?.spot, // what is in the basket lies before the others
         onAnswer(_, right) { for (const { live } of guests) live.action(right ? 'happy' : 'think'); if (right) learned(); },
         done() { asked.shift(); if (asked.length) ask.open((turn += 1)); else onSolved(); },
     });
@@ -90,7 +92,7 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
         arrive(guests.map(({ spot }) => spot));
     }
     const show = (good, many) => has.replaceChildren(...pictures(good, many));
-    function say(text) { says.textContent = heldNumbers(text ?? ''); says.hidden = !text; if (text) guests[0]?.live.action('talk', { seconds: 1.8 }); }
+    function say(text) { says.textContent = heldNumbers(text ?? ''); says.hidden = !text; if (text) guests.at(-1)?.live.action('talk', { seconds: 1.8 }); }
     const watcher = new ResizeObserver(lay);
     lay();
     watcher.observe(screen);

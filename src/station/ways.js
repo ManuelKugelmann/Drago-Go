@@ -13,7 +13,7 @@ import { appear } from '../kit/appear.js';
 import { glanceAt } from '../kit/glances.js';
 import { gripPicture } from '../kit/grip.js';
 import { createNearer } from '../kit/nearer.js';
-import { speaks } from '../kit/speaks.js';
+import { mouthIn, speaks } from '../kit/speaks.js';
 import { blend } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
 import { arrive } from '../motion.js';
@@ -36,7 +36,7 @@ export function openWays({ friend, travel }) {
         screen.setAttribute('aria-labelledby', 'ways-title');
         title.id = 'ways-title';
         header.append(title, back);
-        speaks(says);
+        const words = speaks(says, () => mouthIn(spot, says));
         asSignpost(back);
         const dark = darkNow(), light = blend(dark, (name) => LIGHTS[name]);
         lightSigns(screen, dark);
@@ -66,7 +66,7 @@ export function openWays({ friend, travel }) {
             view = paintingIn(painting, painting.wide / painting.high, width, height);
             Object.assign(flat.style, Object.fromEntries(Object.entries(view.box).map(([side, px]) => [side, `${px}px`])));
             for (const { id, place } of places) Object.assign(place.style, Object.fromEntries(Object.entries(placeIn(view, painting.places[id], width, height)).map(([side, px]) => [side, `${px}px`])));
-            if (!walks) { stand(painting.stand); glanceAt(live, spot, places.map(({ place }) => place)); }
+            if (!walks) { stand(painting.stand); words.again(); glanceAt(live, spot, places.map(({ place }) => place)); }
             if (!anew) return;
             flat.src = artPath(`deep/${painting.art}-behind`);
             hill?.leave();

@@ -167,7 +167,7 @@ export async function openStation({ friend, grade, load = 0 }) {
             wide = screen.clientWidth;
             place = layoutOf(wide, screen.clientHeight);
             screen.classList.toggle('across', place.across);
-            const { x, y, width, height } = hillsAt(place, wide, HILLS);
+            const { x, y, width, height } = hillsAt(place, wide, screen.clientHeight, HILLS);
             spare = Math.max(0, -x - 2);
             hills.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`;
             screen.style.setProperty('--metre', `${place.unit}px`);

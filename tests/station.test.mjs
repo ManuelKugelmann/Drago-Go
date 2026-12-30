@@ -75,9 +75,9 @@ test('clock and board fit into every window, over each other nothing lies, and t
         assert.ok(Math.min(clockTop, boardTop) >= 47 && foot <= height * (place.across ? 0.85 : 0.52), `${width}x${height}: ${clockTop} ${foot}`);
         const all = eyeAt(place, { back: 1 }), engine = engineOf(TRAINS[0]), train = all(engine);
         assert.ok(train.scale < eye(engine).scale && train.y > all(THINGS.platform).y);
-        const hills = hillsAt(place, width, { wide: 2048, high: 1344, horizon: 800 }), sinks = lineAt(place, 1) - place.horizon;
+        const hills = hillsAt(place, width, height, { wide: 2048, high: 1344, horizon: 800 }), sinks = lineAt(place, 1) - place.horizon;
         assert.ok(hills.x <= 0 && hills.x + hills.width >= width && hills.y + sinks <= 1e-6, `${width}x${height}: painted up to the upper edge, also when the whole train is in sight`);
-        assert.ok(hills.y + sinks + (hills.height * (1180 + 1060)) / 1344 >= height * 0.8, `${width}x${height}: floor down to the lower edge, or nearly: it is dark there`);
+        assert.ok(hills.y + (hills.height * (1180 + 1060)) / 1344 >= height - 1e-6, `${width}x${height}: floor down to the lower edge`);
     }
     assert.ok(coming(0) > 12 && coming(COMES) === 0 && Math.abs(going(0)) === 0 && going(GOES) < -20);
 });

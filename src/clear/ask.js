@@ -11,7 +11,7 @@ import { howMany } from '../games/how-many.js';
 import { figureOf, helpOf } from '../kit/figure.js';
 import { choice } from '../kit/reply.js';
 import { seenOf, sheetBegun } from '../kit/seen.js';
-import { speaks } from '../kit/speaks.js';
+import { mouthIn, speaks } from '../kit/speaks.js';
 import { fetchSome, isThere, pictureOf } from '../kit/task-picture.js';
 import { again as shake, arrive, hop, right as cheer } from '../motion.js';
 import { READ_MISSED, pause, toRead } from '../pause.js';
@@ -47,9 +47,10 @@ function asWritten({ text, answers, right, entry, how, signs = null, chapter = n
  * host: what it lies in. subject: of the dragon that asks; grade: the child's. onAnswer(id, right): at once, before it is shown.
  * own(id): another question than one of its subject, { text, answers, right, key, why: said after the answer, chapter: of the exercise book, typed: its answer is a number to be written, signs: keys beside the digits, [','] }, or null;
  *   instead of answers and right also { entry: how it is written (tasks/entry.js), shown: the whole sum, how: worked out, said after a miss, chapter }.
+ * speaker(): the box of the dragon that asks, where it stands apart from the bubble.
  * -> { open(id), at(), offer(text, ways, box): see there, place(spot, top): the dragon on the screen (where.js), top: so far down hangs something), close(), drop() }; done(id): the right answer was seen
  */
-export function createAsk({ host, subject, grade, own = null, onAnswer, done }) {
+export function createAsk({ host, subject, grade, own = null, speaker = null, onAnswer, done }) {
     const node = element('div', 'world-bubble clear-ask'), question = element('p', 'clear-question'), row = element('div', 'encounter-choices'), waiting = new Map(); // piece id -> its question
     const write = element('div', 'clear-write');
     write.innerHTML = writing();
@@ -57,7 +58,7 @@ export function createAsk({ host, subject, grade, own = null, onAnswer, done }) 
     question.setAttribute('role', 'status');
     node.append(question, row, write);
     node.hidden = true;
-    const drawn = speaks(node, () => mouth);
+    const drawn = speaks(node, () => (speaker ? mouthIn(speaker(), node) : mouth));
     choice(board);
     host.append(node);
     let at = null, locked = false, spot = null, written = null, mouth; // written: see tasks/entry.js; mouth: of the dragon beside the bubble, from its corner; undefined: the style sheet says it

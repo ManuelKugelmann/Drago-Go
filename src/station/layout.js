@@ -56,9 +56,10 @@ export function eyeAt(place, { back = 0, x = 0 } = {}) {
     return (thing) => { const scale = (unit * NEAR) / (away + thing.z); return { x: middle + (thing.x - x) * scale, y: line + (EYE - thing.y) * scale, scale }; };
 }
 
-/** The painted hills behind: they fill the window above the grass, and stay where they are, also when everything sinks (LOWER). horizon: px in the painting. -> { x, y, width, height } */
-export function hillsAt({ horizon, unit }, width, { wide, high, horizon: line }) {
-    const by = Math.max(0.46, (width * 1.06) / wide, (horizon + LOWER * unit) / line);
+const FLOOR = 2240 / 1344; // so far down the painted floor goes, in heights of the painting (station.css, .station-near)
+/** The painted hills behind: they and their floor fill the window, and stay where they are, also when everything sinks (LOWER). horizon: px in the painting. -> { x, y, width, height } */
+export function hillsAt({ horizon, unit }, width, tall, { wide, high, horizon: line }) {
+    const by = Math.max(0.46, (width * 1.06) / wide, (horizon + LOWER * unit) / line, (tall - horizon) / (high * FLOOR - line));
     return { x: (width - wide * by) / 2, y: horizon - line * by, width: wide * by, height: high * by };
 }
 
