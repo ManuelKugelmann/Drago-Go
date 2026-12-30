@@ -31,7 +31,7 @@ const drawn = (draw) => (!draw ? [] : draw.figure ? [figureOf(draw.figure)] : dr
 
 /**
  * steps: of plan.js. live: the dragon that shows it. root: a tap anywhere on it goes on after a right answer. onStep(done, all), onAlone(): the child has solved its own task, onDone(): "Üben" at the end.
- * -> { board: what stands on the page, bubble, hand: what one answers with, start(), fit(): after the window has changed, leave() }
+ * -> { board: what stands on the page, parts: what stands below it (the dragon's words, what one answers with), start(), fit(): after the window has changed, leave() }
  */
 export function teach({ steps, live, root, onStep, onAlone, onDone }) {
     const board = element('div', 'lesson-board'), draw = element('div', 'lesson-draw'), lines = element('div', 'lesson-lines'), bubble = element('div', 'world-bubble lesson-bubble'), says = element('p', 'world-says'), hand = element('div', 'lesson-hand');
@@ -145,5 +145,5 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
         press(key);
     };
     window.addEventListener('keydown', typed);
-    return { board, bubble, hand, start: goOn, fit, leave() { step = null; open = false; window.removeEventListener('keydown', typed); } };
+    return { board, parts: [bubble, hand], start: goOn, fit, leave() { step = null; open = false; window.removeEventListener('keydown', typed); } };
 }

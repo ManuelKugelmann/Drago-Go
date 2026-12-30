@@ -161,7 +161,7 @@ src/ar/                 with the camera: tame and pose a dragon; room/: the chil
 src/lessons/            "Schulheft", the exercise book at the slate in the library: the chapters of the school year with their lamps, how each is done (src/data/lessons.js, words in
                         src/data/units.js), and tasks of just one chapter; right answers are counted wherever a dragon asks (src/storage/chapters.js);
                         lesson.js: a chapter shown step by step, the child writes along ("Zeig es mir"; plan.js: how a lesson goes, pure; scripts/: the lessons made by hand; the dragon's words: src/data/lessonText.js);
-                        its fifth book is about nature (src/data/natureLessons.js): the questions of garden, farm and egg by chapters
+                        its fifth book is about nature (src/data/natureLessons.js): the questions of garden, farm and egg by chapters; at its end the chapters on growing up (src/data/growing.js, quiet.js): only to be read, no dragon beside them, asked nowhere else, no answer is counted or stored
 src/voice/              the child's voice while it reads aloud, as pace, pauses and melody: measured on the device, never recorded
 src/adventure/          adventure places, story and finale; island/: the map where one is chosen, one painted island with a path (data in src/data/island.js, made by
                         scripts/build-island.py); the places themselves as painted landscapes: src/data/landscapes.js, made by scripts/build-place.py out of the rows of

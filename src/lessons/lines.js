@@ -1,16 +1,18 @@
 // What stands on the pages of the exercise book (lessons.js): a line for every chapter of a subject, and what a chapter teaches. Pure.
 import { MORE_WORDS } from '../data/english.js';
+import { GROWING, GROWING_SUBJECT, HELP } from '../data/growing.js';
 import { LESSONS } from '../data/lessons.js';
 import { NATURE_CHAPTERS, NATURE_NAME, NATURE_SUBJECT, OLDER_FROM } from '../data/natureLessons.js';
 import { ADJECTIVES, NOUNS, VERBS } from '../data/words.js';
 import { LAMPS, chaptersOf, lampsOf } from '../tasks/chapters.js';
+import { shuffled } from '../tasks/chance.js';
 import { endings } from '../tasks/notation.js';
 import { answeredText, explained, questionText, whyText } from '../tasks/question.js';
 import { taskKey } from '../tasks/tasks.js';
 import { AT_IT } from '../tasks/topics.js';
 
 /** How far a chapter is, in the words of the page. 'again': known from the years before, or words that were open earlier; 'weak': it had to be explained lately. */
-export const SAYS = { full: 'geschafft', not: 'kommt noch', now: 'gerade dran', can: 'kann ich', again: 'zum Üben', weak: 'nochmal üben' };
+export const SAYS = { full: 'geschafft', not: 'kommt noch', now: 'gerade dran', can: 'kann ich', again: 'zum Üben', weak: 'nochmal üben', read: 'zum Lesen' };
 
 function stateOf({ id, topic, words }, lamps, { stageOf, closed, isWeak }) {
     if (isWeak(id)) return 'weak';
@@ -30,6 +32,12 @@ export function linesOf(subject, grade, { rightIn, ...told }) {
     return [...lines.filter(({ state }) => state !== 'not'), ...lines.filter(({ state }) => state === 'not')];
 }
 
+/** The chapters on growing up (data/growing.js), at the end of the book about nature: only to be read, without lamps, and no dragon offers them. As linesOf() */
+export const quietLines = () => Object.entries(GROWING).map(([kind, { name }]) => ({ chapter: { id: `${GROWING_SUBJECT}:${kind}`, subject: GROWING_SUBJECT, kind, name, topic: null, words: null }, lamps: null, state: 'read' }));
+export const isQuiet = (chapter) => chapter?.subject === GROWING_SUBJECT;
+/** Its questions in another order every time. -> [{ question, answer, choices, why }] */
+export const quietQuestions = ({ kind }, grade, random) => shuffled(random, GROWING[kind][partOf(grade)].asks).map(([question, answer, wrong, why]) => ({ question, answer, choices: shuffled(random, [answer, ...wrong]), why }));
+
 /** The chapter a dragon would show next: what the class is at, with the fewest lamps; then what has to be shown once more. lines: of linesOf(). -> one of them, or null */
 export function nextNew(lines) {
     const fewest = (list) => list.reduce((least, line) => (!least || line.lamps < least.lamps ? line : least), null);
@@ -44,7 +52,7 @@ export const wordsOf = ({ subject, words }) => (words ?? []).map((de) => ({ de, 
 
 const partOf = (grade) => (grade < OLDER_FROM ? 'primary' : 'older');
 /** The steps in which a dragon explains it. */
-export const stepsOf = ({ subject, kind }, grade) => (subject === NATURE_SUBJECT ? NATURE_CHAPTERS[kind][partOf(grade)] : (LESSONS[kind] ?? []).map((step) => explained(endings(step))));
+export const stepsOf = ({ subject, kind }, grade) => (subject === GROWING_SUBJECT ? [...GROWING[kind][partOf(grade)].steps, ...HELP] : subject === NATURE_SUBJECT ? NATURE_CHAPTERS[kind][partOf(grade)] : (LESSONS[kind] ?? []).map((step) => explained(endings(step))));
 /** What stands on the book about nature. */
 export const natureName = (grade) => NATURE_NAME[partOf(grade)];
 

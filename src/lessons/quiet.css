@@ -1,0 +1,13 @@
+/* A chapter on growing up (quiet.js): the page and its words alone, no dragon beside them. */
+.lessons.quiet .lessons-dragon { visibility: hidden; }
+.lessons.quiet .lessons-shelf { grid-column: 1 / -1; }
+.lessons.quiet.teaching { grid-template-rows: auto minmax(0, 1fr) 0 auto; }
+.quiet-hand { --rows: 4; }
+.quiet-hand > .encounter-choices { width: min(100%, 30em); }
+.lessons.quiet .lesson-line.now + .lesson-line.now:not(.quiet-right) { margin-top: 0.7em; }
+.quiet-right { color: #3f6b2c; }
+
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+    .lessons.quiet .lessons-shelf { grid-column: 1; }
+    .lessons.quiet.teaching { grid-template-rows: calc(var(--at-top) + var(--way) + 2px) minmax(0, 1fr) auto; }
+}

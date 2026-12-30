@@ -6,6 +6,7 @@ import { HIGHEST_GRADE, GEMS_TRICKY_WORDS } from '../data/curriculum.js';
 import { DEFINITIONS } from '../data/definitions.js';
 import { DIG_FINDS, DIG_TEXT } from '../data/dig.js';
 import { DIG_FACTS, FACT_BANDS } from '../data/digFacts.js';
+import { GROWING } from '../data/growing.js';
 import { NATURE, bandsOf } from '../data/nature.js';
 import { NUMBER_WORDS } from '../data/numberwords.js';
 import { SENTENCES, SENTENCE_HINTS } from '../data/sentences.js';
@@ -93,6 +94,11 @@ const natureLists = Object.entries(NATURE).map(([work, bands]) => ({
     rows: () => Object.entries(bands).flatMap(([name, rows]) => rows.map(([question, right, wrong, why]) => ({ ref: `${work}/${question}`, question, right, wrong, also: [], why, grades: band(...bandsOf(work)[name]) }))),
 }));
 
+const growingLists = Object.entries(GROWING).map(([kind, { name, ...parts }]) => ({
+    id: `growing-${kind}`, subject: 'nature', whole: true, name: `Großwerden: ${name}`, note: 'Nur im Schulheft, im Heft über Natur. Keine Antwort wird gezählt oder gespeichert.', source: 'LehrplanPLUS und Richtlinien für die Familien- und Sexualerziehung',
+    rows: () => Object.entries({ primary: [1, 4], older: [5, 13] }).flatMap(([part, grades]) => parts[part].asks.map(([question, right, wrong, why]) => ({ ref: `growing/${kind}/${part}/${question}`, question, right, wrong, also: [], why, grades: band(...grades) }))),
+}));
+
 const numberLists = Object.entries(NUMBER_WORDS).map(([subject, words]) => ({
     id: `numbers-${subject}`, subject, whole: true, name: 'Zahlwörter bis 100', note: 'Drachensteine und Brückenbauer, bis 20 ab Klasse 3, bis 100 ab Klasse 4.',
     rows: () => Object.entries(words).map(([value, word]) => ({ ref: `numbers/${word}`, question: word, right: value, wrong: [], also: [], grades: band(value <= 20 ? 3 : 4) })),
@@ -111,4 +117,4 @@ const tricky = {
 };
 
 /** Every list, in the order of the page. */
-export const LISTS = [slicedNumbers, ...languageLists, ...sentenceLists, clues, tricky, slicedTopics, ...numberLists, ...storyLists, ...natureLists, finds];
+export const LISTS = [slicedNumbers, ...languageLists, ...sentenceLists, clues, tricky, slicedTopics, ...numberLists, ...storyLists, ...natureLists, ...growingLists, finds];

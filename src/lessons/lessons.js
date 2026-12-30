@@ -25,8 +25,9 @@ import { newTask } from '../tasks/tasks.js';
 import { picturesFor } from '../tasks/language.js';
 import { drawable } from '../tasks/nature.js';
 import { teach } from './lesson.js';
-import { SAYS, examplesOf, linesOf, natureName, nextNew, stepsOf, wordsOf } from './lines.js';
+import { SAYS, examplesOf, isQuiet, linesOf, natureName, nextNew, quietLines, quietQuestions, stepsOf, wordsOf } from './lines.js';
 import { lessonOf } from './plan.js';
+import { askQuietly } from './quiet.js';
 import { scriptsOf } from './scripts/index.js';
 
 const ROW_PX = 52, PLACE = 'deep/library-behind', PAINTED = [768, 1344];
@@ -46,6 +47,7 @@ function piecesOf(chapter, grade) {
     const words = wordsOf(chapter);
     if (words.length) return words.map(({ de, other }) => { const row = element('p', 'lessons-word'); row.append(element('span', '', de), element('b', '', other)); return row; });
     const steps = stepsOf(chapter, grade).map((text) => element('p', 'lessons-step', text));
+    if (isQuiet(chapter)) return steps;
     const examples = examplesOf(dealt(chapter, grade)).map(({ text, answer, why, figure, picture, seen }) => {
         const piece = element('div', 'lessons-example'), sum = element('p', '', text);
         if (answer) sum.append(' ', element('b', '', answer));
@@ -73,7 +75,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
             <div class="lessons-book"><div class="page"><h3></h3><div class="lessons-text"></div></div><p class="page-number" role="status"></p></div>
             <div class="lessons-dragon" aria-hidden="true"></div>
             <div class="lessons-shelf">${subjects.map((id) => `<button type="button" class="school-book" data-book="${id}" aria-label="${nameOf(id)}"></button>`).join('')}
-                <div class="lessons-ways" hidden><button type="button" class="lessons-do lessons-show">${LESSON_TEXT.show}</button><button type="button" class="lessons-do">${LESSON_TEXT.practise}</button></div></div>`;
+                <div class="lessons-ways" hidden><button type="button" class="lessons-do lessons-show">${LESSON_TEXT.show}</button><button type="button" class="lessons-do lessons-practise"></button></div></div>`;
         screen.style.setProperty('--many', subjects.length);
         const $ = (selector) => screen.querySelector(selector), page = $('.page'), text = $('.lessons-text'), title = $('.page h3');
         let subject = subjects.includes(taught?.split(':')[0]) ? taught.split(':')[0] : subjects.includes(asked(friend.subject)) ? asked(friend.subject) : subjects[0], chapter = null, at = 0, pages = [], lines = [], pieces = [], room = 0, listAt = 0, busy = false, lesson = null;
@@ -84,13 +86,13 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
             line.dataset.chapter = id;
             line.dataset.state = state;
             says.append(element('small', '', SAYS[state]));
-            line.append(says, lamps(lit));
-            line.setAttribute('aria-label', `${large(name)}, ${SAYS[state]}, ${lit} von ${LAMPS} Lampen`);
+            line.append(says, ...(lit === null ? [] : [lamps(lit)]));
+            line.setAttribute('aria-label', [large(name), SAYS[state], ...(lit === null ? [] : [`${lit} von ${LAMPS} Lampen`])].join(', '));
             return line;
         }
         function head() {
             title.replaceChildren(chapter ? large(chapter.name) : `${nameOf(subject)}, ${grade}. Klasse`);
-            if (chapter) title.append(lamps(lines.find((line) => line.chapter.id === chapter.id).lamps));
+            if (chapter && !isQuiet(chapter)) title.append(lamps(lines.find((line) => line.chapter.id === chapter.id).lamps));
         }
         function write() {
             head();
@@ -119,10 +121,13 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
             at = Math.min(at, pages.length - 1);
             write();
         }
-        function read() { lines = linesOf(subject, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }); }
+        function read() { lines = [...linesOf(subject, grade, { rightIn, stageOf, closed: closed(), isWeak: practice.isWeak }), ...(subject === NATURE_SUBJECT ? quietLines() : [])]; }
         function shelf() {
             for (const book of screen.querySelectorAll('.lessons-shelf .school-book')) { book.hidden = Boolean(chapter); book.setAttribute('aria-pressed', String(book.dataset.book === subject)); }
             $('.lessons-ways').hidden = !chapter;
+            $('.lessons-show').hidden = isQuiet(chapter);
+            $('.lessons-practise').textContent = isQuiet(chapter) ? LESSON_TEXT.quiet : LESSON_TEXT.practise;
+            screen.classList.toggle('quiet', isQuiet(chapter));
         }
         /** Another page of the book: forward, or back to the one before. */
         function open(next, forward) {
@@ -133,7 +138,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
                 shelf();
                 measure();
             });
-            if (next) { arrive([...screen.querySelectorAll('.lessons-do')]); live.action('talk', { seconds: 2 }); }
+            if (next) { arrive([...screen.querySelectorAll('.lessons-do')]); if (!isQuiet(next)) live.action('talk', { seconds: 2 }); }
         }
         function turn(forward) {
             if (!lesson && pages[at + (forward ? 1 : -1)]) turnPage(page, forward, () => { at += forward ? 1 : -1; write(); });
@@ -142,16 +147,24 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
         function show() {
             if (lesson || busy) return;
             const language = SUBJECTS[subject]?.name;
-            lesson = teach({
+            begin(teach({
                 steps: lessonOf({ kind: chapter.kind, grade, random: Math.random, scripts: scriptsOf(chapter, grade), steps: stepsOf(chapter, grade), words: wordsOf(chapter), language, deal: dealt(chapter, grade) }),
                 live, root: screen,
                 onStep: (done, all) => { $('.page-number').textContent = LESSON_TEXT.progress(done, all); },
                 onAlone: () => { emit('task:right', { chapter: chapter.id }); emit('lesson:done'); read(); head(); },
                 onDone: () => shut().then(ask),
-            });
+            }));
+        }
+        /** The questions of a chapter on growing up. */
+        function askQuiet() {
+            if (lesson) return;
+            begin(askQuietly({ questions: quietQuestions(chapter, grade, Math.random), onStep: (which, all) => { $('.page-number').textContent = LESSON_TEXT.quietProgress(which, all); }, onDone: shut }));
+        }
+        function begin(next) {
+            lesson = next;
             turnPage(page, true, () => {
                 screen.classList.add('teaching');
-                screen.append(lesson.bubble, lesson.hand);
+                screen.append(...lesson.parts);
                 text.classList.remove('list');
                 text.style.gridTemplateRows = '';
                 text.replaceChildren(lesson.board);
@@ -163,8 +176,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
         const shut = () => new Promise((there) => {
             lesson.leave();
             turnPage(page, false, () => {
-                lesson.bubble.remove();
-                lesson.hand.remove();
+                for (const part of lesson.parts) part.remove();
                 lesson = null;
                 screen.classList.remove('teaching');
                 measure();
@@ -200,7 +212,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
                 const forward = subjects.indexOf(hit.dataset.book) > subjects.indexOf(subject);
                 turnPage(page, forward, () => { [subject, at] = [hit.dataset.book, 0]; read(); shelf(); measure(); });
             } else if (hit.matches('.lessons-show')) show();
-            else if (hit.matches('.lessons-do')) ask();
+            else if (hit.matches('.lessons-do')) { if (isQuiet(chapter)) askQuiet(); else ask(); }
             else close();
         });
         screen.addEventListener('keydown', (event) => { if (/^Arrow(Left|Right)$/.test(event.key)) turn(event.key === 'ArrowRight'); });

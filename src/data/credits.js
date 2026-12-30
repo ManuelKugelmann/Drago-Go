@@ -18,6 +18,7 @@ export const CREDITS = [
 export const PARENTS = [
     'Drago-Go ist noch in Arbeit. Noch nicht alle Aufgaben, Texte und Erklärungen hat jemand geprüft. Es können Fehler darin sein.',
     'Bitte begleiten Sie Ihr Kind beim Spielen: Schauen Sie die Aufgaben mit an, helfen Sie, wo es hakt, und verlassen Sie sich im Zweifel auf Schulbuch und Lehrkraft.',
+    'Im Schulheft, im Heft über Natur, steht ein Kapitel zum Großwerden: „Mein Körper gehört mir“. Es sagt Kindern, dass ihr Nein gilt und wo sie Hilfe finden. Kein Drache fragt danach, und keine Antwort wird gespeichert. Lesen Sie es am besten vorher selbst.',
     'Ihre Rückmeldung hilft sehr: falsche oder unklare Aufgaben, zu leicht, zu schwer, was Spaß macht und was nicht.',
 ];
 export const FEEDBACK = { what: 'Rückmeldung geben', who: 'github.com/manuelkugelmann/Drago-Go/issues', link: 'https://github.com/manuelkugelmann/Drago-Go/issues', licence: 'öffentlich, bitte ohne Namen von Kindern' };
