@@ -12,11 +12,11 @@ export function sayItOn(random) {
     return {
         key: String(at),
         steps: [
-            { say: 'Das ist das ABC: 26 Buchstaben, immer in dieser Reihe. Sag es laut auf!', draw: abc(), once: true },
+            { say: 'Das ist das ABC: 26 Buchstaben, immer in dieser Reihenfolge. Sag es laut auf!', draw: abc(), once: true },
             { say: `Sag es ab ${ABC[at - 3]} weiter. Was kommt nach ${ABC[at - 1]}?`, draw: abc(ABC[at - 1]), line: `${say(at - 3)}, _`, answer: ABC[at], wrong: [ABC[at + 1], ABC[at + 2]], help: `Such das rote ${ABC[at - 1]}. Was steht gleich dahinter?` },
             { say: `Und welcher Buchstabe kommt vor ${ABC[before]}?`, draw: abc(ABC[before]), line: `_, ${say(before)}`, answer: ABC[before - 1], wrong: [ABC[before + 1], ABC[before - 2]], help: `Such das rote ${ABC[before]}. Was steht gleich davor?` },
         ],
-        alone: { line: `${say(at - 3)}, _`, answer: ABC[at], wrong: [ABC[at + 1], ABC[at + 2]], help: 'Sag das ABC von vorn auf, bis du dort bist.' },
+        alone: { line: `${say(at - 3)}, _`, answer: ABC[at], wrong: [ABC[at + 1], ABC[at + 2]], help: 'Sag das ABC von vorn auf, bis du dort bist.', helped: abc() },
     };
 }
 
@@ -29,7 +29,7 @@ export function whichLetterDecides(random, grade) {
     return {
         key: word,
         steps: [
-            { say: 'Im Wörterbuch stehen die Wörter in der Reihe des ABC. So findest du sie schnell.', draw: { words: [['*A*mpel'], ['*B*iene'], ['*D*rache']] }, once: true },
+            { say: 'Im Wörterbuch stehen die Wörter in der Reihenfolge des ABC. So findest du sie schnell.', draw: { words: [['*A*mpel'], ['*B*iene'], ['*D*rache']] }, once: true },
             { say: `„${mixed[0]}“ und „${mixed[1]}“: Beim wievielten Buchstaben sind sie zum ersten Mal verschieden?`, draw: { words: mixed.map((one) => [one]) }, line: 'beim _', answer: PLACES[place], wrong: PLACES.filter((_, i) => i !== place).slice(0, 2), help: 'Lies beide Wörter Buchstabe für Buchstabe nebeneinander.' },
             { say: `${mixed.map((one) => one[place].toUpperCase()).join(' oder ')}: Was kommt im ABC früher?`, draw: { words: mixed.map((one) => [inRed(one, place)]) }, line: 'früher: _', answer: a, wrong: [b], help: 'Sag das ABC auf. Welchen der beiden sagst du zuerst?' },
             { say: 'Welches Wort steht also weiter vorn?', line: 'vorn: _', ...order },
@@ -45,9 +45,9 @@ export function nearlyTheSame(random) {
     return {
         key: word,
         steps: [
-            { say: 'Viele Wörter sagen fast dasselbe. Zusammen sind sie ein Wortfeld.', draw: { words: [['*gehen*', 'wandern'], ['', 'schleichen'], ['', 'schlendern']] }, once: true },
+            { say: 'Viele Wörter sagen fast dasselbe. Zusammen sind sie ein Wortfeld.', draw: { words: [['*gehen*', 'wandern'], ['', 'bummeln'], ['', 'spazieren']] }, once: true },
             { say: `Zu welchem Wortfeld gehört „${word}“?`, line: `${word}: _`, answer: field, wrong: shuffled(random, FIELD_NAMES.filter((one) => one !== field && isLike(one) === isLike(field) && !(field === 'groß' && one === 'klein'))).slice(0, 2).concat(isLike(field) ? ['schnell'] : []).slice(0, 2), help: 'Sag es in einem Satz. Was meint man damit?' },
-            { say: 'Jedes sagt es ein wenig anders. Welches Wort passt?', line: `${how}: _`, answer: word, wrong: others, help: 'Mach alle drei einmal vor.' },
+            { say: 'Jedes sagt es ein wenig anders. Welches Wort passt?', line: `${how}: _`, answer: word, wrong: others, help: 'Denk dir zu jedem Wort einen Satz aus. Welches trifft es genau?' },
         ],
         alone: { say: 'Ganz allein: Welches Wort passt?', line: `${howElse}:\n_`, answer: wordElse, wrong: othersElse, help: 'Stell es dir genau vor.' },
     };
@@ -65,6 +65,6 @@ export function endOfLine(random) {
             { say: `${parting[1]} Und dieses Wort?`, ...ask(a), help: 'Sprich es langsam und klatsch mit.' },
             { say: `${tight[1]} Und hier?`, ...ask(b), help: 'Diese Buchstaben klingen zusammen wie einer. Lass sie beieinander.' },
         ],
-        alone: { ...ask(random() < 0.5 ? a : b), help: 'Sprich es langsam in Silben.' },
+        alone: { ...ask(random() < 0.5 ? a : b), help: 'Denk an die Regel: Welche Buchstaben trennt man, und welche bleiben zusammen?' },
     };
 }

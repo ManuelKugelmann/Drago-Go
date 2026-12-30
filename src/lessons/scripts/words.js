@@ -1,6 +1,6 @@
 // Lessons about what words sound like and mean, for reading and listening in class 1 up to the terms of the upper classes. What they ask comes out of the tasks of the chapter, the few words that
 // show how one finds it stand in src/data/lessonWords.js. A script picks its own words (plan.js: round); *a* is written in red. Pure.
-import { ALSO_CALLED, IN_PLACE, MIXED_UP, OPPOSED, REGISTER_SIGNS, STYLE_SIGNS, VOWEL_SWAPS, WITH_UN, WORD_PARTS } from '../../data/lessonWords.js';
+import { ALSO_CALLED, IN_PLACE, MIXED_UP, OPPOSED, REGISTER_SIGNS, STYLE_SIGNS, VOWEL_CLUES, VOWEL_SWAPS, WITH_UN, WORD_PARTS } from '../../data/lessonWords.js';
 import { KINDS as PRIMARY } from '../../data/tasks/german-1-4.js';
 import { KINDS as LATER } from '../../data/tasks/german-5-13.js';
 import { pick, shuffled } from '../../tasks/chance.js';
@@ -37,21 +37,21 @@ export const trying = (items, yes, no, first) => (random) => {
         alone: { say: 'Und jetzt ganz allein! Was stimmt?', draw: { picture: last.picture }, line: last.text.replace('___', '_'), answer: last.forms[0], wrong: two(last.forms.slice(1)), help: 'Setz jedes Wort in den Satz ein und schau auf das Bild.' },
     };
 };
-export const tryEveryWord = trying(PRIMARY.pictureSentence.items, 'ja', 'nein', 'Lies den ganzen Satz. Stimmt das auf dem Bild?');
+export const tryEveryWord = trying(PRIMARY.pictureSentence.items, 'ja', 'nein', 'Lies den ganzen Satz. Passt er zum Bild?');
 
 const VOWELS = /[aeiou]/, gapped = (word) => word.replace(VOWELS, '_');
 /** Classes 1 and 2: the vowel in the middle, and what happens if it is another one. */
 export function oneSoundInside(random) {
-    const [one, last] = several(random, PRIMARY.vowel.items.filter(({ word }) => /^[^aeiou]+[aeiou][^aeiou]+$/i.test(word)), 2), [gap, was, now, before, none, clue] = pick(random, VOWEL_SWAPS);
+    const [one, last] = several(random, PRIMARY.vowel.items.filter(({ word }) => word in VOWEL_CLUES), 2), [gap, was, now, before, none, clue] = pick(random, VOWEL_SWAPS);
     const ask = ({ word, forms: [right, ...wrong] }) => ({ line: gapped(word), answer: right, wrong: two(wrong), help: 'Zieh das Wort beim Sprechen lang. Was macht dein Mund?' });
     return {
         key: one.word,
         steps: [
             { say: 'a, e, i, o, u heißen Vokale, auch ä, ö, ü. In jedem Wort steckt mindestens einer.', draw: { words: [['L*a*mm', 'H*e*ft'], ['K*i*nn', 'Kl*o*ß'], ['D*u*ft']] }, once: true },
-            { say: `Sag ganz langsam „${one.word}“. Was klingt in der Mitte?`, ...ask(one) },
+            { say: `${VOWEL_CLUES[one.word]}. Sprich das Wort ganz langsam. Was klingt in der Mitte?`, ...ask(one) },
             { say: `Aus „${before}“ wird ${clue}. Welcher Vokal kommt jetzt hinein?`, line: gap, answer: now, wrong: [was, none], help: 'Probier jeden aus und lies laut.' },
         ],
-        alone: { say: `Und jetzt ganz allein: „${last.word}“. Welcher Vokal ist es?`, ...ask(last) },
+        alone: { say: `Und jetzt ganz allein! ${VOWEL_CLUES[last.word]}. Welcher Vokal ist es?`, ...ask(last) },
     };
 }
 
@@ -68,21 +68,21 @@ export function withoutTheFront(random) {
             { say: `Nimm von „${one.word}“ vorne das ${front} weg. Was bleibt?`, line: `${front} + _`, answer: end, wrong: [end.slice(1), end.slice(0, -1)], help: `Deck das ${front} mit dem Finger zu.` },
             { say: 'Welches Wort klingt hinten genauso?', ...ask(one) },
         ],
-        alone: ask(last),
+        alone: { say: 'Ganz allein: Was reimt sich darauf?', ...ask(last) },
     };
 }
 
-/** Classes 2 to 4: opposites tell about the same thing, from its other end; and "un-" makes some. */
+/** Classes 2 to 4: opposites tell about the same thing, just the other way round; and "un-" makes some. */
 export function atTheOtherEnd(random) {
     const [word, opposite, about, ...others] = pick(random, OPPOSED), known = new Map(PRIMARY.opposite.items.map(({ word: one, forms }) => [one, forms])), un = pick(random, WITH_UN), last = pick(random, PRIMARY.opposite.items.filter((one) => one.word !== word && one.word !== opposite));
     return {
         key: word,
         steps: [
             { say: `Worüber sagt „${word}“ etwas?`, line: `${word}: über _`, answer: about, wrong: others, help: `Wann sagst du „${word}“? Denk dir ein Beispiel aus.` },
-            { say: `Das Gegenteil sagt auch etwas über ${about}, aber am anderen Ende.`, line: `${word} – _`, answer: opposite, wrong: two(known.get(word).slice(1)), help: 'Nur ein Wort erzählt vom Gleichen. Die anderen erzählen von etwas anderem.' },
+            { say: `Das Gegenteil sagt auch etwas über ${about}, aber genau das Umgekehrte.`, line: `${word} – _`, answer: opposite, wrong: two(known.get(word).slice(1)), help: `Nur ein Wort sagt auch etwas über ${about}. Die anderen passen nicht dazu.` },
             { say: 'Manchmal genügen zwei Buchstaben vorne, und aus dem Wort wird sein Gegenteil.', line: `_${un}`, answer: 'un', wrong: ['be', 'er'], help: 'Lies es mit jedem Anfang laut vor. Was kennst du?' },
         ],
-        alone: { line: `${last.word} – _`, answer: last.forms[0], wrong: two(last.forms.slice(1)), help: 'Worüber sagt das Wort etwas? Such, was ihm gegenübersteht.' },
+        alone: { say: 'Ganz allein: Was ist das Gegenteil?', line: `${last.word} – _`, answer: last.forms[0], wrong: two(last.forms.slice(1)), help: 'Worüber sagt das Wort etwas? Such, was ihm gegenübersteht.' },
     };
 }
 
@@ -105,13 +105,13 @@ const sorted = (kind) => (item, names, help) => ({ line: `${quoted(item.text)}\n
 const oneOf = (random, kind, group, not = null) => pick(random, kind.items.filter((item) => item.group === group && item !== not && quoted(item.text).length + group.length < 58));
 const PICTURES = { // what one asks, in this order
     Vergleich: ['Frag zuerst: Steht da ein kleines „wie“? Dann werden zwei Dinge nebeneinandergestellt.', 'Das „wie“ verrät es: Etwas ist so wie etwas anderes.'],
-    Personifikation: ['Kein „wie“? Dann frag: Tut hier ein Ding etwas, das nur Lebewesen können?', 'Das Ding benimmt sich, als wäre es ein Mensch.'],
+    Personifikation: ['Kein „wie“? Dann frag: Tut hier ein Ding etwas, das sonst Menschen tun?', 'Das Ding benimmt sich, als wäre es ein Mensch.'],
     Metapher: ['Auch das nicht? Dann steht ein Wort für etwas ganz anderes, ohne „wie“.', 'Ist das wirklich so gemeint? Das Wort ist aus einem anderen Bereich geliehen.'],
 };
 /** From class 6 on: pictures made of words, told apart by asking in the same order each time; the metaphor from class 7 on, as in the tasks. */
 export function askInOrder(random, grade) {
     const names = Object.keys(PICTURES).filter((name) => LATER.figure.items.some(({ group, from = 1 }) => group === name && from <= grade)), ask = sorted(LATER.figure), items = names.map((name) => oneOf(random, LATER.figure, name)), group = pick(random, names), last = oneOf(random, LATER.figure, group, items[names.indexOf(group)]);
-    return { key: items.map(({ text }) => text).join(), steps: names.map((name, n) => ({ say: PICTURES[name][0], ...ask(items[n], names, PICTURES[name][1]) })), alone: ask(last, names, 'Frag der Reihe nach: Steht „wie“ da? Tut ein Ding etwas, das nur Lebewesen können?') };
+    return { key: items.map(({ text }) => text).join(), steps: names.map((name, n) => ({ say: PICTURES[name][0], ...ask(items[n], names, PICTURES[name][1]) })), alone: ask(last, names, 'Frag der Reihe nach: Steht „wie“ da? Tut ein Ding etwas, das sonst Menschen tun?') };
 }
 
 /** From class 9 on: what a sentence does tells the name of the device. Three of the seven at a time. */
@@ -162,10 +162,10 @@ export function leaveItOut(random, grade) {
     return {
         key: one.text,
         steps: [
-            { say: 'Hinten hängt etwas, das nur erklärt. Welcher Satz bleibt ohne es übrig?', line: `${one.text}\n_`, answer: whole, wrong: [added], help: 'Such den Teil, der auch allein ein ganzer Satz ist.' },
+            { say: 'Hinten steht noch eine Erklärung. Welcher Satz bleibt übrig, wenn du sie weglässt?', line: `${one.text}\n_`, answer: whole, wrong: [added], help: 'Such den Teil, der auch allein ein ganzer Satz ist.' },
             { say: 'Vor so einem Nachtrag steht ein Komma. Wo kommt es hin?', ...commaTask(one, 'Wo hört der kurze Satz auf?') },
         ],
-        alone: commaTask(last, 'Lies nur den Anfang. Wo könnte schon ein Punkt stehen?'),
+        alone: commaTask(last, 'Such die Erklärung am Ende. Das Komma steht direkt davor.'),
     };
 }
 
@@ -176,7 +176,7 @@ export function whereVerbsMeet(random, grade) {
         key: one.text,
         steps: [
             { say: 'Dieser Satz beginnt mit einem Nebensatz. Sein Verb steht ganz hinten. Welches ist es?', line: `${one.text}\n_`, answer: end, wrong: [next, words[0]], help: 'Lies nur den ersten Teil. Womit hört er auf?' },
-            { say: `Gleich danach kommt der Hauptsatz mit seinem Verb: „${next}“. Dazwischen steht das Komma.`, ...commaTask(one, 'Wo stoßen die beiden Verben zusammen?') },
+            { say: 'Gleich danach kommt das Verb des Hauptsatzes. Zwischen den beiden Verben steht das Komma.', ...commaTask(one, 'Wo stoßen die beiden Verben zusammen?') },
         ],
         alone: commaTask(last, 'Wo stehen zwei Verben direkt nebeneinander?'),
     };

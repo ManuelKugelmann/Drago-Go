@@ -14,13 +14,13 @@ export const WHICH_THAT = [ // [the sentence with a "_", does "welches" fit]
 ];
 export const CLAUSES = [ // [before the comma, the word that begins the clause, the rest]
     ['Ich bleibe zu Hause', 'weil', 'es regnet'], ['Wir gehen los', 'wenn', 'alle da sind'], ['Sie freut sich', 'dass', 'du anrufst'], ['Er läuft weiter', 'obwohl', 'er müde ist'],
-    ['Ich lese', 'während', 'du kochst'], ['Tom übt', 'damit', 'er gewinnt'], ['Ich warte', 'bis', 'der Bus kommt'], ['Sie winkt', 'als', 'der Zug abfährt'],
+    ['Ich lese', 'während', 'du kochst'], ['Tom übt', 'weil', 'er gewinnen will'], ['Ich warte', 'bis', 'der Bus kommt'], ['Sie winkt', 'als', 'der Zug abfährt'],
 ];
 export const THIRD_PERSON = [ // [the verb, with the s, what comes behind it]
-    ['play', 'plays', 'football'], ['like', 'likes', 'apples'], ['read', 'reads', 'books'], ['sing', 'sings', 'songs'], ['drink', 'drinks', 'milk'], ['ride', 'rides', 'a bike'], ['live', 'lives', 'in a house'], ['eat', 'eats', 'bread'],
+    ['play', 'plays', 'football'], ['like', 'likes', 'apples'], ['read', 'reads', 'books'], ['sing', 'sings', 'songs'], ['drink', 'drinks', 'milk'], ['ride', 'rides', 'to school'], ['live', 'lives', 'in a house'], ['eat', 'eats', 'bread'],
 ];
 export const PAST_ED = [ // regular verbs of English: [now, earlier, what comes behind]
-    ['play', 'played', 'football'], ['watch', 'watched', 'TV'], ['help', 'helped', 'my dad'], ['clean', 'cleaned', 'my room'], ['open', 'opened', 'the door'], ['visit', 'visited', 'my aunt'],
+    ['play', 'played', 'football'], ['watch', 'watched', 'TV'], ['help', 'helped', 'my dad'], ['clean', 'cleaned', 'my room'], ['paint', 'painted', 'a picture'], ['visit', 'visited', 'my aunt'],
 ];
 export const PERSONS = [ // regular verbs of German: [the verb, ich, du, er, what comes behind it]
     ['malen', 'male', 'malst', 'malt', 'ein Bild'], ['kochen', 'koche', 'kochst', 'kocht', 'Suppe'], ['singen', 'singe', 'singst', 'singt', 'ein Lied'], ['trinken', 'trinke', 'trinkst', 'trinkt', 'Milch'],
@@ -49,6 +49,11 @@ export const VOWEL_SWAPS = [ // [the word with a gap, its vowel, the other one, 
     ['H_nd', 'a', 'u', 'Hand', 'e', 'ein Tier, das bellt'], ['H_se', 'a', 'o', 'Hase', 'e', 'etwas zum Anziehen'], ['T_nne', 'a', 'o', 'Tanne', 'e', 'etwas für den Müll'],
     ['W_nd', 'a', 'i', 'Wand', 'e', 'etwas, das weht'], ['B_ch', 'a', 'u', 'Bach', 'i', 'etwas zum Lesen'], ['R_nd', 'a', 'i', 'Rand', 'e', 'ein Tier auf der Weide'],
 ];
+export const VOWEL_CLUES = { // words with one vowel in the middle: what they are, said without the word
+    Hut: 'Er sitzt auf dem Kopf', Mond: 'Er scheint in der Nacht', Fisch: 'Er schwimmt im See', Bett: 'Darin schläfst du', Ball: 'Man kann ihn werfen', Topf: 'Darin kocht die Suppe', Nest: 'Darin liegen Eier',
+    Dach: 'Es schützt das Haus vor Regen', Berg: 'Man klettert hinauf', Stern: 'Er leuchtet am Himmel', Milch: 'Sie kommt von der Kuh', Ring: 'Man trägt ihn am Finger', Sand: 'Man baut daraus eine Burg', Korb: 'Darin trägst du Äpfel',
+    Tuch: 'Damit trocknest du dich ab', Kamm: 'Er macht die Haare glatt', Blitz: 'Er kommt vor dem Donner', Kuh: 'Sie gibt Milch', Frosch: 'Er quakt am Teich', Schiff: 'Es fährt auf dem Meer',
+};
 export const ALSO_CALLED = { Karte: 'LS', Teddy: 'BK', Milch: 'FG', Saft: 'FG', Brunnen: 'W', Eimer: 'W', Wolke: 'H', Tafel: 'S', Buch: 'H', Blumen: 'RT', Baum: 'L', Pilz: 'F' }; // pictures a child may call something else: letters that would be right, too
 export const OPPOSED = [ // [word, its opposite, what both tell about, two other things to tell about]
     ['heiß', 'kalt', 'die Wärme', 'die Größe', 'die Zeit'], ['schwer', 'leicht', 'das Gewicht', 'die Farbe', 'die Zeit'], ['früh', 'spät', 'die Zeit', 'das Gewicht', 'die Farbe'], ['laut', 'leise', 'den Ton', 'den Preis', 'die Farbe'],
@@ -59,8 +64,8 @@ export const WORD_PARTS = [ // foreign words of parts: [word, part, what the par
     ['Export', 'ex', 'hinaus'], ['Import', 'im', 'hinein'], ['Monolog', 'mono', 'allein'], ['kooperieren', 'ko', 'gemeinsam'], ['anonym', 'an', 'ohne'], ['transparent', 'trans', 'hindurch'],
 ];
 export const IN_PLACE = { // foreign words in a sentence that holds the German word just as well
-    spontan: 'Wir fahren _ los.', optimal: 'Der Platz ist _.', identisch: 'Die Taschen sind _.', exakt: 'Miss bitte _ nach!', komplett: 'Das Kartenspiel ist _.', flexibel: 'Zum Glück ist sie _.',
-    arrogant: 'Er wirkt _.', diskret: 'Bitte bleib _!', effektiv: 'Die Übung ist _.', fair: 'Der Trainer ist _.', absurd: 'Die Idee ist _.', kreativ: 'Die Klasse ist _.', sensibel: 'Seine Haut ist _.',
+    spontan: 'Wir fahren _ los.', optimal: 'Der Platz ist _.', identisch: 'Niemand sieht einen Unterschied: Die Taschen sind _.', exakt: 'Miss bitte _ nach!', komplett: 'Das Kartenspiel ist _.', flexibel: 'Zum Glück ist sie _.',
+    arrogant: 'Er wirkt _.', diskret: 'Bitte bleib _!', effektiv: 'Sie hilft sofort: Die Übung ist _.', fair: 'Alle dürfen gleich lang spielen: Der Trainer ist _.', absurd: 'Ein Rad für Fische? Die Idee ist _.', kreativ: 'Jeder hat neue Ideen: Die Klasse ist _.', sensibel: 'Seine Haut ist _.',
 };
 export const MIXED_UP = [ // terms that are easily taken for each other: from which class, what tells them apart, [name, its mark, examples] twice
     { from: 9, sign: 'Denkt die Figur als „ich“, oder steht „er“ oder „sie“ da?', two: [['innerer Monolog', 'ich', ['Warum habe ich das nur gesagt?', 'Ich muss hier weg. Sofort!']], ['erlebte Rede', 'er, sie', ['Warum hatte sie das nur gesagt?', 'Er musste hier weg. Sofort!']]] },
@@ -81,7 +86,7 @@ export const STYLE_SIGNS = { // [what one asks the sentence, the help]
     Antithese: ['Hier stehen sich zwei Dinge gegenüber, die Gegensätze sind.', 'Such zwei Wörter, die das Gegenteil voneinander sind.'],
 };
 export const REGISTER_SIGNS = { // [where it is heard, the help]
-    Fachsprache: ['Dieses Wort steht im Lexikon und heißt dort etwas ganz Genaues.', 'Man hört es zum Beispiel in Bio, Mathe oder beim Arzt.'],
+    Fachsprache: ['Dieses Wort gehört zu einem Fach und bedeutet dort etwas ganz Genaues.', 'Man hört es zum Beispiel im Unterricht, im Labor oder beim Arzt.'],
     Jugendsprache: ['Das sagt man gerade jetzt unter Freunden. In zehn Jahren klingt es vielleicht alt.', 'Würden deine Großeltern so sprechen?'],
     Dialekt: ['Das klingt nach einer Gegend: nach Küste, nach Bergen oder nach einer Stadt.', 'Ein paar hundert Kilometer weiter sagt man es anders.'],
 };

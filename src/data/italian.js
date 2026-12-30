@@ -23,7 +23,7 @@ export const TOPIC_WORDS = [
     ...topic('Kleidung', 'scarpa giacca berretto vestito camicia pantaloni calza cappello gonna sciarpa maglietta guanto stivale cintura maglione cappotto pigiama cravatta'),
 ];
 
-export const COLOURS_DAYS = pick('rot/rosso/rosa/giallo|blau/blu/verde/nero|grün/verde/blu/grigio|gelb/giallo/verde/arancione|schwarz/nero/bianco/grigio|weiß/bianco/nero/rosa|braun/marrone/arancione/rosso|rosa/rosa/rosso/viola|lila/viola/rosa/blu|grau/grigio/nero/marrone|orange/arancione/giallo/marrone|Montag/lunedì/martedì/domenica|Dienstag/martedì/mercoledì/lunedì|Mittwoch/mercoledì/martedì/giovedì|Donnerstag/giovedì/venerdì/martedì|Freitag/venerdì/giovedì/sabato|Samstag/sabato/domenica/venerdì|Sonntag/domenica/sabato/lunedì|Frühling/primavera/estate/autunno|Sommer/estate/inverno/primavera|Herbst/autunno/inverno/estate|Winter/inverno/autunno/primavera');
+export const COLOURS_DAYS = pick('rot/rosso/rosa/giallo|blau/blu/verde/nero|grün/verde/blu/grigio|gelb/giallo/verde/arancione|schwarz/nero/bianco/grigio|weiß/bianco/nero/rosa|braun/marrone/arancione/rosso|lila/viola/rosa/blu|grau/grigio/nero/marrone|orange/arancione/giallo/marrone|Montag/lunedì/martedì/domenica|Dienstag/martedì/mercoledì/lunedì|Mittwoch/mercoledì/martedì/giovedì|Donnerstag/giovedì/venerdì/martedì|Freitag/venerdì/giovedì/sabato|Samstag/sabato/domenica/venerdì|Sonntag/domenica/sabato/lunedì|Frühling/primavera/estate/autunno|Sommer/estate/inverno/primavera|Herbst/autunno/inverno/estate|Winter/inverno/autunno/primavera');
 
 export const NUMBER_WORDS = [
     ...pick('uno/1/7/11|due/2/12/10|tre/3/13/6|quattro/4/14/40|cinque/5/15/50|sei/6/7/16|sette/7/6/17|otto/8/18/9|nove/9/19/8|dieci/10/2/12|undici/11/1/12|dodici/12/2/10|tredici/13/3/30|quattordici/14/4/40|quindici/15/5/50|sedici/16/6/17|diciassette/17/7/16|diciotto/18/8/19|diciannove/19/9/18|venti/20/12/30|trenta/30/13/3|quaranta/40/14/4|cinquanta/50/15/5|cento/100/10/1000|mille/1000/100/10'),
@@ -39,44 +39,44 @@ export const NUMBER_WORDS = [
 ];
 
 export const PHRASES = [
-    ...pick('Guten Morgen/buongiorno/buonanotte/buonasera|Guten Abend/buonasera/buongiorno/arrivederci|Gute Nacht/buonanotte/buonasera/buongiorno|Hallo/ciao/grazie/prego|Auf Wiedersehen/arrivederci/buongiorno/per favore|Danke/grazie/prego/scusa|Gern geschehen/prego/grazie/scusa|Entschuldigung/scusa/grazie/prego|Ja/sì/no/ciao|Nein/no/sì/non|Wie geht’s?/come stai?/come ti chiami?/dove sei?|Wie heißt du?/come ti chiami?/come stai?/quanti anni hai?|Wie alt bist du?/quanti anni hai?/come stai?/dove abiti?|Mir geht es gut/sto bene/sto male/grazie|Mir geht es schlecht/sto male/sto bene/ho fame|Bis bald/a presto/a domani/buongiorno|Bis morgen/a domani/a presto/buonanotte|Guten Appetit/buon appetito/buon viaggio/buongiorno|Gute Reise/buon viaggio/buon appetito/buonanotte|Alles Gute zum Geburtstag/buon compleanno/buon Natale/buon viaggio|Frohe Weihnachten/buon Natale/buon compleanno/buon appetito|Ich heiße …/mi chiamo …/ti chiami …/si chiama …|Ich habe Hunger/ho fame/ho sete/ho sonno|Ich habe Durst/ho sete/ho fame/ho freddo|Mir ist kalt/ho freddo/ho caldo/ho fame|Willkommen/benvenuto/buongiorno/arrivederci|Viel Glück/buona fortuna/buon viaggio/buonanotte|Hilfe!/aiuto!/ciao!/basta!'),
+    ...pick('Guten Morgen/buongiorno/buonanotte/buonasera|Guten Abend/buonasera/buongiorno/arrivederci|Gute Nacht/buonanotte/buonasera/buongiorno|Hallo/ciao/grazie/prego|Auf Wiedersehen/arrivederci/buongiorno/per favore|Danke/grazie/prego/scusa|Gern geschehen/prego/grazie/scusa|Entschuldigung/scusa/grazie/prego|Ja/sì/no/ciao|Nein/no/sì/non|Wie geht’s?/Come stai?/Come ti chiami?/Dove sei?|Wie heißt du?/Come ti chiami?/Come stai?/Quanti anni hai?|Wie alt bist du?/Quanti anni hai?/Come stai?/Dove abiti?|Mir geht es gut/sto bene/sto male/grazie|Mir geht es schlecht/sto male/sto bene/ho fame|Bis bald/a presto/a domani/buongiorno|Bis morgen/a domani/a presto/buonanotte|Guten Appetit/buon appetito/buon viaggio/buongiorno|Gute Reise/buon viaggio/buon appetito/buonanotte|Alles Gute zum Geburtstag/buon compleanno/buon Natale/buon viaggio|Frohe Weihnachten/buon Natale/buon compleanno/buon appetito|Ich heiße …/mi chiamo …/ti chiami …/si chiama …|Ich habe Hunger/ho fame/ho sete/ho sonno|Ich habe Durst/ho sete/ho fame/ho freddo|Mir ist kalt/ho freddo/ho caldo/ho fame|Willkommen/benvenuto/buongiorno/arrivederci|Viel Glück/buona fortuna/buon viaggio/buonanotte|Hilfe!/Aiuto!/Ciao!/Basta!'),
     ...pickFrom({
-        4: 'Schönen Tag!/buona giornata!/buonanotte!/buon viaggio!|Schönen Abend!/buona serata!/buona giornata!/buongiorno!|Bis später/a dopo/a domani/buonanotte|'
+        4: 'Schönen Tag!/Buona giornata!/Buonanotte!/Buon viaggio!|Schönen Abend!/Buona serata!/Buona giornata!/Buongiorno!|Bis später/a dopo/a domani/buonanotte|'
             + 'Frohe Ostern/buona Pasqua/buon Natale/buon compleanno|Gutes neues Jahr/buon anno/buon Natale/buona Pasqua|Mir ist heiß/ho caldo/ho freddo/ho sete|'
-            + 'Wo wohnst du?/dove abiti?/come ti chiami?/quanti anni hai?|Was ist das?/che cos’è?/chi è?/dov’è?|Wer ist das?/chi è?/che cos’è?/dov’è?|'
-            + 'Sehr gut!/molto bene!/molto male!/così così!|Es geht so/così così/molto bene/molto male|Komm her!/vieni qui!/vai via!/aspetta!|'
-            + 'Warte!/aspetta!/andiamo!/ascolta!|Gehen wir!/andiamo!/aspetta!/vieni qui!|Schau mal!/guarda!/ascolta!/aspetta!|Hör zu!/ascolta!/guarda!/aspetta!'
-            + '|Komm rein!/entra!/esci!/aspetta!|Setz dich!/siediti!/alzati!/ascolta!|Steh auf!/alzati!/siediti!/dormi!'
-            + '|Mach die Tür zu!/chiudi la porta!/apri la porta!/guarda la porta!|Öffne das Buch!/apri il libro!/chiudi il libro!/leggi il libro!|Lies den Satz!/leggi la frase!/scrivi la frase!/ascolta la frase!'
+            + 'Wo wohnst du?/Dove abiti?/Come ti chiami?/Quanti anni hai?|Was ist das?/Che cos’è?/Chi è?/Dov’è?|Wer ist das?/Chi è?/Che cos’è?/Dov’è?|'
+            + 'Sehr gut!/Molto bene!/Molto male!/Così così!|Es geht so/così così/molto bene/molto male|Komm her!/Vieni qui!/Vai via!/Aspetta!|'
+            + 'Warte!/Aspetta!/Andiamo!/Ascolta!|Gehen wir!/Andiamo!/Aspetta!/Vieni qui!|Schau mal!/Guarda!/Ascolta!/Aspetta!|Hör zu!/Ascolta!/Guarda!/Aspetta!'
+            + '|Komm rein!/Entra!/Esci!/Aspetta!|Setz dich!/Siediti!/Alzati!/Ascolta!|Steh auf!/Alzati!/Siediti!/Dormi!'
+            + '|Mach die Tür zu!/Chiudi la porta!/Apri la porta!/Guarda la porta!|Öffne das Buch!/Apri il libro!/Chiudi il libro!/Leggi il libro!|Lies den Satz!/Leggi la frase!/Scrivi la frase!/Ascolta la frase!'
             + '|Das ist mein Bruder/è mio fratello/è mia sorella/è mio nonno|Das ist meine Mutter/è mia madre/è mio padre/è mia nonna|Ich habe einen Hund/ho un cane/ho un gatto/sono un cane'
-            + '|Ich spiele gern/mi piace giocare/mi piace leggere/mi piace dormire|Ich lese gern/mi piace leggere/mi piace giocare/mi piace ballare|Das schmeckt gut!/è buono!/è brutto!/è freddo!'
-            + '|Wo ist die Katze?/dov’è il gatto?/dov’è il cane?/chi è il gatto?|Herzlichen Glückwunsch!/auguri!/aiuto!/peccato!|Schade!/peccato!/auguri!/evviva!'
-            + '|Hurra!/evviva!/peccato!/attenzione!',
-        5: 'Ich bin neun Jahre alt/ho nove anni/sono nove anni/ho nove|Wie spät ist es?/che ore sono?/quanti anni hai?/come stai?|'
-            + 'Wo ist das Bad?/dov’è il bagno?/dov’è la porta?/com’è il bagno?|Es tut mir leid/mi dispiace/mi piace/per favore|'
-            + 'Kein Problem/nessun problema/che problema/per favore|Achtung!/attenzione!/andiamo!/aiuto!|Es regnet/piove/nevica/c’è il sole|'
+            + '|Ich spiele gern/mi piace giocare/mi piace leggere/mi piace dormire|Ich lese gern/mi piace leggere/mi piace giocare/mi piace ballare|Das schmeckt gut!/È buono!/È brutto!/È freddo!'
+            + '|Wo ist die Katze?/Dov’è il gatto?/Dov’è il cane?/Chi è il gatto?|Herzlichen Glückwunsch!/Auguri!/Aiuto!/Peccato!|Schade!/Peccato!/Auguri!/Evviva!'
+            + '|Hurra!/Evviva!/Peccato!/Attenzione!',
+        5: 'Ich bin neun Jahre alt/ho nove anni/sono nove anni/ho nove|Wie spät ist es?/Che ore sono?/Quanti anni hai?/Come stai?|'
+            + 'Wo ist das Bad?/Dov’è il bagno?/Dov’è la porta?/Com’è il bagno?|Es tut mir leid/mi dispiace/mi piace/per favore|'
+            + 'Kein Problem/nessun problema/che problema/per favore|Achtung!/Attenzione!/Andiamo!/Aiuto!|Es regnet/piove/nevica/c’è il sole|'
             + 'Es schneit/nevica/piove/c’è vento|Es ist kalt/fa freddo/fa caldo/ho freddo|Es ist heiß/fa caldo/fa freddo/ho caldo|'
             + 'Bis Montag/a lunedì/a domani/il lunedì|Viel Spaß/buon divertimento/buon appetito/buon viaggio|'
-            + 'Gute Besserung/buona guarigione/buona giornata/buona fortuna|Vielleicht/forse/certo/mai|Natürlich!/certo!/forse!/mai!'
+            + 'Gute Besserung/buona guarigione/buona giornata/buona fortuna|Vielleicht/forse/certo/mai|Natürlich!/Certo!/Forse!/Mai!'
             + '|Ich bin zwölf Jahre alt/ho dodici anni/sono dodici anni/ho due anni|Heute ist Montag/oggi è lunedì/oggi è martedì/domani è lunedì|Morgen ist Sonntag/domani è domenica/domani è sabato/oggi è domenica'
-            + '|Ich gehe zur Schule/vado a scuola/vengo da scuola/sono a scuola|Ich bin zu Hause/sono a casa/vado a casa/ho una casa|Was machst du?/che cosa fai?/che cosa dici?/che cosa vuoi?'
-            + '|Wann kommst du?/quando vieni?/dove vai?/come vieni?|Wohin gehst du?/dove vai?/quando vai?/come stai?|Mit wem spielst du?/con chi giochi?/che gioco è?/dove giochi?'
-            + '|Wir sind Freunde/siamo amici/siete amici/sono un amico|Das Essen ist fertig/è pronto!/è finito!/è freddo!',
+            + '|Ich gehe zur Schule/vado a scuola/vengo da scuola/sono a scuola|Ich bin zu Hause/sono a casa/vado a casa/ho una casa|Was machst du?/Che cosa fai?/Che cosa dici?/Che cosa vuoi?'
+            + '|Wann kommst du?/Quando vieni?/Dove vai?/Come vieni?|Wohin gehst du?/Dove vai?/Quando vai?/Come stai?|Mit wem spielst du?/Con chi giochi?/Che gioco è?/Dove giochi?'
+            + '|Wir sind Freunde/siamo amici/siete amici/sono un amico|Das Essen ist fertig/È pronto!/È finito!/È freddo!',
         6: 'Es ist ein Uhr/è l’una/sono l’una/è uno|Es ist drei Uhr/sono le tre/è le tre/sono tre ore|'
-            + 'Wie viel kostet das?/quanto costa?/quanti sono?/che ore sono?|Ich mag Eis/mi piace il gelato/mi piaci il gelato/io piace il gelato|'
+            + 'Wie viel kostet das?/Quanto costa?/Quanti sono?/Che ore sono?|Ich mag Eis/mi piace il gelato/mi piaci il gelato/io piace il gelato|'
             + 'Ich verstehe nicht/non capisco/non lo so/non posso|Ich weiß es nicht/non lo so/non capisco/non voglio|'
-            + 'Ich lerne Italienisch/imparo l’italiano/parlo italiano/capisco l’italiano|Sprichst du Italienisch?/parli italiano?/parla italiano?/parlo italiano?|'
+            + 'Ich lerne Italienisch/imparo l’italiano/parlo italiano/capisco l’italiano|Sprichst du Italienisch?/Parli italiano?/Parla italiano?/Parlo italiano?|'
             + 'Ich wohne in Rom/abito a Roma/vado a Roma/torno da Roma|Ich habe eine Frage/ho una domanda/ho una risposta/ho un problema|'
             + 'Ich habe keine Zeit/non ho tempo/non ho fame/ho tempo|Ich habe Angst/ho paura/ho fretta/ho ragione|'
             + 'Das Wetter ist schön/fa bel tempo/fa freddo/c’è vento|Es ist windig/c’è vento/c’è il sole/piove|Noch einmal/ancora una volta/una volta/mai più|'
             + 'Mein Kopf tut weh/ho mal di testa/ho mal di pancia/ho mal di denti|Mein Bauch tut weh/ho mal di pancia/ho mal di testa/ho mal di denti|'
             + 'Das stimmt/è vero/è falso/è facile|Zum Beispiel/per esempio/per favore/per fortuna',
         8: 'Einverstanden/d’accordo/a domani/non lo so|Ich hätte gern …/vorrei …/devo …/posso …|Ich habe recht/ho ragione/ho torto/ho paura|'
-            + 'Ich habe es eilig/ho fretta/ho tempo/ho paura|Wo tut es weh?/dove ti fa male?/come stai?/dove abiti?|'
+            + 'Ich habe es eilig/ho fretta/ho tempo/ho paura|Wo tut es weh?/Dove ti fa male?/Come stai?/Dove abiti?|'
             + 'Es ist mir egal/non mi importa/mi dispiace/mi piace|Meiner Meinung nach/secondo me/come me/con me|Zum Glück/per fortuna/purtroppo/per caso|'
             + 'Leider/purtroppo/per fortuna/per caso|Ab und zu/ogni tanto/ogni giorno/mai|Auf jeden Fall/in ogni caso/in nessun caso/per caso|'
             + 'Im Gegenteil/al contrario/in generale/per caso|Das kommt darauf an/dipende/certo/non lo so',
-        9: 'Ich kann es kaum erwarten/non vedo l’ora/non lo so/mi dispiace|Hals- und Beinbruch!/in bocca al lupo!/buon viaggio!/buon appetito!|'
+        9: 'Ich kann es kaum erwarten/non vedo l’ora/non lo so/mi dispiace|Hals- und Beinbruch!/In bocca al lupo!/Buon viaggio!/Buon appetito!|'
             + 'Das lohnt sich/ne vale la pena/mi dispiace/non mi importa'
     })
 ];

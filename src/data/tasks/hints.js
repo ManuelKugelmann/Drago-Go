@@ -1,6 +1,6 @@
 // What helps after the first miss of a language task, before the answer is told: how to find it, never the answer itself (src/tasks/language.js fills it in as for why.js and leaves it
 // out where it would name the answer). Maths tasks have a drawing there (src/tasks/figures.js). At most 85 letters with everything filled in (tests/hints.test.mjs).
-// {rule}: as in why.js; where the rule names the answer the second line is taken, if there is one. Kinds that are not here are known or not: words, terms, phrases.
+// {rule}: as in why.js; a rule with a question of its own (RULE_HINTS) begins with that; where the rule names the answer the second line is taken, if there is one. Kinds that are not here are known or not: words, terms, phrases.
 export const HINTS = {
     article: ['{lastPart}', 'Sag es laut mit der, die und das. Was klingt richtig?'],
     englishPicture: ['Auf Deutsch ist das: {german}.'],
@@ -11,7 +11,7 @@ export const HINTS = {
     pictureSentence: ['Lies den Satz mit jedem der drei Wörter. Welches passt zum Bild?'],
     syllables: ['Klatsch mit: {parts}!'],
     vowel: ['Sprich es ganz langsam. Was hörst du in der Mitte?'],
-    rhyme: ['Sprich alle laut. Welches klingt hinten wie „{word}“?'],
+    rhyme: ['Nimm vorne alles bis zum ersten Vokal weg. Bei welchem Wort klingt der Rest gleich?'],
     plural: ['Sag es laut mit „zwei“ davor. Was klingt richtig?'],
     wordKind: ['Passt der, die oder das davor? Kann man es tun? Oder sagt es, wie etwas ist?'],
     spelling: ['{rule}', 'Sprich es langsam in Silben und hör genau hin.'],
@@ -23,10 +23,10 @@ export const HINTS = {
     wordFamily: ['Welches Wort hat mit „{word}“ zu tun?'],
     caseGap: ['{rule}', 'Frag: Wer? Wessen? Wem? Wen? Wo oder wohin?'],
     sentencePart: ['Frag nach den Wörtern in [ ]: Wer? Was tut er? Wem? Wen? Wo? Wann?'],
-    tenseTime: ['Setz „gestern“, „heute“ oder „morgen“ davor. Was passt?'],
+    tenseTime: ['Fang mit „gestern“ an. Klingt es richtig? Oder steht „wird“ oder „werde“ da?'],
     tense: ['Such alle Verben. Steht auch „haben“, „sein“ oder „werden“ da?'],
-    wordKindMore: ['Steht es für ein Nomen? Verbindet oder zählt es? Sagt es, wann, wo oder wie?'],
-    sentencePartMore: ['Frag nach den Wörtern in [ ]: Wem? Wen? Wo? Wann? Wie? Warum?'],
+    wordKindMore: ['Steht es für ein Nomen? Verbindet oder zählt es? Sagt es, wann, wo, wie oder warum?'],
+    sentencePartMore: ['Frag nach den Wörtern in [ ]: Wem? Wen? Wo oder wohin? Wann? Wie? Warum?'],
     comma: ['{rule}', 'Lies es laut. Wo machst du eine Pause?'],
     clauseKind: ['Achte auf das Wort, mit dem der Nebensatz beginnt.'],
     passive: ['Wann passiert es? Und wer oder was ist gemeint: einer oder mehrere?'],
@@ -34,7 +34,7 @@ export const HINTS = {
     subjunctive: ['{rule} Nimm nicht die gewöhnliche Form.'],
     figure: ['Steht „wie“ da? Oder tut ein Ding etwas, das sonst Menschen tun?'],
     register: ['Wer redet so: Leute im Beruf, Jugendliche oder Leute aus einer Gegend?'],
-    nominalisation: ['{rule}', 'Sprich alle laut. Welches Wort gibt es wirklich?'],
+    nominalisation: ['Sprich alle laut. Welches Wort gibt es wirklich?'],
     alphabet: ['Sag das ABC auf. Fang bei {start} an.', 'Sag das ABC von vorn auf.'],
     dictionary: ['Schau auf den {nth}n Buchstaben und sag das ABC auf.'],
     endMark: ['Lies es laut. Wird da erzählt, gefragt oder gerufen?'],
@@ -50,7 +50,7 @@ export const HINTS = {
     textKind: ['Zauber? Sprechende Tiere? Ein echter Ort? Reime? Oder ganz sachlich?'],
     numberWord: ['{made}'],
     grammar: ['{rule}'],
-    irregularPast: ['Dieses Verb ist unregelmäßig: Es endet nicht auf -ed.'],
+    irregularPast: ['Sprich die Reihe: {begins}, …, …. Du brauchst die mittlere Form.'],
     participle: ['Nach have und has steht die dritte Form.'],
     italianNumber: ['{made}'],
     italianArticle: ['{rule}', 'Achte auf den ersten und den letzten Buchstaben.'],
@@ -61,6 +61,13 @@ export const HINTS = {
 
 // By rule (data/tasks/rules.js), where the rule itself would name the answer: a question that leads to it.
 export const RULE_HINTS = {
+    werdenLast: 'Vorn steht ein Modalverb. Welche Form steht dann ganz am Ende?',
+    worden: 'Vorn steht eine Form von „sein“. Wie heißt das Partizip von „werden“ im Passiv?',
+    spLonger: 'Mach das Wort länger. Welchen Buchstaben hörst du dann?',
+    withWem: 'Schau auf das kleine Wort vor der Lücke. Welcher Fall kommt danach immer?',
+    withWen: 'Schau auf das kleine Wort vor der Lücke. Welcher Fall kommt danach immer?',
+    besser: 'Das ist unregelmäßig. Sag die ganze Reihe auf, bis „am …“.',
+    ste: 'Mehr geht nicht. Nach „am“ endet es auf -sten. Und nach „der“, „die“ oder „das“?',
     apartNoun: 'Steht „das“, „beim“, „zum“ oder „vom“ davor? Dann ist es ein Nomen.',
     togetherAsNoun: 'Welches kleine Wort steht davor? Macht es daraus ein Nomen?',
     apartVerbs: 'Das sind zwei Verben. Kann jedes für sich allein stehen?',
@@ -148,6 +155,7 @@ export const RULE_HINTS = {
     some: 'Schau auf das Nomen dahinter: männlich, weiblich, mehrere?',
     avrei: 'Man hätte es getan. Nimmt das Verb avere oder essere?',
     mio: 'Schau auf das Ding: männlich oder weiblich?',
+    stare: 'Passiert es gerade jetzt? Oder ist es schon vorbei?',
     having: 'Im Deutschen steht hier „nachdem“.',
     withBeing: 'Hier wird ein Umstand genannt. Im Deutschen beginnt so etwas oft mit „bei“.',
     ownSubject: 'Das ist vorher geschehen, und es hat ein eigenes Subjekt.',

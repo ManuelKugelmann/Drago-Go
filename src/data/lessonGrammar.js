@@ -25,7 +25,7 @@ export const SHARP_S = [ // [what it is, the word with a "_", its vowel, is it l
     ['Darin wohnt ein König', 'Schlo_', 'o', false], ['Er fließt ins Meer', 'Flu_', 'u', false], ['So ist alles nach dem Regen', 'na_', 'a', false], ['Ein Eichhörnchen vergräbt sie', 'Nu_', 'u', false], ['Darauf liegt nachts dein Kopf', 'Ki_en', 'i', false],
 ];
 export const AGAIN_AGAINST = [ // [what it means, the rest of the word, is it "once more"]
-    ['noch einmal sagen', '_holen', true], ['noch einmal treffen', '_sehen', true], ['etwas zurückbekommen', '_finden', true], ['gegen jemanden reden', '_sprechen', false], ['gegen etwas stark bleiben', '_stehen', false],
+    ['noch einmal sagen', '_holen', true], ['noch einmal treffen', '_sehen', true], ['etwas zurückbekommen', '_finden', true], ['anderer Meinung sein', '_sprechen', false], ['gegen etwas stark bleiben', '_stehen', false],
 ];
 export const ASKED_PARTS = [ // [the sentence before, the part, the question for it, its name]
     ['Die Katze schläft', 'unter dem Bett', 'Wo?', 'Lokaladverbiale'], ['Das Rad steht', 'im Hof', 'Wo?', 'Lokaladverbiale'], ['Wir frühstücken', 'um sieben Uhr', 'Wann?', 'Temporaladverbiale'], ['Der Zug kommt', 'in zehn Minuten', 'Wann?', 'Temporaladverbiale'],
@@ -55,7 +55,7 @@ export const MADE_NOUNS = [ // [the word, the noun, its article, nouns that do n
     ['untersuchen', 'Untersuchung', 'die', ['Untersuchheit', 'Untersuchnis']], ['ehrlich', 'Ehrlichkeit', 'die', ['Ehrlichheit', 'Ehrlichung']], ['ergeben', 'Ergebnis', 'das', ['Ergebheit', 'Ergebkeit']], ['wachsen', 'Wachstum', 'das', ['Wachsheit', 'Wachsung']],
 ];
 export const JUST_NOW = [ // English: [the verb, with -ing, what comes behind]
-    ['play', 'playing', 'football'], ['read', 'reading', 'a book'], ['eat', 'eating', 'an apple'], ['wash', 'washing', 'the car'], ['drink', 'drinking', 'tea'], ['sing', 'singing', 'a song'],
+    ['play', 'playing', 'football'], ['read', 'reading', 'a book'], ['eat', 'eating', 'an apple'], ['wash', 'washing', 'the dishes'], ['drink', 'drinking', 'tea'], ['sing', 'singing', 'a song'],
 ];
 export const CONDITIONS = [ // English: [who, the verb now, earlier, who then, what then]
     ['it', 'rains', 'rained', 'we', 'stay in'], ['he', 'works', 'worked', 'he', 'earn money'], ['she', 'comes', 'came', 'I', 'be happy'], ['he', 'knows', 'knew', 'he', 'tell us'], ['it', 'snows', 'snowed', 'they', 'go skiing'], ['she', 'asks', 'asked', 'I', 'help her'],
@@ -69,4 +69,4 @@ export const ITALIAN_PLURALS = { o: [['libro', 'libri'], ['gatto', 'gatti'], ['l
 export const ITALIAN_VERBS = [ // [the stem of a verb with -are, what comes behind]
     ['cant', 'una canzone'], ['parl', 'italiano'], ['guard', 'la TV'], ['ascolt', 'la radio'], ['compr', 'il pane'], ['port', 'lo zaino'],
 ];
-export const ITALIAN_PAST = { avere: [['mangiato', 'la pizza'], ['comprato', 'un libro'], ['letto', 'un libro'], ['visto', 'un film'], ['bevuto', 'il latte']], essere: [['andat', 'al mare'], ['arrivat', 'tardi'], ['tornat', 'a casa'], ['partit', 'presto'], ['uscit', 'di casa']] };
+export const ITALIAN_PAST = { avere: [['mangiato', 'la pizza', 'gegessen'], ['comprato', 'un libro', 'gekauft'], ['letto', 'un libro', 'gelesen'], ['visto', 'un film', 'gesehen'], ['bevuto', 'il latte', 'getrunken']], essere: [['andat', 'al mare'], ['arrivat', 'tardi'], ['tornat', 'a casa'], ['partit', 'presto'], ['uscit', 'di casa']] };

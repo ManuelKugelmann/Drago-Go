@@ -73,7 +73,7 @@ export const PICTURE_SENTENCES = `Apfel | Der Apfel ist ___. | rot blau schwarz
     Saft | Der Saft ist ___. | rot blau grün
     Milch | Die Milch ist ___. | weiß rot grün
     Fahne | Die Fahne ist ___. | blau rot gelb
-    Brücke | Die Brücke ist ___. | rot blau grün
+    Brücke | Die Brücke ist aus ___. | Holz Glas Papier
     Blumen | Die Blumen sind ___. | bunt leer schwarz
     Kirschen | Da sind ___ Kirschen. | zwei drei vier
     Ball | Der Ball ist ___. | rund eckig spitz
@@ -86,7 +86,7 @@ export const PICTURE_SENTENCES = `Apfel | Der Apfel ist ___. | rot blau schwarz
     Pfanne | Die Pfanne hat einen ___. | Griff Bart Hut
     Kaktus | Der Kaktus hat ___. | Stacheln Federn Räder
     Baum | Der Baum hat viele ___. | Blätter Federn Schuhe
-    Käse | Im Käse sind ___. | Löcher Kerzen Haare
+    Käse | Der Käse ist ___. | gelb blau schwarz
     Eimer | Im Eimer ist ___. | Wasser Sand Brot
     Topf | Im Topf ist ___. | Suppe Sand Eis
     Stein | Auf dem Stein wächst ___. | Moos Brot Geld
@@ -171,7 +171,7 @@ export const SENTENCES_ENGLISH = sentencesAbroad(`Apfel | The apple is ___. | re
     Saft | The juice is ___. | red blue green
     Milch | The milk is ___. | white red green
     Fahne | The flag is ___. | blue red yellow
-    Brücke | The bridge is ___. | red blue green
+    Brücke | The bridge is made of ___. | wood glass paper
     Kirschen | There are ___ cherries. | two three four
     Ball | The ball is ___. | round square long
     Rad | The wheel is ___. | round square soft
@@ -182,7 +182,7 @@ export const SENTENCES_ENGLISH = sentencesAbroad(`Apfel | The apple is ___. | re
     Brunnen | The well has a ___. | roof bed leg
     Pfanne | The pan has a ___. | handle beard hat
     Baum | The tree has many ___. | leaves feathers shoes
-    Käse | There are ___ in the cheese. | holes candles shoes
+    Käse | The cheese is ___. | yellow blue black
     Eimer | There is ___ in the bucket. | water sand bread
     Topf | There is ___ in the pot. | soup sand ice
     Karte | There is a ___ on the map. | cross lion shoe
@@ -203,14 +203,14 @@ export const SENTENCES_ITALIAN = sentencesAbroad(`Apfel | La mela è ___. | ross
     Brot | Il pane è ___. | marrone blu verde
     Saft | Il succo è ___. | rosso blu verde
     Milch | Il latte è ___. | bianco rosso verde
-    Brücke | Il ponte è ___. | rosso blu verde
+    Brücke | Il ponte è di ___. | legno vetro carta
     Kirschen | Ci sono ___ ciliegie. | due tre quattro
     Ball | La palla è ___. | rotonda quadrata lunga
     Rad | La ruota è ___. | rotonda quadrata morbida
     Haus | Il tetto è ___. | rosso blu verde
     Brunnen | Il pozzo ha un ___. | tetto letto piede
     Baum | L’albero ha molte ___. | foglie piume scarpe
-    Käse | Nel formaggio ci sono ___. | buchi candele capelli
+    Käse | Il formaggio è ___. | giallo blu nero
     Eimer | Nel secchio c’è ___. | acqua sabbia pane
     Nest | Il nido è ___. | vuoto pieno rosso
     Korb | Il cesto è ___. | vuoto pieno bagnato

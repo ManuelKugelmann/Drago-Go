@@ -1,21 +1,21 @@
 // What the lessons about the first words and sentences of English and Italian show (src/lessons/scripts/speech.js), written for this game.
 export const RELATED = { // words for pictures one can guess: [the word, what it is a relative of]
     english: [['apple', 'Apfel'], ['bread', 'Brot'], ['house', 'Haus'], ['milk', 'Milch'], ['honey', 'Honig'], ['book', 'Buch'], ['ice', 'Eis'], ['fire', 'Feuer'], ['stone', 'Stein'], ['pan', 'Pfanne'], ['bush', 'Busch'], ['bridge', 'Brücke'], ['lantern', 'Laterne'], ['carrot', 'Karotte'], ['bench', 'Bank']],
-    italian: [['latte', 'Latte macchiato'], ['zucca', 'Zucchini'], ['pane', 'Panini'], ['limone', 'Limonade'], ['carota', 'Karotte'], ['lanterna', 'Laterne'], ['fungo', 'Pizza Funghi'], ['formaggio', 'Pizza quattro formaggi'], ['palla', 'Ball']],
+    italian: [['pane', 'Panini'], ['limone', 'Limonade'], ['carota', 'Karotte'], ['lanterna', 'Laterne'], ['fungo', 'Pizza Funghi'], ['formaggio', 'Pizza quattro formaggi'], ['palla', 'Ball']],
 };
 export const NO_RELATIVE = { // words for pictures one cannot guess
     english: ['mushroom', 'onion', 'basket', 'bell', 'spoon', 'pumpkin', 'cloud', 'tree', 'fence', 'bucket', 'well', 'wheel', 'bag'],
-    italian: ['uovo', 'cucchiaio', 'cesto', 'nuvola', 'albero', 'altalena', 'panchina', 'secchio', 'pozzo', 'ghiaccio', 'legno', 'pietra', 'ruota'],
+    italian: ['uovo', 'cucchiaio', 'cesto', 'nuvola', 'albero', 'altalena', 'panchina', 'secchio', 'pozzo', 'ghiaccio', 'pietra', 'ruota'],
 };
 export const DAYS = {
     english: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
     italian: ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'],
 };
 export const DAY_TIPS = { // [the day in German, what is in its name, the day, two others]; the table that opens the lesson
-    english: { table: [['*Sun*day', '*Sonn*tag'], ['*Mon*day', '*Mon*tag'], ['*Fri*day', '*Frei*tag']], say: 'Alle Tage enden auf -day, das heißt „Tag“. Der Anfang sagt, welcher es ist.',
-        tips: [['Donnerstag', '„Thunder“ heißt Donner. Welcher Tag fängt genauso an?', 'Thursday', 'Tuesday', 'Saturday'], ['Sonntag', '„Sun“ heißt Sonne. Welcher Tag gehört ihr?', 'Sunday', 'Monday', 'Saturday'], ['Montag', '„Moon“ heißt Mond. Welcher Tag gehört ihm?', 'Monday', 'Sunday', 'Friday']] },
-    italian: { table: [['lune*dì*', '*luna*: Mond'], ['marte*dì*', '*Marte*: Mars'], ['giove*dì*', '*Giove*: Jupiter']], say: 'Fünf Tage enden auf -dì, das heißt „Tag“. Vorne stecken der Mond und vier Planeten.',
-        tips: [['Montag', '„Luna“ heißt Mond. Welcher Tag gehört ihm?', 'lunedì', 'venerdì', 'domenica'], ['Dienstag', '„Marte“ ist der Mars. Welcher Tag gehört ihm?', 'martedì', 'mercoledì', 'sabato'], ['Freitag', '„Venere“ ist die Venus. Welcher Tag gehört ihr?', 'venerdì', 'giovedì', 'lunedì']] },
+    english: { table: [['*Tues*day', '*Diens*tag'], ['*Fri*day', '*Frei*tag'], ['*Satur*day', '*Sams*tag']], say: 'Alle Tage enden auf -day, das heißt „Tag“. Der Anfang sagt, welcher es ist.',
+        tips: [['Donnerstag', '„Thunder“ heißt Donner. Welcher Tag fängt genauso an?', 'Thursday', 'Tuesday', 'Wednesday'], ['Sonntag', '„Sun“ heißt Sonne. Welcher Tag gehört ihr?', 'Sunday', 'Monday', 'Wednesday'], ['Montag', '„Moon“ heißt Mond. Welcher Tag gehört ihm?', 'Monday', 'Sunday', 'Thursday']] },
+    italian: { table: [['marte*dì*', '*Marte*: Mars'], ['giove*dì*', '*Giove*: Jupiter']], say: 'Fünf Tage enden auf -dì, das heißt „Tag“. Vorne stecken der Mond und vier Planeten.',
+        tips: [['Montag', '„Luna“ heißt Mond. Welcher Tag gehört ihm?', 'lunedì', 'venerdì', 'domenica'], ['Mittwoch', '„Mercurio“ ist der Merkur. Welcher Tag gehört ihm?', 'mercoledì', 'martedì', 'sabato'], ['Freitag', '„Venere“ ist die Venus. Welcher Tag gehört ihr?', 'venerdì', 'giovedì', 'lunedì']] },
 };
 export const MIXTURES = { // [one colour, another, what comes out of them, two others]
     english: [['blue', 'yellow', 'green', 'brown', 'pink'], ['red', 'yellow', 'orange', 'purple', 'green'], ['red', 'blue', 'purple', 'orange', 'yellow'], ['black', 'white', 'grey', 'brown', 'blue'], ['red', 'white', 'pink', 'purple', 'black']],
@@ -37,5 +37,5 @@ export const ANSWERS = { // [what somebody says, what that means, what one answe
         ['Grazie!', 'Jemand bedankt sich bei dir.', 'Prego!', 'kind'], ['Scusa!', 'Jemand entschuldigt sich.', 'Nessun problema!', 'kind'], ['Arrivederci!', 'Jemand verabschiedet sich.', 'A domani!']],
 };
 export const GOOD_WISHES = [ // Italian: [when one says it, the wish]
-    ['Es ist Vormittag. Du kommst in den Laden.', 'buongiorno'], ['Es wird dunkel. Du kommst zu Besuch.', 'buonasera'], ['Du gehst schlafen.', 'buonanotte'], ['Alle sitzen am Tisch, das Essen ist da.', 'buon appetito'], ['Jemand fährt in die Ferien.', 'buon viaggio'], ['Jemand wird heute zehn.', 'buon compleanno'],
+    ['Es ist Vormittag. Du kommst in einen Laden.', 'buongiorno'], ['Es wird dunkel. Du kommst zu Besuch.', 'buonasera'], ['Du gehst schlafen.', 'buonanotte'], ['Alle sitzen am Tisch, das Essen ist da.', 'buon appetito'], ['Jemand fährt in die Ferien.', 'buon viaggio'], ['Jemand wird heute zehn.', 'buon compleanno'],
 ];

@@ -8,7 +8,7 @@
 export const WHY = {
     // German, Grundschule
     article: { der: 'Es heißt „der {text}“. {gender}', die: 'Es heißt „die {text}“. {gender}', das: 'Es heißt „das {text}“. {gender}' },
-    pictureWord: '{says} Lies genau: {answer}, nicht {plain} oder {second}.',
+    pictureWord: '{says} Lies genau, bis zum letzten Buchstaben: {answer}.',
     pictureSentence: 'Schau auf das Bild: „{full}“ Das stimmt.',
     syllables: 'Klatsch beim Sprechen mit: {clapped}',
     vowel: 'Sprich es ganz langsam: In „{word}“ hörst du ein {answer}.',
@@ -20,10 +20,10 @@ export const WHY = {
         Adjektiv: '„{text}“ ist ein Adjektiv: Es sagt, wie etwas ist.'
     },
     spelling: 'So schreibt man es: „{answer}“. {rule}',
-    opposite: '„{word}“ und „{answer}“ sind Gegenteile. Mehr Gegenteil geht nicht!',
+    opposite: '„{word}“ und „{answer}“ sind Gegenteile. Eins sagt genau das Umgekehrte vom anderen.',
     compound: '{joined}',
     personForm: '„{full}“ {rule}',
-    capital: 'Nomen schreibt man groß, auch wenn etwas dazwischensteht: „{capital}“.',
+    capital: '„{capital}“: {rule}',
     verbForm: '„{full}“ Merk dir die ganze Reihe: {series}.',
     comparison: '„{full}“ {rule}',
     wordFamily: '{family}',
@@ -51,7 +51,7 @@ export const WHY = {
         Pronomen: '„{text}“ ist ein Pronomen: Es steht für ein Nomen oder begleitet es.',
         'Präposition': '„{text}“ ist eine Präposition: Sie steht bei einem Nomen und zeigt ein Verhältnis.',
         Konjunktion: '„{text}“ ist eine Konjunktion: Sie verbindet Wörter oder Sätze.',
-        Adverb: '„{text}“ ist ein Adverb: Es sagt, wann, wo oder wie etwas geschieht.',
+        Adverb: '„{text}“ ist ein Adverb: Es sagt, wann, wo, wie oder warum etwas geschieht.',
         Numerale: '„{text}“ ist ein Numerale: Es nennt eine Zahl oder Menge.'
     },
     sentencePartMore: {
@@ -64,7 +64,7 @@ export const WHY = {
     },
     comma: '„{comma}“ {rule}',
     clauseKind: {
-        Relativsatz: 'Er beschreibt ein Nomen genauer und beginnt mit der, die, das oder welcher.',
+        Relativsatz: 'Er beschreibt das Nomen davor. Am Anfang steht ein Relativpronomen: der, die, das, den oder „in der“.',
         Temporalsatz: 'Er sagt, wann etwas ist: als, wenn, während, bevor, nachdem.',
         Kausalsatz: 'Er nennt den Grund: weil oder da.',
         Finalsatz: 'Er nennt ein Ziel: damit.',
@@ -73,7 +73,7 @@ export const WHY = {
     },
     passive: '„{full}“ {rule}',
     dasDass: {
-        das: 'Hier passt auch „dieses“, „jenes“ oder „welches“. Dann schreibt man „das“ mit einem s.',
+        das: 'Eins davon passt hier: „dieses“, „jenes“ oder „welches“. Dann schreibt man „das“ mit einem s.',
         Das: 'Hier passt auch „dieses“ oder „jenes“. Dann schreibt man „Das“ mit einem s.',
         dass: '„Dieses“ oder „welches“ passt hier nicht. Dann schreibt man „dass“ mit ss.',
         Dass: '„Dieses“ oder „welches“ passt hier nicht. Dann schreibt man „Dass“ mit ss.'
@@ -134,7 +134,7 @@ export const WHY = {
     argument: {
         Behauptung: 'Er sagt, was jemand meint: eine Behauptung.',
         'Begründung': 'Er sagt, warum das so ist: eine Begründung.',
-        Beispiel: 'Er erzählt von einem Fall, der dazu passt: ein Beispiel.'
+        Beispiel: 'Da wird ein einzelner Fall erzählt, keine Meinung und kein Grund: ein Beispiel.'
     },
     textKind: {
         'Märchen': 'Zauber, Wünsche, drei Proben oder „Es war einmal“: ein Märchen.',

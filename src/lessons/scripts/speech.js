@@ -34,7 +34,7 @@ const oneField = ({ groups, items }) => (random, grade) => {
     return {
         key: field,
         steps: [
-            { say: 'Wörter merkst du dir leichter in Gruppen. Was haben diese drei gemeinsam?', line: `${three}\n_`, answer: field, wrong: [x, y], help: 'Welches Wort klingt wie eins, das du kennst? Fang mit dem an.' },
+            { say: 'Wörter merkst du dir leichter in Gruppen. Was haben diese drei gemeinsam?', line: `${three}\n_`, answer: field, wrong: [x, y], help: 'Welches Wort kennst du schon? Fang mit dem an.' },
             { say: 'Welches Wort gehört noch dazu?', line: `${three}\n_`, answer: d, wrong: [pick(random, out(x)).text, pick(random, out(y)).text], help: 'Sag dir zu jedem Wort, was es heißt.' },
         ],
         alone: { say: `Und jetzt ganz allein! Wozu gehört „${last.text}“?`, line: `${last.text}: _`, answer: last.group, wrong: several(random, without(groups, last.group), 2), help: 'Wo begegnet dir das Wort? Denk dir einen Satz dazu aus.' },
@@ -63,24 +63,25 @@ const told = ({ tens, ones, join }, ten, one) => { const front = tens[ten - 2], 
 const joined = (language, words, telling) => (random, grade) => { // none of the words in the table is asked; tens and numbers made of two parts only from the class on in which the tasks have them
     const made = COUNTED[language], shown = words.map(([, number]) => Number(number)), teens = shuffled(random, made.teens.map((_, n) => n).filter((n) => !shown.includes(made.from + n))), tens = shuffled(random, [3, 4, 5, 6, 7, 8, 9].filter((ten) => !shown.includes(10 * ten) && (grade >= made.allTens || ten < 6)));
     const [a, b] = several(random, [2, 3, 4, 5, 6, 7, 8, 9], 2), one = integer(random, 1, 9), other = integer(random, 1, 9), typed = (word, answer, help) => ({ line: `${word} = _`, answer, help }), teen = (n) => typed(made.teens[n], made.from + n, telling.helps[0]), ten = (n) => typed(made.tens[n - 2], 10 * n, telling.helps[1]), both = (n, more) => typed(told(made, n, more), 10 * n + more, 'Teil das Wort: vorne der Zehner, hinten der Einer.');
-    const hasTens = grade >= made.someTens, hasBoth = grade >= made.both;
+    const hasTens = grade >= made.someTens, hasBoth = grade >= made.both, table = hasTens ? { say: telling.table, draw: { words } } : { say: telling.first.say, draw: { words: telling.first.words } };
     return {
         key: `${teens[0]} ${tens[0]}`,
         steps: [
-            { say: telling.table, draw: { words }, once: true },
+            { ...table, once: true },
             { say: telling.teen, ...teen(teens[0]) },
-            { say: telling.ten, ...(hasTens ? ten(tens[0]) : teen(teens[1])) },
+            { say: hasTens ? telling.ten : telling.more, ...(hasTens ? ten(tens[0]) : teen(teens[1])) },
             ...(hasBoth ? [{ say: telling.both(one), ...both(a, one) }] : []),
         ],
         alone: hasBoth ? both(b, other) : hasTens && random() < 0.5 ? ten(tens[1]) : teen(teens[2]),
     };
 };
 export const teenOrTy = joined('english', [['six*teen*', '16'], ['six*ty*', '60']], {
-    table: 'Hör auf das Ende! Auf -teen enden die Zahlen von 13 bis 19, auf -ty die Zehner.', teen: 'Welche Zahl ist das? Schau auf das Ende.', ten: 'Und diese hier?', both: () => 'Im Englischen kommt erst der Zehner, dann der Einer. Genau so, wie man es schreibt.',
-    helps: ['Hinten steht -teen, also eins und noch eine Ziffer.', 'Hinten steht -ty: Das ist ein glatter Zehner.'],
+    table: 'Hör auf das Ende! Auf -teen enden die Zahlen von 13 bis 19, auf -ty die Zehner.', first: { say: 'Hör auf das Ende! Bei -teen kommt zu der kleinen Zahl noch zehn dazu.', words: [['six', '6'], ['six*teen*', '16']] }, // before the tens are known
+    teen: 'Welche Zahl ist das? Schau auf das Ende.', ten: 'Und diese hier?', more: 'Und diese hier?', both: () => 'Im Englischen kommt erst der Zehner, dann der Einer. Genau so, wie man es schreibt.',
+    helps: ['Hinten steht -teen: Nimm die kleine Zahl vorn und zähl zehn dazu.', 'Hinten steht -ty: Das ist ein glatter Zehner.'],
 });
 export const diciOrAnta = joined('italian', [['se*dici*', '16'], ['sess*anta*', '60']], {
-    table: '„Dici“ kommt von dieci, zehn. Die Zehner enden auf -anta, nur venti und trenta nicht.', teen: 'Such das „dici“ in dem Wort. Was steht daneben?', ten: 'Und diese hier?', both: (one) => (one === 1 || one === 8 ? 'Erst der Zehner, dann der Einer. Vor uno und otto fällt ein Vokal weg.' : 'Im Italienischen kommt erst der Zehner, dann der Einer. Genau so, wie man es schreibt.'),
+    table: '„Dici“ kommt von dieci, zehn. Die Zehner enden auf -anta, nur venti und trenta nicht.', teen: 'Such das „dici“ in dem Wort. Was steht daneben?', ten: 'Welche Zahl ist das hier?', both: (one) => (one === 1 || one === 8 ? 'Erst der Zehner, dann der Einer. Vor uno und otto fällt ein Vokal weg.' : 'Im Italienischen kommt erst der Zehner, dann der Einer. Genau so, wie man es schreibt.'),
     helps: ['Zehn und noch etwas. Was erkennst du neben dem „dici“?', 'Es ist ein glatter Zehner. An welche kleine Zahl erinnert der Anfang?'],
 });
 
@@ -115,7 +116,7 @@ export function allGoodWishes(random) {
     return {
         key: one[1],
         steps: [
-            { say: '„Buon“ und „buona“ heißen „gut“. Dahinter steht, was man dem anderen wünscht.', draw: { words: [['sera', '*Abend*'], ['viaggio', '*Reise*'], ['compleanno', '*Geburtstag*']] }, once: true },
+            { say: '„Buon“ und „buona“ heißen „gut“. Dahinter steht, was man dem anderen wünscht.', draw: { words: [['giorno *Tag*', 'notte *Nacht*'], ['sera *Abend*', 'viaggio *Reise*'], ['compleanno', '*Geburtstag*']] }, once: true },
             { say: one[0], ...ask(one, two, three) },
             { say: two[0], ...ask(two, three, four) },
         ],

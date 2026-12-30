@@ -205,7 +205,7 @@ export const KIND_NAMES = {
     subjunctive: 'den Konjunktiv',
     term: 'Fachbegriffe in Deutsch',
     styleDevice: 'Stilmittel',
-    register: 'Sprachebenen',
+    register: 'Sprach\u00advarietäten',
     nominalisation: 'Nominali\u00adsierungen',
     alphabet: 'das ABC',
     dictionary: 'Nachschlagen im Wörterbuch',

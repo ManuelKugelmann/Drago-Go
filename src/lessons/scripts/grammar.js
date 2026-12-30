@@ -13,7 +13,7 @@ export function otherVowel(random) {
     return {
         key: verb,
         steps: [
-            { say: 'In der Vergangenheit bekommen viele Verben hinten -te. Manche ändern stattdessen ihren Vokal.', draw: { words: [['ich lache', 'ich lach*te*'], ['ich nehme', 'ich n*a*hm']] }, once: true },
+            { say: 'In der Vergangenheit bekommen viele Verben hinten -te. Andere ändern ihren Vokal, meist ohne -te.', draw: { words: [['ich lache', 'ich lach*te*'], ['ich nehme', 'ich n*a*hm']] }, once: true },
             { say: `Heute: Ich ${now} ${rest}. Und gestern?`, ...past },
             { say: 'Beim Sprechen sagst du es meistens mit „habe“ oder „bin“. Welche Form steht dann hinten?', ...perfect },
         ],
@@ -27,11 +27,11 @@ export function sameStem(random) {
     return {
         key: stem,
         steps: [
-            { say: `Eine Wortfamilie hat denselben Stamm, manchmal mit anderem Vokal. Wie heißt er bei „${verb}“?`, line: `${verb}: _`, answer: stem, wrong: [verb.slice(-2), stem.slice(0, 2)], help: `Lass bei „${verb}“ das Ende weg.` },
+            { say: `Verwandte Wörter haben denselben Stamm, manchmal mit anderem Vokal. Wie heißt er bei „${verb}“?`, line: `${verb}: _`, answer: stem, wrong: [verb.slice(-2), stem.slice(0, 2)], help: `Lass bei „${verb}“ das Ende weg.` },
             { say: 'Welches Wort hat denselben Stamm?', line: `${verb} – _`, answer: member, wrong: others, help: 'Es muss auch vom Sinn her passen.' },
-            { say: 'Manchmal wird im Stamm aus a ein ä. Darum hilft dir die Familie beim Schreiben.', line: `von „${from}“ kommt _`, answer: umlaut, wrong: [wrong], help: `Schau, welcher Buchstabe in „${from}“ steht.` },
+            { say: 'Manchmal wird im Stamm aus a ein ä und aus au ein äu. Die Familie hilft dir beim Schreiben.', line: `von „${from}“ kommt _`, answer: umlaut, wrong: [wrong], help: `Schau, welcher Buchstabe in „${from}“ steht.` },
         ],
-        alone: { line: `${verb} – _`, answer: member, wrong: others, help: 'Such das Stück, das gleich bleibt.' },
+        alone: { say: 'Ganz allein: Was gehört zur selben Familie?', line: `${verb} – _`, answer: member, wrong: others, help: 'Such das Stück, das gleich bleibt.' },
     };
 }
 
@@ -58,14 +58,14 @@ export function sharpAndAgain(random) {
         key: `${gap}${rest}`,
         steps: [
             { say: `${what}: ${open(gap)} Sprich es laut. Ist das ${vowel} kurz oder lang?`, line: `${gap.replace('_', '…')}: Das ${vowel} ist _`, answer: long ? 'lang' : 'kurz', wrong: [long ? 'kurz' : 'lang'], help: `Kannst du das ${vowel} lange ziehen?` },
-            { say: 'Klingt das s scharf, steht nach langem Vokal und nach au, ei, eu ein ß, nach kurzem ss.', ...sharp, help: 'Eben hast du gehört, ob er kurz oder lang ist.' },
+            { say: 'Klingt das s scharf, steht nach langem Vokal und nach au, ei, eu oft ß, nach kurzem meistens ss.', ...sharp, help: 'Eben hast du gehört, ob er kurz oder lang ist.' },
             { say: '„Wieder“ heißt noch einmal oder zurück. „Wider“ heißt gegen. Was passt hier?', ...which, help: 'Setz „noch einmal“ oder „gegen“ davor.' },
         ],
         alone: { given: `${what}:`, say: 'Und jetzt ganz allein!', ...sharp, help: `Zieh das ${vowel} in die Länge. Geht das?` },
     };
 }
 
-const TIMES = [['Perfekt', 'ich *bin* gelaufen'], ['Plusquamperfekt', 'ich *war* gelaufen'], ['Futur', 'ich *werde* laufen']];
+const TIMES = [['Perfekt', 'ich *bin* geflogen'], ['Plusquamperfekt', 'ich *war* geflogen'], ['Futur', 'ich *werde* fliegen']];
 /** One word or two, and which one helps. */
 export function whichHelper(random) {
     const [verb, now, then, third, helper, rest] = pick(random, CHANGED), before = { bin: 'war', habe: 'hatte' }[helper], names = ['Präsens', 'Präteritum', ...TIMES.map(([name]) => name)];
@@ -73,27 +73,27 @@ export function whichHelper(random) {
     return {
         key: verb,
         steps: [
-            { say: '„Ich laufe“ ist Präsens, „ich lief“ ist Präteritum. In diesen drei Zeiten hilft ein zweites Verb.', draw: { words: TIMES }, once: true },
-            { say: `„${said.Perfekt}“ Welche beiden Wörter gehören zusammen?`, line: 'Verb: _', answer: `${helper} … ${third}`, wrong: [`ich … ${third}`, `${helper} … ${rest.split(' ')[0]}`], help: 'Eins steht vorn, eins ganz am Ende.' },
+            { say: '„Ich fliege“ ist Präsens, „ich flog“ ist Präteritum. In diesen drei Zeiten hilft ein zweites Verb.', draw: { words: TIMES }, once: true },
+            { say: `„${said.Perfekt}“ Welche zwei Wörter bilden zusammen das Verb?`, line: 'Verb: _', answer: `${helper} … ${third}`, wrong: [`ich … ${third}`, `${helper} … ${rest.split(' ')[0]}`], help: 'Beide gehören zum Verb: Eins steht an zweiter Stelle, eins ganz am Ende.' },
             { say: `Hinten steht das Partizip, und vorn hilft „${helper}“. Welche Zeit ist das?`, line: 'Zeit: _', answer: 'Perfekt', wrong: ['Präteritum', 'Plusquamperfekt'], help: `„${helper}“ ist die Form für jetzt.` },
             { say: `Liegt etwas noch weiter zurück, steht auch „${helper}“ in der Vergangenheit.`, line: `Ich _ ${rest} ${third}.`, answer: before, wrong: [helper, 'werde'], help: `Wie heißt „ich ${helper}“ gestern?` },
             { say: 'Und was erst noch kommt?', line: `Morgen _ ich ${rest} ${verb}.`, answer: 'werde', wrong: [helper, before], help: 'Hinten steht diesmal der Infinitiv.' },
         ],
-        alone: { given: `„${said[last]}“`, say: 'Und jetzt ganz allein! Welche Zeit ist das?', draw: null, line: 'Zeit: _', answer: last, wrong: twoOf(random, names, last), help: 'Hat das Verb ein Wort oder zwei? Welches hilft?' },
+        alone: { given: `„${said[last]}“`, say: 'Und jetzt ganz allein! Welche Zeit ist das?', draw: null, line: 'Zeit: _', answer: last, wrong: twoOf(random, names, last), help: 'Besteht das Verb aus einem Wort oder aus zwei? Welches hilft dann mit?' },
     };
 }
 
 const PART_ROWS = [['Wem?', 'Dativobjekt'], ['Wen oder was?', 'Akkusativobjekt'], ['Wo?', 'Lokaladverbiale'], ['Wann?', 'Temporaladverbiale'], ['Wie?', 'Modaladverbiale'], ['Warum?', 'Kausaladverbiale']];
 /** The question first, then the name. */
 export function askForThePart(random) {
-    const [before, part, question, name] = pick(random, ASKED_PARTS), [other, asked, , last] = pick(random, ASKED_PARTS.filter((one) => one[3] !== name)), names = PART_ROWS.map(([, one]) => one), others = twoOf(random, names, name);
+    const [before, part, question, name] = pick(random, ASKED_PARTS), [other, asked, , last] = pick(random, ASKED_PARTS.filter((one) => one[3] !== name)), names = PART_ROWS.map(([, one]) => one), others = twoOf(random, names, name), beside = twoOf(random, names, last);
     return {
         key: part,
         steps: [
             { say: `Frag nach „${part}“. Welche Frage passt?`, line: `${before} ${part}.\n_`, answer: question, wrong: twoOf(random, PART_ROWS.map(([one]) => one), question), help: 'Stell die Frage und antworte nur mit diesen Wörtern.' },
             { say: 'Jede Frage gehört zu einem Satzglied. Such sie in der Tabelle!', draw: rowsWith(PART_ROWS, [name, ...others]), line: 'Satzglied: _', answer: name, wrong: others, help: 'Bleib in der Zeile mit deiner Frage.' },
         ],
-        alone: { given: `${other} ${asked}.`, say: `Und jetzt ganz allein! Was ist „${asked}“?`, draw: null, line: `${asked}: _`, answer: last, wrong: twoOf(random, names, last), help: 'Frag zuerst: wem, wen, wo, wann, wie oder warum?' },
+        alone: { given: `${other} ${asked}.`, say: `Und jetzt ganz allein! Was ist „${asked}“?`, draw: null, line: `${asked}: _`, answer: last, wrong: beside, helped: rowsWith(PART_ROWS, [last, ...beside]), help: 'Frag zuerst: wem, wen, wo, wann, wie oder warum?' },
     };
 }
 
@@ -107,25 +107,25 @@ export function littleWords(random) {
         steps: [
             { say: 'Ein Pronomen steht für ein Nomen oder einen Namen. Welches Wort ist hier eins?', line: `${whole}\n_`, answer: small, wrong: [adverb, preposition], help: 'Wer ist es? Dafür steht nur ein kurzes Wort.' },
             { say: `Eine Präposition steht vor einem Nomen, zum Beispiel „ohne“ oder „mit“. Such sie vor „${noun}“!`, line: 'Präposition: _', answer: preposition, wrong: [conjunction, small], help: 'Zeig mit der Hand, wo es ist. Welches Wort hast du gezeigt?' },
-            { say: 'Eine Konjunktion verbindet zwei Sätze. Leitet sie einen Nebensatz ein, heißt sie auch Subjunktion.', line: 'Konjunktion: _', answer: conjunction, wrong: [preposition, adverb], help: 'Schau hinter das Komma.' },
-            { say: 'Ein Adverb sagt, wann, wo oder wie etwas geschieht.', line: 'Adverb: _', answer: adverb, wrong: [small, conjunction], help: 'Es gehört zum Verb und braucht kein Nomen.' },
+            { say: 'Eine Konjunktion verbindet Wörter oder Sätze. Vor einem Nebensatz heißt sie auch Subjunktion.', line: 'Konjunktion: _', answer: conjunction, wrong: [preposition, adverb], help: 'Schau hinter das Komma.' },
+            { say: 'Ein Adverb sagt, wann, wo, wie oder warum etwas geschieht.', line: 'Adverb: _', answer: adverb, wrong: [small, conjunction], help: 'Es gehört zum Verb und braucht kein Nomen.' },
         ],
-        alone: { given: piece[last], say: `Und jetzt ganz allein! Welche Wortart ist „${kinds[last]}“?`, line: `${kinds[last]}: _`, answer: last, wrong: twoOf(random, names, last), help: 'Steht es für ein Nomen, vor einem Nomen, verbindet es Sätze, oder sagt es wann, wo, wie?' },
+        alone: { given: piece[last], say: `Und jetzt ganz allein! Welche Wortart ist „${kinds[last]}“?`, line: `${kinds[last]}: _`, answer: last, wrong: twoOf(random, names, last), help: 'Steht es für ein Nomen oder vor einem Nomen? Verbindet es Sätze? Oder sagt es, wann, wo oder wie?' },
     };
 }
 
 const CLAUSE_ROWS = [['den Grund', 'Kausalsatz'], ['das Ziel', 'Finalsatz'], ['die Bedingung', 'Konditionalsatz'], ['den Gegengrund', 'Konzessivsatz'], ['die Zeit', 'Temporalsatz']];
 /** What the clause tells, then its name; and the one that belongs to a noun. Condition and counter-reason come in class 7, as in the tasks. */
 export function whatItTells(random, grade) {
-    const known = ([, , , name, from = 1]) => from <= grade, rows = TELLING_CLAUSES.filter(known), names = CLAUSE_ROWS.map(([, one]) => one).filter((name) => rows.some((row) => row[3] === name)), [main, clause, tells, name] = pick(random, rows), [other, second, , last] = pick(random, rows.filter((one) => one[3] !== name)), others = twoOf(random, names, name), [begins, noun, wrong] = pick(random, NOUN_CLAUSES);
+    const known = ([, , , name, from = 1]) => from <= grade, rows = TELLING_CLAUSES.filter(known), names = CLAUSE_ROWS.map(([, one]) => one).filter((name) => rows.some((row) => row[3] === name)), [main, clause, tells, name] = pick(random, rows), [other, second, , last] = pick(random, rows.filter((one) => one[3] !== name)), others = twoOf(random, names, name), beside = twoOf(random, names, last), [begins, noun, wrong] = pick(random, NOUN_CLAUSES);
     return {
         key: clause,
         steps: [
             { say: 'Der Nebensatz sagt dir etwas zum Hauptsatz. Was nennt er hier?', line: `${main} ${clause}.\n_`, answer: tells, wrong: twoOf(random, rows.map(([, , one]) => one), tells), help: `Welche Frage beantwortet der Nebensatz: Warum? Wozu? Wann?${grade > 6 ? ' In welchem Fall? Oder trotz was?' : ''}` },
             { say: 'Such das in der Tabelle. Wie heißt so ein Nebensatz?', draw: rowsWith(CLAUSE_ROWS, [name, ...others]), line: '_', answer: name, wrong: others, help: 'Bleib in deiner Zeile.' },
-            { say: 'Ein Relativsatz ist anders: Er beschreibt ein Nomen. Welches ist es hier?', draw: null, line: `${begins}\n_`, answer: noun, wrong: [wrong], help: 'Es steht direkt vor dem Komma.', once: true },
+            { say: 'Ein Relativsatz ist anders: Er beschreibt ein Nomen. Welches ist es hier?', draw: null, line: `${begins}\n_`, answer: noun, wrong: [wrong], help: 'Es steht direkt vor dem ersten Komma.', once: true },
         ],
-        alone: { draw: null, line: `${other} ${second}.\n_`, answer: last, wrong: twoOf(random, names, last), help: grade > 6 ? 'Was nennt er: Grund, Ziel, Bedingung, Gegengrund oder Zeit?' : 'Was nennt er: Grund, Ziel oder Zeit?' },
+        alone: { draw: null, line: `${other} ${second}.\n_`, answer: last, wrong: beside, helped: rowsWith(CLAUSE_ROWS, [last, ...beside]), help: grade > 6 ? 'Was nennt er: Grund, Ziel, Bedingung, Gegengrund oder Zeit?' : 'Was nennt er: Grund, Ziel oder Zeit?' },
     };
 }
 
@@ -152,7 +152,7 @@ export function toldOn(random) {
             { say: 'Erzählst du weiter, was jemand gesagt hat, nimmst du den Konjunktiv I. Er kommt vom Infinitiv.', draw: { words: [['lesen', 'er les*e*'], ['gehen', 'sie geh*e*']] }, once: true },
             { say: `Nimm „${verb}“. Hinten bleibt nur ein -e stehen.`, line: `${verb}: er _`, answer: told, wrong: [now], help: `Lass bei „${verb}“ das n am Ende weg.` },
             { say: 'Setz das in den Satz ein.', ...ask, help: 'Du sagst nur weiter, was du gehört hast.' },
-            { say: 'Nur „sein“ macht es anders. Wie heißt sein Konjunktiv I? Du kennst ihn aus Nachrichten.', line: 'Er sagt, er _ krank.', answer: 'sei', wrong: ['ist', 'war'], help: 'Es ist ein ganz kurzes Wort mit s am Anfang.', once: true },
+            { say: 'Nur „sein“ macht es anders. Wie heißt sein Konjunktiv I? Du kennst ihn aus den Nachrichten.', line: 'Er sagt, er _ krank.', answer: 'sei', wrong: ['ist', 'war'], help: 'Es ist ein ganz kurzes Wort mit s am Anfang.', once: true },
         ],
         alone: { say: 'Und jetzt ganz allein, im Konjunktiv I!', ...ask, help: 'Denk an den Infinitiv und lass das n weg.' },
     };
@@ -167,7 +167,7 @@ export function madeIntoNouns(random) {
             { say: 'Eine Endung macht aus Verben und Adjektiven Nomen. An ihr erkennst du meistens auch den Artikel.', draw: { words: [['die', 'Lös*ung*, Klug*heit*, Sauber*keit*'], ['das', 'Geheim*nis*, Eigen*tum*']] }, once: true },
             { say: `Welches Nomen gehört zu „${word}“?`, ...ask, help: 'Sag alle drei laut. Welches hast du schon gehört?' },
             { say: 'Und welcher Artikel gehört dazu?', line: `_ ${noun}`, answer: article, wrong: [article === 'die' ? 'das' : 'die'], help: 'Such seine Endung oben in einer der Zeilen.' },
-            { say: 'Nach „beim“, „zum“ oder „das“ wird sogar ein ganzes Verb zum Nomen. Wie schreibst du es dann?', line: after[0], answer: after[1], wrong: [after[2]], help: 'Nomen haben einen großen Anfang.' },
+            { say: 'Nach „beim“, „zum“ oder „das“ wird der Infinitiv zum Nomen. Wie schreibst du ihn dann?', line: after[0], answer: after[1], wrong: [after[2]], help: 'Nomen schreibt man groß.' },
         ],
         alone: { ...ask, help: 'Welche Endung klingt richtig?' },
     };

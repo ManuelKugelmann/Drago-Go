@@ -59,7 +59,7 @@ export function twoIntoOne(random) {
 /** Noun and verb stay two words, until something before them makes one noun of them. */
 export function apartOrTogether(random) {
     const [noun, verb, apart, asNoun] = pick(random, DOING), forms = [`${noun} ${verb}`, `${noun}${verb}`, `${noun.toLowerCase()}${verb}`];
-    const ask = (which, line) => ({ line, answer: forms[which], wrong: forms.filter((_, i) => i !== which), help: 'Steht „das“, „beim“ oder „zum“ davor? Nur dann ist es ein Nomen.' });
+    const ask = (which, line) => ({ line, answer: forms[which], wrong: forms.filter((_, i) => i !== which), help: 'Steht „das“, „beim“ oder „zum“ davor? Dann ist es ein Nomen.' });
     return {
         key: noun,
         steps: [
@@ -71,7 +71,7 @@ export function apartOrTogether(random) {
     };
 }
 
-const ASKS = ['Sagt da jemand, was er meint?', 'Welche Frage beantwortet das: warum?', 'Ist das einmal so geschehen?'];
+const ASKS = ['Sagt da jemand, was er meint?', 'Beantwortet das die Frage: Warum?', 'Wird da von einem einzelnen Fall erzählt?'];
 /** What somebody thinks, why, and one case of it: always about the same matter. */
 export function claimReasonCase(random) {
     const matter = pick(random, MATTERS), ask = (which) => ({ line: '_', answer: ARGUMENT_NAMES[which], wrong: without(random, ARGUMENT_NAMES, ARGUMENT_NAMES[which]), help: ASKS[which] }), last = integer(random, 0, 2);

@@ -225,9 +225,10 @@ export const COMPOUNDS = [
 ];
 
 // A few words from the middle of a sentence, in small letters; which one is the noun and gets a capital.
+const MADE_OF_VERBS = ['lachen', 'singen', 'laufen', 'warten', 'rufen', 'kochen', 'aufstehen', 'flüstern', 'überlegen', 'essen'];
 const capital = (text) => {
     const [first, middle, noun] = text.split(' ');
-    return { text, forms: [noun, middle, first] };
+    return { text, forms: [noun, middle, first], rule: MADE_OF_VERBS.includes(noun) ? 'capitalVerb' : 'capitalNoun' };
 };
 export const CAPITALS = [
     'ein kleiner vogel', 'das rote auto', 'der alte baum', 'eine süße katze', 'mein neuer ball', 'die helle sonne',
