@@ -8,6 +8,7 @@
   fire           the boulders stand on the ground again: shadows and small stones at their feet, out of the painting in one piece (encounter-fire.webp)
   field-wide     no smear in the wood, no end of a way beside the bush on the left
   place-snow     the short waterfall beside the way to the crystal has a foot instead of a blurred bar of snow across its pool; the bank and the edge of the way beside it whole again
+  cave-walls     the walls of cave and desert (adventure/ground-*-wall.webp) without three scribbles of the painter; then paint-underground.py vein
   place-forest   (after light-place.py) water instead of grass under the lower waterfall, where a dragon lays stepping stones; the foot of the rock beside it whole again
 
   python scripts/mend-paintings.py [folder] [place …]     writes public/art/deep/<place>-*.webp and their sums in one-tone.json, or only pictures to look at into the folder
@@ -47,6 +48,7 @@ RIDGE = ((0, 604), (105, 564), (298, 616), (390, 584), (477, 620), (564, 601), (
 SKY = dict(clear=9, line=13, dark=0.13, wide=2, calm=7, crisp=0.6, star=0.05)  # px above the ridge that stay; px: thinner than this is a line, from this share darker than beside it; px around it; px: an edge is smoothed over so much; how much crisper it is made then; a star is so much lighter than beside it
 MOON, SPRAY = (773, 207, 62), ((735, 262, 812, 330), (0, 0, 640, 330))  # middle and radius; where dots beside a cloud are no stars
 SMEAR = (((152, 625), (206, 625), (206, 632.6), (152, 632.6)), (112, 616, 246, 632)),  # of the meadow, in the wood behind the field
+SCRIBBLES = (((302, 339), (314, 339), (314, 365), (302, 365)), (286, 326, 313, 380)), (((433, 455), (453, 455), (451, 475), (433, 477)), (400, 438, 438, 472)), (((128, 387), (134.6, 387), (134.6, 413), (128, 413)), (110, 380, 134, 420))  # of both walls: where, and the box its stone is taken from
 STUMP, MEADOW = ((274, 651), (290, 640), (304, 632.6), (322, 632.6), (329, 638), (332, 646), (331, 651), (332.5, 660), (332, 664), (274, 664)), 64  # the end of a way that leads nowhere, up to the edge of the bush; so many px to the left there is grass
 SIDES = ((-20, 935), (236, 935), (240, 1040), (228, 1130), (205, 1200), (216, 1364), (-20, 1364)), ((512, 1010), (560, 1000), (788, 935), (788, 1364), (724, 1364), (674, 1284), (612, 1268), (585, 1210), (512, 1200))  # of the upright fire land: the ground beside the middle, where the dragon stands
 TRUNK = ((250.8, 798), (254.2, 819), (258.2, 853.6), (274.6, 853.2), (290, 852), (292.6, 850.6), (293.6, 825), (292.2, 798))  # the foot of the cactus in the upright desert, from where it is whole
@@ -265,6 +267,10 @@ def grounded():
     yield 'fire-near', near
 
 
+def walls():
+    for land in ('cave', 'desert'): yield f'adventure/ground-{land}-wall', without(painting(f'ground-{land}-wall', folder='adventure/'), SCRIBBLES)
+
+
 def layers(place, spots=(), cut=lambda near: near):
     behind, near = without(painting(f'{place}-behind'), spots), cut(painting(f'{place}-near')); there = near[..., 3:]
     laid = np.dstack([near[..., :3] * there, there]); seen = behind * (1 - there) + laid[..., :3]
@@ -272,7 +278,7 @@ def layers(place, spots=(), cut=lambda near: near):
     done = smoothed(laid, seen); yield f'{place}-near', np.dstack([done[..., :3] / np.maximum(done[..., 3:], 1 / 255), done[..., 3:]])
 
 
-PLACES = {'desert': cactus, 'fire': grounded, 'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'place-forest': ford, 'place-snow': pool, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
+PLACES = {'cave-walls': walls, 'desert': cactus, 'fire': grounded, 'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'place-forest': ford, 'place-snow': pool, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
 
 
 if __name__ == '__main__':
@@ -283,6 +289,6 @@ if __name__ == '__main__':
                 if not folder: (ART / f'deep/{name}').write_text(values, newline='\n')
                 continue
             picture = Image.fromarray((values.clip(0, 1) * 255).round().astype(np.uint8))
-            if folder: picture.save(folder / f'{name}.png', compress_level=1); continue
-            file = ART / f'deep/{name}.webp'; picture.save(file, quality=QUALITY.get(name, 84), method=6); sums.update({one: hashlib.sha1(file.read_bytes()).hexdigest() for one in (f'deep/{name}',) if one in sums}); print(name, file.stat().st_size)
+            if folder: picture.save(folder / f'{Path(name).name}.png', compress_level=1); continue
+            key = name if '/' in name else f'deep/{name}'; file = ART / f'{key}.webp'; picture.save(file, quality=QUALITY.get(name, 84), method=6); sums.update({one: hashlib.sha1(file.read_bytes()).hexdigest() for one in (key,) if one in sums}); print(name, file.stat().st_size)
     if not folder: NOTES.write_text(json.dumps(sums, indent=1) + '\n', newline='\n')
