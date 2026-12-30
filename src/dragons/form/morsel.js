@@ -47,7 +47,7 @@ const bodies = new WeakMap(); // picture -> { geometry, texture, core: [x, y] wh
 function bodyOf(image) {
     if (!bodies.has(image)) {
         const [wide, high] = sizeOf(image), side = Math.max(wide, high), canvas = Object.assign(document.createElement('canvas'), { width: side, height: side });
-        canvas.getContext('2d').drawImage(image, (side - wide) / 2, (side - high) / 2);
+        canvas.getContext('2d', { willReadFrequently: true }).drawImage(image, (side - wide) / 2, (side - high) / 2); // else reading its points waits for all the graphics chip has to do just then: up to 0.4 s
         const points = pointsOf([canvas], LOOKS, LOOKS), pixel = (share) => Math.min(LOOKS - 1, Math.floor(share * LOOKS)), covers = (u, v) => u >= 0 && v >= 0 && u <= 1 && v <= 1 && points[(pixel(1 - v) * LOOKS + pixel(u)) * 4 + 3] > THERE, net = puffed(covers, CELLS), geometry = new BufferGeometry();
         const upright = (list) => list.map((_, i) => (i % 3 === 0 ? list[i] : i % 3 === 1 ? list[i + 1] : -list[i - 1])); // there up is z, here it is y
         geometry.setAttribute('position', new BufferAttribute(upright(net.positions), 3));
