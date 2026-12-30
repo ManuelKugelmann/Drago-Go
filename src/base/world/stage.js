@@ -20,7 +20,7 @@ import { flightIn } from './framing.js';
 import { cropped } from '../../scene3d/crop.js';
 import { hourIn } from './hours.js';
 import { bedOf, homesIn, looksFrom, pieceIn, standsIn } from './room.js';
-import { PAINTED, TALL, hiddenShare, pointIn, reach } from './spots.js';
+import { PAINTED, TALL, hiddenShare, pointIn, reach, withRims } from './spots.js';
 import { loadDeep } from './deep.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 
@@ -194,7 +194,8 @@ export async function createWorldStage(canvas, world, arrival) {
         const foot = project(eye, [x, up, z]), head = project(eye, [x, up + tall, z]), [wide, high] = onScreen.size(), y = (value) => ((1 - value) / 2) * high;
         return { x: ((foot.x + 1) / 2) * wide, y: y(foot.y), height: y(foot.y) - y(head.y) };
     };
-    if (deep) deep.rims(stage, [...homes, brood].flatMap((home) => home?.nest ?? []));
+    const nests = [...homes, brood].flatMap((home) => home?.nest ?? []), rimmed = deep && withRims(deep.depth, nests);
+    if (deep) deep.rims(stage, nests);
     const ambient = deep && hangInDepth(stage, ground.art, { pointAt: (x, y, away) => pointIn(ground, x, y, away), depth: deep.depth, across: PAINTED * reach(ground) });
     if (!await stage.ready()) { leave(); return null; } // the first picture makes nobody wait
     deep?.letGo(); // the graphics card has the painting now: the page need not hold it too
@@ -246,7 +247,7 @@ export async function createWorldStage(canvas, world, arrival) {
         /** Where a piece of rubble lies in this cavern (room.js). */
         pieceIn: (piece, high, shape) => pieceIn(world, piece, high, shape, deep?.depth),
         /** How much of a dragon that stands there the child would not see, 0 .. 1: behind what is painted, or below the window. */
-        unseen(at, long, tall) { return seen(cameraAt(INSIDE), { at, tall }).y > canvas.clientHeight * 1.04 ? 1 : deep ? hiddenShare(world.picture, deep.depth, at, long, tall) : 0; },
+        unseen(at, long, tall) { return seen(cameraAt(INSIDE), { at, tall }).y > canvas.clientHeight * 1.04 ? 1 : deep ? hiddenShare(world.picture, rimmed, at, long, tall) : 0; },
         /** Something lies or flies there, as deep in the dark as who sleeps there; shade: it lies on the ground and throws a shadow; art: the name of its picture, if light shall fall on its form; glow: it is light, so strong. The picture never changes, unless it is live. */
         stand(key, picture, { at, width, height, below = 0, shade = false, art = null, live = false, glow = 0 }) {
             const { below: sunk = 0, ...rooted } = art ? rootedIn(art, height).sheet : {}; // a stone lies in the ground, it does not hang over it

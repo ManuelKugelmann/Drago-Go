@@ -30,7 +30,7 @@ function shadeByRim(picture, { below, gives }) {
     ctx.restore();
 }
 
-/** level(work): work() is done while the page lies as at rest, however the child has moved the view. -> { live(list, things), place(), follow(), placeOf(id), solidsBut(id), bowOf(id), buttonOf(id), at(x, y, from) } */
+/** level(work): work() is done while the page lies as at rest, however the child has moved the view. -> { live(list, things), place(), follow(), placeOf(id), solidsBut(id), matesOf(id), bowOf(id), buttonOf(id), at(x, y, from) } */
 export function createHomes({ node, stage, world, level, onPick, onThing }) {
     const spots = stage.homes;
     const all = element('div', 'world-homes'), row = element('div', 'world-wishes world-things');
@@ -164,6 +164,8 @@ export function createHomes({ node, stage, world, level, onPick, onThing }) {
         placeOf: (id) => (homes.has(id) ? spots[homes.get(id).spot] : null),
         /** Those who are there, all but one. */
         solidsBut: (id) => [...homes].filter(([other, one]) => other !== id && !one.now.gone).flatMap(([, one]) => restingAt(spots[one.spot], one.now.look.pose)),
+        /** The others that stand on the ground: { at, tall } each. */
+        matesOf: (id) => [...homes].filter(([other, one]) => other !== id && !one.now.gone && !spots[one.spot].nest).map(([, one]) => spots[one.spot]),
         /** How far aside it goes on its way to the front, round those who are there. */
         bowOf(id, more = []) {
             if (!homes.has(id)) return 0;

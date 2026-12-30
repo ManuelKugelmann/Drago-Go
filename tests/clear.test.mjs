@@ -5,7 +5,7 @@ import { MATERIALS, enough, gather, spend, validMaterials } from '../src/care/ma
 import { INSIDE, cameraOn } from '../src/base/world/flight.js';
 import { flightIn } from '../src/base/world/framing.js';
 import { besideOf, homesIn, pieceIn, restingAt, solidOf, thingsIn } from '../src/base/world/room.js';
-import { TALL, depthIn, hiddenShare } from '../src/base/world/spots.js';
+import { TALL, depthIn, hiddenShare, sharedBy, withRims } from '../src/base/world/spots.js';
 import { extentsOf } from '../src/dragons/extents.js';
 import { lying } from '../src/space/solids.js';
 import { coat } from '../src/clear/coat.js';
@@ -83,12 +83,12 @@ test('no piece lies in a dragon, in a thing or in another piece, and every one i
     for (const [name, [view, pieces]] of views) {
         const world = WORLDS[view], depth = depthIn(numbersOf(`${world.picture.deep}-wide`), world.picture), daily = name.endsWith('daily');
         const placed = pieces.map((piece) => ({ piece, shape: SHAPES[piece.kind], ...pieceIn(world, piece, RUBBLE[piece.kind].high, SHAPES[piece.kind], depth) }));
-        const others = daily ? [...homesIn(world, depth).map((home) => restingAt(home)), thingsIn(world)] : [];
+        const homes = homesIn(world, depth), rimmed = withRims(depth, homes.flatMap(({ nest }) => nest ?? [])), others = daily ? [...homes.map((home) => restingAt(home)), thingsIn(world)] : [];
         for (const [i, one] of placed.entries()) {
             for (const [k, other] of others.entries()) if (other.length) assert.ok(gapBetween([solidOf(one)], other) > -0.02, `${name}: ${one.piece.kind} at ${one.piece.x} in ${k}: ${gapBetween([solidOf(one)], other).toFixed(2)}`);
             const rest = placed.filter((other) => other.piece.x !== one.piece.x).map((other) => solidOf(other));
             assert.ok(gapBetween([solidOf(one)], rest) > 0, `${name}: ${one.piece.kind} at ${one.piece.x} touches another one`);
-            const tall = TALL * 0.68, long = extentsOf(1, 'stand').long * tall, hidden = (at) => hiddenShare(world.picture, depth, at, long, tall), still = [...rest, ...others.flat()], stands = besideOf(one, long, tall, still, hidden);
+            const tall = TALL * 0.68, long = extentsOf(1, 'stand').long * tall, hidden = (at) => hiddenShare(world.picture, rimmed, at, long, tall), still = [...rest, ...others.flat()], stands = besideOf(one, long, tall, still, hidden);
             assert.ok(gapBetween([lying(stands.at, long, tall * 0.3)], still) > 0, `${name}: no room to work at ${one.piece.kind}, ${one.piece.x}`);
             const { front } = world.flight, comes = lying(front, extentsOf(1, 'stand').long * TALL, TALL * 0.3);
             if (daily) assert.ok(one.at[2] < front[2] && gapBetween([solidOf(one)], [comes]) > 0, `${name}: ${one.piece.kind} at ${one.piece.x} lies in or before the dragon that comes to the child`);
@@ -99,6 +99,15 @@ test('no piece lies in a dragon, in a thing or in another piece, and every one i
             }
         }
     }
+});
+
+test('the front rim of a nest hides who stands behind it, its opening and what is beside it do not; who stands beside a mate covers nothing of it', () => {
+    const nest = { x: 0.5, lip: 0.7, half: 0.1 }, far = () => 10, rimmed = withRims(far, [nest]);
+    assert.ok(rimmed(0.5, 0.72) < 10 && rimmed(0.5, 0.69) === 10 && rimmed(0.7, 0.72) === 10 && rimmed(0.5, 0.9) === 10);
+    const box = (x, height = 100) => ({ x, y: 200, height });
+    assert.equal(sharedBy(box(0), box(0), 0.8), 1);
+    assert.equal(sharedBy(box(0), box(80), 0.8), 0);
+    assert.ok(Math.abs(sharedBy(box(0), box(40), 0.8) - 0.5) < 1e-9 && sharedBy(box(0, 200), box(0), 0.8) === 1);
 });
 
 test('what comes loose trembles, throws crumbs that fall, and is gone in the end', () => {
