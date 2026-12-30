@@ -28,6 +28,11 @@ export const HEAPS_IN = {
         { id: 'f', kind: 'boulder-3', x: 0.52, tall: 0.085 },
         { id: 'g', kind: 'boulder-1', x: 0.6, tall: 0.07 },
     ],
+    // what a dragon leads the child to: three right answers
+    library: [{ id: 'a', kind: 'boulder-1', x: 0.4, tall: 0.15 }, { id: 'b', kind: 'log', x: 0.6, tall: 0.13 }],
+    garden: [{ id: 'a', kind: 'log', x: 0.38, tall: 0.16 }, { id: 'b', kind: 'reeds', x: 0.64, tall: 0.14 }, { id: 'c', kind: 'boulder-3', x: 0.5, tall: 0.11 }],
+    market: [{ id: 'a', kind: 'boulder-2', x: 0.6, tall: 0.15 }, { id: 'b', kind: 'boulder-3', x: 0.4, tall: 0.14 }],
+    hollow: [{ id: 'a', kind: 'crystal', x: 0.4, tall: 0.15 }, { id: 'b', kind: 'boulder-3', x: 0.62, tall: 0.12 }],
 };
 
 // What comes by itself in an open cavern (src/clear/daily.js), by its view, and where there is room for it, away from who lives there.

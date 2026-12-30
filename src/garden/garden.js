@@ -37,6 +37,7 @@ import { change, finish, lookOf, validGarden } from './rules.js';
 import { WILD_PLANTS, sceneSvg, shiningSvg, wildPath } from './scene.js';
 import { createStage } from './stage.js';
 import { beyond, gardenView, guideSpot, missingText, signSpot, touchBoxes } from './view.js';
+import { whatIsOpen } from '../unlock/unlock.js';
 
 const BUILT_MS = 900;
 const EDGE = { wide: 126, high: 140 }; // px: so far from the lower corners a sign with a price would lie under the signpost that points there
@@ -66,7 +67,7 @@ export async function openGarden() {
     const shows = leader ?? await helper();
     let stars = await gardenStars();
     let garden = validGarden(await load('garden', null)), seen = await askedLately();
-    const keeper = await createKeeper({ load, update, earnStars, emit });
+    const [keeper, knows] = await Promise.all([createKeeper({ load, update, earnStars, emit }), whatIsOpen()]);
 
     return new Promise((done) => {
         const screen = element('div', 'garden');
@@ -93,7 +94,7 @@ export async function openGarden() {
             [stars, seen] = await Promise.all([gardenStars(), askedLately()]);
             if (screen.isConnected) showSteps();
         };
-        const ways = { farm: openFarm, land: openLand, market: toMarket }, posts = Object.entries(POSTS).map(([id, { at: [x, y], short, name, left }]) => {
+        const ways = { farm: openFarm, land: openLand, market: toMarket }, posts = Object.entries(POSTS).filter(([id]) => id !== 'market' || knows(id)).map(([id, { at: [x, y], short, name, left }]) => {
             const post = button(`garden-post${left ? ' garden-points-left' : ''}`, '');
             post.append(arrow(), element('span', '', short));
             post.setAttribute('aria-label', name);

@@ -8,7 +8,7 @@ import { STARS_FOR } from '../src/garden/stars.js';
 import { farthest, keepsakes } from '../src/base/rules.js';
 import { ISLANDS } from '../src/data/islands.js';
 import { SAVE_VERSION } from '../src/adventure/rules.js';
-import { baseBalance, canDiscover, closedRooms, dig, discover, found, isOpen, roomLights, spentOnBase, tasksLeft, validBase } from '../src/base/rules.js';
+import { baseBalance, canDiscover, closedRooms, dig, discover, found, homeNow, isOpen, roomLights, spentOnBase, tasksLeft, validBase } from '../src/base/rules.js';
 
 const EMPTY = validBase(null), tasksOf = (id) => allHits(HEAPS_IN[id]);
 const digAll = (base, id) => { let next = base; for (let i = 0; i < 20; i++) next = dig(next, id); return next; };
@@ -18,9 +18,10 @@ test('the plan is sound: known rooms, reachable in order, kinds and targets fit'
     assert.equal(ids.size, DISCOVERIES.length);
     for (const one of DISCOVERIES) {
         assert.ok(ROOMS.some((room) => room.id === one.room), `${one.id}: no room ${one.room}`);
-        assert.ok(one.cost > 0 && tasksOf(one.id) > 0 && one.name && one.line);
+        assert.ok((one.shown ? one.cost === 0 : one.cost > 0) && tasksOf(one.id) > 0 && one.name && one.line);
         for (const before of one.after) assert.ok(ids.has(before) && before !== one.id);
-        if (one.kind === 'passage') assert.ok(one.target === 'adventure' && one.looks.length === 0, one.id);
+        if (one.shown) assert.equal(one.looks.length, 0, one.id);
+        else if (one.kind === 'passage') assert.ok(one.target === 'adventure' && one.looks.length === 0, one.id);
         else { assert.equal(one.kind, 'room'); assert.ok(one.looks.length >= 2, one.id); }
     }
     let base = EMPTY;
@@ -31,11 +32,11 @@ test('the plan is sound: known rooms, reachable in order, kinds and targets fit'
     assert.equal(closedRooms(base).size, 0);
 });
 
-test('the home starts with a place to sleep and to eat, and the book is never locked away', () => {
+test('the home starts with a place to sleep and to eat, and the way out', () => {
     const closed = closedRooms(EMPTY);
     for (const mood of ['hungry', 'sick']) assert.ok(!closed.has(ROOM_FOR_MOOD[mood]), mood);
     const open = ROOMS.filter((room) => !closed.has(room.id));
-    for (const id of ['pantry', 'nest', 'gate']) assert.ok(open.some((room) => room.id === id), id); // the way out, the basket and the book lie on the ledge in front
+    for (const id of ['pantry', 'nest', 'sky']) assert.ok(open.some((room) => room.id === id), id); // the basket and the board with today's goals lie on the ledge in front
 });
 
 test('a new child sees the home change on the first day', () => {
@@ -75,7 +76,8 @@ test('a discovery needs its tasks, its stars and a light that exists; stars are 
     assert.equal(discover(done, 99, 'play', 'warm'), done, 'done is done');
     assert.equal(tasksLeft(done, 'play'), 0);
     assert.deepEqual(roomLights(done), { play: '#8fe3ff' });
-    assert.ok(!closedRooms(done).has('play') && closedRooms(done).has('sea') && !closedRooms(EMPTY).has('nook'), 'the library is open from the first day');
+    assert.ok(!closedRooms(done).has('play') && closedRooms(done).has('sea'));
+    assert.ok(closedRooms(EMPTY).has('nook') && !closedRooms(homeNow(null, null)).has('nook'), 'a dragon leads a new child to the library, for all others it is open');
     const way = digAll(done, 'sea');
     assert.equal(canDiscover(way, 99, 'sea', 'warm'), false);
     assert.equal(discover(way, 99, 'sea', true).done.sea, true);

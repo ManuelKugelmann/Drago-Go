@@ -8,7 +8,7 @@ import { createStore } from '../src/storage/store.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOON = 20000 * DAY + DAY / 2;
-const ALL = { friend: true, hungry: true, game: true, room: true, crystal: true, gems: true, meal: true, field: true, ripe: true, litter: true, tidy: true };
+const ALL = { friend: true, hungry: true, game: true, room: true, crystal: true, gems: true, meal: true, field: true, ripe: true, litter: true, tidy: true, market: true, library: true, sea: true };
 const NEW_PLAYER = { friend: false, hungry: false, game: false, room: true };
 const byId = (id) => QUESTS.find((goal) => goal.id === id);
 const fresh = (now = NOON, possible = ALL) => today(null, now, possible, QUESTS, QUESTS_PER_DAY);
@@ -24,7 +24,7 @@ test('the pool is well formed', () => {
 });
 
 test('every day gets three reachable goals, no event twice, one outside goal at most when others exist', () => {
-    const states = [ALL, NEW_PLAYER, { ...ALL, hungry: false }, { ...ALL, game: false }, { ...ALL, room: false }, { friend: true, hungry: false, game: false, room: false }];
+    const states = [ALL, NEW_PLAYER, { ...ALL, hungry: false }, { ...ALL, game: false }, { ...ALL, room: false }, { friend: true, hungry: false, game: false, room: false, market: true, library: true, sea: true }];
     const seen = new Set();
     for (const possible of states) {
         for (let day = 20000; day < 20060; day++) {
@@ -111,7 +111,7 @@ function setUp({ possible = ALL } = {}) {
 }
 
 test('the keeper counts events from the start, pays each finished goal once and tells the others', async () => {
-    const { keeper, store, emit, emitted, paid, settle } = setUp({ possible: { friend: true, hungry: true } }); // of the work about the house only the market and feeding, of the rest only learning, going out and adventures
+    const { keeper, store, emit, emitted, paid, settle } = setUp({ possible: { friend: true, hungry: true, market: true, library: true, sea: true } }); // of the work about the house only the market and feeding, of the rest only learning, going out and adventures
     const stop = keeper.start();
     await settle();
     const goals = (await keeper.view()).goals;

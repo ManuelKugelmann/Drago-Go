@@ -180,3 +180,7 @@ export const WORLDS = {
         flight: flight(hollow('', '', 0.6)),
     },
 };
+
+// The ways a dragon leads the child to (`shown` in DISCOVERIES, data/base.js), as long as they are blocked: like the one to the sea each is a cavern with nobody in it, in the painting of another one.
+const blocked = (world) => ({ ...world, homes: [], stands: {}, seen: WORLDS.sea.seen });
+Object.assign(WORLDS, { garden: blocked(WORLDS['cave-forest']), station: blocked(WORLDS['cave-mountain']), world: blocked(WORLDS.nests) });

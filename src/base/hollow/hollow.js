@@ -113,7 +113,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     function travel(seconds) {
         const most = calm() ? 0 : TRAVELLERS[detail('scene')] ?? 0, relief = scene.relief();
         if (!relief || camera) return;
-        const free = [...stands].filter(([, one]) => one.picture && !one.state.asleep && !one.state.needs.length).map(([id, one]) => ({ id, room: one.room, place: one.place, friend: one.state.friend, look: optionsOf(one.state.resident) }));
+        const free = [...stands].filter(([, one]) => one.picture && !one.state.asleep && !one.state.needs.length && doors.get(one.room).room.state === 'open').map(([id, one]) => ({ id, room: one.room, place: one.place, friend: one.state.friend, look: optionsOf(one.state.resident) }));
         away = travellers.step(seconds, { dragons: free, doors: [...doors.values()].filter(({ room }) => room.state === 'open').map(({ room }) => room.id), relief, size: SHARP, most });
         scene.travel(away);
     }
@@ -279,7 +279,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
                 if (door.drawn !== look) {
                     door.drawn = look;
                     door.sign.textContent = name;
-                    if (room.state === 'work') door.sign.insertAdjacentHTML('beforeend', ` · ${cost} ${kitMark('star', '⭐')}`);
+                    if (cost) door.sign.insertAdjacentHTML('beforeend', ` · ${cost} ${kitMark('star', '⭐')}`);
                 }
                 const atHome = room.friends.map(facts.friendOf).filter((one) => !one.gone), needs = [...new Set(atHome.flatMap((one) => one.needs))].join(' ');
                 door.asks = atHome.find((one) => one.needs.length)?.friend.id;
@@ -318,6 +318,9 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         egg(picture) { opening.then(() => { scene?.egg(picture); loop.wake(); }); },
         fly(to) { camera = to; host.classList.toggle('base-flying', Boolean(to)); if (to) loop.wake(); },
         camera: () => look,
+        /** Where the view is when whoever stands before this opening is seen; and from now on it is there. */
+        viewOf: (id) => lookFor([id], now, ...size()),
+        lookAt(to) { this.fly(null); look = to; follow(); },
         /** How much of the picture's width and height the window shows, 0 .. 1. */
         seenPart: () => size().map((side, i) => Math.min(1, side / (now.size[i] * now.unit * look.zoom))),
         doorAt: (x, y, reach) => doorAt(now.doors, ...pointAt(look, [x, y], ...size()), reach),

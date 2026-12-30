@@ -36,11 +36,12 @@ function favourites(friends, rooms, part, tired) {
 /**
  * residents: [{ friend: { id, category, since }, mood, tired: it wants to sleep, whatever else it needs }] in the order they should be served (neediest first).
  * closed: Set of ids of caverns that are not discovered yet. staying: Map of friend id -> cavern for those that are to stay where they are. part: the day and its part, as '20444/dusk'.
+ * ahead: { friend: id, room: id of a cavern }: it stands before an opening that is still shut and wants the child to come there.
  * -> [{ ...of ROOMS, state: 'open', 'work' (to be discovered) or 'rock' (nobody has dug there yet), friends: the ids of who lives there }]
  * Every resident gets exactly one place. Who needs something waits where it is looked after, or where its own kind lives; who is happy is wherever it likes
  * to be (favourites), but nobody walks in on a visit. The nests take everybody.
  */
-export function homeLayout(residents, closed = new Set(), staying = new Map(), part = '0/day') {
+export function homeLayout(residents, closed = new Set(), staying = new Map(), part = '0/day', ahead = null) {
     const kinds = new Set(kinOf(residents.map((one) => one.friend)));
     const rooms = ROOMS.map((room) => {
         const dug = room.kind ? kinds.has(room.kind) : residents.length >= (room.from ?? 0);
@@ -55,7 +56,8 @@ export function homeLayout(residents, closed = new Set(), staying = new Map(), p
         return true;
     };
     const since = new Map(residents.map(({ friend }) => [friend.id, friend.since ?? 0]));
-    const moving = residents.filter(({ friend }) => !(staying.has(friend.id) && enter(staying.get(friend.id), friend, Infinity)));
+    if (ahead) rooms.find(({ id }) => id === ahead.room).friends.push(ahead.friend);
+    const moving = residents.filter(({ friend }) => friend.id !== ahead?.friend && !(staying.has(friend.id) && enter(staying.get(friend.id), friend, Infinity)));
     const byAge = (a, b) => since.get(a) - since.get(b) || (String(a) < String(b) ? -1 : 1), visited = new Set(staying.values()), likes = favourites(residents.map((one) => one.friend).sort((a, b) => byAge(a.id, b.id)), [...open.values()], part, new Set(residents.filter((one) => one.tired).map((one) => one.friend.id)));
     // who needs something chooses first; the content ones in the order in which they came
     moving.sort((a, b) => (a.mood === 'happy') - (b.mood === 'happy') || (a.mood === 'happy' ? byAge(a.friend.id, b.friend.id) : 0));

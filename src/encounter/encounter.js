@@ -51,6 +51,7 @@ import { placeOf } from './place.js';
 import { buildScene, standOn } from './scene.js';
 import { createMeetingStage } from './stage.js';
 import { wishedRow } from './wished.js';
+import { whatIsOpen } from '../unlock/unlock.js';
 import { createTaskPanel } from './taskPanel.js';
 
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
@@ -74,7 +75,7 @@ const one = (list) => list[Math.floor(Math.random() * list.length)];
  */
 export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = null, time = darkNow(), weather = FAIR } = {}) {
     loadThings(); // the wishes come a little later: their pictures are there by then
-    const [grade, cameraWanted, basket] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD)]);
+    const [grade, cameraWanted, basket, open] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD), whatIsOpen()]);
     const { id, vaulted } = [FORCED_PLACE, scene].map(placeOf).find((each) => SCENES[each.id]) ?? { id: 'meadow' };
     return new Promise((done) => {
         let progress = startProgress(), state = null, stage = null, live = null, frame = null;
@@ -189,7 +190,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 ...(game ? [{ kind: 'game', id: game.id, name: game.name }] : []),
             ];
             if (game && wishes.length) import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game, dragon)).catch(() => {}); // before the child taps on it
-            fillWishes(row, wishes, wishes.length ? gamesFor(dragon, grade) : [], (wish, button, from = middleOf(button.querySelector('svg') ?? button)) => { if (!busy) ({ task: ask, basket: () => feed(from), game: () => play(wish.id) })[wish.kind](); }, { screen: sheet, dragon: tap, mouth: (open) => live?.set({ mouth: open ? WIDE : null }) }, (open) => {
+            fillWishes(row, wishes, wishes.length && open('chest') ? gamesFor(dragon, grade) : [], (wish, button, from = middleOf(button.querySelector('svg') ?? button)) => { if (!busy) ({ task: ask, basket: () => feed(from), game: () => play(wish.id) })[wish.kind](); }, { screen: sheet, dragon: tap, mouth: (open) => live?.set({ mouth: open ? WIDE : null }) }, (open) => {
                 if (open) say(PROPOSE);
                 lay();
             });
