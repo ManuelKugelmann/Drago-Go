@@ -25,4 +25,9 @@ export const STYLES = {
     deep: { lighter: -0.08, stronger: 1.05, turn: 0 },
     forward: { lighter: 0.01, stronger: 1, turn: 14 },
     backward: { lighter: -0.01, stronger: 1, turn: -14 },
+    dark: { lighter: -0.11, stronger: 0.6, turn: 0 },
+    sandy: { lighter: 0.13, stronger: 0.7, turn: 6 },
+    silver: { lighter: 0.05, stronger: 0.28, turn: 0 },
 };
+/** Those that are the coats of one kind of animal: a fox is red, nearly black, sandy or silver grey. */
+export const COATS = ['dark', 'sandy', 'silver'];
