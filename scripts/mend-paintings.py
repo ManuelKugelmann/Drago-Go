@@ -3,6 +3,8 @@
   ice-wide       its lines had stairs: they are smoothed along their own way, what glitters stays; loose ends of lines in the openings are gone
   desert-wide    where the sides are joined on: one horizon without a step, lines of dunes run out instead of stopping, no wedge of another tone
   town-wide      beside both joins the pavement of the middle walks on, instead of ending at a kerb that lies higher; one edge of shade, one straight wall
+  fire-wide      no ink lines across the clouds, their edges soft; moon, stars and mountains as they were
+  field-wide     no smear in the wood, no end of a way beside the bush on the left
 
   python scripts/mend-paintings.py [folder] [place …]     writes public/art/deep/<place>-*.webp and their sums in one-tone.json, or only pictures to look at into the folder
 The paintings are taken from the commit BEFORE, so it can be run again. After carry_by_seam.py or one-tone.py made one of them anew, BEFORE is that commit.
@@ -37,6 +39,12 @@ PAVING = (  # beside both joins the pavement of the middle walks on: above: how 
 JOINT = (0.3, 0.38, 0.36)  # how much darker the line between two pavings is: red, green, blue
 SHADE = (((694, 1150), (640, 1152), (585, 1172), (548, 1215), (500, 1290), (470, 1344), (694, 1344)), (560, 1200, 660, 1300), (700, 1170, 760, 1260))  # the shadow of the house goes on beyond the left join
 WALL = dict(at=691, rows=(728, 1096), own=704, wide=16)  # its edge there: column, rows, from which column on it is whole, px
+RIDGE = ((0, 604), (105, 564), (298, 616), (390, 584), (477, 620), (564, 601), (632, 610), (676, 602), (793, 645), (824, 630), (874, 626), (905, 645), (992, 579), (1096, 579), (1214, 657), (1307, 626), (1381, 647), (1592, 625), (1649, 625), (1697, 608), (1829, 641), (1926, 660), (2048, 635))  # the mountains of the fire land against the sky
+SKY = dict(clear=9, line=13, dark=0.13, wide=2, calm=7, crisp=0.6, star=0.05)  # px above the ridge that stay; px: thinner than this is a line, from this share darker than beside it; px around it; px: an edge is smoothed over so much; how much crisper it is made then; a star is so much lighter than beside it
+MOON, SPRAY = (773, 207, 62), ((735, 262, 812, 330), (0, 0, 640, 330))  # middle and radius; where dots beside a cloud are no stars
+SMEAR = (((152, 625), (206, 625), (206, 632.6), (152, 632.6)), (112, 616, 246, 632)),  # of the meadow, in the wood behind the field
+STUMP, MEADOW = ((274, 651), (290, 640), (304, 632.6), (322, 632.6), (329, 638), (332, 646), (331, 651), (332.5, 660), (332, 664), (274, 664)), 64  # the end of a way that leads nowhere, up to the edge of the bush; so many px to the left there is grass
+QUALITY = {'field-wide-behind': 80}  # every ear of the corn is drawn: 40 KB for nothing one sees; all others 84
 WATER, PATCH = 26, 50  # px: so deep into a layer remains of water are looked for; px in all: a patch between stems is water from this size on
 REACH, SOFT = 6, 2.4  # px along a line that are taken together; px over which its way is measured
 # remains of a cave wall that looked out past the front layer: their outline, and the box the sky or the slope is taken from
@@ -172,6 +180,23 @@ def town():
     yield 'town-wide-behind', straight_wall(colour, **WALL)
 
 
+def clear_sky(colour):
+    rows, columns = colour.shape[:2]; picture = np.uint8(colour * 255 + 0.5); ys, xs = np.mgrid[0:rows, 0:columns]; disc = lambda size: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
+    sky = ys < np.interp(np.arange(columns), *zip(*RIDGE)) - SKY['clear']; light = colour.mean(2).astype(np.float32); beside = cv2.morphologyEx(light, cv2.MORPH_CLOSE, disc(SKY['line']))
+    lines = np.uint8(sky & (1 - light / np.maximum(beside, 0.02) > SKY['dark'])); without = cv2.inpaint(picture, wider(lines, SKY['wide']) & np.uint8(sky), 5, cv2.INPAINT_TELEA)
+    calm = np.float32(cv2.medianBlur(without, SKY['calm'])) / 255; calm = (calm + SKY['crisp'] * (calm - cv2.GaussianBlur(calm, (0, 0), 2.5))).clip(0, 1)
+    stars = np.uint8(light - cv2.morphologyEx(light, cv2.MORPH_OPEN, disc(9)) > SKY['star']); stars[330:] = 0
+    for left, top, right, bottom in SPRAY: stars[top:bottom, left:right] = 0
+    count, which, sizes, _ = cv2.connectedComponentsWithStats(stars); stars = np.uint8(np.isin(which, [one for one in range(1, count) if max(sizes[one][2:4]) <= 9]))
+    keep = (wider(stars, 4) > 0) & (cv2.dilate(np.float32(calm.mean(2)), disc(25)) < 0.3) | (np.hypot(xs - MOON[0], ys - MOON[1]) < MOON[2]); mask = soft(np.float32(sky & ~keep), 1.5)[..., None]
+    return colour * (1 - mask) + calm * mask
+
+
+def field():
+    colour = without(painting('field-wide-behind'), SMEAR); there = soft(np.float32(area(colour, STUMP)), 0.6)[..., None]
+    yield 'field-wide-behind', colour * (1 - there) + np.roll(colour, MEADOW, 1) * there
+
+
 def layers(place, spots=(), cut=lambda near: near):
     behind, near = without(painting(f'{place}-behind'), spots), cut(painting(f'{place}-near')); there = near[..., 3:]
     laid = np.dstack([near[..., :3] * there, there]); seen = behind * (1 - there) + laid[..., :3]
@@ -179,7 +204,7 @@ def layers(place, spots=(), cut=lambda near: near):
     done = smoothed(laid, seen); yield f'{place}-near', np.dstack([done[..., :3] / np.maximum(done[..., 3:], 1 / 255), done[..., 3:]])
 
 
-PLACES = {'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
+PLACES = {'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
 
 
 if __name__ == '__main__':
@@ -188,5 +213,5 @@ if __name__ == '__main__':
         for name, values in PLACES[place]():
             picture = Image.fromarray((values.clip(0, 1) * 255).round().astype(np.uint8))
             if folder: picture.save(folder / f'{name}.png', compress_level=1); continue
-            file = ART / f'deep/{name}.webp'; picture.save(file, quality=84, method=6); sums[f'deep/{name}'] = hashlib.sha1(file.read_bytes()).hexdigest(); print(name, file.stat().st_size)
+            file = ART / f'deep/{name}.webp'; picture.save(file, quality=QUALITY.get(name, 84), method=6); sums[f'deep/{name}'] = hashlib.sha1(file.read_bytes()).hexdigest(); print(name, file.stat().st_size)
     if not folder: NOTES.write_text(json.dumps(sums, indent=1) + '\n', newline='\n')
