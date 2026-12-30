@@ -312,8 +312,9 @@ test('every dragon before an opening is known where it is seen: the first in its
     }
 });
 
-test('a thought behind the name or the way out is left out, one beside or below them is shown', () => {
-    assert.deepEqual([[390, 10], [40, 20], [390, 60], [700, 10], [390, -60]].map(([x, y]) => isBehind(x, y, 780)), [true, true, false, false, false]);
+test('a thought behind the name, the way out, the basket or the notice board is left out, one beside, above or below them is shown', () => {
+    assert.deepEqual([[390, 10], [40, 20], [390, 60], [700, 10], [390, -60]].map(([x, y]) => isBehind(x, y, 780, 360)), [true, true, false, false, false]);
+    assert.deepEqual([[755, 275], [40, 300], [390, 300], [755, 200]].map(([x, y]) => isBehind(x, y, 780, 360)), [true, true, false, false]);
 });
 
 test('a dragon in the kitchen asks for cooking only when cooking is among its wishes', () => {

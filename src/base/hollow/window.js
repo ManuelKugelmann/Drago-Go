@@ -82,9 +82,10 @@ export function isCut(id, camera, seen, width, height) {
     });
     return bottom > 0 && top < SIGNS_END && right > 0 && (left < WAY_OUT || (left < width / 2 + NAME && right > width / 2 - NAME));
 }
-/** Whether a thought whose upper edge has its middle at x, y (px of the window) would hang behind the way out or the name. */
-export const isBehind = (x, y, width) => y > -THOUGHT && y < SIGNS_END - THOUGHT / 2 && (x < WAY_OUT + THOUGHT / 2 || Math.abs(x - width / 2) < NAME);
 const STANDS = [96, 104]; // px: how wide and high the basket and the notice board are, in the lower corners
+/** Whether a thought whose upper edge has its middle at x, y (px of the window) would hang behind the way out or the name, or behind what stands in the lower corners. */
+export const isBehind = (x, y, width, height) => (y > -THOUGHT && y < SIGNS_END - THOUGHT / 2 && (x < WAY_OUT + THOUGHT / 2 || Math.abs(x - width / 2) < NAME))
+    || (y > height - STANDS[1] - THOUGHT / 2 && (x < STANDS[0] || x > width - STANDS[0]));
 /** Whether something at this spot is in the window and not behind what stands or hangs at its edges. */
 export const isSeen = (x, y, width, height) => x > 0 && x < width && y > SIGNS_END && y < height && !(y > height - STANDS[1] && (x < STANDS[0] || x > width - STANDS[0]));
 const AIR = 16; // px: beside a dragon that shall be seen

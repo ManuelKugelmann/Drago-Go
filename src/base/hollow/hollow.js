@@ -225,10 +225,10 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         return furnished;
     }
     const thoughts = new Map(); // room id -> where its thought hangs: the middle of its upper edge, px as in hollowOn(), and so many px of the window higher
-    /** What hangs behind the signs at the upper edge is not shown until the picture is moved. */
+    /** What hangs behind the signs at the upper edge or the things in the lower corners is not shown until the picture is moved. */
     function hideBehind() {
         const [width, height] = size();
-        for (const [id, { x, y, lift }] of thoughts) doors.get(id).need.classList.toggle('base-behind', isBehind((x - look.x) * look.zoom + width / 2, (y - look.y) * look.zoom + height / 2 - lift, width));
+        for (const [id, { x, y, lift }] of thoughts) doors.get(id).need.classList.toggle('base-behind', isBehind((x - look.x) * look.zoom + width / 2, (y - look.y) * look.zoom + height / 2 - lift, width, height));
         for (const door of doors.values()) if (door.speaks) placeWords(door);
     }
     /** Where a dragon is seen in the scene, px as in hollowOn(); aside: how far to the right of its middle its head is, as a share of its width. */

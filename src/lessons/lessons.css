@@ -152,6 +152,6 @@
     }
     .lessons > header { grid-row: 1; }
     .lessons-book { grid-area: 1 / 2 / 4 / 3; margin-top: calc(var(--at-top) + var(--way) - 6px); }
-    .lessons-dragon { grid-area: 2 / 1; width: min(90%, 42vh); }
+    .lessons:not(.teaching) .lessons-dragon { grid-area: 1 / 1 / -1 / 2; justify-self: center; width: min(100vh, calc(var(--side) * 1.4)); margin: 0 calc(var(--side) * -0.2) clamp(10px, calc((100vh - var(--side) * 1.4) * 0.6), 48px); } /* it looks over the books */
     .lessons-shelf { grid-area: 3 / 1; }
 }
