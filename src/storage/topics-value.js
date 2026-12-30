@@ -3,7 +3,7 @@
 // nothing here reads the clock.
 // Stored as `topics`, only what the child has said: { grade, had: [topic ids], now: [those of them the class is at], asked: { id: day of the last "Noch nicht",
 // or since when the class is at it }, said: { id: day the list was left at "noch nicht" }, next: day from
-// which the next question may come, gifts: [ids that already brought a berry] }.
+// which the next question may come, gifts: [ids that already brought a berry], ahead: by which share of the year the class is ahead of others, less than 0: behind them }.
 import { GOES_ON, USUAL_FROM } from '../data/schoolYear.js';
 import { TOPIC_SAMPLES } from '../data/topicSamples.js';
 import { notYet, orderIn, samplesHere } from '../tasks/school.js';
@@ -22,6 +22,8 @@ const AT_IT_FOR = 0.15;
 /** What goes on from the year before does so to the end of this one. */
 const goesOn = ({ usual }) => usual === GOES_ON;
 const atItUntil = (topic) => (goesOn(topic) ? 1 : Math.min(1, topic.usual + AT_IT_FOR));
+/** The stage of a topic when so much of the year is over. */
+export const stageAt = (topic, gone) => (topic.usual > gone ? 'not' : gone < atItUntil(topic) ? 'now' : 'can');
 
 const ALL_SUBJECTS = [MATHS, 'german', ...SWITCHES.map(({ id }) => id)];
 const learnedSubjects = (subjects) => ALL_SUBJECTS.filter((id) => subjects?.[id] !== false);
@@ -60,6 +62,7 @@ export function topicsState(stored, grade, day) {
         said: days(stored.said) ?? left(),
         next: Number.isFinite(stored.next) ? stored.next : day + EVERY_DAYS,
         gifts: list(stored.gifts),
+        ...(Number.isFinite(stored.ahead) && { ahead: stored.ahead }),
     };
 }
 
@@ -75,7 +78,8 @@ export const schoolYear = (year, month) => (month >= 8 ? year : year - 1);
  */
 export function withGuess(state, gone, day) {
     const old = (id) => day - Math.max(state.asked[id] ?? -Infinity, state.said[id] ?? -Infinity) >= OLD_DAYS, ids = (topics) => topics.map(({ id }) => id);
-    const usual = topicsFor(state.grade).filter((topic) => topic.usual <= gone && !state.had.includes(topic.id) && old(topic.id)), now = usual.filter((topic) => gone < atItUntil(topic));
+    const here = Math.min(1, Math.max(0, gone + (state.ahead ?? 0)));
+    const usual = topicsFor(state.grade).filter((topic) => stageAt(topic, here) !== 'not' && !state.had.includes(topic.id) && old(topic.id)), now = usual.filter((topic) => stageAt(topic, here) === 'now');
     return { ...state, had: [...state.had, ...ids(usual)], now: [...state.now, ...ids(now)] };
 }
 

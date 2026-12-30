@@ -61,6 +61,11 @@
 .page-lines.classes { column-gap: 8px; }
 .asking .page-lines.classes .page-line { gap: 8px; padding: 0; white-space: nowrap; }
 .page-lines.classes i { font-style: normal; }
+/* lines that lead on to another page (start/menu.js): nothing is ticked, a stroke of the pen points on */
+.no-boxes .page-box { display: none; }
+.no-boxes .page-line::after { content: ''; flex: none; width: 8px; height: 8px; margin-right: 5px; border: solid #7a3d2a; border-width: 2.5px 2.5px 0 0; border-radius: 2px; rotate: 45deg; }
+.asking .no-boxes .page-line { padding-left: 6px; }
+.no-boxes .page-line[aria-pressed='true'] { color: #7a3d2a; }
 .page-lines.many :is(i, small) { position: absolute; clip-path: inset(50%); }
 
 @media (max-width: 400px) { .asking .page-line { gap: 9px; padding: 0 2px; } }

@@ -58,6 +58,7 @@ const thing = (id, picture, name, more = '') => `<button type="button" id="${id}
 
 app.innerHTML = `
     <div class="start moves">
+        <button type="button" id="menu" class="start-menu way-sign painted" aria-label="Einstellungen"><svg viewBox="0 0 52 52" aria-hidden="true"><path d="M26 6c3 0 5 2 5 5s-2 5-5 5-5-2-5-5 2-5 5-5zM26.500 21c3 0 5 2.200 5 5.200s-2.200 5-5.200 5-5.200-2.200-5.200-5.200 2.400-5 5.400-5zM26 36.300c3 0 5 2 5 5s-2 5-5 5-5-2-5-5 2-5 5-5z" fill="#fff4dc" stroke="#26150c" stroke-width="2.6"/></svg></button>
         <button type="button" id="player" class="start-player hanging-sign"></button>
         <div class="start-sky">
             <h1>DraGo</h1>
@@ -65,13 +66,11 @@ app.innerHTML = `
             <div class="start-dragon" aria-hidden="true"><span class="start-emoji">🐉</span></div>
         </div>
         <button type="button" id="go" class="start-sign"><span class="start-board">Los geht’s!</span></button>
-        <div class="start-low" data-waits>
-            ${thing('grade', 'school/bag-front', 'Meine Klasse', 'hidden')}
+        <div class="start-low">
             ${thing('sound', 'things/bell', 'Töne an', 'aria-pressed="true"')}
             ${thing('about', 'things/tale', 'Über das Spiel')}
             ${thing('install', 'things/download', 'Installieren', 'hidden')}
         </div>
-        <button type="button" id="games" class="secondary" hidden>Alle Spiele und Drachen</button>
         <p class="start-build">Version ${__VERSION__} · Stand ${__BUILD__}</p>
     </div>
 `;
@@ -171,9 +170,12 @@ const openPage = async (name) => {
     (await pages[name]())();
 };
 const RELEASE = '/Drago-Go/';
-const gamesButton = document.getElementById('games');
-gamesButton.hidden = !test && import.meta.env.BASE_URL === RELEASE; // everywhere but in the release
-gamesButton.addEventListener('click', () => openPage('games'));
+document.getElementById('menu').addEventListener('click', async () => {
+    const { openMenu } = await import('./start/menu.js');
+    const wish = await openMenu({ workshop: Boolean(test) || import.meta.env.BASE_URL !== RELEASE });
+    showPlayer();
+    if (wish) await openPage(wish);
+});
 if (page) openPage(page);
 // a new version has loaded itself while the child was on the map: there it goes on
 else if (wasPlaying()) goButton.click();
@@ -190,21 +192,6 @@ playerButton.addEventListener('click', async () => {
     const { askPlayer } = await import('./storage/playersPanel.js');
     await askPlayer();
     showPlayer();
-    await showGrade(); // each has their own
-});
-
-// Nothing to change before the first start has asked for it. An adult has a level instead of a class (data/schools.js).
-const gradeButton = document.getElementById('grade');
-async function showGrade() {
-    const { load } = await import('./storage/storage.js'), [grade, school] = await Promise.all([load('grade', null), load('school', null)]);
-    gradeButton.hidden = !grade;
-    gradeButton.lastElementChild.textContent = school === 'adult' ? 'Meine Stufe' : 'Meine Klasse';
-}
-showGrade().catch((error) => console.warn(error)).finally(() => gradeButton.parentElement.removeAttribute('data-waits'));
-gradeButton.addEventListener('click', async () => {
-    const { askGrade } = await import('./storage/grade.js');
-    await askGrade();
-    await showGrade();
 });
 
 // a finger that rests on a picture does not open the browser's menu; words in a field and in "Über das Spiel" can be copied

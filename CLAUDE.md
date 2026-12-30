@@ -82,7 +82,7 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 ```
 index.html              shell
 src/main.js             start screen, opens the map
-src/start/              the start screen's look: the hill in real depth, by season and hour, two paintings in one while one goes over into the next (between.js, painting.js; paintings in src/data/hills.js, the seasons cut by scripts/dress-hill.py, a tiny blurred one until they are there: src/data/glimpseStart.js), the sign and the things in the grass
+src/start/              the start screen's look, and menu.js: what can be changed behind its three dots (name, school and class, progress, languages, begin anew, outside of the release the pages for developing); the look: the hill in real depth, by season and hour, two paintings in one while one goes over into the next (between.js, painting.js; paintings in src/data/hills.js, the seasons cut by scripts/dress-hill.py, a tiny blurred one until they are there: src/data/glimpseStart.js), the sign and the things in the grass
 src/about.js            "Über das Spiel": what the game is, privacy, credits (data in src/data/credits.js)
 src/back.js             the phone's back button closes what lies on top, instead of leaving the game
 src/between.js          tasks in between: measures how much of the time goes into tasks and has a dragon ask some when it is less than three quarters (how much of every screen and game is
@@ -133,7 +133,7 @@ src/tasks/              task engine (by subject and grade); maths-*.js: every fu
                         reach.js: how far class 1 reckons just now, for sums drawn outside the engine (market, scales, building in the valleys, some games);
                         drawn.js: sums that stand as rows in the data; what classes 7 to 13 reckon at well, stove, station and till: src/data/olderSums.js, at the scales: scaleSums.js, at timetable and table: tableSums.js;
                         practice.js: the next task is then one of the same kind with the same rule behind it, the second time a tip out of its lesson comes with it (which one fits the question: src/data/tasks/tips.js), and that kind is asked more often until it works on another day; a sum missed in a game counts for it, too (event `task:missed`)
-src/storage/            on-device storage; the questions before the map opens: name, school type, class, languages, how far the class has come in each topic (asking.js: a dragon asks, things in the meadow are the answers;
+src/storage/            on-device storage; the questions before the map opens: name, school type, class, how far it has come (one page of maths in the order of the year, the date says where the class should be: progress-value.js; every topic by itself is asked from the menu), languages (asking.js: a dragon asks, things in the meadow are the answers;
                         meadow.js: the meadow in real depth, data in src/data/schoolway.js);
                         shelf.js: the wall "Wer spielt?", a shelf with their dragons for every player on this device
 src/unlock/             what a new child does not meet all at once: one thing after the other opens and a dragon shows it, by stars ever earned (data in src/data/unlocks.js); nothing closes again, old saves have everything open

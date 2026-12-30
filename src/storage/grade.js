@@ -1,4 +1,4 @@
-// The first questions after the name: which school and class, which subjects, how far the class has come. Asked once on first start, stored on the device when the child is through,
+// The first questions after the name: which school, which class, how far that has come, which languages. Asked once on first start, stored on the device when the child is through,
 // changeable later. In a new school year there is one question more: whether the child is in the next class now.
 import { load, save } from './storage.js';
 import { beginOrder } from '../unlock/unlock.js';
@@ -8,9 +8,8 @@ import { getPlayers } from './players.js';
 import { wasAsked } from './players-value.js';
 import { askPlayer } from './playersPanel.js';
 import { askSubjects, ensureSubjects } from './subjects.js';
-import { CHOICE_FROM_GRADE } from './subjects-value.js';
 import { setSchool } from '../tasks/school.js';
-import { askTopics, askDueTopic, ensureTopics } from './topics.js';
+import { askDueTopic, askProgress, ensureTopics } from './topics.js';
 import { ensureChapters } from './chapters.js';
 import { openAsking, wall } from './asking.js';
 import { askLine } from './page.js';
@@ -35,7 +34,7 @@ async function askClass(scene, { school, grade }, { title, back = false, atClass
         const { classes, about, adult } = schoolOf(school);
         const picked = await askLine(scene, {
             title: adult ? 'Wie viel möchtest du lernen?' : 'In welche Klasse gehst du?', hint: 'Dann passen die Aufgaben zu dir.', heading: adult ? 'Meine Stufe' : 'Meine Klasse',
-            back: true, now: classes.includes(grade) ? grade : null, missing: adult ? 'Tippe zuerst auf eine Zeile.' : 'Tippe zuerst auf deine Klasse.',
+            back: true, now: classes.includes(grade) ? grade : null,
             lines: classes.map((each) => ({ value: each, words: adult ? `${className(school, each)}<small>${about[each]}</small>` : `${each}.<i> Klasse</i>` })),
         });
         if (picked === null) continue;
@@ -44,19 +43,17 @@ async function askClass(scene, { school, grade }, { title, back = false, atClass
     }
 }
 
-/** Asks for the class and what follows from it, every page with a way back to the one before; who leaves by the first one keeps the class it had. -> the class */
-export async function askGrade(scene = openAsking()) {
+/** Asks for the class and what follows from it, every page with a way back to the one before; who leaves by the first one keeps the class it had. scene: where it is asked, see asking.js. -> the class */
+export async function askGrade(scene) {
     const before = validGrade(await load(KEY, null)), back = before !== null;
     let now = await askClass(scene, { school: await ensureSchool(before), grade: before }, { back });
     while (now) {
-        const subjects = await askSubjects(now.grade, scene, { back: true });
-        if (subjects && await askTopics(now.grade, subjects, scene, { back: true })) break;
-        if (!subjects || now.grade < CHOICE_FROM_GRADE) now = await askClass(scene, now, { back, atClass: true });
+        const progress = await askProgress(now.grade, scene, { back: true }), subjects = progress && await askSubjects(now.grade, scene, { back: true });
+        if (subjects) { await Promise.all([keepClass(now), progress.keep()]); break; }
+        if (!progress?.asked) now = await askClass(scene, now, { back, atClass: true });
     }
-    if (now) await keepClass(now);
     const grade = now?.grade ?? before;
     await Promise.all([ensureSchool(grade), ensureSubjects(grade), ensureChapters(grade)]);
-    scene.close();
     return grade;
 }
 
@@ -91,7 +88,9 @@ export async function ensureGrade() {
         await beginOrder(); // before the first question: who stops in the middle of them goes on as a new child
         const scene = openAsking();
         if (!wasAsked(getPlayers())) await askPlayer({ onlyName: true, scene });
-        return askGrade(scene);
+        const grade = await askGrade(scene);
+        scene.close();
+        return grade;
     }
     const moves = await isLastYears(stored, await ensureSchool(stored));
     if (moves) stored = await askNextClass(stored);

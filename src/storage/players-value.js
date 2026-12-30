@@ -36,6 +36,9 @@ export function renameCurrent(players, name) {
     return { ...players, list: players.list.map((p) => (p.id === players.current ? { ...p, name, named: true } : p)) };
 }
 
+/** -> the record in which the one who is playing has no name and was never asked for one; the save, found by the id, stays theirs. */
+export const forgetCurrent = (players) => ({ ...players, list: players.list.map(({ id, name, named }) => (id === players.current ? { id, name: '' } : { id, name, named })) });
+
 /** Whether another player fits on this device. */
 export function canAdd(players) {
     return players.list.length < MAX_PLAYERS;

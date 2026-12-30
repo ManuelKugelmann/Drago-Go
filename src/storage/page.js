@@ -21,15 +21,16 @@ const FEWEST = 5; // the page is ruled for so many lines at least: few of them a
 const TICK_MS = 260; // so long the tick is seen before a tap leads on
 
 /**
- * One question whose answers stand on the lines of a page, one of them ticked. lines: [{ value, words: html }]; now: the value that is ticked already, or null; back: whether the way out goes back;
- * direct: a tap answers, otherwise the board under the page does; missing: what is said when nothing is ticked yet. -> the value, or null for the way back
+ * One question whose answers stand on the lines of a page, a tap answers. lines: [{ value, words: html }]; now: the value that is ticked already, or null; boxes: whether something is ticked at all; back: whether the way out goes back.
+ * -> the value, or null for the way back
  */
-export function askLine(scene, { title, hint, heading, lines, now, back = false, direct = false, missing }) {
-    let chosen = now, leave = null;
-    const world = scene.ask({ title, hint, world: pageOn(heading), back: back ? () => leave(null) : null }), sheet = world.querySelector('.page-lines'), board = world.querySelector('.subjects-done');
+export function askLine(scene, { title, hint, heading, lines, now = null, boxes = true, back = false }) {
+    let leave = null;
+    const world = scene.ask({ title, hint, world: pageOn(heading), back: back ? () => leave(null) : null }), sheet = world.querySelector('.page-lines');
     sheet.classList.add('classes');
+    sheet.classList.toggle('no-boxes', !boxes);
     sheet.innerHTML = lines.map(({ value, words }) => pageLine('answer', value, value === now, words)).join('');
-    board.style.visibility = direct ? 'hidden' : '';
+    world.querySelector('.subjects-done').style.visibility = 'hidden'; // its room stays, so the page is as large as the others
     const fold = new ResizeObserver(() => {
         const high = sheet.clientHeight, columns = columnsFor(lines.length, high), rows = Math.ceil(lines.length / columns);
         sheet.classList.toggle('many', columns > 2);
@@ -41,16 +42,10 @@ export function askLine(scene, { title, hint, heading, lines, now, back = false,
         leave = resolve;
         world.addEventListener('click', (event) => {
             const line = event.target.closest('[data-answer]');
-            if (world.dataset.done) return;
-            if (line) {
-                if (chosen === null) scene.say(hint);
-                chosen = lines[[...sheet.children].indexOf(line)].value;
-                for (const each of sheet.children) each.setAttribute('aria-pressed', each === line);
-            }
-            if (line ? !direct : !event.target.closest('.subjects-done')) return;
-            if (chosen === null) return scene.say(missing);
+            if (!line || world.dataset.done) return;
+            for (const each of sheet.children) each.setAttribute('aria-pressed', each === line);
             world.dataset.done = 'yes';
-            setTimeout(() => resolve(chosen), line ? TICK_MS : 0);
+            setTimeout(() => resolve(lines[[...sheet.children].indexOf(line)].value), TICK_MS);
         });
     }).finally(() => fold.disconnect());
 }

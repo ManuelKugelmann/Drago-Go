@@ -1,12 +1,14 @@
 // How far the class has come in the topics of the running school year, stored on the device as `topics`.
 // It is written on the pages of an exercise book, one for each subject ("Wie weit seid ihr?"): every line is one of three things, and a tap
-// makes it the next one. Under its name stands an example (data/topicSamples.js). Where the child has said nothing yet, it says what a class has usually had by then. Every few days, at the start of the game, there is one question.
+// makes it the next one. At the first start only maths is asked, on one page (askProgress). Under its name stands an example (data/topicSamples.js). Where the child has said nothing yet, it says what a class has usually had by then. Every few days, at the start of the game, there is one question.
 import './topics.css';
 import { load, save, update } from './storage.js';
 import { setClosed } from './learned.js';
 import { SUBJECTS } from '../data/dragons.js';
 import { START_FOOD, addFood } from '../care/food.js';
 import { STAGES, answered, forTasks, nextQuestion, sampleOf, stageOf, topicsFor, topicsState, withGuess, withList, withStages } from './topics-value.js';
+import { elsewhere, reached, tapped } from './progress-value.js';
+import { MATHS } from '../tasks/topics.js';
 import { artPath } from '../art.js';
 import { cornersOf, leaves, rowsFor, turnPage, wipeToTurn } from '../page-turn.js';
 import { openAsking, wall } from './asking.js';
@@ -46,16 +48,35 @@ const ROW = 62 / 18, LOW_ROW = 54 / 18; // a line is at least this high, in heig
 const FEWEST = 5; // a page is ruled for so many lines at least, if they fit: few topics are not spread over all of it
 const TWO_COLUMNS_PX = 410; // in a low window, where fewer fit, a page so wide has two columns
 
-/** The pages with this grade's topics. scene: see asking.js; back: whether there is a way back from the first one. -> true when the child is through, false for the way back; no topics, no page. Stored at the end only: a class picked by mistake leaves nothing behind. */
+/** The pages with this grade's topics. scene: see asking.js; back: whether there is a way back from the first one. -> true when the child is through, false for the way back; no topics, no page. */
 export async function askTopics(grade, subjects, scene, { back = false } = {}) {
-    const state = topicsState(await load(KEY, null), grade, today()), likely = guessed(state);
-    const topics = topicsFor(grade, subjects);
-    if (!topics.length) { await keep(state); return true; }
+    const state = topicsState(await load(KEY, null), grade, today()), topics = topicsFor(grade, subjects);
+    const stages = topics.length ? await askStages(scene, grade, topics, guessed(state), { back }) : {};
+    if (stages) await keep(topics.length ? withList(state, stages, today()) : state);
+    return Boolean(stages);
+}
+
+/**
+ * How far the class has come, with one tap: only maths, in the order of the year, the day of the year says where the class should be by now, and where it is instead a tap says; all other subjects follow
+ * (progress-value.js). -> { asked: whether there was anything to ask, keep(): stores it, not before the child is through, for a class picked by mistake leaves nothing behind }, null: the way back
+ */
+export async function askProgress(grade, scene, { back = false } = {}) {
+    const state = topicsState(await load(KEY, null), grade, today()), likely = guessed(state), all = topicsFor(grade), maths = all.filter(({ subject }) => subject === MATHS);
+    if (!maths.length) return { asked: false, keep: () => keep(state) };
+    const before = Object.fromEntries(maths.map(({ id }) => [id, stageOf(likely, id)])), stages = await askStages(scene, grade, maths, likely, { back, along: true });
+    if (!stages) return null;
+    const moved = maths.some(({ id }) => stages[id] !== before[id]), gone = moved ? reached(maths, stages) : null;
+    const others = all.filter((topic) => topic.subject !== MATHS), rest = moved ? elsewhere(others, gone) : Object.fromEntries(others.map(({ id }) => [id, stageOf(likely, id)]));
+    return { asked: true, keep: () => keep({ ...withList(state, { ...rest, ...stages }, today()), ...(moved && { ahead: gone - goneNow() }) }) };
+}
+
+/** The pages themselves. likely: the state that stands on them at first. along: one list in the order of the year, a tap says how far the class is in it, and one page is enough. -> { id: stage }, null: the way back */
+async function askStages(scene, grade, topics, likely, { back = false, along = false }) {
     const bySubject = [...new Set(topics.map(({ subject }) => subject))].map((subject) => topics.filter((topic) => topic.subject === subject)), stages = Object.fromEntries(topics.map(({ id }) => [id, stageOf(likely, id)]));
     let leave = null;
     const world = scene.ask({
-        title: 'Wie weit seid ihr?',
-        hint: 'Stimmt das so? Tippe auf eine Zeile, um sie zu ändern.',
+        title: along ? 'Wie weit seid ihr in Mathe?' : 'Wie weit seid ihr?',
+        hint: along ? 'Stimmt das so? Sonst tippe auf das, was ihr gerade macht.' : 'Stimmt das so? Tippe auf eine Zeile, um sie zu ändern.',
         world: pageOn('', { numbered: true }),
         back: () => (at ? turn(false) : leave()),
     });
@@ -71,7 +92,7 @@ export async function askTopics(grade, subjects, scene, { back = false } = {}) {
         lines.innerHTML = items.map(({ id, name }) => pageLine('topic', id, PRESSED[stages[id]], `${upper(name)}<small><i>${sampleOf(id, grade)}</i><b>${SAYS[stages[id]]}</b></small>`)).join('');
         for (const small of lines.querySelectorAll('small')) small.classList.toggle('tight', small.lastElementChild.offsetTop > small.firstElementChild.offsetTop); // both parts do not stand in one line
         world.querySelector('.asking-back').style.visibility = at || back ? '' : 'hidden';
-        next.textContent = isLast() ? 'Fertig' : 'Weiter';
+        next.textContent = isLast() && !along ? 'Fertig' : 'Weiter';
         corners(at, pages.length);
     }
     /** As many lines as fit; the one that was on top stays in sight. */
@@ -85,7 +106,8 @@ export async function askTopics(grade, subjects, scene, { back = false } = {}) {
         const top = pages[at]?.items[0];
         [rows, columns] = [high, wide];
         pages = leaves(bySubject, rows * columns);
-        at = Math.max(0, pages.findIndex(({ items }) => items.includes(top)));
+        const now = along && !top ? topics.findLast(({ id }) => stages[id] !== 'not') : top; // where the class is now is seen first
+        at = Math.max(0, pages.findIndex(({ items }) => items.includes(now)));
         write();
     }
     function turn(forward) {
@@ -103,17 +125,20 @@ export async function askTopics(grade, subjects, scene, { back = false } = {}) {
         world.addEventListener('click', (event) => {
             const line = event.target.closest('[data-topic]');
             if (line) {
-                const id = line.dataset.topic, stage = stages[id] = STAGES[(STAGES.indexOf(stages[id]) + 1) % STAGES.length];
-                line.setAttribute('aria-pressed', PRESSED[stage]);
-                line.querySelector('small b').textContent = SAYS[stage];
+                const { topic: id } = line.dataset;
+                Object.assign(stages, along ? tapped(topics, stages, id) : { [id]: STAGES[(STAGES.indexOf(stages[id]) + 1) % STAGES.length] });
+                for (const each of lines.children) {
+                    const stage = stages[each.dataset.topic];
+                    each.setAttribute('aria-pressed', PRESSED[stage]);
+                    each.querySelector('small b').textContent = SAYS[stage];
+                }
             } else if (event.target.closest('.subjects-done')) {
-                if (isLast()) resolve(true); else turn(true);
+                if (isLast() || along) resolve(true); else turn(true);
             }
         });
     });
     watcher.disconnect();
-    if (through) await keep(withList(state, stages, today()));
-    return through;
+    return through ? stages : null;
 }
 
 /** At the start of the game: one question when one is due: whether the class has had something (a "Ja" opens the topic and brings a berry), or whether the child can do it by now. */
