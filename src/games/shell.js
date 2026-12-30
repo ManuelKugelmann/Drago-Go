@@ -94,7 +94,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             </div>`;
         if (onDragon) hangLights(overlay, { dragon: onDragon });
         const $ = (selector) => overlay.querySelector(selector);
-        const answers = [...overlay.querySelectorAll('.game-leave button, .game-end button')].map(reply);
+        const answers = [...overlay.querySelectorAll('.game-leave button, .game-end button')].map((button) => reply(button));
         const painting = hangPainting(overlay, art, options.quiet);
         const memory = {};
         const stopGrowing = growWithWindow(frame);

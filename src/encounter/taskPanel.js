@@ -38,6 +38,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
     question.setAttribute('role', 'status');
     const $ = (selector) => node.querySelector(selector);
     reply($('.encounter-on'));
+    reply($('.encounter-entry'), { whole: true });
     let task = null, written = null, locked = false, solved = false, first = true; // solved: the last answer was the right one; first: this task was not missed yet
 
     const showEntry = (right = false) => drawWritten($('.encounter-entry'), task.entry, written, { right, onPick(at) { if (!locked) { written = { ...written, at }; showEntry(); } } });
@@ -105,7 +106,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
                 return button;
             }));
             const said = [...$('.encounter-choices').children];
-            said.forEach(reply);
+            for (const button of said) reply(button);
             $('.encounter-choices').classList.toggle('short', isChoice && task.choices.every((text) => text.length <= SHORT));
             arrive(said);
             if (task.entry) showEntry();
