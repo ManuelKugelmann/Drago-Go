@@ -20,7 +20,7 @@ const SAID = 135, HELPED = 135, LINE = 60, STEPS = 12;
 const lesson = (chapter, grade, random, scripts) => lessonOf({ kind: chapter.kind, grade, random, scripts, steps: stepsOf(chapter, grade), words: wordsOf(chapter), language: 'Englisch',
     deal: () => newTask({ grade, random, closed: [], only: drawable(chapter), shown: () => true }) });
 /** Everything the child sees or reads before it answers. */
-const before = ({ say, line, above }) => [say, line?.before, line?.after, ...above].join(' ');
+const before = ({ say, line, given, above }) => [say, line?.before, line?.after, given, ...above].join(' ');
 
 /** A number may turn up among others ("4, 8 und weiter"), but not as what comes out. */
 const says = ({ help, answer }) => (/^−?\d+$/.test(answer) ? new RegExp(`(=|ist|sind) ${answer}(?![\\d·])`).test(help) : givesAway(help, answer));
@@ -51,6 +51,7 @@ test('the lessons with a script of their own: right sums, short lines, no help t
             checked(steps, where);
             for (const step of steps) {
                 assert.ok(step.say.length <= SAID, `${where}: ${step.say.length} letters: ${step.say}`);
+                assert.ok(!step.given || (step.given.length <= LINE && !/undefined|NaN/.test(step.given)), `${where}: at the head: ${step.given}`);
                 if (!step.ask) continue;
                 const { ask, line } = step;
                 assert.ok(line && line.before.length + line.after.length + ask.answer.length <= LINE, `${where}: ${line?.before}`);

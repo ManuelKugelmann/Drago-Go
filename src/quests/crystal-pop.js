@@ -7,12 +7,14 @@ import { freeSpot } from './free-spot.js';
 const WIDE = 84, TURN = 520, STAYS = 2400; // px; ms until it changes, and until it is gone (crystal.css)
 const SHARDS = [[-52, 34, -140], [-34, 58, 90], [-8, 66, 200], [22, 60, -90], [44, 40, 160], [58, 22, -200]];
 const READ = 'button, input, h1, h2, h3, p, canvas, .balloon, [role="status"]', LARGE = 0.4, APART = 14; // what must stay in sight; share of the window from which on something is the ground itself; px round words, for the next ones may take more room
+const TALK = '.adventure-talk', TALK_HIGH = 150; // where a place of the adventure speaks next, also while it says nothing; px its words take at most
 let now = null;
 
 /** What is read or tapped on the screen on top. */
 function taken() {
-    const all = [...(topScreen() ?? document.body).querySelectorAll(READ)].filter((node) => node.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
-    return all.map((node) => node.getBoundingClientRect()).filter(({ width, height }) => width && height && width * height < LARGE * window.innerWidth * window.innerHeight)
+    const screen = topScreen() ?? document.body, all = [...screen.querySelectorAll(READ)].filter((node) => node.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+    const spoken = [...screen.querySelectorAll(TALK)].map((node) => node.getBoundingClientRect()).map(({ left, right, bottom, width }) => ({ left, right, bottom, width, top: bottom - TALK_HIGH, height: TALK_HIGH }));
+    return [...all.map((node) => node.getBoundingClientRect()), ...spoken].filter(({ width, height }) => width && height && width * height < LARGE * window.innerWidth * window.innerHeight)
         .map(({ left, top, right, bottom }) => ({ left: left - APART, top: top - APART, right: right + APART, bottom: bottom + APART }));
 }
 

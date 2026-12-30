@@ -94,12 +94,13 @@ export function oneStepBack(random) {
     const [said, back, wrong, rest] = pick(random, SAID), ask = { line: `Tom said he _ ${rest}.`, answer: back, wrong };
     return {
         key: said,
+        given: `Tom: „${said}“`,
         steps: [
             { say: 'Erzählst du weiter, was jemand gesagt hat, geht das Verb einen Schritt in die Vergangenheit.', draw: { words: [['am, is', '*was*'], ['can', '*could*'], ['will', '*would*']] }, once: true },
-            { say: `Tom: „${said}“ Du sprichst über Tom. Was wird aus „I“?`, line: 'Tom said _ …', answer: 'he', wrong: ['I', 'you'], help: 'Du meinst ja nicht dich selbst.' },
+            { say: `Du sprichst über Tom. Was wird aus „I“?`, line: 'Tom said _ …', answer: 'he', wrong: ['I', 'you'], help: 'Du meinst ja nicht dich selbst.' },
             { say: 'Und jetzt das Verb, einen Schritt zurück.', ...ask, help: 'Welche Form würdest du mit „yesterday“ nehmen?' },
         ],
-        alone: { say: `Und jetzt ganz allein! Tom: „${said}“`, ...ask, help: 'Vorn steht „said“, also geht auch das Verb zurück.' },
+        alone: { say: 'Und jetzt ganz allein! Was hat Tom gesagt?', ...ask, help: 'Vorn steht „said“, also geht auch das Verb zurück.' },
     };
 }
 

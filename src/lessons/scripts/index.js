@@ -1,17 +1,20 @@
 // Which chapter of the exercise book has lessons of its own; several for one chapter take turns by chance. Every other chapter is taught out of its steps and tasks (plan.js).
 import { bothCommas, commaMoves, eachWithEach, filledAndWrapped, inARow, minusOnTop, whatSuitsFirst, wholeFromPart } from './amounts.js';
-import { backwards, levelThere, outsideInside, placeByPlace, sameSteepness, squaresThenRoot, upperMinusLower } from './calculus.js';
+import { asIfItWereANumber, backwards, besideAndLifted, levelThere, mostOfIt, outsideInside, placeByPlace, roundAndRound, sameSteepness, squaresThenRoot, topFirst, upperMinusLower } from './calculus.js';
 import { alongTheBranches, countedOnce, newWhole, onAverage } from './chance.js';
+import { acrossEachOther, minusTheRest, normalsKnow, overTheNormal } from './distances.js';
 import { afterHave, ifItRained, justNow, neverHaveI, oneStepBack, smallS, threeInARow, yesterdayEd } from './english.js';
 import { backMoney, inThousands, pieceOfAUnit, smallLengths, smallLitres, smallWeights, twoRows, wayBack, whatHappens } from './everyday.js';
 import { askForIt, clapping, commaBefore, itIsDone, largeLetter, moreAndMost, moreThanOne, rightArticle, threeKinds, threeParts, twoInOne, whenItIs, whichOrThat, whoDoesIt } from './german.js';
 import { askForThePart, hearTheVowel, littleWords, madeIntoNouns, onlyThought, otherVowel, sameStem, sharpAndAgain, toldOn, whatItTells, whichHelper } from './grammar.js';
+import { almostNothing, bendTurns, evenOrOdd, highAndLong, insideTurnsRound, meetWithoutJump, middleIsHighest, whereItTears } from './graphs.js';
 import { endAndBeginning, endSaysWho, haveOrBe, lastLetter } from './italian.js';
 import { fullHour, halfPast, largestFirst, onceAround, overTheHour, toTheMinute } from './measures.js';
 import { commaUnderComma, evenedOut, forBoth, halfOfIt, lastCorner, minusTimes, placesTogether, pulledApart, putIn, sameButCoarser, squareOfSum, squaresInside, topAndBottom, turnedOver, upPerStep, whatSuits, whichPower } from './middle.js';
 import { alikeRows, backOverTheTen, fromFive, goesOn, leftOver, minusInParts, nextDoor, noughtAway, openSide, overTheTen, pairOfTen, placesOf, plusInParts, sharedOut, twiceAndHalf } from './numbers.js';
 import { asManyTimes, onlyAThird, partOfPi, piStays, whichSide } from './solids.js';
-import { closerAndCloser, noughtTimes, oneFallsOut, rootOnTop, sameHeight, signTurns, signsToo, squareFirst, timesBecomesPlus, timesOver, twoSolutions, wherePitLies } from './unknowns.js';
+import { asFarBothWays, halfAndHalf, orderDoesNotMatter, pointsOrPercent, productTells, rootOfVariance, whatItStandsFor } from './spreads.js';
+import { closerAndCloser, noughtTimes, oneFallsOut, rootOnTop, sameHeight, signTurns, signsToo, squareFirst, timesBecomesPlus, timesOver, twoSolutions, upFromBelow, whatYouKnowGoesIn, wherePitLies } from './unknowns.js';
 import { acrossNought, firstForOne, firstThings, longestSide, sameBottom, steepness, tenPerCent, timesItself, xAlone } from './upper.js';
 
 const SCRIPTS = {
@@ -103,6 +106,31 @@ const SCRIPTS = {
     'math:integral': () => [upperMinusLower],
     'math:dotProduct': () => [placeByPlace],
     'math:vectorLength': () => [squaresThenRoot],
+    'math:charts': () => [whatItStandsFor],
+    'math:percentPoints': () => [pointsOrPercent],
+    'math:quartiles': () => [halfAndHalf],
+    'math:choose': () => [orderDoesNotMatter],
+    'math:spread': () => [rootOfVariance],
+    'math:sigma': () => [asFarBothWays],
+    'math:independent': () => [productTells],
+    'math:parabolaUses': () => [middleIsHighest],
+    'math:waves': () => [highAndLong],
+    'math:symmetry': () => [evenOrOdd],
+    'math:asymptotes': () => [whereItTears],
+    'math:movedGraph': () => [insideTurnsRound],
+    'math:limits': () => [almostNothing, meetWithoutJump],
+    'math:inflection': () => [bendTurns],
+    'math:triangleRules': () => [minusTheRest],
+    'math:crossProduct': () => [acrossEachOther],
+    'math:planes': () => [overTheNormal],
+    'math:planeAngle': () => [normalsKnow],
+    'math:quotientRule': () => [topFirst],
+    'math:waveSlope': () => [roundAndRound],
+    'math:foundParameter': () => [asIfItWereANumber],
+    'math:integralRules': () => [besideAndLifted],
+    'math:calculusUsed': () => [mostOfIt],
+    'math:fractionEquation': () => [upFromBelow],
+    'math:threeEquations': () => [whatYouKnowGoesIn],
     'german:article': () => [rightArticle],
     'german:syllables': () => [clapping],
     'german:plural': () => [moreThanOne],

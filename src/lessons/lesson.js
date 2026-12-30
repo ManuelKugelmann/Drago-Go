@@ -72,10 +72,10 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
         if (!steps[at + 1]) { onDone(); return; }
         [at, misses] = [at + 1, 0];
         step = steps[at];
-        const { ask, line, note, above } = step;
+        const { ask, line, note, given, above } = step;
         onStep(at + 1, steps.length);
         show(step.draw);
-        lines.replaceChildren(...above.map((text) => element('p', `lesson-line${isWide(text) ? ' long' : ''}`, text)), ...(line ? [lineNode(line)] : []), ...(note ? [element('small', '', note)] : []));
+        lines.replaceChildren(...(given ? [element('p', `lesson-line given${isWide(given) ? ' long' : ''}`, given)] : []), ...above.map((text) => element('p', `lesson-line${isWide(text) ? ' long' : ''}`, text)), ...(line ? [lineNode(line)] : []), ...(note ? [element('small', '', note)] : []));
         pad.hidden = !ask?.entry;
         choices.hidden = !ask?.choices;
         on.hidden = Boolean(ask);
