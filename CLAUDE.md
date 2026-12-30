@@ -133,7 +133,7 @@ src/tasks/              task engine (by subject and grade); maths-*.js: every fu
 src/storage/            on-device storage; the questions before the map opens: name, age, class, languages, how far the class has come in each topic (asking.js: a dragon asks, things in the meadow are the answers;
                         meadow.js: the meadow in real depth, data in src/data/schoolway.js);
                         shelf.js: the wall "Wer spielt?", a shelf with their dragons for every player on this device
-src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules); naming.js: composed names ("Blaufrostling"), off until the owner has chosen (NAMING.shown)
+src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules); naming.js: composed names ("Blaufrostling"), every word of them true of the dragon
 src/home/               entry to the home (openHome), keeper and task sheet (task.js: a run of tasks with a dragon, wherever one is asked; its words in src/data/taskWords.js)
 src/clear/              clearing up: what lies about, how many right answers a piece takes, its question, what comes away (pure rules), the bubble and the purse; data in src/data/rubble.js; settle.js: a sum whose answer is laid down piece by piece (well, cooking)
 src/base/               the home: hollow/ is the overview, one hollow world with an opening for every cavern (made by scripts/build-hollow.py, its wings to the left and right by scripts/build-wings.py, its slopes for the light of the lanterns by scripts/shape-hollow.py,

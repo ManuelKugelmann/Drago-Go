@@ -6,6 +6,7 @@ import { FOOTING } from './footing.js';
 import { PLACED } from './grown.js';
 import { DABBED, LAID } from './dabbed.js';
 import { ROOTS, SOCKETED } from './rooted.js';
+import { COATED } from './coated.js';
 import { HIDED } from './hided.js';
 import { REDRAWN } from './redrawn.js';
 import { EYE, EYE_BALL, eyeLids } from './eye-shade.js';
@@ -278,6 +279,9 @@ ${HEAD}
 uniform vec4 lidTones, eyeWas; // two places in the painting: the colours of its lids, over and under the eye; where that was painted, if it is another place
 ${MARKS_DECLARED}
 ${PATCHED}
+#ifdef LAID
+${COATED}
+#endif
 #endif
 #ifdef HIDED
 ${HIDED}
@@ -323,6 +327,9 @@ ${bare ? `    if (vRough > 1.5) { ${INSIDE_LINE} }\n    bool card = vRough < -.5
 #ifdef OWN
     if (patches.a > 0.) c = patched(c, colour.a * smoothstep(.15, .5, abs(lies_.z)));
     else if (u_marked > 0) c = marked(c, raw, vAt.xy, colour.a * smoothstep(.2, .55, abs(lies_.z)));
+#ifdef LAID
+    else if (coatKind > .5) c = coated(c, colour.a);
+#endif
     if (grey > 0.) { // an old one: its muzzle, its chin and its brows get pale first, then a little of all of it
         float muzzle = smoothstep(-.02, .15, from.x) * smoothstep(-.30, -.20, from.y), brow = smoothstep(.13, .03, length((from.xy - vec2(.0, .085)) * vec2(.7, 1.)));
         c = mix(c, vec3(.90, .885, .85) * (.42 + .72 * dot(c, vec3(.3, .55, .15))), grey * (.20 + .62 * max(muzzle, brow * .8)));

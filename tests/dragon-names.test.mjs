@@ -3,18 +3,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { joins, nameOf, wideOf } from '../src/care/naming.js';
 import { wildLook } from '../src/care/wild.js';
-import { COLOURED, GROWN_WORDS, KIND_WORDS, LAND_WORDS, NAMING, NOT_SAID, SEEN_WORDS, TRAIT_WORDS } from '../src/data/dragonNames.js';
+import { COATS } from '../src/data/dragonElements.js';
+import { COLOURED, GROWN_WORDS, KIND_WORDS, LAND_WORDS, NOT_SAID, SEEN_WORDS, TRAIT_WORDS } from '../src/data/dragonNames.js';
+import { coatOf } from '../src/data/dragonMarks.js';
 import { SPECIES } from '../src/data/dragons.js';
+import { asPainted } from '../src/dragons/kinds.js';
 
-const ON = { ...NAMING, shown: true };
-const seeds = Array.from({ length: 1500 }, (_, i) => (i * 2654435761 + 17) >>> 0), born = (kind) => seeds.map((seed) => { const look = wildLook(seed, kind); return { seed, look, name: nameOf(kind, seed, look, ON) }; });
+const seeds = Array.from({ length: 1500 }, (_, i) => (i * 2654435761 + 17) >>> 0), born = (kind) => seeds.map((seed) => { const look = wildLook(seed, kind); return { seed, look, name: nameOf(kind, seed, look), seen: asPainted({ species: kind, look }).look }; }); // seen: how it looks once it is put together
 const all = SPECIES.map((kind) => ({ ...kind, ...KIND_WORDS[kind.id], dragons: born(kind.id) }));
 /** All words of these tables for what is seen on it. */
 const toldBy = (tables, look) => tables.flatMap((table) => Object.entries(table).flatMap(([trait, words]) => words[look?.[trait]] ?? []));
 
 test('the same dragon always has the same name, and dragons of a kind have many', () => {
     for (const { id, name, dragons } of all) {
-        for (const { seed, look, name: own } of dragons.slice(0, 40)) assert.equal(nameOf(id, seed, look, ON), own);
+        for (const { seed, look, name: own } of dragons.slice(0, 40)) assert.equal(nameOf(id, seed, look), own);
         assert.ok(new Set(dragons.map((one) => one.name)).size >= 80, `${name}: ${new Set(dragons.map((one) => one.name)).size}`);
         const plain = dragons.filter((one) => one.name === name).length / dragons.length;
         assert.ok(plain > 0.02 && plain < 0.12, `${name} alone: ${plain}`);
@@ -22,18 +24,20 @@ test('the same dragon always has the same name, and dragons of a kind have many'
     assert.ok(new Set(all.flatMap(({ dragons }) => dragons.map(({ name }) => name))).size > 1800);
 });
 
-test('switched off, every dragon is called like its kind', () => {
-    for (const { id, name, dragons } of all) for (const { seed, look } of dragons.slice(0, 40)) assert.equal(nameOf(id, seed, look, { ...NAMING, shown: false }), name);
+test('a tiger has stripes: a word for a coat is only said of one that wears it all over', () => {
+    const words = ['Tiger', 'Streifen', 'Luchs', 'Flecken', 'Tupfen', 'Tüpfel'];
+    for (const { last, own, dragons } of all) for (const { name, seen } of dragons) for (const word of words) if (name === word + last && !own.includes(word)) assert.ok(TRAIT_WORDS.marks[coatOf(seen)]?.includes(word), name);
+    assert.ok(Object.keys(TRAIT_WORDS.marks).every((marks) => coatOf({ marks })) && all.some(({ dragons }) => dragons.some(({ name }) => name === 'Tigerflitz')));
 });
 
 test('two parts: a word that is true of the dragon and half of its kind, or half of its kind or its land and what is seen on it', () => {
-    for (const { name: kind, category, first, last, own, dragons } of all) for (const { look, name } of dragons) {
+    for (const { name: kind, category, first, last, own, dragons } of all) for (const { seen: look, name } of dragons) {
         assert.match(name, /^[A-ZÄÖÜ][a-zäöüß]+$/);
         if (name === kind) continue;
         const before = [...own, ...toldBy([TRAIT_WORDS, GROWN_WORDS], look)].some((word) => word + last === name), behind = [first, ...LAND_WORDS[category]].some((word) => toldBy([SEEN_WORDS], look).some((part) => word + part === name));
         assert.ok(before || behind, `${name} of ${kind}: nothing on it says so`);
         const word = name.slice(0, name.length - last.length), told = toldBy([TRAIT_WORDS, GROWN_WORDS], look);
-        if (!behind && look?.element && COLOURED.includes(word)) assert.ok(told.includes(word), `${name} has the colours of ${look.element}`);
+        if (!behind && ((look?.element && category !== 'sky') || COATS.includes(look?.style)) && COLOURED.includes(word)) assert.ok(told.includes(word), `${name} has the colours of ${look.element ?? look.style}`);
         if (!behind && look?.capTint && GROWN_WORDS.mushroom[look.mushroom]?.includes(word) && !own.includes(word)) assert.ok(!COLOURED.includes(word), `${name} wears a cap in ${look.capTint}`);
     }
 });
