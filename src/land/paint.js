@@ -7,10 +7,10 @@ import { createBehind } from './behind.js';
 import { cellAt, isGround } from './cells.js';
 import { createClods, maskOf, outlinesOf } from './clods.js';
 import { cornerOf, rimsOf, shapesOf } from './corners.js';
-import { strandsRound } from './fringe.js';
 import { chance } from './ground.js';
 import { createPainted } from './painted.js';
 import { createStood } from './stood.js';
+import { createStrands } from './strands.js';
 import { swayOf, unswayed } from './sway.js';
 import { drawLadder, drawLamp, glow, lightEdges } from './things.js';
 import { createTiles } from './tiles.js';
@@ -20,9 +20,8 @@ const RANKS = { deep: 1, clay: 2, earth: 3 }; // what lies under what: a kind is
 const SOFT = Object.keys(PIECES).filter((kind) => kind !== 'earth' && !PIECES[kind].open), OPEN = Object.keys(PIECES).filter((kind) => PIECES[kind].open);
 const LUMP_LOOKS = LUMPS.kinds.map(({ look }) => look);
 const SPOTS = 0.5; // cells round a clod's point in which its small spots lie
-const GRASS = 5, KNOTS_KEPT = 40000, FRINGES_KEPT = 200; // px the lawn stands over the earth; pushes, and lumps with strands, that are remembered
+const GRASS = 5, KNOTS_KEPT = 40000; // px the lawn stands over the earth; pushes that are remembered
 const SEAM = { wide: 4, strong: 0.32, colour: 'rgb(46 32 22)' }; // the darkening inside an edge, px; between two built materials and round all that is built
-const HOLLOW = { wide: [30, 26, 22, 18, 14, 10, 6], strong: 0.05 }; // px, one line over the other
 const AROUND = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy]));
 const FOOT = 0.3, UNDER = 0.1; // of a cell: so far down the ground under a built piece fills its own square, and so far it reaches up under the piece
 const BEYOND = 2; // cells round the window that are drawn too: there the outlines close, out of sight
@@ -58,7 +57,7 @@ const rgb = (colour) => `rgb(${colour.map(Math.round).join(' ')})`;
  *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top }, { things, not: garden things held over their places } (stood.js) or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }] }
  */
 export function createPainter(canvas, { ground, seed, time, light, changed }) {
-    const pen = canvas.getContext('2d'), push = swayOf(seed), clods = createClods(seed), knots = new Map(), fringes = new Map();
+    const pen = canvas.getContext('2d'), push = swayOf(seed), clods = createClods(seed), knots = new Map();
     const inLight = (colour) => rgb(shade(colour, light.things)); // every colour in the light of the hour
     const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part,
         part === 'glow' || part === 'tile' || part === 'fringe' ? colour : Array.isArray(colour) ? colour.map(inLight) : inLight(colour)]))]));
@@ -89,6 +88,7 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
     }
     /** A corner of a clod: where it is pushed to, in cells. */
     const pushed = (corner) => corners.get(corner) ?? corners.set(corner, pushedTo(...corner)).get(corner);
+    const strands = createStrands(pen, { looks, clods, pushed, seed });
     /** A point of the land (cells) on the screen (px). */
     function spotOf(x, y) {
         const at = pushedTo(x, y);
@@ -327,45 +327,6 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
         paths.forEach((path, n) => { pen.fillStyle = looks.lawn.blades[n]; pen.fill(path); });
     }
 
-    /** The ground round a lump is a little darker: it lies in there, not on it. */
-    function hollow(box, has) {
-        clodsPath(box, has);
-        pen.save();
-        pen.strokeStyle = SEAM.colour;
-        pen.lineJoin = 'round';
-        for (const wide of HOLLOW.wide) { pen.lineWidth = wide; pen.globalAlpha = HOLLOW.strong; pen.stroke(); }
-        pen.restore();
-    }
-
-    /** The strands of a lump, one path for a tone, as they lie round the land's nought: its shape stays, so they are made once. */
-    function strandsOf({ id, cells, look }) {
-        let paths = fringes.get(id);
-        if (!paths) {
-            const xs = cells.map(([x]) => x), ys = cells.map(([, y]) => y), box = { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
-            paths = looks[look].strands.map(() => new Path2D());
-            for (const { points } of outlinesOf(clods.shapeOf, box, maskOf(box, (x, y) => cells.some(([u, v]) => u === x && v === y)))) {
-                for (const { tone, root, bend, tip } of strandsRound(looks[look].fringe, points.map((point) => pushed(point).map((part) => part * CELL)), points, seed)) {
-                    const path = paths[Math.floor(tone * paths.length)];
-                    path.moveTo(...root[0]);
-                    path.quadraticCurveTo(...bend[0], ...tip);
-                    path.quadraticCurveTo(...bend[1], ...root[1]);
-                }
-            }
-            if (fringes.size > FRINGES_KEPT) fringes.clear();
-            fringes.set(id, paths);
-        }
-        return paths;
-    }
-    /** Grass or roots reach out over the edge of their lumps, each strand with a thin line. */
-    function fringe(lumps, { strands, rim }) {
-        pen.save();
-        pen.translate(left, top);
-        pen.strokeStyle = rim;
-        pen.lineWidth = 0.6;
-        for (const lump of lumps) strandsOf(lump).forEach((path, n) => { pen.fillStyle = strands[n]; pen.fill(path); pen.stroke(path); });
-        pen.restore();
-    }
-
     /** Small spots in the cells of a kind, or the strokes of a built piece. */
     function marks(cells, kind) {
         const look = looks[kind], strokes = STROKES[kind];
@@ -466,11 +427,11 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
         soil(box, natural, 'back', { rim: false, fill: deeper });
         for (const kind of LUMP_LOOKS) {
             if (!of[kind].length) continue;
-            const here = (x, y) => at(x, y).kind === kind, lumps = [...new Map(of[kind].map(([x, y]) => [at(x, y).lump.id, at(x, y).lump])).values()];
-            const grass = looks[kind].fringe === 'grass'; // it lies in a hollow and over its edge; roots come out from under theirs
-            if (grass) hollow(box, here); else if (looks[kind].fringe) fringe(lumps, looks[kind]);
+            const here = (x, y) => at(x, y).kind === kind, grass = looks[kind].fringe === 'grass'; // it lies in a hollow and over its edge; roots come out from under theirs
+            const fringe = () => strands.draw(new Set(of[kind].map(([x, y]) => at(x, y).lump)), kind, left, top);
+            if (grass) { clodsPath(box, here); strands.hollow(); } else if (looks[kind].fringe) fringe();
             soil(box, here, kind, { rim: !grass });
-            if (grass) fringe(lumps, looks[kind]);
+            if (grass) fringe();
             marks(of[kind], kind);
         }
         built(span, at, of);
