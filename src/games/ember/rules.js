@@ -7,7 +7,8 @@ import { ambiguous } from '../../tasks/oneRight.js';
 import { asked, whyText } from '../../tasks/question.js';
 import { createFresh } from '../fresh.js';
 import { LEAST, MOST } from '../how-many.js';
-import { EMBER_BY_GRADE, EMBER_TEXT, MORE_NEEDS } from '../../data/ember.js';
+import { chapterOf } from '../../tasks/chapters.js';
+import { EMBER_BY_GRADE, EMBER_TEXT, MORE_NEEDS, SPARK_SORTS } from '../../data/ember.js';
 
 export const GATES = 3; // answers a task of the task engine brings; sums get up to MOST numbers
 export const LONGEST_ANSWER = 15; // letters that can be read on a gate on a phone 360 px wide
@@ -19,6 +20,8 @@ export const LONGEST_QUESTION = 70;
 const REDRAWS = 60; // tasks looked at before one of the plain sums is taken
 const MORE_SHARE = 0.3; // of a maths dragon's gates ask where the sparks become the most
 const MORE_GATES = 4; // "+ 300" has five letters
+const MORE_TRIES = 200; // draws before a set of such gates is given up for a task of the engine
+const MOST_SPARKS = 900, MOST_SUM = 999; // the gate that is no sum makes no more than this, a sum beside it no more than that: three digits
 
 /**
  * The numbers of gates of a round's sets where only `most` have room: what is too many becomes each smaller number in
@@ -88,19 +91,38 @@ export function nearMisses(question, answer, random, count = GATES - 1) {
     return wrong.map(String);
 }
 
-// "25 Funken. Wo werden es am meisten?" – gates that times or add. The largest result is right; no two are equal.
-function moreTask(random, { sparks, times, plus }, many) {
-    for (;;) {
-        const count = integer(random, ...sparks), factor = integer(random, ...times), most = count * factor;
-        // the sums lie close to the product, on both sides, so the child has to work them out
-        const near = Math.max(2, Math.round(most * 0.25));
-        const sums = Array.from({ length: many - 1 }, () => most + integer(random, -near, near) - count);
-        if (sums.some((sum) => sum < plus[0] || sum > plus[1])) continue;
-        const gates = [{ text: `· ${factor}`, makes: most }, ...sums.map((sum) => ({ text: `+ ${sum}`, makes: count + sum }))];
-        if (new Set(gates.map((gate) => gate.makes)).size < many) continue;
+// The gate of a set that is no sum: { text, count: sparks that go in, makes: what comes out, chapter }. In classes 2 to 6 it times ("· 4"), later it carries
+// a number of the class (data/ember.js, SPARK_SORTS); null where the class has not had any of them yet.
+function otherGate(random, { sparks, times, sorts }, grade, closed) {
+    if (!sorts) { const count = integer(random, ...sparks), factor = integer(random, ...times); return { text: `· ${factor}`, count, makes: count * factor }; }
+    const open = sorts.map((id) => SPARK_SORTS[id]).filter((sort) => !closed.includes(sort.chapter));
+    if (!open.length) return null;
+    const sort = pick(random, open), [text, top, bottom] = pick(random, sort.gates);
+    const fewest = Math.ceil(sort.sparks[0] / bottom), count = bottom * integer(random, fewest, Math.max(fewest, Math.floor(Math.min(sort.sparks[1] / bottom, MOST_SPARKS / top))));
+    return { text, count, makes: (count / bottom) * top, chapter: chapterOf(sort.chapter, grade) ? sort.chapter : undefined };
+}
+
+// So many different whole numbers out of 1 … most, or null where there are not so many.
+function someOf(random, most, many) {
+    return most < many ? null : shuffled(random, Array.from({ length: most }, (_, index) => index + 1)).slice(0, many);
+}
+
+// "25 Funken. Wo werden es am meisten?" – one gate times (or carries a number of the class), the others add. The largest result is right; no two are equal.
+// The sums lie close to what the other gate makes, so the child has to work them out, and it is the best as often as any of them: so many of the sums lie over it.
+function moreTask(random, level, many, room, grade, closed) {
+    for (let tries = 0; tries < MORE_TRIES; tries++) {
+        const other = otherGate(random, level, grade, closed);
+        if (!other) return null;
+        const { count, makes } = other, [least, largest] = level.plus, near = Math.max(2, Math.round(makes * 0.25));
+        const letters = [other.text, `+ ${largest}`].map((text) => text.replaceAll(' ', '\u00a0')); // such a sign is never broken (ember.js): all its letters stand in one line
+        const sums = Math.min(many, gatesFor(letters, room)) - 1, above = integer(random, 0, sums);
+        const over = someOf(random, Math.min(near, largest - (makes - count), MOST_SUM - makes), above), under = someOf(random, Math.min(near, makes - count - least), sums - above);
+        if (!over || !under) continue;
+        const gates = [{ text: other.text, makes }, ...[...over, ...under.map((by) => -by)].map((by) => ({ text: `+ ${makes + by - count}`, makes: makes + by }))];
         const best = gates.reduce((a, b) => (b.makes > a.makes ? b : a));
-        return { question: EMBER_TEXT.more(count), answer: best.text, choices: shuffled(random, gates.map((gate) => gate.text)), sparks: count, makes: best.makes };
+        return { question: EMBER_TEXT.more(count), answer: best.text, choices: shuffled(random, gates.map((gate) => gate.text)), sparks: count, makes: best.makes, chapter: other.chapter };
     }
+    return null;
 }
 
 // The answers of a task as gates: `many` of them, fewer where a task has no more or where they would be too narrow to read.
@@ -132,7 +154,7 @@ export function newGates({ subject, grade, random, fresh = createFresh(), closed
     const recent = fresh.seen;
     const { more } = levelFor(grade);
     let task = null;
-    if (!only && subject === 'math' && more && !closed.includes(MORE_NEEDS) && random() < MORE_SHARE) task = moreTask(random, more, Math.min(many, MORE_GATES));
+    if (!only && subject === 'math' && more && !closed.includes(MORE_NEEDS) && random() < MORE_SHARE) task = moreTask(random, more, Math.min(many, MORE_GATES), room, grade, closed);
     for (let tries = 0; !task && tries < REDRAWS; tries++) {
         const drawn = toChoices(newTask({ subject, grade, random, recent, closed, only: tries < AGAIN_DRAWS ? only : null }), random, many, room);
         if (isClear(drawn) && !SEVERAL_STEPS.includes(drawn.chapter)) task = drawn; // nothing that takes several steps while the spark runs
