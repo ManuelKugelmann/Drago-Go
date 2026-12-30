@@ -40,7 +40,7 @@ const AT_THE_SIDE = { fire: 'ember', ice: 'double', water: 'pairs', desert: 'dig
 /** And at its other side something out of nature: the chapter a dragon asks about there (data/natureLessons.js), and its picture. */
 const NATURE_THERE = { fire: 'light', ice: 'weather', water: 'pond', desert: 'seeds', forest: 'soil', mountain: 'stones' };
 export const NATURE_THINGS = {
-    light: 'things/fire-bowl', weather: 'plants/frost-grass', pond: 'plants/iris', seeds: 'farm/cactus-tall', soil: 'dig/find-humus', stones: 'adventure/cave-crystal-violet',
+    light: 'things/fire-bowl-bare', weather: 'plants/frost-grass', pond: 'plants/iris', seeds: 'farm/cactus-tall', soil: 'dig/find-humus', stones: 'adventure/cave-crystal-violet',
     eggs: 'things/nest', bees: 'farm/hive',
 };
 
