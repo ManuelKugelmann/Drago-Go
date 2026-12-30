@@ -69,16 +69,24 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         way.now(current);
         showFitted(word, item.word);
         word.classList.remove('solved');
-        bins.replaceChildren(...item.bins.map((text, index) => {
+        bins.replaceChildren(...item.bins.map((_, index) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'sort-bin';
-            button.textContent = text;
-            button.style.setProperty('--len', Math.max(4, longestWord(text)));
             stand(button, (meadow) => meadow.ends[index]);
             return button;
         }));
-        for (const button of bins.children) showFitted(button, button.textContent);
+        const texts = [...item.bins], write = (index) => {
+            bins.children[index].style.setProperty('--len', Math.max(4, longestWord(texts[index])));
+            return showFitted(bins.children[index], texts[index]);
+        };
+        const fits = texts.map((_, index) => write(index));
+        // the second sign stands further away and is narrower: a word that has no room on it changes places with the shorter word of a near sign
+        if (fits[1] === false) {
+            const near = texts.length > 2 && texts[2].length < texts[0].length ? 2 : 0;
+            [texts[1], texts[near]] = [texts[near], texts[1]];
+            for (const index of [1, near]) write(index);
+        }
         arrive([...bins.children]);
         say(current === 0 ? `${prompt} Schaffst du ${NEEDED} von ${items.length}?` : `${prompt} (${current + 1} von ${items.length})`);
         teach.steps(() => [

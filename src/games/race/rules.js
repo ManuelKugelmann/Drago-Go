@@ -117,15 +117,17 @@ function gated(random, gate, count) {
  * One question with its gates, or null when none of many draws fits (tests/games-race.test.mjs shows that this
  * does not happen). count: gates wanted, 3 to MOST. -> { question, answer, choices: [left … right], right: its place, task }
  * (createGates keeps of the task: why – how one gets to the answer, said after a wrong gate –, read: the seconds that line gets, and its chapter)
+ * readable(gate): whether its answers can be read on the boards of this screen (race.js measures); a question whose answers cannot is not asked here.
  */
-export function drawGate({ subject, grade, random, recent, closed, count = 3, only = null }) {
+export function drawGate({ subject, grade, random, recent, closed, count = 3, only = null, readable = () => true }) {
     const longest = (subject === 'math' && levelFor(grade).longestSum) || QUESTION_LENGTH;
     for (let draw = 0; draw < DRAWS; draw++) {
         const task = newTask({ subject, grade, random, recent, closed, only: draw < AGAIN_DRAWS ? only : null }); // only: a chapter that comes back (tasks/practice.js), as long as its tasks may fit
         if (SEVERAL_STEPS.includes(task.chapter)) continue; // not worked out in flight
         const gate = toGate(random, task, Math.max(3, count));
         if (!fits(gate, longest)) continue;
-        return { ...gate, ...gated(random, gate, count), task };
+        const drawn = { ...gate, ...gated(random, gate, count), task };
+        if (readable({ ...drawn, chapter: task.chapter })) return drawn;
     }
     return null;
 }
@@ -158,9 +160,9 @@ const keptOf = ({ question, answer, choices, right }, task) => {
  * After a wrong gate: another question of the same chapter for the gate that comes next, with as many gates as that one has (its arches stand already),
  * or null where the chapter has none that fits. only: the chapter (tasks/chapters.js); like: the gate it takes the place of.
  */
-export function gateAgain({ subject, grade, random, recent, closed, only, like }) {
+export function gateAgain({ subject, grade, random, recent, closed, only, like, readable }) {
     for (let again = 0; again < 6; again++) {
-        const gate = drawGate({ subject, grade, random, recent, closed, count: like.choices.length, only });
+        const gate = drawGate({ subject, grade, random, recent, closed, count: like.choices.length, only, readable });
         if (!gate || gate.task.chapter !== only.id) return null;
         if (gate.choices.length < like.choices.length || gate.question === like.question) continue;
         return keptOf(gate.choices.length > like.choices.length ? { ...gate, ...kept(random, gate, like.choices.length) } : gate, gate.task); // two arches: a question is drawn with three at least
@@ -173,14 +175,14 @@ export function gateAgain({ subject, grade, random, recent, closed, only, like }
  * How many each one has changes from question to question (how-many.js), as far as its answers allow.
  * again(): a chapter that was hard lately and comes back with this question (tasks/practice.js), or null.
  */
-export function createGates({ subject, grade, random, closed, fresh = createFresh(), most = MOST, again = () => null }) {
+export function createGates({ subject, grade, random, closed, fresh = createFresh(), most = MOST, again = () => null, readable }) {
     const { gates: many, needed } = levelFor(grade), plan = howMany(random, many, Math.max(3, Math.min(MOST, most)));
     const gates = [];
     for (const count of plan) {
         let gate = null;
         const only = again();
         for (let twice = 0; twice < 6; twice++) {
-            gate = drawGate({ subject, grade, random, recent: fresh.seen, closed, count, only });
+            gate = drawGate({ subject, grade, random, recent: fresh.seen, closed, count, only, readable });
             if (!gate || !gates.some((each) => each.question === gate.question && each.answer === gate.answer)) break;
         }
         if (gate) fresh.saw([taskKey(gate.task)]);

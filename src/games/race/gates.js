@@ -4,6 +4,7 @@ import { fittingSize } from '../../letters.js';
 import { arriving, sheet } from './art.js';
 import { boardOver } from '../builder/art.js';
 import { boardLines } from './rules.js';
+import { SMALLEST } from '../fit.js';
 import { grouped } from '../../tasks/question.js';
 import { HALF, laneX } from './track.js';
 import { banner, trunk, withy } from './withy.js';
@@ -59,11 +60,19 @@ function sizeOf(lines, most, room) {
     return bold >= LIGHTER ? bold : fitting(700, LIGHTER - 0.5, LEAST);
 }
 
+const RIM = 18; // px of a board's width that stay free of letters: the plank's rim
+// The lines of a gate's boards, one list for each answer, and the size of their letters: the same on all of them, so none looks special.
+function written(gate, wide) {
+    const lines = gate.choices.map((text) => { const shown = grouped(gate, text); return boardLines(shown) ?? [shown]; }); // a number from a thousand on with its gap, which takes one letter more
+    return { lines, size: sizeOf(lines.flat(), lines.some((each) => each.length > 1) ? 19 : 30, wide - RIM) };
+}
+
+/** Whether the answers of a gate can be read on boards `wide` px wide: no letters smaller than a child reads (rules.js draws another question otherwise). */
+export const readable = (gate, wide) => written(gate, wide).size >= SMALLEST;
+
 /** Draws the boards of a gate, one for each answer. wide, tall: css px of one board. -> [{ canvas, wide, tall }] */
 export function prepareBoards(gate, wide, tall, ratio) {
-    const lines = gate.choices.map((text) => { const shown = grouped(gate, text); return boardLines(shown) ?? [shown]; }), PAD = 5; // a number from a thousand on with its gap, which takes one letter more
-    // the same size of letters on all of them, so none looks special
-    const size = sizeOf(lines.flat(), lines.some((each) => each.length > 1) ? 19 : 30, wide - 18); // the plank's rim stays free of letters
+    const { lines, size } = written(gate, wide), PAD = 5;
     return gate.choices.map((text, lane) => {
         const canvas = sheet((wide + 2 * PAD) * ratio, (tall + 2 * PAD + 6) * ratio), ctx = canvas.getContext('2d');
         ctx.scale(ratio, ratio);

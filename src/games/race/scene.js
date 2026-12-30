@@ -28,6 +28,8 @@ const FOCUS = 0.585;         // how wide the eye sees, as a share of the width: 
 const HORIZON = 0.385, SPAN = 3.75; // where the horizon lies; metres from wing tip to wing tip
 // css px; widest: of one board, on a wide screen; far: of their size, how large the boards are over a gate that is still far away; letters: px they keep at least
 const BOARD = { tall: 50, widest: 170, above: 8, gap: 5, far: 0.75, letters: 14 };
+/** How wide a board is where `many` hang side by side in a picture `width` px wide. */
+export const boardWide = (width, many) => Math.min(BOARD.widest, width / many - BOARD.gap * 2);
 /** The question's box above the boards: css px it is tall at most, and the gap around it. */
 export const QUESTION = { tall: 80, gap: 6 };
 /** css px the question may be high: less in a low, wide window (a phone held sideways), so there is slope left under it. */
@@ -316,7 +318,7 @@ const smooth = (t) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3
 // right above them (the page shows it where scene.ask says), so the eye finds question, answers and gate in one place.
 function drawBoards(ctx, scene, run) {
     const { view, ask } = scene, now = board(run);
-    const many = now?.gate.choices.length ?? 3, wide = Math.min(BOARD.widest, view.width / many - BOARD.gap * 2), highest = scene.top + QUESTION.gap + ask.tall + QUESTION.gap;
+    const many = now?.gate.choices.length ?? 3, wide = boardWide(view.width, many), highest = scene.top + QUESTION.gap + ask.tall + QUESTION.gap;
     if (scene.boards && scene.boards.index !== now?.index) {
         scene.boards = null;
         if (now) return; // the new question is written in this picture, its boards are painted in the next: both at once would make it late
