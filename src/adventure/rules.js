@@ -33,7 +33,7 @@ export function readIsland(data) {
         things.push(thing);
         return kind === 'bridge' ? 'river' : kind === 'power' ? ABILITIES[thing.needs].ground : 'grass';
     }));
-    return { id: data.id, bend: data.bend, name: data.name, parts: data.parts, meets: data.meets, theme: data.theme ?? 'island', rocks: data.rocks ?? 'stone', berry: data.berry ?? 'Beere', run: data.run ?? RUN, gems: data.gems, wish: data.wish, held: data.held, width: data.rows[0].length, height: data.rows.length, tiles, things, start, well: Boolean(data.well) };
+    return { id: data.id, bend: data.bend, name: data.name, parts: data.parts, meets: data.meets, theme: data.theme ?? 'island', rocks: data.rocks ?? 'stone', berry: data.berry ?? 'Beere', run: data.run ?? RUN, gems: data.gems, wish: data.wish, held: data.held, width: data.rows[0].length, height: data.rows.length, tiles, things, start, well: Boolean(data.well), shrine: data.shrine ?? 'Schrein' };
 }
 
 export function newState(island) {
@@ -119,11 +119,11 @@ export function approach(island, state, thing, dragon) {
         case 'secret':
             return done ? no('Hier lag der große Glutkristall. Du hast ihn schon gefunden.') : { ...ask(`Ein großer Glutkristall sitzt fest. ${name} ruft: „Au ja, eine knifflige Aufgabe!“`), hard: true };
         case 'exit':
-            return state.placed >= island.gems ? now('Der Weg nach oben ist frei!') : no('Hier geht es nach oben. Der Weg öffnet sich, wenn alle Glutkristalle im Schrein leuchten.');
+            return state.placed >= island.gems ? now('Der Weg nach oben ist frei!') : no(`Hier geht es nach oben. Der Weg öffnet sich, wenn alle Glutkristalle im ${island.shrine} leuchten.`);
         case 'shrine':
             if (state.placed >= island.gems) return no('Alle Glutkristalle leuchten.');
-            if (state.gems > 0) return now(state.gems === 1 ? 'Du legst deinen Glutkristall in den Schrein.' : 'Du legst deine Glutkristalle in den Schrein.');
-            return no(island.gems - state.placed === 1 ? 'Im Schrein fehlt noch ein Glutkristall.' : `Im Schrein fehlen noch ${island.gems - state.placed} Glutkristalle.`);
+            if (state.gems > 0) return now(state.gems === 1 ? `Du legst deinen Glutkristall in den ${island.shrine}.` : `Du legst deine Glutkristalle in den ${island.shrine}.`);
+            return no(island.gems - state.placed === 1 ? `Im ${island.shrine} fehlt noch ein Glutkristall.` : `Im ${island.shrine} fehlen noch ${island.gems - state.placed} Glutkristalle.`);
         default: return no('');
     }
 }

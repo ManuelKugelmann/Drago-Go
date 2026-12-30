@@ -96,6 +96,9 @@ test('the finale has one spot for every kind of dragon and is finished by each o
 
 test('the well of embers on the summit fills with the solved tasks and reaches its rim when all ember crystals are found', () => {
     assert.equal(summit.well, true);
+    const well = summit.things.find((each) => each.kind === 'shrine'), shrine = readIsland(ISLANDS[0]);
+    assert.match(approach(summit, { ...newState(summit), x: well.x, y: well.y + 1 }, well).text, /^Im Glutbrunnen fehlen noch 6 Glutkristalle\.$/);
+    assert.match(approach(shrine, newState(shrine), shrine.things.find((each) => each.kind === 'shrine')).text, /Schrein/);
     assert.equal(ISLANDS.some((level) => readIsland(level).well), false);
     assert.equal(wellLevel(summit, newState(summit)), 0);
     const found = (state) => state.gems + state.placed >= summit.gems;

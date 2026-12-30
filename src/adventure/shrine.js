@@ -4,20 +4,24 @@ import { FIRE } from './farewell.js';
 import { ellipse } from './look.js';
 import { EMBER, INK, STONE, STONE_DARK, STONE_LIT, box, shadow } from './shapes.js';
 
-/** The places for the crystals on the front of the shrine, the ones already laid in shining. y: height on the tile. */
-export function sockets(ctx, px, py, T, placed, wanted, y) {
-    const apart = Math.min(0.19, 0.62 / Math.max(1, wanted - 1));
+/**
+ * The places for the crystals on the front of the shrine, the ones already laid in shining. y: height on the tile.
+ * size: of their usual size; rim: the line round an empty one (in masonry a dark ring would look like a button to press).
+ */
+export function sockets(ctx, px, py, T, placed, wanted, y, size = 1, rim = INK) {
+    const apart = Math.min(0.19, 0.62 / Math.max(1, wanted - 1)), S = T * size;
     for (let n = 0; n < wanted; n++) {
         const x = px + T * (0.5 + (n - (wanted - 1) / 2) * apart);
-        ellipse(ctx, x, py + T * y, T * 0.088, T * 0.088, INK);
+        const at = py + T * y;
+        ellipse(ctx, x, at, S * 0.088, S * 0.088, n >= placed ? rim : INK);
         if (n >= placed) {
-            ellipse(ctx, x, py + T * y, T * 0.068, T * 0.068, '#6f6a60');
-            ellipse(ctx, x, py + T * (y + 0.022), T * 0.052, T * 0.044, STONE_DARK); // the light falls on its lower half
+            ellipse(ctx, x, at, S * 0.068, S * 0.068, '#6f6a60');
+            ellipse(ctx, x, at + S * 0.022, S * 0.052, S * 0.044, STONE_DARK); // the light falls on its lower half
             continue;
         }
-        ellipse(ctx, x, py + T * y, T * 0.07, T * 0.07, EMBER.rim);
-        ellipse(ctx, x - T * 0.008, py + T * (y - 0.012), T * 0.052, T * 0.05, EMBER.glow);
-        ellipse(ctx, x - T * 0.025, py + T * (y - 0.03), T * 0.022, T * 0.022, EMBER.heart);
+        ellipse(ctx, x, at, S * 0.07, S * 0.07, EMBER.rim);
+        ellipse(ctx, x - S * 0.008, at - S * 0.012, S * 0.052, S * 0.05, EMBER.glow);
+        ellipse(ctx, x - S * 0.025, at - S * 0.03, S * 0.022, S * 0.022, EMBER.heart);
     }
 }
 
@@ -31,8 +35,8 @@ export function drawShrine(ctx, px, py, T, { placed, wanted }) {
 }
 
 // shares of the tile. mouth: its middle lies where the great fire stands at the end, [half its width, half its height]; hollow: the dark inside its rim;
-// low: so far under the rim the first embers lie, and so much of the hollow they fill; seats: height of the crystals on its wall
-const WELL = { mouth: [0.41, 0.115], hollow: [0.33, 0.08], low: 0.05, least: 0.4, wall: [0.09, 0.86], seats: 0.66, dark: '#33221f', joint: 'rgb(74 58 42 / 0.35)' };
+// low: so far under the rim the first embers lie, and so much of the hollow they fill; seats: height of the crystals on its wall, their size, the rim of an empty one
+const WELL = { mouth: [0.41, 0.115], hollow: [0.33, 0.08], low: 0.05, least: 0.4, wall: [0.09, 0.86], seats: [0.66, 0.7, '#7d7a70'], dark: '#33221f', joint: 'rgb(74 58 42 / 0.35)' };
 const COURSES = [[0.56, [0.3, 0.52, 0.74]], [0.76, [0.2, 0.42, 0.63, 0.83]]]; // the joints of its masonry: [height of a course's lower edge, where its stones end]
 
 /** The well of embers, as high and wide as the shrine. full: 0 empty .. 1 to the rim. */
@@ -61,5 +65,5 @@ export function drawWell(ctx, px, py, T, { placed, wanted, full }) {
         ellipse(ctx, x - rx * 0.06, lies - ry * 0.1, rx * 0.74, ry * 0.7, EMBER.glow);
         if (full >= 1) ellipse(ctx, x - rx * 0.12, lies - ry * 0.18, rx * 0.4, ry * 0.36, EMBER.heart);
     }
-    sockets(ctx, px, py, T, placed, wanted, WELL.seats);
+    sockets(ctx, px, py, T, placed, wanted, ...WELL.seats);
 }

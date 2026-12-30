@@ -252,6 +252,7 @@ export const FINALE = {
     name: 'Der Glutgipfel',
     parts: 'Der Glut|gipfel',
     well: true, // the shrine up here is the mountain's mouth: a well of embers that fills with every solved task, in which the great fire catches at the end
+    shrine: 'Glutbrunnen', // what it is called up here (a word that takes "der", as "Schrein" everywhere else)
     theme: 'snow',
     berry: 'Schneebeere',
     run: 2, // tasks in a run: there are twice as many things up here

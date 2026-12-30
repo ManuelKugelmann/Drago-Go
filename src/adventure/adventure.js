@@ -336,7 +336,9 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
     function embersRise(thing, many) {
         const from = spotOf(scene, thing), well = spotOf(scene, island.things.find(({ kind }) => kind === 'shrine')), box = canvas.getBoundingClientRect();
         if (!from) return;
-        const inWindow = ({ x, y }) => ({ x: box.left + x, y: box.top + y }), to = well && well.y > 0 ? well : { x: well?.x ?? from.x, y: -EMBERS.above - box.top };
+        // a well that is out of sight lies somewhere up the mountain: the embers leave over the top edge, drawn a little towards the middle
+        const inWindow = ({ x, y }) => ({ x: box.left + x, y: box.top + y }), seen = well && well.y > 0 && well.y < box.height && well.x > 0 && well.x < box.width;
+        const to = seen ? well : { x: (from.x + box.width / 2) / 2, y: -EMBERS.above - box.top };
         for (let n = 0; n < many; n++) ember(inWindow(from), inWindow(to), { delay: EMBERS.after + n * EMBERS.apart });
     }
     /** The thing's run of tasks, in one sheet: every right answer counts at once, so a run that is put away goes on later where it stopped. */
@@ -444,7 +446,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
 
     document.body.append(root);
     showBag();
-    const hello = begun ? 'Weiter geht es! Tippe, wohin du laufen willst.' : `Bring ${island.gems} Glutkristalle zum Schrein. Tippe, wohin du laufen willst.`;
+    const hello = begun ? 'Weiter geht es! Tippe, wohin du laufen willst.' : `Bring ${island.gems} Glutkristalle zum ${island.shrine}. Tippe, wohin du laufen willst.`;
     const opening = begun || told ? null : STORY.places[island.id]?.start;
     if (opening) {
         say(opening);

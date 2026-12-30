@@ -50,7 +50,7 @@ export function createCarried(root, island) {
             ].filter(([count]) => count > 0);
             empty = !kinds.length;
             bag.innerHTML = kinds.map(([count, mark, words]) => `<li>${many(count, mark)}<small>${words}</small></li>`).join('');
-            seats.setAttribute('aria-label', `Im Schrein liegen ${state.placed} von ${island.gems} Glutkristallen`);
+            seats.setAttribute('aria-label', `Im ${island.shrine} liegen ${state.placed} von ${island.gems} Glutkristallen`);
             seats.innerHTML = Array.from({ length: island.gems }, (_, n) => (n < state.placed ? `<li>${gem}</li>` : `<li>${hollow}</li>`)).join('');
         },
         /** Puts both where the dragon and the shrine are in the picture. ended: the place's story is told, nothing floats any more. */
