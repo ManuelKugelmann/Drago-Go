@@ -1,7 +1,7 @@
 # Briefing for parallel sessions
 
 Read `CLAUDE.md` first. This file says who builds what, and the contracts between the parts.
-State: 2026-12-20. **Code is English** (identifiers, file names, comments); **UI text is German**.
+State: 2026-12-30. **Code is English** (identifiers, file names, comments); **UI text is German**.
 
 ## How to work in parallel
 
@@ -20,7 +20,25 @@ State: 2026-12-20. **Code is English** (identifiers, file names, comments); **UI
 6. Record decisions you had to make alone under "Open decisions" below, with your default.
 - A finished build that is looked at on this machine needs its base: `MSYS_NO_PATHCONV=1 npx vite build --base=/`. Without it the base is `./`, and every painting a style sheet takes out of `var(--art)` is missing.
 
-## The owner's answers of 2026-12-29 (these go first now)
+## The owner's answers of 2026-12-30, evening (these go first now)
+
+To the fourteen questions of the decision page, word for word. Later the same evening: "Name the game DraGo" (map session: every place where the name is read; address, repository and storage keys stay).
+
+| Question | Answer | Who | State |
+| --- | --- | --- | --- |
+| The hollow world as a sphere with a magic sun | "B, C" (B: seen out of a cavern, C: over a valley; A the garden and D all around were not chosen) | artist | next after the backs of the adventure places: the look of B and C behind garden, farm and well and through the openings |
+| A voice for the dragons | "No, too artificial. Better model ?" | map session | looking for a better one that runs on the device; nothing is built in |
+| The magic hearth | "Yes, like this. No crystal" | artist | to do: the new hearth without crystals in its bowl |
+| How the chapters on growing up open | "Yes, like that": chapter 1 is open for everybody, 2 to 4 each open after one harder question out of the nature book of the class they are for | map session | building |
+| Name of the last place in the adventure | "Der Glutgipfel. Volcano/magic well ?" | coder, artist | the name is in; a well of embers in the mountain's mouth that fills with the tasks solved there (coder), its picture (artist, a sample first) |
+| Names of the dragons with manes | "Wogenlocke. All good", "Flammenlocke. All good", "Sandlocke. All good", "Laubschopf. All good" | techartist, on branch `maned-ones` | building |
+| Which of them come in | "All sixteen" | techartist | building |
+| Names of two parts | "Yes, switch them on. Tigerflitz should have stripes" | techartist | building: a word that names something to be seen is only for a dragon that has it |
+| The desert cavern after river canyons | "A. Mix a with todays" | artist | to do: layered, washed-out sandstone mixed into today's painting |
+| Release | "Release only this repair. Release all now" | map session | done: 0dc32900a is on `main` |
+| Project description | "Yes, change it. Change readme.md, too" | map session | done |
+
+## The owner's answers of 2026-12-29
 
 To the fifteen questions of the decision page, word for word, and the wishes that came with them.
 
@@ -267,7 +285,7 @@ Only the map session edits it; ask it for changes.
 | mini-games: maths match-3 | f5c246 "coder and architect" | a folder of its own in `src/games/`, one line in `src/games/games.js` | The owner's idea and prototype, see "Maths match-3" in `docs/minigames.md`: three touching stones that make a + b = c or a × b = c; rules pure with a test, number range by grade, nothing to lose | done 2026-12-23: "Rechen-Trio" (`src/games/trio/`, `src/data/trio.js`) |
 | mini-games: times-table ride | done (f5c246) | `src/games/ride/` | "Reihen-Rutsch", port of the owner's runner prototype | done |
 | growth + dragon book | done (f5c246) | `src/care/growth.js`, `src/book/` | Friends gain experience (task 10, game 10, feeding 3, treat 8, adventure place 30; no daily limit), levels 1–10, visible growth; "Drachenbuch" with all species | done |
-| adventure | f5c246 ("coder and architect") | `src/adventure/`, `src/data/islands.js` | Levels as data with a theme: island "Insel der vier Steine", caves "Das Höhlenmeer", 'cavern' and "Die Kristallhalle", "Der Flüsterwald", "Die Schneeinsel" and "Die Palmenoase" (artist); one secret crystal per level (`secret:found`), shown per species in the Drachenbuch; a played cave leaves a cave mouth at the camp (`cave:exit`) | seven places, a level chooser, category abilities, the story "Die Sternenkarte" (`src/data/story.js`) and the finale "Der Sternengipfel" done; finale played through. Owner 2026-12-22: "island adventure: not so top down, more diagonal perspective, 3d / 2.5d layered, parallaxing ... more like a painterly landscape. pentiment is a good reference"; "classic point and click adventures are another reference look". Our own pictures. Done (map session): all places and the finale are seen at a slant in real depth, on the same levels and rules (`src/adventure/deep/`). Still waiting for the owner: whether the places become painted side views instead (two stills in `devlog/review/adventure-side/`) Upright pictures in the slanted view are as high as wide in every row (`uprightTall` in `adventure/deep/eye.js`) |
+| adventure | f5c246 ("coder and architect") | `src/adventure/`, `src/data/islands.js` | Levels as data with a theme: island "Insel der vier Steine", caves "Das Höhlenmeer", 'cavern' and "Die Kristallhalle", "Der Flüsterwald", "Die Schneeinsel" and "Die Palmenoase" (artist); one secret crystal per level (`secret:found`), shown per species in the Drachenbuch; a played cave leaves a cave mouth at the camp (`cave:exit`) | seven places, a level chooser, category abilities, the story (`src/data/story.js`) and the finale "Der Glutgipfel" done; finale played through. Owner 2026-12-22: "island adventure: not so top down, more diagonal perspective, 3d / 2.5d layered, parallaxing ... more like a painterly landscape. pentiment is a good reference"; "classic point and click adventures are another reference look". Our own pictures. Done (map session): all places and the finale are seen at a slant in real depth, on the same levels and rules (`src/adventure/deep/`). Still waiting for the owner: whether the places become painted side views instead (two stills in `devlog/review/adventure-side/`) Upright pictures in the slanted view are as high as wide in every row (`uprightTall` in `adventure/deep/eye.js`) |
 | quests | done (f5c246) | `src/quests/`, `src/data/quests.js` | Three reachable daily goals, 2 stars + 2 berries each, a streak that only counts up; board at the camp | done |
 | dragon garden | done (13115c) | `src/garden/`, `src/data/garden.js` | "Drachengarten": 23 steps in 5 areas, 230 stars, 2–3 looks per step | done |
 | dragon base | done (13115c, "techartist") | `src/base/`, `src/home/`, `src/data/base.js` | 2.5D side-view home in a rock in the meadow; caverns and passages are discovered with stars and tasks; `openHome()` | first version done |

@@ -18,7 +18,7 @@ function piece(tag, text, name = '') {
 /** For adults: something this device has noted down, to pass on by hand. Nothing when there is nothing to tell. */
 function toPassOn(name, about, notes) {
     if (!notes.length) return [];
-    const lines = [`Drago-Go ${__VERSION__} (${__BUILD__})`, ...notes], copy = piece('button', 'Kopieren', 'about-copy secondary');
+    const lines = [`DraGo ${__VERSION__} (${__BUILD__})`, ...notes], copy = piece('button', 'Kopieren', 'about-copy secondary');
     copy.type = 'button';
     copy.addEventListener('click', async () => {
         try {

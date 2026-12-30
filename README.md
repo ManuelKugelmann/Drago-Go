@@ -1,6 +1,6 @@
-# Drago-Go
+# DraGo
 
-Ein Drachen-Lernspiel für Android-Handys. Läuft im Browser und lässt sich als App installieren (PWA).
+Ein Drachen-Lernspiel für Android-Handys, für die Klassen 1 bis 13 und für Erwachsene, die mitlernen. Läuft im Browser und lässt sich als App installieren (PWA).
 
 | | Link | Branch |
 |---|---|---|
@@ -19,7 +19,7 @@ man startet in einem Park und läuft, indem man auf die Karte tippt.
 
 ## Für Eltern und Lehrkräfte
 
-**Drago-Go ist in Arbeit, und noch nicht alles darin ist geprüft.** Aufgaben, Texte und Erklärungen können Fehler enthalten.
+**DraGo ist in Arbeit, und noch nicht alles darin ist geprüft.** Aufgaben, Texte und Erklärungen können Fehler enthalten.
 Bitte begleitet die Kinder beim Spielen, schaut die Aufgaben mit an und helft, wo es hakt; im Zweifel gelten Schulbuch und Lehrkraft.
 Rückmeldungen sind sehr willkommen: falsche oder unklare Aufgaben, zu leicht, zu schwer, was Spaß macht und was nicht –
 als [Issue](https://github.com/manuelkugelmann/Drago-Go/issues), öffentlich, also bitte ohne Namen von Kindern.
@@ -30,7 +30,8 @@ Wer draußen unterwegs ist, trifft auf der Karte Drachen. Sie werden nicht gefan
 wenn man eine Aufgabe löst (Einmaleins, Plus und Minus bis 1000). Danach wollen sie gepflegt werden: füttern und
 Aufgaben lösen, damit sie gesund bleiben. Verschiedene Drachenarten (z. B. Eisdrachen, Wüstendrachen) mögen
 verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richten sich nach Schule und Jahrgangsstufe
-(bayerischer Lehrplan: Grundschule, Mittelschule, Realschule, Gymnasium; für Erwachsene zwei Stufen).
+(bayerischer LehrplanPLUS: Grundschule, Mittelschule, Realschule, Gymnasium). Erwachsene wählen eine von zwei Stufen,
+Grundlagen oder Erweitert.
 
 ## Was schon geht
 
@@ -41,8 +42,9 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - Durch das große Tor geht es in die Hohlwelt: acht erfundene Täler zum Herumlaufen, auch ohne Standort.
 
 **Lernen**
-- Beim ersten Start fragt ein Drache nach Namen, Klasse und danach, wie weit die Klasse ist; danach richten sich die Aufgaben.
-- Aufgaben nach dem bayerischen LehrplanPLUS: Mathe für die Klassen 1–13, dazu Deutsch, Englisch und Italienisch, Lesen mit
+- Beim ersten Start fragt ein Drache nach Namen, Schule, Klasse, Sprachen und danach, wie weit die Klasse ist; danach richten sich die Aufgaben.
+- Neues kommt nach und nach: Erst Karte und Drachenhöhle, dann öffnen sich Bücherei, Zauberportale, Garten, Markt und Hohlwelt, jedes Mal erklärt von einem Drachen. Was offen ist, bleibt offen.
+- Aufgaben nach dem bayerischen LehrplanPLUS: Mathe für die Klassen 1–13, auch was es nur an Mittelschule oder Realschule gibt, dazu Deutsch, Englisch und Italienisch, Lesen mit
   Geschichten und Fragen zu Natur, Technik und Gestein.
 - Aufgaben kommen in Runden, Zahlen werden getippt statt angekreuzt. Nach dem ersten Fehler hilft ein Tipp, nach dem zweiten eine Erklärung, oft mit Zeichnung.
 - Schulheft mit den Kapiteln des Schuljahrs: Man sieht, was schon sitzt, und übt ein Kapitel gezielt. Bei „Zeig es mir“ führt ein Drache
@@ -51,12 +53,12 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
   untereinander wie im Heft, mit den Einern zuerst.
 - Kapitel „Texte verstehen“ in Deutsch, Englisch und Italienisch: Ein Drache zeigt, wie man die Antwort in einem Text findet, geübt wird mit den Geschichten.
 - Kapitel „Mein Körper gehört mir“ im Schulheft: sachlich, nur zum Lesen, mit der Nummer des Kinder- und Jugendtelefons. Antworten darin werden nicht gezählt und nicht gespeichert.
-- Was nicht geklappt hat, kommt später noch einmal dran.
+- Was nicht geklappt hat, kommt später noch einmal dran, auch eine Rechnung aus einem Spiel.
 
 **Zu Hause bei den Drachen**
 - Drachenhöhle mit Nestern, Küche, Bücherei, Spielwiese und einer eigenen Höhle für jede Drachenart. Die Drachen wachsen und schlafen nachts.
 - Im Nest liegt manchmal ein Drachenei. Glut aus Kristallen wärmt es, bis das Kleine mit dem Eizahn die Schale aufbricht.
-- Drachenbuch mit allen Arten und ein Glutkristall, der mit jedem Lerntag wächst.
+- Drachenbuch mit allen Arten, gemalt wie eine alte Handschrift, und ein Glutkristall, der mit jedem Lerntag wächst.
 - Brett „Heute“ vorn in der Höhle: jeden Tag zwei Arbeiten rund ums Haus (Markt, Wasser, Kochen, Aufräumen, Ernten, Füttern …) und etwas anderes, zum Beispiel Neues lernen in der Bücherei. Ein Tipp führt direkt hin.
 
 **Arbeiten rund ums Haus** – sie hängen zusammen, und zu jeder gehört eine Aufgabe
@@ -71,7 +73,7 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
 - *Aufräumen*: Geröll und Gestrüpp in Höhle und Garten wegschaffen, Regale einräumen
 - *Sammeln*: Stein, Kristall, Holz und Gras in den Tälern der Hohlwelt
 - *Wegzeichen, Tore und Quellen* an den Wegen der Hohlwelt: mit richtigen Antworten wecken, dann zeigen sie den Weg, führen in ein fernes Tal oder geben Wasser für den Acker
-- *Bauen*: frei im Drachenland; in jedem Tal der Hohlwelt etwas Großes für die Drachen dort: Baumhaus, Leuchtturm, Eisrutsche, Sternwarte, Sonnenuhr, Windmühle, Schmiede, Segelboot
+- *Bauen*: frei im Drachenland, mit Mauern, Leitern und Lampen; in jedem Tal der Hohlwelt etwas Großes für die Drachen dort: Baumhaus, Leuchtturm, Eisrutsche, Sternwarte, Sonnenuhr, Windmühle, Schmiede, Segelboot
 - *Drachenei wärmen*: Glut und Kristalle dafür finden
 
 **Spiele** – 26 mit den eigenen Drachen
@@ -109,8 +111,8 @@ Rechnen und Sprache
 - *Wanderkarte*: Karte lesen und zum richtigen Ort laufen
 
 **Abenteuer**
-- Sieben Orte in gemalten Landschaften, überall ein versteckter Glitzerkristall. Der
-  kleine Stern Funkel sucht dort die Stücke seiner Sternenkarte; damit geht es auf den Sternengipfel.
+- Sieben Orte in gemalten Landschaften. Die Leere hat das große Glutfeuer gelöscht; nur Funkel, ein kleiner Funke, ist übrig.
+  Mit gelösten Aufgaben weicht die Leere, Drachen kommen frei, und an jedem Ort brennt ein Glutlicht wieder. Sie zeigen den Weg auf den Glutgipfel.
 - Jede Drachenart kann im Abenteuer etwas: Eisdrachen lassen Wasser gefrieren, Feuerdrachen schmelzen Eis …
 - Mit der Kamera: einen Drachen im eigenen Zimmer treffen, Fotos mit ihm machen, zusammen aufräumen. Die Bilder bleiben auf dem Gerät.
 

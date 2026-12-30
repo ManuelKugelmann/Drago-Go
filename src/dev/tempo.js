@@ -119,7 +119,7 @@ export async function openTempo() {
         if (!map) await leaveAll();
     }
     awake?.release();
-    tell(shield, [`Drago-Go ${__VERSION__} (${__BUILD__})`, ...deviceNote(), ...firstFormNote(), ...first, ...lines].join('\n'));
+    tell(shield, [`DraGo ${__VERSION__} (${__BUILD__})`, ...deviceNote(), ...firstFormNote(), ...first, ...lines].join('\n'));
 }
 
 function tell(shield, text) {

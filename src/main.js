@@ -59,7 +59,7 @@ app.innerHTML = `
     <div class="start moves">
         <button type="button" id="player" class="start-player hanging-sign"></button>
         <div class="start-sky">
-            <h1>Drago-Go</h1>
+            <h1>DraGo</h1>
             <p class="start-claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>
             <div class="start-dragon" aria-hidden="true"><span class="start-emoji">🐉</span></div>
         </div>
@@ -227,4 +227,4 @@ installButton.addEventListener('click', async () => {
 window.addEventListener('appinstalled', () => { installButton.hidden = true; makeLasting(); });
 on('friend:new', () => makeLasting());
 
-console.info(`Drago-Go ${__VERSION__} (${__BUILD__})`);
+console.info(`DraGo ${__VERSION__} (${__BUILD__})`);

@@ -1,4 +1,6 @@
-# Drago-Go – working instructions
+# DraGo – working instructions
+
+The game is called **DraGo** (owner, 2026-12-30). Repository, web address, folders and storage keys keep the older `Drago-Go` / `drago-go`: saves on the children's devices hang on them.
 
 Location-based dragon learning game for children. Installable PWA for **Android phones (Chrome, portrait) first**;
 it also works on tablets and desktops (any window shape, mouse and keyboard).
@@ -17,8 +19,9 @@ Static on GitHub Pages. Vite + plain JavaScript (ESM), no framework. Map: own th
 - **Dragon species want different subjects**: Maths, German, English, Italian.
 - Dragons belong to **categories**, e.g. ice dragons, desert dragons.
 - Every dragon looks different (style: the owner's "Super Lompi Land").
-- Tasks follow the **Bavarian curriculum** (Grundschule + Gymnasium, LehrplanPLUS). On first start the
-  player enters their **grade (Jahrgangsstufe)** and gets matching tasks.
+- Tasks follow the **Bavarian curriculum** (LehrplanPLUS: Grundschule, Mittelschule, Realschule, Gymnasium); adults learn along on two
+  levels, basic and extended. On first start the player enters **name, school type, class (Jahrgangsstufe) and languages** and gets
+  matching tasks. No age is asked.
 
 Not in the brief = not decided. Older brainstorm notes (monsters, duels, multiplayer)
 are ideas only and lose against the brief. Open decisions are listed in [`docs/briefing.md`](docs/briefing.md).
@@ -130,9 +133,10 @@ src/tasks/              task engine (by subject and grade); maths-*.js: every fu
                         reach.js: how far class 1 reckons just now, for sums drawn outside the engine (market, scales, building in the valleys, some games);
                         drawn.js: sums that stand as rows in the data; what classes 7 to 13 reckon at well, stove, station and till: src/data/olderSums.js, at the scales: scaleSums.js, at timetable and table: tableSums.js;
                         practice.js: the next task is then one of the same kind with the same rule behind it, the second time a tip out of its lesson comes with it (which one fits the question: src/data/tasks/tips.js), and that kind is asked more often until it works on another day; a sum missed in a game counts for it, too (event `task:missed`)
-src/storage/            on-device storage; the questions before the map opens: name, age, class, languages, how far the class has come in each topic (asking.js: a dragon asks, things in the meadow are the answers;
+src/storage/            on-device storage; the questions before the map opens: name, school type, class, languages, how far the class has come in each topic (asking.js: a dragon asks, things in the meadow are the answers;
                         meadow.js: the meadow in real depth, data in src/data/schoolway.js);
                         shelf.js: the wall "Wer spielt?", a shelf with their dragons for every player on this device
+src/unlock/             what a new child does not meet all at once: one thing after the other opens and a dragon shows it, by stars ever earned (data in src/data/unlocks.js); nothing closes again, old saves have everything open
 src/care/               keeping owned dragons healthy, growth, berries, how one is doing (pure rules); naming.js: composed names ("Blaufrostling"), off until the owner has chosen (NAMING.shown)
 src/home/               entry to the home (openHome), keeper and task sheet (task.js: a run of tasks with a dragon, wherever one is asked; its words in src/data/taskWords.js)
 src/clear/              clearing up: what lies about, how many right answers a piece takes, its question, what comes away (pure rules), the bubble and the purse; data in src/data/rubble.js; settle.js: a sum whose answer is laid down piece by piece (well, cooking)
@@ -178,7 +182,7 @@ tests/                  node --test
 
 ```bash
 npm ci
-npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &dark=0..2 for day, dusk, night and all between them, &season=winter|spring|summer|autumn for another start hill, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions)
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &dark=0..2 for day, dusk, night and all between them, &season=winter|spring|summer|autumn for another start hill, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions, ?order to go through what opens one after the other, with any save)
 npm test
 npm run build      # -> dist/
 npm run preview    # serves dist/ on :8080 (real service worker)
