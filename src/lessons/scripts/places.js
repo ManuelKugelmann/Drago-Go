@@ -44,12 +44,12 @@ export function emptyPlace(random, grade) {
 
 /** 780 are 78 tens. */
 export function tensInside(random) {
-    const draw = () => [integer(random, 1, 9), integer(random, 1, 9)], [h, t] = draw(), [h2, t2] = draw(), hundreds = h > 1 ? `${h} Hunderter` : '1 Hunderter';
+    const draw = () => [integer(random, 2, 9), integer(random, 1, 9)], [h, t] = draw(), [h2, t2] = draw();
     return {
         key: `${h}${t}`,
         given: `${h}${t}0 = ? Zehner`,
         steps: [
-            { say: `Aus einem Hunderter kannst du 10 Zehner machen. Wie viele werden es aus ${h > 1 ? `${h} Hundertern` : 'diesem einen'}?`, draw: { seen: { kind: 'blocks', hundreds: h, tens: t, ones: 0, turned: false }, solved: false }, line: `${hundreds} = _ Zehner`, answer: 10 * h, help: 'Zähl für jeden Hunderter 10 weiter.' },
+            { say: `Aus einem Hunderter kannst du 10 Zehner machen. Wie viele werden es aus ${h} Hundertern?`, draw: { seen: { kind: 'blocks', hundreds: h, tens: t, ones: 0, turned: false }, solved: false }, line: `${h} Hunderter = _ Zehner`, answer: 10 * h, help: 'Zähl für jeden Hunderter 10 weiter.' },
             { say: 'Dazu kommen die Zehner, die schon da sind.', line: `${10 * h} + ${t} = _`, answer: 10 * h + t, help: 'Schau auf die Ziffer in der Mitte.' },
             { say: 'So siehst du es auf einen Blick: Deck die Null ganz hinten zu.', line: `${h}${t}0 = _ Zehner`, answer: 10 * h + t, help: 'Was bleibt stehen, wenn die letzte Ziffer zugedeckt ist?', once: true },
         ],
