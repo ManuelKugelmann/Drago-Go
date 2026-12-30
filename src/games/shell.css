@@ -10,7 +10,7 @@
     position: absolute;
     inset: 0;
     isolation: isolate; /* some games lay their picture behind everything else in here */
-    overflow: hidden auto; /* what reaches over the glass at the sides is cut: a game is never moved sideways */
+    overflow: clip; /* what reaches over the glass is cut, a painted ground under the board as well: a game is never moved by a wiping finger */
     --game-side: 16px; /* the free edge left and right; a game that reaches to the glass takes it back by this */
     padding: max(12px, env(safe-area-inset-top)) var(--game-side) max(16px, env(safe-area-inset-bottom));
     display: flex;
@@ -179,6 +179,9 @@
 }
 
 /* at the end, and when it asks about leaving, the bubble stands over the large dragon; there is no way out beside it */
+/* The end of a round and the question about leaving are words and answers only: on a phone whose writing is set large they may be higher than the
+   window, and then they are moved up and down. */
+.game:is(.game-over, .game-asked) { overflow: hidden auto; }
 :is(.game-over, .game-asked) .game-head { margin-top: auto; padding-left: 0; justify-content: center; }
 :is(.game-over, .game-asked) .game-say { --tail: calc(50% - 7px); flex: 0 1 320px; }
 :is(.game-over, .game-asked) .game-cheer { margin-top: 0; }
