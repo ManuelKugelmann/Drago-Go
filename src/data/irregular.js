@@ -64,7 +64,7 @@ const TABLE = {
         hear hears hearing heard heard heared hearded | Have you ___ the news?
         become becomes becoming became become becomed becamed | She has ___ a doctor.
         hide hides hiding hid hidden hided | Where have you ___ my shoe?`,
-    7: `ring rings ringing rang rung ringed | The phone has ___ twice.
+    7: `ring rings ringing rang rung rangen | The phone has ___ twice.
         lend lends lending lent lent lended lented | He has ___ me his bike.
         wake wakes waking woke woken woked | The noise has ___ the baby.
         steal steals stealing stole stolen stealed | Someone has ___ my bike.

@@ -22,6 +22,23 @@ export function digitBehind(random) {
     };
 }
 
+/** 612 · 19 is near 600 · 20 = 12 000. */
+export function nearEnough(random) {
+    const front = integer(random, 2, 9), behind = integer(random, 2, 9), a = 100 * front + pick(random, [-12, -8, 7, 11, 13, 18, 23]), b = 10 * behind + pick(random, [-2, -1, 1, 2]), right = a * b, last = right % 10;
+    const wrong = [Math.floor(right / 100) * 10 + last, Math.floor(right / 10) * 100 + 30 + last].map(whole), rough = 1000 * front * behind;
+    return {
+        key: `${a} · ${b}`,
+        given: `${a} · ${b}`,
+        steps: [
+            { say: 'Überschlagen heißt: Du rechnest mit runden Zahlen. Runde die erste auf Hunderter.', line: `${a} ≈ _`, answer: 100 * front, help: 'Zwischen welchen Hundertern liegt sie? Nimm den näheren.' },
+            { say: 'Und die zweite auf Zehner.', line: `${b} ≈ _`, answer: 10 * behind, help: 'Zwischen welchen Zehnern liegt sie? Nimm den näheren.' },
+            { say: 'Das geht leicht im Kopf.', line: `${100 * front} · ${10 * behind} = _`, answer: whole(rough), help: `Rechne ${front} · ${behind} und häng drei Nullen an.` },
+            { say: 'Das genaue Ergebnis muss in der Nähe liegen. Welches kann es nur sein?', line: `${a} · ${b} = _`, answer: whole(right), wrong, help: `Zähl die Stellen: Wie viele hat ${whole(rough)}?` },
+        ],
+        alone: { say: 'Überschlag im Kopf. Welches Ergebnis passt?', line: `${a} · ${b} = _`, answer: whole(right), wrong, help: `Rechne ${100 * front} · ${10 * behind}.` },
+    };
+}
+
 /** XLVII = 47 */
 export function smallBeforeLarge(random) {
     const equal = pick(random, [2, 3, 20, 30, 200, 300]), after = pick(random, [6, 7, 8, 60, 70, 80]), before = pick(random, [4, 9, 40, 90]), all = before < 10 ? pick(random, [20, 30, 60, 70]) + before : before + pick(random, [2, 3, 6, 7]);

@@ -71,7 +71,7 @@ export const RHYMES = [
     { word: 'Wagen', forms: ['tragen', 'Wolken', 'Wiegen'] }, { word: 'Tanz', forms: ['Schwanz', 'Tinte', 'Tonne'] },
     { word: 'Fell', forms: ['schnell', 'Fuß', 'Feld'] }, { word: 'Bank', forms: ['Schrank', 'Band', 'Bach'] },
     { word: 'Dach', forms: ['Bach', 'Dorf', 'Dame'] }, { word: 'Jahr', forms: ['Haar', 'Jacke', 'Juli'] },
-    { word: 'Tür', forms: ['für', 'Tor', 'Tier'] }, { word: 'Schatz', forms: ['Platz', 'Schutz', 'Schiff'] },
+    { word: 'Tür', forms: ['für', 'Tor', 'Tal'] }, { word: 'Schatz', forms: ['Platz', 'Schutz', 'Schiff'] },
     { word: 'Stift', forms: ['Gift', 'Stadt', 'Stuhl'] }, { word: 'Reise', forms: ['leise', 'Rose', 'Riese'] },
     { word: 'Blatt', forms: ['satt', 'Blume', 'Brett'] }, { word: 'Besen', forms: ['lesen', 'Becher', 'Boden'] },
     { word: 'Kette', forms: ['Wette', 'Katze', 'Kiste'] }, { word: 'Rock', forms: ['Stock', 'Rind', 'Rücken'] },
@@ -131,7 +131,7 @@ export const OPPOSITES = [
     { word: 'dumm', forms: ['klug', 'lustig', 'still'] }, { word: 'langweilig', forms: ['spannend', 'ruhig', 'wichtig'] },
     { word: 'müde', forms: ['wach', 'krank', 'satt'] }, { word: 'geizig', forms: ['großzügig', 'reich', 'klug'] },
     { word: 'gefährlich', forms: ['harmlos', 'wild', 'spannend'] }, { word: 'zuerst', forms: ['zuletzt', 'heute', 'bald'] },
-    { word: 'gestern', forms: ['morgen', 'heute', 'bald'] }, { word: 'alles', forms: ['nichts', 'viel', 'etwas'] },
+    { word: 'gestern', forms: ['morgen', 'oft', 'bald'] }, { word: 'alles', forms: ['nichts', 'viel', 'etwas'] },
     { word: 'jemand', forms: ['niemand', 'einer', 'alle'] }, { word: 'überall', forms: ['nirgends', 'dort', 'hier'] },
 ];
 
@@ -289,7 +289,7 @@ export const PERSON_FORMS = [
     { text: 'Die Sonne ___ heute. (scheinen)', forms: ['scheint', 'scheinst', 'scheinen'], rule: 'pfOne' },
     { text: 'Du ___ dein Brot. (vergessen)', forms: ['vergisst', 'vergesst', 'vergessen'], rule: 'pfEtoI' },
     { text: 'Du ___ sehr leise. (sprechen)', forms: ['sprichst', 'sprechst', 'sprecht'], rule: 'pfEtoI' },
-    { text: 'Das Eis ___ in der Sonne. (schmelzen)', forms: ['schmilzt', 'schmelzt', 'schmelzen'], rule: 'pfEtoI' },
+    { text: 'Das Eis ___ in der Sonne. (schmelzen)', forms: ['schmilzt', 'schmilzst', 'schmelzen'], rule: 'pfEtoI' },
     { text: 'Du ___ den Bus. (nehmen)', forms: ['nimmst', 'nehmst', 'nimmt'], rule: 'pfEtoI' },
     { text: 'Lena ___ den Ball. (fangen)', forms: ['fängt', 'fangt', 'fangen'], rule: 'pfUmlaut' },
     { text: 'Der Baum ___ schnell. (wachsen)', forms: ['wächst', 'wachst', 'wachsen'], rule: 'pfUmlaut' },
@@ -531,12 +531,12 @@ export const COMPARISONS = [
 // A word of the same family first, then two words that only look alike.
 export const WORD_FAMILIES = [
     { word: 'kurz', forms: ['Kürze', 'Kurve', 'Kuchen'] }, { word: 'lang', forms: ['Länge', 'Landung', 'Lager'] },
-    { word: 'fest', forms: ['befestigen', 'Fenster', 'Ferien'] }, { word: 'Kunst', forms: ['Künstler', 'Kunde', 'Küste'] },
+    { word: 'fest', forms: ['befestigen', 'Fenster', 'Ferien'] }, { word: 'Kunst', forms: ['Künstler', 'Kugel', 'Küste'] },
     { word: 'Gefahr', forms: ['gefährlich', 'Gefäß', 'Geflügel'] }, { word: 'Wunder', forms: ['wunderbar', 'Wunde', 'Wurm'] },
     { word: 'rot', forms: ['erröten', 'Rock', 'Rohr'] }, { word: 'Schutz', forms: ['beschützen', 'Schutt', 'Schule'] },
     { word: 'Zeit', forms: ['zeitig', 'zeigen', 'Zeile'] }, { word: 'Berg', forms: ['bergauf', 'Beruf', 'Beere'] },
     { word: 'Kleid', forms: ['verkleiden', 'kleben', 'Klee'] }, { word: 'Blut', forms: ['bluten', 'blühen', 'Blüte'] },
-    { word: 'Stern', forms: ['Sternchen', 'Stirn', 'Stein'] }, { word: 'Platz', forms: ['platzieren', 'platt', 'Planke'] },
+    { word: 'Stern', forms: ['Sternchen', 'Stirn', 'Stein'] }, { word: 'Platz', forms: ['platzieren', 'Pilz', 'Planke'] },
     { word: 'fahren', forms: ['Fahrrad', 'Farbe', 'Feder'] }, { word: 'spielen', forms: ['Spielzeug', 'Spiegel', 'Spinne'] },
     { word: 'Haus', forms: ['Häuschen', 'Hase', 'Haut'] }, { word: 'backen', forms: ['Bäcker', 'Becher', 'Bach'] },
     { word: 'lesen', forms: ['Lesebuch', 'Leiter', 'Löwe'] }, { word: 'malen', forms: ['Maler', 'Mauer', 'Mantel'] },

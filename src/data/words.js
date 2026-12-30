@@ -254,7 +254,8 @@ export const NOUNS = [
 // so they are not asked for their article.
 const SAME_PLURAL = ['Fenster', 'Zimmer', 'Messer', 'Teller', 'Löffel', 'Schlüssel', 'Lehrer', 'Himmel', 'Feuer', 'Käse',
     'Kuchen', 'Knie', 'Rücken', 'Mädchen', 'Onkel', 'Kaninchen', 'Stiefel'];
-export const ARTICLE_NOUNS = NOUNS.filter((noun) => !SAME_PLURAL.includes(noun.de));
+const TWO_ARTICLES = ['Junge', 'Radiergummi', 'Stift']; // das Junge of an animal, das Radiergummi, das Stift as a foundation: another article is right, too
+export const ARTICLE_NOUNS = NOUNS.filter((noun) => ![...SAME_PLURAL, ...TWO_ARTICLES].includes(noun.de));
 
 export const VERBS = [
     { de: 'laufen', en: 'run', it: 'correre', also: { en: ['go'], it: ['andare'] } },

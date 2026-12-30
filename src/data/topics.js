@@ -108,7 +108,7 @@ export const KIND_NAMES = {
     interest: 'Zinsrechnung',
     powersOfTen: 'Zehnerpotenzen',
     rootTerms: 'Rechnen mit Wurzeln',
-    rounding: 'Runden',
+    rounding: 'Runden und Überschlagen',
     romanNumbers: 'Römische Zahlen',
     inCommon: 'Gemeinsame Teiler und Vielfache',
     percent: 'Prozentrechnen',
