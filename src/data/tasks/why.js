@@ -64,7 +64,7 @@ export const WHY = {
     },
     comma: '„{comma}“ {rule}',
     clauseKind: {
-        Relativsatz: 'Er beschreibt das Nomen davor. Am Anfang steht ein Relativpronomen: der, die, das, den oder „in der“.',
+        Relativsatz: 'Er beschreibt das Nomen davor. Vorn steht ein Relativpronomen: der, die, das, den oder „in der“.',
         Temporalsatz: 'Er sagt, wann etwas ist: als, wenn, während, bevor, nachdem.',
         Kausalsatz: 'Er nennt den Grund: weil oder da.',
         Finalsatz: 'Er nennt ein Ziel: damit.',
