@@ -1,6 +1,6 @@
 """The far landscape inside the hollow world, public/art/backdrops/valley-far.webp: a valley over which the magic sun hangs, wide enough for every window, by code out of three paintings of ours.
 In the middle the valley itself; where it ends to the left and right its ridges fall away in slopes of a second painting, and behind those lie hills and lakes of a third one. Nothing is
-mirrored and nothing is seen twice.
+mirrored and nothing is seen twice. The middle of it is what one sees through the great gate of the dragons' home into the hollow world, public/art/base/view-world.webp; after that one: lay-floors.py world.
 
   python scripts/build-valley.py <folder with the paintings> [file to write instead]
 """
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 from by_example import cut
 from joinery import ART, noise
@@ -41,6 +41,7 @@ SUN = 1481, 412, 760, 430  # where it hangs, px, and how far its warm light reac
 WARM, COOL, MUCH = np.float32([95, -2, 19]), np.float32([91, -6, 7]), .24  # Lab: the air near it and far from it, and how much of the air lies over all
 DARK = np.float32([4, -7, -5])  # what the dark woods get: cooler and greener, not brown
 QUALITY = 80
+GATE = (930, 0, 2032, 896), 800  # the piece seen through the gate, px: left, top, right, bottom; how wide it is there
 
 rise = lambda low, high, t: (lambda s: s * s * (3 - 2 * s))(np.clip((t - low) / (high - low), 0, 1))
 soft = lambda q, wide: cv2.GaussianBlur(np.float32(q), (0, 0), wide, borderType=cv2.BORDER_REPLICATE)
@@ -168,3 +169,7 @@ whole += (COOL + (WARM - COOL) * warm - whole) * MUCH
 picture = (np.clip(cv2.cvtColor(np.float32(whole), cv2.COLOR_LAB2RGB), 0, 1) * 255).round().astype(np.uint8)
 Image.fromarray(picture).save(OUT, **(dict(quality=QUALITY, method=6) if OUT.suffix == '.webp' else {}))
 print(OUT.name, OUT.stat().st_size // 1024, 'KB')
+if OUT.suffix == '.webp':
+    gate, wide = Image.fromarray(picture).crop(GATE[0]), GATE[1]
+    gate = ImageEnhance.Color(gate.resize((wide, round(wide * gate.height / gate.width)), Image.LANCZOS)).enhance(1.25)  # the shade in the opening dulls it
+    gate.save(ART / 'base/view-world.webp', quality=QUALITY, method=6)
