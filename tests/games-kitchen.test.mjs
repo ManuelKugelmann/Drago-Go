@@ -9,7 +9,7 @@ import { FULL, NEEDED, ORDERS, PER_MEAL, STEPS, isWon, newRound, ordersFor, stir
 import { scoopSvg } from '../src/games/kitchen/scoops.js';
 import { seeded } from './seeded.mjs';
 
-const GRADES = [1, 2, 3, 4, 5, 6, 7, 10, 13];
+const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13];
 const rounds = (grade, count = 60, closed = []) => { const random = seeded(grade * 13 + 5); return Array.from({ length: count }, () => newRound({ grade, random, closed })); };
 const orders = (grade, closed) => rounds(grade, 60, closed).flatMap((round) => round.orders);
 const GAP = '\u00a0';
@@ -34,7 +34,7 @@ test('every order can be put together from its scoops, never with one alone, and
             assert.equal(sumOf(way), target);
             assert.ok(way.every((scoop) => scoops.includes(scoop)));
             assert.ok(way.length >= TAPS.least && way.length <= TAPS.most && way.length < FULL, `${ask}: ${way}`);
-            assert.ok(Object.values(FOODS).flat().includes(food) || ['Saft', 'Einkauf', 'Rückgeld', 'Kochzeit'].includes(food));
+            assert.ok(Object.values(FOODS).flat().includes(food) || ['Saft', 'Teig', 'Drachenhefe', 'Einkauf', 'Rückgeld', 'Kochzeit'].includes(food));
         }
     }
 });
@@ -59,6 +59,12 @@ test('what is asked for is what the words say', () => {
         unitPrice: (ask) => { const [, before, now] = ask.match(/^(\d) .* (\d)!$/); return (prices(ask)[0] / before) * now; },
         cheaper: (ask) => prices(ask)[0] * (1 - Number(ask.match(/(\d+)\u00a0%/)[1]) / 100),
         otherWeight: (ask) => { const [before, now] = ask.replaceAll(GAP, '').match(/\d+(?=g)/g).map(Number); return (prices(ask)[0] / before) * now; },
+        before: (ask) => (prices(ask)[0] * 100) / (100 - Number(ask.match(/(\d+)\u00a0%/)[1])),
+        twoBills: (ask) => { const [, one, a, name, , same, b, other, , wanted, asked] = ask.replaceAll(GAP, '').match(/^(\d \S+), (\d) (\S+): ([\d,]+(?:€|ct))\n(\d \S+), (\d) (\S+): ([\d,]+(?:€|ct))\nUnd (\d) (\S+)\?$/), [first, second] = prices(ask); assert.deepEqual([one, name, name], [same, other, asked]); return ((second - first) / (b - a)) * wanted; },
+        bothFires: (ask) => { const [slow, fast] = minutes(ask); return 1 / (1 / slow + 1 / fast); },
+        tin: (ask) => { const [one, times] = ask.match(/\d+/g).map(Number); return one * times ** (ask.startsWith('Würfel') ? 3 : 2); },
+        rising: (ask) => { const [one, hours] = ask.match(/\d+/g).map(Number); return one * 2 ** hours; },
+        cooling: (ask) => { const [hot, , rest] = ask.match(/\d+/g).map(Number); return Math.log2(hot / rest) * minutes(ask)[0]; },
         hours: (ask) => { const [, from, to] = ask.match(/von (\d+) bis (\d+)/); return to - from; },
         quarters: (ask) => { const [from, to] = ask.slice(4).split(' bis ').map(spoken); return (to - from + 720) % 720; },
         span: clock, long: clock,
@@ -87,6 +93,7 @@ test('what is asked for is what the words say', () => {
     const kinds = new Set(KITCHEN_BY_GRADE.flatMap(({ buy, measure, cook }) => Object.keys({ ...buy, ...measure, ...cook })));
     assert.deepEqual([...kinds].sort(), Object.keys(said).sort());
     const random = seeded(4);
+    for (let n = 0; n < 200; n++) assert.ok(newOrder(random, 'twoBills').ask.split('\n').every((line) => line.length <= 34), 'a bill has one line of the slate');
     for (const kind of kinds) for (let n = 0; n < 120; n++) { const order = newOrder(random, kind); assert.ok(Math.abs(said[kind](order.ask) - order.target) < 1e-6, `${kind}: ${order.ask}`); }
 });
 

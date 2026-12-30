@@ -12,6 +12,7 @@ import { DRINKS, KITCHEN_TEXT as TEXT, SOUPS, orderChapter } from '../../data/ki
 import { sightsOf } from '../../motion-steps.js';
 import { READ_MISSED, READ_RIGHT, pause } from '../../pause.js';
 import { closed } from '../../storage/learned.js';
+import { chapterOf } from '../../tasks/chapters.js';
 import { pick } from '../../tasks/chance.js';
 import { basketOf } from './basket.js';
 import { TAPS, amount, inSmall } from './orders.js';
@@ -33,7 +34,7 @@ const NO_TEACH = { active: false, point() {}, done() {} };
 export const options = { ownDragon: true, quiet: true }; // the painting hangs here, larger than the window: what moves in it, too
 
 export function start(stage, { friend, grade, random, fresh, say, finish, teach = NO_TEACH, speaker, around }) {
-    const { meals, orders } = newRound({ grade, random, fresh, closed: closed() });
+    const { meals, orders } = newRound({ grade, random, fresh, closed: closed() }), has = (id) => chapterOf(id, grade);
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const goal = TEXT.goal(NEEDED, ORDERS);
     let current = 0, right = 0, stirred = 0, pot = [], busy = false;
@@ -111,7 +112,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
         const result = worked(order());
         if (result) Object.assign(line.querySelector('em'), { textContent: result, className: 'soon' });
         const { length } = line.querySelector('span').textContent + ask;
-        line.dataset.long = length > 34 ? 2 : length > 19 ? 1 : 0;
+        line.dataset.long = ask.includes('\n') ? 3 : length > 34 ? 2 : length > 19 ? 1 : 0;
         scoops.replaceChildren(...ready.map((scoop, rank) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -195,7 +196,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             const first = stirred === 1;
             if (first) {
                 right += 1;
-                answered(orderChapter(order().kind), true);
+                answered(orderChapter(order().kind, has), true);
             }
             teach.done();
             potView.classList.add('good');
@@ -205,7 +206,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
             return done(first, READ_RIGHT);
         }
         emit('kitchen:off');
-        if (stirred === 1) answered(orderChapter(order().kind), false);
+        if (stirred === 1) answered(orderChapter(order().kind, has), false);
         const have = inSmall(unit, order().target + off), by = inSmall(unit, Math.abs(off));
         const { how } = order(), tooMuch = off > 0;
         say(stirred === 1 && how ? `${TEXT.first[tooMuch ? 'much' : 'little'][step]} ${how}` : (tooMuch ? TEXT.much : TEXT.little)[step](have, by));

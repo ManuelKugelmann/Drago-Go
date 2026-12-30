@@ -139,7 +139,10 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
     .encounter-asking .encounter-stars { height: 14px; }
     .encounter-asking .encounter-stars .lights { --lamp: 12px; }
 }
-@media (min-aspect-ratio: 1/1) { .encounter-asking .encounter-bubble { max-width: min(460px, calc(54% - 24px)); } }
+@media (min-aspect-ratio: 1/1) {
+    .encounter-asking .encounter-bubble { max-width: min(460px, calc(54% - 24px)); }
+    .encounter-asking .encounter-bubble:has(.seen-money) { max-width: min(460px, calc(68% - 24px)); } /* a row of money needs its width, or nobody can read the coins */
+}
 /* a phone on its side */
 @media (min-aspect-ratio: 1/1) and (max-height: 420px) {
     .encounter-top > .sign-board { gap: 0 9px; font-size: 17px; }

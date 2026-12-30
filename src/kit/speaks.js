@@ -16,7 +16,7 @@ function tailOf(node, wide, high) {
     return sides.sort((a, b) => a[0] - b[0])[0][1];
 }
 
-const THINGS = 'svg, img, canvas, button, input, .reply'; // what stands between words
+const THINGS = 'svg, img, canvas, button, input, .money, .reply'; // what stands between words
 
 /** Every line of the words in the box, and every thing among them, [left, top, right, bottom], px from its upper left corner; also while it pops up and is smaller than it will be. */
 function linesOf(node, wide) {
