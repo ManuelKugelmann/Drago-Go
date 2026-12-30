@@ -29,6 +29,7 @@ import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { natureQuestion } from '../tasks/nature.js';
+import { heldNumbers } from '../tasks/question.js';
 import { showWork } from './effects.js';
 import { flatBed } from './flat.js';
 import { bubbleAt } from './bubble.js';
@@ -175,7 +176,7 @@ export async function openFarm({ friend, grade }) {
             live?.action('happy');
             await place?.hop(place.dragonAt(id));
         }
-        function say(text) { says.textContent = text; says.hidden = false; seeds.hidden = true; ask.close(); point(); live?.action('talk', { seconds: 1.6 }); }
+        function say(text) { says.textContent = heldNumbers(text); says.hidden = false; seeds.hidden = true; ask.close(); point(); live?.action('talk', { seconds: 1.6 }); }
         const quiet = () => { says.hidden = seeds.hidden = true; ask.close(); point(); };
 
         async function tapped(id) {

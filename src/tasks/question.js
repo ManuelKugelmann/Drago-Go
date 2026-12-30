@@ -5,6 +5,8 @@ const HELD = '\u00a0'; // a space where no line ends
 const UNIT = '(?=(?:€|%|ct|[cdkm]?m|k?g|m?l|h|min|s|Uhr|Liter)(?![\\p{L}\\d]))', UNITS = new RegExp(`(\\d) ${UNIT}`, 'gu'), UNIT_FIRST = new RegExp(`^ ${UNIT}`, 'u');
 /** A unit stays with its number, and with the gap for one, in whose place a line is cut in two. */
 export const withUnits = (text) => text.replace(UNITS, `$1${HELD}`).replace(UNIT_FIRST, HELD);
+/** What is said with a number in it: "5 richtig", "6 von 8" and "12 Zügen" stay in one piece; a long word may go to the next line. */
+export const heldNumbers = (text) => withUnits(text).replace(/(\d) (?=\p{L}{2,10}(?!\p{L}))/gu, `$1${HELD}`).replace(/( |\u00a0)(von|mal) (?=\d)/g, `$1$2${HELD}`);
 /** "14 €", "8-mal", "y-Wert", "f′(x)", a point "(3 | −2)", "x = 5" and a short bracket of a sum, "(5x − 15)", stay in one piece. */
 const kept = (text) => withUnits(text).replace(/(\d)-(?=mal )/g, '$1\u2011').replace(/(^|[^\p{L}\d])([nxyz])-(?=\p{Lu})/gu, '$1$2\u2011').replace(/f′(?=\()/g, 'f′\u2060').replace(/\|(?=\u00a0)/g, '|\u2060').replace(/(^|[^\p{L}\d])([cktxy]) = (?=−?\d)/gu, `$1$2${HELD}=${HELD}`).replace(/\([\dxp²³ +·:−]{3,12}\)/g, (bracket) => bracket.replaceAll(' ', HELD))
     .replace(/(\p{L}) ([-+·:−]) (?=\d)/gu, `$1 $2${HELD}`).replace(/(\d) (?=\p{Lu}\p{Ll}{2,11}(?!\p{L}))/gu, `$1${HELD}`);

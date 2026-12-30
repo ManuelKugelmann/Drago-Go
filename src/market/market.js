@@ -38,6 +38,7 @@ import { closed } from '../storage/learned.js';
 import { load, update } from '../storage/storage.js';
 import { pick } from '../tasks/chance.js';
 import { euros, laidWith } from '../tasks/money.js';
+import { heldNumbers } from '../tasks/question.js';
 import { AT_ONCE, MONEY, counted, help, levelOf, priceHow, pricesOf, roomFor, sale, sellable, settle, starsLeft } from './deals.js';
 import { flyGoods } from './flying.js';
 import { ASIDE, EYE, ROW, SQUARE, layoutOf } from './layout.js';
@@ -94,7 +95,7 @@ export async function openMarket({ friend, grade, list = null }) {
         const live = friend ? mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, facing: toStall(), look: 'child', place: { name: 'town', much: light.thrown } }) : null;
 
         // ---------- what is said and done ----------
-        function say(text) { says.textContent = text; says.hidden = false; stall.live.action('talk', { seconds: 1.6 }); }
+        function say(text) { says.textContent = heldNumbers(text); says.hidden = false; stall.live.action('talk', { seconds: 1.6 }); }
         /** Nothing is being dealt: the basket stands on the table. */
         function rest(line = null) {
             deal = null;

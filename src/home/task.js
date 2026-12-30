@@ -26,6 +26,7 @@ import { likes } from '../storage/learned.js';
 import { darkNow } from '../sunset.js';
 import { inTurn } from '../tasks/chance.js';
 import { chapterOf } from '../tasks/chapters.js';
+import { heldNumbers } from '../tasks/question.js';
 
 const TRIES_PER_TASK = 2;
 const RIGHT_SHOWN = 900; // ms the right answer is seen before the next task comes
@@ -89,7 +90,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             $('.encounter-stars').setAttribute('aria-label', TASK_TEXT.runLabel(run, many));
         }
 
-        const say = (text) => { $('.world-says').textContent = text; speak(live, text); };
+        const say = (text) => { $('.world-says').textContent = heldNumbers(text); speak(live, text); };
         function measure() {
             const width = sheet.clientWidth, height = sheet.clientHeight, top = $('.encounter-top').offsetHeight - UNDER;
             if (!width || !height) return;

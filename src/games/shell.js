@@ -43,6 +43,7 @@ import './shell.css';
 import { mountDragon, tallOf } from '../dragons/canvas.js';
 import { speak } from '../dragons/speech.js';
 import { fitWords, writingIn } from '../fit-words.js';
+import { heldNumbers } from '../tasks/question.js';
 import { arrive, gather, ring, unring } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
 import { createCompany } from './company.js';
@@ -118,7 +119,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             return writingIn(words).getBoundingClientRect().height <= room * seen + 0.5 && parseFloat(style.fontSize) >= READABLE - 0.05;
         };
         const show = (wordings) => {
-            const before = words.textContent, tries = [wordings].flat();
+            const before = words.textContent, tries = [wordings].flat().map(heldNumbers);
             const text = tries.find((each, at) => { write(each); return at === tries.length - 1 || reads(); });
             if (text && text !== before) speak(asking ? cheering : company.live() ?? inScene ?? cheering, text);
         };

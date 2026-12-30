@@ -1,7 +1,7 @@
 // Questions as they are shown (src/tasks/question.js).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { answeredText, explained, questionText, whyText, withUnits } from '../src/tasks/question.js';
+import { answeredText, explained, heldNumbers, questionText, whyText, withUnits } from '../src/tasks/question.js';
 
 test('a gap stays with the word behind it, a sum with its question mark', () => {
     assert.equal(questionText({ input: 'choice', question: 'der, die oder das? ___ Eis' }), 'der, die oder das? ___\u00a0Eis');
@@ -40,4 +40,11 @@ test('a unit stays with its number, also behind the gap for one', () => {
     assert.equal(explained('Es kostet 14 €, und nach 3 h 20 min sind 20 % vorbei.'), 'Es kostet 14\u00a0€, und nach 3\u00a0h 20\u00a0min sind 20\u00a0% vorbei.');
     assert.equal(withUnits(' € = 20 €'), '\u00a0€ = 20\u00a0€');
     assert.equal(withUnits('5 mal, 4 gelbe'), '5 mal, 4 gelbe');
+});
+
+test('what is said keeps a number and its word on one line', () => {
+    assert.equal(heldNumbers('Im Tal! 5 richtig, 6 daneben. Nochmal?'), 'Im Tal! 5\u00a0richtig, 6\u00a0daneben. Nochmal?');
+    assert.equal(heldNumbers('6 von 8 Wörtern richtig.'), '6\u00a0von\u00a08\u00a0Wörtern richtig.');
+    assert.equal(heldNumbers('Noch 3 Himbeersträucher!'), 'Noch 3 Himbeersträucher!');
+    assert.equal(heldNumbers(''), '');
 });

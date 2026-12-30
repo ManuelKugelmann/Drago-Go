@@ -21,6 +21,7 @@ import { arrive } from '../motion.js';
 import { READ_RIGHT, pause } from '../pause.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { darkNow } from '../sunset.js';
+import { heldNumbers } from '../tasks/question.js';
 import { createCooking } from './cook.js';
 import { layoutOf } from './layout.js';
 import { haveOf, potOf, questionsOf, shareOf } from './list.js';
@@ -90,7 +91,7 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
         arrive(guests.map(({ spot }) => spot));
     }
     const show = (good, many) => has.replaceChildren(...pictures(good, many));
-    function say(text) { says.textContent = text ?? ''; says.hidden = !text; if (text) guests[0]?.live.action('talk', { seconds: 1.8 }); }
+    function say(text) { says.textContent = heldNumbers(text ?? ''); says.hidden = !text; if (text) guests[0]?.live.action('talk', { seconds: 1.8 }); }
     const watcher = new ResizeObserver(lay);
     lay();
     watcher.observe(screen);
