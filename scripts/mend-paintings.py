@@ -7,6 +7,7 @@
   desert         the cactus stands on its dune again, with its foot and its shadow (encounter-desert.webp); its distance (desert.json) is that of the dune
   fire           the boulders stand on the ground again: shadows and small stones at their feet, out of the painting in one piece (encounter-fire.webp)
   field-wide     no smear in the wood, no end of a way beside the bush on the left
+  place-snow     the short waterfall beside the way to the crystal has a foot instead of a blurred bar of snow across its pool; the bank and the edge of the way beside it whole again
   place-forest   (after light-place.py) water instead of grass under the lower waterfall, where a dragon lays stepping stones; the foot of the rock beside it whole again
 
   python scripts/mend-paintings.py [folder] [place …]     writes public/art/deep/<place>-*.webp and their sums in one-tone.json, or only pictures to look at into the folder
@@ -52,6 +53,10 @@ TRUNK = ((250.8, 798), (254.2, 819), (258.2, 853.6), (274.6, 853.2), (290, 852),
 NOT_CACTUS = ((220, 584), (234.6, 588), (236.6, 615), (239.6, 640), (240, 646), (218, 646)), ((238, 720), (246.4, 720), (248.8, 737), (251.2, 751), (249, 751), (243, 741), (240, 730)), ((285.6, 734), (294, 734), (291, 743), (286.4, 745))  # rock and sand that were cut out together with it
 ON_SAND = (((236, 838), (304, 838), (304, 866), (276, 884), (214, 884)), 11), (((464, 650), (514, 650), (514, 762), (464, 762)), 5)  # where its shadow begins (all of it would come out from under the dune that stands there in a meeting, at night too); a small one far away; and how softly
 DUNE = dict(was=62, now=69, row=54, columns=slice(15, 20), foot=73)  # its distance in the net of the place, and one row of the net more
+SPLASH = {'at': ((1351, 955), (1776, 1284)), 'wide': 1.045, 'is': ((1777, 1282), (1800, 1283), (1840, 1285), (1870, 1291), (1885, 1297), (1892, 1308), (1899, 1319), (1894, 1327), (1876, 1331), (1862, 1332.5), (1850, 1335), (1836, 1338), (1815, 1341), (1784, 1340), (1777, 1318), (1774, 1302))}  # the foot of the waterfall further up: from where to where, how much larger, and where it lies in the snow land
+BANK = {'of': (1762, 1240, 1773, 1262), 'is': (((1758, 1268), (1777, 1268), (1778, 1290), (1774, 1303), (1766, 1292)), ((1762, 1230), (1767, 1230), (1767, 1270), (1753, 1273), (1745, 1262), (1746, 1257), (1753, 1246))),
+        'edges': (((1777.5, 1270), (1777.5, 1288), (1774, 1302)), ((1754, 1276), (1761, 1286), (1769, 1297), (1773.5, 1307), (1776, 1322)), ((1763, 1228), (1753.5, 1245), (1745.5, 1257), (1744.5, 1262), (1754, 1276)))}  # the rock beside it: its tone, where it was hidden, its outlines
+WAY = {'gap': ((1696, 1219), (1709, 1219), (1709, 1209), (1728, 1209), (1730, 1219), (1766, 1219), (1766, 1242), (1696, 1242)), 'is': ((1698, 1220), (1709, 1220), (1709, 1209), (1728, 1209), (1734, 1220), (1740, 1231), (1751, 1241), (1751, 1246), (1698, 1246)), 'edges': (((1733, 1218), (1740, 1231), (1751, 1242)), ((1684, 1269), (1700, 1267), (1722, 1270), (1747, 1273))), 'ink': (0.5, 0.49, 0.56)}  # the way to the bridge beside it
 LOOSE_STONE = (110, 1240)  # a piece of a stone in its front layer; the whole stone lies on the ground now
 FOOT = ((1209, 1579), (1197, 1598), (1186, 1613), (1173, 1631), (1163, 1642))  # the rock beside the ford: its outline against the water, continued
 CRACK = ((1205, 1580), (1185.5, 1588), (1181.5, 1600), (1176, 1611), (1170, 1622), (1164, 1641))  # beside the crack inside it: so far its dark side reaches
@@ -207,19 +212,39 @@ def clear_sky(colour):
     return colour * (1 - mask) + calm * mask
 
 
+def median(colour, box): return np.median(colour[box[1]:box[3], box[0]:box[2]].reshape(-1, 3), 0)
+
+
+def laid(colour, points, over, blur):
+    there = soft(np.float32(area(colour, points)), blur)[..., None]; return colour * (1 - there) + over * there
+
+
+def drawn(colour, line, wide=2, ink=(0, 0, 0), firm=0.9):
+    mark = cv2.polylines(np.zeros((*colour.shape[:2], 1), np.uint8), [np.round(np.float32(line) * 16).astype(np.int32)], False, 255, wide, cv2.LINE_AA, 4); there = soft(np.float32(mark[..., 0]) / 255, 0.5)[..., None] * firm
+    return colour * (1 - there) + np.float32(ink) * there
+
+
 def field():
     colour = without(painting('field-wide-behind'), SMEAR); there = soft(np.float32(area(colour, STUMP)), 0.6)[..., None]
     yield 'field-wide-behind', colour * (1 - there) + np.roll(colour, MEADOW, 1) * there
 
 
 def ford():
-    colour = painting('place-forest'); ink = np.zeros((*colour.shape[:2], 1), np.uint8); median = lambda box: np.median(colour[box[1]:box[3], box[0]:box[2]].reshape(-1, 3), 0)
+    colour = painting('place-forest')
     (x0, y0, x1, y1), (left, top, wide, high) = POOL, cv2.boundingRect(np.float32(FORD)); left, top, wide, high = left - 6, top - 6, wide + 12, high + 12; water = np.zeros_like(colour)
-    water[top:top + high, left:left + wide] = cv2.resize(colour[y0:y1, x0:x1], (wide, high), interpolation=cv2.INTER_CUBIC) + median(BESIDE) - median(POOL)
-    for points, over, blur in ((FORD + FOOT[::-1], water, 1.2), (FOOT + CRACK[::-1], np.full_like(colour, median(STONE)), 0.7)):
-        there = soft(np.float32(area(colour, points)), blur)[..., None]; colour = colour * (1 - there) + over * there
-    cv2.polylines(ink, [np.round(np.float32(FOOT) * 16).astype(np.int32)], False, 255, 2, cv2.LINE_AA, 4)
-    yield 'place-forest', colour * (1 - soft(np.float32(ink[..., 0]) / 255, 0.5)[..., None] * 0.9)
+    water[top:top + high, left:left + wide] = cv2.resize(colour[y0:y1, x0:x1], (wide, high), interpolation=cv2.INTER_CUBIC) + median(colour, BESIDE) - median(colour, POOL)
+    stone = median(colour, STONE); yield 'place-forest', drawn(laid(laid(colour, FORD + FOOT[::-1], water, 1.2), FOOT + CRACK[::-1], np.full_like(colour, stone), 0.7), FOOT)
+
+
+def pool():
+    colour = painting('place-snow'); bank = np.full_like(colour, median(colour, BANK['of'])); wide, (x, y), (to_x, to_y) = SPLASH['wide'], *SPLASH['at']
+    foot = cv2.warpAffine(colour, np.float32([[wide, 0, to_x - x * wide], [0, wide, to_y - y * wide]]), colour.shape[1::-1], flags=cv2.INTER_CUBIC)
+    way = np.float32(cv2.inpaint(np.uint8(colour * 255 + 0.5), area(colour, WAY['gap']), 7, cv2.INPAINT_TELEA)) / 255; done = laid(colour, WAY['is'], way, 0.8)
+    for points in BANK['is']: done = laid(done, points, bank, 0.7)
+    done = laid(done, SPLASH['is'], foot, 1.1)
+    for line in WAY['edges']: done = drawn(done, line, 1, WAY['ink'], 0.8)
+    for line in BANK['edges']: done = drawn(done, line, 2, (0.03, 0.08, 0.12))
+    yield 'place-snow', done
 
 
 def cactus():
@@ -247,7 +272,7 @@ def layers(place, spots=(), cut=lambda near: near):
     done = smoothed(laid, seen); yield f'{place}-near', np.dstack([done[..., :3] / np.maximum(done[..., 3:], 1 / 255), done[..., 3:]])
 
 
-PLACES = {'desert': cactus, 'fire': grounded, 'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'place-forest': ford, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
+PLACES = {'desert': cactus, 'fire': grounded, 'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'place-forest': ford, 'place-snow': pool, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
 
 
 if __name__ == '__main__':

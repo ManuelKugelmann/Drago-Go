@@ -42,7 +42,7 @@ export const SURROUNDINGS = {
     'place-four-stones': { above: [0.94, 1.04, 0.97], behind: [0.99, 1.08, 0.72], below: [1.02, 1.08, 0.68], gives: 1.03 },
     'place-oasis': { above: [1.06, 1.0, 0.88], behind: [1.12, 0.99, 0.8], below: [1.11, 1.01, 0.76], gives: 1.06 },
     'place-sea': { above: [0.98, 1.02, 0.96], behind: [0.98, 1.03, 0.94], below: [0.94, 1.05, 0.95], gives: 1.04 },
-    'place-snow': { above: [0.94, 1.02, 1.05], behind: [0.92, 1.02, 1.1], below: [0.95, 1.01, 1.05], gives: 1.14 },
+    'place-snow': { above: [0.94, 1.02, 1.05], behind: [0.91, 1.02, 1.11], below: [0.95, 1.01, 1.05], gives: 1.14 },
     'place-summit': { above: [0.88, 1.04, 1.1], behind: [0.95, 1.02, 1.04], below: [0.97, 1.01, 1.03], gives: 1.15 },
     'start-winter': { above: [0.88, 1.02, 1.17], behind: [0.98, 1.01, 1.01], below: [0.97, 1.0, 1.04], gives: 1.12 },
     'start-spring': { above: [0.87, 1.03, 1.16], behind: [1.02, 1.01, 0.92], below: [1.0, 1.08, 0.68], gives: 1.0 },
