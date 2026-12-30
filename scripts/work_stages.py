@@ -10,6 +10,7 @@ from scipy import ndimage as ndi
 CRYSTALS, PLAIN = [(680, 330), (855, 602), (497, 790), (255, 378)], [(797, 398), (861, 494), (609, 782), (393, 780), (266, 718), (187, 621), (175, 498), (524, 295)]
 LANTERN, POSTS = (212, 276, 278, 354), [(381, 326), (499, 355), (762, 368)]  # of the ice slide: left, top, right, foot of the one that is painted, and the posts that carry one more each: the middle of their tops
 RING, STONE = (517, 548, 345, 243), (52, 100, 22)  # its middle and half its width and height; a stone reaches so far to the sides, up and down from its foot
+POINTER = [(636, 188), (664, 192), (548, 502), (784, 600), (780, 628), (520, 518), (468, 514), (468, 484)]  # the room it takes with its shadow
 HUB = (480, 325)  # of the windmill
 UPPER_RIGHT, BESIDE = [(470, 311), (548, 228), (695, 45), (718, 42), (770, 76), (760, 98), (577, 256), (493, 321)], [(500, 20), (800, 20), (800, 345), (505, 345), (470, 311)]  # its arm there, and all the room the cloth takes beside it
 UPPER_LEFT, UNDER = [(254, 144), (300, 82), (318, 88), (490, 294), (469, 316), (434, 272), (382, 296)], [(370, 250), (470, 315), (455, 335), (400, 335)]
@@ -116,9 +117,10 @@ def cold_hearth(states):
     return [*cold, states[2]]
 
 
-def sundial(floor, last):
-    """A stone for each hour, no more and no less: the twelve stones and the pointer are taken out of the painting and set round the empty floor."""
-    other = ndi.gaussian_filter(np.abs(lab(last) - lab(floor)).sum(-1), 1.2) > 9
+def sundial(floor, stands, last):
+    """A stone for each hour, no more and no less: the twelve stones and the pointer are taken out of the painting and set round the empty floor. stands: the same with its stones, but without the pointer."""
+    unlike = lambda one, by: ndi.gaussian_filter(np.abs(lab(last) - lab(one)).sum(-1), 1.2) > by
+    other = ndi.binary_opening(unlike(floor, 26), iterations=1)
     x0, y0, rx, ry = RING
     rows, columns = np.mgrid[:floor.shape[0], :floor.shape[1]]
     pieces = []
@@ -141,10 +143,7 @@ def sundial(floor, last):
         dx, dy = round(at(h)[0] - x), round(at(h)[1] - y)
         soft = np.roll(ndi.gaussian_filter(mask.astype(np.float32), 0.8), (dy, dx), (0, 1))[..., None]
         stones = stones * (1 - soft) + np.roll(last, (dy, dx), (0, 1)) * soft
-    middle = np.hypot((columns - x0) / (rx * 0.82), (rows - y0) / (ry * 0.82)) < 1
-    parts, _ = ndi.label(other)
-    pointer = parts == parts[480, 520]
-    pointer &= middle | (rows < y0)
+    pointer = unlike(stands, 9) & inside(POINTER, last)
     soft = ndi.gaussian_filter(ndi.binary_fill_holes(pointer).astype(np.float32), 0.8)[..., None]
     return [floor, stones, stones * (1 - soft) + last * soft]
 

@@ -70,7 +70,7 @@ for valley, seed in WHICH.items():
     print(valley)
     masks = None
     if valley == 'lake': states, masks = lighthouse(last, mask)
-    elif valley == 'desert': states = sundial(laid_on(early(1), last, mask), last)
+    elif valley == 'desert': states = sundial(laid_on(early(1), last, mask), read(f'work-{valley}-{seed}-1'), last)
     else: states = [laid_on(early(step), last, mask) for step in (1, 2)] + [last]
     if valley in MENDED: states = MENDED[valley](states)
     masks = masks or [cut(state, valley) for state in states]
