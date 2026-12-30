@@ -8,7 +8,7 @@ import { PANEL, tileOf } from './view.js';
 
 const EDGE = 3; // px a tag over a plank keeps from the window's edge
 const RIM = 16; // px of a plank's width its writing leaves free: the board's own rim, and a little wood beside the signs
-const LARGE = 24, WORDY = 20, SMALL = 13; // px of the writing on a plank; WORDY: at most where a plank has five signs or more, so a word does not fill it from edge to edge
+const LARGE = 24, WORDY = 20, SMALL = 14; // px of the writing on a plank, never smaller than a child reads; WORDY: at most where a plank has five signs or more, so a word does not fill it from edge to edge
 
 const ROW = SMALL + 1; // px from row to row where a writing stands in two
 // A writing too wide for its plank even in the smallest letters: in two rows, broken at its first gap ("529" over "− 505"), or null where it has none or a row is still too wide.
@@ -89,7 +89,7 @@ export function drawPile(ctx, view, planks, held, time, call) {
  * each: [{ of, text }]: wood and rope, or wood and steel.
  */
 export function drawPrices(ctx, view, each) {
-    const { pile, small: k } = view.panel, size = Math.max(13, Math.round(15 * k));
+    const { pile, small: k } = view.panel, size = Math.max(SMALL, Math.round(15 * k));
     each.forEach(({ of, text }, row) => {
         const y = pile + PANEL.tile * (0.27 + row * 0.5), half = tagHalf(ctx, text, size);
         const side = Math.min(view.panel.side, view.width - EDGE - 2 * half - 42 * k); // on the narrowest phone they move left, so that the prices end inside the window
