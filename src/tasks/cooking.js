@@ -1,9 +1,11 @@
 // What is reckoned while a meal is cooked, for this grade: the answer is as many logs in the fire, jugs or vegetables in the pot, as the child lays there (src/errand/cook.js). Pure.
 import { FIRES, MOST_LAID, WATERS } from '../data/cooking.js';
+import { OLDER } from '../data/olderSums.js';
 import { PIECE_GRAMS, WEIGHED_FROM } from '../data/errand.js';
 import { counted } from '../market/deals.js';
 import { integer, pick } from './chance.js';
 import { chapterOf } from './chapters.js';
+import { newestSum } from './drawn.js';
 
 const PLUS = 'math:plus', TIMES = 'math:times', DIVIDE = 'math:divide';
 const fits = (many) => Number.isInteger(many) && many > 1 && many <= MOST_LAID;
@@ -11,11 +13,15 @@ const minutes = (all) => { const hours = Math.floor(all / 60), rest = all % 60; 
 /** The newest row this grade has come to. */
 const rowOf = (rows, grade, closed) => rows.findLast(({ from, chapter }) => from <= grade && !closed.includes(chapter)) ?? null;
 const ready = ({ grade, closed = [] }) => { const number = Math.max(1, Math.round(Number(grade)) || 1); return { grade: number, closed: number > 1 && closed.includes(TIMES) ? null : closed }; }; // closed null: it only adds
+/** A sum of the classes from 7 on, or null. */
+const older = (rows, { grade, closed, random, about }) => { const sum = closed && newestSum(rows, { grade, open: (id) => !closed.includes(id), random, about }); return sum && named({ text: sum.text, many: sum.right, how: sum.how, chapter: sum.chapter }, grade); };
 const named = (sum, grade) => ({ ...sum, chapter: chapterOf(sum.chapter, grade) ? sum.chapter : null });
 
 /** -> { text, many: logs, how: worked out, chapter: of the exercise book, or null } */
 export function fireSum({ random, ...about }) {
-    const { grade, closed } = ready(about), row = closed && grade > 1 ? rowOf(FIRES, grade, closed) : null;
+    const { grade, closed } = ready(about), old = older(OLDER.fire, { grade, closed, random });
+    if (old) return old;
+    const row = closed && grade > 1 ? rowOf(FIRES, grade, closed) : null;
     if (!row) { const under = integer(random, 2, 6), over = integer(random, 1, 10 - under); return named({ text: `Unten liegen ${under} Scheite, oben ${over}.`, many: under + over, how: `${under} + ${over} = ${under + over}`, chapter: PLUS }, grade); }
     if (row.as) {
         const [logs, burn, soup] = pick(random, row.as), each = burn / logs;
@@ -28,7 +34,8 @@ export function fireSum({ random, ...about }) {
 
 /** guests: how many eat. -> as fireSum(), many: jugs of water */
 export function soupSum({ guests, random, ...about }) {
-    const { grade, closed } = ready(about), few = Math.max(1, Math.min(4, guests));
+    const { grade, closed } = ready(about), few = Math.max(1, Math.min(4, guests)), old = older(OLDER.water, { grade, closed, random, about: { guests: few } });
+    if (old) return old;
     const row = closed && grade > 1 ? rowOf(WATERS.filter(({ each, ml }) => (each ?? ml).some((one) => fits(each ? one * few : (one[0] / one[1]) * few))), grade, closed) : null;
     if (!row) {
         if (few === 1) { const first = integer(random, 2, 6), more = integer(random, 1, 4); return named({ text: `In den Topf kommen ${first} Krüge und dann noch ${more}.`, many: first + more, how: `${first} + ${more} = ${first + more}`, chapter: PLUS }, grade); }

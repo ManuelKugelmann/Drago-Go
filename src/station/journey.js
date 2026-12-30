@@ -1,9 +1,11 @@
 // The way to the market by train, as numbers: what time it is, which trains go, and the three questions on the way: about the time, the ticket and the sparks the train needs. Pure; chance comes from `random`.
 // A question is one of clear/ask.js: { text, answers, right, key, how } to be picked, or { text, entry, shown, how, key, chapter } to be written.
+import { OLDER } from '../data/olderSums.js';
 import { EMBERS, TICKETS, TIMETABLES, WAGONS } from '../data/station.js';
 import { WAYS } from '../data/ways.js';
 import { inDigits, inWords } from '../games/clock/rules.js';
 import { integer, pick, shuffled } from '../tasks/chance.js';
+import { newestSum } from '../tasks/drawn.js';
 import { euros, moneyEntry, shareWhy } from '../tasks/money.js';
 import { divideWhy, minusWhy, pairWhy, plusWhy, timesWhy } from '../tasks/why.js';
 
@@ -43,9 +45,19 @@ export function newJourney({ random, grade, closed = [], load = 0 }) {
     return { ...journey, ask: (stop) => ASK[stop](random, journey) };
 }
 
+/** What the classes from 7 on are asked instead, null for the others. ticket: the two lines on the ticket, where it is no price that was asked for */
+function older(stop, random, { grade, open }) {
+    const sum = newestSum(OLDER[stop], { grade, open, random });
+    if (!sum) return null;
+    const { row, numbers, right, text, how, shown, chapter } = sum;
+    return { text, entry: row.money ? moneyEntry(right) : { between: row.between, numbers: [String(right)], signs: [] }, shown, how, key: text, chapter, ...(row.ticket && { ticket: row.ticket(numbers, euros) }) };
+}
+
 const ASK = {
     time: (random, journey) => TIME[pick(random, journey.table.asks)](random, journey),
     ticket(random, { grade, open }) {
+        const old = older('ticket', random, { grade, open });
+        if (old) return old;
         const { costs, many, percent } = row(TICKETS, open(MONEY) ? grade : Math.min(grade, 2)), one = pick(random, costs), tickets = open(TIMES) ? integer(random, ...many) : 2, all = tickets * one;
         if (percent && open(PERCENT)) {
             const off = pick(random, percent.filter((share) => (one * share) % 1000 === 0)), less = (one * off) / 100;
@@ -56,6 +68,8 @@ const ASK = {
     },
     wagons: (random, journey) => WAGON[journey.asks](random, journey),
     embers(random, { grade, open, load, wagons }) {
+        const old = older('embers', random, { grade, open });
+        if (old) return old;
         const { whole, each, far, back, speed, minutes } = row(EMBERS, open(TIMES) ? grade : 1);
         if (load && wagons > 1 && each) {
             const one = pick(random, each), all = one * wagons;

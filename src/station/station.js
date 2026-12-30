@@ -95,7 +95,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         /** The ticket is printed, or the wagons are ordered; then the train comes. */
         function ticketTaken() {
             if (load) { trainComes(0); return true; }
-            ticket.textContent = `${STATION.board}\n${question.shown.split('= ').at(-1)}`;
+            ticket.textContent = (question.ticket ?? [STATION.board, question.shown.split('= ').at(-1)]).join('\n');
             ticket.hidden = false;
             arrive([ticket]);
             trainComes(TICKET_MS);

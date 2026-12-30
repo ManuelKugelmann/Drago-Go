@@ -8,7 +8,7 @@ import { fits } from '../src/tasks/entry.js';
 import { GAMES } from '../src/games/games.js';
 import { seeded } from './seeded.mjs';
 
-const GRADES = [1, 2, 3, 4, 5, 6, 8, 11], each = (check) => { for (const grade of GRADES) for (let seed = 1; seed <= 150; seed++) check(newJourney({ random: seeded(seed * 7 + grade), grade, load: seed % 3 ? 0 : 1 + (seed % 13) + (grade > 2 ? seed % 11 : 0) }), grade); };
+const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], each = (check) => { for (const grade of GRADES) for (let seed = 1; seed <= 150; seed++) check(newJourney({ random: seeded(seed * 7 + grade), grade, load: seed % 3 ? 0 : 1 + (seed % 13) + (grade > 2 ? seed % 11 : 0) }), grade); };
 
 test('the board has its trains in order, the next one is after now, and those before it are gone', () => each(({ now, trains, next, table }) => {
     assert.equal(trains.length, table.trains);
