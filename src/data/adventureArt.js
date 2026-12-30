@@ -71,7 +71,7 @@ const three = (name) => [name, `${name}-2`, `${name}-3`]; // a bush alone, with 
 // The things of a level, by kind and state. `themes` holds what looks different in one theme. Several names: the builds of a thing,
 // so that two of a kind in one window differ (src/adventure/builds.js); every state has as many.
 // `power`: the spots for one kind of dragon, by that kind; a state without a picture is drawn in code
-// (the glint on the water before the ice floe, the puddle after the ice block).
+// (the glint on the water before the ice floe) or out of what is there (thingsArt.js: what stays of thicket, heap and ice).
 export const VOID_ART = ['hatch/mist-1', 'hatch/mist-2', 'hatch/mist-3']; // the veils of the void, the same that lie round an egg that is cold; things.js lays them over a dark ground
 
 export const THING_ART = {

@@ -227,7 +227,7 @@ const DRAW = {
             ellipse(ctx, cx, py + T * 0.5, T * 0.4, T * 0.3, 'rgb(190 240 255 / 0.45)');
             if (done) for (const [x, y] of [[0.3, 0.4], [0.55, 0.6], [0.72, 0.38]]) ellipse(ctx, px + T * x, py + T * y, T * 0.09, T * 0.06, STONE_LIT);
         } else if (needs === 'fire') {
-            if (done) ellipse(ctx, cx, py + T * 0.7, T * 0.3, T * 0.1, 'rgb(150 215 240 / 0.7)');
+            if (done) puddle(ctx, px, py, T);
             else { shadow(ctx, px, py, T, 0.42); box(ctx, px + T * 0.14, py + T * 0.14, T * 0.72, T * 0.72, T * 0.12, '#bfe8f7'); box(ctx, px + T * 0.22, py + T * 0.2, T * 0.2, T * 0.42, T * 0.06, '#ecfaff'); }
         } else if (needs === 'forest') {
             const leaf = (x, y, r) => ellipse(ctx, px + T * x, py + T * y, T * r, T * r * 0.8, '#3f7a47');
@@ -289,8 +289,36 @@ const DRAW = {
     },
 };
 
+// What the ice leaves on the ground: water with a soft rim, and a glint of the sky on it.
+function puddle(ctx, px, py, T) {
+    ctx.save();
+    ctx.translate(px + T * 0.44, py + T * 0.84);
+    ctx.scale(1, 0.3);
+    for (const [x, y, reach, color] of [[0, 0, 0.42, '120 178 205'], [-0.1, -0.08, 0.2, '222 242 250']]) {
+        const water = ctx.createRadialGradient(T * x, T * y, 0, T * x, T * y, T * reach);
+        for (const [at, share] of [[0, 0.7], [0.7, 0.6], [0.9, 0.22], [1, 0]]) water.addColorStop(at, `rgb(${color} / ${share})`);
+        ctx.fillStyle = water;
+        ctx.fillRect(T * (x - reach), T * (y - reach), T * reach * 2, T * reach * 2);
+    }
+    ctx.restore();
+}
+
+function leftover(ctx, image, px, py, T, { size, dx, low = 1, flip = false }) {
+    if (low === 1) shadow(ctx, px + T * dx, py, T, 0.42 * size);
+    ctx.save();
+    ctx.translate(px + T * (0.5 + dx), py + T * 0.96);
+    ctx.scale(flip ? -1 : 1, low);
+    ctx.drawImage(image, -T * size / 2, -T * size, T * size, T * size);
+    ctx.restore();
+}
+
 // The same things with their painted pictures.
-function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under }) {
+function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under, leftovers }) {
+    if (leftovers) {
+        if (view.needs === 'fire') puddle(ctx, px, py, T);
+        for (const piece of leftovers) leftover(ctx, image, px, py, T, piece);
+        return;
+    }
     if (lies) { // part of the ground: no shadow, and the dragon walks over its middle
         const lay = (picture, wide) => ctx.drawImage(picture, px + T * (1 - wide) / 2, py + T * (0.55 - wide / 2), T * wide, T * wide);
         if (under) lay(under, 1.2); // the rim of the gap: a white cloud alone is lost on snow

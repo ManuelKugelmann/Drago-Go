@@ -33,3 +33,10 @@ test('a painted level loads nothing of the ground it does not show', () => {
         assert.equal(new Set(painted).size, painted.length);
     }
 });
+
+test("a spot for a dragon's power leaves something painted when it is used, whatever it was", () => {
+    for (const [needs, states] of Object.entries(THING_ART.power)) {
+        const art = new Map(Object.values(states).map((name) => [name, { name }]));
+        assert.ok(thingPicture('power', { needs, done: true, theme: 'snow' }, art)?.image, needs);
+    }
+});
