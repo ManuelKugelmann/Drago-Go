@@ -1,4 +1,4 @@
-// Classes 12 and 13: chain and product rule, antiderivatives, e and ln, binomial coefficient, variance, length of a vector (12); distance of a plane, normal distribution (13).
+// Classes 12 and 13: chain and product rule, antiderivatives, e and ln, binomial coefficient, variance, vectors between points, length of a vector (12); distance of a plane, normal distribution (13).
 // Placed after LehrplanPLUS Gymnasium Mathematik: 12, 1, 2, 4.3 and 5; 13, 2 and 3.
 import { tapped, typed } from './answers.js';
 import { integer, pick } from './chance.js';
@@ -57,6 +57,23 @@ const squares = (numbers) => numbers.map((one) => one * one);
 export function vectorLength(random) {
     const row = pick(random, LENGTHS), length = row[3], numbers = row.slice(0, 3), shown = numbers.map((one) => `${integer(random, 0, 2) ? '' : MINUS}${one}`);
     return typed(`Länge des Vektors (${shown.join('|')})`, length, `Jede Zahl mal sich selbst, dann zusammen: ${squares(numbers).join(' + ')} = ${length ** 2}. Die Wurzel daraus ist ${length}.`);
+}
+
+const signed = (number) => String(number).replace('-', MINUS), inBrackets = (number) => (number < 0 ? `(${signed(number)})` : signed(number)), triple = (numbers) => `(${numbers.map(signed).join('|')})`;
+const three = (random, from, to) => Array.from({ length: 3 }, () => integer(random, from, to)), placeByPlace = (say) => [0, 1, 2].map(say).join(', ');
+/** The vector from A to B, the point halfway, the fourth corner of a parallelogram: written with all three numbers (entry.js). */
+export function betweenPoints(random) {
+    const way = integer(random, 0, 2);
+    if (way === 2) {
+        // the way from B to C goes back or stays where the one from A to B goes on, and goes on where that one does, too: so the three never lie on one line
+        const at = integer(random, 0, 2), turned = (list) => list.map((_, n) => list[(n + at) % 3]), a = three(random, 0, 4), on = turned([integer(random, 1, 4), integer(random, 0, 2), integer(random, 0, 3)]), side = turned([-integer(random, 0, 3), integer(random, 1, 4), integer(random, -2, 3)]);
+        const b = a.map((one, n) => one + on[n]), c = b.map((one, n) => one + side[n]), d = a.map((one, n) => one + side[n]);
+        return tapped(random, `Parallelogramm ABCD: A${triple(a)}, B${triple(b)}, C${triple(c)}.  D = ?`, triple(d), [triple(a.map((one, n) => one + b[n] - c[n])), triple(c.map((one, n) => one + b[n] - a[n])), triple(c.map((one, n) => one - b[n]))],
+            `Von A nach D geht es wie von B nach C, also D\u00a0=\u00a0A\u00a0+\u00a0C\u00a0${MINUS}\u00a0B: ${placeByPlace((n) => `${a[n]} + ${c[n]} ${MINUS} ${b[n]} = ${signed(d[n])}`)}.`);
+    }
+    const a = three(random, -4, 5), step = three(random, -4, 4).map((one, n) => (one || n + 1) * (way ? 2 : 1)), b = a.map((one, n) => one + step[n]), both = a.map((one, n) => one + b[n]), points = `A${triple(a)}, B${triple(b)}.  `;
+    if (way) return tapped(random, `${points}Mitte zwischen A und B = ?`, triple(both.map((one) => one / 2)), [triple(step.map((one) => one / 2)), triple(both), triple(step), triple(both.map((one, n) => one / 2 + (n ? 0 : 1)))], `Zusammenzählen und halbieren: ${placeByPlace((n) => `(${signed(a[n])} + ${inBrackets(b[n])}) : 2 = ${signed(both[n] / 2)}`)}.`);
+    return tapped(random, `${points}Vektor von A nach B = ?`, triple(step), [triple(step.map((one) => -one)), triple(both), triple(step.map((one, n) => (n ? one : -one)))], `Ziel minus Start, Stelle für Stelle: ${placeByPlace((n) => `${signed(b[n])} ${MINUS} ${inBrackets(a[n])} = ${signed(step[n])}`)}.`);
 }
 
 export function planes(random) {

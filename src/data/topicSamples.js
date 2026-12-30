@@ -96,6 +96,7 @@ export const TOPIC_SAMPLES = {
     'math:logRules': 'ln 3 + ln 4 = ln 12',
     'math:choose': '2 aus 5: 10 Arten',
     'math:spread': 'n = 100, p = 0,5: σ = 5',
+    'math:betweenPoints': 'von (1|2|0) nach (4|6|1)',
     'math:vectorLength': '(2|3|6) ist 7 lang',
     'math:planes': '2x₁ + x₂ + 2x₃ = 6: Abstand 2',
     'math:sigma': '95 % liegen in μ ± 2 · σ',

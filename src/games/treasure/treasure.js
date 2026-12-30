@@ -10,6 +10,7 @@ import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause, READ_MISSED, READ_RIGHT, toRead } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
 import { closed } from '../../storage/learned.js';
+import { explained } from '../../tasks/question.js';
 import { TREASURE_FLAG, TREASURE_TEXT as TEXT } from '../../data/treasure.js';
 import { answered as counted } from '../counted.js';
 import { CLUES, NEEDED, bandFor, chapterOf, isRight, isWon, newRound, slip } from './rules.js';
@@ -110,7 +111,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, count, t
         board.show({ pick: null, cross: null, holes: right ? [] : [spot], trace: clue.way, coins: [...coins] });
         const hint = TEXT[slip(clue, spot)];
         const words = right ? oneOf(random, TEXT.found) : hint ?? clue.why ?? (clue.note.solved ? TEXT.miscounted : TEXT.missed);
-        say(words);
+        say(right || hint ? words : explained(words)); // no sum is cut in two
         pause(screen, right ? READ_RIGHT : Math.max(READ_MISSED, toRead(words)), next);
     }
 

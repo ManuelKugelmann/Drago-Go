@@ -7,6 +7,7 @@ import { assertLinked, isLinked } from './linked.mjs';
 
 const plain = (text) => text.replaceAll('\u00ad', '').replace(/\u00a0/g, ' ').replace(/(\d) (?=\d{3}\b)/g, '$1').replaceAll('−', '-').replace(/(\d),(?=\d)/g, '$1.');
 const all = (text) => text.match(/\d+/g).map(Number), sum = (numbers) => numbers.reduce((a, b) => a + b, 0);
+const numbersIn = (text) => text.match(/-?\d+/g).map(Number);
 const isPrime = (one) => one > 1 && Array.from({ length: one - 2 }, (_, i) => i + 2).every((by) => one % by);
 const middle = (numbers) => numbers.sort((a, b) => a - b)[(numbers.length - 1) / 2];
 
@@ -87,6 +88,8 @@ const WAYS = [
     [/^Ein Papierdrachen an (\d+) m Schnur, (\d+) m weit weg: Wie viele m hoch\?$/, (m) => Math.sqrt(m[1] ** 2 - m[2] ** 2)],
     [/^Binomialkoeffizient: (\d+) über (\d+)(?: = \?)?$/, (m) => { let row = [1]; for (let n = 0; n < m[1]; n++) row = [1, ...row.slice(1).map((one, i) => one + row[i]), 1]; return row[m[2]]; }],
     [/^Binomialverteilt mit n = (\d+), p = (0\.\d+); {2}(Varianz|Standardabweichung)(?: = \?)?$/, (m) => { const all = m[1] * m[2] * (1 - m[2]); return Math.round((m[3] === 'Varianz' ? all : Math.sqrt(all)) * 1e6) / 1e6; }],
+    [/^A(\([-\d|]+\)), B(\([-\d|]+\))\. {2}(Vektor von A nach B|Mitte zwischen A und B) = \?$/, (m) => { const [a, b] = [m[1], m[2]].map(numbersIn); const right = `(${a.map((one, n) => (m[3][0] === 'V' ? b[n] - one : (one + b[n]) / 2)).join('|')})`; return { one: (choice) => plain(choice) === right }; }],
+    [/^Parallelogramm ABCD: A(\([-\d|]+\)), B(\([-\d|]+\)), C(\([-\d|]+\))\. {2}D = \?$/, (m) => { const [a, b, c] = m.slice(1).map(numbersIn); const right = `(${c.map((one, n) => one - (b[n] - a[n])).join('|')})`; return { one: (choice) => plain(choice) === right }; }],
     [/^Länge des Vektors \((-?\d+)\|(-?\d+)\|(-?\d+)\)(?: = \?)?$/, (m) => Math.sqrt(m[1] ** 2 + m[2] ** 2 + m[3] ** 2)],
     [/^Ebene: (\d?)x₁ [-+] (\d?)x₂ \+ (\d?)x₃ = (\d+)\. {2}Abstand vom Ursprung(?: = \?)?$/, (m) => m[4] / Math.sqrt((m[1] || 1) ** 2 + (m[2] || 1) ** 2 + (m[3] || 1) ** 2)],
     [/^Normalverteilt: μ = (\d+), σ = (\d)\. {2}Rund (68|95|99\.7) ?% liegen von (\d+) bis \?$/, (m) => { assert.equal((m[1] - m[4]) / m[2], { 68: 1, 95: 2, 99.7: 3 }[m[3]]); return 2 * m[1] - m[4]; }],

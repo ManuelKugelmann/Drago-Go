@@ -117,6 +117,7 @@ export const KIND_NAMES = {
     logRules: 'Rechnen mit e und ln',
     choose: 'Binomial\u00adkoeffizienten',
     spread: 'Varianz, Standard\u00adabweichung',
+    betweenPoints: 'Vektoren zwischen Punkten',
     vectorLength: 'Länge eines Vektors',
     planes: 'Abstand von einer Ebene',
     sigma: 'Normal\u00adverteilung',

@@ -46,6 +46,7 @@ export const LESSONS = {
     logRules: ['ln macht aus Mal ein Plus: ln (3 · 4) = ln 3 + ln 4. Und aus Geteilt ein Minus.', 'Eine Hochzahl darf nach vorn: ln 2³ = 3 · ln 2. Und ln e⁵ = 5, denn ln und e heben sich auf.'],
     choose: ['„5 über 2“ sagt, auf wie viele Arten du 2 aus 5 wählen kannst: 5 · 4 : (1 · 2) = 10.', 'Oben und unten stehen gleich viele Zahlen: oben von n abwärts, unten von 1 aufwärts.', 'Wer 3 aus 5 wählt, lässt 2 weg. Darum ist „5 über 3“ so viel wie „5 über 2“.'],
     spread: ['Varianz einer Binomialverteilung: n · p · (1 − p). Bei n = 100 und p = 0,5 sind das 25.', 'Die Standardabweichung ist die Wurzel aus der Varianz: √25 = 5.'],
+    betweenPoints: ['Der Vektor von A nach B ist Ziel minus Start, Stelle für Stelle: von (1|2|0) nach (4|6|1) ist es (3|4|1).', 'Die Mitte zwischen zwei Punkten: Zähl beide Zahlen zusammen und halbiere, an jeder Stelle für sich.', 'Im Parallelogramm ABCD geht es von A nach D wie von B nach C. Also ist D = A + C − B.'],
     vectorLength: ['Jede Zahl mal sich selbst, zusammenzählen, Wurzel ziehen: (2|3|6) hat die Länge √(4 + 9 + 36) = 7.', 'Ein Minus ändert die Länge nicht, denn minus mal minus ist plus.'],
     planes: ['Die Zahlen vor x₁, x₂ und x₃ sind der Normalenvektor. Er steht senkrecht auf der Ebene.', 'Abstand vom Ursprung: die Zahl rechts geteilt durch die Länge des Normalenvektors.'],
     sigma: ['Rund 68 % liegen höchstens 1 · σ vom Erwartungswert weg, rund 95 % höchstens 2 · σ, rund 99,7 % höchstens 3 · σ.', 'Der Bereich ist nach beiden Seiten gleich breit: von μ − 2 · σ bis μ + 2 · σ.'],

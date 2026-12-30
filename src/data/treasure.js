@@ -20,7 +20,8 @@ import { MINUS, whole } from '../tasks/notation.js';
 // Of the exercise book: the chapter a treasure dug up at the right place counts for. A way whose steps are tasks: by the task of its first leg
 // (whole: what is missing to a number, by: a division); a way with plain steps is counting, no chapter. A point read or found, and a point on a line.
 export const TREASURE_CHAPTERS = { whole: 'math:minus', by: 'math:divide', point: 'math:gridPoint', read: 'math:gridPoint', line: 'math:functionValue',
-    mirror: 'math:mirroredPoint', cross: 'math:equationPair', curve: 'math:quadraticValue', peak: 'math:vertex', even: 'math:symmetry', turn: 'math:turning', bend: 'math:inflection' };
+    mirror: 'math:mirroredPoint', cross: 'math:equationPair', curve: 'math:quadraticValue', peak: 'math:vertex', even: 'math:symmetry', turn: 'math:turning', bend: 'math:inflection',
+    corner: 'math:betweenPoints', halfway: 'math:betweenPoints' };
 /** What is not asked before the class has had it, though its band has begun. */
 export const TREASURE_NEEDS = { cross: 'math:equationPair', peak: 'math:vertex', bend: 'math:inflection' };
 
@@ -36,7 +37,7 @@ export const TREASURE_BANDS = [
     { fromGrade: 9, needs: 'math:quadraticValue', kind: 'point', from: -3, to: 3, lines: 1, asks: ['curve', 'peak', 'cross'], reads: 0, source: 'LehrplanPLUS Gymnasium M9: quadratische Funktionen, Scheitel der Parabel' },
     { fromGrade: 10, needs: 'math:symmetry', kind: 'point', from: -3, to: 3, lines: 1, asks: ['even', 'curve', 'peak', 'cross'], reads: 0, source: 'LehrplanPLUS Gymnasium M10: ganzrationale Funktionen, Symmetrie des Graphen' },
     { fromGrade: 11, needs: 'math:turning', kind: 'point', from: -3, to: 3, lines: 1, asks: ['turn', 'turn', 'bend', 'even', 'peak'], reads: 0, source: 'LehrplanPLUS Gymnasium M11: Extrem- und Wendepunkte' },
-    { fromGrade: 12, needs: 'math:vectorLength', kind: 'point', from: -3, to: 3, lines: 1, asks: ['corner', 'halfway', 'turn', 'bend'], reads: 0, source: 'LehrplanPLUS Gymnasium M12: Vektoren im Koordinatensystem' },
+    { fromGrade: 12, needs: 'math:betweenPoints', kind: 'point', from: -3, to: 3, lines: 1, asks: ['corner', 'halfway', 'turn', 'bend'], reads: 0, source: 'LehrplanPLUS Gymnasium M12: Vektoren im Koordinatensystem' },
 ];
 
 /** Landmarks of the plan. `at` reads after "Start". */

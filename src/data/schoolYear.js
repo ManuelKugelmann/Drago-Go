@@ -15,7 +15,7 @@ export const MATHS_LESSONS = {
     9: [[17, ['squareRoot']], [18, ['quadraticValue', 'vertex', 'parabolaTerm', 'squareEquation']], [18, ['threeEquations', 'parabolaUses']], [8, ['fourField']], [14, ['similar']], [9, ['rootPower']], [11, ['pythagoras']], [9, ['rightTriangleRatio']], [8, ['triangleRules']]],
     10: [[18, ['growth', 'logValue']], [15, ['stages']], [17, ['radians', 'angleValue', 'waves', 'waveTerm']], [12, ['manyZeros', 'symmetry']], [22, ['solids']]],
     11: [[14, ['movedGraph', 'limits']], [15, ['asymptotes']], [15, ['given', 'independent']], [19, [null, 'tangentSlope', 'derivative', 'tangent']], [18, ['turning', 'inflection']]],
-    12: [[8, ['antiderivative']], [20, ['chains', 'logRules']], [5, ['waveSlope']], [22, ['expectedValue', 'choose', 'spread']], [8, ['significance']], [12, ['quotientRule']], [17, ['rootsAndLogs']], [20, ['vectorLength', 'dotProduct', 'crossProduct']]],
+    12: [[8, ['antiderivative']], [20, ['chains', 'logRules']], [5, ['waveSlope']], [22, ['expectedValue', 'choose', 'spread']], [8, ['significance']], [12, ['quotientRule']], [17, ['rootsAndLogs']], [20, ['betweenPoints', 'vectorLength', 'dotProduct', 'crossProduct']]],
     13: [[26, ['integral', 'integralRules']], [14, ['sigma']], [24, [null, 'planes', 'planeAngle']], [20, ['foundParameter', 'calculusUsed']]],
 };
 /** Languages: the parts of a year run side by side in LehrplanPLUS, so a class soon goes on with what it knows already. */

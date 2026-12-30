@@ -37,6 +37,7 @@ function checked(steps, where) {
         if (draw?.seen && draw.seen.kind !== 'money') assert.doesNotMatch(drawnSeen(draw.seen, draw.solved), /undefined|NaN/, where);
         if (!ask) continue;
         assert.ok(ask.entry || ask.choices, `${where}: "${ask.answer}" can be given`);
+        assert.doesNotMatch(ask.answer, /(^|[(|])-\d/, `${where}: a minus is no hyphen`);
         if (ask.entry) assert.ok(fits({ question: '', entry: ask.entry }, ask.entry.numbers.map((number) => number.replace(/\u00a0/g, ''))), `${where}: ${ask.answer}`);
         if (ask.choices) assert.ok(ask.choices.includes(ask.answer) && [2, 3].includes(ask.choices.length) && new Set(ask.choices).size === ask.choices.length, `${where}: ${ask.choices}`);
     }

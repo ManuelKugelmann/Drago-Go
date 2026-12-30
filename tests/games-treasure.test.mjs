@@ -29,7 +29,7 @@ test('a band that waits for a topic names one of its own grade, so the class can
     assert.deepEqual(bandFor(8).asks, ['line', 'cross']);
     assert.equal(bandFor(9, ['math:quadraticValue', 'math:vertex']).fromGrade, 8);
     assert.deepEqual(bandFor(9, ['math:vertex']).asks, ['curve', 'cross']);
-    assert.equal(bandFor(12, ['math:vectorLength']).fromGrade, 11);
+    assert.equal(bandFor(12, ['math:betweenPoints']).fromGrade, 11);
 });
 
 test('on the smallest map too every way is sound: no round keeps a way the generator gave up on', () => {

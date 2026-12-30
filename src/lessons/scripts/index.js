@@ -21,6 +21,7 @@ import { asManyTimes, onlyAThird, partOfPi, piStays, whichSide } from './solids.
 import { asFarBothWays, halfAndHalf, orderDoesNotMatter, pointsOrPercent, productTells, rootOfVariance, whatItStandsFor } from './spreads.js';
 import { germanReading, inWhichEnglishSentence, inWhichItalianSentence } from './reading.js';
 import { closerAndCloser, noughtTimes, oneFallsOut, rootOnTop, sameHeight, signTurns, signsToo, squareFirst, timesBecomesPlus, timesOver, twoSolutions, upFromBelow, whatYouKnowGoesIn, wherePitLies } from './unknowns.js';
+import { sameWayAgain, targetMinusStart } from './vectors.js';
 import { acrossNought, firstForOne, firstThings, longestSide, sameBottom, steepness, tenPerCent, timesItself, xAlone } from './upper.js';
 import { allGoodWishes, diciOrAnta, englishAnswers, englishDays, englishFields, englishRelatives, englishTrying, italianAnswers, italianDays, italianFields, italianRelatives, italianTrying, teenOrTy, whoIsIt } from './speech.js';
 import { digitByDigit, keepInMind, noTensThere, noughtInTheResult, oneTenLess, onesFirst, rowByDigit } from './written.js';
@@ -153,6 +154,7 @@ const SCRIPTS = {
     'math:integral': () => [upperMinusLower],
     'math:dotProduct': () => [placeByPlace],
     'math:vectorLength': () => [squaresThenRoot],
+    'math:betweenPoints': () => [targetMinusStart, sameWayAgain],
     'math:charts': () => [whatItStandsFor],
     'math:percentPoints': () => [pointsOrPercent],
     'math:quartiles': () => [halfAndHalf],

@@ -87,6 +87,7 @@ export const FITTING_STEPS = {
     antiderivative: [[/ \+ \d;/, 2], [ELSE, 0]],
     choose: [[/(\d+) über ([4-9]|10)\b/, 2], [ELSE, 0]],
     crossProduct: [[/Koordinate/, 1], [ELSE, 0]],
+    betweenPoints: [[/Mitte/, 1], [/Parallelogramm/, 2], [ELSE, 0]],
     spread: [[/Varianz/, 0], [ELSE, 1]],
     movedGraph: [[/gespiegelt|mal so hoch/, 2], [/rechts|links|breit|schmal|Graph f\(x [+−]/, 1], [ELSE, 0]],
     limits: [[/Stetig/, 2], [/^Wo /, 1], [ELSE, 0]],

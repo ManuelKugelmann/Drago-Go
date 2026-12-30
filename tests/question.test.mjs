@@ -12,6 +12,7 @@ test('a gap stays with the word behind it, a sum with its question mark', () => 
 test('what is asked and the sentence it is about have a line each', () => {
     assert.equal(questionText({ input: 'choice', question: 'Was passt?  Mia ___ das Tor. (treffen)' }), 'Was passt?\nMia ___\u00a0das Tor. (treffen)');
     assert.equal(questionText({ input: 'choice', question: 'Welches Wort ist ein Nomen?' }), 'Welches Wort ist ein Nomen?');
+    assert.equal(questionText({ input: 'choice', question: 'A(−2|4|1).  Mitte = ?' }), 'A(−2|\u20604|\u20601).\nMitte = ?', 'no line ends inside a point');
     assert.equal(questionText({ input: 'number', question: 'f(x) = (2x + 4) : (5x − 15);  Grad' }), 'f(x) = (2x\u00a0+\u00a04) : (5x\u00a0−\u00a015);\nGrad\u00a0=\u00a0?', 'no line ends inside a short bracket');
 });
 
