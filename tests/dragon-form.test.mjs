@@ -468,13 +468,14 @@ test('some kinds may be born with other wings, all others keep theirs', () => {
 });
 
 test('every kind has a build of its own, and no two of one land have the same', () => {
-    assert.deepEqual(Object.keys(KIND_BUILDS).sort(), SPECIES.map(({ id }) => id).sort());
+    const built = SPECIES.filter(({ maned }) => !maned); // those with a mane have the build of their look
+    assert.deepEqual(Object.keys(KIND_BUILDS).sort(), built.map(({ id }) => id).sort());
     for (const [id, { gait, neck, stature, wingType, ...rest }] of Object.entries(KIND_BUILDS)) {
         assert.deepEqual(rest, {}, id);
         assert.ok((!gait || gait === 'four') && (!neck || NECKS[neck]) && (!stature || STATURES[stature]) && (!wingType || WING_TYPES[wingType]), id);
         assert.ok(!(gait && neck === 'raptor'), `${id}: its face would be in the grass`);
     }
-    for (const [land, kinds] of Object.entries(Object.groupBy(SPECIES, ({ category }) => category))) assert.equal(new Set(kinds.map(({ id }) => JSON.stringify(KIND_BUILDS[id]))).size, kinds.length, land);
+    for (const [land, kinds] of Object.entries(Object.groupBy(built, ({ category }) => category))) assert.equal(new Set(kinds.map(({ id }) => JSON.stringify(KIND_BUILDS[id]))).size, kinds.length, land);
 });
 
 test('no painting stands in for a dragon with another type of wings or on four legs', () => {

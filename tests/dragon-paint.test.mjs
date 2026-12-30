@@ -7,7 +7,7 @@ import { SPECIES } from '../src/data/dragons.js';
 import { dabs } from '../src/dragons/form/dabs.js';
 import { ROOTED } from '../src/dragons/form/rooted.js';
 
-const painted = SPECIES.filter(({ category }) => category !== 'sky').map(({ id }) => id);
+const painted = SPECIES.filter(({ category, maned }) => category !== 'sky' && !maned).map(({ id }) => id);
 
 test('strokes: the tile is full of them, each place knows the way to the middle of its own, always the same tile', () => {
     const small = { size: 64, wide: 0.17, reach: 0.05 }, tile = dabs(small), bare = [];

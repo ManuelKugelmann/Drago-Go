@@ -4,19 +4,27 @@ import { readFileSync } from 'node:fs';
 import { wildGrowth, wildLook } from '../src/care/wild.js';
 import { BORN } from '../src/data/dragonBuilds.js';
 import { KIND_FORMS } from '../src/data/dragonForms.js';
+import { SPECIES } from '../src/data/dragons.js';
 import { netOf } from '../src/dragons/form/net.js';
 import { bonesOf, HANDS_FROM, PIECE, surfaceOf } from '../src/dragons/form/rig.js';
 import { tintOf } from '../src/dragons/form/tint.js';
 import { formFor } from '../src/dragons/form/which.js';
+import { asPainted } from '../src/dragons/kinds.js';
 
-const PARTS = 3, file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url), rigOf = (name) => JSON.parse(readFileSync(file(`${name}.json`)));
+const PARTS = 3, file = (name) => new URL(`../public/art/dragons/form/${name}`, import.meta.url), KINDS = [...Object.keys(KIND_FORMS), ...SPECIES.filter(({ maned }) => maned).map(({ id }) => id)], known = new Map();
+function bodyFor(name) {
+    if (!known.has(name)) {
+        const rig = JSON.parse(readFileSync(file(`${name}-coarse.json`))), raw = readFileSync(file(`${name}-coarse.bin`));
+        known.set(name, { rig, surface: surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), count: bonesOf(rig.bones).length });
+    }
+    return known.get(name);
+}
 
 /** part: 0 .. PARTS - 1 */
 export function wildBodies(part) {
-    for (const [species, name] of Object.entries(KIND_FORMS).filter((_, k) => k % PARTS === part)) {
-        const rig = rigOf(`${name}-coarse`), raw = readFileSync(file(`${name}-coarse.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), count = bonesOf(rig.bones).length;
+    for (const species of KINDS.filter((_, k) => k % PARTS === part)) {
         for (let i = 0; i < 120; i++) {
-            const seed = (i * 2654435761 + 977) >>> 0, dragon = { species, seed, look: wildLook(seed, species, { ...BORN, shown: true }) }, told = `${species} ${JSON.stringify(dragon.look)}`;
+            const seed = (i * 2654435761 + 977) >>> 0, dragon = asPainted({ species, seed, look: wildLook(seed, species, { ...BORN, shown: true }) }), told = `${species} ${JSON.stringify(dragon.look)}`, name = KIND_FORMS[dragon.species], { rig, surface, count } = bodyFor(name);
             assert.equal(formFor(dragon), name, told);
             const { index, bones, lists: { position: [positions], normal: [normals], skinIndex: [held] } } = netOf({ rig, surface, fins: Infinity, lines: null }, dragon, { growth: wildGrowth(seed), colours: tintOf(dragon) }), net = { index, bones, positions, normals, held }, points = positions.length / 3; // as it is drawn
             assert.ok(net.positions.every((value) => Math.abs(value) < 2.8) && net.normals.every(Number.isFinite), told);

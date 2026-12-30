@@ -4,6 +4,7 @@
 // Every category has at least one species per subject, so each kind of place can ask for each subject.
 // A species has a painting of its own (public/art/dragons/), or it names the species whose painting it uses and the look it always has on it
 // (src/dragons/kinds.js): painted: 'funkenfloh', look: { element?, style?, shape?, stature?, eyes?, horns?, wings?, wears?: ['flower'] }. What is left out differs from one dragon to the next.
+// maned: a kind with a mane, each of its dragons in one of the looks of that family (dragonManes.js).
 
 export const SUBJECTS = {
   math: { name: 'Mathe' },
@@ -53,6 +54,12 @@ export const SPECIES = [
   { id: 'gipfelgucker', name: 'Gipfelgucker', category: 'mountain', subject: 'german' },
   { id: 'felsenpurzel', name: 'Felsenpurzel', category: 'mountain', subject: 'english' },
   { id: 'echohorn', name: 'Echohorn', category: 'mountain', subject: 'italian' },
+
+  // with a mane that flows (owner, 30 Dec 2026: their names, and "All sixteen")
+  { id: 'wogenlocke', name: 'Wogenlocke', category: 'water', subject: 'math', maned: 'water' },
+  { id: 'flammenlocke', name: 'Flammenlocke', category: 'fire', subject: 'german', maned: 'fire' },
+  { id: 'sandlocke', name: 'Sandlocke', category: 'desert', subject: 'english', maned: 'sand' },
+  { id: 'laubschopf', name: 'Laubschopf', category: 'forest', subject: 'italian', maned: 'forest' },
 
   // painted: whose painting they use; look: what makes them another kind (src/dragons/kinds.js)
   { id: 'skystorm', name: 'Wolkenwuschel', category: 'sky', subject: 'math', painted: 'schneeflitz', look: { element: 'lightning', horns: 'storm' } },

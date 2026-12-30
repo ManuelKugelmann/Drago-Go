@@ -53,7 +53,7 @@ test('varied: nothing stands where an older part of its look is, and no large ea
 });
 
 test('varied: every one that is born has a form that shows all it has', () => {
-    for (const { id } of SPECIES) for (const seed of seeds.slice(0, 300)) { const born = { species: id, look: wildLook(seed, id) }; assert.equal(formFor(asPainted(born)), KIND_FORMS[paintingOf(id)], JSON.stringify(born)); }
+    for (const { id } of SPECIES) for (const seed of seeds.slice(0, 300)) { const born = asPainted({ species: id, look: wildLook(seed, id) }); assert.ok(formFor(born) && formFor(born) === KIND_FORMS[born.species], JSON.stringify(born)); }
 });
 
 test('varied: what all of a kind have on their heads counts, too', () => {

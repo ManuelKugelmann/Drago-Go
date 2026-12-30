@@ -13,5 +13,5 @@ export const REFLECTIONS = {
 };
 const LANDS = Object.fromEntries(SPECIES.map(({ id, category }) => [id, category]));
 
-/** land: the place it is in, left out: its own one */
-export const reflectionsOf = ({ species }, land = LANDS[species]) => (Object.hasOwn(REFLECTIONS, land ?? '') ? REFLECTIONS[land] : REFLECTIONS.mountain);
+/** category: its own land, if its body is that of a kind of another; land: the place it is in, left out: its own one */
+export const reflectionsOf = ({ species, category = LANDS[species] }, land = category) => (Object.hasOwn(REFLECTIONS, land ?? '') ? REFLECTIONS[land] : REFLECTIONS.mountain);

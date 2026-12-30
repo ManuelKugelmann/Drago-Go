@@ -27,6 +27,8 @@ import { OFTEN } from '../src/data/dragonVaried.js';
 
 /** Without what grows on it, its ears and its face, which have a test of their own (dragon-varied.test.mjs). */
 const bare = (look) => Object.fromEntries(Object.entries(look ?? {}).filter(([key]) => !Object.hasOwn(OFTEN, key.replace(/Of$/, ''))));
+/** Those with a mane have the look of their family (dragons-maned.test.mjs). */
+const FREE = SPECIES.filter(({ maned }) => !maned);
 const seeds = Array.from({ length: 4000 }, (_, i) => (i * 2654435761) >>> 0), ageOf = (growth) => AGES.find((one) => growth < one.below).name;
 
 test('wild dragons come in all ages, half of them children, and the same dragon is always as old', () => {
@@ -68,7 +70,7 @@ test('wild dragons of a kind differ in colours and shape, the same dragon always
     assert.deepEqual([...new Set(found)].sort(), [...WILD_ELEMENTS].sort());
     assert.ok(!WILD_ELEMENTS.includes('rainbow'), 'it belongs to a kind of its own');
     assert.ok(seeds.every((seed) => wildLook(seed, 'pilzhuetchen')?.shape !== 'longHorned'), 'its cap keeps its form');
-    for (const { id } of SPECIES) assert.ok(seeds.every((seed) => { const { horns } = wildLook(seed, id) ?? {}; return !horns || [...hornsFor(paintingOf(id)), ...grownFor(paintingOf(id)), baseFor(paintingOf(id))].includes(horns) || SPECIES.find((one) => one.id === id).look?.horns === horns; }), id);
+    for (const { id } of FREE) assert.ok(seeds.every((seed) => { const { horns } = wildLook(seed, id) ?? {}; return !horns || [...hornsFor(paintingOf(id)), ...grownFor(paintingOf(id)), baseFor(paintingOf(id))].includes(horns) || SPECIES.find((one) => one.id === id).look?.horns === horns; }), id);
     for (const species of ['pilzhuetchen', 'kaktuskralle']) assert.ok(SPECIES.some((one) => one.id === species), species);
 });
 
@@ -94,7 +96,7 @@ const BEFORE = [
 ];
 
 test('one wild dragon in five has a marking that suits its kind, by a choice of its own', () => {
-    for (const { id } of SPECIES) {
+    for (const { id } of FREE) {
         const found = seeds.map((seed) => wildLook(seed, id)?.marks).filter(Boolean);
         assert.ok(Math.abs(found.length / seeds.length - 0.2) < 0.03, id);
         assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
@@ -105,7 +107,7 @@ test('one wild dragon in five has a marking that suits its kind, by a choice of 
 });
 
 test('most of those without a set of horns have the head their kind starts from, but long painted horns stay', () => {
-    for (const { id } of SPECIES) {
+    for (const { id } of FREE) {
         const looks = seeds.map((seed) => wildLook(seed, id)), rest = looks.filter((look) => look?.shape !== 'longHorned' && (!look?.horns || look.horns === 'buds')), budded = rest.filter((look) => look?.horns === 'buds');
         if (baseFor(paintingOf(id))) assert.ok(Math.abs(budded.length / rest.length - 0.75) < 0.06, `${id} ${budded.length / rest.length}`);
         else assert.equal(budded.length, 0, id);
@@ -129,7 +131,7 @@ test('four in ten have eyes of another shape, each as often', () => {
 });
 
 test('nearly every second one has another end of its tail, each as often, but not those painted with one of their own', () => {
-    for (const { id } of SPECIES) {
+    for (const { id } of FREE) {
         const names = tipsFor(paintingOf(id)), looks = seeds.map((seed) => wildLook(seed, id)?.tail).filter(Boolean);
         assert.ok(Math.abs(looks.length / seeds.length - (names.length ? 0.45 : 0)) < 0.04, id);
         for (const name of names) assert.ok(Math.abs(looks.filter((tail) => tail === name).length / seeds.length - 0.1125) < 0.03, `${id} ${name}`);
@@ -137,7 +139,7 @@ test('nearly every second one has another end of its tail, each as often, but no
 });
 
 test('three in ten have other claws, of the water dragons half and mostly webbed feet, which no other has', () => {
-    for (const { id, category } of SPECIES) {
+    for (const { id, category } of FREE) {
         const all = seeds.map((seed) => wildLook(seed, id)?.claws).filter(Boolean), swims = category === 'water', wanted = !clawsFor(paintingOf(id)).length ? 0 : swims ? 0.5 : 0.3;
         assert.ok(Math.abs(all.length / seeds.length - wanted) < 0.05, id);
         if (wanted) assert.ok(Math.abs(all.filter((name) => name === 'webbed').length / all.length - (swims ? 0.75 : 0)) < 0.1, id);
@@ -146,7 +148,7 @@ test('three in ten have other claws, of the water dragons half and mostly webbed
 });
 
 test('two in ten have light eyes, all colours as often', () => {
-    for (const { id } of SPECIES) {
+    for (const { id } of FREE) {
         const all = seeds.map((seed) => wildLook(seed, id)?.iris).filter(Boolean), names = irisesFor(paintingOf(id));
         assert.ok(Math.abs(all.length / seeds.length - 0.2) < 0.03, id);
         for (const name of names) assert.ok(Math.abs(all.filter((one) => one === name).length / all.length - 1 / names.length) < 0.1, `${id} ${name}`);
@@ -154,7 +156,7 @@ test('two in ten have light eyes, all colours as often', () => {
 });
 
 test('nearly every second one has another muzzle, each as often, but none whose own is drawn longer', () => {
-    for (const { id } of SPECIES) {
+    for (const { id } of FREE) {
         const looks = seeds.map((seed) => wildLook(seed, id)).filter((look) => look?.shape !== 'snouty' && !look?.head), all = looks.map((look) => look?.snout).filter(Boolean);
         assert.ok(Math.abs(all.length / looks.length - 0.45) < 0.04, id);
         const names = snoutsFor(paintingOf(id));
@@ -165,11 +167,11 @@ test('nearly every second one has another muzzle, each as often, but none whose 
 });
 
 test('no curled horns beside round cheeks', () => {
-    for (const { id } of SPECIES) assert.ok(seeds.every((seed) => { const look = wildLook(seed, id); return !(look?.shape === 'roundCheeked' && look.horns === 'ram'); }), id);
+    for (const { id } of FREE) assert.ok(seeds.every((seed) => { const look = wildLook(seed, id); return !(look?.shape === 'roundCheeked' && look.horns === 'ram'); }), id);
 });
 
 test('three in ten have a fin along the back, of the water dragons more and mostly a sail', () => {
-    for (const { id, category } of SPECIES) {
+    for (const { id, category } of FREE) {
         const backs = seeds.map((seed) => wildLook(seed, id)?.back).filter(Boolean), swims = category === 'water', wanted = !backFinsFor(paintingOf(id)).length ? 0 : swims ? 0.45 : 0.3;
         assert.ok(Math.abs(backs.length / seeds.length - wanted) < 0.05, id);
         if (wanted) assert.ok(Math.abs(backs.filter((name) => name === 'sail').length / backs.length - (swims ? 0.75 : 0.5)) < 0.1, id);
@@ -177,14 +179,14 @@ test('three in ten have a fin along the back, of the water dragons more and most
 });
 
 test('one in four has fins behind the cheeks, of the water dragons every second one', () => {
-    for (const { id, category } of SPECIES) {
+    for (const { id, category } of FREE) {
         const wanted = !finsFor(paintingOf(id)).length ? 0 : category === 'water' ? 0.5 : 0.25;
         assert.ok(Math.abs(seeds.filter((seed) => wildLook(seed, id)?.fins).length / seeds.length - wanted) < 0.04, id);
     }
 });
 
 test('one wild dragon in four has another head, one that its kind can carry whole (more, where there are no large horns to get)', () => {
-    for (const { id } of SPECIES) {
+    for (const { id } of FREE) {
         const painted = paintingOf(id), can = grownFor(painted).filter((name) => name !== 'big' && !GROWN[name].animal), looks = seeds.map((seed) => wildLook(seed, id)), found = looks.filter((look) => look?.horns && look.horns !== 'big' && look.horns !== 'buds' && !GROWN[look.horns].animal);
         assert.deepEqual([...new Set(found.map((look) => look.horns))].sort(), can.sort(), id);
         if (can.length) assert.ok(found.length / seeds.length > 0.19 && found.length / seeds.length < (hornsFor(painted).length ? 0.29 : 0.38), `${id} ${found.length / seeds.length}`);
@@ -221,13 +223,13 @@ test('most are built like their kind, but each still has eyes, horns and colours
 });
 
 test('one in four has narrow wings, whatever else it has, but none with small ones', () => {
-    const looks = SPECIES.flatMap(({ id }) => seeds.map((seed) => wildLook(seed, id))), others = looks.filter((look) => look?.wings !== 'small'), narrow = looks.filter((look) => look?.wingShape === 'narrow');
+    const looks = FREE.flatMap(({ id }) => seeds.map((seed) => wildLook(seed, id))), others = looks.filter((look) => look?.wings !== 'small'), narrow = looks.filter((look) => look?.wingShape === 'narrow');
     assert.ok(Math.abs(narrow.length / others.length - 0.25) < 0.04 && narrow.every((look) => look.wings !== 'small') && narrow.some((look) => look.wings === 'large'));
 });
 
 test('of those without another head 40 in 100 have horns like those of an animal, each kind of them, where they can grow', () => {
     assert.deepEqual(grownFor('frostling').filter((name) => GROWN[name].animal), ['ram', 'ibex', 'antelope', 'bull']);
-    for (const { id } of SPECIES) {
+    for (const { id } of FREE) {
         const can = grownFor(paintingOf(id)).filter((name) => GROWN[name].animal), isAnimal = (look) => Boolean(GROWN[look?.horns]?.animal);
         const left = seeds.map((seed) => wildLook(seed, id)).filter((look) => look?.shape !== 'longHorned' && (!look?.horns || look.horns === 'buds' || isAnimal(look))), found = left.filter(isAnimal);
         assert.ok(Math.abs(found.length / left.length - (can.length ? 0.4 : 0)) < 0.06, `${id} ${found.length / left.length}`);
