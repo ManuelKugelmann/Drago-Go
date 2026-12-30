@@ -46,7 +46,8 @@ verschiedene Fächer – Mathe, Deutsch, Englisch, Italienisch. Die Fragen richt
   Geschichten und Fragen zu Natur, Technik und Gestein.
 - Aufgaben kommen in Runden, Zahlen werden getippt statt angekreuzt. Nach dem ersten Fehler hilft ein Tipp, nach dem zweiten eine Erklärung, oft mit Zeichnung.
 - Schulheft mit den Kapiteln des Schuljahrs: Man sieht, was schon sitzt, und übt ein Kapitel gezielt. Bei „Zeig es mir“ führt ein Drache
-  Schritt für Schritt durch das Kapitel, und das Kind rechnet oder schreibt mit.
+  Schritt für Schritt durch das Kapitel, und das Kind rechnet oder schreibt mit: in Mathe und Deutsch, bei den ersten Wörtern und Sätzen
+  in Englisch und Italienisch und in der Grammatik ist jedes Kapitel eigens ausgearbeitet, von Klasse 1 bis 13.
 - Kapitel „Mein Körper gehört mir“ im Schulheft: sachlich, nur zum Lesen, mit der Nummer des Kinder- und Jugendtelefons. Antworten darin werden nicht gezählt und nicht gespeichert.
 - Was nicht geklappt hat, kommt später noch einmal dran.
 
