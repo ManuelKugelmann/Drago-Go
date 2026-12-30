@@ -95,8 +95,9 @@
 }
 .base-board.base-show { transform: translate(-50%, 0); opacity: 1; }
 @media (min-width: 700px) and (min-height: 700px) { .base-board { padding: 10px 18px; font-size: 21px; } }
-/* in the overview what is said lies over the things in front, so that no cavern is covered */
-.base:not(.base-inside) > .base-board { top: auto; bottom: max(6px, env(safe-area-inset-bottom)); display: grid; place-items: center; min-height: calc(var(--front) - 14px); min-width: min(100% - 24px, 420px); pointer-events: none; }
+/* in the overview what is said lies down in front, so that no cavern is covered: a few words between the basket and the board, more of them over both */
+.base:not(.base-inside) > .base-board { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); max-width: min(100% - 200px, 420px); }
+.base:not(.base-inside) > .base-board.base-long { bottom: max(6px, env(safe-area-inset-bottom)); display: grid; place-items: center; min-height: calc(var(--front) - 14px); min-width: min(100% - 24px, 420px); max-width: calc(100% - 24px); }
 
 /* ---------- the things in front ---------- */
 
@@ -114,9 +115,9 @@
 }
 .base-front > .base-thing { flex: 0 0 auto; height: 100%; min-width: 64px; }
 .base-front > .base-thing svg { display: block; height: 100%; width: auto; overflow: visible; margin: 0 auto; }
-/* in a narrow window the board lies over them: no handle looks out behind it */
+/* in a narrow window a long line lies over them: no handle looks out behind it */
 .base-front > .base-thing { transition: opacity 0.25s; }
-@media (max-width: 640px) { .base:not(.base-inside) > .base-board.base-show + .base-front > .base-thing { opacity: 0; } }
+@media (max-width: 640px) { .base:not(.base-inside) > .base-board.base-long.base-show + .base-front > .base-thing { opacity: 0; } }
 .base-front:has(> .base-top) { height: 230px; flex-direction: column; align-items: stretch; background: linear-gradient(transparent, rgb(24 18 22 / 0.7) 60%); pointer-events: auto; } /* a dragon with its wishes, where no world can be drawn */
 /* nothing lies behind them but the cavern: each has its own soft shadow on the rock under it */
 .base-front > .base-thing { position: relative; pointer-events: auto; }

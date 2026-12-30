@@ -80,6 +80,7 @@ const TOY = 'toy-'; // and the game: a toy that lies ready in a cavern
 const NATURE = 'nature-'; // and the chapter: something out of nature there
 const EAT_SECONDS = 3.4; // the live dragon takes about this long for a berry; a change of its size would interrupt it
 const CHEER_SECONDS = 2.4, BOARD_SECONDS = 5;
+const FEW_WORDS = 30; // letters of a caption that find room between the basket and the board (base.css)
 /** How a care mood looks on the dragon. */
 const RIG_MOOD = { happy: 'happy', hungry: 'grumpy', curious: 'curious', sick: 'sleepy' };
 const STORY_GAME = GAMES.find(({ id }) => id === 'story'); // what a tired dragon asks for
@@ -186,6 +187,7 @@ export async function openBase({ berry = false, to = null } = {}) {
         function tell(text) {
             clearTimeout(boardTimer);
             board.textContent = text;
+            board.classList.toggle('base-long', text.length > FEW_WORDS || window.innerWidth < 340);
             if (text) board.style.setProperty('--under', `${Math.round(sign.getBoundingClientRect().bottom) + 5}px`); // the sign is higher where more hangs on it
             board.classList.toggle('base-show', !!text);
             if (text) boardTimer = setTimeout(() => board.classList.remove('base-show'), BOARD_SECONDS * 1000);
