@@ -45,6 +45,8 @@ test('a unit stays with its number, also behind the gap for one', () => {
     assert.equal(explained('10 % sind ein Zehntel: 6 € : 10 = 60 ct.'), '10\u00a0% sind ein Zehntel: 6\u00a0€\u00a0:\u00a010\u00a0=\u00a060\u00a0ct.');
     assert.equal(withUnits(' € = 20 €'), '\u00a0€ = 20\u00a0€');
     assert.equal(withUnits('5 mal, 4 gelbe'), '5 mal, 4 gelbe');
+    assert.equal(withUnits('Der Maßstab ist 1 : 50. Es sind 4 °C.'), 'Der Maßstab ist 1\u00a0:\u00a050. Es sind 4\u00a0°C.');
+    assert.equal(withUnits('81 : 9 = ?'), '81 : 9 = ?');
 });
 
 test('what is said keeps a number and its word on one line', () => {

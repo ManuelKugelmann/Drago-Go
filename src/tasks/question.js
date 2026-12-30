@@ -2,9 +2,9 @@
 import { whole } from './notation.js';
 
 const HELD = '\u00a0'; // a space where no line ends
-const NAMES = '(?:€|%|ct|[cdkm]?m|k?g|m?l|h|min|s|Uhr|Liter)', UNIT = `(?=${NAMES}(?![\\p{L}\\d]))`, UNITS = new RegExp(`(\\d) ${UNIT}`, 'gu'), UNIT_FIRST = new RegExp(`^ ${UNIT}`, 'u');
-/** A unit stays with its number, and with the gap for one, in whose place a line is cut in two. */
-export const withUnits = (text) => text.replace(UNITS, `$1${HELD}`).replace(UNIT_FIRST, HELD);
+const NAMES = '(?:€|%|°C|ct|[cdkm]?m|k?g|t|m?l|h|min|s|Uhr|Liter|[JKNVW])', UNIT = `(?=${NAMES}(?![\\p{L}\\d]))`, UNITS = new RegExp(`(\\d) ${UNIT}`, 'gu'), UNIT_FIRST = new RegExp(`^ ${UNIT}`, 'u');
+/** A unit stays with its number, and with the gap for one, in whose place a line is cut in two; a scale ("1 : 50") is one thing. */
+export const withUnits = (text) => text.replace(UNITS, `$1${HELD}`).replace(UNIT_FIRST, HELD).replace(/(?<![\d,.])1 : (?=\d)/g, `1${HELD}:${HELD}`);
 /** What is said with a number in it: "5 richtig", "6 von 8" and "12 Zügen" stay in one piece; a long word may go to the next line. A sign stays with what comes after it: a sum is cut in two before a sign only. */
 export const heldNumbers = (text) => withUnits(text).replace(/(\d) (?=\p{L}{2,10}(?!\p{L}))/gu, `$1${HELD}`).replace(/( |\u00a0)(von|mal) (?=\d)/g, `$1$2${HELD}`)
     .replace(/([ \u00a0][-+−·:=]) (?=[\d(−√]|\p{L}(?!\p{L}))/gu, `$1${HELD}`);
