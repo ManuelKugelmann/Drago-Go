@@ -18,11 +18,17 @@ const BACK = 5;            // cells a second one of them goes back to the bank w
 const FLUTTER = 0.9;       // cells above the banks it flies meanwhile: none of them ever stands on nothing
 const smooth = (share) => { const t = Math.max(0, Math.min(1, share)); return t * t * (3 - 2 * t); };
 
-// Where wagon k waits while the bridge is built (the dragon stands at START then), and where it stands ready to be loaded and to go.
-const waits = (train, k) => START - train.lead + train.slack - k * PITCH, ready = (k) => START - k * PITCH;
+// Where wagon k waits while the bridge is built (the dragon stands at START then, or train.back cells before it), and where it stands ready to be loaded and to go.
+const waits = (train, k) => START - train.back - train.lead + train.slack - k * PITCH, ready = (k) => START - k * PITCH;
 
 /**
- * wagons: how many. -> hitch: 0 the train waits, 1 it stands at the bridge. dragon: { x, y, ground, gait } in cells, ground: the
+ * Cells the train waits further from the bridge (train.back), so that the dragon ends where something else begins on the screen: edge: px where the dragon ends at
+ * its usual place, free: px from which on the room is taken, cell: px a cell. Never more than two wagons' lengths: the last wagon stays in the picture.
+ */
+export const backFor = (edge, free, cell) => Math.min(2 * PITCH, Math.max(0, (edge - free) / cell));
+
+/**
+ * wagons: how many. -> hitch: 0 the train waits, 1 it stands at the bridge. back: cells further from the bridge it waits, where the screen needs the room at the bank. dragon: { x, y, ground, gait } in cells, ground: the
  * height under its feet, null over open water, gait: 'stand' | 'walk' | 'fly'. pull: 1 the rope is tight, 0 it hangs. wagons: [{ x, y, tilt, state: 'roll' | 'fall' | 'wet', spilled }], x: the
  * middle of its wheels. afoot: the dragon goes over on foot – it is where the drive is, the one wagon the drive knows is not seen,
  * and it stands at the bridge from the start; company: so many other dragons walk behind it then, [{ x, y, ground, gait, turned }], each `apart` cells behind the one before it (the screen makes that more where its pictures are larger than the cells);
@@ -32,7 +38,7 @@ const waits = (train, k) => START - train.lead + train.slack - k * PITCH, ready 
 export function createTrain(wagons = 1, lead = LEAD, afoot = false, company = 0) {
     return {
         apart: APART, company: Array.from({ length: afoot ? company : 0 }, (_, k) => ({ x: START - APART * (k + 1), y: 0, ground: 0, gait: 'stand', turned: false, air: false })),
-        lead: afoot ? 0 : lead, slack: afoot ? 0 : SLACK, afoot, hitch: afoot ? 1 : 0, pull: 0, rest: 0, flying: null, events: [],
+        lead: afoot ? 0 : lead, slack: afoot ? 0 : SLACK, back: 0, afoot, hitch: afoot ? 1 : 0, pull: 0, rest: 0, flying: null, events: [],
         dragon: { x: START, y: 0, ground: 0, gait: 'stand' },
         wagons: Array.from({ length: wagons }, (_, k) => ({ x: afoot ? START : START - lead + SLACK - k * PITCH, y: 0, tilt: 0, vy: 0, spin: 0, since: 0, state: 'roll', spilled: false })),
     };
