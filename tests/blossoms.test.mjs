@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { BARE, PICKED } from '../src/data/meetings.js';
-import { blossomsOf, fadedIn } from '../src/encounter/blossoms.js';
+import { blossomsOf, fadedIn, goneOf } from '../src/encounter/blossoms.js';
 import { SUMMER } from '../src/map/three/seasons.js';
 import { packedSize } from '../src/packed-size.js';
 
@@ -29,6 +29,11 @@ test('what is taken out of a near layer lies in its picture', () => {
         const [width, height] = packedSize(packed(art));
         for (const [x, y, far] of spots) assert.ok(x > 0 && x < width && y - far > 0 && y < height, `${art}: ${x}, ${y}`);
     }
+});
+
+test('flowers that stand alone go one after the other', () => {
+    const spots = Object.values(PICKED)[0], left = [0, 0.05, 0.5, 1].map((share) => spots.length - goneOf(spots, share).length);
+    assert.deepEqual(left, [9, 8, 4, 0]);
 });
 
 test('where nothing blooms, and in summer, the painting is given back as it is and nothing is fetched', async () => {
