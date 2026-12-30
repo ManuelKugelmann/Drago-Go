@@ -161,8 +161,8 @@ const COUNTRY = `uniform sampler2D cover, realm; uniform vec3 coverAt;
         vec2 there = vec2(smoothstep(0.3, 0.7, wild + 0.7 * dab), 0.0);
         if (known > 0.0) there = mix(there, smoothstep(0.38, 0.62, mix(textureLod(cover, close * 0.5 + 0.5, 0.0).ba, textureLod(cover, on * 0.5 + 0.5, 0.0).rg, smoothstep(0.80, 0.93, max(abs(close.x), abs(close.y)))) + 0.8 * dab), known);
         if (vault.w > 0.5) { c = hollowAfar(at, by, small); if (known == 0.0) there.x = 0.0; }
-        // what stands high up is a wood, down to its foot
-        there.x = max(there.x, smoothstep(1.5, 5.0, high) * (1.0 - there.y));
+        // what stands high up is a wood, down to its foot; it ends in dabs of the brush
+        there.x = max(there.x, smoothstep(2.4, 3.6, high + 6.0 * dab) * (1.0 - there.y));
         if (there.y > 0.0) {
             // near by single houses stand there, and gardens lie between them; the farther, the more of them are only dabs
             vec3 garden = mix(vec3(0.46, 0.58, 0.31), vec3(0.34, 0.47, 0.30), smoothstep(0.52, 0.60, by.r));
@@ -662,7 +662,7 @@ export function countryMaterial(skins) {
                 float lit = vOn.x + 0.34 * (by.r - 0.5); lit = mix(vOn.x, 0.18 + 0.44 * smoothstep(0.36, 0.44, lit) + 0.38 * smoothstep(0.58, 0.68, lit), 0.55);
                 // the foot of a wood lies in the shade, its crowns in the light
                 float crown = 0.80 + 0.34 * smoothstep(5.0, 24.0, vOn.y) - 0.20 * smoothstep(0.5, 4.0, vOn.y) * (1.0 - smoothstep(4.0, 14.0, vOn.y));
-                gl_FragColor = vec4(hazed(country(vAt, vAt, by, hand(place, right, down, 1.0), vOn.y) * mix(1.0, crown, smoothstep(0.2, 2.0, vOn.y)) * (0.62 + 0.52 * lit) * clouds(vAt)), 1.0);
+                gl_FragColor = vec4(hazed(country(vAt, vAt, by, hand(place, right, down, 1.0), vOn.y) * mix(1.0, crown, smoothstep(1.2, 3.2, vOn.y)) * (0.62 + 0.52 * lit) * clouds(vAt)), 1.0);
             }`,
         ...LEFT_OVER
     });
