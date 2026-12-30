@@ -37,38 +37,25 @@ def dots(chance, count, size, colours, opacity=0.8):
 
 
 def plank(c):
-    """Eight boards one over the other, their ends set off, grain, a knot here and there, two pegs at each end."""
-    out, high = '', 12.5
-    for k in range(8):
-        y, tone = k * high, c.choice(['#fff0cc', '#5a3216', '#e8bd80', '#7a4a26'])
-        out += f'<rect x="0" y="{y}" width="100" height="{high}" fill="{tone}" opacity="{c.uniform(0.05, 0.16):.2f}"/>'
-        for _ in range(7):  # the grain runs along the board
-            x, at, long = c.uniform(0, 100), y + c.uniform(2.4, high - 1.8), c.uniform(14, 46)
-            bend = c.uniform(-0.9, 0.9)
-            out += around(x, at, long, lambda px, py: f'<path d="M{px:.1f} {py:.1f}q{long / 2:.1f} {bend:.2f} {long:.1f} 0" fill="none" stroke="#7d4f2b" stroke-width="{0.35 + 0.35 * abs(bend):.2f}" stroke-linecap="round" opacity="0.5"/>' if y < py < y + high else '')
-        out += f'<rect x="0" y="{y + 0.9}" width="100" height="1.1" fill="#f3d5a0" opacity="0.6"/><rect x="0" y="{y + high - 1.7}" width="100" height="1.3" fill="#6b4122" opacity="0.32"/><rect x="0" y="{y - 0.35}" width="100" height="0.95" fill="#54331c" opacity="0.8"/>'
-        end = (k * 37 + c.uniform(-6, 6)) % 100
-        out += around(end, y, 8, lambda px, py: f'<path d="M{px:.1f} {py + 0.4:.1f}l0.4 {high - 0.8:.1f}" stroke="#54331c" stroke-width="0.95" opacity="0.8"/><path d="M{px + 1:.1f} {py + 1.6:.1f}v{high - 3:.1f}" stroke="#f3d5a0" stroke-width="0.8" opacity="0.5"/>'
-                      + ''.join(f'<circle cx="{px + side:.1f}" cy="{py + high * at:.1f}" r="0.85" fill="#6b4122" opacity="0.75"/><circle cx="{px + side - 0.25:.1f}" cy="{py + high * at - 0.3:.1f}" r="0.35" fill="#f3d5a0" opacity="0.7"/>' for side in (-3, 3.4) for at in (0.32, 0.72)) if abs(py - y) < 1 else '')
-        if k % 3 == 1:
-            x = (end + c.uniform(30, 60)) % 100
-            out += around(x, y + high * 0.52, 6, lambda px, py: f'<ellipse cx="{px:.1f}" cy="{py:.1f}" rx="3.6" ry="2.1" fill="none" stroke="#7d4f2b" stroke-width="0.5" opacity="0.6"/><ellipse cx="{px:.1f}" cy="{py:.1f}" rx="1.7" ry="1" fill="#7d4f2b" opacity="0.65"/>' if y < py < y + high else '')
+    """The grain of boards, a knot here and there; the boards themselves, their edges and nails are drawn by the land (src/land/built/board.js)."""
+    out = ''
+    for tone, count, strong in (('#fff0cc', 26, 0.14), ('#5a3216', 26, 0.12), ('#7a4a26', 20, 0.12)):  # flat strokes of a broad brush along the grain
+        for x, y in spread(c, count, 9): long, high = c.uniform(10, 30), c.uniform(0.8, 2.6); out += around(x, y, long, lambda px, py: f'<ellipse cx="{px:.1f}" cy="{py:.1f}" rx="{long / 2:.1f}" ry="{high / 2:.1f}" fill="{tone}" opacity="{strong}"/>')
+    for _ in range(96):
+        x, y, long, bend = c.uniform(0, 100), c.uniform(0, 100), c.uniform(8, 40), c.uniform(-0.9, 0.9)
+        out += around(x, y, long, lambda px, py: f'<path d="M{px:.1f} {py:.1f}q{long / 2:.1f} {bend:.2f} {long:.1f} 0" fill="none" stroke="#7d4f2b" stroke-width="{0.3 + 0.4 * abs(bend):.2f}" stroke-linecap="round" opacity="0.5"/>')
+    for x, y in spread(c, 7, 26):
+        out += around(x, y, 6, lambda px, py: f'<ellipse cx="{px:.1f}" cy="{py:.1f}" rx="3.4" ry="1.7" fill="none" stroke="#7d4f2b" stroke-width="0.5" opacity="0.6"/><ellipse cx="{px:.1f}" cy="{py:.1f}" rx="1.6" ry="0.8" fill="#7d4f2b" opacity="0.65"/>')
     return out
 
 
 def thatch(c):
-    """Straw in five layers, each hangs over the one below: stalks side by side, their ends uneven, shade under them."""
-    out, high = '<linearGradient id="under" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3014" stop-opacity="0.75"/><stop offset="1" stop-color="#4a3014" stop-opacity="0"/></linearGradient>', 20
-    for k in range(5, -1, -1):  # from below, so that the upper one lies over it; the last one is the first again
-        top, chance = k * high - 20, random.Random(f'thatch {k % 5}')
-        out += f'<rect x="0" y="{top + high}" width="100" height="{high * 0.85}" fill="url(#under)"/>'
-        for step in range(74):
-            x = step * 100 / 74 + chance.uniform(-0.5, 0.5)
-            long, lean = high * chance.uniform(1.08, 1.42), chance.uniform(-1.6, 1.6)
-            colour, wide = chance.choice(['#c9a557', '#d9ba6e', '#b8923f', '#e3c981', '#c29c4b', '#a8823a']), chance.uniform(1.2, 1.9)
-            for at in (x - 100, x, x + 100):
-                if -4 < at < 104: out += (f'<path d="M{at:.2f} {top:.1f}l{lean:.2f} {long:.2f}" stroke="{mix(colour, "#4a3216", 0.5)}" stroke-width="{wide + 0.5:.2f}" stroke-linecap="round"/>'
-                                          f'<path d="M{at - 0.1:.2f} {top:.1f}l{lean:.2f} {long - 0.3:.2f}" stroke="{colour}" stroke-width="{wide:.2f}" stroke-linecap="round"/>')
+    """Straw, stalk beside stalk from above to below; the sheaves, their ends and cords are drawn by the land (src/land/built/straw.js)."""
+    out = ''
+    for tones, count, wide in ((('#7d5a22', '#8f6a2a'), 60, 2.2), (('#b48f42', '#c39d4c', '#a9823a'), 110, 1.9), (('#d9b765', '#e6c97c', '#c9a652'), 60, 1.5)):  # the deep ones first
+        for _ in range(count):
+            x, bend, colour, thick = c.uniform(0, 100), c.uniform(-2.6, 2.6), c.choice(tones), wide * c.uniform(0.7, 1.2); way = lambda px: f'M{px:.2f} -1q{bend:.2f} 25.5 0 51t0 51'
+            out += around(x, 50, 5, lambda px, py: f'<path d="{way(px)}" fill="none" stroke="#6b4a1e" stroke-width="{thick + 0.5:.2f}" opacity="0.7"/><path d="{way(px - 0.12)}" fill="none" stroke="{colour}" stroke-width="{thick:.2f}"/>' if abs(py - 50) < 1 else '')
     return out
 
 
