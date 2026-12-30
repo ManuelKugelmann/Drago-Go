@@ -2,11 +2,11 @@
 import { BLOCKS } from '../../data/land.js';
 import { chance } from '../ground.js';
 import { boards } from './board.js';
-import { stone } from './stone.js';
+import { masonry } from './masonry.js';
 import { straw } from './straw.js';
 
 // shapes(any, beside, seed, x, y) -> [piece]; soft: of the way to the next corner: so far the corners of a body are rounded; hangs: a row lies over the one below
-const KINDS = { stone: { shapes: stone, soft: 0.28 }, plank: { shapes: boards, soft: 0 }, thatch: { shapes: straw, soft: 0.2, hangs: true } };
+const KINDS = { stone: { shapes: masonry, soft: 0.28 }, plank: { shapes: boards, soft: 0 }, thatch: { shapes: straw, soft: 0.2, hangs: true } };
 const LAYERS = ['joint', 'body', 'shade', 'light', 'marks'];
 const LINE = 3, CAST = 0.5; // px round a body that are joint; how strong the shade is that a hanging row casts on the one below
 const DARK = '40 30 24', DAY = '255 250 235'; // the strokes of shade, and of light by day
@@ -28,35 +28,35 @@ function add(path, points, spot, soft) {
  *         left, top: where the nought lies)
  */
 export function createBuilt(pen, { seed, spotOf, line = LINE }) {
-    const kept = new Map(), joined = new Map(); // the pieces of a cell; the paths of a whole course, as long as the same pieces are in sight
-    function piecesOf(kind, x, y, kindAt) {
+    const kept = new Map(), joined = new Map(); // the paths of a cell; those of a whole course, as long as the same cells are in sight
+    const pathsFor = (kind) => ({ all: Object.fromEntries(LAYERS.map((layer) => [layer, new Path2D()])), toned: BLOCKS[kind].tints.map(() => new Path2D()) });
+    /** What stands in a cell, layer by layer; toned: the bodies again, by their tint. */
+    function cellOf(kind, x, y, kindAt) {
         const there = (dx, dy) => Boolean(kindAt(x + dx, y + dy)), corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([dx, dy]) => there(dx, 0) && there(0, dy) && there(dx, dy));
         const beside = { right: there(1, 0), below: there(0, 1), sameLeft: kindAt(x - 1, y) === kind, sameRight: kindAt(x + 1, y) === kind }, { shapes, soft } = KINDS[kind];
         const key = `${kind} ${x} ${y} ${[...corners, ...Object.values(beside)].map(Number).join('')}`;
-        let pieces = kept.get(key);
-        if (!pieces) {
-            pieces = shapes((n) => chance(seed, 401 + n, x, y), { ...beside, corners }, seed, x, y).map(({ tone, ...layers }) => {
-                const paths = Object.fromEntries(LAYERS.map((layer) => [layer, new Path2D()]));
-                for (const layer of LAYERS) for (const points of layers[layer] ?? []) add(paths[layer], points, (u, v) => spotOf(x + u, y + v), layer === 'marks' ? 0.5 : layer === 'joint' && !KINDS[kind].hangs ? 0 : soft);
-                return { tone, paths };
-            });
-            if (kept.size > KEPT) kept.clear();
-            kept.set(key, pieces);
-        }
-        return { key, pieces };
-    }
-    /** The pieces of a course joined layer by layer: made anew only when others come into sight or something is built beside them. */
-    function pathsOf(kind, row, cells, kindAt) {
-        const found = cells.map(([x, y]) => piecesOf(kind, x, y, kindAt)), key = found.map((one) => one.key).join(), last = joined.get(`${kind} ${row}`);
-        if (last?.key === key) return last;
-        const { tints } = BLOCKS[kind], all = Object.fromEntries(LAYERS.map((layer) => [layer, new Path2D()])), toned = tints.map(() => new Path2D());
-        for (const { pieces } of found) {
-            for (const { tone, paths } of pieces) {
-                for (const layer of LAYERS) all[layer].addPath(paths[layer]);
-                toned[Math.floor(tone * (tints.length + 1))]?.addPath(paths.body); // one in so many and one keeps the material's own tone
+        let made = kept.get(key);
+        if (!made) {
+            made = { key, ...pathsFor(kind) };
+            for (const { tone, ...layers } of shapes((n) => chance(seed, 401 + n, x, y), { ...beside, corners }, seed, x, y)) {
+                const spot = (u, v) => spotOf(x + u, y + v), tint = made.toned[Math.floor(tone * (made.toned.length + 1))]; // one in so many and one keeps the material's own tone
+                for (const layer of LAYERS) for (const points of layers[layer] ?? []) add(made.all[layer], points, spot, layer === 'marks' ? 0.5 : layer === 'joint' && !KINDS[kind].hangs ? 0 : soft);
+                if (tint) for (const points of layers.body) add(tint, points, spot, soft);
             }
+            if (kept.size > KEPT) kept.clear();
+            kept.set(key, made);
         }
-        const made = { key, all, toned };
+        return made;
+    }
+    /** The cells of a course joined layer by layer: made anew only when others come into sight or something is built beside them. */
+    function pathsOf(kind, row, cells, kindAt) {
+        const found = cells.map(([x, y]) => cellOf(kind, x, y, kindAt)), key = found.map((one) => one.key).join(), last = joined.get(`${kind} ${row}`);
+        if (last?.key === key) return last;
+        const made = { key, ...pathsFor(kind) };
+        for (const { all, toned } of found) {
+            for (const layer of LAYERS) made.all[layer].addPath(all[layer]);
+            toned.forEach((path, n) => made.toned[n].addPath(path));
+        }
         joined.set(`${kind} ${row}`, made);
         return made;
     }

@@ -38,7 +38,7 @@ export const LUMPS = {
 /** What is held in the hand and set into the land: `price` is paid from the purse (care/materials.js) and comes back whole when the piece is taken down. */
 export const PIECES = {
     earth: { name: 'Erde', price: {} },
-    stone: { name: 'Mauerstein', price: { stone: 1 } },
+    stone: { name: 'Mauer', price: { stone: 1 } },
     plank: { name: 'Brett', price: { wood: 1 } },
     thatch: { name: 'Strohdach', price: { fibre: 1 } },
     ladder: { name: 'Leiter', price: { wood: 1 }, open: true }, // open: a dragon walks through it, and it is no ground
@@ -85,7 +85,7 @@ export const LOOKS = {
     root: { fill: '#8d6a45', rim: '#5a4029', marks: '#a5825b', fringe: 'roots', strands: ['#785b40', '#8f6f4d', '#a07e5a', '#b08c65'], tile: { art: 'land/root', wide: 220, plain: true } },
     vein: { fill: '#c3c6dc', rim: '#8184a8', marks: '#eceefa', tile: { art: 'land/vein', wide: 200, plain: true } }, // its crystals stay lighter than the rock around them
     fibre: { fill: '#8c9a4e', rim: '#3d4a24', marks: '#a9b76a', fringe: 'grass', strands: ['#4d6130', '#5f7539', '#758a45', '#8b9b52', '#93874a'], tile: { art: 'land/fibre', wide: 220, plain: true } },
-    stone: { fill: '#aaa396', rim: '#746d62', marks: '#8f887c', joint: '#4d443b', tile: { art: 'land/wall', wide: 300, plain: true } }, // hewn stones, one a cell: the painting is a stone's face without joints, the net cuts the stones
+    stone: { fill: '#aaa396', rim: '#746d62', marks: '#8f887c', joint: '#4d443b', tile: { art: 'land/wall', wide: 300, plain: true } }, // masonry: the painting is the face of its stones, the joints are drawn by the land (land/built/masonry.js)
     plank: { fill: '#b88a56', rim: '#5c3a1f', marks: '#9c7143', joint: '#4c2f1a', tile: { art: 'land/plank', wide: 192, plain: true } }, // eight boards, half a cell each: their joints fall on the cells
     thatch: { fill: '#d2b25c', rim: '#7a5526', marks: '#b3913f', joint: '#5a4018', tile: { art: 'land/thatch', wide: 220, plain: true } },
     ladder: { fill: '#9c7143', rim: '#6b4a26' },
@@ -93,9 +93,9 @@ export const LOOKS = {
     ghost: { dig: '#fff6d8', set: '#ffffff' },
 };
 /**
- * What is built is a net of pieces, one stone, two boards, one sheaf for a cell, no two alike (src/land/built/), so that "4 rows of 6" can be counted: between
- * two stones the joint shows, over every cell's edge a board has a nail, and between two sheaves the straw goes in. light, shade: how strong the strokes of both
- * are on a piece; tints: the tones a piece may have over its material, by its place in the net (one piece in so many and one keeps the material's own).
+ * What is built looks as people build it (src/land/built/): stone is masonry, two courses to a cell, whose stones run on over the cells' edges; boards run on, too, with
+ * a nail over every cell's edge; straw hangs in sheaves, one a cell. light, shade: how strong the strokes of both are on a piece; tints: the tones a piece may have over
+ * its material (one piece in so many and one keeps the material's own).
  */
 export const BLOCKS = {
     stone: { light: 0.34, shade: 0.26, tints: ['rgb(86 98 114 / 0.2)', 'rgb(176 130 82 / 0.17)', 'rgb(44 34 26 / 0.13)'] }, // greyer, warmer, a little darker

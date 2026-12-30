@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { boards } from '../src/land/built/board.js';
-import { stone } from '../src/land/built/stone.js';
+import { masonry } from '../src/land/built/masonry.js';
 import { straw } from '../src/land/built/straw.js';
 import { chance } from '../src/land/ground.js';
 
@@ -13,24 +13,31 @@ const layers = ({ tone, ...rest }) => Object.values(rest).flat(2);
 
 test('every piece belongs to its cell: it fills most of it, reaches little into the next ones, and is the same every time', () => {
     for (const [x, y] of CELLS) {
-        for (const [name, shapes] of Object.entries({ stone, boards, straw })) {
+        for (const [name, shapes] of Object.entries({ masonry, boards, straw })) {
             const pieces = shapes(anyOf(x, y), within, SEED, x, y), full = pieces.reduce((sum, { body: [points] }) => sum + area(points), 0);
-            assert.ok(full > 0.72 && full < 1.2, `${name} ${x},${y} fills ${full}`);
-            assert.ok(pieces.flatMap(layers).every(([u, v]) => u > -0.35 && u < 1.35 && v > -0.35 && v < 1.35), `${name} ${x},${y} reaches too far`);
+            assert.ok(full > 0.66 && full < 1.25, `${name} ${x},${y} fills ${full}`);
+            assert.ok(pieces.flatMap(layers).every(([u, v]) => u > -0.35 && u < 1.65 && v > -0.35 && v < 1.35), `${name} ${x},${y} reaches too far`); // a stone runs on into the next cell
             assert.ok(pieces.every(({ tone }) => tone >= 0 && tone < 1));
             assert.deepEqual(shapes(anyOf(x, y), within, SEED, x, y), pieces);
         }
     }
 });
 
-test('no two stones are alike, and none reaches over the edge of its cell', () => {
-    const seen = new Set();
-    for (const [x, y] of CELLS) {
-        const [{ body: [points] }] = stone(anyOf(x, y), within);
-        assert.ok(points.every(([u, v]) => u > 0 && u < 1 && v > 0 && v < 1), `${x},${y}`);
-        seen.add(JSON.stringify(points));
+test('a wall is one piece of masonry: its stones fill it without lying over one another, end where it ends, and no two are alike', () => {
+    const wide = 5, high = 4, stones = [];
+    for (let y = 0; y < high; y++) for (let x = 0; x < wide; x++) {
+        const beside = { right: x < wide - 1, below: y < high - 1, sameLeft: x > 0, sameRight: x < wide - 1, corners };
+        for (const { body: [points] } of masonry(anyOf(x, y), beside, SEED, x, y)) stones.push(points.map(([u, v]) => [x + u, y + v]));
     }
-    assert.equal(seen.size, CELLS.length);
+    const full = stones.reduce((sum, points) => sum + area(points), 0);
+    assert.ok(full > 0.84 * wide * high && full < 0.98 * wide * high, `the stones fill ${full} of ${wide * high}`);
+    assert.ok(stones.flat().every(([u, v]) => u > -0.01 && u < wide + 0.01 && v > -0.05 && v < high + 0.05));
+    assert.ok(stones.length > 2.5 * wide * high && stones.every((points) => area(points) > 0.02), 'no splinters');
+    const within = ([px, py], points) => points.reduce((odd, [x1, y1], n) => { const [x2, y2] = points[(n + 1) % points.length]; return (y1 > py) !== (y2 > py) && px < x1 + ((py - y1) / (y2 - y1)) * (x2 - x1) ? !odd : odd; }, false);
+    const middle = (points) => [0, 1].map((k) => points.reduce((sum, point) => sum + point[k], 0) / points.length);
+    for (const one of stones) assert.equal(stones.filter((other) => within(middle(one), other)).length, 1);
+    assert.equal(new Set(stones.map((points) => { const [x, y] = points[0]; return JSON.stringify(points.map(([u, v]) => [(u - x).toFixed(4), (v - y).toFixed(4)])); })).size, stones.length);
+    assert.ok(stones.filter((points) => { const us = points.map(([u]) => u); return Math.floor(Math.min(...us) + 0.02) !== Math.floor(Math.max(...us) - 0.02); }).length > wide * high / 2, 'they run on over the edges of the cells');
 });
 
 test('a board runs on without a gap, never over more than three cells, and has a nail at the edge of every cell', () => {
