@@ -11,10 +11,12 @@ import { drawCarried, drawFoot, drawVines } from './draw.js';
 import { drawDrollery } from './drollery.js';
 import { drawFrame, outlineOf } from './gilding.js';
 import { drawInitial } from './letter.js';
+import { SHARP, sharp } from '../press/picture.js';
+import { pressReady } from '../press/press.js';
 import { layParchment, sized } from './page.js';
 import { borderOf } from './vines.js';
 
-export const RATIO = 2, LETTER = { small: 40, full: 62 }; // pixels for each px at the most; px, the first letter
+export const LETTER = { small: 40, full: 62 }; // px, the first letter
 const NUMBERS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'], LODGER = 46; // of the pages; px, how wide the one in the margin is
 
 /** Lays sentences down as they are written in old books: the first letter is a picture (still read out with them). As many sentences as the place has room for, the first ones first.
@@ -28,7 +30,7 @@ export function writing(sentences) {
         write(size, ground) {
             node.style.fontSize = '';
             letter.style.width = letter.style.height = `${size}px`;
-            letter.replaceChildren(drawInitial(sentences[0][0], ground, size, Math.min(window.devicePixelRatio || 1, RATIO)));
+            letter.replaceChildren(drawInitial(sentences[0][0], ground, size, sharp()));
             for (let many = sentences.length; many; many--) {
                 const text = sentences.slice(0, many).join(' ');
                 node.setAttribute('aria-label', text);
@@ -60,12 +62,12 @@ export function dress(root, { category, can }) {
         write(small ? LETTER.small : LETTER.full, look.ground);
         study.hidden = !foot;
         if (foot) lay(study, { ...foot, top: foot.bottom - foot.height });
-        const ctx = sized(border, width, height, RATIO), below = foot && sized(study, foot.width, foot.height, RATIO), sheet = `${study.width}x${study.height}`;
+        const ctx = sized(border, width, height, SHARP), below = foot && sized(study, foot.width, foot.height, SHARP), sheet = `${study.width}x${study.height}`;
         if (!ctx) return;
         const vines = painted = borderOf(width, height, plan, seed), colours = [look.leaves[0], look.ground];
         drawVines(ctx, vines, look, seed);
         drawFrame(ctx, box, arch, [look.ground, look.leaves[0]], small ? 8 : 10);
-        const [plant, ...carried] = await art;
+        const [[plant, ...carried]] = await Promise.all([art, pressReady()]);
         if (painted !== vines) return; // the window has another size by now
         drawCarried(ctx, vines, look, carried.filter(Boolean));
         const end = room.left + room.width, free = room.width - sign.offsetWidth;

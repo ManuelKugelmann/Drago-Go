@@ -1,7 +1,7 @@
 // "Drachenbuch", after an old bestiary: every kind of dragon there is, each on the page of its own land. The page is turned at its corner, by a wiping finger, an arrow key
 // or a thing out of another land at the lower edge.
 import './book.css';
-import { setArt } from '../art.js';
+
 import { topScreen } from '../back.js';
 import { calm } from '../calm.js';
 import { BOOK_LANDS, BOOK_TEXT } from '../data/bookLands.js';
@@ -16,9 +16,13 @@ import { leafLayout } from './leaf/layout.js';
 import { lampLight } from './leaf/page.js';
 import { bringNear } from './near.js';
 import { bookPages } from './pages.js';
-import { createScene } from './scene.js';
+import { dropLands, landPrint } from './press/land.js';
+import { hangPrint } from './press/picture.js';
+import { closePress } from './press/press.js';
+import { createScene, paintingOf } from './scene.js';
 
 const SWIPE = 44; // px to the side that count as turning on
+const AHEAD = 900; // ms a page lies open until the paintings of those beside it are got ready
 
 /** Opens the book over the current screen, at the land of the newest friend. Resolves when the child closes it. */
 export async function openBook() {
@@ -49,10 +53,16 @@ export async function openBook() {
         const unlight = inSunlight(light);
 
         const wrap = (n) => (n + pages.length) % pages.length;
+        let things = [], sized = ''; // what leads to each land, for a screen of this size
+        function thingOf(to) {
+            const thing = element('span', 'book-way-thing');
+            hangPrint(thing, `book/${pages[to].category}`, { fine: 0.5, engraved: 0.5 });
+            return thing;
+        }
         function drawWays() {
             ways.replaceChildren(...layout.ways.map(({ x, y, land, step }) => {
                 const to = land ?? wrap(at + step), way = element('button', 'book-way');
-                setArt(way, `book/${pages[to].category}`);
+                way.append(things[to] ??= thingOf(to));
                 way.style.setProperty('--color', pages[to].color);
                 way.setAttribute('aria-label', pages[to].name);
                 if (to === at) way.setAttribute('aria-current', 'page');
@@ -62,14 +72,24 @@ export async function openBook() {
                 return way;
             }));
         }
+        const layoutOf = (page, width, height) => leafLayout(BOOK_LANDS[pages[page].category], pages.length, width, height);
+        let ahead = 0;
         function place() {
             const { clientWidth: width, clientHeight: height } = screen;
-            layout = leafLayout(BOOK_LANDS[pages[at].category], pages.length, width, height);
+            if (sized !== `${width}x${height}`) [sized, things] = [`${width}x${height}`, []];
+            layout = layoutOf(at, width, height);
             corner.set({ there: !layout.small }); // there the ways lie in the corners
             scene.place(layout, width, height);
             const focused = [...ways.children].indexOf(document.activeElement);
             drawWays();
             ways.children[focused]?.focus();
+            clearTimeout(ahead);
+            ahead = setTimeout(() => {
+                for (const next of [wrap(at + 1), wrap(at - 1)]) {
+                    const { picture } = layoutOf(next, width, height);
+                    landPrint(paintingOf(pages[next].category, picture.across).art, picture.width, picture.height);
+                }
+            }, AHEAD);
         }
         /** Turns to land `to`: on (side 1) or back (-1). */
         function go(to, side = 0) {
@@ -116,6 +136,9 @@ export async function openBook() {
             document.removeEventListener('keydown', onKey);
             scene.destroy();
             screen.remove();
+            clearTimeout(ahead);
+            dropLands();
+            closePress();
             done();
         });
         document.body.append(screen);

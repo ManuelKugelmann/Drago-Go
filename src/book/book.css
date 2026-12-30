@@ -1,9 +1,9 @@
-.book { --leather: #3d2417; position: fixed; inset: 0; z-index: 10; overflow: hidden; background: var(--leather); color: var(--ink); touch-action: none; }
+.book { --leather: #3d2417; --engraved: rgb(43 26 18 / 0.78); position: fixed; inset: 0; z-index: 10; overflow: hidden; background: var(--leather); color: var(--ink); touch-action: none; }
 .book-sheet, .book-lands, .book-land { position: absolute; inset: 0; overflow: hidden; }
 .book-sheet { z-index: 0; }
 .book-sheet.page-turning { z-index: 4; } /* over the page of one dragon (near.css) */
 .book-lands, .book-land { isolation: isolate; } /* the dragons are ordered among themselves only, also while a page is turned over another */
-.book-painting { position: absolute; background-image: var(--art, none); background-size: 100% 100%; filter: var(--light-place, none); } /* the light of the hour: hour.js */
+.book-painting { position: absolute; filter: var(--light-place, none); } /* the light of the hour: hour.js */
 
 .book > .book-close {
     position: absolute;
@@ -19,6 +19,18 @@
 
 .book-land > .book-spot { position: absolute; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); }
 .book-stand { position: absolute; left: 50%; bottom: -10.6%; display: block; transform: translateX(-50%); pointer-events: none; filter: var(--light-dragon, none); }
+.book-print { position: absolute; inset: 0; display: block; width: 100%; height: 100%; } /* what comes from the press (press/); what it was printed from stays unseen under it */
+.book-stand > canvas:has(+ .book-print) { visibility: hidden; }
+.book-stand:has(> .book-print)::before { /* its shade on the ground, a few strokes across */
+    content: '';
+    position: absolute;
+    left: 31%;
+    right: 31%;
+    top: calc(var(--dragon-floor, 91%) - 4%);
+    height: 8.5%;
+    background: repeating-linear-gradient(177deg, var(--engraved) 0 1.3px, transparent 1.9px 3.5px);
+    mask-image: radial-gradient(closest-side, #000 72%, transparent);
+}
 .book-name {
     position: absolute;
     left: 50%;
@@ -50,15 +62,16 @@
 
 .book-spot-lie > .book-stone { display: none; } /* it lies on the frame, not in the water */
 
-/* One that flies: its pictures side by side (flier.js), a quarter larger than its place, as a grown dragon takes four fifths of them; its shade is on the ground. */
-.book-air { position: absolute; left: -12.5%; bottom: -17.5%; width: 125%; height: 125%; overflow: hidden; pointer-events: none; filter: var(--light-dragon, none); }
+/* One that flies: its pictures side by side (flier.js), five thirds as large as its place, as a grown dragon takes three fifths of them; its shade is on the ground. */
+.book-air { position: absolute; left: -33.3%; bottom: -46.7%; width: 166.7%; height: 166.7%; overflow: hidden; pointer-events: none; filter: var(--light-dragon, none); }
 .book-air-turned { scale: -1 1; }
 .book-air-shade { position: absolute; left: 14%; top: calc(97% + var(--high, 0px)); width: 72%; height: 9%; background: radial-gradient(closest-side, rgb(30 20 25 / 0.42), rgb(30 20 25 / 0.2) 55%, transparent); pointer-events: none; }
 .book-rests .book-air > canvas { animation-play-state: paused !important; }
 @keyframes book-beat { to { transform: translateX(-100%); } }
 
 /* Not met yet: a soft shadow in the darker colour of the land, half behind something that grows or lies there. */
-.book-spot-hidden .book-stand { bottom: 0; /* a little further back than those one knows */ filter: brightness(0) blur(1.2px); opacity: var(--shade, 0.4); }
+.book-spot-hidden .book-stand { bottom: 0; /* a little further back than those one knows */ opacity: var(--shade, 0.4); }
+.book-spot-hidden .book-stand::before { display: none; }
 .book-spot-hidden > .book-stone { bottom: -7.4%; }
 .book-stone ~ .book-hide, .book-stone ~ .book-hide-shadow { --before: 14%; } /* it grows in the water before the stone */
 .book-hide { /* its height: HIDE in foot.js, which also says how its foot goes over into the ground */
@@ -125,15 +138,11 @@
     border: 0;
     border-radius: 16px;
     background: none;
-    filter: var(--light-things, brightness(1)) drop-shadow(0 0 1px rgb(40 28 18 / 0.55)) drop-shadow(0 3px 3px rgb(40 28 18 / 0.5));
+    filter: var(--light-things, none);
     transform: translate(-50%, -50%);
 }
-.book-ways > .book-way::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--art, radial-gradient(closest-side, var(--color) 60%, transparent 62%)) center 2px / 46px 46px no-repeat;
-}
+.book-way > .book-way-thing { position: absolute; left: 1px; top: 2px; display: grid; place-items: center; width: 46px; height: 46px; background: radial-gradient(closest-side, var(--color) 60%, transparent 62%); }
+.book-way > .book-way-thing:has(> canvas) { background: none; }
 /* where one is: it stands larger, in a ring of light */
 .book-ways > .book-way[aria-current] { scale: 1.1; }
 .book-ways > .book-way[aria-current]::after {

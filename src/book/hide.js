@@ -2,7 +2,9 @@
 import { artPath } from '../art.js';
 import { pointsOf, sizeOf, unpacked } from '../unpacked.js';
 import { element } from './element.js';
-import { footOf, toneOf } from './foot.js';
+import { footOf, HIDE, toneOf } from './foot.js';
+import { sharp } from './press/picture.js';
+import { pressReady, printOn } from './press/press.js';
 
 const SMALL = [24, 42], OWN = [12, 12]; // points of the small copies that are asked for their colour
 
@@ -11,33 +13,34 @@ export const groundOf = (art) => unpacked(artPath(art), 96).then((picture) => ({
 
 /**
  * art: its picture; turned: seen in the mirror.
- * -> { nodes, stand(at, ground) } at: where in the painting its foot is, [across, down] as shares; ground: from groundOf
+ * -> { nodes, stand(at, ground, size) } at: where in the painting its foot is, [across, down] as shares; ground: from groundOf; size: of its place, px
  */
 export function createHide({ art, turned }) {
-    const node = element('canvas', 'book-hide'), shadow = element('span', 'book-hide-shadow'), loaded = unpacked(artPath(art)).catch(() => null);
+    const node = element('canvas', 'book-hide'), drawn = element('canvas', ''), shadow = element('span', 'book-hide-shadow'), loaded = unpacked(artPath(art)).catch(() => null);
     loaded.then((picture) => {
         if (!picture) return;
-        [node.width, node.height] = sizeOf(picture);
-        const ctx = node.getContext('2d');
-        if (turned) ctx.setTransform(-1, 0, 0, 1, node.width, 0); // from now on
-        ctx.drawImage(picture, 0, 0);
-        const { cut, full, sinks, wide, shade } = footOf(art, node.width, node.height);
+        [drawn.width, drawn.height] = sizeOf(picture);
+        if (turned) drawn.getContext('2d').setTransform(-1, 0, 0, 1, drawn.width, 0); // from now on
+        const { cut, full, sinks, wide, shade } = footOf(art, drawn.width, drawn.height);
         for (const [name, share] of Object.entries({ cut, full, sinks, wide })) for (const one of [node, shadow]) one.style.setProperty(`--${name}`, `${(share * 100).toFixed(1)}%`);
         shadow.style.opacity = shade;
     });
-    async function stand(at, ground) {
-        const [picture, painted] = await Promise.all([loaded, ground]);
-        if (!picture || !painted) return;
-        const tone = toneOf(art, painted, pointsOf([picture], ...OWN), at), ctx = node.getContext('2d');
+    async function stand(at, ground, size) {
+        const [picture, painted] = await Promise.all([loaded, ground, pressReady()]);
+        if (!picture || !painted || !node.isConnected) return;
+        const tone = toneOf(art, painted, pointsOf([picture], ...OWN), at), ctx = drawn.getContext('2d');
         ctx.globalCompositeOperation = 'copy';
         ctx.drawImage(picture, 0, 0);
         ctx.globalCompositeOperation = 'source-over';
         for (let n = 0; n < 4; n++) ctx.drawImage(picture, 0, 0); // its edge is made solid first: a tone laid over half clear points leaves a light rim
         ctx.globalCompositeOperation = 'multiply';
         ctx.fillStyle = `rgb(${tone.map((one) => Math.round(one * 255))})`;
-        ctx.fillRect(0, 0, node.width, node.height);
+        ctx.fillRect(0, 0, drawn.width, drawn.height);
         ctx.globalCompositeOperation = 'destination-in';
         ctx.drawImage(picture, 0, 0);
+        const ratio = sharp(), by = Math.min(size / drawn.width, size * HIDE / drawn.height) * ratio;
+        [node.width, node.height] = [drawn.width, drawn.height].map((one) => Math.max(1, Math.round(one * by)));
+        printOn(node, drawn, { px: ratio });
     }
     return { nodes: [shadow, node], stand };
 }
