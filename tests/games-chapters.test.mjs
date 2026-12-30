@@ -201,17 +201,14 @@ test('Was ist mehr?, Trio, Rechenhöhle, Sudoku, Küche, Wanderung, Räderwerk a
     }
 });
 
-test('every game tells the exercise book of its answers, or is named here as one that does not', async () => {
+test('every game tells the exercise book of its answers', async () => {
     const { readFileSync } = await import('node:fs');
     const { GAMES } = await import('../src/games/games.js');
     const { GAME_CHAPTERS } = await import('../src/data/lessons.js');
     const WHOLE = Object.keys(GAME_CHAPTERS); // a won round counts for what the game teaches beside its sums
-    const SILENT = ['story']; // reading a story: there is no chapter for it
     for (const { id } of GAMES) {
         const source = readFileSync(new URL(`../src/games/${id}/${id}.js`, import.meta.url), 'utf8');
-        const tells = /\b(counted|answered)\(|'task:right'/.test(source);
-        assert.ok(tells || WHOLE.includes(id) || SILENT.includes(id), `${id} tells the exercise book nothing: count its answers (games/counted.js) or name it here`);
-        assert.ok(!(tells && SILENT.includes(id)), `${id} counts by now: take it out of the list`);
+        assert.ok(WHOLE.includes(id) || /\b(counted|answered)\(|'task:right'/.test(source), `${id} tells the exercise book nothing: count its answers (games/counted.js)`);
     }
-    for (const id of [...WHOLE, ...SILENT]) assert.ok(GAMES.some((game) => game.id === id), id);
+    for (const id of WHOLE) assert.ok(GAMES.some((game) => game.id === id), id);
 });
