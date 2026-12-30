@@ -1,28 +1,24 @@
-// What a single dragon is called: a word for what is special about it and the name of its kind, "Blaufrostling" (owner, 28 Dec 2026: names put together, linked to traits, with some chance).
-// Each word stands as it joins the name: "Funken", "Meeres", is true of the dragon one sees, and never judges its body or its face. A dragon keeps the name it has joined with, so a word can be taken out here at any time.
+// What a single dragon is called: one word for what is special about it, the other half from the name of its kind or a word of the land it comes from, "Quarzpurzel", "Felsenkrone", "Waldhorn" (owner, 28 and 29 Dec 2026: names put together, linked to traits, with some chance,
+// "2 parts only, increase variety"). Frostling is short enough to stay whole: "Blaufrostling" is the owner's own example.
+// Each first word stands as it joins what follows: "Funken", "Meeres". All of it is true of the dragon one sees and never judges its body or its face. A dragon keeps the name it has joined with, so a word can be taken out here at any time.
 
-/** shown: false until the owner has seen the names, all are called like their kind till then; plain: so many of a hundred are called like their kind; told: so many of the others by a trait, if they have one; widest: how long a name may be written on the smallest sign
- * (wideOf in src/care/naming.js); letters: class 1 reads it, so only so many in all, or a word of no more than `short` before a long name. */
-export const NAMING = { shown: false, plain: 8, told: 60, widest: 11.2, letters: 17, short: 4 };
+/** shown: false until the owner has seen the names, all are called like their kind till then; plain: so many of a hundred are called like their kind. */
+export const NAMING = { shown: false, plain: 6 };
 
-/** By what is seen on it (dragon.look). Only what it has from birth and keeps. */
+/** By what is seen all over it (dragon.look), from birth on: these stand first, before the half of its kind. */
 export const TRAIT_WORDS = {
     element: {
         fire: ['Feuer', 'Glut', 'Funken', 'Lava'], ice: ['Eis', 'Frost', 'Reif', 'Winter'], earth: ['Erd', 'Lehm', 'Wurzel'], light: ['Licht', 'Sonnen', 'Weizen'], lightning: ['Blitz', 'Donner', 'Gewitter'],
-        poison: ['Pflaumen', 'Flieder', 'Veilchen'], metal: ['Silber', 'Eisen', 'Zinn'], wood: ['Holz', 'Rinden', 'Borken'], plasma: ['Beeren', 'Kirsch', 'Purpur'], night: ['Nacht', 'Mond', 'Dunkel'],
+        poison: ['Flieder', 'Veilchen', 'Lavendel'], metal: ['Silber', 'Eisen', 'Zinn'], wood: ['Holz', 'Rinden', 'Borken'], plasma: ['Beeren', 'Kirsch', 'Purpur'], night: ['Nacht', 'Mond', 'Dunkel'],
     },
-    style: { soft: ['Nebel', 'Hell'], deep: ['Dämmer', 'Dunkel'] },
+    style: { soft: ['Nebel', 'Hell', 'Zart', 'Morgen'], deep: ['Schatten', 'Dunkel', 'Tinten', 'Abend'] },
     marks: { dapples: ['Tupfen', 'Tüpfel'], stripes: ['Streifen', 'Tiger'], rosettes: ['Flecken', 'Luchs'], heart: ['Herz'], star: ['Stern'], snowflake: ['Flocken'] },
     skin: { beads: ['Perlen'], gator: ['Schuppen'], moss: ['Moos'], chameleon: ['Bunt'], smooth: ['Samt', 'Seiden'] },
-    wingType: { feathers: ['Feder'], butterfly: ['Falter'], dragonfly: ['Libellen'], fins: ['Flossen'], leaves: ['Laub'], oak: ['Laub'], willow: ['Laub'], ginkgo: ['Laub'], fronds: ['Farn'], crystal: ['Kristall'], shards: ['Kristall'], rose: ['Kristall'] },
-    horns: { crown: ['Kronen'], antlers: ['Hirsch'], ram: ['Widder'], ibex: ['Steinbock'], antelope: ['Gazellen'] },
-    back: { sail: ['Segel'], plates: ['Zacken'] },
-    tail: { fan: ['Fächer'], tuft: ['Quasten'] },
 };
 
 /** What grows on it says more than all else: which mushroom, which leaves, ferns or crystals. */
 export const GROWN_WORDS = {
-    mushroom: { panther: ['Panther'], boletus: ['Stein', 'Herren'], chanterelle: ['Gold', 'Trompeten'], parasol: ['Schirm'], morel: ['Morchel'], russula: ['Bunt'] },
+    mushroom: { panther: ['Panther'], boletus: ['Stein', 'Nuss'], chanterelle: ['Gold', 'Trompeten'], parasol: ['Schirm'], morel: ['Morchel'], russula: ['Bunt'] },
     sort: {
         oak: ['Eichen'], maple: ['Ahorn'], ginkgo: ['Ginkgo'], willow: ['Weiden'], fiddle: ['Kringel', 'Schnecken'], maiden: ['Schleier'], bracken: ['Adler'],
         quartz: ['Quarz', 'Kristall'], spar: ['Kristall'], rose: ['Rosen'], shard: ['Splitter', 'Kristall'],
@@ -30,37 +26,66 @@ export const GROWN_WORDS = {
     sortTint: { amethyst: ['Amethyst'], emerald: ['Smaragd'], sapphire: ['Saphir'], honey: ['Honig'], smoke: ['Rauch'], gold: ['Gold'], copper: ['Kupfer'] },
 };
 
-/** What suits every dragon of a kind; many of them are words of their own: Neuschnee, Abendglut, Glückspilz. The six of Frostling are the owner's. */
+/** By one thing that is seen on it: these stand last, behind the first half of its kind or a word of the land it comes from. */
+export const SEEN_WORDS = {
+    wingType: { feathers: ['feder', 'schwinge'], butterfly: ['falter'], dragonfly: ['libelle'], fins: ['flosse'], fingers: ['segler', 'gleiter'] },
+    wings: { large: ['schwinge', 'segler'], small: ['flatterer'] },
+    horns: { crown: ['krone'], antlers: ['geweih'], ram: ['horn'], ibex: ['horn'], antelope: ['horn'], bull: ['horn'], big: ['horn'], shield: ['schild'] },
+    ears: { fennec: ['ohr', 'lauscher'], hare: ['löffel', 'lauscher'], fox: ['ohr'], lynx: ['ohr'], deer: ['lauscher'], hanging: ['ohr'], bat: ['ohr'] },
+    crest: { mane: ['mähne'], comb: ['kamm'], tuft: ['schopf'] },
+    ridge: { sail: ['segel'], plates: ['zacke'] },
+    back: { sail: ['segel'], plates: ['zacke'] },
+    plume: { fan: ['fächer'], tuft: ['quaste'], brush: ['pinsel'] },
+    tail: { fan: ['fächer'], tuft: ['quaste'] },
+    skirt: { ruff: ['kragen'], ruffs: ['kragen'], tail: ['ringel'] },
+    gait: { four: ['stapfer', 'tapser', 'trapper'] },
+    stature: { small: ['wichtel', 'knirps'] },
+    claws: { long: ['tatze'], webbed: ['paddler'] },
+    shape: { bigEyed: ['auge', 'blinzler'], snouty: ['schnute', 'schnüffler'] },
+    lashes: { long: ['wimper'], swept: ['wimper'], feathers: ['wimper'] },
+    fins: { cheek: ['fächer'] },
+};
+
+/** Words of the land it comes from (its category). */
+export const LAND_WORDS = {
+    ice: ['Schnee', 'Eis', 'Frost', 'Winter', 'Polar'], desert: ['Sand', 'Dünen', 'Wüsten', 'Sonnen', 'Oasen'], forest: ['Wald', 'Moos', 'Laub', 'Tau', 'Wiesen'], water: ['Wasser', 'Wellen', 'Fluss', 'Meeres', 'Regen'],
+    fire: ['Feuer', 'Glut', 'Funken', 'Flammen', 'Lava'], mountain: ['Berg', 'Felsen', 'Stein', 'Gipfel', 'Alpen'], sky: ['Wolken', 'Himmels', 'Wind', 'Sternen', 'Luft'],
+};
+
+/** Both halves of the name of a kind, and other words that go before the second one: many of them make a word of their own, as Alpenhorn, Kometenschweif, Glückshütchen. The first six of Frostling are the owner's. */
 export const KIND_WORDS = {
-    frostling: ['Blau', 'Schnee', 'Eis', 'Kristall', 'Reif', 'Hagel'],
-    schneeflitz: ['Neu', 'Pulver', 'Tief', 'Winter', 'Polar', 'Silber'],
-    zapfenzahn: ['Eis', 'Tannen', 'Fichten', 'Kiefern', 'Frost', 'Winter'],
-    glitzerfirn: ['Silber', 'Eis', 'Opal', 'Morgen', 'Stern', 'Winter'],
-    sandschnauz: ['Treib', 'Flug', 'Quarz', 'Gold', 'Dünen', 'Wüsten'],
-    duenenhuepfer: ['Wander', 'Sichel', 'Strand', 'Sand', 'Kupfer', 'Wind'],
-    sonnenschuppe: ['Gold', 'Glut', 'Früh', 'Sand', 'Süd', 'Mai'],
-    kaktuskralle: ['Kugel', 'Oster', 'Sand', 'Grün', 'Mai'],
-    moosruecken: ['Torf', 'Polster', 'Tau', 'Quell', 'Wald', 'Wiesen'],
-    blattwedel: ['Linden', 'Buchen', 'Klee', 'Hasel', 'Wald', 'Sommer'],
-    pilzhuetchen: ['Glücks', 'Wald', 'Herbst', 'Moos', 'Wiesen'],
-    farnfluegel: ['Königs', 'Rippen', 'Baum', 'Moos', 'Wald', 'Tau'],
-    plitschling: ['Regen', 'Teich', 'See', 'Bach', 'Tau', 'Quell'],
-    wellenwusel: ['Meeres', 'See', 'Ufer', 'Fluss', 'Sturm', 'Blau'],
-    perlenauge: ['Tau', 'Fluss', 'Muschel', 'Flieder', 'Regen', 'Bach'],
-    seerosenschweif: ['Tau', 'Ufer', 'Tal', 'Wild', 'Juli', 'Mai'],
-    glutnase: ['Abend', 'Morgen', 'Rot', 'Herd', 'Ofen', 'Feuer'],
-    funkenfloh: ['Sprüh', 'Gold', 'Feuer', 'Wunder', 'Honig', 'Tanz'],
-    kohlebauch: ['Holz', 'Stein', 'Herd', 'Zeichen', 'Feuer', 'Nacht'],
-    flackerschweif: ['Glut', 'Herd', 'Rot', 'Ofen'],
-    kieselkopf: ['Bach', 'Fluss', 'Stein', 'Quarz', 'Grau', 'Ufer'],
-    gipfelgucker: ['Alpen', 'Berg', 'Fels', 'Tal', 'Stein', 'Wind'],
-    felsenpurzel: ['Sand', 'Kalk', 'Berg', 'Lehm', 'Rost', 'Stein'],
-    echohorn: ['Berg', 'Wald', 'Tal', 'Alpen', 'Morgen', 'Höhlen'],
-    skystorm: ['Wind', 'Berg', 'Luft', 'Flug', 'Föhn'],
-    skymoon: ['Voll', 'Halb', 'Neu', 'Nacht', 'Glanz', 'Blau'],
-    skystars: ['Leit', 'Fix', 'Feen', 'Nord', 'Früh'],
-    skyrainbow: ['Juli', 'April', 'Mai', 'Juni', 'Früh', 'Nebel'],
+    frostling: { first: 'Frost', last: 'frostling', own: ['Blau', 'Schnee', 'Eis', 'Kristall', 'Reif', 'Hagel', 'Winter', 'Silber'] },
+    schneeflitz: { first: 'Schnee', last: 'flitz', own: ['Pulver', 'Winter', 'Polar', 'Silber', 'Eis', 'Flocken', 'Nord', 'Wirbel'] },
+    zapfenzahn: { first: 'Zapfen', last: 'zahn', own: ['Eis', 'Tannen', 'Fichten', 'Kiefern', 'Frost', 'Winter', 'Harz', 'Gletscher'] },
+    glitzerfirn: { first: 'Glitzer', last: 'firn', own: ['Silber', 'Opal', 'Morgen', 'Sternen', 'Mond', 'Feen', 'Glanz', 'Winter'] },
+    sandschnauz: { first: 'Sand', last: 'schnauz', own: ['Wüsten', 'Dünen', 'Gold', 'Quarz', 'Oasen', 'Ocker', 'Zimt', 'Staub'] },
+    duenenhuepfer: { first: 'Dünen', last: 'hüpfer', own: ['Sand', 'Wander', 'Strand', 'Wind', 'Kupfer', 'Wüsten', 'Steppen', 'Abend'] },
+    sonnenschuppe: { first: 'Sonnen', last: 'schuppe', own: ['Gold', 'Kupfer', 'Sand', 'Honig', 'Mittags', 'Sommer', 'Glanz', 'Safran'] },
+    kaktuskralle: { first: 'Kaktus', last: 'kralle', own: ['Kugel', 'Oster', 'Stachel', 'Grün', 'Distel', 'Feigen', 'Agaven', 'Blüten'] },
+    moosruecken: { first: 'Moos', last: 'rücken', own: ['Torf', 'Polster', 'Tau', 'Wald', 'Wiesen', 'Hügel', 'Flechten', 'Klee'] },
+    blattwedel: { first: 'Blatt', last: 'wedel', own: ['Linden', 'Buchen', 'Klee', 'Hasel', 'Wald', 'Sommer', 'Erlen', 'Birken'] },
+    pilzhuetchen: { first: 'Pilz', last: 'hütchen', own: ['Glücks', 'Wald', 'Herbst', 'Moos', 'Wiesen', 'Tau', 'Laub', 'Regen'] },
+    farnfluegel: { first: 'Farn', last: 'flügel', own: ['Moos', 'Wald', 'Tau', 'Grün', 'Königs', 'Schatten', 'Wiesen', 'Laub'] },
+    plitschling: { first: 'Plitsch', last: 'ling', own: ['Regen', 'Teich', 'Bach', 'Tau', 'Platsch', 'Tümpel', 'Schwapp', 'Spritz'] },
+    wellenwusel: { first: 'Wellen', last: 'wusel', own: ['Meeres', 'See', 'Ufer', 'Fluss', 'Sturm', 'Blau', 'Gischt', 'Schaum'] },
+    perlenauge: { first: 'Perlen', last: 'auge', own: ['Tau', 'Muschel', 'Tropfen', 'Lagunen', 'Korallen', 'Silber', 'Regen', 'Perlmutt'] },
+    seerosenschweif: { first: 'Teich', last: 'schweif', own: ['Tau', 'Ufer', 'Schilf', 'Lotus', 'Blüten', 'Binsen', 'Wasser', 'Tümpel'] },
+    glutnase: { first: 'Glut', last: 'nase', own: ['Abend', 'Morgen', 'Herd', 'Ofen', 'Feuer', 'Kamin', 'Lava', 'Zunder'] },
+    funkenfloh: { first: 'Funken', last: 'floh', own: ['Sprüh', 'Gold', 'Feuer', 'Wunder', 'Honig', 'Tanz', 'Glüh', 'Knister'] },
+    kohlebauch: { first: 'Kohlen', last: 'bauch', own: ['Ofen', 'Herd', 'Feuer', 'Nacht', 'Glut', 'Kessel', 'Lava', 'Kamin'] },
+    flackerschweif: { first: 'Flacker', last: 'schweif', own: ['Glut', 'Herd', 'Kerzen', 'Fackel', 'Feuer', 'Laternen', 'Kometen', 'Fuchs'] },
+    kieselkopf: { first: 'Kiesel', last: 'kopf', own: ['Bach', 'Fluss', 'Quarz', 'Ufer', 'Schiefer', 'Marmor', 'Murmel', 'Mosaik'] },
+    gipfelgucker: { first: 'Gipfel', last: 'gucker', own: ['Alpen', 'Berg', 'Wolken', 'Tal', 'Sternen', 'Fern', 'Nebel', 'Himmels'] },
+    felsenpurzel: { first: 'Felsen', last: 'purzel', own: ['Berg', 'Kalk', 'Geröll', 'Stein', 'Schotter', 'Hang', 'Kies', 'Klippen'] },
+    echohorn: { first: 'Echo', last: 'horn', own: ['Berg', 'Wald', 'Alpen', 'Morgen', 'Höhlen', 'Klang', 'Nebel', 'Jubel'] },
+    skystorm: { first: 'Wolken', last: 'wuschel', own: ['Wind', 'Berg', 'Luft', 'Sturm', 'Nebel', 'Gewitter', 'Flausch', 'Regen'] },
+    skymoon: { first: 'Mond', last: 'hörnchen', own: ['Nacht', 'Silber', 'Sichel', 'Glanz', 'Traum', 'Stern', 'Blau', 'Abend'] },
+    skystars: { first: 'Stern', last: 'schnupper', own: ['Nacht', 'Feen', 'Nord', 'Fern', 'Glanz', 'Licht', 'Glitzer', 'Funkel'] },
+    skyrainbow: { first: 'Farben', last: 'bogling', own: ['Mittags', 'April', 'Himmels', 'Sonnen', 'Licht', 'Mai', 'Bunt', 'Tropfen'] },
 };
 
 /** Words of a colour: not for one that has come in the colours of an element. */
-export const COLOURED = ['Blau', 'Rot', 'Grün', 'Grau', 'Gold', 'Silber', 'Kupfer', 'Rost', 'Opal', 'Honig', 'Fuchs', 'Salbei', 'Flieder'];
+export const COLOURED = ['Blau', 'Grün', 'Gold', 'Silber', 'Kupfer', 'Opal', 'Honig', 'Fuchs', 'Ocker', 'Zimt', 'Safran', 'Bunt'];
+
+/** What both halves would make that is said of people to tease them, or of an ill eye or a bald head. */
+export const NOT_SAID = ['Holzkopf', 'Weizenbauch', 'Schuppenkopf', 'Lehmkopf', 'Hohlkopf', 'Veilchenauge', 'Kirschauge', 'Kirschnase', 'Rindenkopf', 'Nebelkopf', 'Dunkelkopf', 'Splitterauge', 'Fleckenzahn', 'Rauchnase', 'Schneckennase', 'Fleckenauge', 'Schuppenauge', 'Rindenauge', 'Dunkelzahn', 'Schattenzahn', 'Lehmzahn', 'Purpurnase'];
