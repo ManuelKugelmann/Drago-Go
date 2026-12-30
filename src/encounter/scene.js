@@ -5,12 +5,15 @@ import { LIGHTS } from '../data/light.js';
 import { PLACES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { VAULT_SKY } from '../data/vault.js';
+import { dressPlace } from './dressed.js';
 import { hang, isWide } from './frame.js';
 import { floatingMotes } from './motes.js';
 import { overcastSheet } from './overcast.js';
 import { vaultSheets } from './vault.js';
 
 const { stones: [STONE], drift: WATER } = PLACES.water; // the flat stone of the meeting at the water, and the water round it
+
+const worn = new WeakMap(); // a place -> { light, season } it is dressed for
 
 /** The flat stone a dragon stands on where the painted ground carries nothing; washed: the colour of the water before its front, or none. It lies in the painting and takes its light. */
 function flatStone(washed) {
@@ -71,8 +74,15 @@ function paint(box, scene, broad) {
     for (const sheet of near) sheet.style.backgroundImage = artUrl(`deep/${id}-wide-near`);
     if (broad || scene.art) backdrop.style.setProperty('--art', artUrl(broad ? scene.wide.art ?? `deep/${id}-wide-behind` : scene.art));
     backdrop.querySelector('.encounter-sheets').replaceChildren(...(vaulted ? vaultSheets(id, broad) : [sky && overcastSheet(id, broad, JSON.parse(sky))].filter(Boolean)), ...near);
+    if (worn.has(box)) dressPlace(backdrop.querySelector('.encounter-sheets'), id, broad, worn.get(box));
     lamps?.style.setProperty('--art', artUrl(`${lamps.dataset.lamps}${broad ? '-wide' : ''}`));
     box.dataset.painted = broad ? 'wide' : 'upright';
+}
+
+/** The flat picture is what is seen of the place: it takes on snow or its season. now: { light: of weathered(), season: of seasonMix() }, both as outside. */
+export function dress(box, now) {
+    worn.set(box, now);
+    if (box.dataset.painted) dressPlace(box.querySelector('.encounter-sheets'), box.dataset.scene, box.dataset.painted === 'wide', now);
 }
 
 /** Hangs the picture so that level ground lies under the dragon, or a flat stone where there is none. frame: of frameFor, where its feet are. */

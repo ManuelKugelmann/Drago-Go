@@ -2,7 +2,7 @@
 // dragon among them. The view never turns; the eye only moves a little to the sides, so near things pass far ones.
 import { artPath } from '../art.js';
 import { LIGHTS } from '../data/light.js';
-import { FORMS, PAINTED_SUN, PLACES, STAGE, STRAW } from '../data/meetings.js';
+import { FORMS, GRASSES, PAINTED_SUN, PLACES, STAGE, STRAW } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { VAULT_SKY } from '../data/vault.js';
 import { fidelity } from '../fidelity.js';
@@ -128,6 +128,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     if (lit) stage.snow(white);
     // what grows out of the ground takes on its colour: that of its own foot, asked while its picture is at hand
     const footOf = new Map([...pictures].filter(([name, picture]) => picture && rootedIn(name, 1).takes).map(([name, picture]) => [name, meanOf(pointsOf([picture], 12, 12), 0.5)]));
+    const nowOf = (tone) => inSeason(tone.map((one) => one / 255), 1, season).map((one) => one * 255); // grass takes on the colour the ground has now
     const formOf = new Map(lit ? [...pictures].filter(([, picture]) => picture).map(([name, picture]) => [name, formOfPicture(picture, name)]) : []);
     await turn();
     const [, up, back] = STAGE.eye;
@@ -220,7 +221,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             const width = wish.wide, { x, z } = spot, pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
             const at = [x, standsAt([...slabs, ...rests], x, z) || lowestUnder(ground, card.art, spot, width), z], { shade, takes, sheet } = rootedIn(card.art, card.height), shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade, tone: dark });
             if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]], lies: onStone(x, z) });
-            stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts && !winter, form: formOf.get(card.art), outside: !winter, grown: EXTENTS[card.art]?.grows ? (STRAW.includes(card.art) ? 'grass' : 'leaves') : null, light: takes && !winter ? shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(card.art), takes)) : card.shade && shaded(light.place, card.shade) });
+            stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts && !winter, form: formOf.get(card.art), outside: !winter, grown: EXTENTS[card.art]?.grows ? (GRASSES.includes(card.art) ? 'grass' : 'leaves') : null, light: takes && !winter ? shaded(light.place, tintTo(nowOf(backdrop.toneAt(x, z)), nowOf(footOf.get(card.art)), takes)) : card.shade && shaded(light.place, card.shade) });
             // what the wind has blown up against its foot
             const { drift } = place, heap = drift && card.art !== drift.art && drift.at.includes(card.art) && pictures.get(drift.art);
             if (heap) stage.sheet(`drift${index}`, { ...rootedIn(drift.art, card.height * drift.high).sheet, at: [at[0] - width * drift.aside, at[1], at[2] + 0.04], width: width * drift.wide, height: card.height * drift.high, picture: heap, onTop: true, form: formOf.get(drift.art), light: shaded(light.place, tintTo(backdrop.toneAt(x, z), footOf.get(drift.art))) });

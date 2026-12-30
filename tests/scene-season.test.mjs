@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { PLACES } from '../src/data/meetings.js';
 import { pastBloom } from '../src/encounter/room.js';
 import { SUMMER } from '../src/map/three/seasons.js';
-import { TURNING, inSeason } from '../src/scene3d/season.js';
+import { TURNING, inSeason, turning } from '../src/scene3d/season.js';
 
 const SEASONS = { spring: [1, 0, 0, 0], autumn: [0, 1, 0, 0], winter: [0, 0, 1, 1] };
 // colours out of the paintings, 0 .. 1
@@ -16,7 +16,7 @@ test('in summer, and where there are no seasons, every colour stays as it is', (
 });
 
 test('sky, water, wood, stone, roofs, corn and berries never turn', () => {
-    for (const [name, color] of Object.entries(STAYS)) for (const [season, mix] of Object.entries(SEASONS)) for (const grass of [0, 1]) assert.ok(apart(inSeason(color, grass, mix), color) < 0.03, `${name} in ${season}`);
+    for (const [name, color] of Object.entries(STAYS)) for (const [season, mix] of Object.entries(SEASONS)) for (const grass of [0, 1]) assert.ok(apart(inSeason(color, grass, mix, 0), color) < 0.03, `${name} in ${season}`);
 });
 
 test('leaves turn to gold in autumn, more than the meadow does, and lose their green in winter', () => {
@@ -33,6 +33,22 @@ test('it stays as light as it was painted', () => {
 test('one season goes over into the next without a jump', () => {
     let last = inSeason(TREE, 0, SEASONS.autumn);
     for (let share = 0.05; share <= 1; share += 0.05) { const now = inSeason(TREE, 0, [0, 1 - share, share, 0]); assert.ok(apart(now, last) < 0.05, `at ${share}`); last = now; }
+});
+
+test('a poppy is gone from the corn after summer, and stays in it until then', () => {
+    const poppy = [0.8, 0.15, 0.12];
+    assert.deepEqual(inSeason(poppy, 1, SEASONS.spring), poppy);
+    for (const season of ['autumn', 'winter']) { const [red, green] = inSeason(poppy, 1, SEASONS[season]); assert.ok(red - green < 0.05, season); }
+    assert.deepEqual(inSeason(poppy, 0, SEASONS.autumn), poppy); // no berry on a tree
+});
+
+test('a whole picture turns as each of its colours does', () => {
+    for (const mix of Object.values(SEASONS)) for (const grass of [0, 0.5, 1]) {
+        const turn = turning(mix), points = [TREE, MEADOW, STAYS.sky].flatMap((color) => [...color.map((one) => one * 255), 255]), before = [...points];
+        for (const i of [0, 4, 8]) turn(points, i, grass);
+        [TREE, MEADOW, STAYS.sky].forEach((color, n) => { const now = [0, 1].map((one) => inSeason(color, one, mix)); for (let c = 0; c < 3; c++) assert.ok(Math.abs(points[n * 4 + c] / 255 - (now[0][c] * (1 - grass) + now[1][c] * grass)) < 0.03); });
+        for (const i of [3, 7, 11]) assert.equal(points[i], before[i]);
+    }
 });
 
 test('the shader is the same text whatever the season', () => assert.ok(!/undefined|NaN|\$\{/.test(TURNING)));

@@ -24,6 +24,10 @@
 
 /* the vault of the hollow world where the painting shows the sky, and before it what stands near (vault.js) */
 .encounter-vault, .encounter-overcast, .encounter-near { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 100% 100%; }
+/* the same picture with snow on it or in another season (dressed.js) */
+.encounter-dressed { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 100% 100%; opacity: 0; transition: opacity 0.5s; }
+.encounter-dressed.is-there { opacity: 1; }
+.encounter-dressed.at-once { transition: none; }
 .encounter-vault { background-blend-mode: multiply; }
 /* there, too, the grey of an overcast sky (overcast.js) */
 .encounter-vault, .encounter-overcast { bottom: auto; -webkit-mask: var(--sky) 0 0 / 100% 100% no-repeat; mask: var(--sky) 0 0 / 100% 100% no-repeat; }

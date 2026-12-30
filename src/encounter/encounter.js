@@ -49,7 +49,7 @@ import { nearPlace } from './near.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { begin, next } from './roam.js';
 import { placeOf } from './place.js';
-import { buildScene, standOn } from './scene.js';
+import { buildScene, dress, standOn } from './scene.js';
 import { createMeetingStage } from './stage.js';
 import { wishedRow } from './wished.js';
 import { whatIsOpen } from '../unlock/unlock.js';
@@ -389,6 +389,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         const canvas = $('.encounter-stage');
         const flatNow = () => {
             stage = null;
+            dress(place, { light, season });
             canvas.hidden = true;
             sheet.classList.remove('encounter-deep');
             live?.set({ shadow: true }); // no ground of the place lies under it any more
@@ -398,6 +399,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         const placed = deep.catch((error) => { console.warn(error); return null; }).then((made) => {
             if (closed) { made?.leave(); return; }
             stage = made;
+            if (!stage) dress(place, { light, season });
             const start = begin({ calm: !stage || first || returning || treat || withCamera(), random: Math.random });
             if (stage) {
                 canvas.hidden = false;

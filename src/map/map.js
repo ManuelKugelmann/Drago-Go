@@ -1151,7 +1151,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     // tasks in between: never while the child is on its way
     mayAsk(null, { free: () => Boolean(view) && !inEncounter && (byTaps() || speed < STANDS), async ask(many) {
         inEncounter = true;
-        try { await askBetween(many, outside()); } finally { inEncounter = false; }
+        try { await askBetween(many, { ...outside(), scene: sceneAt(view, me.lat, me.lon, Boolean(land.vault)) }); } finally { inEncounter = false; }
         await backOutside();
     } });
     watchShare();
