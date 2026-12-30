@@ -281,10 +281,10 @@ def layers(place, spots=(), cut=lambda near: near):
 PLACES = {'cave-walls': walls, 'desert': cactus, 'fire': grounded, 'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'place-forest': ford, 'place-snow': pool, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
 
 
-if __name__ == '__main__':
-    folder = next((Path(one) for one in sys.argv[1:] if Path(one).is_dir()), None); only = [one for one in sys.argv[1:] if not Path(one).is_dir()]; sums = json.loads(NOTES.read_text())
-    for place in only or PLACES:
-        for name, values in PLACES[place]():
+def write(places, asked):
+    folder = next((Path(one) for one in asked if Path(one).is_dir()), None); only = [one for one in asked if not Path(one).is_dir()]; sums = json.loads(NOTES.read_text())
+    for place in only or places:
+        for name, values in places[place]():
             if isinstance(values, str):
                 if not folder: (ART / f'deep/{name}').write_text(values, newline='\n')
                 continue
@@ -292,3 +292,6 @@ if __name__ == '__main__':
             if folder: picture.save(folder / f'{Path(name).name}.png', compress_level=1); continue
             key = name if '/' in name else f'deep/{name}'; file = ART / f'{key}.webp'; picture.save(file, quality=QUALITY.get(name, 84), method=6); sums.update({one: hashlib.sha1(file.read_bytes()).hexdigest() for one in (key,) if one in sums}); print(name, file.stat().st_size)
     if not folder: NOTES.write_text(json.dumps(sums, indent=1) + '\n', newline='\n')
+
+
+if __name__ == '__main__': write(PLACES, sys.argv[1:])
