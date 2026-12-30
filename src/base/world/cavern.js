@@ -16,7 +16,8 @@ import { createClearing } from './clearing.js';
 import { gripPicture } from '../../kit/grip.js';
 import { groundSigns } from '../../kit/grounded.js';
 import { cameraBetween, gripped, pointAt, shiftOf, within } from '../../kit/pan.js';
-import { dimmed, hourIn } from './hours.js';
+import { sharesOf } from '../hollow/lamps.js';
+import { dimmed, hourIn, withLantern } from './hours.js';
 import { createHomes } from './homes.js';
 import { atRest } from '../../scene3d/crop.js';
 import { goesOn, leaning, spanOf } from './looking.js';
@@ -75,7 +76,8 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
     /** work() measures the page as it lies at rest. */
     const level = (work) => { shift(null); work(); shift(); };
     const homes = createHomes({ node, stage, world, level, onPick, onThing }), light = () => { groundSigns(node, world.picture.art, hourIn(world, dark)); sign.style.setProperty(SIGNS_LIGHT, node.style.getPropertyValue(SIGNS_LIGHT)); };
-    let clearing = null, share = 1, hour = hourIn(world, dark), at = 0, goal = INSIDE, last = performance.now(), paused = false, arrived = null, partner = null, guest = null, facing = 'right';
+    let clearing = null, share = 1, lamp = null, hour = hourIn(world, dark), at = 0, goal = INSIDE, last = performance.now(), paused = false, arrived = null, partner = null, guest = null, facing = 'right';
+    const hourNow = () => withLantern(dimmed(hourIn(world, dark), share), lamp, dark);
     const pacer = createPacer(), pace = createPace(), lean = createLean(), noteGap = watchSpeed('visit');
     // the page's own things show only where the camera rests
     const settle = () => {
@@ -185,8 +187,10 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         live: homes.live,
         buttonOf: homes.buttonOf,
         goesOn: () => goesOn(span()),
-        look(next) { dark = next; hour = dimmed(hourIn(world, dark), share); light(); },
-        dim(next) { share = next; hour = dimmed(hourIn(world, dark), share); },
+        look(next) { dark = next; hour = hourNow(); light(); },
+        dim(next) { share = next; hour = hourNow(); },
+        /** The lantern that stands here burns in that colour (the light comes from behind its glass, else it would bleach it), '#rrggbb'; null: none does. */
+        lantern(tint) { const spot = tint && stage.stands.lantern; lamp = spot ? { at: [spot.at[0], spot.at[1] + spot.tall / 2, spot.at[2] - spot.tall * 0.3], color: sharesOf(tint) } : null; hour = hourNow(); },
         clear(options, make = createClearing) {
             clearing?.drop();
             clearing = options && make({ node, stage, homes, front: world.flight.front, name: sign, head, watch, ...options });

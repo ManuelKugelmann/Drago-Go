@@ -8,7 +8,7 @@ import { STARS_FOR } from '../src/garden/stars.js';
 import { farthest, keepsakes } from '../src/base/rules.js';
 import { ISLANDS } from '../src/data/islands.js';
 import { SAVE_VERSION } from '../src/adventure/rules.js';
-import { baseBalance, canDiscover, closedRooms, dig, discover, found, homeNow, isOpen, roomLights, spentOnBase, tasksLeft, validBase } from '../src/base/rules.js';
+import { baseBalance, canDiscover, closedRooms, dig, discover, found, homeNow, isOpen, relit, roomLights, spentOnBase, tasksLeft, validBase } from '../src/base/rules.js';
 
 const EMPTY = validBase(null), tasksOf = (id) => allHits(HEAPS_IN[id]);
 const digAll = (base, id) => { let next = base; for (let i = 0; i < 20; i++) next = dig(next, id); return next; };
@@ -76,6 +76,8 @@ test('a discovery needs its tasks, its stars and a light that exists; stars are 
     assert.equal(discover(done, 99, 'play', 'warm'), done, 'done is done');
     assert.equal(tasksLeft(done, 'play'), 0);
     assert.deepEqual(roomLights(done), { play: '#8fe3ff' });
+    assert.deepEqual([relit(done, 'play', 'rose').done.play, spentOnBase(relit(done, 'play', 'rose'))], ['rose', 2], 'another light can be chosen later, and costs nothing');
+    assert.ok(relit(done, 'play', 'green') === done && relit(ready, 'play', 'warm') === ready, 'only one there is, only where one burns');
     assert.ok(!closedRooms(done).has('play') && closedRooms(done).has('sea'));
     assert.ok(closedRooms(EMPTY).has('nook') && !closedRooms(homeNow(null, null)).has('nook'), 'a dragon leads a new child to the library, for all others it is open');
     const way = digAll(done, 'sea');

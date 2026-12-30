@@ -51,7 +51,7 @@ export const NATURE_THINGS = {
 export const ROOMS = [
     { id: 'pantry', view: 'pantry', name: 'Küche', things: ['basket', 'pot', 'well', 'list', 'crystals', 'emberlamp'], toys: ['slice', 'compare', 'tidy'] },
     { id: 'nest', view: 'nests', name: 'Nester', things: [], toys: ['story'], nature: 'eggs' },
-    { id: 'play', view: 'play', name: 'Spielwiese', things: ['chest'], toys: ['ride'], nature: 'bees' },
+    { id: 'play', view: 'play', name: 'Spielwiese', things: ['chest', 'lantern'], toys: ['ride'], nature: 'bees' },
     { id: 'nook', view: 'nook', name: 'Bücherei', things: ['lectern', 'slate'], toys: ['story', 'hike', 'sudoku', 'trio'] },
     { id: 'gate', view: 'garden', name: 'Garten', passage: true, things: [] },
     { id: 'sea', view: 'sea', name: 'Abenteuer', passage: true, things: [] },
@@ -104,6 +104,7 @@ export const SIGNS = {
     tunnel: 'Weiter hinten', // where more dragons live in a cavern than have room in its front part
     crystals: 'Große Glutkristalle',
     emberlamp: 'Glutlaterne',
+    lantern: 'Laterne', // the one whose light the child has chosen: a tap, and another can be chosen
 };
 
 // What the row of large ember crystals says: one crystal hides in every adventure.
@@ -136,4 +137,5 @@ export const TEXTS = {
     findDragon: 'Finde einen Drachen!',
     wayFound: 'Schau, der Weg ins Abenteuer ist frei!',
     chooseLight: 'Geschafft! Wie soll die Laterne leuchten?',
+    chooseAgain: 'Wie soll die Laterne leuchten?',
 };

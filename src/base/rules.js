@@ -63,6 +63,9 @@ export function discover(base, stars, id, look) {
     return { done: { ...base.done, [id]: look }, dug };
 }
 
+/** The home when another light has been chosen for a room that is discovered. */
+export const relit = (base, id, look) => (base.done[id] && discoveryOf(id)?.looks.some((known) => known.id === look) ? { ...base, done: { ...base.done, [id]: look } } : base);
+
 /** The home when a child has come upon a way from its other end. */
 export function found(base, id) {
     if (base.done[id] || discoveryOf(id)?.kind !== 'passage') return base;
