@@ -1,5 +1,7 @@
 // What is seen through the openings of the main cavern and what shuts them, as pieces of its painting (kit/net.js) in the room it was worked out in. Pure.
-import { knotAt, knotsRound, placeOf } from '../../kit/net.js';
+import { farAt, knotAt, knotsRound, placeOf } from '../../kit/net.js';
+import { LEDGE, LEDGES } from '../../data/heaps.js';
+import { GROUND, NEAR } from './heap.js';
 
 /** Where what lies behind an opening may reach to the left and right: so far past its box (a share of its width), but not into the opening next door. -> [left, right], shares of the picture */
 function roomOf(world, id, past) {
@@ -49,16 +51,49 @@ export function shadeInside(world, relief, id) {
     return { at: [(x0 + x1) / 2, y0, z], width: x1 - x0, height: y1 - y0 };
 }
 
-const WIDER = 1.24, HIGHER = 1.16, SUNK = 0.04, CLEARED = 0.75; // the heap that shuts an opening: larger than it, its foot a little below its lower edge; and how far it sinks when nearly all is cleared away
+const WIDER = 1.24, HIGHER = 1.3; // the heap that shuts an opening: larger than it, from the feet of its near stones to the top of the arch
+/** Where the picture of the heap lies in the painting: { from, to, top, down, part(u): which share of the picture is there, within: from where to where the opening is, shares of the picture }; it is cut to the opening, never squeezed. aspect: of the picture */
+export function heapBox(world, id, aspect) {
+    const [wide, high] = world.unit, { box: [left, top, right, bottom] } = world.doors[id], [from, to] = roomOf(world, id, (WIDER - 1) / 2), across = (right - left) * WIDER, x = (left + right) / 2, { out = LEDGE, from: first = left, to: last = right } = LEDGES[id] ?? {};
+    const down = Math.max((bottom - top + Math.max(0, out)) * HIGHER, (across * wide) / aspect / high), foot = bottom + out + down * (1 - GROUND), whole = (down * high * aspect) / wide; // whole: as wide as all of the picture is at this height
+    const part = (share) => 0.5 + (share - x) / whole;
+    return { from, to, top: foot - down, foot, down, part, within: [part(first), part(last)] };
+}
+/** The far stones: just behind all the rock round about, so they are seen through the opening only. relief: a net of kit/net.js; id: of the door -> { corners, uv } for stage.panel */
+export function heapInside(world, relief, id, aspect) {
+    const { from, to, top, foot, part } = heapBox(world, id, aspect), deep = deepest(relief, [from, to], [top, foot]), corner = (u, v) => placeOf(world, u, v, deep + 8);
+    return { corners: [corner(from, foot), corner(to, foot), corner(from, top), corner(to, top)], uv: [part(from), 0, part(to), 1] };
+}
+const ACROSS = 24, DOWN = 8, MELTS = 26, COMES_OUT = 0.25, ENDS = 0.08; // cells of the near stones; over so many units they vanish in rock that stands before them; over so much of its height what lies there comes out of the dark (a log), and over so much of its width it goes away where the picture is cut
+const BELOW = 0.012; // where the feet are still over the opening the ledge begins a little below them, a share of the painting's height
+const CELL = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]];
 /**
- * What shuts an opening: it lies just behind all the rock round about, so it is seen through the opening only, and what has been cleared away sinks below its edge.
- * relief: a net of kit/net.js; id: of the door; left: 0 .. 1, how much still lies there; aspect: of the picture, which is cut to the opening, never squeezed.
- * -> { corners, uv } for stage.panel
+ * Stones before the rock, or their shadow: upright on the ledge, as far away as the ground is at their feet; where the rock comes nearer than that they sink into it.
+ * lies: { from, to, top, foot: the part of the painting their picture covers, stand: where their feet are, shares; part(u): which share of the picture is there; cut: whether the picture goes on beyond that part }.
+ * before: so many units nearer; thin: how much sooner it vanishes. -> a mesh for stage.mesh
  */
-export function heapInside(world, relief, id, left, aspect) {
-    const [wide, high] = world.unit, { box: [left0, top, right0, bottom] } = world.doors[id], [from, to] = roomOf(world, id, (WIDER - 1) / 2), across = (right0 - left0) * WIDER, x = (left0 + right0) / 2;
-    const down = Math.max((bottom - top) * HIGHER, (across * wide) / aspect / high), whole = (down * high * aspect) / wide; // whole: as wide as all of the picture is at this height
-    const foot = bottom + down * (SUNK + CLEARED * (1 - left)), deep = deepest(relief, [from, to], [foot - down, foot]);
-    const corner = (u, v) => placeOf(world, u, v, deep + 8), part = (u) => 0.5 + (u - x) / whole;
-    return { corners: [corner(from, foot), corner(to, foot), corner(from, foot - down), corner(to, foot - down)], uv: [part(from), 0, part(to), 1] };
+function upright(world, relief, { from, to, top, foot, stand, part, cut = false }, before, thin) {
+    const positions = [], uvs = [], colors = [];
+    const spot = (i, j) => {
+        const u = from + ((to - from) * i) / ACROSS, v = top + ((foot - top) * j) / DOWN, ground = Math.min(farAt(relief, u, stand), farAt(relief, u, stand + BELOW)), rock = farAt(relief, u, v), sunk = 1 - (thin * (ground - rock)) / MELTS;
+        const much = Math.min(1, Math.max(0, sunk), ...(cut ? [j / DOWN / COMES_OUT, Math.min(i, ACROSS - i) / ACROSS / ENDS] : []));
+        return { place: placeOf(world, u, v, Math.min(ground, rock + MELTS) - before), uv: [part(u), j / DOWN], much };
+    };
+    for (let j = 0; j < DOWN; j++) for (let i = 0; i < ACROSS; i++) for (const [right, lower] of CELL) {
+        const { place, uv, much } = spot(i + right, j + lower);
+        positions.push(...place);
+        uvs.push(...uv);
+        colors.push(much, much, much, much);
+    }
+    return { positions, uvs, colors };
+}
+/** The near stones of the heap that shuts an opening, for its picture from NEAR on. */
+export function heapBefore(world, relief, id, aspect, before, thin) {
+    const { from, to, top, down, part } = heapBox(world, id, aspect);
+    return upright(world, relief, { from, to, top: top + down * NEAR, foot: top + down, stand: top + down * GROUND, part, cut: true }, before, thin);
+}
+/** Stones that lie alone at the foot of an arch. middle, wide: shares of the painting's width; high, stand: of groupPictures(). */
+export function stonesAt(world, relief, id, [middle, wide], { high, stand }, before, thin) {
+    const [across, down] = world.unit, tall = (wide * across * high) / down, ground = world.doors[id].box[3] + (LEDGES[id]?.out ?? LEDGE), from = middle - wide / 2, top = ground - tall * stand;
+    return upright(world, relief, { from, to: from + wide, top, foot: top + tall, stand: ground, part: (u) => (u - from) / wide }, before, thin);
 }
