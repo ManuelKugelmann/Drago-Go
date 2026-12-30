@@ -104,7 +104,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
         if (animal?.(x, y, z, jaw, ahead, held)) { px += ahead[0]; py += ahead[1]; pz += ahead[2]; }
         spot[0] = px; spot[1] = py; spot[2] = pz;
     }
-    const swollen = ([x, y, z]) => { swell(x, y, z); return [...spot]; };
+    const swollen = ([x, y, z], held = 1) => { swell(x, y, z, 0, held); return [...spot]; };
     /** Farther from the line of its spine, or nearer: `spot`, in place. */
     function rounder(share) {
         const [a, b] = spot[1] < middle[1][1] ? lower : upper, ax = b[0] - a[0], ay = b[1] - a[1], t = Math.max(0, Math.min(1, ((spot[0] - a[0]) * ax + (spot[1] - a[1]) * ay) / (ax * ax + ay * ay)));
@@ -137,7 +137,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
     function longer(x, y, z) {
         const side = z < 0 ? -1 : 1, here = [x, y, z * side], claw = claws.reduce((best, one) => (far(one, here) < far(best, here) ? one : best)), out = [0, 1, 2].reduce((sum, k) => sum + (here[k] - claw[k]) * claw[k + 3], 0);
         const [a, b, c] = [0, 1, 2].map((k) => claw[k] + claw[k + 3] * out * clawed.long + (here[k] - claw[k] - claw[k + 3] * out) * clawed.wide);
-        swell(a, b, c * side);
+        swell(a, b, c * side, 0, 0);
     }
     const jawOf = (i) => { let sum = 0; for (let k = i * 4; k < i * 4 + 4; k++) if (holds[k] === order.jaw) sum += pulls[k]; return sum; };
     const breast = bones.map(({ key }) => KEEL[key] ?? 0), narrow = 1 - breastOf(dragon), stands = unit(add(at.neck2, at.hip, -1)), bent = []; // [point, how its normal goes]
@@ -242,7 +242,7 @@ export function reshaped(rig, bound, dragon, { growth, fed, colours, fins = Infi
             } else if (foot) held = [order[`${root[1] > HANDS_FROM ? 'fore' : 'hind'}4${point[2] < 0 ? 'R' : 'L'}`], 0, 0, 0];
             // it goes where its root goes, in one piece
             if (wing) winged(...point);
-            const own = wing ? null : bone === 'head' ? root ?? rootOf(piece, i, first) : bone ? tip : root, moved = wing ? add(spot, point, -1) : add(swollen(own), own, -1), move = bone === 'head' && !wing ? along(add(swollen(own), shiftAt[order.head])).slice() : [0, 0, 0];
+            const own = wing ? null : bone === 'head' ? root ?? rootOf(piece, i, first) : bone ? tip : root, moved = wing ? add(spot, point, -1) : add(swollen(own, bone === 'head' ? 1 : 0), own, -1), move = bone === 'head' && !wing ? along(add(swollen(own), shiftAt[order.head])).slice() : [0, 0, 0];
             held.forEach((one, j) => shiftAt[one].forEach((value, n) => { move[n] += value * weights[j]; }));
             out.positions.set(add(add(point, moved), move), k * 3);
             out.normals.set(piece.out.slice(i * 3, i * 3 + 3), k * 3);
