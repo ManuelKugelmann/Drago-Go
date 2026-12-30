@@ -2,7 +2,7 @@
 
 The relief of some caverns had their floor too deep in places. A dragon slid on it when the view moved, and in the ice cavern the light of the lamp
 ended in a straight line where the floor was right again; the back wall had the same step above it. It can be run again.
-The order for a cavern that is made anew: widen-caves.py, even-reliefs.py, mend-sand-nest.py, ground-reliefs.py, close-holes.py.
+The order for a cavern that is made anew: widen-caves.py, even-reliefs.py, mend-sand-nest.py, mend-nest-rims.py, ground-reliefs.py, close-holes.py.
 Not for places with water, which does lie lower than the ground."""
 import base64
 import json
