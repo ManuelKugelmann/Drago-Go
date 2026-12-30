@@ -13,6 +13,7 @@ import { drawn, pictures } from '../../kit/appear.js';
 import { gripPicture } from '../../kit/grip.js';
 import { kitMark } from '../../kit/kit.js';
 import { needMark } from '../../kit/outlines.js';
+import { speaks as inBalloon } from '../../kit/speaks.js';
 import { asideOf, gripped, pointAt, within } from '../../kit/pan.js';
 import { isWinter } from '../../kit/winter.js';
 import { createLoop } from '../../loop.js';
@@ -28,6 +29,7 @@ import { SIGNS_END, doorAt, hollowOn, lookFor } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
 const BESIDE_EACH = [0, -0.75, 0.75]; // where they stand on a flat painting, in shares of their size
+const MOUTH = 0.3, OVER = 24; // of a dragon's height, from the top; px from its head to the words over it
 const NEEDS = { at: 0.06, under: 80 }; // what they need is shown at this share of the opening's height, but so many px below the upper edge: the signpost is there
 const BESIDE = 6; // px that stay free beside what one calls
 const SHARP = 160; // px: a small dragon is painted no larger
@@ -147,7 +149,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         button.type = 'button';
         need.hidden = true;
         button.append(need, sign);
-        const door = { button, need, sign, drawn: '', needs: '', speaks: null, asks: undefined, room };
+        const door = { button, need, sign, drawn: '', needs: '', speaks: null, balloon: null, asks: undefined, room };
         button.addEventListener('click', (event) => {
             event.stopPropagation();
             const asks = need.contains(event.target) ? door.speaks?.id ?? door.asks : undefined;
@@ -167,15 +169,23 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     }
 
     /** The bubble at an opening: the marks of what is needed there, or what one of them calls out. */
-    function writeNeed({ need, needs, speaks }) {
+    function writeNeed(door) {
+        const { need, needs, speaks } = door;
+        door.balloon?.stop();
+        door.balloon = null;
         need.innerHTML = (speaks ? [speaks.want] : needs.split(' ').filter(Boolean)).map(needMark).join('');
         if (speaks) need.append(speaks.text);
         need.hidden = !needs && !speaks;
-        need.classList.toggle('base-says', Boolean(speaks));
+        for (const one of ['base-says', 'speaks']) need.classList.toggle(one, Boolean(speaks)); // as wide as it will be in its balloon, before it is measured
         need.style.translate = '';
         if (!speaks) return;
-        const box = need.getBoundingClientRect(), all = node.getBoundingClientRect(), aside = Math.max(0, all.left + BESIDE - box.left) - Math.max(0, box.right - all.right + BESIDE);
-        need.style.translate = `calc(-50% + ${aside / look.zoom}px) ${Math.max(0, all.top + SIGNS_END - box.top) / look.zoom}px`; // neither over the edge of the window nor behind the signs at the top
+        const dragon = () => { const seen = (stands.get(speaks.id) ?? [...stands.values()].find(({ room }) => room === speaks.room))?.node.getBoundingClientRect(); return seen?.width ? seen : null; };
+        const box = need.getBoundingClientRect(), all = node.getBoundingClientRect(), lift = dragon() ? dragon().top - OVER - box.bottom : 0, aside = Math.max(0, all.left + BESIDE - box.left) - Math.max(0, box.right - all.right + BESIDE);
+        need.style.translate = `calc(-50% + ${aside / look.zoom}px) ${Math.max(lift, all.top + SIGNS_END - box.top) / look.zoom}px`; // neither over the edge of the window nor behind the signs at the top
+        door.balloon = inBalloon(need, () => {
+            const seen = dragon(), at = need.getBoundingClientRect(), scale = at.width / need.offsetWidth || 1;
+            return seen && [(seen.left + seen.width / 2 - at.left) / scale, (seen.top + seen.height * MOUTH - at.top) / scale];
+        });
     }
 
     // Their pictures one after the other: all at once would hold the page up.
