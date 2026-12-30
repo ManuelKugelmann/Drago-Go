@@ -9,8 +9,8 @@ import { proposals } from '../wishes.js';
 
 const NEAR = 24; // px beside the dragon that still mean the dragon
 const EDGE = 8; // px that stay free under the words
-const OVER = 1; // px that a plank may stand out over its thing at each side: two of them never touch
-const LETTERS = 0.88; // of the letters of the row, on the planks (bubbles.css)
+const OVER = 1; // px that a word may stand out over its thing at each side: two of them never touch
+const LETTERS = 0.94; // of the letters of the row, under the things (bubbles.css)
 
 /**
  * wishes: [{ kind, id?, name?, food?, treats?, wanted?, eats?: what the dragon would get out of the basket, null: nothing }]. onWish(wish, button, from): from: where a berry was let go, that was taken out of the basket.

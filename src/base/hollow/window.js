@@ -55,6 +55,12 @@ export function hollowOn(width, height) {
     return { unit, middle, size: [wide * (END[1] - END[0]), whole], away: HOLLOW.away, sides: SIDES, above: ABOVE, below: BELOW, front, first: Math.max(FIRST, LETTERS.px / LETTERS.units / unit), top: middle[1] - (whole / 2 - ABOVE) * unit, doors };
 }
 
+/** Where the first, second, third dragon before an opening is seen. -> { x, y: of its feet, tall }, px as in hollowOn() */
+export function standsAt({ unit, middle }, id, place) {
+    const { at, tall } = placeBefore(id, place), [x, y] = flat(at);
+    return { x: middle[0] + x * unit, y: middle[1] - y * unit, tall: (tall * unit * HOLLOW.away) / (HOLLOW.away - at[2]) };
+}
+
 /** The cavern whose opening is at a point, or next to it (within `reach` px); null: only rock there. x, y: px as in hollowOn(). */
 export function doorAt(doors, x, y, reach = 0) {
     let best = null, least = Infinity;

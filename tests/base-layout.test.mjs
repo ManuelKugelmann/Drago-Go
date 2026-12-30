@@ -8,7 +8,7 @@ import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { bedsFirst } from '../src/base/world/room.js';
 import { heapInside, lampInside, vistaBehind } from '../src/base/hollow/relief.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
-import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isCut, lookFor, placeBefore } from '../src/base/hollow/window.js';
+import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isCut, lookFor, placeBefore, standsAt } from '../src/base/hollow/window.js';
 import { SPILLS } from '../src/data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
 import { farAt, knotAt, netMesh, placeOf, unpackFar } from '../src/kit/net.js';
@@ -252,6 +252,15 @@ test('nobody who stands before an opening hides the name of the cavern, and who 
         const beside = u + half <= a[0] + 0.004 || u - half >= b[0] - 0.004, edge = a[1] + (b[1] - a[1]) * Math.min(1, Math.max(0, (u - a[0]) / (b[0] - a[0])));
         assert.ok(beside || v <= edge, `${id}, place ${place}: feet at ${v.toFixed(3)}, board from ${edge.toFixed(3)} on`);
         if (!beside && z < HOLLOW.doors[id].at[2] - 20) assert.ok(Math.abs(placeOf(HOLLOW, u, v, farAt(relief, u, v))[2] - z) < 15, `${id}, place ${place} is not on the ground`);
+    }
+});
+
+test('every dragon before an opening is known where it is seen: the first in its middle, the others beside it', () => {
+    const seen = hollowOn(360, 640);
+    for (const id of Object.keys(HOLLOW.doors)) {
+        const [first, second, third] = [0, 1, 2].map((place) => standsAt(seen, id, place)), { foot, tall } = seen.doors[id];
+        assert.ok(Math.abs(first.x - foot.x) < 0.1 * tall && Math.abs(first.y - foot.y) < 0.1 * tall && first.tall < tall, id);
+        assert.ok(second.x < first.x && third.x > first.x && third.tall < first.tall, id);
     }
 });
 
