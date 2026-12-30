@@ -37,7 +37,7 @@ export function createTied(dragon, at, tone, uniforms, air) {
     if (!made) return null;
     const geometry = new BufferGeometry(), { sun, lampAt, lampTone, line } = uniforms;
     for (const [key, size] of [['position', 3], ['normal', 3], ['cloth', 2], ['skinWeight', 4]]) geometry.setAttribute(key, new BufferAttribute(Float32Array.from(made[key]), size));
-    geometry.setAttribute('skinIndex', new BufferAttribute(Uint16Array.from(made.skinIndex), 4));
+    geometry.setAttribute('skinIndex', new BufferAttribute(Float32Array.from(made.skinIndex), 4)); // decimals, as in form.js (attributeOf)
     geometry.setIndex(made.index);
     const material = new ShaderMaterial({ vertexShader: CLOTH.vertexShader, fragmentShader: `${air.code}\n${CLOTH.fragmentShader}`, uniforms: { sun, lampAt, lampTone, line, tone: { value: new Color().setRGB(...tone, NoColorSpace) }, ...air.uniforms }, side: DoubleSide });
     const mesh = new SkinnedMesh(geometry, material);
