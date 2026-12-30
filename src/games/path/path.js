@@ -28,7 +28,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
     const many = leg ? 1 : BOARDS; // as a leg of a way it is one board: found, the way goes on
     const round = newRound({ grade, random, many, most: reachOf(grade, closed()).most, closed: closed() }); // class 1 stays within the numbers it has had
     let current = 0, found = 0, tries = 0, way = [0], locked = false, drawing = false;
-    let missed = false; // the line under the board says why the last way was wrong, until the next step
+    let missed = false; // the dragon has said why the last way was wrong; it does until the next step
     let jumped = false; // the line above says "Nur zum Nachbarfeld!", until the next step
 
     const screen = document.createElement('div');
@@ -40,16 +40,13 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
             <p class="path-now"><span class="path-count"><b></b><i></i></span><span class="path-sum"><span>Jetzt: <b></b></span><span>·</span><span>Du brauchst: <i></i></span></span></p>
         </div>
         <div class="path-board"><svg class="path-line" aria-hidden="true"><path class="path-next" fill="none"/><polyline fill="none"/></svg></div>
-        <p class="path-why sheet" aria-live="polite"></p>
         <button type="button" class="secondary path-again act">Von vorn</button>`;
     const $ = (selector) => screen.querySelector(selector);
     const tried = lights(many * TRIES, TRIES); // a string for every board, a lamp for every try
     $('.path-dots').append(tried.node);
-    const grid = $('.path-board'), line = $('.path-line'), why = $('.path-why');
+    const grid = $('.path-board'), line = $('.path-line');
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     let cells = [];
-    // the line under the stones has a fixed height: what is too long for it is written smaller
-    const tell = (text) => { why.textContent = text; fitWords(why); };
 
     function draw() {
         const board = round[current];
@@ -106,7 +103,6 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         fitWords($('.path-ask'));
         const first = current === 0;
         say(first && !leg ? `${count()}. ${GOAL_LINE}` : count());
-        tell(first && !teach.active ? 'Bei den Seerosen wird dein Weg geprüft.' : '');
         teach.steps(() => [
             { on: $('.path-goal'), line: 'Auf dem Zettel steht, was dein Weg ergeben soll.' },
             { on: cells[board.start], line: 'Zieh von Stein zu Stein, immer zu einem Nachbarn.', way: dragOver(...board.solution.slice(0, 3).map((cell) => cells[cell])) },
@@ -142,7 +138,6 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
 
     function showSolution() {
         screen.classList.replace('wrong', 'shown');
-        tell(''); // the reason was about the child's own way, not about this one
         say('Schau: So geht ein Weg.');
         play(drawnOut(round[current].solution), DRAWN, () => {
             say('Tippe, dann geht es weiter.');
@@ -173,22 +168,18 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         tries += 1;
         drawTries();
         const { line: reason, cell } = whyWrong(board, way);
-        tell(reason);
         if (cell != null) cells[cell].classList.add('off');
         again(cells[cell ?? way.at(-1)]);
         missed = true;
         screen.classList.add('wrong');
         const last = tries >= TRIES;
-        say(last ? 'Fast! Gleich siehst du einen Weg.' : 'Fast! Probier einen anderen Weg!');
+        say([`Fast! ${reason}`, reason]);
         after(PAUSE, () => play(takenBack(way), BACK, last ? showSolution : unlock));
     }
 
     // The child goes on: what was said about the last way or the last tap has done its work.
     function clearLines() {
-        if (missed) {
-            tell('');
-            grid.querySelector('.off')?.classList.remove('off');
-        }
+        if (missed) grid.querySelector('.off')?.classList.remove('off');
         if (missed || jumped) say(count());
         missed = jumped = false;
     }

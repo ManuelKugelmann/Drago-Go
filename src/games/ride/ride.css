@@ -156,7 +156,7 @@
     .game:has(> .game-stage:not([hidden]) .ride-frame) > .game-head { display: contents; }
     .game:has(> .game-stage:not([hidden]) .ride-frame) .game-say {
         position: absolute;
-        top: calc(var(--low-top) + 60px);
+        top: calc(var(--low-top) + 74px); /* the balloon reaches 10 px over its words */
         left: 50%;
         translate: -50% 0;
         z-index: 1;
