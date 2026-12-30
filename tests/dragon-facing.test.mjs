@@ -66,3 +66,13 @@ test('seen from behind and from the front its tail goes aside, half from behind 
     assert.ok(frame('back') > frame('side') + 0.8 && frame('halfBack') < frame('side'));
     assert.equal(movesOf(rest, { ...stillFrame({ pose: 'sit' }), view: 'back' }).pose.turns.tail1[1], movesOf(rest, stillFrame({ pose: 'sit' })).pose.turns.tail1[1], 'one that sits has it round itself');
 });
+
+test('half turned to who looks at it, it lays its far wing back, so that it does not stand before its chin; the near one stays', () => {
+    const rig = JSON.parse(readFileSync(new URL('../public/art/dragons/form/frostling-coarse.json', import.meta.url))), rest = { at: Object.fromEntries(bonesOf(rig.bones).map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, wings: rig.wings };
+    const swept = (flip, turned, view = 'side') => { const { turns } = movesOf(rest, { ...stillFrame({}), view, flip, turned }).pose; return { left: turns.wing1L[1], right: -turns.wing1R[1] }; };
+    const right = swept(1, HALF_FRONT), left = swept(-1, HALF_FRONT), front = swept(1, 0, 'front');
+    assert.ok(right.right < right.left - 0.5 && left.left < left.right - 0.5, JSON.stringify([right, left]));
+    for (const [near, far] of [[right.left, front.left], [left.right, front.right], [front.left, front.right], [swept(1, 0.98).right, front.right], [swept(1, -0.5).right, front.right]]) assert.ok(Math.abs(near - far) < 1e-6);
+    const sits = movesOf(rest, { ...stillFrame({ pose: 'sit' }), turned: HALF_FRONT }).pose.turns;
+    assert.ok(Math.abs(sits.wing1L[1] + sits.wing1R[1]) < 1e-6, 'one that sits has them folded already');
+});
