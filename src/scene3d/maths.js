@@ -73,11 +73,6 @@ export function groundAt(view, x, y) {
     return [view.eye[0] + ray[0] * steps, 0, view.eye[2] + ray[2] * steps];
 }
 
-/** How many world units one screen height covers at a point of the world: for sizing a billboard from its size on the screen. */
-export function unitsPerScreen(view, point) {
-    return 2 * dot(minus(point, view.eye), view.forward) * Math.tan(view.fovY / 2);
-}
-
 /**
  * Lays a picture over what the camera sees, so that its line `floor` (0 top .. 1 bottom) lies at screen height
  * `lineY` (-1 .. 1) and the picture covers the screen with `margin` to spare at the top and at both sides. Below it may
