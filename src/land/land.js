@@ -113,13 +113,14 @@ export async function openLand({ friend, grade }) {
             says.hidden = false;
             quiet = setTimeout(() => { says.hidden = true; }, SAID_MS);
         }
-        /** The bubble hangs over what it is about; where there is no room, under its foot, so it never lies on it. */
+        /** The bubble hangs over what it is about or under it, so that it lies neither on that nor on the dragon (clear/where.js); its tail goes to the dragon, where that is in sight. */
         function point() {
             if (!asked) return;
             const cells = asked.lump?.cells ?? asked.plan.sets, xs = cells.map(([x]) => x), ys = cells.map(([, y]) => y);
             const [x, foot] = painter.spotOf((Math.min(...xs) + Math.max(...xs) + 1) / 2, Math.max(...ys) + 1), [, top] = painter.spotOf(xs[0], Math.min(...ys));
             const over = asked.things ? (companion.tall + 0.4) * cell() : 0; // low things: the bubble hangs over the head of the dragon that stands beside them
-            ask.place({ x, y: foot, height: Math.max(foot - top, over) }, header.offsetHeight + 30);
+            const mate = companion.stands(), mouth = [(mate.left + mate.right) / 2, mate.top + 0.3 * (mate.foot - mate.top)], seen = mouth[0] > 0 && mouth[0] < canvas.clientWidth && mouth[1] > 0 && mouth[1] < canvas.clientHeight;
+            ask.place({ x, y: foot, height: Math.max(foot - top, over), ...seen && { mate, mouth, low: held.node.getBoundingClientRect().top } }, header.offsetHeight + 30);
         }
         /** Where the dragon may stand to be seen: under the name and the purse and over the row of things; where that leaves it no place, anywhere in the window. */
         function sight() {
@@ -129,8 +130,8 @@ export async function openLand({ friend, grade }) {
             return [{ ...windowOf(painter.cellOf, free, half), all: true }, windowOf(painter.cellOf, between, half), windowOf(painter.cellOf, free, half), windowOf(painter.cellOf, whole, 1)];
         }
         /** The land was moved: when it rests, the dragon comes into sight again. */
-        function follows() { clearTimeout(looks); looks = setTimeout(() => companion.sight(sight()), FOLLOWS_MS); }
-        function open(next) { asked = next; says.hidden = true; ask.open(next.id); point(); if (next.lump) { companion.beside(next.lump.cells, sight()); companion.feel('talk', { seconds: 1.6 }); } }
+        function follows() { clearTimeout(looks); looks = setTimeout(() => { companion.sight(sight()); point(); }, FOLLOWS_MS); }
+        function open(next) { asked = next; says.hidden = true; ask.open(next.id); if (next.lump) { companion.beside(next.lump.cells, sight()); companion.feel('talk', { seconds: 1.6 }); } point(); }
         /** The dragon comes to what was worked at; where the ground under it went, or something stands in its place now, it flutters aside. */
         function comes(cells) { companion.beside(cells, sight()); companion.settle(); }
         function leaveAsk() { if (!asked) return; asked = null; ghost = null; ask.close(); show(); }
