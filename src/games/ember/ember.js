@@ -67,7 +67,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     const sheet = drawSprites(magic.shape), tints = tintsFor(CATEGORIES[friend.category]?.color ?? '#ffcf66');
     root.style.setProperty('--ember', CATEGORIES[friend.category]?.color ?? '#ffcf66');
     const dragon = placeDragon($('.ember-dragon'), friend, around);
-    let canvas = $('.ember-view'), painter = null, layout = null, valley = null, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
+    let canvas = $('.ember-view'), painter = null, layout = null, hung = false, ending = 0, cloudCaught = false, clouds = 0, tiredSaid = 0;
     let hill = null, hillKnown = false; // the painted hill, and whether it has come or will not come
     const hour = forQuickEyes(lit, time) ?? [1, 1, 1, 0]; // the light of the hour on the painted hill
     const gifts = {};
@@ -95,14 +95,16 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         if (!root.isConnected) return;
         renewCanvas();
         painter = createPlainPainter(canvas, sheet, tints);
-        if (valley) show();
+        if (hung) hangValley(); // painted once more: its canvas went back when the graphics card had it
     }
 
     const ratio = () => sharpnessOf(root, RATIOS[pace.level]);
-    const show = () => painter.resize(layout, ratio(), valley, hill ? hour : undefined); // the valley drawn in code has its own evening
+    const show = (valley = null) => painter.resize(layout, ratio(), valley, hill ? hour : undefined); // without a valley: the one it has; the valley drawn in code has its own evening
     function hangValley() {
-        valley = paintValley({ ...layout, width: layout.across, sunX: layout.across / 2 }, layout.across > WIDE ? 1 : VALLEY_RATIO, hill); // the land fills the window
-        show();
+        const valley = paintValley({ ...layout, width: layout.across, sunX: layout.across / 2 }, layout.across > WIDE ? 1 : VALLEY_RATIO, hill); // the land fills the window
+        show(valley);
+        if (painter.holds) valley.width = valley.height = 0; // 2.5 MB of a phone's memory
+        hung = true;
     }
     function resize() {
         const { clientWidth: width, clientHeight: height } = root;
@@ -269,7 +271,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             making.shift()();
             return requestAnimationFrame(frame);
         }
-        if (!valley) return requestAnimationFrame(frame); // the picture of the hill is on its way
+        if (!hung) return requestAnimationFrame(frame); // the picture of the hill is on its way
         const dt = pacer.due(ms);
         if (dt === null) return requestAnimationFrame(frame); // the screen offers more pictures than the game needs
         if (pace.add(pacer.gap)) {
@@ -292,7 +294,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         } else fed = -1;
         strew(scene, round, layout, dt);
         painter.draw(scene, round.flow);
-        if (valley) seen();
+        if (hung) seen();
         if (round.done) {
             ending -= dt;
             if (ending <= 0) {

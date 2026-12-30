@@ -9,7 +9,7 @@ const SIZES = [{ wide: 3.3, high: 3.7, writing: 0.177 }, { wide: 3.8, high: 5.9,
 const SUBJECTS = ['math', 'german', 'english', 'italian'], HIKES = [];
 /** Some hundred maps, made once, for every subject, class and window. */
 function all(then) {
-    if (!HIKES.length) for (const subject of SUBJECTS) for (const grade of subject === 'math' ? [1, 2, 3, 4, 5, 6, 8, 12] : [1, 3, 5, 7]) for (const size of SIZES) for (let i = 0; i < (subject === 'math' ? 4 : 2); i++) HIKES.push([newHike({ random: seeded(HIKES.length + 1), grade, subject, size, leg: i === 1 }), { subject, grade, size, seed: HIKES.length + 1 }]);
+    if (!HIKES.length) for (const subject of SUBJECTS) for (const grade of subject === 'math' ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 12] : [1, 3, 5, 7]) for (const size of SIZES) for (let i = 0; i < (subject === 'math' ? 4 : 2); i++) HIKES.push([newHike({ random: seeded(HIKES.length + 1), grade, subject, size, leg: i === 1 }), { subject, grade, size, seed: HIKES.length + 1 }]);
     HIKES.forEach(([hike, about]) => then(hike, about));
 }
 const cross = ([a, b], [c, d]) => { const side = (p, q, r) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)); return side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b); };
@@ -104,6 +104,18 @@ test('the dragon\u2019s words lead to one place only', () => {
                 assert.equal(asked < 0, /bergab|abf\u00e4llt/.test(text), clue);
                 for (const edge of near(from)) if (edge.to !== to) assert.ok(kind === 'steep' ? share(edge) * Math.sign(asked) < Math.abs(asked) / 1.2 : Math.abs(share(edge) - asked) >= 1.5, clue);
                 if (kind === 'slope') assert.equal(Number(text.match(/etwa (\d+)\s%/)[1]), Math.abs(asked), clue);
+            } else if (kind === 'timed') {
+                const [, flat, more, minutes] = text.match(/in (\d+)\smin\. .* kostet (\d+)\smin mehr\. .* in (\d+)\smin\?/).map(Number), takes = (edge) => (counts.of(edge.way) / 100) * flat + Math.max(0, step(edge.to) - step(from)) * more;
+                assert.ok(step(to) > step(from), clue);
+                for (const edge of near(from)) assert.ok(edge.to === to ? takes(edge) === minutes : Math.abs(takes(edge) - minutes) >= 1.5, clue);
+            } else if (kind === 'angle') {
+                const angle = (edge) => (Math.atan(((step(edge.to) - step(from)) * band.lines) / counts.of(edge.way)) * 180) / Math.PI, [, said, , tangent] = text.match(/etwa (\d+)° .*\(tan (\d+)° ≈ (0,\d+)\)/), asked = Number(said) * (text.includes('ansteigt') ? 1 : -1);
+                assert.ok(Math.abs(Math.tan((said * Math.PI) / 180) - Number(tangent.replace(',', '.'))) < 0.00051, clue);
+                for (const edge of near(from)) assert.ok(edge.to === to ? Math.abs(angle(edge) - asked) <= 0.25 : Math.abs(angle(edge) - asked) > 1.2, clue);
+            } else if (kind === 'mean') {
+                const asked = Number(text.match(/um (\d+)\s%/)[1]) * (text.includes('steigen') ? 1 : -1), share = (by, end) => ((step(end) - step(from)) * band.lines * 100) / (far(from, by) + far(by, end));
+                assert.equal(share(...spot.path), asked, clue);
+                for (const one of near(from)) for (const two of near(one.to)) if (two.to !== from && two.to !== to) assert.ok(Math.abs(share(one.to, two.to) - asked) >= 1.5, clue);
             } else assert.fail(kind);
         });
     });
@@ -131,7 +143,10 @@ test('a wrong place is explained, and one no way leads to is no try', () => {
             const sum = text.match(/^(\d+) \+ (\d+) = (\d+)\./);
             if (sum) assert.equal(Number(sum[1]) + Number(sum[2]), Number(sum[3]), clue);
             const rise = text.match(/^Hier: (\d) \u00b7 20\sm = (\d+)\sm H\u00f6he auf (\d+)\sm Weg\. \2\s:\s\3 = ([\d,]+)\s%/);
-            assert.equal(Boolean(rise), text.startsWith('Hier: '), clue);
+            assert.equal(Boolean(rise), text.startsWith('Hier: ') && !text.includes('°'), clue);
+            const number = (one) => Number(one.replace(',', '.')), takes = text.match(/^Dieser Weg: .*\. ([\d,]+) · (\d)(?: \+ (\d) · (\d))? = ([\d,]+) Minuten\.$/), slant = text.match(/Weg\. (\d+)\s:\s(\d+) = (0,\d+), das sind etwa (\d+)°\.$/);
+            if (task.kind === 'timed' && counts) assert.ok(takes && Math.abs(number(takes[1]) * takes[2] + (takes[3] ?? 0) * (takes[4] ?? 0) - number(takes[5])) < 0.051, clue);
+            if (slant) assert.ok(Math.abs(slant[1] / slant[2] - number(slant[3])) < 0.00051 && Math.abs((Math.atan(slant[1] / slant[2]) * 180) / Math.PI - slant[4]) <= 0.5, clue);
             if (rise) { assert.equal(rise[1] * 20, Number(rise[2]), clue); assert.ok(Math.abs((rise[2] / rise[3]) * 100 - Number(rise[4].replace(',', '.'))) < 0.051, clue); }
         }
     });
@@ -144,6 +159,9 @@ test('what is asked follows the class, and leaves out what it has not had yet', 
     assert.ok(kinds(4, 'math').has('top') && !kinds(3, 'math').has('top'));
     assert.ok(['climb', 'pace', 'far'].every((kind) => kinds(6, 'math').has(kind)));
     assert.ok(['steep', 'slope'].every((kind) => kinds(8, 'math').has(kind) && !kinds(8, 'math', ['math:percent']).has(kind) && !kinds(6, 'math').has(kind)));
+    assert.ok(kinds(8, 'math').has('timed') && !kinds(7, 'math').has('timed') && !kinds(8, 'math', ['math:functionValue']).has('timed'));
+    assert.ok(kinds(9, 'math').has('angle') && !kinds(8, 'math').has('angle') && !kinds(9, 'math').has('mean') && kinds(12, 'math').has('mean'));
+    for (let i = 0; i < 12; i++) assert.ok(newHike({ random: seeded(i + 1), grade: 9, size: SIZES[1] }).tasks.filter(({ kind }) => kind === 'ways').length <= 2);
     assert.ok(kinds(3, 'german').has('told'));
     assert.deepEqual([...kinds(6, 'english')].sort(), ['sign', 'way', 'ways']);
     assert.equal(bandOf(3, 'italian').language, 'italian');
@@ -173,7 +191,7 @@ test('a map is another one every time', () => {
 });
 
 test('a very small window, or one that is only low, gets a map, too: a shorter way or one without numbers', () => {
-    for (const size of [{ wide: 3.66, high: 3.42, writing: 0.216 }, { wide: 4.55, high: 2.75, writing: 0.195 }]) for (const grade of [1, 2, 3, 4, 5, 6, 9]) for (const leg of [false, true]) for (let i = 0; i < 6; i++) {
+    for (const size of [{ wide: 3.66, high: 3.42, writing: 0.216 }, { wide: 4.55, high: 2.75, writing: 0.195 }]) for (const grade of [1, 2, 3, 4, 5, 6, 9, 12]) for (const leg of [false, true]) for (let i = 0; i < 6; i++) {
         const { tasks, needed, counts, tags } = newHike({ random: seeded(i + 1), grade, size, leg });
         assert.ok(tasks.length >= 3 && needed >= 2 && needed < tasks.length, `${tasks.length} places, ${needed} needed`);
         assert.ok(counts || (!tags.length && !tasks.some(({ kind }) => COUNTED.includes(kind))));

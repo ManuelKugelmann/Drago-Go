@@ -95,14 +95,14 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     const behind = (window.innerWidth > window.innerHeight && home.painting.wide) || home.painting;
     // far ground and far things fade into the painting's own light; the near ground is painted while the painting still loads
     const far = picture(behind.art), light = far.then((image) => hazeOf(image, behind) ?? home.haze);
-    const coming = Promise.all([prepareGround(home, light), light.then((haze) => preparePlants({ ...home, haze })), home.wood && loadWood(home.wood)]);
+    const coming = Promise.all([prepareGround(home, light, quality <= SMOOTH), light.then((haze) => preparePlants({ ...home, haze })), home.wood && loadWood(home.wood)]);
     await breather();
     for (const dragon of [friend, ...others]) expectFlier(dragon);
     const [levels, grown, trees] = await coming, painting = await far, land = { ...home, haze: await light };
     await breather();
     const haze = hexInHour(land.haze, hour), plants = lightPlants(grown, hour); // haze: what the far ground fades into in every picture
     const surface = createSurface(lightGround(levels, hour), haze, home.leafy && home.sheets && quality > SMOOTH ? prepareDapples(blend(time, (name) => DAPPLED[name])) : null);
-    if (surface) for (const { canvas } of levels) canvas.width = 0; // the graphics card has them now: 11 MB
+    if (surface) for (const { canvas } of levels) canvas.width = 0; // the graphics card has them now: 11 MB, 5 of the coarse ones
     await breather();
     const dragonLight = blend(time, (name) => (name === 'day' ? { own: null, others: null } : { own: lightOf(place, name).things, others: lightOf(place, name).mates }));
     const veiled = { ...land, haze }, arches = new Map(); // a far gate fades into the haze of the hour
@@ -156,7 +156,7 @@ function sharpen(scene, canvas) { // how many pixels the picture has
 
 /** The ground without the graphics card, in rows: its pictures are painted once more, and until they are there the card goes on. */
 function layInRows(scene) {
-    scene.again ??= prepareGround(scene.land).then((levels) => {
+    scene.again ??= prepareGround(scene.land, scene.land.haze, true).then((levels) => { // only a flight with the fewest pixels comes here
         scene.levels = lightGround(levels, scene.hour);
         scene.surface?.drop();
         scene.surface = null;

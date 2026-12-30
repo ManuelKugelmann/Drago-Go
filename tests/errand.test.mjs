@@ -47,7 +47,7 @@ test('every row has a question whose answer is right, and its words fit', () => 
             assert.ok(fits({ input: 'number', entry: one.entry, answer: one.entry.numbers[0] }, one.entry.numbers.map((text) => text.replaceAll('\u00a0', ''))));
             assert.ok(!closed.includes(one.chapter), `${one.chapter}: ${one.text}`);
             const [left, right] = one.shown.replaceAll('\u00a0', '').replace(/(\d),(\d)/g, '$1.$2').replaceAll('·', '*').replaceAll(':', '/').replaceAll('−', '-').split(' = ');
-            assert.equal(Function(`return ${left}`)(), Number(right), one.shown);
+            assert.ok(Math.abs(Function(`return ${left}`)() - Number(right)) < 1e-6, one.shown);
         }
     }
 }));

@@ -93,7 +93,7 @@ test('every grade has its sums at every thing, enough of them, each with one ans
 });
 
 test('the way to the answer is right', () => {
-    const value = (how) => Function(`return ${how.replace(/\u00a0/g, '').replace(/(\d),(\d)/g, '$1.$2').replace(/√/g, 'Math.sqrt').replace(/([\d.]+)²/g, '($1**2)').replace(/−/g, '-').replace(/·/g, '*').replace(/:/g, '/')}`)();
+    const value = (how) => Function(`return ${how.replace(/\u00a0/g, '').replace(/(\d),(\d)/g, '$1.$2').replace(/√/g, 'Math.sqrt').replace(/cos 60°/g, '0.5').replace(/([\d.]+)([²³⁴⁵])/g, (_, number, power) => `(${number}**${'²³⁴⁵'.indexOf(power) + 2})`).replace(/−/g, '-').replace(/·/g, '*').replace(/:/g, '/')}`)();
     for (const name of Object.keys(WORK_SUMS)) for (const grade of GRADES) {
         const next = createWorkSums({ name, grade, random: seeded(grade) });
         for (let i = 0; i < 60; i++) { const [how, is] = next().why.split(' = '); assert.ok(Math.abs(value(how) - value(is)) < 1e-6, `${how} = ${is}`); }

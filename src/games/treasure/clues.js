@@ -10,8 +10,8 @@ import { TREASURE_TEXT as TEXT } from '../../data/treasure.js';
 const TRIES = 300;
 const STEP = { right: [1, 0], left: [-1, 0], up: [0, 1], down: [0, -1] };
 const ACROSS = ['right', 'left'], UPWARDS = ['up', 'down'];
-const SLOPES = [-2, -1, 1, 2];
-const MOST_T = 4; // a line crosses the y-axis no farther out than this
+export const SLOPES = [-2, -1, 1, 2];
+export const MOST_T = 4; // a line crosses the y-axis no farther out than this
 
 export const same = (a, b) => a.x === b.x && a.y === b.y;
 
@@ -72,7 +72,7 @@ export function wayClue(random, { grid, start, mark, count, most, taken, kinds =
     };
 }
 
-const cornered = ({ x, y }) => [{ x: 0, y: 0 }, { x, y: 0 }, { x, y }];
+export const cornered = ({ x, y }) => [{ x: 0, y: 0 }, { x, y: 0 }, { x, y }];
 
 /** A point (x|y) for which `fits` holds (the round counts how many easy ones it has had). */
 export function pointClue(random, { grid, fits }) {
@@ -85,7 +85,7 @@ export function pointClue(random, { grid, fits }) {
 }
 
 const FEWEST = 2, MOST = 4; // places to choose from
-const onMap = (grid, { x, y }) => x >= grid.fromX && x <= grid.toX && y >= grid.fromY && y <= grid.toY;
+export const onMap = (grid, { x, y }) => x >= grid.fromX && x <= grid.toX && y >= grid.fromY && y <= grid.toY;
 const exchanged = ({ x, y }) => ({ x: y, y: x });
 
 /**
