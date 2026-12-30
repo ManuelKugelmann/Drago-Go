@@ -88,7 +88,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             </div>
             <div class="game-cheer" aria-hidden="true" hidden></div>
             <div class="game-end" hidden>
-                <button type="button" class="game-again secondary">Nochmal</button>
+                <button type="button" class="game-again">Nochmal</button>
                 <button type="button" class="game-more secondary" hidden></button>
                 <button type="button" class="game-done">Fertig</button>
             </div>`;
@@ -263,6 +263,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             end.inert = true; // who is still tapping (a jump at the finish) does not close the result unread
             setTimeout(() => { end.inert = false; $('.game-done').focus(); }, END_WAIT_MS);
             $('.game-again').hidden = won;
+            $('.game-done').classList.toggle('secondary', !won); // the dragon asks for another try: that answer is the warm one then
             $('.game-more').hidden = !more;
             $('.game-more').textContent = more?.label ?? '';
             $('.game-more').onclick = () => more?.run();
