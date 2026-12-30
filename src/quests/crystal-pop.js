@@ -12,7 +12,7 @@ let now = null;
 /** What is read or tapped on the screen on top. */
 function taken() {
     const all = [...(topScreen() ?? document.body).querySelectorAll(READ)].filter((node) => node.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
-    return all.map((node) => node.getBoundingClientRect()).filter(({ width, height }) => width && height && width * height < LARGE * innerWidth * innerHeight)
+    return all.map((node) => node.getBoundingClientRect()).filter(({ width, height }) => width && height && width * height < LARGE * window.innerWidth * window.innerHeight)
         .map(({ left, top, right, bottom }) => ({ left: left - APART, top: top - APART, right: right + APART, bottom: bottom + APART }));
 }
 
@@ -23,7 +23,7 @@ export function popCrystal(before, after) {
     const crystal = createCrystal(WIDE), node = crystal.node;
     node.classList.add('learn-pop');
     crystal.show(before);
-    const { left, top } = freeSpot({ width: WIDE, height: WIDE * 1.3 }, { width: innerWidth, height: innerHeight }, taken());
+    const { left, top } = freeSpot({ width: WIDE, height: WIDE * 1.3 }, { width: window.innerWidth, height: window.innerHeight }, taken());
     Object.assign(node.style, { left: `${left}px`, top: `${top}px` });
     document.body.append(node);
     crystal.start();
