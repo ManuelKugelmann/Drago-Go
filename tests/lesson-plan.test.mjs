@@ -45,9 +45,11 @@ function checked(steps, where) {
 
 const valueOf = (sum) => { const plain = sum.replace(/(\d)\u00a0(?=\d{3})/g, '$1').replace(/(\d),(\d)/g, '$1.$2').replace(/ (€|cm|min)/g, '').replace(/−/g, '-').replace(/·/g, '*').replace(/(\d+)\/(\d+)/g, '($1/$2)').replace(/ : /g, '/'); return /^[-\d+*/(). ]+$/.test(plain) ? Function(`return ${plain}`)() : null; };
 
+const taughtIn = (subject, kind) => GRADES.filter((grade) => chaptersOf(subject, grade).some((one) => one.kind === kind) && scriptsOf({ subject, kind }, grade).length);
+
 test('the lessons with a script of their own: right sums, short lines, no help that gives it away', () => {
     for (const id of TAUGHT) {
-        const [subject, kind] = id.split(':'), grades = GRADES.filter((grade) => chaptersOf(subject, grade).some((one) => one.kind === kind) && scriptsOf({ subject, kind }, grade).length);
+        const [subject, kind] = id.split(':'), grades = taughtIn(subject, kind);
         assert.ok(grades.length, `${id} is a chapter`);
         for (const grade of grades) for (const script of scriptsOf({ subject, kind }, grade)) for (let seed = 1; seed <= 25; seed++) {
             const where = `${id} ${script.name}, class ${grade}, seed ${seed}`, steps = lesson({ subject, kind }, grade, seeded(seed), [script]);
@@ -72,5 +74,18 @@ for (const subject of SUBJECTS) test(`every chapter can be taught: ${subject}`, 
         const steps = lesson(chapter, grade, seeded(grade), scriptsOf(chapter, grade)), where = `${chapter.id}, class ${grade}`;
         checked(steps, where);
         for (const { ask } of steps) if (ask?.help) assert.ok(!givesAway(ask.help, ask.answer) || scriptsOf(chapter, grade).length, `${where}: "${ask.help}" says ${ask.answer}`);
+    }
+});
+
+test('the last task of a script says itself what it is about: the lines before it are gone', () => {
+    const numbers = (text) => new Set((text.match(/\d[\d\s,]*/g) ?? []).map((one) => one.trim()));
+    for (const id of TAUGHT) {
+        const [subject, kind] = id.split(':');
+        for (const grade of taughtIn(subject, kind)) for (const script of scriptsOf({ subject, kind }, grade)) for (let seed = 1; seed <= 12; seed++) {
+            const { given, steps, alone = steps.findLast(({ answer }) => answer !== undefined) } = script(seeded(seed), grade);
+            if (!given || alone.given || alone.say || alone.draw) continue; // with words of its own it has the given line, too (plan.js)
+            const itself = /\d[^_]*[=≈<>][^_]*_/.test(alone.line), shared = [...numbers(alone.line)].some((one) => numbers(given).has(one));
+            assert.ok(itself || shared, `${id}, ${script.name}: "${given}" is missing at "${alone.line}"`);
+        }
     }
 });

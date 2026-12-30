@@ -45,7 +45,7 @@ PICTURES = {
     **dict.fromkeys([f'adventure/{name}' for name in ('desert-palm', 'desert-bush', 'desert-bush-empty', 'cave-bush', 'cave-bush-empty',
                                                       'secret-bed', 'spot-leaf-tangle')], LEAVES),
     **dict.fromkeys([f'adventure/{name}' for name in ('boulder', 'cave-exit-closed', 'cave-exit-open', 'cave-stalagmite', 'chest-closed', 'chest-open', 'gate-closed', 'gate-open',
-                                                      'snow-bush-empty', 'snow-fir', 'snow-rock', 'spot-gap', 'spot-stepping-stones')], dict(lines=THIN)),
+                                                      'snow-bush-empty', 'snow-fir', 'snow-rock', 'spot-gap')], dict(lines=THIN)),
     **dict.fromkeys(('adventure/spot-ice-block', 'adventure/spot-ice-floe'), dict(limit=0.05, press=0.3, lines=THIN)),
     **dict.fromkeys([f'sprites/tree-{name}' for name in ('oak', 'linden', 'apple', 'poplar', 'fir', 'spruce')], dict(only=GREEN, limit=0.092, press=0.3, light=0.93, lines=THIN)),
     **dict.fromkeys(('sprites/bush', 'sprites/berry-bush', 'sprites/flowers'), meadow(0.83, 4, 0.08)),

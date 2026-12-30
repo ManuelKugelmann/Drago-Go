@@ -135,3 +135,6 @@ export function withStages(state, stages, day) {
     for (const id of now) if (!state.now.includes(id) || !(id in asked)) asked[id] = day; // it is asked in some weeks whether the child can do it
     return { ...state, had: [...rest(state.had), ...those('now', 'can')], now, asked, said };
 }
+
+/** The same when the child has gone through the whole list: that is an answer to everything, so the next question waits as after any other. */
+export const withList = (state, stages, day) => ({ ...withStages(state, stages, day), next: day + EVERY_DAYS });

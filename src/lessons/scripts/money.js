@@ -36,46 +36,46 @@ export function backToBefore(random) {
 
 /** 3 % of 500 € in a year, and the way back to the rate. */
 export function forAYear(random) {
-    const hundreds = integer(random, 3, 12), saved = 100 * hundreds, rate = integer(random, 2, 6), other = pick(random, [2, 3, 4, 5, 6].filter((one) => one !== rate)), year = hundreds * rate, turned = random() < 0.4;
+    const hundreds = integer(random, 3, 12), saved = 100 * hundreds, rate = integer(random, 2, 6), other = pick(random, [2, 3, 4, 5, 6].filter((one) => one !== rate)), year = hundreds * rate, turned = random() < 0.4, given = `Du sparst ${whole(saved)} €. Zinssatz: ${rate} %`;
     return {
         key: `${saved},${rate}`,
-        given: `Du sparst ${whole(saved)} €. Zinssatz: ${rate} %`,
+        given,
         steps: [
             { say: 'Die Bank leiht sich dein Geld. Dafür bekommst du Zinsen. Wie viel ist 1 % von deinem Geld?', line: `${whole(saved)} € : 100 = _ €`, answer: hundreds, help: 'Durch 100 teilen: Zwei Nullen fallen weg.' },
             { say: `Der Zinssatz sagt, wie viel Prozent es in einem Jahr gibt. Hier sind es ${rate} %.`, line: `${rate} · ${hundreds} € = _ €`, answer: year, help: `Nimm 1 % genau ${rate}-mal.` },
             { say: `Eine andere Bank zahlt dir ${hundreds * other} € im Jahr. Wie hoch ist ihr Zinssatz?`, line: `${hundreds * other} : ${hundreds} = _ %`, answer: other, help: `Wie oft passt 1 %, also ${hundreds} €, hinein?` },
         ],
-        alone: turned ? { given: `${whole(saved)} € gespart, ${year} € Zinsen im Jahr`, line: 'Zinssatz: _ %', answer: rate, help: 'Rechne erst 1 % vom Geld aus.' } : { line: 'Zinsen in einem Jahr: _ €', answer: year, help: 'Rechne erst 1 % vom Geld aus.' },
+        alone: turned ? { given: `${whole(saved)} € gespart, ${year} € Zinsen im Jahr`, line: 'Zinssatz: _ %', answer: rate, help: 'Rechne erst 1 % vom Geld aus.' } : { given, line: 'Zinsen in einem Jahr: _ €', answer: year, help: 'Rechne erst 1 % vom Geld aus.' },
     };
 }
 
 /** The year, one month of it, and as many as it lay there. */
 export function monthByMonth(random) {
-    const dozens = integer(random, 1, 4), saved = 1200 * dozens, rate = pick(random, [2, 3, 4, 5]), months = pick(random, [3, 4, 5, 7, 8, 9]), month = dozens * rate, year = 12 * month;
+    const dozens = integer(random, 1, 4), saved = 1200 * dozens, rate = pick(random, [2, 3, 4, 5]), months = pick(random, [3, 4, 5, 7, 8, 9]), month = dozens * rate, year = 12 * month, given = `${whole(saved)} € zu ${rate} %, ${months} Monate lang`;
     return {
         key: `${saved},${rate},${months}`,
-        given: `${whole(saved)} € zu ${rate} %, ${months} Monate lang`,
+        given,
         steps: [
             { say: 'Der Zinssatz gilt immer für ein ganzes Jahr. Rechne zuerst das aus.', line: `${rate} % von ${whole(saved)} € = _ €`, answer: year, help: `1 % ist ${12 * dozens} €.` },
             { say: 'Das Jahr hat 12 Monate. Wie viel gibt es für einen?', line: `${year} € : 12 = _ €`, answer: month, help: `12 mal wie viel ist ${year}?` },
             { say: `Dein Geld liegt ${months} Monate da.`, line: `${months} · ${month} € = _ €`, answer: months * month, help: 'Jeder Monat bringt gleich viel.' },
         ],
-        alone: { line: 'Zinsen: _ €', answer: months * month, help: 'Erst das Jahr, dann ein Monat, dann alle Monate.' },
+        alone: { given, line: 'Zinsen: _ €', answer: months * month, help: 'Erst das Jahr, dann ein Monat, dann alle Monate.' },
     };
 }
 
 /** In the second year the interest of the first one earns, too. */
 export function interestOnInterest(random) {
-    const ten = integer(random, 1, 3), saved = 10_000 * ten, rate = pick(random, [2, 3, 4, 5, 10]), first = (saved * rate) / 100, then = saved + first, second = (then * rate) / 100;
+    const ten = integer(random, 1, 3), saved = 10_000 * ten, rate = pick(random, [2, 3, 4, 5, 10]), first = (saved * rate) / 100, then = saved + first, second = (then * rate) / 100, given = `${whole(saved)} € zu ${rate} %, zwei Jahre lang`;
     return {
         key: `${saved},${rate}`,
-        given: `${whole(saved)} € zu ${rate} %, zwei Jahre lang`,
+        given,
         steps: [
             { say: 'Wie viele Zinsen gibt es im ersten Jahr?', line: `${rate} % von ${whole(saved)} € = _ €`, answer: whole(first), help: `1 % ist ${100 * ten} €.` },
             { say: 'Du holst sie nicht ab. Wie viel liegt jetzt auf der Bank?', line: `${whole(saved)} € + ${whole(first)} € = _ €`, answer: whole(then), help: 'Zähl die Zinsen dazu.' },
             { say: 'Im zweiten Jahr gibt es Zinsen auf alles, auch auf die Zinsen.', line: `${rate} % von ${whole(then)} € = _ €`, answer: whole(second), help: `1 % ist ${then / 100} €.` },
             { say: 'Es ist mehr als im ersten Jahr. Wie viel hast du am Ende?', line: `${whole(then)} € + ${whole(second)} € = _ €`, answer: whole(then + second), help: 'Zähl auch die neuen Zinsen dazu.' },
         ],
-        alone: { line: 'nach 2 Jahren: _ €', answer: whole(then + second), help: 'Rechne Jahr für Jahr. Im zweiten liegt schon mehr da.' },
+        alone: { given, line: 'nach 2 Jahren: _ €', answer: whole(then + second), help: 'Rechne Jahr für Jahr. Im zweiten liegt schon mehr da.' },
     };
 }

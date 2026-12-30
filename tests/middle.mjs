@@ -30,6 +30,7 @@ const WAYS = [
     [/^Welche Zahl ist durch (\d+) teilbar\?$/, (m) => (one) => one % m[1] === 0],
     [/^([\d.]+) auf (\S+) gerundet = \?$/, (m) => +(Math.round(m[1] / STEPS[m[2]] + 1e-9) * STEPS[m[2]]).toFixed(3)],
     [/^Welche Zahl wird auf (\S+) gerundet zu (\d+)\?$/, (m) => ({ one: (choice) => Math.round(plain(choice) / STEPS[m[1]]) * STEPS[m[1]] === +m[2] })],
+    [/^Welches Ergebnis passt zu (\d+) ([-+·]) (\d+)\?$/, (m) => ({ one: (choice) => +plain(choice) === { '+': +m[1] + +m[3], '-': m[1] - m[3], '·': m[1] * m[3] }[m[2]] })],
     [/^([IVXLCDM]+) = \?$/, (m) => romanWorth(m[1])],
     [/^Welche Zahl ist (\d+)\?$/, (m) => ({ one: (choice) => romanWorth(choice) === +m[1] })],
     [/^Größter gemeinsamer Teiler von (\d+) und (\d+)$/, (m) => countdown(+m[1]).find((one) => m[1] % one === 0 && m[2] % one === 0)],

@@ -191,6 +191,7 @@ export const MATHS_HINTS = {
     largerSmaller: [[/[+−·:]/, 'Rechne zuerst aus, was da steht. Dann vergleiche die beiden Zahlen.'], [ELSE, 'Die offene Seite des Zeichens zeigt zur größeren Zahl.']],
     shapes: [[/Wie viele/, 'Stell sie dir vor und geh mit dem Finger rundherum. Zähl dabei mit.']],
     stories: [[ELSE, 'Kommt etwas dazu, geht etwas weg, sind es immer gleich viele, oder wird geteilt?']],
+    rounding: [[/^Welches Ergebnis/, 'Runde beide Zahlen und rechne damit im Kopf. Welches Ergebnis liegt in der Nähe?']],
     inCommon: [[/^Welche/, 'Teile beide Zahlen durch jede davon. Bei welcher bleibt zweimal kein Rest?']],
     primes: [[/Primzahl/, 'Versuch, jede Zahl durch 2, 3, 5 und 7 zu teilen. Bei welcher geht es nie?']],
     symmetry: [[ELSE, 'Schau auf die Hochzahlen: Sind alle gerade, alle ungerade, oder ist es gemischt?']],

@@ -46,7 +46,7 @@ export const MORE = {
         zunehmen: annehmen, wegnehmen; füllen: gießen, trinken; einpacken: zudecken, mitnehmen; höflich: klug, müde; fleißig: stark, nett;
         flüssig: klar, süß; eng: tief, rund; nah: tief, kurz; wild: stark, laut; roh: frisch, bunt;
         dumm: nett, alt; langweilig: langsam, schwierig; müde: still, traurig; geizig: mutig, lustig; gefährlich: schnell, giftig;
-        zuerst: immer, sofort; gestern: immer, jetzt; alles: mehr, manches; jemand: jeder, manche; überall: oben, draußen`),
+        zuerst: immer, sofort; gestern: immer, gern; alles: mehr, manches; jemand: jeder, manche; überall: oben, draußen`),
     personForm: rows([
         ['Du ___ schnell. (laufen)', 'laufe', 'laufen'], ['Er ___ ein Buch. (lesen)', 'lese', 'lesst'], ['Du ___ gern Eis. (essen)', 'esse', 'ess'],
         ['Das Kind ___ tief. (schlafen)', 'schlafe', 'schläfst'], ['Ich ___ ein Lied. (singen)', 'singen', 'singet'], ['Wir ___ im Garten. (spielen)', 'spielst', 'spiel'],
