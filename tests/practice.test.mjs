@@ -130,3 +130,11 @@ test('the next task has the same rule behind it, or is of the same sort', () => 
     }
     assert.ok(alike > 195, `${alike} of 200 of the same shape`); // it is not drawn for ever
 });
+
+test('what was missed in a game is asked next and more often, but never makes a kind rest', () => {
+    const practice = createPractice();
+    for (let n = 0; n < 7; n++) { practice.missedInGame('math:minus', DAY); assert.equal(practice.rests(), false); }
+    assert.ok(practice.isWeak('math:minus'));
+    assert.equal(practice.take('math', 3, any()).id, 'math:minus');
+    assert.equal(practice.missed('math:minus', DAY), null, 'the first one that a dragon explains is the first');
+});

@@ -2,7 +2,7 @@
 // A lamp for every try that may go wrong: one goes out when two stones do not fit.
 import './lovers.css';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
-import { newRound, chapterOf, choose, isPair, isWon, saidOf, WRONG_ALLOWED } from './rules.js';
+import { newRound, chapterOf, choose, isPair, isReckoned, isWon, saidOf, WRONG_ALLOWED } from './rules.js';
 import { LOVERS_TEXT } from '../../data/lovers.js';
 import { answered as counted } from '../counted.js';
 import { closed } from '../../storage/learned.js';
@@ -93,12 +93,12 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
             if (teach.active) teach.point(picked === null ? null : stone(partnerOf(index)), line); else say(line);
             return;
         }
-        const first = picked, said = saidOf(board(), first, index), chapter = chapterOf(board()), fresh = !fumbled.has(first) && !fumbled.has(index);
+        const first = picked, said = saidOf(board(), first, index), chapter = chapterOf(board()), fresh = !fumbled.has(first) && !fumbled.has(index), reckoned = isReckoned(game);
         const { state, result } = choose(game, first, index);
         game = state;
         picked = null;
         if (result === 'none') return;
-        if (fresh) counted(chapter, result !== 'wrong'); // of the exercise book: a pair found at the first go, or its first miss
+        if (fresh && (reckoned || result === 'wrong')) counted(chapter, result !== 'wrong'); // of the exercise book: a pair found at the first go, or its first miss
         if (result === 'wrong') { fumbled.add(first); fumbled.add(index); } else if (result !== 'pair') fumbled.clear(); // the next board has stones of its own
         if (result === 'wrong') {
             shake(stone(first));

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { PAIRS, WRONG_ALLOWED, boardsFor, newBoard, newRound, isPair, choose, isWon, saidOf } from '../src/games/lovers/rules.js';
+import { PAIRS, WRONG_ALLOWED, boardsFor, newBoard, newRound, isPair, choose, isReckoned, isWon, saidOf } from '../src/games/lovers/rules.js';
 import { LOVERS_BY_GRADE, LOVERS_TEXT } from '../src/data/lovers.js';
 import { createFresh } from '../src/games/fresh.js';
 import { seeded } from './seeded.mjs';
@@ -198,4 +198,15 @@ test('the lines name the numbers and never the answer to a wrong pair', () => {
 test('the rules stay pure', () => {
     const source = readFileSync(new URL('../src/games/lovers/rules.js', import.meta.url), 'utf8');
     assert.ok(!/Math\.random|Date\.now|document\.|window\./.test(source));
+});
+
+test('in the exercise book the first half of a board counts: the last pairs are found without reckoning', () => {
+    let state = newRound({ grade: 3, random: seeded(4) });
+    const counted = [];
+    while (!state.done) {
+        const board = state.boards[state.current], left = board.stones.map((_, index) => index).filter((index) => !state.gone.includes(index)), a = left[0];
+        counted.push(isReckoned(state));
+        state = choose(state, a, left.find((b) => b !== a && isPair(board, a, b))).state;
+    }
+    assert.deepEqual(counted, state.boards.flatMap(() => Array.from({ length: PAIRS }, (_, n) => n < PAIRS / 2)));
 });

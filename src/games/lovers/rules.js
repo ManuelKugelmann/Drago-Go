@@ -8,6 +8,8 @@ import { MINUS, decimal, whole } from '../../tasks/notation.js';
 import { createFresh } from '../fresh.js';
 
 export const PAIRS = 6; // pairs on a board (4 x 3 stones)
+/** Whether a pair found now counts in the exercise book: only while half of the stones are still there. The last ones are found without reckoning. */
+export const isReckoned = (game) => game.gone.length < PAIRS;
 export const WRONG_ALLOWED = 4; // wrong pairs in a whole round that still count as won
 
 const rowFor = (rows, grade) => rows.findLast((row) => row.from <= grade) ?? rows[0];

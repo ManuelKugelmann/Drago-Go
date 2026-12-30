@@ -57,6 +57,8 @@ export function createPractice() {
             const step = many < STEPS_FROM || !others.length ? null : FITTING_STEPS[kind] ? steps[task && fittingStep(kind, task)] : others[(many - STEPS_FROM) % others.length];
             return !step || task?.why?.includes(step) || task?.hint === step ? null : step; // not what has just been said
         },
+        /** Missed in a game, where nothing was explained: a dragon asks that kind next and more often, but it is no step towards a rest. */
+        missedInGame(chapter, day) { waits = { id: chapter }; change(chapter, { left: LEFT, day }); },
         /** -> the chapter (chapters.js) the next task is to be of (with `rule` or `like` as newTask takes them), or null: any. closed: as for newTask */
         take(subject, grade, { random, closed }) {
             const missed = waits;

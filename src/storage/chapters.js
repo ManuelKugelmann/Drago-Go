@@ -43,6 +43,6 @@ on('task:right', ({ chapter }) => count(chapter, 1));
 // a sum of a game that went wrong is practised with the dragons afterwards, like one of theirs (tasks/practice.js)
 on('task:missed', ({ chapter: id }) => {
     const chapter = state && chapterOf(id, state.grade), shut = closed();
-    if (chapter && !shut.includes(id) && !shut.includes(chapter.topic)) practice.missed(id, dayOf(Date.now()));
+    if (chapter && !shut.includes(id) && !shut.includes(chapter.topic)) practice.missedInGame(id, dayOf(Date.now()));
 });
 on('game:won', ({ game }) => count(GAME_CHAPTERS[game], GAME_RIGHT));
