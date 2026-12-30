@@ -16,6 +16,8 @@
     background: radial-gradient(#fff3c4 20%, #ffd66b 60%, #e9a93a);
     clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%);
 }
+/* an ember (ember): round and glowing, in the colours of the ember crystals */
+.motion-ember { clip-path: none; border-radius: 50%; background: radial-gradient(#ffe3a8 18%, #ff9a3c 48%, rgb(194 88 28 / 0) 70%); }
 /* a place that waits for its star (fly) */
 .motion-due { opacity: 0; }
 
