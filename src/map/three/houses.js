@@ -13,7 +13,7 @@ import { placeAt } from './box.js';
 import { addBridge, bridgesOf } from './bridges.js';
 import { addChimneys } from './chimneys.js';
 import { SLOPED, addHouse, roofChoice } from './house.js';
-import { crownTowers, markChurches } from './churches.js';
+import { crownTowers, liftTowers, markChurches } from './churches.js';
 import { inside, middle, signedArea, wound } from './rings.js';
 import { raised } from './scale.js';
 import { addSquareThing, treeOf } from './square-things.js';
@@ -167,6 +167,7 @@ export function blocksOf(things, piece) {
     guessHeights(houses);
     dropInner(houses, storeyed);
     for (const block of all) block.houses = block.houses.filter((house) => !house.gone);
+    liftTowers(all.flatMap((block) => block.houses));
     return all;
 }
 

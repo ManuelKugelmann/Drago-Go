@@ -129,8 +129,6 @@ def garden():
     high = round(lawn.width * SCENE[1] / SCENE[0])
     top = (lawn.height - high) // 2
     save(fit(lawn.crop((0, top, lawn.width, top + high)), width=2160), 'garden/lawn', 80)
-    sky = plate('garden-sky').convert('RGB')
-    save(fit(sky, width=1280), 'garden/sky', 80)
     front = keyed(plate('garden-front'))
     cuts = [round(front.width * share) for share in (0, 0.252, 0.47, 0.726, 1)]  # the clumps nearly touch: told apart by hand
     for index, (left, right) in enumerate(zip(cuts, cuts[1:]), 1):

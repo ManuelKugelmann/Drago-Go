@@ -149,6 +149,17 @@ export function fly(from, to, { ms = 560, size = 22, delay = 0, due = true } = {
     });
 }
 
+/**
+ * An ember rises from one point of the window to another (px) in a bow and goes out there: a round glow, where a star would not belong.
+ * Nothing waits for it; a point outside the window lets it fly out over the edge.
+ */
+export function ember(begin, end, { ms = 900, size = 16, delay = 0 } = {}) {
+    if (calm()) return;
+    const one = star(size);
+    one.classList.add('motion-ember');
+    gone(one.animate(bow(begin, end, Math.min(90, 20 + Math.hypot(end.x - begin.x, end.y - begin.y) * 0.3)), { duration: ms, delay, easing: 'ease-in', fill: 'both' }), one);
+}
+
 /** Things come in one after the other, a board (`wide` things in a row) by its diagonals, `after` ms from now. They take taps from the start. */
 export function arrive(elements, wide = elements.length, { after = 0 } = {}) {
     if (calm()) return;

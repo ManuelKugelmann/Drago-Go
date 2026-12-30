@@ -1,4 +1,4 @@
-"""The ember map of the story, public/art/adventure/ember-map.webp: the island of the adventures (public/art/deep/island.webp) drawn in gold on
+"""The ember map of the story, public/art/adventure/ember-map.webp: the island of the adventures (its painting before soften_island.py) drawn in gold on
 night-blue paper; an ember crystal that glows over each place, a dotted way from one to the next and up to the great ember fire on the tower of the summit, from which sparks rise.
 Where it is torn is not in the picture: src/data/starMap.js.
 
@@ -10,6 +10,8 @@ import re
 import cv2
 import numpy as np
 from PIL import Image
+
+from soften_island import untouched
 from joinery import ART, noise
 
 WIDE, HIGH, SKY = 900, 600, 94  # px; SKY: so much night over the painting's upper edge
@@ -65,7 +67,7 @@ def fire(paper, rng, foot, high):
 
 
 def main():
-    source = Image.open(ART / 'deep/island.webp').convert('RGB'); rng = np.random.default_rng(12)
+    source = Image.fromarray((untouched()[0] * 255).round().astype(np.uint8)); rng = np.random.default_rng(12)
     big = np.asarray(source.resize((WIDE * 2, (HIGH - SKY) * 2), Image.LANCZOS)); lab = cv2.cvtColor(big, cv2.COLOR_RGB2LAB).astype(np.float32); light = lab[..., 0]
     # what is land: its relief knows it roughly (in every row the sea is what is farthest away), the painting's colours find the edge
     relief = json.loads((ART / 'deep/island.json').read_text()); far = np.frombuffer(base64.b64decode(relief['far']), '<u2').reshape(relief['rows'] + 1, relief['columns'] + 1).astype(np.float32) / relief['scale']

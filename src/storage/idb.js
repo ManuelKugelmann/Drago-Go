@@ -49,6 +49,9 @@ export function peek(id, keys) {
     });
 }
 
+/** Empties the save of who is playing. */
+export const wipe = () => run('readwrite', (store) => store.clear());
+
 export const idbBackend = {
     get: (key) => run('readonly', (store) => store.get(key)),
     set: (key, text) => run('readwrite', (store) => store.put(text, key)),

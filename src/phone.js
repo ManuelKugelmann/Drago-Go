@@ -12,7 +12,7 @@ export function onEarth({ alpha, beta, gamma }) {
 }
 
 /** So far the phone is turned for all the way, degrees; small movements of the hand (this share) do nothing. What it is measured against follows in about so many seconds. */
-const FULL = 18, REST = 0.08, FOLLOWS = 8;
+const FULL = 14, REST = 0.08, FOLLOWS = 8;
 const firm = (turn) => Math.sign(turn) * clamp(Math.max(0, Math.abs(turn) - REST) / (1 - REST));
 
 /**

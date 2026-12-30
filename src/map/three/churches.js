@@ -35,6 +35,8 @@ const CALLED = /kirche|basilika|pfarre|münster|\bdom\b|^(st\.?|sankt|hl\.) /i, 
 const FAR_M = 250;
 /** A tower as close as this to the wall of a church belongs to it. */
 const BESIDE_M = 1.5;
+/** What rises above the hall of a church is so much taller than all that is tall is pressed down to (scale.js): slender, it hides nobody, and from afar it shows where a village is. */
+const LIFTED = 1.8, HIGHEST_M = 40;
 
 const areaOf = (house) => Math.abs(signedArea(house.rings[0]));
 const holds = ([ring, ...holes], [x, y]) => inside(x, y, ring) && !holes.some((hole) => inside(x, y, hole));
@@ -73,6 +75,18 @@ export function crownTowers(houses) {
         const dome = cleanRing(ring).length >= DOME.corners && area >= DOME.minArea;
         if (area < TOWER.minArea || area > (dome ? DOME : TOWER).maxArea || house.height < TOWER.slender * Math.sqrt(area) || roundness(ring) < TOWER.compact) continue;
         if (topmost(house, houses, area)) house.top = dome ? 'dome' : 'spire';
+    }
+}
+
+/** The towers of the churches among the houses rise farther above their halls, storey by storey; a turret on a ridge stays small. */
+export function liftTowers(houses) {
+    const halls = new Map();
+    for (const { church, top, height } of houses) if (church && top === 'nave') halls.set(String(church), Math.max(height, halls.get(String(church)) ?? 0));
+    for (const house of houses) {
+        const hall = halls.get(String(house.church)), turret = house.guessed && house.base > 0;
+        if (!hall || turret) continue;
+        const lifted = (height) => (height > hall ? Math.min(Math.max(height, HIGHEST_M), hall + (height - hall) * LIFTED) : height);
+        [house.height, house.base] = [house.height, house.base].map(lifted);
     }
 }
 

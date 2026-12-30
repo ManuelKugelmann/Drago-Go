@@ -23,6 +23,6 @@ const about = ({ adult, classes }) => (adult ? 'zwei Stufen' : `${classes[0]}. b
 
 /** -> the id; null: the way back. A tap leads on. */
 export const askSchool = (scene, now, { title = 'Auf welche Schule gehst du?', back = false } = {}) => askLine(scene, {
-    title, hint: 'Dann passen die Aufgaben zu dir.', heading: 'Meine Schule', back, now, direct: true,
+    title, hint: 'Dann passen die Aufgaben zu dir.', heading: 'Meine Schule', back, now,
     lines: SCHOOLS.map((school) => ({ value: school.id, words: `${school.name}<small>${about(school)}</small>` })),
 });

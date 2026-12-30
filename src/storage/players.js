@@ -1,7 +1,7 @@
 // Who is playing on this device. The list lives in the browser's local storage (it must be known before the
 // save is opened); each player's save is its own database. Changing the player reloads the page, so no part of
 // the game keeps the other player's state in memory.
-import { addPlayer, addressed, canRemove, choosePlayer, playersFrom, removePlayer, renameCurrent, saveSuffix } from './players-value.js';
+import { addPlayer, addressed, canRemove, choosePlayer, forgetCurrent, playersFrom, removePlayer, renameCurrent, saveSuffix } from './players-value.js';
 
 const KEY = `drago-go:${import.meta.env.BASE_URL}:players`;
 
@@ -65,6 +65,12 @@ export function removeOther(id) {
 /** The one who is playing is called this from now on. */
 export function renameMe(name) {
     players = renameCurrent(players, name);
+    write(players);
+}
+
+/** The one who is playing has no name any more and is asked for one again. */
+export function forgetMe() {
+    players = forgetCurrent(players);
     write(players);
 }
 

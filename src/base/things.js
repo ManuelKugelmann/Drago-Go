@@ -22,13 +22,11 @@ export const THINGS = {
             <path d="M-38 -44 H38 L28 -4 Q0 4 -28 -4 Z" fill="${STRAW}" ${INK}/>
             <path d="M-34 -30 H34 M-31 -16 H31 M-18 -44 L-14 -2 M0 -44 V0 M18 -44 L14 -2" fill="none" stroke="#a9792c" stroke-width="2.5"/>`,
     },
+    // the pot floats over the embers of the magic hearth (hearth.js)
     pot: {
-        width: 70, height: 110,
-        // steam and the glow of the fire move: they are in base.css, as moving parts of a drawing are painted anew all the time
-        svg: () => `<path d="M-28 -48 H28 Q34 -8 14 -6 H-14 Q-34 -8 -28 -48 Z" fill="#5f6f7a" ${INK}/>
-            <rect x="-32" y="-54" width="64" height="9" rx="4" fill="#7d909c" ${INK}/>
-            <path d="M-16 -6 L-22 0 M16 -6 L22 0" stroke="#3a2418" stroke-width="5" stroke-linecap="round"/>
-            <ellipse cx="0" cy="0" rx="20" ry="4" fill="#ff9d3c"/>`,
+        width: 92, height: 144,
+        svg: () => `<path d="M-40 -56 Q-28 -30 -42 -4 Q0 6 42 -4 Q28 -30 40 -56 Q0 -66 -40 -56 Z" fill="#8a857b" ${INK}/><path d="M-28 -78 Q0 -40 28 -78 Q0 -86 -28 -78 Z" fill="#b8742e" ${INK}/><ellipse cy="-79" rx="22" ry="5" fill="#ff9d3c"/>
+            <path d="M-25 -132 H25 V-108 Q24 -97 10 -97 H-10 Q-24 -97 -25 -108 Z" fill="#a8602c" ${INK}/><rect x="-28" y="-137" width="56" height="7" rx="3" fill="#c98046" ${INK}/>`,
     },
     nest: {
         width: 110, height: 40,

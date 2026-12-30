@@ -19,7 +19,7 @@ import { EYE, acrossOf, depthAt, distanceAt, pointOn, shiftOf, windowOn } from '
 const HELD = 150; // ms that the small things in the painting stand still between two pictures of theirs
 const GAP = 30; // ms from picture to picture at least: it moves slowly
 const ON_PURPOSE = 0.8; // a screen with 72 or 75 pictures a second shows every third one then, 42 ms apart: the judge of slow devices is told less
-const LEAN = 0.08, RISE = 0.05, SWAY = 0.02, SWAY_SECONDS = 14; // how far the eye moves to a side (and up), as a share of what the screen shows
+const LEAN = 0.14, RISE = 0.05, SWAY = 0.02, SWAY_SECONDS = 14; // how far the eye moves to a side (and up), as a share of what the screen shows
 const EDGE = 4; // px: nothing that stands on the hill moves nearer to the edge of the screen
 const WIDEST = 2.6; // a wider window does not make the eye move farther, world units
 

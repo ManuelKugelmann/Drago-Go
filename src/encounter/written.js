@@ -34,7 +34,7 @@ export function drawWritten(board, entry, { texts, at }, { right = false, onPick
         const field = document.createElement(texts.length > 1 ? 'button' : 'output');
         field.className = 'encounter-number';
         if (entry.places) field.replaceChildren(...placesOf(text, entry.places, right));
-        else field.textContent = shownNumber(text) || '\u00a0';
+        else field.textContent = shownNumber(text, entry) || '\u00a0';
         if (texts.length > 1) {
             field.type = 'button';
             field.classList.toggle('on', n === at && !right);

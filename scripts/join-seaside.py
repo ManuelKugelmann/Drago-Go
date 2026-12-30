@@ -1,4 +1,4 @@
-"""Three pictures for the stories by the sea, by code out of the painted island (public/art/deep/island.webp, scripts/build-island.py):
+"""Three pictures for the stories by the sea, by code out of the painted island (scripts/build-island.py, before soften_island.py):
 public/art/story-beach.webp is its beach, public/art/story-bay.webp the rocks in its bay, public/art/story-lighthouse.webp its tower above the sea, taller, with a lamp under the roof, at dusk.
 
   python scripts/join-seaside.py [folder to write to]
@@ -9,11 +9,13 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from soften_island import untouched
+
 ART = Path(__file__).resolve().parent.parent / 'public' / 'art'
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ART
 WIDE, HIGH = 960, 500  # like story-market.webp
 FINE = 4  # the tower is put together this much larger
-island = Image.open(ART / 'deep/island.webp').convert('RGB')
+island = Image.fromarray((untouched()[0] * 255).round().astype(np.uint8))
 
 
 def save(picture, name, quality=78):

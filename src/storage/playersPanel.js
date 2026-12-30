@@ -14,13 +14,14 @@ const WALL = wall('<div class="name-wall"><div class="name-signs"></div></div>')
 
 /**
  * Resolves when the player is settled (another player reloads the game).
- * onlyName: the very first start, only how the child wants to be called; scene: where it is asked (asking.js), else one of its own.
+ * onlyName: only how the child wants to be called, as at the very first start; back: whether there is a way out without an answer to that; given: where it is asked (asking.js), else a scene of its own.
  */
-export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
+export function askPlayer({ onlyName = false, back = false, scene: given = null } = {}) {
+    const scene = given ?? openAsking();
     return new Promise((resolve) => {
         let players = getPlayers();
         let forNew = false; // whose name is asked for: a new player's, or that of the one who is playing
-        const done = () => { if (!onlyName) scene.close(); resolve(); };
+        const done = () => { if (!given) scene.close(); resolve(); };
         const show = (question) => {
             const world = scene.ask(question);
             world.addEventListener('click', tap);
@@ -56,7 +57,7 @@ export function askPlayer({ onlyName = false, scene = openAsking() } = {}) {
             const { world } = show({
                 title: 'Wie willst du heißen?',
                 hint: 'Schreib deinen Namen oder geh ohne weiter. Er bleibt auf diesem Gerät.',
-                back: onlyName ? null : showList,
+                back: !onlyName ? showList : back ? done : null,
                 world: pageOn('Mein Name'),
             });
             const lines = world.querySelector('.page-lines'), next = world.querySelector('.subjects-done');

@@ -39,7 +39,7 @@ export async function bodyPictures(place, shaped = false, relief = place) {
  * under(positions): is told the triangles of the far layer, the painted ground among them (under.js), for whoever stands something on it.
  * -> the near things as triangles, only where they are solid (apart.js)
  */
-export function hangBody(stage, numbers, { near, behind, nearShape, behindShape, ...more }, { hung, eye, sides, lamps, front, under }) {
+export function hangBody(stage, numbers, { near, behind, nearShape, behindShape, ...more }, { hung, eye, sides = 0, lamps, front, under }) {
     const { wings = {} } = numbers, far = reliefMesh(numbers, unpackLayer(numbers.behind), hung, eye, { sides: [wings.left ? 0 : sides, wings.right ? 0 : sides] });
     for (const [side, wing] of Object.entries(wings)) {
         const reaches = side === 'left' ? -wing.from : wing.to - 1, past = Math.max(SWAYS, sides - reaches) / (wing.to - wing.from), one = reliefMesh({ ...numbers, columns: wing.columns }, unpackLayer(wing.near), hung, eye, { ...wing, sides: side === 'left' ? [past, 0] : [0, past], holes: true });
