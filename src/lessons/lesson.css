@@ -91,6 +91,7 @@
     .lessons .lesson-bubble::after { left: auto; right: -7px; top: 30%; }
     .lesson-hand { grid-area: 3 / 1; padding-block: 2px 4px; }
     .lesson-lines { font-size: 24px; }
+    .lesson-board:not(.undrawn) > .lesson-lines { padding-left: 26px; font-size: 23px; } /* the longest line begins beside the dragon's horns */
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 400px) { .lessons .lesson-bubble { font-size: 14.5px; } }
 /* no room for six pebbles side by side */
