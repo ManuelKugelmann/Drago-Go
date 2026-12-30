@@ -107,8 +107,8 @@
 .treasure-ink .dusk { fill: rgb(66 74 38 / 0.32); }
 .treasure-ink .water { fill: #9cc3c6; }
 .treasure-shore { fill: none; stroke: #5b3d22; stroke-width: 2; }
-.treasure-lines { fill: none; stroke: rgb(96 66 32 / 0.36); stroke-width: 1.5; }
-.treasure-spots circle { fill: rgb(110 82 44 / 0.55); }
+.treasure-lines { fill: none; stroke: rgb(88 58 28 / 0.5); stroke-width: 1.5; }
+.treasure-spots circle { fill: rgb(88 58 28 / 0.85); stroke: rgb(252 240 208 / 0.75); stroke-width: 1.2; }
 .treasure-axes { fill: none; stroke: #4a3219; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 
 .treasure-numbers text {

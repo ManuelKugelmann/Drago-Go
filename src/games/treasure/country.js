@@ -5,7 +5,7 @@ import { rounded } from './lines.js';
 
 const FULL = 52, LEAST = 28; // px between two crossings where a drawing has its full size, and where there is room for one at all
 const SHARE = { peaks: 0.12, hills: 0.1, firs: 0.13, leafy: 0.12, dunes: 0.7, grass: 0.45 }; // of the squares that are free; dunes, grass: of those that are left then, on sand and on a meadow
-const TREES = 7, TREE_ROOM = 0.17, OFF = 0.31; // trees in a square of wood at the most; from tree to tree and from a tree to a crossing, shares of a square
+const TREES = 5, TREE_ROOM = 0.19, WOOD = [0.6, 0.5]; // trees in a square of wood at the most; shares of a square: from tree to tree, and how much of it (across, down) they stand in: along the lines round it a child counts its steps
 const LONG = 3, BEND = 0.16; // squares the river runs through at least, where it can; of a square: so far it leaves the middle
 const WASHES = [1.2, 1.09, 0.98, 0.87, 0.74], RIM = 34; // how far each wash of a meadow reaches: one over the other they fade out to the sand; points along its rim
 const MEADOWS = [[0.26, 0.3, 0.27, 0.24], [0.74, 0.62, 0.25, 0.3], [0.3, 0.86, 0.2, 0.12]]; // middle and reach, shares of the picture
@@ -69,8 +69,8 @@ export function country(width, height, squares) {
     for (const { kind, x, y } of wood) {
         const here = [];
         for (let tries = 0; tries < 40 && here.length < TREES; tries++) {
-            const [u, v] = [random() - 0.5, random() - 0.5];
-            if (Math.hypot(0.5 - Math.abs(u), 0.5 - Math.abs(v)) > OFF && here.every((one) => Math.hypot(one.u - u, one.v - v) > TREE_ROOM)) here.push({ u, v });
+            const [u, v] = WOOD.map((share) => share * (random() - 0.5));
+            if (here.every((one) => Math.hypot(one.u - u, one.v - v) > TREE_ROOM)) here.push({ u, v });
         }
         for (const { u, v } of here) trees.push({ kind, n: Math.floor(random() * 2), x: x + u * pitch, y: y + v * pitch, size: size * (0.95 + 0.25 * random()) });
     }
