@@ -66,7 +66,7 @@ import { EVENING } from '../data/evening.js';
 import { exploreLine } from '../data/explore.js';
 import { meetOnLedge } from './ledge.js';
 import { appear } from '../kit/appear.js';
-import { darken } from '../kit/darkness.js';
+import { darken, lighten } from '../kit/darkness.js';
 import { kitMark } from '../kit/kit.js';
 import { nearShot } from '../kit/pan.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
@@ -642,7 +642,7 @@ export async function openBase({ berry = false, to = null } = {}) {
             const work = roomOf(inside).state === 'work' && workOf(roomOf(inside));
             if (work) { once(() => finishWork(work, id, helper())); return; }
             if (relighting) { once(() => relight(id)); return; }
-            if (id === 'tunnel') { goDeeper(); return; }
+            if (id === 'tunnel') { once(async () => { await darken(); goDeeper(); lighten(); }); return; }
             if (id === 'lantern') { relighting = true; showCavern(); tell(TEXTS.chooseAgain); return; }
             if (id === 'lectern') { once(() => away(() => openBook())); return; }
             if (id === 'crystals') { tell(keepsakeText(crystals.filter(Boolean).length, crystals.length)); return; }

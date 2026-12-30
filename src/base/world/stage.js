@@ -30,6 +30,7 @@ const STILL = { floor: 0.86, figure: 0.8 }; // where a dragon stands in its stil
 const BREATH = { seconds: 3.1, share: 0.014 }; // those that live there breathe
 const ROCK = 'base-rock'; // the home's own
 const AIR = [0.13, 0.12, 0.13]; // far things sink into the dark
+const TAPPED = 0.5; // so much of the air lies over what can be tapped: it is to be found by night, too
 const FROM_ABOVE = [-0.3, 0.9, 0.3]; // where the light of the cavern's own sun comes from
 
 const turn = () => new Promise((next) => { setTimeout(next, 0); }); // the page gets its turn: the world is built in pieces, none of them long
@@ -116,7 +117,7 @@ function glowOf(colour) {
  *   flight()            the way of the camera in the window as it is now (framing.js)
  *   sun, place, lights()   where the light comes from, which painted place throws its colours back, and what shines near the live dragon right now, as dragons/canvas.js wants it
  *   lay(buttons, at, feet)   the page's things that stand in the scene (scene3d/props.js), once the camera has come to rest at `at`
- *   stands              where the things of the cavern have their places, { id: { at, tall } } (standsIn in room.js)
+ *   stands              where the things of the cavern have their places, { id: { at, tall, haze } } (standsIn in room.js)
  *   seen(home, at)      where the dragon that lives there is on the screen, and how high, px; at null: in the last picture
  *   feet(at)            the same for the live dragon; without `at` in the last picture
  *   put(key, sheet), leave()
@@ -128,6 +129,7 @@ export async function createWorldStage(canvas, world, arrival) {
     const stage = createStage(canvas, { patient: true }); // its programs are built while the pictures come
     const leave = () => { onScreen.leave(); stage?.dispose(); };
     if (!stage) { leave(); return null; }
+    const hazeAt = (z, share = 1) => [...(world.air ?? AIR), Math.max(0, Math.min(0.55, -z * 0.025)) * share]; // what stands far back lies in the air of the place
     const names = world.things.map((thing) => thing.art), burning = Array.isArray(world.glows); // a fire is there at every hour, and it flickers
     const [deep, ...loaded] = await Promise.all([loadDeep(ground), ...names.map(async (name) => [name, await loadPicture(name)])]), pictures = new Map(loaded);
     const picture = deep ? null : await loadPicture(ground.art); // without depth of its own it is thrown onto floor, sides and far end
@@ -153,7 +155,7 @@ export async function createWorldStage(canvas, world, arrival) {
             const height = thing.height * share, width = height * shapeOf(image), at = [thing.x, 0, thing.z];
             const { shade, sheet } = rootedIn(thing.art, height);
             if (shade) stage.sheet(`shadow${index}`, shadowSheet({ at, width, height, sun: FROM_ABOVE, shade }));
-            stage.sheet(`thing${index}`, { ...sheet, at, width, height, picture: image, light: thing.light ?? null, onTop: true, form: deep && fidelity() !== 'light' ? formOfPicture(image, thing.art) : null, haze: [...(world.air ?? AIR), Math.max(0, Math.min(0.55, -thing.z * 0.025))] });
+            stage.sheet(`thing${index}`, { ...sheet, at, width, height, picture: image, light: thing.light ?? null, onTop: true, form: deep && fidelity() !== 'light' ? formOfPicture(image, thing.art) : null, haze: hazeAt(thing.z) });
         }
     };
     standThings(false, 1);
@@ -273,7 +275,7 @@ export async function createWorldStage(canvas, world, arrival) {
         place: { name: ground.deep, much: burning ? BY_LAMPS : 1 },
         lights: () => seenFrom(lamps, spot.at, spot.tall),
         lay(buttons, at, feet) { props.lay(buttons, cameraAt(at), feet); },
-        stands: standsIn(world, deep?.depth),
+        stands: Object.fromEntries(Object.entries(standsIn(world, deep?.depth)).map(([id, spot]) => [id, { ...spot, haze: world.air && hazeAt(spot.at[2], TAPPED) }])),
         seen: (home, at) => seen(at === null ? view : cameraAt(at), home),
         feet: (at = null) => (at === null ? seen(view, spot) : seen(cameraAt(at), spotAt(at))),
         leave() { leave(); pictures.forEach(letGo); deep?.letGo(); },
