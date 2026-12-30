@@ -8,7 +8,7 @@ import { SUBJECTS } from '../data/dragons.js';
 import { START_FOOD, addFood } from '../care/food.js';
 import { STAGES, answered, forTasks, nextQuestion, sampleOf, stageOf, topicsFor, topicsState, withGuess, withStages } from './topics-value.js';
 import { artPath } from '../art.js';
-import { cornersOf, leaves, turnPage, wipeToTurn } from '../page-turn.js';
+import { cornersOf, leaves, rowsFor, turnPage, wipeToTurn } from '../page-turn.js';
 import { openAsking, wall } from './asking.js';
 import { pageLine, pageOn, rule } from './page.js';
 import { woodenSign } from './sign.js';
@@ -42,7 +42,7 @@ export async function stagesNow(grade) {
 
 const upper = (name) => name[0].toUpperCase() + name.slice(1);
 
-const ROW_PX = 62, LOW_ROW_PX = 54; // a line is at least this high: two rows for a long name and what is said about it; on a low page they are written smaller
+const ROW = 62 / 18, LOW_ROW = 54 / 18; // a line is at least this high, in heights of the writing: two rows for a long name and what is said about it; on a low page they are written smaller
 const FEWEST = 5; // a page is ruled for so many lines at least, if they fit: few topics are not spread over all of it
 const TWO_COLUMNS_PX = 410; // in a low window, where fewer fit, a page so wide has two columns
 
@@ -59,7 +59,6 @@ export async function askTopics(grade, subjects, scene) {
         back: () => turn(false),
     });
     const page = world.querySelector('.page'), lines = page.querySelector('.page-lines'), next = world.querySelector('.subjects-done');
-    const longest = Math.max(...bySubject.map((group) => group.length));
     let pages = [], at = 0, rows = 0, columns = 1;
     const isLast = () => at === pages.length - 1;
 
@@ -76,11 +75,11 @@ export async function askTopics(grade, subjects, scene) {
     }
     /** As many lines as fit; the one that was on top stays in sight. */
     function fold() {
-        const low = lines.clientHeight < ROW_PX * FEWEST, wide = low && lines.clientWidth >= TWO_COLUMNS_PX ? 2 : 1;
-        const fit = Math.max(1, Math.floor(lines.clientHeight / (low && wide === 1 ? LOW_ROW_PX : ROW_PX)));
+        const pen = parseFloat(getComputedStyle(lines).fontSize), low = lines.clientHeight < ROW * pen * FEWEST, wide = low && lines.clientWidth >= TWO_COLUMNS_PX ? 2 : 1;
+        const fit = Math.max(1, Math.floor(lines.clientHeight / ((low && wide === 1 ? LOW_ROW : ROW) * pen)));
         lines.classList.toggle('low', low);
         lines.classList.toggle('two', wide > 1);
-        const even = Math.ceil(longest / Math.ceil(longest / fit)), high = wide > 1 ? fit : Math.max(even, Math.min(fit, FEWEST)); // the pages of the longest subject are about equally full
+        const high = wide > 1 ? fit : rowsFor(bySubject.map((group) => group.length), fit, FEWEST);
         if (high === rows && wide === columns) return;
         const top = pages[at]?.items[0];
         [rows, columns] = [high, wide];

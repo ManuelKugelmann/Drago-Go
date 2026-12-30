@@ -11,6 +11,14 @@ export const leaves = (groups, rows) => groups.flatMap((items, group) => {
     return Array.from({ length: of }, (_, part) => ({ group, items: items.slice(part * rows, (part + 1) * rows), part, of }));
 });
 
+/** How many lines a page is ruled for when at most `fit` go on it: no more than it takes for as few pages as can be, but `fewest` where they fit. lengths: of the lists. */
+export function rowsFor(lengths, fit, fewest = 1) {
+    const pages = (rows) => lengths.reduce((all, length) => all + Math.ceil(length / rows), 0);
+    let rows = Math.min(fit, fewest);
+    while (pages(rows) > pages(fit)) rows += 1;
+    return rows;
+}
+
 /**
  * Text that runs on over pages. heights: of its pieces, one below the other; room: height of a page; heads: which pieces are headings (true), they never
  * stand alone at the lower end. A piece that is higher than a page gets one for itself. -> [[index of the first piece, index after the last], ...]

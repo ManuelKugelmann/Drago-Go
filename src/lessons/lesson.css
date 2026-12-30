@@ -80,7 +80,7 @@
     .teaching .page h3 { display: none; }
     .teaching .page { padding-bottom: 18px; }
     .teaching .page-number { bottom: 18px; }
-    .teaching .lessons-dragon { grid-area: 1 / 2 / 4 / 3; align-self: end; justify-self: end; width: clamp(110px, 38vh, 170px); margin-right: 4px; }
+    .teaching .lessons-dragon { grid-area: 1 / 2 / 4 / 3; align-self: end; justify-self: start; width: clamp(110px, 38vh, 170px); margin-left: -28px; } /* beside its body the picture is empty */
     .lessons .lesson-bubble { grid-area: 2 / 1; margin: 0 6px 2px; padding: 3px 10px; font-size: 16px; }
     .lessons .lesson-bubble::after { left: auto; right: -7px; top: 30%; }
     .lesson-hand { grid-area: 3 / 1; padding-block: 2px 4px; }

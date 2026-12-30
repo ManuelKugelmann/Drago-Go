@@ -9,8 +9,9 @@
     background-blend-mode: multiply, normal, normal; /* the light of the hour */
     color: var(--ink);
 }
-/* --wide, --high: the world below the head; everything in it is reckoned from them */
-.asking > * { --wide: min(100cqw, 60cqh); --high: 77cqh; position: absolute; }
+@property --pen { syntax: '<length>'; inherits: true; initial-value: 18px; } /* reckoned once, from the window: a shelf is a container of its own */
+/* --wide, --high: the world below the head; everything in it is reckoned from them. --pen: how large is written there, larger on a tablet; 18px on a phone, for which the numbers are given */
+.asking > * { --wide: min(100cqw, 60cqh); --high: 77cqh; --pen: clamp(18px, min(3.2cqw, 2cqh), 27px); --sign: calc(58 / 18 * var(--pen)); position: absolute; }
 .asking.deep { background: #a9c46c; }
 .asking > .asking-place { left: 0; top: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.25s; }
 .asking.deep > .asking-place { opacity: 1; }
@@ -41,7 +42,7 @@
 .asking .asking-back { position: fixed; left: var(--at-left); top: var(--at-top); margin: 0; } /* fixed: in the corner of the window, as everywhere */
 
 /* the wooden wall: planks between two posts that stand in the meadow, grass before their feet */
-.asking-wall { position: absolute; inset: 0 calc(0.02 * var(--wide)) 74px; filter: var(--light-signs); }
+.asking-wall { position: absolute; inset: 0 calc(0.02 * var(--wide)) calc(24px + 50 / 18 * var(--pen)); filter: var(--light-signs); }
 .asking-wall::before {
     content: '';
     position: absolute;
@@ -67,7 +68,7 @@
     filter: var(--light-signs);
     position: relative;
     margin: 0 0 var(--post);
-    min-height: 50px;
+    min-height: calc(50 / 18 * var(--pen));
     padding: 0 24px 0 30px; /* the painted board is torn at its left end */
     border: 0 solid transparent;
     border-radius: 0;
@@ -75,7 +76,7 @@
     background: linear-gradient(#dda878, #cf9767) center / calc(100% - 14px) calc(100% - 14px) no-repeat;
     box-shadow: none;
     color: #2b190f;
-    font-size: 19px;
+    font-size: calc(19 / 18 * var(--pen));
     text-shadow: 0 1px 0 rgb(255 232 200 / 0.6);
 }
 .asking-foot button::before { /* the posts */
@@ -94,15 +95,15 @@
         url(/art/encounter/grass.webp) 4% 100% / 24px 22px no-repeat, url(/art/encounter/grass.webp) 97% 100% / 21px 21px no-repeat,
         radial-gradient(closest-side, rgb(20 30 14 / 0.5), rgb(20 30 14 / 0)) 0 100% / 46px 10px no-repeat, radial-gradient(closest-side, rgb(20 30 14 / 0.5), rgb(20 30 14 / 0)) 100% 100% / 46px 10px no-repeat;
 }
-.asking-foot .secondary { font-size: 17px; }
-.asking-foot .subjects-done { min-width: 150px; }
+.asking-foot .secondary { font-size: calc(17 / 18 * var(--pen)); }
+.asking-foot .subjects-done { min-width: calc(150 / 18 * var(--pen)); }
 
-/* a wide and high window: tablet held sideways, desktop */
+/* a high window that is nearly square */
 @media (min-aspect-ratio: 1) and (min-height: 481px) {
     .asking > * { --wide: min(100cqw, 96cqh); }
 }
-/* a phone held sideways: the dragon and its words on the left, the world on the right */
-@media (min-width: 480px) and (max-height: 480px) {
+/* wider than high (a phone or a tablet held sideways, desktop): the dragon and its words on the left, the world on the right. The same as BESIDE in asking.js */
+@media (min-width: 480px) and (max-height: 480px), (min-aspect-ratio: 5/4) and (min-height: 481px) {
     .asking > * { --wide: 62cqw; --high: 100cqh; }
     .asking-head { left: 2cqw; top: 5cqh; width: 33cqw; height: 42cqh; }
     .asking-say { font-size: clamp(14px, 2.2cqw, 20px); }
@@ -110,6 +111,13 @@
     .asking-dragon, .asking.deep > .asking-dragon { left: 4cqw; top: 53cqh; width: 28cqw; }
     .asking-world { left: 37cqw; top: 0; }
     .asking-wall { top: 8px; }
+}
+@media (min-aspect-ratio: 5/4) and (min-height: 481px) {
+    .asking > * { --wide: min(62cqw, 105cqh); --pen: clamp(18px, min(2.4cqw, 2.9cqh), 36px); }
+    .asking > .asking-head, .asking:has(.asking-back) > .asking-head { top: 14cqh; height: 42cqh; } /* right above the dragon */
+    .asking-say { font-size: clamp(15px, min(2cqw, 3cqh), 36px); }
+    .asking-world { left: calc(68cqw - 0.5 * var(--wide)); }
+    .asking-wall { top: 5cqh; }
 }
 /* a phone whose writing is set large: the question comes before the line under it */
 @media (max-width: 300px) {

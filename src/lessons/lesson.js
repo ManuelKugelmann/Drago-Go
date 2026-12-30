@@ -11,7 +11,7 @@ import { fitWords } from '../fit-words.js';
 import { figureOf } from '../kit/figure.js';
 import { reply } from '../kit/reply.js';
 import { seenOf } from '../kit/seen.js';
-import { speaks } from '../kit/speaks.js';
+import { mouthIn, speaks } from '../kit/speaks.js';
 import { pictureOf } from '../kit/task-picture.js';
 import { again, arrive, right } from '../motion.js';
 import { READ_RIGHT, pause } from '../pause.js';
@@ -40,7 +40,7 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
     hand.innerHTML = `${writing()}<div class="encounter-choices"></div><button type="button" class="lesson-on"></button>`;
     says.setAttribute('role', 'status');
     bubble.append(says);
-    speaks(bubble);
+    speaks(bubble, () => mouthIn(root.querySelector('.lessons-dragon'), bubble));
     board.append(draw, lines);
     board.classList.toggle('undrawn', !steps.some((step) => step.draw));
     board.classList.toggle('graph', steps.some(({ draw }) => GRAPHS.includes((draw?.seen ?? draw?.figure)?.kind)));
