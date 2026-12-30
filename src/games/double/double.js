@@ -161,7 +161,9 @@ export function start(stage, { friend, grade, random, fresh, say, nod, watch = (
             hidden = null;
             relabel();
             emit(right ? 'double:right' : 'double:off');
-            answered(round.band.chapter, right); // every doubling reckoned at the first go is an answer in the exercise book (owner: a right answer counts as one wherever it is one)
+            // every doubling reckoned at the first go is an answer in the exercise book (owner: a right answer counts as one wherever it is one);
+            // one to know by heart (6 + 6 to 9 + 9) comes back with a dragon after a miss
+            answered(round.band.chapter, right, `${sum.a} + ${sum.a}`);
             if (right) delete screen.dataset.sum;
             say(TEXT.told(right ? oneOf(random, TEXT.right) : TEXT.wrong, a, shown(round, sum.sum)));
             pause(screen, right ? READ_RIGHT : READ_MISSED, () => {

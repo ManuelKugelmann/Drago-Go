@@ -17,7 +17,7 @@ export const GROWING = {
                 'Schöne Geheimnisse machen Freude, wie ein Geschenk. Ein Geheimnis, das dich bedrückt, darfst du immer weitersagen.',
             ],
             asks: [
-                ['Jemand kitzelt dich zu wild. Was hilft?', 'Laut „Stopp!“ sagen', ['Nichts sagen', 'Mitlachen', 'Die Luft anhalten'], 'Ein deutliches Stopp versteht jeder. Wer dich mag, hört dann auf.'],
+                ['Jemand kitzelt dich zu wild. Was hilft?', 'Laut „Stopp!“ sagen', ['Nichts sagen', 'Mitlachen', 'Die Luft anhalten'], 'Dein Stopp gilt. Hört jemand nicht auf, erzähl es einem Erwachsenen, dem du vertraust.'],
                 ['Beim Raufen sagt dein Freund „Stopp“. Und du?', 'Ich höre sofort auf', ['Nur noch einmal', 'Ich lache ihn aus', 'Ich mache leiser weiter'], 'Stopp gilt für alle gleich.'],
                 ['Ein Geheimnis bedrückt dich. Was hilft dir?', 'Es jemandem erzählen', ['Es für immer behalten', 'Immer daran denken', 'Warten, bis es weg ist'], 'So ein Geheimnis darfst du weitersagen. Das ist kein Petzen.'],
                 ['Du erzählst es, aber keiner hört richtig zu. Was nun?', 'Es dem Nächsten erzählen', ['Nie wieder davon reden', 'Bis zum Sommer warten', 'Es allein schaffen'], 'Erzähl es so lange, bis dir jemand hilft.'],

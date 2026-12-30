@@ -19,6 +19,25 @@ export const IDIOMS = [
         + 'den Ast absägen, auf dem man sitzt/sich schaden/Holz holen/hoch klettern|etwas aus dem Ärmel schütteln/es leicht schaffen/sich ausziehen/es verstecken|die Kirche im Dorf lassen/nicht übertreiben/gern zu Hause sein/etwas abreißen|das Handtuch werfen/aufgeben/abtrocknen/schwimmen gehen'),
 ];
 
+// Proverbs: whole sentences with something to learn from them, all of them old and nobody's. What is right comes first, then what the words alone would say. No full stop at the end: they stand inside a question.
+export const PROVERBS = [
+    ...rowsOf(6, 'word', 'Übung macht den Meister/Wer übt, wird gut/Nur Meister üben/Üben nützt nichts|Ohne Fleiß kein Preis/Streng dich an/Alles ist teuer/Fleiß kostet Geld|Aller Anfang ist schwer/Neues fällt schwer/Fang nie etwas an/Nimm das Schwerste'
+        + '|Lügen haben kurze Beine/Lügen fliegen auf/Lügner sind klein/Lügner laufen weg|Viele Köche verderben den Brei/Zu viele stören/Brei ist ungesund/Köche essen viel'
+        + '|Wer andern eine Grube gräbt, fällt selbst hinein/Bosheit rächt sich/Graben ist schwer/Löcher sind tief|Der Apfel fällt nicht weit vom Stamm/Kinder wie Eltern/Obst ist gesund/Äpfel rollen weit'
+        + '|Es ist noch kein Meister vom Himmel gefallen/Jeder muss lernen/Fliegen ist schwer/Meister irren nie|Morgenstund hat Gold im Mund/Steh früh auf/Putz die Zähne/Such nach Gold'
+        + '|Ende gut, alles gut/Der Schluss zählt/Alles hört auf/Nichts ist gut|Aus Schaden wird man klug/Aus Fehlern lernen/Mach viel kaputt/Kluge irren nie|Irren ist menschlich/Jeder macht Fehler/Tiere irren nie/Alle lügen gern'
+        + '|Erst die Arbeit, dann das Vergnügen/Pflicht geht vor/Arbeit macht Spaß/Spiel zuerst|Einem geschenkten Gaul schaut man nicht ins Maul/Nimm es dankbar an/Pferde beißen gern/Kauf dir ein Pferd'
+        + '|Wer nicht wagt, der nicht gewinnt/Trau dich ruhig/Spiel nie um Geld/Du verlierst immer|Vorsicht ist besser als Nachsicht/Pass vorher auf/Schau nie zurück/Trag eine Brille'
+        + '|Der frühe Vogel fängt den Wurm/Sei früh dran/Vögel sind hungrig/Vögel schlafen nie|Viele Hände, schnelles Ende/Hilfe spart Zeit/Wasch die Hände/Hör bald auf'),
+    ...rowsOf(7, 'word', 'Es ist nicht alles Gold, was glänzt/Der Schein trügt/Gold ist teuer/Putz alles blank|Wer zuletzt lacht, lacht am besten/Warte das Ende ab/Lachen ist gesund/Lach immer leise'
+        + '|Wo ein Wille ist, ist auch ein Weg/Wer will, der kann/Geh immer zu Fuß/Nimm eine Karte|Stille Wasser sind tief/Still, aber oho/Bade nie im See/Wasser ist leise'
+        + '|Wer rastet, der rostet/Bleib in Bewegung/Öl hilft bei Rost/Mach viele Pausen|In der Kürze liegt die Würze/Sag es knapp/Nimm viel Salz/Iss nur wenig|Geteiltes Leid ist halbes Leid/Teil deinen Kummer/Teile dein Brot/Leid zählt doppelt'
+        + '|Kleinvieh macht auch Mist/Kleines zählt auch/Tiere sind lästig/Fege den Stall|Steter Tropfen höhlt den Stein/Dranbleiben wirkt/Regen macht nass/Steine sind hart'
+        + '|Reden ist Silber, Schweigen ist Gold/Sei auch mal still/Silber ist schöner/Rede immer laut|Gleich und gleich gesellt sich gern/Ähnliches zieht an/Alle sind gleich/Rechne noch mal'
+        + '|Gegensätze ziehen sich an/Anderes reizt uns/Zieh dich warm an/Streit tut gut|Alte Liebe rostet nicht/Zuneigung bleibt/Gold rostet nicht/Liebe ist selten|Eile mit Weile/Hetz dich nicht/Lauf schneller/Komm zu spät'
+        + '|Kommt Zeit, kommt Rat/Warte ruhig ab/Kauf eine Uhr/Frag sofort jeden|Kleider machen Leute/Aussehen wirkt/Nähen ist wichtig/Leute kaufen viel|Andere Länder, andere Sitten/Dort ist es anders/Bleib zu Hause/Reisen ist teuer'),
+];
+
 // The word at the head of a relative clause: the noun before it says which gender, the question which case.
 const relative = (rule, from, list) => rowsOf(from, 'text', list, { rule });
 export const RELATIVES = [
@@ -32,6 +51,25 @@ export const RELATIVES = [
         + 'Der Stuhl, auf ___ ich sitze, wackelt./dem/den/der|Das Bett, in ___ ich schlafe, ist weich./dem/das/den'),
     ...relative('relativeWhose', 7, 'Der Mann, ___ Hut fehlt, sucht ihn./dessen/deren/der|Die Frau, ___ Sohn hier ist, wartet./deren/dessen/die|Das Kind, ___ Rad kaputt ist, geht heim./dessen/deren/das|Der Baum, ___ Äste brachen, steht noch./dessen/deren/dem|Die Katze, ___ Fell glänzt, schnurrt./deren/dessen/der|'
         + 'Die Leute, ___ Hund bellt, sind nett./deren/dessen/denen|Das Dorf, ___ Kirche alt ist, ist klein./dessen/deren/dem'),
+];
+
+// Attributes: the answer, then two other parts of the same sentence, so all three choices stand in it. What stands behind its noun must make no sense alone in front ("Aus Rom kam der Brief" does): the child is told to try that. What comes after "sein" (ist neu) is none.
+export const ATTRIBUTES = [
+    ...relative('attributeBefore', 6, 'Der kleine Drache schläft heute./kleine/heute/schläft|Mia isst gern süße Kirschen./süße/gern/isst|Ein lauter Knall weckte uns nachts./lauter/nachts/uns|Morgen wandern wir zum alten Schloss./alten/morgen/wandern'
+        + '|Die alte Uhr tickt leise./alte/leise/tickt|Papa kocht schnell eine heiße Suppe./heiße/schnell/kocht|Der neue Nachbar grüßt freundlich./neue/freundlich/grüßt|Ida trägt heute eine rote Mütze./rote/heute/trägt'
+        + '|Das müde Kind gähnt laut./müde/laut/gähnt|Im tiefen Wald ruft laut ein Uhu./tiefen/laut/ruft|Der Zug fährt durch einen langen Tunnel./langen/fährt/Tunnel|Opa repariert geduldig das kaputte Rad./kaputte/geduldig/repariert'
+        + '|Der Hund trinkt gierig frisches Wasser./frisches/gierig/trinkt|Der fleißige Biber arbeitet nachts./fleißige/nachts/arbeitet|Nachts leuchtet der volle Mond hell./volle/hell/leuchtet'),
+    ...relative('attributeOwner', 6, 'Das Fahrrad meiner Tante ist neu./meiner Tante/neu/das Fahrrad|Die Blätter des Baumes fallen bald./des Baumes/bald/die Blätter|Der Hund des Nachbarn bellt oft./des Nachbarn/oft/bellt'
+        + '|Wir hören das Rauschen des Meeres./des Meeres/wir/hören|Das Dach der Schule ist undicht./der Schule/undicht/das Dach|Morgen ist das Fest der Drachen./der Drachen/morgen/das Fest'
+        + '|Die Farbe der Blüte lockt Bienen an./der Blüte/Bienen/die Farbe|Der Anfang des Films war lustig./des Films/lustig/der Anfang|Tom kennt den Namen des Flusses./des Flusses/Tom/kennt'
+        + '|Die Stimme der Sängerin klingt hell./der Sängerin/hell/die Stimme|Am Ende des Weges steht ein Turm./des Weges/ein Turm/steht|Omas Kuchen schmeckt uns immer./Omas/immer/uns'),
+    ...relative('attributeBehind', 6, 'Das Haus am See gehört Oma./am See/Oma/gehört|Der Mann mit dem Bart winkt uns./mit dem Bart/uns/winkt|Die Brücke über den Fluss ist alt./über den Fluss/alt/die Brücke|Der Weg zur Burg endet am Tor./zur Burg/am Tor/endet'
+        + '|Die Tür zum Keller klemmt seit gestern./zum Keller/seit gestern/klemmt|Die Reise nach Rom beginnt am Montag./nach Rom/am Montag/beginnt|Das Buch über Wale liegt im Regal./über Wale/im Regal/liegt'
+        + '|Das Kleid mit Punkten gehört Mia./mit Punkten/Mia/gehört|Der Baum am Tor ist eine Eiche./am Tor/eine Eiche/ist|Die Angst vor Spinnen verging schnell./vor Spinnen/schnell/verging'
+        + '|Das Kind auf der Schaukel heißt Paul./auf der Schaukel/Paul/heißt|Der Vogel im Käfig ist ein Papagei./im Käfig/ein Papagei/ist|Die Lust auf Eis wächst im Sommer./auf Eis/im Sommer/wächst'),
+    ...relative('attributeClause', 6, 'Der Hund, der bellt, ist klein./der bellt/klein/der Hund|Das Kind, das lacht, heißt Emil./das lacht/Emil/heißt|Die Frau, die singt, ist berühmt./die singt/berühmt/die Frau'
+        + '|Der Apfel, den du isst, ist sauer./den du isst/sauer/der Apfel|Das Boot, das dort liegt, ist leck./das dort liegt/leck/das Boot|Die Stadt, in der wir wohnen, wächst./in der wir wohnen/wächst/die Stadt'
+        + '|Der Drache, der schläft, schnarcht./der schläft/schnarcht/der Drache|Das Lied, das Mia summt, ist alt./das Mia summt/alt/das Lied|Der Bus, der jetzt kommt, ist voll./der jetzt kommt/voll/der Bus'),
 ];
 
 // Apart or together. Only what has one spelling: nothing like "infrage / in Frage".

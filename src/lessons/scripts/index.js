@@ -8,7 +8,7 @@ import { afterHave, ifItRained, justNow, neverHaveI, oneStepBack, smallS, threeI
 import { backMoney, inThousands, pieceOfAUnit, smallLengths, smallLitres, smallWeights, twoRows, wayBack, whatHappens } from './everyday.js';
 import { askForIt, clapping, commaBefore, itIsDone, largeLetter, moreAndMost, moreThanOne, rightArticle, threeKinds, threeParts, twoInOne, whenItIs, whichOrThat, whoDoesIt } from './german.js';
 import { endOfLine, nearlyTheSame, sayItOn, whichLetterDecides } from './lookup.js';
-import { apartOrTogether, claimReasonCase, pictureOfWords, twoIntoOne, whatGivesItAway } from './usage.js';
+import { apartOrTogether, claimReasonCase, oldAdvice, pictureOfWords, staysBeside, twoIntoOne, whatGivesItAway } from './usage.js';
 import { lastMark, whatItWants, whatJoins, whoIsTalking } from './sentences.js';
 import { bracketsFirst, numbersThenX, xBelowBoth } from './fraction-terms.js';
 import { moreByWay, shorterAndShorter } from './rates.js';
@@ -240,7 +240,9 @@ const SCRIPTS = {
     'german:wordField': () => [nearlyTheSame],
     'german:wordBreak': () => [endOfLine],
     'german:idiom': () => [pictureOfWords],
+    'german:proverb': () => [oldAdvice],
     'german:relativeWord': () => [twoIntoOne],
+    'german:attribute': () => [staysBeside],
     'german:apartOrNot': () => [apartOrTogether],
     'german:argument': () => [claimReasonCase],
     'german:textKind': () => [whatGivesItAway],

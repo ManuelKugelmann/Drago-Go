@@ -43,7 +43,7 @@ export function forAYear(random) {
         steps: [
             { say: 'Die Bank leiht sich dein Geld. Dafür bekommst du Zinsen. Wie viel ist 1 % von deinem Geld?', line: `${whole(saved)} € : 100 = _ €`, answer: hundreds, help: 'Durch 100 teilen: Zwei Nullen fallen weg.' },
             { say: `Der Zinssatz sagt, wie viel Prozent es in einem Jahr gibt. Hier sind es ${rate} %.`, line: `${rate} · ${hundreds} € = _ €`, answer: year, help: `Nimm 1 % genau ${rate}-mal.` },
-            { say: `Eine andere Bank zahlt dir ${hundreds * other} € im Jahr. Wie hoch ist ihr Zinssatz?`, line: `${hundreds * other} : ${hundreds} = _ %`, answer: other, help: `Wie oft passt 1 %, also ${hundreds} €, hinein?` },
+            { say: `Eine andere Bank zahlt dir für dasselbe Geld ${hundreds * other} € im Jahr. Wie hoch ist ihr Zinssatz?`, line: `${hundreds * other} : ${hundreds} = _ %`, answer: other, help: `Wie oft passt 1 %, also ${hundreds} €, hinein?` },
         ],
         alone: turned ? { given: `${whole(saved)} € gespart, ${year} € Zinsen im Jahr`, line: 'Zinssatz: _ %', answer: rate, help: 'Rechne erst 1 % vom Geld aus.' } : { given, line: 'Zinsen in einem Jahr: _ €', answer: year, help: 'Rechne erst 1 % vom Geld aus.' },
     };

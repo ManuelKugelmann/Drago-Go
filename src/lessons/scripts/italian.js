@@ -9,12 +9,12 @@ export function endAndBeginning(random) {
     return {
         key: Object.values(word).join(),
         steps: [
-            { say: 'Bei jedem Wort sagt das Ende etwas: -o hat meistens il, -a hat meistens la.', draw: { words: [['*il* tren*o*', '*lo* *s*port'], ['*la* ros*a*', '*l’*ora']] }, once: true },
+            { say: 'Bei vielen Wörtern verrät das Ende den Artikel: -o hat meistens il, -a hat meistens la.', draw: { words: [['*il* nas*o*', '*lo* *s*port'], ['*la* ros*a*', '*l’*ora']] }, once: true },
             { say: 'Welcher Artikel passt nach dieser Regel?', ...ask('la', ['il']), help: 'Mit welchem Buchstaben hört es auf?', once: true },
             { say: 'Bei männlichen Wörtern zählt auch der Anfang: Vor z und vor s mit Konsonant steht lo.', ...ask('lo', ['il', 'la']), help: 'Schau auf die ersten beiden Buchstaben.' },
             { say: 'Vor einem Vokal wird der Artikel kurz und bekommt einen Apostroph.', ...ask(elided, ['il', 'lo']), help: 'Der Artikel und das Wort verschmelzen.' },
         ],
-        alone: { ...ask(last, shuffled(random, ['il', 'la', 'lo'].filter((one) => one !== last)).slice(0, 2)), help: 'Erst der Anfang: z, s oder ein Vokal? Dann das Ende.' },
+        alone: { ...ask(last, shuffled(random, ['il', 'la', 'lo'].filter((one) => one !== last)).slice(0, 2)), line: `${word[last]}: _`, help: 'Erst der Anfang: z, s mit Konsonant oder ein Vokal? Dann das Ende.' },
     };
 }
 
@@ -35,8 +35,8 @@ export function lastLetter(random) {
 
 /** canto, canti, canta: the end says who does it. */
 export function endSaysWho(random) {
-    const [stem, rest] = pick(random, ITALIAN_VERBS), ends = { Io: 'o', Tu: 'i', Lui: 'a', Noi: 'iamo' }, form = (who) => (stem.endsWith('i') && ends[who][0] === 'i' ? stem.slice(0, -1) : stem) + ends[who], last = pick(random, ['Io', 'Tu', 'Lui', 'Noi']);
-    const ask = (who) => ({ line: `${who} _ ${rest}.`, answer: form(who), wrong: Object.keys(ends).filter((other) => other !== who && other !== 'Noi').slice(0, 2).map(form) });
+    const [stem, rest] = pick(random, ITALIAN_VERBS), ends = { Io: 'o', Tu: 'i', Lui: 'a', Noi: 'iamo', Voi: 'ate', Loro: 'ano' }, several = ['Noi', 'Voi', 'Loro'], form = (who) => (stem.endsWith('i') && ends[who][0] === 'i' ? stem.slice(0, -1) : stem) + ends[who], last = pick(random, Object.keys(ends));
+    const ask = (who) => ({ line: `${who} _ ${rest}.`, answer: form(who), wrong: Object.keys(ends).filter((other) => other !== who && several.includes(other) === several.includes(who)).map(form) });
     return {
         key: stem,
         steps: [
@@ -51,15 +51,15 @@ export function endSaysWho(random) {
 
 /** ho mangiato, sono andato: which helper, and which end. */
 export function haveOrBe(random) {
-    const [done, what] = pick(random, ITALIAN_PAST.avere), [went, where] = pick(random, ITALIAN_PAST.essere), kind = random() < 0.5;
+    const [done, what, means] = pick(random, ITALIAN_PAST.avere), [went, where] = pick(random, ITALIAN_PAST.essere), kind = random() < 0.5;
     return {
         key: `${done},${went}`,
         steps: [
             { say: 'Geht es von einem Ort zum anderen, hilft „essere“, sonst meistens „avere“.', draw: { words: [['*ho* cantato', '*sono* venut*o*'], ['*ha* cantato', '*è* venut*a*']] }, once: true },
-            { say: `„${done[0].toUpperCase()}${done.slice(1)}“ hat nichts mit Gehen zu tun. Was hilft?`, line: `Ieri _ ${done} ${what}.`, answer: 'ho', wrong: ['sono'], help: 'Nimm „avere“: Wie heißt „ich habe“?' },
+            { say: `„${done[0].toUpperCase()}${done.slice(1)}“ (${means}) hat nichts mit Gehen zu tun. Was hilft?`, line: `Ieri _ ${done} ${what}.`, answer: 'ho', wrong: ['sono'], help: 'Nimm „avere“: Wie heißt „ich habe“?' },
             { say: 'Hier bewegt sich jemand von einem Ort zum andern.', line: `Ieri io _ ${went}o ${where}.`, answer: 'sono', wrong: ['ho'], help: 'Nimm „essere“: Wie heißt „ich bin“?' },
             { say: 'Bei „essere“ richtet sich das Ende nach der Person. Maria ist eine Frau.', line: `Maria è _ ${where}.`, answer: `${went}a`, wrong: [`${went}o`, `${went}e`], help: 'Es endet wie bei vielen Wörtern mit „la“.' },
         ],
-        alone: kind ? { line: `Anna e Sara sono _ ${where}.`, answer: `${went}e`, wrong: [`${went}i`, `${went}a`], help: 'Es sind mehrere Frauen: wie bei „le case“.' } : { line: `Ieri _ ${done} ${what}.`, answer: 'ho', wrong: ['sono', 'è'], help: 'Kommt hier jemand von einem Ort zum anderen?' },
+        alone: kind ? { line: `Anna e Sara sono _ ${where}.`, answer: `${went}e`, wrong: [`${went}i`, `${went}a`], help: 'Es sind mehrere Frauen: wie bei „le case“.' } : { line: `Ieri Anna _ ${done} ${what}.`, answer: 'ha', wrong: ['è', 'ho'], help: 'Kommt Anna hier von einem Ort zum anderen? Und wie heißt es bei „er“ und „sie“?' },
     };
 }

@@ -28,7 +28,7 @@
     scale: calc(1 / var(--near, 1));
     transform-origin: 50% 0;
     width: max-content;
-    max-width: 104px;
+    max-width: 112px;
     padding: calc(4px - var(--line)) calc(9px - var(--line)) calc(5px - var(--line));
     border: var(--line) solid transparent; /* letters only, no plank (owner, 2026-12-27) */
     color: #fff4dc;

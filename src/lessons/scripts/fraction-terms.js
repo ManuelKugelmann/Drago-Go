@@ -10,7 +10,7 @@ export function numbersThenX(random) {
         key: term,
         given: term,
         steps: [
-            { say: `Kürzen geht wie bei Brüchen mit Zahlen. Welche größte Zahl teilt ${top} und ${bottom}?`, line: `Teiler von ${top} und ${bottom}: _`, answer: by, help: `Geh die Teiler von ${top} durch, vom größten an.` },
+            { say: `Kürzen geht wie bei Brüchen mit Zahlen. Welches ist die größte Zahl, die ${top} und ${bottom} teilt?`, line: `Teiler von ${top} und ${bottom}: _`, answer: by, help: `Geh die Teiler von ${top} durch, vom größten an.` },
             { say: 'Teile die Zahl im Zähler dadurch.', line: `${top} : ${by} = _`, answer: above, help: `Denk an die ${by}er-Reihe.` },
             { say: 'Und die im Nenner.', line: `${bottom} : ${by} = _`, answer: below, help: `Auch das steht in der ${by}er-Reihe.` },
             { say: 'Jetzt das x: Oben steht eines, unten x · x. Eines davon kürzt sich weg. Was bleibt?', line: 'x/(x · x) = _', answer: '1/x', wrong: ['x', '1/x²'], help: 'Oben ist kein x mehr, unten noch eines.', once: true },

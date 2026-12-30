@@ -4,6 +4,7 @@ import { DIRECTIONS, drop, firstField, melted, roll, stuck } from '../src/games/
 import { ASKS, DROPS, SIZE, added, asksOf, bandFor, forgiven, isWon, joinedTo, mistakes, newRound, question, rowOf, shown } from '../src/games/double/rules.js';
 import { DOUBLE_BANDS, DOUBLE_TEXT } from '../src/data/double.js';
 import { topicsOf } from '../src/tasks/topics.js';
+import { factIn } from '../src/tasks/facts.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = [1, 2, 3, 4, 5, 6, 7, 10, 13];
@@ -245,4 +246,14 @@ test('who wins: who doubles right, also with one slip; not who guesses, and not 
 
 test('the same chance gives the same round', () => {
     for (const grade of GRADES) assert.deepEqual(newRound({ grade, random: seeded(5) }), newRound({ grade, random: seeded(5) }));
+});
+
+test('a doubling to know by heart (6 + 6 to 9 + 9) has its key for the practice; decimals, numbers below zero and larger ones have none', () => {
+    const keys = new Set();
+    for (const band of DOUBLE_BANDS) for (const start of band.starts) for (const a of rowOf(start, band.steps).slice(0, -1)) {
+        const key = factIn(`${a} + ${a}`);
+        assert.equal(key, Number.isInteger(a) && a >= 6 && a <= 9 ? `ten ${a} ${a}` : null, `${a} + ${a}`);
+        if (key) keys.add(key);
+    }
+    assert.ok(keys.size >= 2, [...keys].join(', '));
 });

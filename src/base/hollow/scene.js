@@ -147,7 +147,7 @@ export async function createHollowScene(canvas) {
         for (const { id, text, cost } of named) {
             const key = `${text}/${cost}/${nightly()}`;
             if (boards.get(id)?.key === key) continue;
-            const { picture, star } = wordsPicture(text, { cost, shape: boardShape(id), night: nightly() });
+            const { picture, star } = wordsPicture(text, { cost, shape: boardShape(id), night: nightly(), ratio: sceneRatio() });
             stage.remove(`words-${id}`);
             stage.mesh(`words-${id}`, wordsMesh(world, relief, id), picture, { edges: true });
             if (nightly()) stage.lightOn(`words-${id}`, [1, 1, 1]);

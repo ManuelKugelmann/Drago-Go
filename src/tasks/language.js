@@ -73,7 +73,7 @@ const hintsOf = new Map(Object.entries(HINTS).map(([id, lines]) => [LANGUAGE_KIN
 /** How to find the answer, for whoever has missed the task once (task.hint), or null. */
 export function hinted(kind, item, answer) {
     const facts = factsOf(kind, item, answer), given = item.word ?? item.text ?? '';
-    for (const line of [...(hintsOf.get(kind) ?? []), ...(RULE_HINTS[item.rule] ? [RULE_HINTS[item.rule]] : [])]) {
+    for (const line of [...(RULE_HINTS[item.rule] ? [RULE_HINTS[item.rule]] : []), ...(hintsOf.get(kind) ?? [])]) {
         const hint = filled(line, facts).trim();
         if (hint && (kind.groups || !givesAway(hint.replaceAll(`„${given}“`, ''), answer))) return endings(hint);
     }

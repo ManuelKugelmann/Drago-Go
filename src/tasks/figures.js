@@ -2,7 +2,7 @@
 //   { kind: 'field', of: 10 | 20, there, more | off }   dots in the field of ten or twenty: some are there, some come, or the last ones go
 //   { kind: 'rows', of, groups, rest, off, half, says } rows of `of` dots, in groups that are reckoned one after the other; rest: dots in a row that is not full;
 //                                                       off: the last group goes; half: it is only there to be halved
-//   { kind: 'line', from, jumps, zero, asked, clock }   jumps on the number line; zero: it is passed on the way; asked: 'end' or 'way', a "?" stands there; clock: the numbers are minutes of the day
+//   { kind: 'line', from, jumps, zero, asked, clock }   jumps on the number line; zero: it is passed on the way; asked: 'end', 'way' or which one of several jumps, a "?" stands there; clock: the numbers are minutes of the day
 // hint: what is different while the task is still open: the same figure helps after the first miss (hintOf) and does not say the answer.
 import { MINUS, whole } from './notation.js';
 import { EASY, FEW, places, toTen } from './why.js';

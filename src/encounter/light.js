@@ -16,7 +16,7 @@ const SKY = { dry: [0.72, 0.76, 0.82], wet: [0.6, 0.65, 0.72] }; // the colour o
 const FOG = { color: [0.86, 0.89, 0.92], near: 8.6, far: [260, 42], faded: 2, dim: 0.6 }; // it begins behind the dragon; how far one sees, without and with all of it: the hills stay as a pale edge; by night it is greyer than the light (faded: times as the paintings) and darker (dim)
 const mix = (from, to, share) => from + (to - from) * share;
 /** How overcast it is, 0..1. */
-export const greyOf = (clouds) => Math.max(0, (clouds - OVERCAST.from) / (1 - OVERCAST.from));
+const greyOf = (clouds) => Math.max(0, (clouds - OVERCAST.from) / (1 - OVERCAST.from));
 
 /** A golden light behind clouds: what red has more than blue is spread over all three. */
 const COOLS = [-0.6, -0.2, 0.4], cooled = (colour, grey) => colour.slice(0, 3).map((one, i) => one + COOLS[i] * grey * Math.max(0, colour[0] - colour[2]));

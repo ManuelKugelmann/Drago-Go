@@ -25,7 +25,7 @@ export const WORDS_BY_KIND = [
         'an', 'in', 'von', 'für', 'aus', 'nach', 'entlang', 'innerhalb']),
     ...sorted('Konjunktion', ['und', 'oder', 'aber', 'denn', 'sondern', 'weil', 'dass', 'obwohl', 'wenn', 'bevor', 'nachdem', 'falls', 'sobald', 'ob', 'sowie', 'sodass', 'indem', 'solange']),
     ...sorted('Adverb', ['heute', 'gestern', 'hier', 'dort', 'oben', 'unten', 'oft', 'immer', 'nie', 'gern', 'sehr', 'bald', 'draußen', 'vielleicht', 'manchmal', 'sofort', 'überall',
-        'morgens', 'abends', 'damals', 'jetzt', 'links', 'rechts', 'hinten', 'vorne', 'innen', 'außen', 'deshalb', 'trotzdem', 'leider', 'kaum', 'ziemlich', 'fast', 'dorthin', 'hierher', 'nirgends', 'meistens']),
+        'morgens', 'abends', 'damals', 'jetzt', 'links', 'rechts', 'hinten', 'vorne', 'innen', 'außen', 'deshalb', 'trotzdem', 'darum', 'nebenan', 'zuerst', 'bisher', 'dorthin', 'hierher', 'nirgends', 'meistens']),
     ...sorted('Numerale', ['zwei', 'sieben', 'zwölf', 'hundert', 'tausend', 'erster', 'dritter', 'zehnter', 'drei', 'fünf', 'elf', 'zwanzig', 'dreißig', 'neunzig', 'zweiter', 'fünfter', 'achter']),
 ].map(withSecond);
 
@@ -314,7 +314,7 @@ const REPORTED = [
 // Text, the form, the two that are no Konjunktiv. Not with "ich habe", "wir kommen": those look like a Konjunktiv, too.
 const ONLY_THOUGHT = [
     'Wenn er Zeit ___, käme er mit./hätte/hat/hatte|Wenn ich du ___, bliebe ich hier./wäre/bin/war|Ach, ___ ich doch fliegen!/könnte/kann/konnte|Er ___ gern ein Eis./hätte/hat/hatte',
-    'Wenn es wärmer ___, gingen wir baden./wäre/ist/war|Beinahe ___ ich hingefallen./wäre/bin/war|Fast ___ er den Bus verpasst./hätte/hat/hatte|Wenn sie ___, freute ich mich./käme/kommt/kam',
+    'Wenn es wärmer ___, gingen wir baden./wäre/ist/war|Beinahe ___ ich hingefallen./wäre/bin/war|Fast ___ er den Bus verpasst./hätte/hat/hatte|Wenn sie ___, wäre ich froh./käme/kommt/kam',
     'Wenn er mehr ___, wäre er fit./schliefe/schläft/schlief|Wenn er Flügel ___, flöge er./hätte/hat/hatte|Hätte er Flügel, ___ er davon./flöge/fliegt/flog|Wenn er Hunger hätte, ___ er mit./äße/isst/aß',
     'Hätte sie Durst, ___ sie etwas./tränke/trinkt/trank|Wenn es ein Buch ___, läse er es./gäbe/gibt/gab|Ohne Regen ___ es keine Pfützen./gäbe/gibt/gab|Wenn er den Weg ___, ginge er allein./wüsste/weiß/wusste',
     'Ich ___ gern, wie das geht./wüsste/weiß/wusste|Sie ___ gern ans Meer fahren./würde/wird/wurde|Ohne dich ___ er nie fertig./würde/wird/wurde|Wenn ich ___, bliebe ich länger./dürfte/darf/durfte',
@@ -369,7 +369,7 @@ export const FIGURES = [
     // a personification is a kind of metaphor: for these "Metapher" counts as right, too
     ...sorted('Personifikation', ['Die Sonne lacht.', 'Der Wind flüstert.', 'Die Blätter tanzen.', 'Der Himmel weint.', 'Die Zeit rennt.', 'Der Mond wacht über uns.',
         'Der Wecker schreit.', 'Die Wellen umarmen den Strand.', 'Der Bach erzählt Geschichten.', 'Die Tür ächzt müde.',
-        'Der Sturm brüllt.', 'Die Sterne zwinkern.', 'Der Winter klopft an.', 'Die Stadt schläft.', 'Das Feuer frisst das Holz.',
+        'Der Sturm brüllt.', 'Die Sterne zwinkern.', 'Der Winter klopft an.', 'Die Stadt schläft.', 'Das Feuer tanzt im Kamin.',
         'Der Nebel kriecht ins Tal.', 'Die Blumen nicken im Wind.', 'Das Haus wartet auf uns.', 'Der Frühling malt Farben.', 'Der Motor hustet.', 'Der Berg schaut ins Tal.',
         'Die Angst packt ihn.', 'Das Glück lächelt ihr zu.', 'Die alte Treppe stöhnt.', 'Der Herbst schüttelt die Bäume.', 'Der Regen trommelt ungeduldig.']).map((item) => ({ ...item, also: ['Metapher'] })),
     ...sorted('Vergleich', ['stark wie ein Bär', 'schnell wie der Wind', 'schlau wie ein Fuchs', 'still wie ein Mäuschen', 'Sie schwimmt wie ein Fisch.', 'kalt wie Eis',
@@ -578,7 +578,7 @@ export const DEVICES = [
         'Bald ist Mai, bald kommt der Sommer.', 'Jeder darf reden, jeder darf fragen.', 'Endlich ist Sommer, endlich ist frei!']),
     ...sorted('Antithese', ['Heute lacht er, morgen weint er.', 'Der Wahn ist kurz, die Reu ist lang.', 'Alle reden, keiner hört zu.', 'Außen ist er hart, innen ist er weich.',
         'Sie liebt den Tag, er liebt die Nacht.', 'Der Anfang war laut, das Ende leise.', 'Sein Kopf sagt Ja, sein Herz sagt Nein.', 'Arm an Geld, doch reich an Ideen.',
-        'Vorne ist es hell, hinten ist es dunkel.', 'Der eine gibt, der andere nimmt.', 'Reden ist Silber, Schweigen ist Gold.', 'Klein ist der Mann, groß ist sein Mut.']),
+        'Vorne ist es hell, hinten ist es dunkel.', 'Der eine gibt, der andere nimmt.', 'Reden ist Silber, Schweigen ist Gold.', 'Klein ist das Kind, groß ist sein Mut.']),
 ].map((item) => (FITS_TOO[item.text] ? { ...item, also: FITS_TOO[item.text] } : item));
 
 export const REGISTER_NAMES = ['Fachsprache', 'Jugendsprache', 'Dialekt'];

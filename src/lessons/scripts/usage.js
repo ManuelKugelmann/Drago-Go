@@ -1,5 +1,5 @@
-// Lessons about using the language: idioms, relative clauses, writing apart or together, arguments, kinds of text. A script picks its own rows and gives the steps in which a dragon shows it (plan.js: round); *a* is written in red. Pure.
-import { DOING, JOINED, SCENES, SIGNS } from '../../data/lessonUsage.js';
+// Lessons about using the language: idioms, proverbs, relative clauses, attributes, writing apart or together, arguments, kinds of text. A script picks its own rows and gives the steps in which a dragon shows it (plan.js: round); *a* is written in red. Pure.
+import { DOING, JOINED, LEARNED, SCENES, SIGNS, TURNED } from '../../data/lessonUsage.js';
 import { ARGUMENT_NAMES, MATTERS } from '../../data/german-usage.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 
@@ -27,6 +27,21 @@ export function pictureOfWords(random) {
     };
 }
 
+const SAYINGS = LEARNED.map(([, , , , saying]) => saying), MEANT = LEARNED.map(([, , lesson]) => lesson);
+/** Something happens, somebody learns from it, and there is an old sentence for just that. */
+export function oldAdvice(random) {
+    const [[scene, asked, lesson, wrong, saying, look], [, , other, , last]] = shuffled(random, LEARNED);
+    return {
+        key: saying,
+        steps: [
+            { say: 'Ein Sprichwort ist ein fester Satz, den viele kennen. Es steckt eine Lehre darin.', draw: { words: [['*Aller Anfang ist schwer.*'], ['bedeutet: Neues fällt schwer.']] }, once: true },
+            { say: `Lies, was da passiert ist. ${asked}`, draw: onPage(scene), line: '_', answer: lesson, wrong, help: 'Stell dir vor, du bist dabei. Was würdest du sagen?' },
+            { say: 'Dazu gibt es ein Sprichwort. Welches passt?', line: '_', answer: saying, wrong: without(random, SAYINGS, saying), help: look },
+        ],
+        alone: { say: 'Ganz allein: Was bedeutet dieses Sprichwort?', draw: onPage(last), line: 'Es bedeutet: _', answer: other, wrong: without(random, MEANT, other), help: 'Wann sagt jemand so etwas?' },
+    };
+}
+
 /** Two sentences with the same noun become one: what stood before the noun leads the clause. */
 export function twoIntoOne(random) {
     const [first, second, noun, line, answer, wrong] = pick(random, JOINED), [before, after] = second.split(noun);
@@ -44,7 +59,7 @@ export function twoIntoOne(random) {
 /** Noun and verb stay two words, until something before them makes one noun of them. */
 export function apartOrTogether(random) {
     const [noun, verb, apart, asNoun] = pick(random, DOING), forms = [`${noun} ${verb}`, `${noun}${verb}`, `${noun.toLowerCase()}${verb}`];
-    const ask = (which, line) => ({ line, answer: forms[which], wrong: forms.filter((_, i) => i !== which), help: 'Steht „das“, „beim“ oder „zum“ davor? Nur dann ist es ein Nomen.' });
+    const ask = (which, line) => ({ line, answer: forms[which], wrong: forms.filter((_, i) => i !== which), help: 'Steht „das“, „beim“ oder „zum“ davor? Dann ist es ein Nomen.' });
     return {
         key: noun,
         steps: [
@@ -56,7 +71,7 @@ export function apartOrTogether(random) {
     };
 }
 
-const ASKS = ['Sagt da jemand, was er meint?', 'Welche Frage beantwortet das: warum?', 'Ist das einmal so geschehen?'];
+const ASKS = ['Sagt da jemand, was er meint?', 'Beantwortet das die Frage: Warum?', 'Wird da von einem einzelnen Fall erzählt?'];
 /** What somebody thinks, why, and one case of it: always about the same matter. */
 export function claimReasonCase(random) {
     const matter = pick(random, MATTERS), ask = (which) => ({ line: '_', answer: ARGUMENT_NAMES[which], wrong: without(random, ARGUMENT_NAMES, ARGUMENT_NAMES[which]), help: ASKS[which] }), last = integer(random, 0, 2);
@@ -83,5 +98,20 @@ export function whatGivesItAway(random) {
             { say: 'Und welche Textsorte ist das also?', ...named },
         ],
         alone: { say: 'Ganz allein: Welche Textsorte ist das?', draw: onPage(other), ...named },
+    };
+}
+
+/** The sentence is turned round: what stays beside its noun is the attribute, what can go alone is a part of the sentence. */
+export function staysBeside(random) {
+    const [[given, turned, which, noun, attribute, alone, verb], [other, , , beside, right, goes, does]] = shuffled(random, TURNED);
+    return {
+        key: given,
+        steps: [
+            { say: `Ein Attribut beschreibt ein Nomen genauer. ${which} ist hier gemeint?`, draw: { words: [[given]] }, line: `gehört zu „${noun}“: _`, answer: attribute, wrong: [alone, verb], help: `Frag: „${which}?“ Welcher Teil gibt die Antwort?` },
+            { say: `Mach die Probe und stell den Satz um. Was ist mit „${noun}“ mitgewandert?`, draw: { words: [[given], [turned]] }, line: 'mitgewandert: _', answer: attribute, wrong: [alone], help: `Such „${noun}“ im neuen Satz. Was steht wieder daneben?` },
+            { say: 'Und was steht jetzt ganz allein vorne?', line: 'allein vorne: _', answer: alone, wrong: [attribute], help: 'Lies den unteren Satz bis zum Verb.' },
+            { say: 'Was allein wandern kann, ist ein Satzglied. Was beim Nomen bleibt, ist ein Attribut.', line: `„${alone}“: _`, answer: 'Satzglied', wrong: ['Attribut'], help: 'Konnte es allein wandern?' },
+        ],
+        alone: { say: 'Und jetzt ganz allein! Welches ist das Attribut?', draw: { words: [[other]] }, line: 'Attribut: _', answer: right, wrong: [goes, does], help: `Stell den Satz in Gedanken um. Was bleibt bei „${beside}“?` },
     };
 }

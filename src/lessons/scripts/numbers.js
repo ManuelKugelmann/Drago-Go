@@ -23,7 +23,7 @@ export function pairOfTen(random, grade) {
 /** 8 + 5: first the ten is filled, then comes the rest. In class 2 with tens before it. */
 export function overTheTen(random, grade) {
     const a = integer(random, 7, 9), gap = 10 - a, b = integer(random, gap + 1, 9), rest = b - gap, tens = grade > 1 ? integer(random, 1, 7) * 10 : 0, [from, ten, to] = [tens + a, tens + 10, tens + a + b];
-    const seen = (more) => (tens ? { figure: { kind: 'line', from, jumps: more > gap ? [gap, rest] : [gap], ...(more ? {} : { asked: 'way' }) } } : field(20, a, more ? { more } : {}));
+    const seen = (more) => (tens ? { figure: { kind: 'line', from, jumps: more > gap ? [gap, rest] : [gap], ...(more ? more > gap && { asked: 'end' } : { asked: 'way' }) } } : field(20, a, more ? { more } : {}));
     return {
         key: `${from}+${b}`,
         given: `${from} + ${b}`,
@@ -158,7 +158,7 @@ export function twiceAndHalf(random, grade) {
             key: `${one}`,
             steps: [
                 { say: `Verdoppeln heißt: noch einmal dasselbe. Oben liegen ${one}, unten auch. Wie viele sind es?`, draw: rows(one, [1, 1], [`${one}`, `${one}`]), line: `${one} + ${one} = _`, answer: 2 * one, help: `Zähl von ${one} aus weiter.` },
-                { say: 'Halbieren geht zurück: Alle liegen in zwei gleichen Reihen. Wie viele sind in einer?', line: `Hälfte von ${2 * one}: _`, answer: one, help: 'Zähl nur die obere Reihe.' },
+                { say: 'Halbieren geht zurück: Alle liegen in zwei gleichen Reihen. Wie viele sind in einer?', draw: rows(one, [1, 1], ['', '']), line: `Hälfte von ${2 * one}: _`, answer: one, help: 'Zähl nur die obere Reihe.' },
             ],
             alone: { line: `${one} + ${one} = _`, answer: 2 * one, help: 'Stell dir zwei gleiche Reihen vor.', helped: rows(one, [1, 1], ['', '']) },
         };
@@ -189,7 +189,7 @@ export function nextDoor(random, grade) {
                 { say: 'Und welcher Zehner liegt davor?', draw: null, line: `Zehner davor: _`, answer: under, help: `Mach aus der ${n % 10} hinten eine Null.` },
             ]),
         ],
-        alone: grade < 2 ? { line: `vor ${n} steht _`, answer: n - 1, help: 'Zähl eins zurück.' } : { line: `Zehner nach ${n}: _`, answer: under + 10, help: 'Zähl weiter, bis hinten eine Null steht.' },
+        alone: grade < 2 ? { line: `vor ${n} steht _`, answer: n - 1, help: 'Zähl eins zurück.', helped: null } : { line: `Zehner nach ${n}: _`, answer: under + 10, help: 'Zähl weiter, bis hinten eine Null steht.' },
     };
 }
 
@@ -243,7 +243,7 @@ export function goesOn(random, grade) {
         key: all.join(),
         steps: [
             { say: `${all.slice(0, 3).join(', ')} … Was passiert von der ersten Zahl zur zweiten?`, draw: jumps(all[0], [by], { asked: 'way' }), line: `${all[0]} ${sign} _ = ${all[1]}`, answer: step, help: down ? 'Die Zahlen werden kleiner. Wie viel geht weg?' : 'Wie viel kommt dazu?' },
-            { say: 'Prüf es an der nächsten Stelle. Ist es dort genauso?', draw: jumps(all[0], [by, by]), line: `${all[1]} ${sign} _ = ${all[2]}`, answer: step, help: 'Es ist wieder derselbe Schritt.' },
+            { say: 'Prüf es an der nächsten Stelle. Ist es dort genauso?', draw: jumps(all[0], [by, by], { asked: 1 }), line: `${all[1]} ${sign} _ = ${all[2]}`, answer: step, help: 'Es ist wieder derselbe Schritt.' },
             { say: 'Es ist immer derselbe Schritt. Wie heißt also die nächste Zahl?', draw: jumps(all[0], [by, by, by], { asked: 'end' }), line: `${all.slice(0, 3).join(', ')}, _`, answer: all[3], help: `Rechne ${all[2]} ${sign} ${step}.` },
         ],
         alone: { line: `${all.slice(0, 3).join(', ')}, _`, answer: all[3], help: 'Was passiert von Zahl zu Zahl?' },
