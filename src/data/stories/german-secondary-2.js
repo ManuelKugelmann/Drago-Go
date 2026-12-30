@@ -67,7 +67,7 @@ export const GERMAN_SECONDARY_2 = [
         ] },
     ] },
     { id: 'vergessen', from: 10, to: 13, place: 'encounter-sky', title: 'Vom Nutzen des Vergessens', pages: [
-        { say: ['Der Psychologe Hermann Ebbinghaus lernte um 1880 im Selbstversuch endlose Reihen sinnloser Silben auswendig.', 'Dann maß er, wie viel Mühe es ihn nach einer Stunde, einem Tag, einem Monat kostete, sie aufzufrischen.', 'Das Ergebnis war ernüchternd: Schon nach einer Stunde war mehr als die Hälfte der Arbeit umsonst gewesen.', 'Danach aber wurde die Kurve flach, und was die erste Woche überstand, hielt sich hartnäckig.'], asks: [
+        { say: ['Der Psychologe Hermann Ebbinghaus lernte um 1880 im Selbstversuch endlose Reihen sinnloser Silben auswendig.', 'Dann maß er, wie viel Mühe es ihn nach einer Stunde, einem Tag, einem Monat kostete, sie aufzufrischen.', 'Das Ergebnis war ernüchternd: Schon nach einer Stunde war rund die Hälfte der Arbeit umsonst gewesen.', 'Danach aber wurde die Kurve flach, und was die erste Woche überstand, hielt sich hartnäckig.'], asks: [
             ['Warum wählte er wohl sinnlose Silben?', 0, 'Vorwissen sollte nicht helfen.', ['Er hatte keine Bücher.', 'Sie sind leichter zu merken.', 'Er wollte dichten.']],
             ['Wie verläuft das Vergessen nach dem Text?', [2, 3], 'anfangs schnell, dann immer langsamer', ['immer gleich schnell', 'anfangs langsam, dann schnell', 'ganz ohne Regel']],
             ['Wer war die Versuchsperson?', 0, 'er selbst', ['seine Schüler', 'ein Kind', 'hundert Freiwillige']],

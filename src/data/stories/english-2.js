@@ -33,7 +33,7 @@ export const ENGLISH_2 = [
             ['What does the text compare pitch with?', 2, 'water', ['honey', 'sand', 'glass']],
             ['How long did the first drop take?', 0, 'about eight years', ['about ten years', 'three years', 'eight weeks']],
         ] },
-        { say: ['For decades nobody saw a single drop actually fall.', 'In 1988 John Mainstone, who looked after the experiment, went out to get a drink and missed it by minutes.', 'In 2000 a camera was watching day and night, and it failed at exactly the wrong moment.', 'Mainstone cared for the funnel for about fifty years and never saw it happen.'], asks: [
+        { say: ['For decades nobody saw a single drop actually fall.', 'In 1988 John Mainstone, who looked after the experiment, went out to get a drink, and when he came back, the drop had fallen.', 'In 2000 a camera was watching day and night, and it failed at exactly the wrong moment.', 'Mainstone cared for the funnel for about fifty years and never saw it happen.'], asks: [
             ['What went wrong in 2000?', 2, 'The camera failed.', ['The funnel broke.', 'Somebody moved the pitch.', 'The drop never fell.']],
             ['Which word describes Mainstone’s story best?', [1, 3], 'ironic', ['heroic', 'violent', 'ordinary']],
             ['Which sentence sums up his bad luck?', 3],
