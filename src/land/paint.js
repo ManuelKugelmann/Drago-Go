@@ -215,10 +215,7 @@ export function createPainter(canvas, { ground, seed, time, light, changed }) {
     function built(at, of) {
         const kinds = SOFT.filter((kind) => of[kind].length), kindAt = (x, y) => { const { kind } = at(x, y); return SOFT.includes(kind) ? kind : null; };
         bedding(at, kinds.flatMap((kind) => of[kind]));
-        for (const kind of kinds) {
-            const { fill, joint, rim } = looks[kind], { shade: dark, light: bright } = BLOCKS[kind];
-            pieces(kind, of[kind], kindAt, { body: tiles(kind, 0, 0) ?? fill, joint, shade: `rgb(40 30 24 / ${dark})`, light: `rgb(${gleam} / ${bright})`, marks: rim }, left, top);
-        }
+        for (const kind of kinds) pieces(kind, of[kind], kindAt, { look: looks[kind], body: tiles(kind, 0, 0) ?? looks[kind].fill, gleam }, left, top);
     }
 
     /** Grass on the cells of lawn: blades of several greens and heights, the same ones every time. */

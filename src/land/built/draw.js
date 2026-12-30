@@ -9,6 +9,7 @@ import { straw } from './straw.js';
 const KINDS = { stone: { shapes: stone, soft: 0.28 }, plank: { shapes: boards, soft: 0 }, thatch: { shapes: straw, soft: 0.2, hangs: true } };
 const LAYERS = ['joint', 'body', 'shade', 'light', 'marks'];
 const LINE = 3, CAST = 0.5; // px round a body that are joint; how strong the shade is that a hanging row casts on the one below
+const DARK = '40 30 24', DAY = '255 250 235'; // the strokes of shade, and of light by day
 const KEPT = 6000; // cells whose pieces are remembered: a wide window from far shows some thousand
 
 function add(path, points, spot, soft) {
@@ -22,10 +23,11 @@ function add(path, points, spot, soft) {
 }
 
 /**
- * seed: of the land; spotOf(x, y): where a point of the land lies from the land's nought, px.
- * -> draw(kind, cells, kindAt(x, y): what is built there or null, colours: { body, joint, shade, light, marks }: as a pen takes them that stands at the land's nought, left, top: where the nought lies)
+ * seed: of the land; spotOf(x, y): where a point of the land lies from the land's nought, px; line: of the joint round a piece, px.
+ * -> draw(kind, cells, kindAt(x, y): what is built there or null, { look: the material's in the light (data/land.js), body: its painting as a pen takes it that stands at the land's nought, gleam: the light on things, 'r g b' },
+ *         left, top: where the nought lies)
  */
-export function createBuilt(pen, { seed, spotOf }) {
+export function createBuilt(pen, { seed, spotOf, line = LINE }) {
     const kept = new Map();
     function piecesOf(kind, x, y, kindAt) {
         const there = (dx, dy) => Boolean(kindAt(x + dx, y + dy)), corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([dx, dy]) => there(dx, 0) && there(0, dy) && there(dx, dy));
@@ -44,8 +46,8 @@ export function createBuilt(pen, { seed, spotOf }) {
         return pieces;
     }
     /** One row of pieces, or all of them where none lies over another. */
-    function course(kind, cells, kindAt, colours) {
-        const { tints } = BLOCKS[kind], all = Object.fromEntries(LAYERS.map((layer) => [layer, new Path2D()])), toned = tints.map(() => new Path2D());
+    function course(kind, cells, kindAt, { look, body, gleam = DAY }) {
+        const { tints, light, shade } = BLOCKS[kind], all = Object.fromEntries(LAYERS.map((layer) => [layer, new Path2D()])), toned = tints.map(() => new Path2D());
         for (const [x, y] of cells) {
             for (const { tone, paths } of piecesOf(kind, x, y, kindAt)) {
                 for (const layer of LAYERS) all[layer].addPath(paths[layer]);
@@ -54,15 +56,17 @@ export function createBuilt(pen, { seed, spotOf }) {
         }
         const paint = (colour, path) => { pen.fillStyle = colour; pen.fill(path); };
         pen.globalAlpha = KINDS[kind].hangs ? CAST : 1;
-        paint(colours.joint, all.joint);
+        paint(look.joint, all.joint);
         pen.globalAlpha = 1;
-        pen.strokeStyle = colours.joint;
-        pen.lineWidth = LINE;
+        pen.strokeStyle = look.joint;
+        pen.lineWidth = line;
         pen.lineJoin = 'round';
         pen.stroke(all.body);
-        paint(colours.body, all.body);
+        paint(body, all.body);
         toned.forEach((path, n) => paint(tints[n], path));
-        for (const layer of ['shade', 'light', 'marks']) paint(colours[layer], all[layer]);
+        paint(`rgb(${DARK} / ${shade})`, all.shade);
+        paint(`rgb(${gleam} / ${light})`, all.light);
+        paint(look.rim, all.marks);
     }
     return function draw(kind, cells, kindAt, colours, left, top) {
         const rows = new Map([[0, cells]]);
