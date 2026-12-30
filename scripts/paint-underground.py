@@ -1,5 +1,5 @@
 """What the endless land behind the garden is made of underground, seen from the side: public/art/land/earth.webp (1024 x 1024: most of what one sees is earth, so nothing in it comes back soon),
-root.webp and vein.webp (512 x 512). They go on over all four edges. The earth is that of the farm (paint-soil.py: clods with their own slant, in the light from the upper left), the stones and the crystals in it are painted ones of ours.
+root.webp, vein.webp and fibre.webp (512 x 512). They go on over all four edges. The earth is that of the farm (paint-soil.py: clods with their own slant, in the light from the upper left), the stones and the crystals in it are painted ones of ours.
 
   python scripts/paint-underground.py [folder] [name ...]     writes the sheets, or only pictures to look at into the folder
 """
@@ -15,7 +15,7 @@ from joinery import ART
 
 soil = importlib.import_module('paint-soil')
 step, mix, soft, drift, clods, lit, toned = soil.step, soil.mix, soil.soft, soil.drift, soil.clods, soil.lit, soil.toned
-MEAN = {'earth': (123, 89, 58), 'root': (116, 87, 61), 'vein': (142, 141, 148)}  # their colour at large: that of the material (LOOKS in src/data/land.js) with what lies in it
+MEAN = {'earth': (123, 89, 58), 'root': (116, 87, 61), 'vein': (142, 141, 148), 'fibre': (98, 111, 54)}  # their colour at large: that of the material (LOOKS in src/data/land.js) with what lies in it
 DRUSES = ((262, 300, 190, 18), (610, 120, 150, -34), (900, 420, 205, 8), (520, 560, 170, 40), (160, 760, 200, -20), (720, 820, 185, 24), (985, 930, 150, -48), (395, 985, 150, 6))  # px in the vein: where they sit in the crevices of the rock, how long the longest crystal is, how it leans
 STONES = ('encounter/rock-sand', 'encounter/rock-sand-2', 'encounter/rock-sand-3', 'things/material-stone')
 
@@ -124,11 +124,23 @@ def vein():
     return colour
 
 
-SHEETS = {'earth': earth, 'root': root, 'vein': vein}
+def fibre():
+    """Long grass, tuft before tuft: the painted one of the meadow, lying over to one side or the other; some of it dry, like the sheaf in the purse."""
+    soil.sheet(512, 1536); rng = np.random.default_rng(6); high = soil.H // 3; colour = np.zeros((soil.H, soil.W, 3), np.float32) + np.float32((40, 48, 24)); tuft = Image.open(ART / 'encounter/grass.webp').convert('RGBA'); rows = 10
+    tufts = sorted((high / rows * (row + rng.uniform(-0.25, 0.25)), soil.W / 5 * (k + row % 2 / 2 + rng.uniform(-0.2, 0.2)), rng.uniform(0.38, 0.5) * soil.W, rng.uniform(-38, 38), rng.random(), rng.uniform(0.86, 1.1)) for row in range(rows) for k in range(5))
+    for down in (0, high, 2 * high):  # three times one below the other; the middle one is kept, so that the upper edge lies before the lower one
+        for y, x, wide, turn, dry, bright in tufts:
+            one = tuft.transpose(Image.FLIP_LEFT_RIGHT) if x % 2 < 1 else tuft; one = one.resize((round(wide), round(wide * tuft.height / tuft.width)), Image.LANCZOS).rotate(turn, Image.BICUBIC, expand=True); a = np.asarray(one, np.float32); there = a[..., 3] / 255; grey = a[..., :3].mean(2, keepdims=True)
+            share, tint = (0.62, (1.36, 1.2, 0.66)) if dry > 0.76 else (0.5, (1.08, 1.12, 0.58)); own = (a[..., :3] * (1 - share) + grey * np.float32(tint) * share) * bright; foot = step(0, 0.75, np.linspace(1, 0, there.shape[0])[:, None]); left, top = round(x - one.width / 2), round(y + down - one.height * 0.8)
+            cast = cv2.GaussianBlur(np.roll(there, (9, 7), (0, 1)), (0, 0), 6); on(colour, np.broadcast_to(np.float32((34, 42, 22)), own.shape), cast * 0.5, left, top); on(colour, own * (0.42 + 0.58 * foot)[..., None], there, left, top)
+    return colour[high:2 * high]
+
+
+SHEETS = {'earth': earth, 'root': root, 'vein': vein, 'fibre': fibre}
 
 if __name__ == '__main__':
     folder = next((Path(one) for one in sys.argv[1:] if Path(one).is_dir()), None)
     for name in [one for one in sys.argv[1:] if one in SHEETS] or SHEETS:
-        colour = SHEETS[name](); colour *= np.float32(MEAN[name]) / colour.mean((0, 1)); picture = Image.fromarray(cv2.resize(colour.clip(0, 255).astype(np.uint8), (soil.W // soil.FINE, soil.H // soil.FINE), interpolation=cv2.INTER_AREA))
+        colour = SHEETS[name](); colour *= np.float32(MEAN[name]) / colour.mean((0, 1)); picture = Image.fromarray(cv2.resize(colour.clip(0, 255).astype(np.uint8), (colour.shape[1] // soil.FINE, colour.shape[0] // soil.FINE), interpolation=cv2.INTER_AREA))
         if folder: picture.save(folder / f'{name}.png'); continue
         file = ART / f'land/{name}.webp'; picture.save(file, quality=78, method=6); print(name, file.stat().st_size)
