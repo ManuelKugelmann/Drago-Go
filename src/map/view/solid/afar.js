@@ -3,7 +3,7 @@
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, ShaderMaterial } from 'three';
 import { FEWER_M, SLICES } from '../../three/afar.js';
 import { createBoxes, mayBeSeen } from '../../three/slices.js';
-import { CLOUDS, FAR, HAZE, PLACE, SKIN, skinned } from './materials.js';
+import { CLOUDS, CUT, FAR, HAZE, PLACE, SKIN, skinned } from './materials.js';
 
 /** It takes so many metres until one is gone, and what is painted afar grows: twice as large so far away (country.js). */
 const GOING_M = 260, TWICE_M = 6000;
@@ -102,16 +102,18 @@ function clumpMaterial(skins, up) {
                 // no edge of a crown is smooth: where it turns away the leaves end in dabs
                 float facing = dot(out_, normalize(cameraPosition - vec3(vAt, 0.0)));
                 float broad = step(0.30, fract(vOwn * 7.3)), bare = season.w * broad; // the others are conifers
-                if (facing < mix(0.75, 1.05, bare) * (by.b - 0.24)) discard;
-                // bare twigs are a loose net
-                if (bare > 0.5 && by.g > 0.66) discard;
-                float tone = 0.24 + 0.46 * dot(out_, sunAt) + 0.62 * (by.b - 0.36) - 0.16 * (1.0 - smoothstep(0.0, 0.5, vUp));
+                if (facing < 0.75 * (by.b - 0.24)) discard;
+                // the land shines through bare twigs, most of all at the edge, where there are few
+                float held = mix(1.0, smoothstep(-0.10, 0.75, facing) * (0.62 + 0.36 * smoothstep(0.24, 0.66, by.b)), bare);
+                if (held < 0.2) discard;
+                float tone = 0.24 + 0.46 * dot(out_, sunAt) + 0.62 * (by.b - 0.36) - 0.16 * (1.0 - smoothstep(0.0, 0.5, vUp)); tone = mix(tone, 0.5, 0.6 * bare);
                 vec3 warm = mix(vec3(1.0), vec3(1.10, 1.0, 0.84), step(0.76, vOwn));
                 vec3 c = mix(vec3(0.15, 0.29, 0.26), vec3(0.27, 0.42, 0.28), smoothstep(0.24, 0.46, tone));
                 c = woodIn(mix(c, vec3(0.52, 0.64, 0.38), smoothstep(0.50, 0.82, tone)) * warm, broad, fract(vOwn * 13.7)) * mix(vec3(1.0), vec3(0.70, 0.82, 0.88), season.w * (1.0 - broad));
                 c = mix(c, vec3(0.92, 0.96, 1.0), 0.85 * weather.w * smoothstep(0.55, 0.8, tone));
-                gl_FragColor = vec4(hazed(c * clouds(vAt)), 1.0);
-            }`
+                gl_FragColor = vec4(hazed(c * clouds(vAt)), held);
+            }`,
+        ...CUT
     });
 }
 

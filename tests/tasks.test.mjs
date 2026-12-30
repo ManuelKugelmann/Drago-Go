@@ -247,12 +247,13 @@ test('check accepts what a child types and rejects the rest without throwing', (
     }
 });
 
-test('grade 2 divides only inside the core rows 1, 2, 5 and 10', () => {
+test('grade 2 divides only inside the core rows 1, 2, 5 and 10, and turns the squares round', () => {
     const divisions = tasks(2, 3000).filter((task) => task.question.includes(' : '));
     assert.ok(divisions.length > 100);
+    assert.ok(divisions.some(({ question }) => question === '49 : 7'));
     for (const task of divisions) {
         const [number, divisor] = task.question.split(' : ').map(Number);
-        assert.ok([divisor, number / divisor].some((each) => [1, 2, 5, 10].includes(each)) && divisor > 1 || number === divisor, task.question);
+        assert.ok(number === divisor ** 2 || [divisor, number / divisor].some((each) => [1, 2, 5, 10].includes(each)) && divisor > 1 || number === divisor, task.question);
         assert.ok(number <= 100, task.question);
     }
     assert.ok(tasks(3, 1000).every((task) => !/^[2-9]0 · [2-9]0$/.test(task.question)));

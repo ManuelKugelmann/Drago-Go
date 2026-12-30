@@ -14,8 +14,8 @@ float striped(vec2 at, float limb) {
 }
 // Broken rings with a darker middle, solid and small towards the ends of tail and limbs. y: the middle of a ring
 vec2 rosy(vec2 at, float limb) {
-    float ends = max(limb, smoothstep(-.18, -.50, at.x)), wide = mix(.088, .056, ends); vec2 p = at / wide, cell = floor(p); float first = 9.; vec2 found = vec2(0.), way = vec2(1., 0.);
-    for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) {
+    float ends = max(limb, smoothstep(-.18, -.50, at.x)), wide = mix(.088, .056, ends); vec2 p = at / wide, cell = floor(p - .5); float first = 9.; vec2 found = vec2(0.), way = vec2(1., 0.);
+    for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) { // the four nearest: none farther away reaches here
         vec2 one = cell + vec2(float(i), float(j)), away = one + .5 + .46 * (vec2(strewnAt(one), strewnAt(one + 17.)) - .5) - p; float d = length(away);
         if (d < first) { first = d; found = one; way = away; }
     }
@@ -25,8 +25,8 @@ vec2 rosy(vec2 at, float limb) {
 }
 // Pale spots, in loose rows along the back, smaller farther down
 float spotted(vec2 at, float limb) {
-    vec2 p = at / .062, cell = floor(p); float cover = 0.;
-    for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) {
+    vec2 p = at / .062, cell = floor(p - .5); float cover = 0.;
+    for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) {
         vec2 one = cell + vec2(float(i), float(j)), away = one + .5 + .44 * (vec2(strewnAt(one), strewnAt(one + 17.)) - .5) - p;
         cover = max(cover, smoothstep(.05, -.05, length(away * vec2(.88, 1.)) - .27 * mix(.72, 1.12, strewnAt(one + 9.)) * step(.12, strewnAt(one + 3.))));
     }
@@ -35,7 +35,8 @@ float spotted(vec2 at, float limb) {
 // c: its skin, mine: how much this is skin
 vec3 coated(vec3 c, float mine) {
     float limb = step(.5, vLimb), face = smoothstep(-.03, .07, vAt.x - headAt.x) * step(headAt.y - .24, vAt.y), light = clamp(lightOf(c) / coatTone.a, .45, 1.3); vec2 at = limb > .5 ? vLaid.zw : vLaid.xy;
-    vec2 much = coatKind < 1.5 ? vec2(striped(at, limb), 0.) : coatKind < 2.5 ? rosy(at, limb) : vec2(spotted(at, limb), 0.);
+    vec2 much = vec2(0.);
+    if (coatKind < 1.5) much.x = striped(at, limb); else if (coatKind < 2.5) much = rosy(at, limb); else much.x = spotted(at, limb);
     much *= smoothstep(.02, .32, mine) * (1. - face) * smoothstep(.02, .20, abs(vLimb - .5)) * (1. - .85 * vPart.y);
     c = mix(c, c * mix(vec3(1.), min(coatTone.rgb / coatTone.a, 1.), .45), much.y);
     return mix(c, min(coatTone.rgb * light, 1.), .86 * much.x);

@@ -84,6 +84,8 @@ test('it comes now and then, between other tasks, and only where the class asks 
     assert.equal(facts.due(second, { random: always, rows }), null, 'class 2 divides by 1, 2, 5 and 10 only');
     facts.keep({ 'times 5 7': { left: 2, day: DAY } }, () => {});
     assert.equal(facts.due(second, { random: always, rows }).fact, 'times 5 7');
+    facts.keep({ 'times 7 7': { left: 2, day: DAY } }, () => {});
+    assert.equal(facts.due(second, { random: always, rows }).fact, 'times 7 7', 'and the squares');
     assert.equal(facts.due([chapter('math:plus', 3)], { random: always }), null);
     const practice = createPractice();
     practice.keep({ weak: {}, facts: { [SUM]: { left: 2, day: DAY } } }, () => {});

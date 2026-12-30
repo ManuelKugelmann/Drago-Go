@@ -58,11 +58,12 @@ export function times(random, { fact } = {}) {
     return typed(`${a} · ${b}`, a * b, timesWhy(a, b), timesFigure(a, b));
 }
 
-// The times tables backwards, as dividing or with the other number missing ("7 · ? = 56"). With `rows` (grade 2) only the core rows: one of the two numbers is from them.
+// The times tables backwards, as dividing or with the other number missing ("7 · ? = 56"). With `rows` (grade 2) only what is known best: one of the two numbers is from them, or both are the same (49 : 7).
 export function divide(random, { rows, fact } = {}) {
     let divisor = rows ? pick(random, rows) : integer(random, 2, LARGEST_FACTOR);
     let result = integer(random, rows ? 2 : 1, LARGEST_FACTOR);
     if (rows && (divisor === 1 || integer(random, 0, 1))) [divisor, result] = [result, divisor];
+    if (rows && !integer(random, 0, 7)) divisor = result = integer(random, 3, 9);
     if (fact) [divisor, result] = numbersOf(fact, random);
     const all = divisor * result, why = divideWhy(all, divisor), figure = divideFigure(all, divisor);
     return integer(random, 0, 2) ? typed(`${all} : ${divisor}`, result, why, figure) : typed(`${divisor} · ? = ${all}`, result, why, figure);
