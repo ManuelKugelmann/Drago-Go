@@ -16,6 +16,7 @@ import { mountDragon } from '../dragons/canvas.js';
 import { emit } from '../events.js';
 import { createHand } from '../games/hand.js';
 import { appear } from '../kit/appear.js';
+import { reply } from '../kit/reply.js';
 import { speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
 import { blend } from '../map/three/sunlit.js';
@@ -27,7 +28,7 @@ import { closed } from '../storage/learned.js';
 import { waterSum } from '../tasks/water.js';
 import { sizeOf } from '../unpacked.js';
 import { pathMesh, rowsBetween, stepped, tuftsAlong } from './ground.js';
-import { TUFT, TURF } from './turf.js';
+import { layGrass, TUFT, TURF, turfRow } from './turf.js';
 import { WALL, WALL_ARTS, layWalls } from './walls.js';
 import { yardIn } from './well-layout.js';
 import { wellPictures } from './well-picture.js';
@@ -52,6 +53,7 @@ export async function openWell({ friend, grade, thirsty }) {
         out.setAttribute('aria-label', DRAWING.back);
         says.setAttribute('role', 'status');
         speaks(says);
+        reply(go);
         header.append(title, back);
         asSignpost(back);
         const light = blend(dark, (name) => LIGHTS[name]);
@@ -59,7 +61,7 @@ export async function openWell({ friend, grade, thirsty }) {
         screen.append(canvas, spot, row, crank, out, header, says, go);
         document.body.append(screen);
 
-        let place = null, live = null, loop = null, yard = null, over = false;
+        let turf = null, place = null, live = null, loop = null, yard = null, over = false;
         let full = 0, waiting = 0, up = null, seen = 0, drawn = -1; // buckets that stand there; how many are still wanted; how far the next one has come, 0 .. 1; when that was; how many are laid
         const flying = new Map(); // number of a bucket -> since when it is on its way
         const hand = createHand(screen);
@@ -95,6 +97,7 @@ export async function openWell({ friend, grade, thirsty }) {
             const { stage, height } = place.land, { x, z, high } = yard.well;
             stage.sheet('well-shadow', { at: [x, height(x, z), z - 0.02], width: high * 0.9, height: high * 0.24, below: 0.42, picture: place.land.shadow, onTop: true, shared: true });
             stage.sheet('well', { at: [x, height(x, z), z], width: high * WELL.shape, height: high, below: 0.03, picture: pictures.well, onTop: true, light: light.things });
+            layGrass(place.land, 'well', { at: [x, z], wide: high * WELL.shape * 0.86, seed: 3 }, turf ??= turfRow(TURF.map((name) => place.land.picture(name))), light);
         }
         const boxOf = ([x, z], wide, high) => { const { x: left, y, unit } = place.land.pxOf([x, place.land.height(x, z), z]), width = Math.max(FINGER, wide * unit), tall = Math.max(FINGER, high * unit); return { left: left - width / 2, top: y - tall, width, height: tall }; };
         const lay = (node, box) => { for (const [side, px] of Object.entries(box)) node.style[side] = `${px}px`; };
@@ -164,7 +167,7 @@ export async function openWell({ friend, grade, thirsty }) {
         const goFlat = () => { place = null; screen.classList.remove('deep'); crank.replaceChildren(pictures.well); lay(crank, { left: screen.clientWidth * 0.5, top: screen.clientHeight * 0.28, width: 150, height: 207 }); layFlat(); };
         const plants = FIELD_PLANTS.filter(({ art, z }) => z < BEHIND && art !== 'farm/well'), grown = Object.values(YARDS).flatMap((one) => one.plants).map(({ art }) => art);
         const shape = (hill, seen, low, ends) => { const { steps } = yardIn(seen); return { height: stepped(hill, steps), step: NET, rowsAt: rowsBetween(steps, { ...ends, step: NET }) }; };
-        const ready = createHillside(canvas, { light, plants, arts: [...new Set([SOIL, TURF[1], ...WALL_ARTS, ...grown])], far: farBehind('field'), shape, laid, lost: goFlat }).then((made) => {
+        const ready = createHillside(canvas, { light, plants, arts: [...new Set([SOIL, ...TURF, ...WALL_ARTS, ...grown])], far: farBehind('field'), shape, laid, lost: goFlat }).then((made) => {
             if (over) return made?.leave();
             if (!made) return goFlat();
             place = made;
