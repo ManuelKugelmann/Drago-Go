@@ -11,9 +11,10 @@ const RIM = 16; // px of a plank's width its writing leaves free: the board's ow
 const LARGE = 24, WORDY = 20, SMALL = 14; // px of the writing on a plank, never smaller than a child reads; WORDY: at most where a plank has five signs or more, so a word does not fill it from edge to edge
 
 const ROW = SMALL + 1; // px from row to row where a writing stands in two
-// A writing too wide for its plank even in the smallest letters: in two rows, broken at its first gap ("529" over "− 505"), or null where it has none or a row is still too wide.
+// A writing too wide for its plank even in the smallest letters: in two rows, broken at its first gap ("529" over "− 505") or behind its hyphen
+// ("twenty-" over "four"), or null where it has neither or a row is still too wide.
 function rowsOf(ctx, text, room) {
-    const gap = text.indexOf(' '), rows = gap > 0 ? [text.slice(0, gap), text.slice(gap + 1)] : [];
+    const gap = text.search(/[ -]/), rows = gap > 0 ? [text.slice(0, text[gap] === '-' ? gap + 1 : gap), text.slice(gap + 1)] : [];
     return rows.length && rows.every((row) => ctx.measureText(row).width <= room) ? rows : null;
 }
 
@@ -62,7 +63,7 @@ export function drawPile(ctx, view, planks, held, time, call) {
         const size = sizeOf(ctx, plank, w - RIM, most);
         ctx.font = `800 ${size}px ${FONT}`;
         const rows = size > SMALL || ctx.measureText(plank.text).width <= w - 5 ? [plank.text] : rowsOf(ctx, plank.text, w - 5);
-        if (!rows) over.push({ text: plank.text, x: x + w / 2, y: y + h / 2 + (index % 2 ? 0.22 : -0.22) * h });
+        if (!rows) over.push({ text: plank.text, x: x + w / 2, y: y + h / 2 + ((index % view.panel.columns) % 2 ? 0.22 : -0.22) * h });
         else {
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -78,7 +79,7 @@ export function drawPile(ctx, view, planks, held, time, call) {
         ctx.stroke();
         ctx.globalAlpha = 1;
     });
-    for (const { text, x, y } of over) { // a little higher and lower by turns, so neighbours do not cover each other; none reaches out of the window
+    for (const { text, x, y } of over) { // a little higher and lower from column to column, so neighbours do not cover each other; none reaches out of the window
         const half = tagHalf(ctx, text, SMALL);
         drawTag(ctx, text, Math.max(EDGE + half, Math.min(view.width - EDGE - half, x)), y, SMALL);
     }
