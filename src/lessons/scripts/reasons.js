@@ -18,8 +18,8 @@ export function lookIntoTheBag(random) {
         key: `${a}${first}${b}${second}`,
         given: `im Beutel: ${a} ${some}, ${b} ${others}`,
         steps: [
-            { say: `Du greifst in den Beutel, ohne hinzuschauen. Kann eine Kugel in ${big(missing)} herauskommen?`, line: `${big(missing)} ist _`, ...one('unmöglich'), help: 'Was nicht drin ist, kann auch nicht herauskommen.' },
-            { say: `Und ${big(first)}?`, line: `${big(first)} ist _`, ...one('möglich'), help: 'Es sind welche drin, aber auch noch andere.' },
+            { say: `Du greifst in den Beutel, ohne hinzuschauen. Kann eine ${missing}e Kugel herauskommen?`, line: `${big(missing)} ist _`, ...one('unmöglich'), help: 'Was nicht drin ist, kann auch nicht herauskommen.' },
+            { say: `Und eine ${first}e?`, line: `${big(first)} ist _`, ...one('möglich'), help: 'Es sind welche drin, aber auch noch andere.' },
             { say: `Jetzt sagst du: „Sie ist ${first} oder ${second}.“`, line: 'Das ist _', ...one('sicher'), help: 'Gibt es im Beutel noch eine andere Farbe?' },
             { say: 'Beide Farben sind möglich. Welche kommt eher?', line: 'eher _', answer: sooner(a, b), wrong: rest(sooner(a, b)), help: 'Von welcher Farbe liegen mehr Kugeln im Beutel?' },
         ],
@@ -34,11 +34,11 @@ export function everyWithEvery(random) {
         key: `${what}${a},${b}`,
         given: `${what}: ${a} ${things[0]}, ${b} ${things[1]}`,
         steps: [
-            { say: `Von jedem nimmst du eines. Schau auf die ${things[0]} und nimm Nummer 1. Wie viele ${things[1]} passen dazu?`, line: 'mit Nummer 1: _', answer: b, help: `Du darfst jedes Mal alle ${things[1]} durchprobieren.` },
+            { say: `Nimm von jedem eines. Bei den ${things[0]}${things[0].endsWith('n') ? '' : 'n'} ist es Nummer 1. Wie viele ${things[1]} passen dazu?`, line: 'mit Nummer 1: _', answer: b, help: `Du darfst jedes Mal alle ${things[1]} durchprobieren.` },
             { say: 'Mit Nummer 2 sind es noch einmal so viele.', line: `${b} + ${b} = _`, answer: 2 * b, help: 'Das ist das Doppelte.' },
             { say: `So geht es weiter, ${a}-mal. Dafür gibt es das Malnehmen!`, line: `${a} · ${b} = _`, answer: a * b, help: `Zähl in ${b}er-Schritten.` },
         ],
-        alone: { given: `${next}: ${c} ${others[0]}, ${d} ${others[1]}`, say: 'Und jetzt ganz allein! Wie viele Möglichkeiten gibt es?', line: 'Möglichkeiten: _', answer: c * d, help: 'Jedes passt zu jedem. Nimm mal.' },
+        alone: { given: `${next}: ${c} ${others[0]}, ${d} ${others[1]}`, say: 'Und jetzt ganz allein! Wie viele Möglichkeiten gibt es?', line: 'Möglichkeiten: _', answer: c * d, help: 'Jedes passt zu jedem. Hier hilft das Malnehmen.' },
     };
 }
 
@@ -51,7 +51,7 @@ export function fromBelowToAbove(random) {
         steps: [
             { say: `Eine Ecke ist da, wo sich Kanten treffen. Wie viele Ecken hat ${the} unten?`, draw: shown({ kind: 'shape', name, turn: 0 }), line: 'Ecken unten: _', answer: 4, help: 'Auch die hintere zählt, die du nicht siehst.' },
             { say: point ? 'Oben treffen sich alle schrägen Kanten in einer Spitze. Die ist auch eine Ecke.' : 'Oben sieht es genauso aus wie unten.', line: `Ecken: 4 + ${top} = _`, answer: 4 + top, help: 'Zähl von der 4 aus weiter.' },
-            { say: point ? 'Jetzt die Kanten: vier unten, und von jeder Ecke läuft eine zur Spitze.' : 'Jetzt die Kanten: vier unten, vier oben und vier, die aufrecht stehen.', line: point ? 'Kanten: 4 + 4 = _' : 'Kanten: 4 + 4 + 4 = _', answer: point ? 8 : 12, help: 'Rechne erst zwei davon zusammen.' },
+            { say: point ? 'Jetzt die Kanten: vier unten, und von jeder Ecke läuft eine zur Spitze.' : 'Jetzt die Kanten: vier unten, vier oben und vier, die aufrecht stehen.', line: point ? 'Kanten: 4 + 4 = _' : 'Kanten: 4 + 4 + 4 = _', answer: point ? 8 : 12, help: point ? 'Verdopple die 4.' : 'Rechne erst zwei davon zusammen.' },
             { say: point ? 'Und die Flächen: eine unten, vier rundherum.' : 'Und die Flächen: eine unten, eine oben, vier rundherum.', line: point ? 'Flächen: 1 + 4 = _' : 'Flächen: 1 + 1 + 4 = _', answer: point ? 5 : 6, help: 'Geh in Gedanken einmal außen herum.' },
         ],
         alone: { given: last, say: 'Und jetzt ganz allein! Wie viele Ecken sind es?', draw: shown({ kind: 'shape', name: other, turn: 0 }), line: 'Ecken: _', answer: 4 + above, help: 'Erst unten zählen, dann oben.' },
@@ -89,10 +89,10 @@ export function threeQuestions(random) {
         steps: [
             { say: 'Drei Fragen verraten den Namen. Die erste: Hat das Viereck lauter rechte Winkel?', draw: cornersOf(name), line: 'vier rechte Winkel: _', ...either(right), help: 'Denk an die Ecke eines Blattes. Passt sie überall genau?' },
             { say: 'Die zweite: Sind alle vier Seiten gleich lang?', line: 'vier gleiche Seiten: _', ...either(alike), help: 'Vergleich eine Seite mit der nächsten.' },
-            { say: 'Die dritte: Wie viele Paare paralleler Seiten hat es? Parallel heißt: überall gleich weit auseinander.', line: 'Paare: _', answer: pairs, help: 'Verlängere die Seiten gegenüber in Gedanken. Treffen sie sich irgendwann?' },
-            { say: 'Jetzt weißt du alles. Wie heißt es?', line: 'Name: _', answer: name, wrong: NEAR[name], help: { 2: right ? 'Lauter rechte Winkel: Jetzt entscheiden die Seiten.' : 'Schief, mit zwei Paaren: Jetzt entscheiden die Seiten.', 1: 'Nur ein Paar ist parallel.', 0: 'Dreh es: So sieht es aus, wenn es am Himmel an einer Schnur hängt.' }[pairs] },
+            { say: 'Die dritte: Wie viele Paare paralleler Seiten hat es? Parallel heißt: überall gleich weit auseinander.', line: 'Paare: _', answer: pairs, help: 'Verlängere zwei Seiten, die sich gegenüberliegen. Treffen sie sich irgendwann?' },
+            { say: 'Jetzt weißt du alles. Welcher Name passt am genauesten?', line: 'genauester Name: _', answer: name, wrong: NEAR[name], help: { 2: right ? 'Lauter rechte Winkel: Jetzt entscheiden die Seiten.' : 'Schief, mit zwei Paaren: Jetzt entscheiden die Seiten.', 1: 'Nur ein Paar ist parallel.', 0: 'Dreh es: So sieht es aus, wenn es am Himmel an einer Schnur hängt.' }[pairs] },
         ],
-        alone: { draw: cornersOf(other), line: 'Name: _', answer: other, wrong: NEAR[other], help: 'Winkel, Seiten, parallele Paare: Frag der Reihe nach.' },
+        alone: { draw: cornersOf(other), line: 'genauester Name: _', answer: other, wrong: NEAR[other], help: 'Winkel, Seiten, parallele Paare: Frag der Reihe nach.' },
     };
 }
 

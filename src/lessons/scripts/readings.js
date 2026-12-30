@@ -18,9 +18,9 @@ function pointerAt(random, { from, step, say, hundredths = false, first }) {
             { ...first(named), draw: scale(one.at), once: true },
             { say: 'Welche der Zahlen steht dem Pfeil am nächsten?', line: 'am nächsten: _', answer: say(one.near), wrong: named.filter((n) => n !== one.near).map(say), help: 'Geh vom Pfeil nach links und nach rechts. Wo kommst du zuerst an?' },
             { say: `Zähl die Striche von der ${say(one.near)} bis zum Pfeil.`, line: 'Striche: _', answer: one.off, help: `Den Strich bei der ${say(one.near)} selbst zählst du nicht mit.` },
-            { say: one.side > 0 ? 'Nach rechts werden die Zahlen größer.' : 'Nach links werden die Zahlen kleiner, auch unter der Null.', line: `${say(one.near)} ${way} ${say(one.off * step)} = _`, answer: say(one.at), signs, help: one.side > 0 ? 'Geh auf der Linie nach rechts weiter.' : 'Geh auf der Linie nach links weiter.' },
+            { say: one.side > 0 ? 'Nach rechts werden die Zahlen größer.' : `Nach links werden die Zahlen kleiner${from < 0 ? ', auch unter der Null' : ''}.`, line: `${say(one.near)} ${way} ${say(one.off * step)} = _`, answer: say(one.at), signs, help: one.side > 0 ? 'Geh auf der Linie nach rechts weiter.' : 'Geh auf der Linie nach links weiter.' },
         ],
-        alone: { draw: scale(last.at), line: 'Der Pfeil zeigt auf _', answer: say(last.at), signs, help: 'Such die nächste Zahl und zähl von da die Striche.' },
+        alone: { draw: scale(last.at), line: 'Der Pfeil zeigt auf _', answer: say(last.at), signs, help: 'Welche Zahl steht dem Pfeil am nächsten? Zähl von dort die Striche.' },
     };
 }
 export function belowNoughtOnTheLine(random) {
@@ -73,7 +73,7 @@ export function whoTurnsItsSign(random) {
 
 /** Is it more or less than a right angle, then stroke by stroke. */
 export function fromNoughtRound(random) {
-    const draw = () => ({ degrees: 10 * pick(random, [2, 4, 5, 7, 8, 10, 11, 13, 14, 16]), left: integer(random, 0, 2) === 0 }), one = draw(), last = draw(), { degrees } = one, under = degrees - (degrees % 30), strokes = (degrees - under) / 10, angle = (of) => shown({ kind: 'angle', ...of }), wide = degrees > 90;
+    const draw = () => ({ degrees: 10 * pick(random, [4, 5, 7, 8, 10, 11, 13, 14, 16]), left: integer(random, 0, 2) === 0 }), one = draw(), last = draw(), { degrees } = one, under = degrees - (degrees % 30), strokes = (degrees - under) / 10, angle = (of) => shown({ kind: 'angle', ...of }), wide = degrees > 90;
     return {
         key: `${degrees}${one.left}`,
         steps: [
@@ -96,7 +96,7 @@ export function blueOfAll(random) {
             { say: 'Wie viele gleiche Teile sind es, blaue und weiße?', draw: share(one), line: 'alle Teile: _', answer: of, help: 'Zähl jedes Teil, egal welche Farbe es hat.' },
             { say: 'Und wie viele davon sind blau?', line: 'blaue Teile: _', answer: there, help: 'Zähl nur die blauen.' },
             { say: 'Oben im Bruch stehen die blauen Teile, unten alle.', line: 'blauer Anteil: _', answer: slashed(there, of), wrong: [slashed(there, of - there), slashed(of, there)], help: 'Unten stehen alle Teile, nicht nur die weißen.' },
-            { say: `Beide Zahlen lassen sich durch ${by} teilen. So wird der Bruch kürzer.`, line: `${slashed(there, of)} = _`, answer: short(there, of), wrong: [short(there, of - there), short(of - there, of)], help: `Teil oben und unten durch ${by}.` },
+            { say: `Beide Zahlen lassen sich durch ${by} teilen. Kürze! Der Anteil bleibt gleich groß.`, line: `${slashed(there, of)} = _`, answer: short(there, of), wrong: [short(there, of - there), short(of - there, of)], help: `Teil oben und unten durch ${by}.` },
         ],
         alone: { draw: share(last), line: 'blauer Anteil: _', answer: short(last.there, last.of), wrong: [short(last.there, last.of - last.there), short(last.of - last.there, last.of)], help: 'Blaue Teile nach oben, alle nach unten. Dann kürzen.' },
     };

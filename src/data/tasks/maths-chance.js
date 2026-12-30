@@ -3,7 +3,7 @@
 /** What it is about, then things to choose from: one of each kind goes with one of the others. */
 export const CHOICES = [
     ['Anziehen', 'Hosen', 'T-Shirts', 'Mützen'], ['Verkleiden', 'Hüte', 'Umhänge', 'Masken'], ['Eis essen', 'Sorten', 'Soßen', 'Waffeln'],
-    ['Frühstück', 'Brote', 'Käsesorten', 'Säfte'], ['Drachen basteln', 'Köpfe', 'Flügel', 'Schwänze'],
+    ['Frühstück', 'Brotsorten', 'Käsesorten', 'Säfte'], ['Drachen basteln', 'Köpfe', 'Schwänze', 'Flügelpaare'],
 ];
 export const SURE = ['sicher', 'möglich', 'unmöglich'];
 /** [what happens, how sure it is, how one can tell] */

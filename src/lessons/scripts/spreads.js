@@ -26,7 +26,7 @@ export function pointsOrPercent(random) {
         steps: [
             { say: `Ein Anteil steigt. Prozentpunkte sind einfach der Unterschied.`, line: `${to} ${MINUS} ${from} = _`, answer: more, help: 'Zieh den Anfang vom Ende ab.' },
             { say: 'Fragt jemand nach Prozent, vergleichst du mit dem Anfang. Mit welcher Zahl also?', line: 'Anfang: _ %', answer: from, help: 'Damit ging es los.' },
-            { say: `Wie viel Prozent von ${from} sind ${more}?`, line: `${more} : ${from} · 100 = _`, answer: (100 * more) / from, help: `Vergleiche ${more} mit ${from}: Welcher Teil davon ist es?` },
+            { say: `Der Unterschied ist ${more}. Wie viel Prozent vom Anfang sind das?`, line: `${more} : ${from} · 100 = _`, answer: (100 * more) / from, help: 'Welcher Teil vom Anfang ist der Unterschied? Schreib ihn in Prozent.' },
         ],
         alone: { say: 'Und jetzt ganz allein! Um wie viel steigt der Anteil?', line: points ? 'um _ Prozentpunkte' : 'um _ Prozent', answer: points ? more : (100 * more) / from, help: points ? 'Das ist nur der Unterschied.' : 'Vergleiche den Unterschied mit dem Anfang.' },
     };

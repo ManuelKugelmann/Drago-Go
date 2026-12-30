@@ -33,16 +33,16 @@ export function halfPast(random) {
 
 /** From class 3 on: every minute, and the afternoon. */
 export function toTheMinute(random) {
-    const hour = integer(random, 1, 11), at = pick(random, [1, 2, 3, 4, 5, 7, 8, 9, 10, 11]), later = random() < 0.5, told = `${later ? hour + 12 : hour}:${two(5 * at)}`, day = later ? 'Nachmittag' : 'Vormittag';
+    const hour = integer(random, 1, 11), at = pick(random, [1, 2, 3, 4, 5, 7, 8, 9, 10, 11]), later = random() < 0.5, told = `${later ? hour + 12 : hour}:${two(5 * at)}`, day = `${later ? 'nach' : 'vor'} 12 Uhr mittags`;
     return {
         key: `${hour}:${at}`,
         steps: [
             { say: 'Der kleine Zeiger zeigt die Stunde. An welcher Zahl ist er zuletzt vorbeigekommen?', draw: dial(hour, 5 * at, true), line: 'Stunde: _', answer: hour, help: 'Er läuft rechtsherum. Nimm die Zahl, die schon hinter ihm liegt.' },
-            { say: `Der große steht auf der ${at}. Von Zahl zu Zahl sind es 5 Minuten. Wie viele sind es bis hier?`, line: `${at} · 5 = _`, answer: 5 * at, help: `Zähl in Fünfern: 5, 10, 15 … bis zur ${at}.` },
-            ...(later ? [{ say: 'Es ist Nachmittag. Da kommen zu den Stunden 12 dazu.', line: `${hour} + 12 = _`, answer: hour + 12, help: `Von 12 aus noch ${hour} weiter.` }] : []),
+            { say: `Der große steht auf der ${at}. Von Zahl zu Zahl sind es 5 Minuten. Wie viele sind es bis hier?`, line: `${at} · 5 = _`, answer: 5 * at, help: 'Geh von der 12 an von Zahl zu Zahl und zähl in Fünfern.' },
+            ...(later ? [{ say: 'Es ist nach 12 Uhr mittags. Da kommen zu den Stunden 12 dazu.', line: `${hour} + 12 = _`, answer: hour + 12, help: `Von 12 aus noch ${hour} weiter.` }] : []),
             { say: `Es ist ${day}. Wie spät ist es also?`, line: '_ Uhr', answer: told, help: 'Erst die Stunde, dann die Minuten.' },
         ],
-        alone: { say: `Und jetzt ganz allein! Es ist ${day}. Wie spät ist es?`, draw: dial(hour, 5 * at, true), line: '_ Uhr', answer: told, help: later ? 'Vergiss die 12 Stunden vom Nachmittag nicht.' : 'Erst der kleine Zeiger, dann der große in Fünferschritten.' },
+        alone: { say: `Und jetzt ganz allein! Es ist ${day}. Wie spät ist es?`, draw: dial(hour, 5 * at, true), line: '_ Uhr', answer: told, help: later ? 'Nach dem Mittag kommen zu den Stunden 12 dazu.' : 'Erst der kleine Zeiger, dann der große in Fünferschritten.' },
     };
 }
 

@@ -1,6 +1,6 @@
 // Lessons about what words sound like and mean, for reading and listening in class 1 up to the terms of the upper classes. What they ask comes out of the tasks of the chapter, the few words that
 // show how one finds it stand in src/data/lessonWords.js. A script picks its own words (plan.js: round); *a* is written in red. Pure.
-import { IN_PLACE, MIXED_UP, OPPOSED, REGISTER_SIGNS, STYLE_SIGNS, VOWEL_SWAPS, WITH_UN, WORD_PARTS } from '../../data/lessonWords.js';
+import { ALSO_CALLED, IN_PLACE, MIXED_UP, OPPOSED, REGISTER_SIGNS, STYLE_SIGNS, VOWEL_SWAPS, WITH_UN, WORD_PARTS } from '../../data/lessonWords.js';
 import { KINDS as PRIMARY } from '../../data/tasks/german-1-4.js';
 import { KINDS as LATER } from '../../data/tasks/german-5-13.js';
 import { pick, shuffled } from '../../tasks/chance.js';
@@ -9,14 +9,14 @@ const several = (random, list, many) => shuffled(random, list).slice(0, many);
 const two = (list) => list.slice(0, 2);
 
 const PLAIN_START = /^(?!Sch|St|Sp|Pf|Ei|Eu|Au|Kn)[A-Z]/, SOUND_ALIKE = ['BP', 'DT', 'GKC', 'FVW', 'SZ'], LETTERS = [...'ABDFHKLMNRSTWZ'];
-const otherLetters = (random, letter) => several(random, LETTERS.filter((one) => one !== letter && !SOUND_ALIKE.some((alike) => alike.includes(one) && alike.includes(letter))), 2);
+const otherLetters = (random, { word, word: [letter] }) => several(random, LETTERS.filter((one) => one !== letter && !ALSO_CALLED[word]?.includes(one) && !SOUND_ALIKE.some((alike) => alike.includes(one) && alike.includes(letter))), 2);
 /** Classes 1 and 2: say what is there, hear how it begins, then read to the end. */
 export function readToTheEnd(random) {
     const [one, last] = several(random, PRIMARY.pictureWord.items.filter(({ word, clear }) => clear && PLAIN_START.test(word)), 2), { picture, word, forms } = one;
     return {
         key: word,
         steps: [
-            { say: 'Sag laut, was du siehst. Womit fängt das Wort an?', draw: { picture }, line: 'Vorne: _', answer: word[0], wrong: otherLetters(random, word[0]), help: 'Sprich das Wort noch einmal, ganz langsam.' },
+            { say: 'Sag laut, was du siehst. Womit fängt das Wort an?', draw: { picture }, line: 'Vorne: _', answer: word[0], wrong: otherLetters(random, one), help: 'Sprich das Wort noch einmal, ganz langsam.' },
             { say: 'Lies jedes Wort bis zum Schluss. Manche sehen sich ähnlich!', line: 'Das passt: _', answer: word, wrong: two(forms.slice(1)), help: 'Fahr beim Lesen mit dem Finger mit, bis ganz nach hinten.' },
         ],
         alone: { say: 'Und jetzt ganz allein! Was siehst du?', draw: { picture: last.picture }, line: 'Das passt: _', answer: last.word, wrong: two(last.forms.slice(1)), help: 'Lies alle drei Wörter bis zum Schluss.' },
@@ -47,7 +47,7 @@ export function oneSoundInside(random) {
     return {
         key: one.word,
         steps: [
-            { say: 'Die Buchstaben a, e, i, o, u heißen Vokale. Sie stecken in jedem Wort.', draw: { words: [['L*a*mm', 'H*e*ft'], ['K*i*nn', 'Kl*o*ß'], ['D*u*ft']] }, once: true },
+            { say: 'a, e, i, o, u heißen Vokale, auch ä, ö, ü. In jedem Wort steckt mindestens einer.', draw: { words: [['L*a*mm', 'H*e*ft'], ['K*i*nn', 'Kl*o*ß'], ['D*u*ft']] }, once: true },
             { say: `Sag ganz langsam „${one.word}“. Was klingt in der Mitte?`, ...ask(one) },
             { say: `Aus „${before}“ wird ${clue}. Welcher Vokal kommt jetzt hinein?`, line: gap, answer: now, wrong: [was, none], help: 'Probier jeden aus und lies laut.' },
         ],
@@ -106,11 +106,11 @@ const oneOf = (random, kind, group, not = null) => pick(random, kind.items.filte
 const PICTURES = { // what one asks, in this order
     Vergleich: ['Frag zuerst: Steht da ein kleines „wie“? Dann werden zwei Dinge nebeneinandergestellt.', 'Das „wie“ verrät es: Etwas ist so wie etwas anderes.'],
     Personifikation: ['Kein „wie“? Dann frag: Tut hier ein Ding etwas, das nur Lebewesen können?', 'Das Ding benimmt sich, als wäre es ein Mensch.'],
-    Metapher: ['Auch das nicht? Dann steht ein Wort für etwas ganz anderes, ohne „wie“.', 'Der Name kommt aus dem Griechischen und heißt „Übertragung“.'],
+    Metapher: ['Auch das nicht? Dann steht ein Wort für etwas ganz anderes, ohne „wie“.', 'Ist das wirklich so gemeint? Das Wort ist aus einem anderen Bereich geliehen.'],
 };
-/** From class 6 on: three pictures made of words, told apart by asking in the same order each time. */
-export function askInOrder(random) {
-    const names = Object.keys(PICTURES), ask = sorted(LATER.figure), items = names.map((name) => oneOf(random, LATER.figure, name)), group = pick(random, names), last = oneOf(random, LATER.figure, group, items[names.indexOf(group)]);
+/** From class 6 on: pictures made of words, told apart by asking in the same order each time; the metaphor from class 7 on, as in the tasks. */
+export function askInOrder(random, grade) {
+    const names = Object.keys(PICTURES).filter((name) => LATER.figure.items.some(({ group, from = 1 }) => group === name && from <= grade)), ask = sorted(LATER.figure), items = names.map((name) => oneOf(random, LATER.figure, name)), group = pick(random, names), last = oneOf(random, LATER.figure, group, items[names.indexOf(group)]);
     return { key: items.map(({ text }) => text).join(), steps: names.map((name, n) => ({ say: PICTURES[name][0], ...ask(items[n], names, PICTURES[name][1]) })), alone: ask(last, names, 'Frag der Reihe nach: Steht „wie“ da? Tut ein Ding etwas, das nur Lebewesen können?') };
 }
 
@@ -156,7 +156,7 @@ export function beforeTheLink(random, grade) {
     };
 }
 
-/** From class 8 on: something added afterwards; the sentence is whole without it. */
+/** From class 7 on: something added afterwards; the sentence is whole without it. */
 export function leaveItOut(random, grade) {
     const [one, last] = several(random, commas('addition', upTo(grade)), 2), [before] = one.forms[0].split(', '), at = one.text.indexOf(`${before} `) + before.length, whole = `${one.text.slice(0, at)}.`, added = one.text.slice(at + 1);
     return {

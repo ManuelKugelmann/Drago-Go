@@ -40,7 +40,7 @@ export function acrossNought(random) {
     return {
         key: `${from}${sign}${far}`,
         steps: [
-            { say: `Starte bei ${shown} und geh ${far} nach ${up ? 'rechts' : 'links'}. Wie weit ist es bis zur Null?`, draw: line([up ? near : -near], 'way'), line: `${shown} ${sign} _ = 0`, answer: near, help: `So weit ist die ${shown} von der Null weg.` },
+            { say: `Starte bei ${shown} und geh ${far} nach ${up ? 'rechts' : 'links'}. Wie weit ist es bis zur Null?`, draw: line([up ? near : -near], 'way'), line: `${shown} ${sign} _ = 0`, answer: near, help: 'Zähl die Schritte, bis du bei der 0 stehst.' },
             { say: `Wie viel ist von den ${far} noch übrig?`, line: `${far} ${MINUS} ${near} = _`, answer: far - near, help: 'So weit musst du noch über die Null hinaus.' },
             { say: `So weit geht es ${up ? 'über' : 'unter'} die Null. Wo kommst du an?`, draw: line(up ? [near, far - near] : [-near, near - far], 'end'), line: `${shown} ${sign} ${far} = _`, answer: String(to).replace('-', MINUS), signs: [MINUS], help: up ? 'Rechts von der Null stehen die positiven Zahlen.' : 'Links von der Null haben die Zahlen ein Minus.' },
         ],
@@ -50,7 +50,7 @@ export function acrossNought(random) {
 
 /** What one costs, and then as many as one wants. */
 export function firstForOne(random) {
-    const things = pick(random, ['Hefte', 'Stifte', 'Karten', 'Bälle', 'Kuchen']), price = integer(random, 2, 9), many = integer(random, 2, 6), wanted = pick(random, [3, 4, 5, 7, 8, 9].filter((one) => one !== many));
+    const things = pick(random, ['Hefte', 'Stifte', 'Karten', 'Bälle', 'Bücher']), price = integer(random, 2, 9), many = integer(random, 2, 6), wanted = pick(random, [3, 4, 5, 7, 8, 9].filter((one) => one !== many));
     return {
         key: `${many}${things}${price}`,
         given: `${many} ${things} kosten ${many * price} €.`,
@@ -98,9 +98,9 @@ export function sameBottom(random) {
         key: `${a}/${p}+${b}/${q}`,
         given: `${a}/${p} + ${b}/${q}`,
         steps: [
-            { say: `Die Nenner sind verschieden. Welche Zahl steht in der ${p}er- und in der ${q}er-Reihe zuerst?`, line: 'gemeinsamer Nenner: _', answer: all, help: `Rechne ${p} mal ${q}.` },
-            { say: `Erweitere ${a}/${p}: oben und unten mal ${q}.`, line: `${a}/${p} = _/${all}`, answer: a * q, help: `Unten war es mal ${q}. Oben genauso.` },
-            { say: `Erweitere ${b}/${q}: oben und unten mal ${p}.`, line: `${b}/${q} = _/${all}`, answer: b * p, help: `Unten war es mal ${p}. Oben genauso.` },
+            { say: `Die Nenner sind verschieden. Welche Zahl steht in der ${p}er- und in der ${q}er-Reihe zuerst?`, line: 'gemeinsamer Nenner: _', answer: all, help: `Geh die ${q}er-Reihe durch. Bei welcher Zahl triffst du zuerst auch die ${p}er-Reihe?` },
+            { say: `Erweitere ${a}/${p} auf den Nenner ${all}. Was rechnest du unten? Oben genauso!`, line: `${a}/${p} = _/${all}`, answer: a * q, help: `Wie viele ${p}er-Schritte sind es bis ${all}? Mit dieser Zahl rechnest du auch oben mal.` },
+            { say: `Erweitere ${b}/${q} genauso auf den Nenner ${all}.`, line: `${b}/${q} = _/${all}`, answer: b * p, help: `Wie viele ${q}er-Schritte sind es bis ${all}? Mit dieser Zahl rechnest du auch oben mal.` },
             { say: 'Jetzt sind die Stücke gleich groß. Zähl nur die Zähler zusammen.', line: `${a * q}/${all} + ${b * p}/${all} = _/${all}`, answer: sum, help: 'Der Nenner bleibt, wie er ist.' },
         ],
         alone: { line: `${a}/${p} + ${b}/${q} = _/${all}`, answer: sum, help: `Erweitere beide Brüche auf ${all}.` },

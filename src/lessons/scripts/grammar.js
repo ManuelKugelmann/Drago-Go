@@ -15,7 +15,7 @@ export function otherVowel(random) {
         steps: [
             { say: 'In der Vergangenheit bekommen viele Verben hinten -te. Manche ändern stattdessen ihren Vokal.', draw: { words: [['ich lache', 'ich lach*te*'], ['ich nehme', 'ich n*a*hm']] }, once: true },
             { say: `Heute: Ich ${now} ${rest}. Und gestern?`, ...past },
-            { say: 'Beim Erzählen sagst du es mit „habe“ oder „bin“. Welche Form steht dann hinten?', ...perfect },
+            { say: 'Beim Sprechen sagst du es meistens mit „habe“ oder „bin“. Welche Form steht dann hinten?', ...perfect },
         ],
         alone: random() < 0.5 ? { ...past, help: `Sprich die drei Formen: ich ${now}, …, …` } : { ...perfect, help: `Sprich die drei Formen: ich ${now}, …, …` },
     };
@@ -27,7 +27,7 @@ export function sameStem(random) {
     return {
         key: stem,
         steps: [
-            { say: `Der Wortstamm bleibt in der ganzen Familie gleich. Welches Stück ist es bei „${verb}“?`, line: `${verb}: _`, answer: stem, wrong: [verb.slice(-2), stem.slice(0, 2)], help: `Lass bei „${verb}“ das Ende weg.` },
+            { say: `Eine Wortfamilie hat denselben Stamm, manchmal mit anderem Vokal. Wie heißt er bei „${verb}“?`, line: `${verb}: _`, answer: stem, wrong: [verb.slice(-2), stem.slice(0, 2)], help: `Lass bei „${verb}“ das Ende weg.` },
             { say: 'Welches Wort hat denselben Stamm?', line: `${verb} – _`, answer: member, wrong: others, help: 'Es muss auch vom Sinn her passen.' },
             { say: 'Manchmal wird im Stamm aus a ein ä. Darum hilft dir die Familie beim Schreiben.', line: `von „${from}“ kommt _`, answer: umlaut, wrong: [wrong], help: `Schau, welcher Buchstabe in „${from}“ steht.` },
         ],
@@ -38,12 +38,12 @@ export function sameStem(random) {
 /** Short or long; and the word made longer. */
 export function hearTheVowel(random) {
     const [what, gap, vowel, right, wrong] = pick(random, DOUBLED), short = right.length > 1, [clue, end, longer, never, letter, heard] = pick(random, LONGER), twice = random() < 0.5;
-    const first = { line: gap, answer: right, wrong: [wrong], help: 'Nach einem kurzen Vokal steht der Buchstabe doppelt.' }, last = { line: end, answer: letter, wrong: [heard], help: `Denk an „viele ${longer}“.` };
+    const first = { line: gap, answer: right, wrong: [wrong], help: 'War der Vokal eben kurz oder lang? Nur nach einem kurzen wird verdoppelt.' }, last = { line: end, answer: letter, wrong: [heard], help: `Denk an „viele ${longer}“.` };
     return {
         key: `${gap}${end}`,
         steps: [
             { say: `${what}: ${open(gap)} Sprich es laut. Ist das ${vowel} kurz oder lang?`, line: `${gap.replace('_', '…')}: Das ${vowel} ist _`, answer: short ? 'kurz' : 'lang', wrong: [short ? 'lang' : 'kurz'], help: `Kannst du das ${vowel} lange ziehen, ohne dass es komisch klingt?` },
-            { say: 'Nach einem kurzen Vokal steht oft ein doppelter Buchstabe. Nach einem langen nur einer.', ...first },
+            { say: 'Hörst du nach einem kurzen Vokal nur einen Konsonanten, schreibst du ihn meistens doppelt.', ...first },
             { say: `${clue}: ${open(end)} Am Ende klingen ${letter} und ${heard} gleich. Mach das Wort länger!`, line: 'viele _', answer: longer, wrong: [never], help: 'Sag es laut, wenn es mehrere sind.' },
             { say: 'Jetzt hörst du, welcher Buchstabe es ist.', ...last },
         ],
@@ -58,7 +58,7 @@ export function sharpAndAgain(random) {
         key: `${gap}${rest}`,
         steps: [
             { say: `${what}: ${open(gap)} Sprich es laut. Ist das ${vowel} kurz oder lang?`, line: `${gap.replace('_', '…')}: Das ${vowel} ist _`, answer: long ? 'lang' : 'kurz', wrong: [long ? 'kurz' : 'lang'], help: `Kannst du das ${vowel} lange ziehen?` },
-            { say: 'Nach einem langen Vokal steht ß, nach einem kurzen ss.', ...sharp, help: 'Eben hast du gehört, ob er kurz oder lang ist.' },
+            { say: 'Klingt das s scharf, steht nach langem Vokal und nach au, ei, eu ein ß, nach kurzem ss.', ...sharp, help: 'Eben hast du gehört, ob er kurz oder lang ist.' },
             { say: '„Wieder“ heißt noch einmal oder zurück. „Wider“ heißt gegen. Was passt hier?', ...which, help: 'Setz „noch einmal“ oder „gegen“ davor.' },
         ],
         alone: { given: `${what}:`, say: 'Und jetzt ganz allein!', ...sharp, help: `Zieh das ${vowel} in die Länge. Geht das?` },
@@ -73,7 +73,7 @@ export function whichHelper(random) {
     return {
         key: verb,
         steps: [
-            { say: '„Ich laufe“ ist Präsens, „ich lief“ ist Präteritum. In den drei anderen Zeiten hilft ein zweites Verb.', draw: { words: TIMES }, once: true },
+            { say: '„Ich laufe“ ist Präsens, „ich lief“ ist Präteritum. In diesen drei Zeiten hilft ein zweites Verb.', draw: { words: TIMES }, once: true },
             { say: `„${said.Perfekt}“ Welche beiden Wörter gehören zusammen?`, line: 'Verb: _', answer: `${helper} … ${third}`, wrong: [`ich … ${third}`, `${helper} … ${rest.split(' ')[0]}`], help: 'Eins steht vorn, eins ganz am Ende.' },
             { say: `Hinten steht das Partizip, und vorn hilft „${helper}“. Welche Zeit ist das?`, line: 'Zeit: _', answer: 'Perfekt', wrong: ['Präteritum', 'Plusquamperfekt'], help: `„${helper}“ ist die Form für jetzt.` },
             { say: `Liegt etwas noch weiter zurück, steht auch „${helper}“ in der Vergangenheit.`, line: `Ich _ ${rest} ${third}.`, answer: before, wrong: [helper, 'werde'], help: `Wie heißt „ich ${helper}“ gestern?` },
@@ -106,26 +106,26 @@ export function littleWords(random) {
         key: whole,
         steps: [
             { say: 'Ein Pronomen steht für ein Nomen oder einen Namen. Welches Wort ist hier eins?', line: `${whole}\n_`, answer: small, wrong: [adverb, preposition], help: 'Wer ist es? Dafür steht nur ein kurzes Wort.' },
-            { say: `Eine Präposition steht vor einem Nomen und sagt, wo. Such sie vor „${noun}“!`, line: 'Präposition: _', answer: preposition, wrong: [conjunction, small], help: 'Zeig mit der Hand, wo es ist. Welches Wort hast du gezeigt?' },
-            { say: 'Eine Konjunktion verbindet zwei Sätze. Meistens steht ein Komma davor.', line: 'Konjunktion: _', answer: conjunction, wrong: [preposition, adverb], help: 'Schau hinter das Komma.' },
+            { say: `Eine Präposition steht vor einem Nomen, zum Beispiel „ohne“ oder „mit“. Such sie vor „${noun}“!`, line: 'Präposition: _', answer: preposition, wrong: [conjunction, small], help: 'Zeig mit der Hand, wo es ist. Welches Wort hast du gezeigt?' },
+            { say: 'Eine Konjunktion verbindet zwei Sätze. Leitet sie einen Nebensatz ein, heißt sie auch Subjunktion.', line: 'Konjunktion: _', answer: conjunction, wrong: [preposition, adverb], help: 'Schau hinter das Komma.' },
             { say: 'Ein Adverb sagt, wann, wo oder wie etwas geschieht.', line: 'Adverb: _', answer: adverb, wrong: [small, conjunction], help: 'Es gehört zum Verb und braucht kein Nomen.' },
         ],
-        alone: { given: piece[last], say: `Und jetzt ganz allein! Welche Wortart ist „${kinds[last]}“?`, line: `${kinds[last]}: _`, answer: last, wrong: twoOf(random, names, last), help: 'Steht es für ein Nomen, vor einem Nomen, oder verbindet es Sätze?' },
+        alone: { given: piece[last], say: `Und jetzt ganz allein! Welche Wortart ist „${kinds[last]}“?`, line: `${kinds[last]}: _`, answer: last, wrong: twoOf(random, names, last), help: 'Steht es für ein Nomen, vor einem Nomen, verbindet es Sätze, oder sagt es wann, wo, wie?' },
     };
 }
 
 const CLAUSE_ROWS = [['den Grund', 'Kausalsatz'], ['das Ziel', 'Finalsatz'], ['die Bedingung', 'Konditionalsatz'], ['den Gegengrund', 'Konzessivsatz'], ['die Zeit', 'Temporalsatz']];
-/** What the clause tells, then its name; and the one that belongs to a noun. */
-export function whatItTells(random) {
-    const [main, clause, tells, name] = pick(random, TELLING_CLAUSES), [other, second, , last] = pick(random, TELLING_CLAUSES.filter((one) => one[3] !== name)), names = CLAUSE_ROWS.map(([, one]) => one), others = twoOf(random, names, name), [begins, noun, wrong] = pick(random, NOUN_CLAUSES);
+/** What the clause tells, then its name; and the one that belongs to a noun. Condition and counter-reason come in class 7, as in the tasks. */
+export function whatItTells(random, grade) {
+    const known = ([, , , name, from = 1]) => from <= grade, rows = TELLING_CLAUSES.filter(known), names = CLAUSE_ROWS.map(([, one]) => one).filter((name) => rows.some((row) => row[3] === name)), [main, clause, tells, name] = pick(random, rows), [other, second, , last] = pick(random, rows.filter((one) => one[3] !== name)), others = twoOf(random, names, name), [begins, noun, wrong] = pick(random, NOUN_CLAUSES);
     return {
         key: clause,
         steps: [
-            { say: 'Der Nebensatz sagt dir etwas zum Hauptsatz. Was nennt er hier?', line: `${main} ${clause}.\n_`, answer: tells, wrong: twoOf(random, CLAUSE_ROWS.map(([one]) => one), tells), help: 'Lies nur den Hauptsatz. Was wüsstest du dann noch nicht?' },
+            { say: 'Der Nebensatz sagt dir etwas zum Hauptsatz. Was nennt er hier?', line: `${main} ${clause}.\n_`, answer: tells, wrong: twoOf(random, rows.map(([, , one]) => one), tells), help: `Welche Frage beantwortet der Nebensatz: Warum? Wozu? Wann?${grade > 6 ? ' In welchem Fall? Oder trotz was?' : ''}` },
             { say: 'Such das in der Tabelle. Wie heißt so ein Nebensatz?', draw: rowsWith(CLAUSE_ROWS, [name, ...others]), line: '_', answer: name, wrong: others, help: 'Bleib in deiner Zeile.' },
             { say: 'Ein Relativsatz ist anders: Er beschreibt ein Nomen. Welches ist es hier?', draw: null, line: `${begins}\n_`, answer: noun, wrong: [wrong], help: 'Es steht direkt vor dem Komma.', once: true },
         ],
-        alone: { draw: null, line: `${other} ${second}.\n_`, answer: last, wrong: twoOf(random, names, last), help: 'Was nennt er: Grund, Ziel, Bedingung, Gegengrund oder Zeit?' },
+        alone: { draw: null, line: `${other} ${second}.\n_`, answer: last, wrong: twoOf(random, names, last), help: grade > 6 ? 'Was nennt er: Grund, Ziel, Bedingung, Gegengrund oder Zeit?' : 'Was nennt er: Grund, Ziel oder Zeit?' },
     };
 }
 
@@ -137,7 +137,7 @@ export function onlyThought(random) {
         steps: [
             { say: 'Der Konjunktiv II sagt, was nur gedacht ist. Er kommt vom Präteritum.', draw: { words: [['ich fand', 'ich f*ä*nd*e*'], ['ich trug', 'ich tr*ü*g*e*']] }, once: true },
             { say: `Fang mit dem Präteritum an. Heute: ${who} ${now}. Und früher?`, line: `früher: ${who} _`, answer: then, wrong: [thought], help: 'Setz „gestern“ davor.' },
-            { say: 'Jetzt kommen die Punkte auf den Vokal. Es ist ja nur gedacht.', ...ask, help: 'a wird ä, o wird ö, u wird ü.' },
+            { say: 'Aus a, o, u wird meistens ä, ö, ü. Es ist ja nur gedacht.', ...ask, help: 'a wird ä, o wird ö, u wird ü. Fehlt hinten ein -e, kommt es dazu.' },
         ],
         alone: { ...ask, help: 'Bilde erst das Präteritum, dann setz die Punkte.' },
     };
@@ -152,9 +152,9 @@ export function toldOn(random) {
             { say: 'Erzählst du weiter, was jemand gesagt hat, nimmst du den Konjunktiv I. Er kommt vom Infinitiv.', draw: { words: [['lesen', 'er les*e*'], ['gehen', 'sie geh*e*']] }, once: true },
             { say: `Nimm „${verb}“. Hinten bleibt nur ein -e stehen.`, line: `${verb}: er _`, answer: told, wrong: [now], help: `Lass bei „${verb}“ das n am Ende weg.` },
             { say: 'Setz das in den Satz ein.', ...ask, help: 'Du sagst nur weiter, was du gehört hast.' },
-            { say: 'Nur „sein“ macht es anders. Welche Form kennst du aus Nachrichten?', line: 'Er sagt, er _ krank.', answer: 'sei', wrong: ['ist', 'war'], help: 'Es ist ein ganz kurzes Wort mit s am Anfang.', once: true },
+            { say: 'Nur „sein“ macht es anders. Wie heißt sein Konjunktiv I? Du kennst ihn aus Nachrichten.', line: 'Er sagt, er _ krank.', answer: 'sei', wrong: ['ist', 'war'], help: 'Es ist ein ganz kurzes Wort mit s am Anfang.', once: true },
         ],
-        alone: { ...ask, help: 'Denk an den Infinitiv und lass das n weg.' },
+        alone: { say: 'Und jetzt ganz allein, im Konjunktiv I!', ...ask, help: 'Denk an den Infinitiv und lass das n weg.' },
     };
 }
 

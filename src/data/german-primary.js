@@ -92,7 +92,7 @@ export const OPPOSITES = [
     { word: 'voll', forms: ['leer', 'schwer', 'weit'] }, { word: 'nass', forms: ['trocken', 'kalt', 'weich'] },
     { word: 'hart', forms: ['weich', 'leicht', 'dünn'] }, { word: 'schwer', forms: ['leicht', 'kurz', 'hart'] },
     { word: 'lang', forms: ['kurz', 'schmal', 'tief'] }, { word: 'dick', forms: ['dünn', 'kurz', 'leer'] },
-    { word: 'früh', forms: ['spät', 'schnell', 'kurz'] }, { word: 'oben', forms: ['unten', 'hinten', 'innen'] },
+    { word: 'früh', forms: ['spät', 'bunt', 'schwer'] }, { word: 'oben', forms: ['unten', 'hinten', 'innen'] },
     { word: 'links', forms: ['rechts', 'unten', 'vorne'] }, { word: 'innen', forms: ['außen', 'unten', 'oben'] },
     { word: 'Tag', forms: ['Nacht', 'Sonne', 'Woche'] }, { word: 'Anfang', forms: ['Ende', 'Mitte', 'Seite'] },
     { word: 'Freund', forms: ['Feind', 'Bruder', 'Nachbar'] }, { word: 'Sommer', forms: ['Winter', 'Sonne', 'Regen'] },

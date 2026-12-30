@@ -11,14 +11,14 @@ const without = (list, ...these) => list.filter((one) => !these.includes(one));
 
 /** Words for pictures: a relative helps to guess, and what is no relative is found by leaving out the ones one knows. */
 const byItsRelatives = (language, items, say) => {
-    const of = new Map(items.map(({ picture, word }) => [word, picture])), related = RELATED[language].filter(([word]) => of.has(word)), strange = NO_RELATIVE[language].filter((word) => of.has(word));
-    return (random) => {
+    return (random, grade) => {
+        const of = new Map(items.filter(({ from = 1 }) => from <= grade).map(({ picture, word }) => [word, picture])), related = RELATED[language].filter(([word]) => of.has(word)), strange = NO_RELATIVE[language].filter((word) => of.has(word));
         const [one, a, b, c, d] = several(random, related, 5), [other, last] = several(random, strange, 2);
         return {
             key: one[0],
             steps: [
                 { say: say(one[1]), draw: { picture: of.get(one[0]) }, line: `${one[1]} – _`, answer: one[0], wrong: [a[0], b[0]], help: 'Sprich alle drei laut. Welches klingt ähnlich?' },
-                { say: 'Bei diesem Bild hilft kein Verwandter. Aber zwei der Wörter kannst du ausschließen!', draw: { picture: of.get(other) }, line: 'Das Bild: _', answer: other, wrong: [c[0], d[0]], help: `Eins gehört zu „${c[1]}“, eins zu „${d[1]}“. Was bleibt?` },
+                { say: 'Hier hilft kein verwandtes Wort. Aber zwei der Wörter kannst du ausschließen!', draw: { picture: of.get(other) }, line: 'Das Bild: _', answer: other, wrong: [c[0], d[0]], help: `Eins gehört zu „${c[1]}“, eins zu „${d[1]}“. Was bleibt?` },
             ],
             alone: { say: 'Und jetzt ganz allein! Was siehst du?', draw: { picture: of.get(last) }, line: 'Das Bild: _', answer: last, wrong: [other, a[0]], help: 'Schließ zuerst aus, was du schon kennst.' },
         };
@@ -34,7 +34,7 @@ const oneField = ({ groups, items }) => (random, grade) => {
     return {
         key: field,
         steps: [
-            { say: 'Wörter merkst du dir leichter in Gruppen. Was haben diese drei gemeinsam?', line: `${three}\n_`, answer: field, wrong: [x, y], help: 'Ein Wort davon kennst du sicher. Fang mit dem an.' },
+            { say: 'Wörter merkst du dir leichter in Gruppen. Was haben diese drei gemeinsam?', line: `${three}\n_`, answer: field, wrong: [x, y], help: 'Welches Wort klingt wie eins, das du kennst? Fang mit dem an.' },
             { say: 'Welches Wort gehört noch dazu?', line: `${three}\n_`, answer: d, wrong: [pick(random, out(x)).text, pick(random, out(y)).text], help: 'Sag dir zu jedem Wort, was es heißt.' },
         ],
         alone: { say: `Und jetzt ganz allein! Wozu gehört „${last.text}“?`, line: `${last.text}: _`, answer: last.group, wrong: several(random, without(groups, last.group), 2), help: 'Wo begegnet dir das Wort? Denk dir einen Satz dazu aus.' },
@@ -60,17 +60,19 @@ export const englishDays = dayAndColour('english'), italianDays = dayAndColour('
 
 /** A number between 21 and 99 as a word; Italian leaves out a vowel before uno and otto. */
 const told = ({ tens, ones, join }, ten, one) => { const front = tens[ten - 2], behind = ones[one - 1]; return join ? `${front}${join}${behind}` : `${/^[uo]/.test(behind) ? front.slice(0, -1) : front}${one === 3 ? 'tré' : behind}`; };
-const joined = (language, words, telling) => (random) => {
-    const made = COUNTED[language], teen = integer(random, 0, made.teens.length - 1), ten = integer(random, 3, 9), [a, b] = several(random, [2, 3, 4, 5, 6, 7, 8, 9], 2), one = integer(random, 1, 9), other = integer(random, 1, 9), typed = (word, answer, help) => ({ line: `${word} = _`, answer, help });
+const joined = (language, words, telling) => (random, grade) => { // none of the words in the table is asked; tens and numbers made of two parts only from the class on in which the tasks have them
+    const made = COUNTED[language], shown = words.map(([, number]) => Number(number)), teens = shuffled(random, made.teens.map((_, n) => n).filter((n) => !shown.includes(made.from + n))), tens = shuffled(random, [3, 4, 5, 6, 7, 8, 9].filter((ten) => !shown.includes(10 * ten) && (grade >= made.allTens || ten < 6)));
+    const [a, b] = several(random, [2, 3, 4, 5, 6, 7, 8, 9], 2), one = integer(random, 1, 9), other = integer(random, 1, 9), typed = (word, answer, help) => ({ line: `${word} = _`, answer, help }), teen = (n) => typed(made.teens[n], made.from + n, telling.helps[0]), ten = (n) => typed(made.tens[n - 2], 10 * n, telling.helps[1]), both = (n, more) => typed(told(made, n, more), 10 * n + more, 'Teil das Wort: vorne der Zehner, hinten der Einer.');
+    const hasTens = grade >= made.someTens, hasBoth = grade >= made.both;
     return {
-        key: `${teen} ${ten}`,
+        key: `${teens[0]} ${tens[0]}`,
         steps: [
             { say: telling.table, draw: { words }, once: true },
-            { say: telling.teen, ...typed(made.teens[teen], made.from + teen, telling.helps[0]) },
-            { say: telling.ten, ...typed(made.tens[ten - 2], 10 * ten, telling.helps[1]) },
-            { say: telling.both(one), ...typed(told(made, a, one), 10 * a + one, 'Teil das Wort: vorne der Zehner, hinten der Einer.') },
+            { say: telling.teen, ...teen(teens[0]) },
+            { say: telling.ten, ...(hasTens ? ten(tens[0]) : teen(teens[1])) },
+            ...(hasBoth ? [{ say: telling.both(one), ...both(a, one) }] : []),
         ],
-        alone: typed(told(made, b, other), 10 * b + other, 'Teil das Wort: vorne der Zehner, hinten der Einer.'),
+        alone: hasBoth ? both(b, other) : hasTens && random() < 0.5 ? ten(tens[1]) : teen(teens[2]),
     };
 };
 export const teenOrTy = joined('english', [['six*teen*', '16'], ['six*ty*', '60']], {
@@ -78,7 +80,7 @@ export const teenOrTy = joined('english', [['six*teen*', '16'], ['six*ty*', '60'
     helps: ['Hinten steht -teen, also eins und noch eine Ziffer.', 'Hinten steht -ty: Das ist ein glatter Zehner.'],
 });
 export const diciOrAnta = joined('italian', [['se*dici*', '16'], ['sess*anta*', '60']], {
-    table: '„Dici“ kommt von dieci, zehn. Die Zehner enden auf -anta, nur venti und trenta nicht.', teen: 'Such das „dici“ in dem Wort. Was steht daneben?', ten: 'Und diese hier? Schau auf den Anfang.', both: (one) => (one === 1 || one === 8 ? 'Erst der Zehner, dann der Einer. Vor uno und otto fällt ein Vokal weg.' : 'Im Italienischen kommt erst der Zehner, dann der Einer. Genau so, wie man es schreibt.'),
+    table: '„Dici“ kommt von dieci, zehn. Die Zehner enden auf -anta, nur venti und trenta nicht.', teen: 'Such das „dici“ in dem Wort. Was steht daneben?', ten: 'Und diese hier?', both: (one) => (one === 1 || one === 8 ? 'Erst der Zehner, dann der Einer. Vor uno und otto fällt ein Vokal weg.' : 'Im Italienischen kommt erst der Zehner, dann der Einer. Genau so, wie man es schreibt.'),
     helps: ['Zehn und noch etwas. Was erkennst du neben dem „dici“?', 'Es ist ein glatter Zehner. An welche kleine Zahl erinnert der Anfang?'],
 });
 
@@ -94,26 +96,26 @@ export function whoIsIt(random) {
             { say: 'Das kleine Wort in der Mitte richtet sich danach, wer es ist.', draw: { words: [['I *am*', 'you *are*'], ['he, she, it *is*', 'we, they *are*']] }, once: true },
             { say: 'Ist es einer oder sind es mehrere?', line: `${she} _ ${how}.`, answer: 'is', wrong: ['are', 'am'], help },
             { say: 'Und hier?', line: `${they} _ ${like}.`, answer: 'are', wrong: ['is', 'am'], help },
-            { say: 'In der Frage tauschen die beiden den Platz.', line: `_ you ${asked}?`, answer: 'Are', wrong: ['Is', 'Do'], help: 'Wie heißt der Satz ohne Fragezeichen? You …' },
+            { say: 'In der Frage tauschen „you“ und das kleine Wort den Platz.', line: `_ you ${asked}?`, answer: 'Are', wrong: ['Is', 'Do'], help: 'Wie heißt der Satz ohne Fragezeichen? You …' },
         ],
         alone: { line: `${last[0]} _ ${last[1]}.`, answer: last[2], wrong: without(['am', 'is', 'are'], last[2]), help: 'Wer ist es? Sag erst I, he, she, it oder they dafür.' },
     };
 }
 
-/** What one answers to what somebody says. */
+/** What one answers to what somebody says; of two rows with the same mark only one is dealt, their answers would fit both. */
 const answered = (language) => (random) => {
-    const rows = several(random, ANSWERS[language], 4), ask = ([said, , answer], n) => ({ line: `„${said}“\n_`, answer, wrong: [rows[(n + 1) % 4][2], rows[(n + 2) % 4][2]], help: 'Lies alle drei Antworten. Nur eine passt zu dem, was gesagt wurde.' });
+    const all = shuffled(random, ANSWERS[language]), rows = all.filter(([, , , mark], n) => !mark || all.findIndex((other) => other[3] === mark) === n).slice(0, 4), ask = ([said, , answer], n) => ({ line: `„${said}“\n_`, answer, wrong: [rows[(n + 1) % 4][2], rows[(n + 2) % 4][2]], help: 'Lies alle drei Antworten. Nur eine passt zu dem, was gesagt wurde.' });
     return { key: rows[0][0], steps: rows.slice(0, 2).map((row, n) => ({ say: `${row[1]} Was antwortest du?`, ...ask(row, n) })), alone: { say: 'Und jetzt ganz allein! Was antwortest du?', ...ask(rows[3], 3) } };
 };
 export const englishAnswers = answered('english'), italianAnswers = answered('italian');
 
 /** buongiorno, buon viaggio … : wishes that all begin with "good" */
 export function allGoodWishes(random) {
-    const [one, two, three, four] = several(random, GOOD_WISHES, 4), ask = ([, wish], ...others) => ({ line: 'Du sagst: _', answer: wish, wrong: others.map(([, other]) => other), help: 'Lass „buon“ weg. Was erzählt der Rest?' });
+    const [one, two, three, four] = several(random, GOOD_WISHES, 4), ask = ([, wish], ...others) => ({ line: 'Du sagst: _', answer: wish, wrong: others.map(([, other]) => other), help: 'Lass „buon“ oder „buona“ weg. Was erzählt der Rest?' });
     return {
         key: one[1],
         steps: [
-            { say: '„Buon“ heißt „gut“. Dahinter steht, was man dem anderen wünscht.', draw: { words: [['sera', '*Abend*'], ['viaggio', '*Reise*'], ['compleanno', '*Geburtstag*']] }, once: true },
+            { say: '„Buon“ und „buona“ heißen „gut“. Dahinter steht, was man dem anderen wünscht.', draw: { words: [['sera', '*Abend*'], ['viaggio', '*Reise*'], ['compleanno', '*Geburtstag*']] }, once: true },
             { say: one[0], ...ask(one, two, three) },
             { say: two[0], ...ask(two, three, four) },
         ],

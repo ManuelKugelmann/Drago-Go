@@ -136,7 +136,7 @@ export const COMMAS = [
     ...comma(8, 13, 'twoSentences', [
         ['Es klingelt niemand macht auf.', 'klingelt', 'niemand', 'macht'],
     ]),
-    ...comma(8, 13, 'addition', [
+    ...comma(7, 13, 'addition', [
         ['Das ist Rom die Hauptstadt Italiens.', 'Rom', 'ist', 'die'], ['Sie mag Obst besonders Äpfel.', 'Obst', 'mag', 'Sie'],
         ['Er liest viel vor allem Krimis.', 'viel', 'liest', 'vor'], ['Das ist Frau Berg unsere Nachbarin.', 'Berg', 'Frau', 'ist'],
         ['Wir treffen Max den Sohn des Bäckers.', 'Max', 'treffen', 'Sohn'], ['Hier wohnt Lena meine beste Freundin.', 'Lena', 'wohnt', 'meine'],
@@ -534,6 +534,9 @@ export const DEVICE_NAMES = ['rhetorische Frage', 'Übertreibung', 'Ironie', 'El
 // Groups that fit one of them, too: never dealt as a wrong answer beside it.
 const FITS_TOO = {
     'Kein Kommentar.': ['Alliteration'],
+    '„Toll gemacht!“ – alles ist umgekippt': ['Ellipse'],
+    '„Was für ein Glück!“ – der Bus ist weg': ['Ellipse'],
+    '„Wie aufmerksam!“ – er hat nicht zugehört': ['Ellipse'],
     'Das dauert ja Jahre!': ['Alliteration'],
     'Die ganze Welt war da.': ['Alliteration'],
     'Wer will das schon?': ['Alliteration'],

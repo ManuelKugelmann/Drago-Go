@@ -7,7 +7,7 @@ const UP = { 2: '²', 3: '³', 4: '⁴' }, BELOW = { 2: '⁻²', 3: '⁻³', 4: 
 
 /** 2,5 kg = 2 500 g: as many places as the unit has noughts. */
 export function commaMoves(random) {
-    const [big, small, by, noughts, many, few, known] = pick(random, [['kg', 'g', 1000, 3, 'Kilogramm', 'Gramm', '„Kilo“ heißt tausend.'], ['km', 'm', 1000, 3, 'Kilometer', 'Meter', '„Kilo“ heißt tausend.'],
+    const [big, small, by, noughts, many, few, known] = pick(random, [['kg', 'g', 1000, 3, 'Kilogramm', 'Gramm', 'Eine Tafel Schokolade wiegt 100 g. Zehn Tafeln wiegen 1 kg.'], ['km', 'm', 1000, 3, 'Kilometer', 'Meter', 'Eine Runde auf dem Sportplatz ist 400 m lang. Zweieinhalb Runden sind 1 km.'],
         ['m', 'cm', 100, 2, 'Meter', 'Zentimeter', 'Denk an das lange Lineal an der Tafel. Was steht an seinem Ende?'], ['t', 'kg', 1000, 3, 'Tonnen', 'Kilogramm', 'Es ist wie bei Kilogramm und Gramm.']]);
     const amount = () => 10 * integer(random, 1, 9) * 10 + 10 * integer(random, 1, 9), [one, other, last] = [amount(), amount(), amount()], inSmall = (hundredths) => whole((hundredths * by) / 100), back = random() < 0.5;
     return {
@@ -15,8 +15,8 @@ export function commaMoves(random) {
         steps: [
             { say: `Fang mit 1 ${big} an: Wie viele ${few} sind das?`, line: `1 ${big} = _ ${small}`, answer: whole(by), help: known },
             { say: 'Um so viele Stellen, wie diese Zahl Nullen hat, rückt das Komma.', line: 'Das Komma rückt _ Stellen.', answer: noughts, help: `Zähl die Nullen von ${whole(by)}.` },
-            { say: `${few} sind kleiner als ${many}. Also werden es mehr, und das Komma rückt nach rechts.`, line: `${decimal(one)} ${big} = _ ${small}`, answer: inSmall(one), help: 'Fehlt am Ende eine Stelle, häng eine Null an.' },
-            { say: 'Zurück geht es andersherum: Das Komma rückt nach links.', line: `${inSmall(other)} ${small} = _ ${big}`, answer: decimal(other), help: `Teile durch ${whole(by)}.` },
+            { say: `${few} sind kleiner als ${many}. Also werden es mehr, und das Komma rückt nach rechts.`, line: `${decimal(one)} ${big} = _ ${small}`, answer: inSmall(one), help: 'Fehlen hinten Stellen, schreib für jede eine Null.' },
+            { say: 'Zurück geht es andersherum: Das Komma rückt nach links.', line: `${inSmall(other)} ${small} = _ ${big}`, answer: decimal(other), help: `Bei ${inSmall(other)} steht das Komma unsichtbar ganz hinten. Rück es ${noughts} Stellen nach links.` },
         ],
         alone: back ? { line: `${inSmall(last)} ${small} = _ ${big}`, answer: decimal(last), help: `Von ${small} zu ${big} wird die Zahl kleiner.` } : { line: `${decimal(last)} ${big} = _ ${small}`, answer: inSmall(last), help: `Von ${big} zu ${small} wird die Zahl größer.` },
     };
@@ -33,7 +33,7 @@ export function eachWithEach(random) {
             { say: `Das gilt für ${every}. Wie viele Möglichkeiten sind es zusammen?`, line: `${a} · ${b} = _`, answer: a * b, help: `Zähl ${a}-mal die ${b}.` },
             { say: `Jetzt ein Rennen mit ${racing} Drachen. Wie viele können auf Platz 1 kommen?`, line: 'Platz 1: _', answer: racing, help: 'Am Start stehen noch alle.' },
             { say: 'Einer ist schon im Ziel. Wie viele können noch auf Platz 2 kommen?', line: 'Platz 2: _', answer: racing - 1, help: 'Wer schon im Ziel ist, zählt nicht mehr mit.' },
-            { say: 'Nimm auch diese beiden Zahlen mal.', line: `${racing} · ${racing - 1} = _`, answer: racing * (racing - 1), help: `Rechne ${racing} · ${racing} und zieh ${racing} ab.` },
+            { say: 'Auch hier hilft das Malnehmen.', line: `${racing} · ${racing - 1} = _`, answer: racing * (racing - 1), help: `Rechne ${racing} · ${racing} und zieh ${racing} ab.` },
         ],
         alone: { given: `${racing} Drachen, Platz 1 und 2`, say: 'Und jetzt ganz allein! Sie fliegen ein Rennen.', line: 'Möglichkeiten: _', answer: racing * (racing - 1), help: 'Für Platz 2 ist es einer weniger als für Platz 1.' },
     };
@@ -112,7 +112,7 @@ export function wholeFromPart(random) {
         given: `${cent} % sind ${part} €`,
         steps: [
             { say: `Gesucht ist das Ganze. Wie oft passen ${cent} % in 100 %?`, line: `100 : ${cent} = _`, answer: times, help: `Zähl in ${cent}er-Schritten bis 100.` },
-            { say: 'So oft nimmst du auch das Geld.', line: `${times} · ${part} € = _ €`, answer: all, help: 'Was für die Prozente gilt, gilt auch für die Euro.' },
+            { say: 'Genauso oft nimmst du den Geldbetrag.', line: `${times} · ${part} € = _ €`, answer: all, help: 'Was für die Prozente gilt, gilt auch für die Euro.' },
             { say: `Im Laden: Etwas für ${all} € wird ${cent} % billiger. Wie viel Prozent zahlst du noch?`, line: `100 % ${MINUS} ${cent} % = _ %`, answer: 100 - cent, help: 'Der alte Preis ist 100 %.' },
             { say: `${cent} % von ${all} € kennst du schon. Zieh sie ab.`, line: `${all} € ${MINUS} ${part} € = _ €`, answer: all - part, help: 'So viel kostet es jetzt.' },
         ],
@@ -129,7 +129,7 @@ export function whatSuitsFirst(random) {
             { say: 'Auch mit Brüchen kommt Mal vor Plus. Was rechnest du hier zuerst?', line: `${plus} + 1/${of} · ${all}: zuerst _`, answer: `1/${of} · ${all}`, wrong: [`${plus} + 1/${of}`], help: 'Such das Malzeichen.' },
             { say: `1/${of} von ${all}: Teile durch ${of}.`, line: `1/${of} · ${all} = _`, answer: times, help: `${of} mal wie viel ist ${all}?` },
             { say: 'Jetzt kommt das Plus.', line: `${plus} + ${times} = _`, answer: plus + times, help: 'Zähl einfach dazu.' },
-            { say: 'Bei Mal darfst du tauschen. Welche beiden ergeben zusammen eine glatte Zahl?', line: `${low} · ${lone} · ${four}: zuerst _`, answer: `${low} · ${four}`, wrong: [`${low} · ${lone}`], help: 'Such die beiden, bei denen das Komma verschwindet.', once: true },
+            { say: 'Bei Mal darfst du tauschen. Welche beiden ergeben malgenommen eine ganze Zahl?', line: `${low} · ${lone} · ${four}: zuerst _`, answer: `${low} · ${four}`, wrong: [`${low} · ${lone}`], help: 'Such die beiden, bei denen das Komma verschwindet.', once: true },
             { say: `${low} · ${four} ist ${name}. Der Rest geht im Kopf.`, line: `${name} · ${lone} = _`, answer: name * lone, help: 'Nur noch einmal malnehmen.', once: true },
         ],
         alone: { line: `${plus} + 1/${of} · ${all} = _`, answer: plus + times, help: 'Mal kommt vor Plus, auch mit Brüchen.' },

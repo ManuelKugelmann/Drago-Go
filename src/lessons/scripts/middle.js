@@ -15,7 +15,7 @@ export function pulledApart(random) {
     return {
         key: `${all}`,
         steps: [
-            { say: 'Eine Primzahl kannst du nur durch 1 und durch sich selbst teilen. Welche ist eine?', line: 'Primzahl: _', answer: pick(random, [7, 11, 13, 17]), wrong: shuffled(random, [9, 15, 21]).slice(0, 2), help: 'Zahlen aus der 3er-Reihe wie 6 oder 12 kannst du durch 3 teilen. Die scheiden aus.', once: true },
+            { say: 'Eine Primzahl hat genau zwei Teiler: 1 und sich selbst. Welche ist eine?', line: 'Primzahl: _', answer: pick(random, [7, 11, 13, 17]), wrong: shuffled(random, [9, 15, 21]).slice(0, 2), help: 'Steht eine Zahl, die größer als 3 ist, in der 3er-Reihe? Dann ist sie keine Primzahl.', once: true },
             ...factors.slice(0, -1).map((one, n) => ({ say: `${n ? 'Weiter so!' : `Zerlege die ${all}.`} ${names[one]}`, line: `${left[n]} = ${one} · _`, answer: left[n + 1], help: `${one} mal wie viel ist ${left[n]}?` })),
         ],
         alone: { line: `${all} = ${factors.slice(0, -1).join(' · ')} · _`, answer: factors.at(-1), help: 'Teile der Reihe nach durch jede Zahl, die schon dasteht.' },
@@ -69,7 +69,7 @@ export function sameButCoarser(random) {
     return {
         key: `${a}/${b}`,
         steps: [
-            { say: `${a}/${b}: Such eine möglichst große Zahl, durch die du oben und unten teilen kannst.`, draw: { figure: { kind: 'parts', rows } }, line: `${a} und ${b} teilen durch _`, answer: by, help: `In welcher Reihe stehen ${a} und ${b} beide?` },
+            { say: `${a}/${b}: Such eine möglichst große Zahl, durch die du oben und unten teilen kannst.`, draw: { figure: { kind: 'parts', rows } }, line: `${a} und ${b} teilen durch _`, answer: by, help: `In welchen Reihen stehen ${a} und ${b} beide? Nimm die größte.` },
             { say: 'Teile zuerst oben.', line: `${a} : ${by} = _`, answer: top, help: `${by} mal wie viel ist ${a}?` },
             { say: 'Und jetzt unten durch dieselbe Zahl.', line: `${b} : ${by} = _`, answer: bottom, help: `${by} mal wie viel ist ${b}?` },
             { say: 'Gleich viel, nur in größeren Stücken! Schau auf die beiden Streifen.', draw: { figure: { kind: 'parts', rows: [...rows, { of: bottom, first: top, says: `${top}/${bottom}` }] } }, line: `${a}/${b} = ${top}/${bottom}`, once: true },
@@ -110,6 +110,12 @@ export function placesTogether(random) {
 }
 
 const FRACTIONS = [[1, 2], [1, 3], [2, 3], [3, 4], [2, 5], [3, 5], [4, 5]];
+const divisor = (a, b) => (b ? divisor(b, a % b) : a);
+/** The last step where a result can still be cancelled, none where it cannot. */
+function cancelled(top, bottom) {
+    const by = divisor(top, bottom), [a, b] = [top / by, bottom / by];
+    return by < 2 ? [] : [{ say: `Oben und unten lassen sich durch ${by} teilen. Kürze das Ergebnis!`, line: `${top}/${bottom} = _`, answer: b === 1 ? `${a}` : `${a}/${b}`, help: b === 1 ? `Wie oft passt die ${bottom} in die ${top}?` : `Teile beide Zahlen durch ${by}.`, once: true }];
+}
 /** Top times top, bottom times bottom. */
 export function topAndBottom(random) {
     const [[a, b], [c, d]] = shuffled(random, FRACTIONS);
@@ -119,6 +125,7 @@ export function topAndBottom(random) {
             { say: `${a}/${b} von ${c}/${d}: Die Fläche zeigt, wie viel das ist. Rechne oben mal oben.`, draw: { figure: hintOf(partOfPartFigure(a, b, c, d)) }, line: `${a} · ${c} = _`, answer: a * c, help: 'Nimm die beiden Zahlen über den Strichen.' },
             { say: 'Und unten mal unten.', line: `${b} · ${d} = _`, answer: b * d, help: 'Nimm die beiden Zahlen unter den Strichen.' },
             { say: 'Setz den neuen Bruch zusammen.', line: `${a}/${b} · ${c}/${d} = _`, answer: `${a * c}/${b * d}`, wrong: [`${a + c}/${b + d}`, `${a * c}/${Math.max(b, d)}`], help: 'Dein erstes Ergebnis gehört nach oben, dein zweites nach unten.' },
+            ...cancelled(a * c, b * d),
         ],
         alone: { line: `${a}/${b} · ${c}/${d} = _/${b * d}`, answer: a * c, help: 'Oben mal oben.' },
     };
@@ -132,6 +139,7 @@ export function turnedOver(random) {
             { say: `${a}/${b} : ${c}/${d}: Aus Geteilt wird Mal, wenn du den zweiten Bruch umdrehst.`, line: `${a}/${b} : ${c}/${d} = ${a}/${b} · _`, answer: `${d}/${c}`, wrong: [`${c}/${d}`, `${b}/${a}`], help: 'Nur der zweite Bruch wird auf den Kopf gestellt.' },
             { say: 'Jetzt wie beim Malnehmen: oben mal oben.', line: `${a} · ${d} = _`, answer: a * d, help: 'Nimm die beiden Zahlen über den Strichen.' },
             { say: 'Und unten mal unten.', line: `${b} · ${c} = _`, answer: b * c, help: 'Nimm die beiden Zahlen unter den Strichen.' },
+            ...cancelled(a * d, b * c),
         ],
         alone: { line: `${a}/${b} : ${c}/${d} = _/${b * c}`, answer: a * d, help: 'Dreh erst den zweiten Bruch um.' },
     };

@@ -12,7 +12,7 @@ export function twoRows(random, grade) {
     return {
         key: `${all},${large}`,
         steps: [
-            { say: `${all} Beeren sollen in zwei gleiche Reihen. Bleibt eine übrig?`, draw: { figure: { kind: 'rows', of: half, groups: [1, 1], says: ['', ''], ...(rest && { rest, says: ['', '', ''] }) } }, line: `${all}: eine übrig? _`, answer: rest ? 'ja' : 'nein', wrong: [rest ? 'nein' : 'ja'], help: 'Schau, ob ganz unten noch eine Beere liegt.' },
+            { say: `Leg ${all} Beeren in zwei gleich lange Reihen. Bleibt eine übrig?`, draw: { figure: { kind: 'rows', of: half, groups: [1, 1], says: ['', ''], ...(rest && { rest, says: ['', '', ''] }) } }, line: `${all}: eine übrig? _`, answer: rest ? 'ja' : 'nein', wrong: [rest ? 'nein' : 'ja'], help: 'Schau, ob ganz unten noch eine Beere liegt.' },
             { say: `Geht es auf, ist die Zahl gerade. Bleibt eine übrig, ist sie ungerade. Wie ist die ${all}?`, line: `${all} ist _`, ...kind(all), help: 'Bleibt eine Beere übrig oder nicht?' },
             ...(grade > 1 ? [{ say: 'Bei großen Zahlen genügt die letzte Ziffer. Bei 0, 2, 4, 6 und 8 geht es auf.', draw: null, line: `${large} ist _`, ...kind(large), help: 'Schau nur auf die Ziffer ganz hinten.' }] : []),
         ],
@@ -58,9 +58,10 @@ const allSmall = (kind) => {
         const [big, small, size, says] = pick(random, UNITS[kind]), many = integer(random, 2, 9), rest = size > 10 ? integer(random, 1, 9) * (size / 10) + (size === 100 ? integer(random, 0, 9) : 0) : integer(random, 1, 9);
         return {
             key: `${many}${big}${rest}`,
+            given: `${many} ${big} ${rest} ${small} = ? ${small}`,
             steps: [
                 { say: `${says} ${whole(size)} ${small}. Wie viele sind es bei ${many} ${big}?`, line: `${many} ${big} = _ ${small}`, answer: whole(many * size), help: `Rechne ${many} mal ${whole(size)}.` },
-                { say: `Jetzt kommen die ${rest} ${small} dazu.`, line: `${whole(many * size)} ${small} + ${rest} ${small} = _ ${small}`, answer: whole(many * size + rest), help: 'Schau, an welche Stelle jede Ziffer gehört.' },
+                { say: `Jetzt kommen noch die ${rest} ${small} dazu.`, line: `${whole(many * size)} ${small} + ${rest} ${small} = _ ${small}`, answer: whole(many * size + rest), help: 'Schau, an welche Stelle jede Ziffer gehört.' },
             ],
             alone: { line: `${many} ${big} ${rest} ${small} = _ ${small}`, answer: whole(many * size + rest), help: `${says} ${whole(size)} ${small}.` },
         };
@@ -115,7 +116,7 @@ export function pieceOfAUnit(random) {
     return {
         key: `${name}${sign}`,
         steps: [
-            { say: `Fang mit dem Ganzen an: Wie viele ${small} hat 1 ${name}?`, line: `1 ${name} = _ ${small}`, answer: whole(all), help: { 1000: 'Es ist wie bei Kilogramm und Gramm.', 100: 'Denk an das lange Lineal an der Tafel.', 60: 'So weit geht der große Zeiger einmal herum.' }[all], once: true },
+            { say: `Fang mit dem Ganzen an: Wie viele ${small} hat 1 ${name}?`, line: `1 ${name} = _ ${small}`, answer: whole(all), help: { kg: 'Eine Tafel Schokolade wiegt 100 g. Zehn Tafeln wiegen 1 kg.', km: 'Eine Runde auf dem Sportplatz ist 400 m lang. Zweieinhalb Runden sind 1 km.', l: 'Es ist wie bei Kilogramm und Gramm.', m: 'Denk an das lange Lineal an der Tafel.', h: 'So weit geht der große Zeiger einmal herum.' }[name], once: true },
             { say: '½ heißt: in 2 gleiche Teile schneiden und einen nehmen.', line: `½ ${name} = _ ${small}`, answer: half, help: `Rechne ${whole(all)} : 2.` },
             { say: '¼ heißt: in 4 gleiche Teile schneiden und einen nehmen. Das ist die Hälfte von der Hälfte.', line: `¼ ${name} = _ ${small}`, answer: quarter, help: `Rechne ${half} : 2.` },
             { say: '¾ sind drei von diesen vier Teilen.', line: `¾ ${name} = _ ${small}`, answer: 3 * quarter, help: `Rechne ${half} + ${quarter}.` },

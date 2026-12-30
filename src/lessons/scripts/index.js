@@ -15,6 +15,7 @@ import { commaUnderComma, evenedOut, forBoth, halfOfIt, lastCorner, minusTimes, 
 import { alikeRows, backOverTheTen, fromFive, goesOn, leftOver, minusInParts, nextDoor, noughtAway, openSide, overTheTen, pairOfTen, placesOf, plusInParts, sharedOut, twiceAndHalf } from './numbers.js';
 import { cornersAndSides, foldItOver, fourAndAcross, fullRows, gapAfterFive, onceMoreInTheMirror, parcels, strokeByStroke, whatAStrokeCounts, whatItStandsOn } from './pictures.js';
 import { belowNoughtOnTheLine, blueOfAll, fromNoughtRound, highMiddleLong, nearerAndNearer, oneStepAlongTheTangent, sameEveryTime, sidewaysThenUp, tenthsOnTheLine, vertexFirst, whereItCrossesThenSteps, whereTheBoxEnds, whoTurnsItsSign } from './readings.js';
+import { bothNoughts, centsBehind, emptyPlace, pairOfHundred, tensInside } from './places.js';
 import { doTheyMeet, everyWithEvery, fromBelowToAbove, heightAndSide, inTheirOrder, lookIntoTheBag, oneOverX, onlyByChance, rightOrWrong, rootBelow, threeQuestions, whatIsLeftOfAMetre } from './reasons.js';
 import { asManyTimes, onlyAThird, partOfPi, piStays, whichSide } from './solids.js';
 import { asFarBothWays, halfAndHalf, orderDoesNotMatter, pointsOrPercent, productTells, rootOfVariance, whatItStandsFor } from './spreads.js';
@@ -24,7 +25,7 @@ import { allGoodWishes, diciOrAnta, englishAnswers, englishDays, englishFields, 
 import { askInOrder, atTheOtherEnd, beforeTheLink, leaveItOut, oneSoundInside, partAndPlace, readToTheEnd, theOneSign, tryEveryWord, whatTheSentenceDoes, whereItIsHeard, whereVerbsMeet, withoutTheFront } from './words.js';
 
 const SCRIPTS = {
-    'math:numberPairs': () => [pairOfTen],
+    'math:numberPairs': (grade) => [[pairOfTen], [pairOfTen, pairOfHundred]][grade - 1] ?? [pairOfHundred],
     'math:overTen': () => [overTheTen, backOverTheTen],
     'math:doubling': () => [twiceAndHalf],
     'math:neighbours': () => [nextDoor],
@@ -32,11 +33,11 @@ const SCRIPTS = {
     'math:minus': () => [minusInParts],
     'math:series': () => [goesOn],
     'math:largerSmaller': () => [openSide],
-    'math:placeValue': () => [placesOf],
+    'math:placeValue': (grade) => (grade < 3 ? [placesOf] : grade < 4 ? [placesOf, emptyPlace, tensInside] : [emptyPlace, tensInside]),
     'math:times': (grade) => (grade < 3 ? [alikeRows, fromFive] : [fromFive]),
     'math:divide': () => [sharedOut],
     'math:remainder': () => [leftOver],
-    'math:timesTens': () => [noughtAway],
+    'math:timesTens': (grade) => (grade < 4 ? [noughtAway] : [noughtAway, bothNoughts]),
     'math:clock': (grade) => [{ 1: fullHour, 2: halfPast }[grade] ?? toTheMinute],
     'math:coins': () => [largestFirst],
     'math:timeSpans': () => [overTheHour],
@@ -52,7 +53,7 @@ const SCRIPTS = {
     'math:derivative': () => [steepness],
     'math:evenOdd': () => [twoRows],
     'math:riddle': () => [wayBack],
-    'math:money': () => [backMoney],
+    'math:money': (grade) => (grade < 3 ? [backMoney] : [centsBehind]),
     'math:lengths': (grade) => (grade > 2 ? [smallLengths] : [whatIsLeftOfAMetre]),
     'math:dots': (grade) => (grade < 2 ? [gapAfterFive] : [fullRows]),
     'math:numberLine': () => [strokeByStroke],
@@ -181,7 +182,7 @@ const SCRIPTS = {
     'german:sentencePart': () => [threeParts],
     'german:passive': () => [itIsDone],
     'german:dasDass': () => [whichOrThat],
-    'german:comma': (grade) => (grade < 8 ? [commaBefore] : [whereVerbsMeet, beforeTheLink, leaveItOut]),
+    'german:comma': (grade) => (grade < 7 ? [commaBefore] : grade < 8 ? [commaBefore, beforeTheLink, leaveItOut] : [whereVerbsMeet, beforeTheLink, leaveItOut]),
     'german:verbForm': () => [otherVowel],
     'german:wordFamily': () => [sameStem],
     'german:spelling': (grade) => (grade < 5 ? [hearTheVowel] : [sharpAndAgain]),

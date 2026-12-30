@@ -2,7 +2,7 @@
 import { PLURALS } from '../../data/german.js';
 import { CAPITALS, SYLLABLES } from '../../data/german-primary.js';
 import { CASES, CLAUSES, COMPARED, DONE_TO, IN_TIME, PARTS, PERSONS, TOGETHER, WHICH_THAT } from '../../data/lessonWords.js';
-import { ADJECTIVES, NOUNS, VERBS } from '../../data/words.js';
+import { ADJECTIVES, ARTICLE_NOUNS, NOUNS, VERBS } from '../../data/words.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 
 const PLURAL_ENDS = [
@@ -36,23 +36,23 @@ export function largeLetter(random) {
     return {
         key: one.text,
         steps: [
-            { say: 'Namen für Dinge, Tiere und Menschen schreibt man groß. Sie heißen Nomen.', draw: { words: [['der *H*und', 'das *H*aus'], ['die *B*lume', 'ein *K*ind']] }, once: true },
-            { say: 'Welches Wort ist hier das Ding, das Tier oder der Mensch?', draw: { words: [[one.text]] }, line: 'Nomen: _', answer: a.noun, wrong: [a.first, a.middle], help: `Lies „${a.first} ${a.middle} …“ und frag: Wer oder was?` },
+            { say: 'Nomen schreibt man groß: Dinge, Tiere, Menschen, auch Gefühle und Ideen wie die Angst.', draw: { words: [['der *H*und', 'das *H*aus'], ['die *B*lume', 'ein *K*ind']] }, once: true },
+            { say: 'Welches Wort ist hier das Nomen?', draw: { words: [[one.text]] }, line: 'Nomen: _', answer: a.noun, wrong: [a.first, a.middle], help: `Lies „${a.first} ${a.middle} …“ und frag: Wer oder was?` },
             { say: 'Also bekommt es einen großen Anfang. Wie schreibt man alles richtig?', line: '_', answer: `${a.first} ${a.middle} ${big(a.noun)}`, wrong: [`${a.first} ${big(a.middle)} ${a.noun}`, `${a.first} ${big(a.middle)} ${big(a.noun)}`], help: 'Nur das Nomen wird groß. Die Wörter davor bleiben klein.' },
         ],
-        alone: { line: `${b.first} ${b.middle} ${b.noun}\n_`, answer: b.noun, wrong: [b.first, b.middle], say: 'Ganz allein: Welches Wort wird groß?', help: `Lies „${b.first} ${b.middle} …“ und frag: Wer oder was?` },
+        alone: { line: `${b.first} ${b.middle} ${b.noun}\n_`, answer: big(b.noun), wrong: [big(b.first), big(b.middle)], say: 'Ganz allein: Welches Wort wird groß?', help: `Lies „${b.first} ${b.middle} …“ und frag: Wer oder was?` },
     };
 }
 
 const ARTICLES = ['der', 'die', 'das'], others = (random, right) => shuffled(random, ARTICLES.filter((one) => one !== right));
 /** der, die, das: heard, and still the same with a word in between. */
 export function rightArticle(random) {
-    const { de, article } = pick(random, NOUNS);
+    const { de, article } = pick(random, ARTICLE_NOUNS); // none whose plural sounds the same: "die Kuchen" is right, too
     return {
         key: de,
         steps: [
             { say: `Sag „${de}“ laut mit der, die und das davor. Was klingt richtig?`, line: `_ ${de}`, answer: article, wrong: others(random, article), help: 'Probier alle drei nacheinander aus.' },
-            { say: 'Steht noch ein Wort dazwischen, bleibt der Begleiter derselbe.', line: `_ schöne ${de}`, answer: article, wrong: others(random, article), help: `Schau, was du eben vor „${de}“ gesetzt hast.` },
+            { say: '„Der“, „die“ und „das“ sind Begleiter. Auch mit einem Wort dazwischen bleiben sie gleich.', line: `_ schöne ${de}`, answer: article, wrong: others(random, article), help: `Schau, was du eben vor „${de}“ gesetzt hast.` },
         ],
         alone: { line: `_ ${de}`, answer: article, wrong: others(random, article), help: 'Sag es laut, mit allen dreien.' },
     };
@@ -64,7 +64,7 @@ export function clapping(random) {
     return {
         key: word,
         steps: [
-            { say: 'Sprich langsam mit und klatsch bei jedem Stück. Wie oft hast du geklatscht?', line: `${parts.join(' - ')}: _`, answer: many, help: 'Zähl die Stücke zwischen den Strichen.' },
+            { say: 'Sprich langsam mit und klatsch bei jedem Stück. Wie oft hast du geklatscht?', line: `${parts.join(' - ')}: _`, answer: many, help: 'Die Striche trennen die Stücke. Zähl alle Stücke.' },
             { say: 'Jedes Stück ist eine Silbe. Wie viele Silben hat das Wort?', line: `${word}: _ Silben`, answer: many, help: 'Es sind so viele, wie du geklatscht hast.' },
         ],
         alone: { line: `${word}: _ Silben`, answer: many, help: 'Sag es langsam und klatsch mit.' },
@@ -77,11 +77,11 @@ export function threeKinds(random) {
     return {
         key: words.join(),
         steps: [
-            { ...ask('Nomen', noun.de, 'Vor ein Nomen passt der, die oder das. Welches Wort ist es?', 'Setz „der“, „die“ oder „das“ vor jedes Wort.'), draw: { words: words.map((one) => [one]) } },
-            ask('Verb', verb, 'Ein Verb sagt, was jemand tut. Welches Wort kann man tun?', 'Setz „ich kann“ davor.'),
-            ask('Adjektiv', how, 'Ein Adjektiv sagt, wie etwas ist. Welches Wort ist es?', 'Setz „Es ist sehr …“ davor.'),
+            { ...ask('Nomen', noun.de, 'Ein Nomen wird großgeschrieben, und der, die oder das passt davor. Welches ist es?', 'Setz „der“, „die“ und „das“ vor alle drei. Wo klingt es richtig?'), draw: { words: words.map((one) => [one]) } },
+            ask('Verb', verb, 'Ein Verb sagt, was jemand tut oder was geschieht. Welches Wort ist es?', 'Setz „ich kann“ davor.'),
+            ask('Adjektiv', how, 'Ein Adjektiv sagt, wie etwas ist. Welches Wort ist es?', 'Setz es zwischen „das“ und „Ding“. Dann endet es auf -e.'),
         ],
-        alone: { say: `Und jetzt ganz allein! Was ist „${last[1]}“?`, line: `${last[1]}: _`, answer: last[0], wrong: ['Nomen', 'Verb', 'Adjektiv'].filter((one) => one !== last[0]), help: 'Passt „der, die, das“ davor, „ich kann“ oder „Es ist sehr“?' },
+        alone: { say: `Und jetzt ganz allein! Was ist „${last[1]}“?`, line: `${last[1]}: _`, answer: last[0], wrong: ['Nomen', 'Verb', 'Adjektiv'].filter((one) => one !== last[0]), help: 'Passt „der, die, das“ davor? Oder „ich kann“? Oder passt es zwischen „das“ und „Ding“?' },
     };
 }
 
@@ -92,10 +92,10 @@ export function moreAndMost(random) {
         key: how,
         steps: [
             { say: `Vergleichst du zwei, kommt hinten -er dazu.`, line: `${how}, _`, answer: more, wrong: [`mehr ${how}`, most], help: `Häng -er an „${how}“.` },
-            { say: 'Ist etwas mehr, sagt man danach „als“. „Wie“ sagt man, wenn es gleich ist.', line: `${one} ${more} _ ${other}.`, answer: 'als', wrong: ['wie'], help: 'Sind die beiden gleich, oder ist es bei einem mehr?' },
+            { say: 'Sind zwei verschieden, steht nach der -er-Form „als“. Sind sie gleich, steht „wie“.', line: `${one} ${more} _ ${other}.`, answer: 'als', wrong: ['wie'], help: 'Sind die beiden gleich, oder gibt es einen Unterschied?' },
             { say: 'Gewinnt etwas gegen alle, steht „am“ davor, und hinten kommt -sten.', line: `am _`, answer: most, wrong: [more, most.slice(0, -1)], help: 'Das Ende heißt -sten.' },
         ],
-        alone: { line: `${one} ${more} _ ${other}.`, answer: 'als', wrong: ['wie', 'wenn'], help: 'Es ist nicht gleich, sondern mehr.' },
+        alone: { line: `${one} ${more} _ ${other}.`, answer: 'als', wrong: ['wie', 'wenn'], help: 'Sind die beiden gleich, oder gibt es einen Unterschied?' },
     };
 }
 
@@ -120,9 +120,9 @@ export function whichOrThat(random) {
         key: sentence,
         steps: [
             { say: 'Setz „welches“ ein und lies den Satz laut. Klingt er richtig?', line: `${sentence.replace('_', 'welches')}\n_`, answer: fits ? 'ja' : 'nein', wrong: [fits ? 'nein' : 'ja'], help: 'Würdest du das so sagen?' },
-            { say: 'Passt „welches“, schreibst du „das“. Passt es nicht, schreibst du „dass“ mit ss.', line: sentence, answer: right, wrong: [fits ? 'dass' : 'das'], help: fits ? 'Eben hat „welches“ gepasst.' : 'Eben hat „welches“ nicht gepasst.' },
+            { say: 'Passt „welches“ oder „dieses“, schreibst du „das“. Passt keins, schreibst du „dass“ mit ss.', line: sentence, answer: right, wrong: [fits ? 'dass' : 'das'], help: fits ? 'Eben hat „welches“ gepasst.' : 'Eben hat „welches“ nicht gepasst.' },
         ],
-        alone: { line: sentence, answer: right, wrong: [fits ? 'dass' : 'das'], help: 'Mach die Probe mit „welches“.' },
+        alone: { line: sentence, answer: right, wrong: [fits ? 'dass' : 'das'], help: 'Mach die Probe mit „welches“ und „dieses“.' },
     };
 }
 
@@ -132,7 +132,7 @@ export function commaBefore(random) {
     return {
         key: first,
         steps: [
-            { say: 'In diesem Satz stecken zwei Sätze. Welches Wort fängt den zweiten an?', line: `${whole.join(' ')}.\n_`, answer: begins, wrong: [whole[at - 1], whole[at + 1]], help: 'Such ein Wort wie weil, wenn, dass oder obwohl.' },
+            { say: 'In diesem Satz stecken zwei Sätze. Welches Wort fängt den zweiten an?', line: `${whole.join(' ')}.\n_`, answer: begins, wrong: [whole[at - 1], whole[at + 1]], help: 'Bis wohin ist es schon ein ganzer Satz? Das Wort danach suchst du.' },
             { say: 'Prüf es: Im Nebensatz steht das Verb ganz am Ende. Welches Wort steht dort?', line: `… ${begins} ${rest.split(' ').slice(0, -1).join(' ')} _`, answer: end, wrong: [begins, whole[at - 1]], help: 'Lies den Satz bis zum Punkt.', once: true },
             { say: `Das Komma kommt genau vor „${begins}“. Wo steht es richtig?`, line: '… _ …', answer: `${whole[at - 1]}, ${begins}`, wrong: gaps, help: `Schau, was vor „${begins}“ steht.` },
         ],
@@ -148,7 +148,7 @@ export function whoDoesIt(random) {
     return {
         key: infinitive,
         steps: [
-            { say: 'Das Ende vom Verb sagt, wer es tut. Schau auf die roten Buchstaben.', draw: { words: [['ich spiel*e*', 'wir spiel*en*'], ['du spiel*st*', 'ihr spiel*t*'], ['er spiel*t*', 'sie spiel*en*']] }, once: true },
+            { say: 'Das Ende vom Verb sagt, wer es tut. Schau auf die roten Buchstaben.', draw: { words: [['ich spiel*e*', 'wir spiel*en*'], ['du spiel*st*', 'ihr spiel*t*'], ['er, sie, es spiel*t*', 'sie alle spiel*en*']] }, once: true },
             { say: `Wie heißt „${infinitive}“ bei „ich“?`, ...ask(WHO[0]) },
             { say: 'Und bei „du“?', ...ask(WHO[1]) },
             { say: 'Bei „er“, „sie“ und „es“ ist das Ende gleich.', ...ask(WHO[2]) },
@@ -180,9 +180,9 @@ export function askForIt(random) {
     return {
         key: sentence,
         steps: [
-            { say: 'Frag nach dem, was hier fehlt. Welche Frage passt?', line: `${sentence.replace('_', '…')}\n_`, answer: QUESTIONS[name], wrong: others.map((one) => QUESTIONS[one]), help: 'Lies den Satz und setz jede Frage einmal in die Lücke.' },
+            { say: 'Frag nach dem, was hier fehlt. Welche Frage passt?', line: `${sentence.replace('_', '…')}\n_`, answer: QUESTIONS[name], wrong: others.map((one) => QUESTIONS[one]), help: 'Lass die Lücke und das Nomen dahinter weg. Mit welcher Frage fragst du danach?' },
             { say: 'Jede Frage gehört zu einem Fall. Welcher ist es hier?', draw: { words: CASE_ROWS }, line: 'Fall: _', answer: name, wrong: others, help: 'Such deine Frage in der Tabelle.' },
-            { say: 'Rechts in der Zeile stehen der, die und das in diesem Fall. Welches passt?', line: sentence, answer, wrong, help: 'Bleib in der Zeile mit deinem Fall.' },
+            { say: 'Rechts in der Zeile stehen der, die und das in diesem Fall. Welches passt?', line: sentence, answer, wrong, help: 'Bleib in der Zeile mit deinem Fall. Welchen Artikel hat das Nomen sonst?' },
         ],
         alone: { line: sentence, answer, wrong, help: 'Frag erst: wer, wessen, wem oder wen?' },
     };
@@ -190,13 +190,13 @@ export function askForIt(random) {
 
 /** Who does it, what is done, and where or when. */
 export function threeParts(random) {
-    const [who, does, last, name] = pick(random, PARTS), all = [who, does, last], line = `${all.join(' ')}.`, ask = (at) => ({ answer: all[at], wrong: all.filter((_, other) => other !== at) }), names = ['Subjekt', 'Prädikat', name], at = integer(random, 0, 2);
+    const [who, does, last, name] = pick(random, PARTS), all = [who, does, last], line = `${all.join(' ')}.`, ask = (at) => ({ answer: all[at], wrong: all.filter((_, other) => other !== at) }), names = ['Subjekt', 'Prädikat', name], at = integer(random, 0, 2), small = who.includes(' ') ? who[0].toLowerCase() + who.slice(1) : who;
     return {
         key: line,
         steps: [
             { say: 'Frag: Wer oder was tut etwas? Das ist das Subjekt.', line: `${line}\nSubjekt: _`, ...ask(0), help: `Frag: Wer oder was ${does}?` },
-            { say: 'Frag: Was geschieht? Das Verb im Satz heißt Prädikat.', line: 'Prädikat: _', ...ask(1), help: 'Such das Verb.' },
-            { say: name === 'Ortsangabe' ? 'Frag: Wo? Darauf antwortet die Ortsangabe.' : 'Frag: Wann? Darauf antwortet die Zeitangabe.', line: `${name}: _`, ...ask(2), help: 'Es sind mehrere Wörter, die zusammengehören.' },
+            { say: 'Frag: Was geschieht? Das Verb im Satz heißt Prädikat.', line: 'Prädikat: _', ...ask(1), help: 'Setz den Satz in die Vergangenheit. Welches Wort ändert sich?' },
+            { say: name === 'Ortsangabe' ? 'Frag: Wo? Darauf antwortet die Ortsangabe.' : 'Frag: Wann? Darauf antwortet die Zeitangabe.', line: `${name}: _`, ...ask(2), help: `Frag: ${name === 'Ortsangabe' ? 'Wo' : 'Wann'} ${does} ${small}?` },
         ],
         alone: { say: `Und jetzt ganz allein! Was ist „${all[at]}“?`, line: `${line}\n_`, answer: names[at], wrong: names.filter((one) => one !== names[at]), help: 'Frag: Wer tut es? Was geschieht? Und wo oder wann?' },
     };
@@ -209,7 +209,7 @@ export function itIsDone(random) {
         key: thing,
         steps: [
             { say: 'Im Aktiv tut jemand etwas. Im Passiv steht vorn, mit wem oder womit etwas geschieht. Was ist das hier?', line: `${doer} ${done} ${object}.\nPassiv: _ …`, answer: thing, wrong: [doer], help: 'Wer hier etwas tut, kann im Passiv sogar wegbleiben.' },
-            { say: 'Das Passiv braucht eine Form von „werden“.', line: `${thing} _ ${form}.`, answer: now, wrong: many ? ['haben', 'sind'] : ['hat', 'ist'], help: 'Es geschieht gerade jetzt. Welches Wort gehört zu „werden“?' },
+            { say: 'Das Passiv braucht eine Form von „werden“.', line: `${thing} _ ${form}.`, answer: now, wrong: many ? ['haben', 'müssen'] : ['hat', 'muss'], help: 'Es geschieht gerade jetzt. Setz jedes Wort ein und lies den Satz laut.' },
             { say: 'Ist es schon vorbei, ändert sich nur dieses Wort.', line: `Gestern _ ${small} ${form}.`, answer: then, wrong: [now], help: '„Gestern“ heißt: Es war früher.' },
         ],
         alone: { line: `Gestern _ ${small} ${form}.`, answer: then, wrong: [now, many ? 'hatten' : 'hatte'], help: 'Es ist vorbei, und es ist eine Form von „werden“.' },
