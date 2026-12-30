@@ -15,6 +15,7 @@ import { newRound as bridgeRound } from '../src/games/bridge/rules.js';
 import { newRound as doubleRound } from '../src/games/double/rules.js';
 import { LOVERS_BY_GRADE } from '../src/data/lovers.js';
 import { chapterOf as loversChapter, newRound as loversRound } from '../src/games/lovers/rules.js';
+import { newBoard as pairsBoard } from '../src/games/pairs/rules.js';
 import { CHAPTER_OF, COUNTED, TRIES, newRound as pathRound } from '../src/games/path/rules.js';
 import { newPyramid } from '../src/games/pyramid/rules.js';
 import { SQUARES, chapterOf as rideChapter, rowsFor } from '../src/games/ride/rules.js';
@@ -139,4 +140,22 @@ test('Verliebte Zahlen: every pair counts for the chapter of its board, in class
         assert.equal(id, board.chapter ?? 'math:numberPairs');
         if (grade <= 4) assert.ok(id === 'math:numberPairs' && chapterOf(id, grade), `grade ${grade}`);
     }
+});
+
+test('Drachen-Paare: the two cards of a pair name the same chapter: a sum its task\'s, words their board\'s; translations none', () => {
+    const boards = { 'Wort und Artikel: der, die, das': 'german:article', 'Wort und Wortart': 'german:wordKind', 'Bild und Wort': 'german:pictureWord', 'Fremdwort und Bedeutung': 'german:foreignWord' };
+    const seen = new Set();
+    for (const subject of ['math', 'german', 'english', 'italian']) for (const grade of GRADES) for (let seed = 1; seed <= 12; seed++) {
+        const board = pairsBoard({ subject, grade, random: seeded(seed), shown: () => true, drawn: true });
+        for (const card of board.cards) {
+            const other = board.cards.find((each) => each !== card && each.value === card.value && each.side !== card.side);
+            assert.equal(card.chapter, other.chapter, board.prompt);
+            if (board.prompt in boards) assert.equal(card.chapter, boards[board.prompt]);
+            else if (/^Deutsch und /.test(board.prompt)) assert.equal(card.chapter, undefined);
+            else assert.match(card.chapter ?? 'math:', /^math:/, board.prompt);
+        }
+        seen.add(board.prompt);
+        if (boards[board.prompt]) assert.ok(GRADES.some((year) => year <= grade && chapterOf(boards[board.prompt], year)), `${board.prompt} in class ${grade}`);
+    }
+    for (const prompt of Object.keys(boards)) assert.ok(seen.has(prompt), prompt);
 });

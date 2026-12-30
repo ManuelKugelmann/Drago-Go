@@ -376,7 +376,7 @@ test('a stone of a sum says that it is a maths task, so its numbers are shown as
     const shown = new Set();
     for (const grade of [1, 4, 6]) {
         for (const board of boards('math', grade)) for (const card of board.cards) { assert.match(card.chapter ?? 'math:', /^math:/); if (grouped(card, card.text) !== card.text) shown.add(grouped(card, card.text)); }
-        for (const board of boards('german', grade, 5)) assert.ok(board.cards.every((card) => !('chapter' in card)), 'a word is no number: a year would keep its digits together');
+        for (const board of boards('german', grade, 5)) assert.ok(board.cards.every((card) => !card.chapter?.startsWith('math:') && grouped(card, card.text) === card.text), 'a word is no number: a year would keep its digits together');
     }
     assert.ok(shown.size > 5 && [...shown].every((text) => /\d\u00a0\d{3}/.test(text)), [...shown].join(' | '));
 });

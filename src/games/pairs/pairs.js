@@ -7,6 +7,7 @@ import { closed } from '../../storage/learned.js';
 import { strewnStyle } from '../../space/strewn.js';
 import { tapOn } from '../hand.js';
 import { pause, toRead } from '../../pause.js';
+import { answered as counted } from '../counted.js';
 import { columnsFor, isPair, newBoard, picturesFor, rating } from './rules.js';
 import { fetchSome, isThere, pictureOf } from '../../kit/task-picture.js';
 import { seenOf } from '../../kit/seen.js';
@@ -121,6 +122,7 @@ function deal(stage, { friend, grade, random, fresh, say, nod, watch, finish, te
         if (isPair(other.card, card)) {
             teach.done();
             found += 1;
+            counted(card.chapter ?? null, true); // every pair found counts; a turn that misses is memory, and tells the exercise book nothing
             button.classList.add('found');
             other.button.classList.add('found');
             for (const each of [other.button, button]) cheer(each, { delay: TURNED }); // once the second one lies open
