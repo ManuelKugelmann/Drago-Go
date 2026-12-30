@@ -222,9 +222,9 @@ const DRAW = {
         const cx = px + T / 2;
         if (needs === 'ice') {
             if (done) { box(ctx, px + T * 0.04, py + T * 0.12, T * 0.92, T * 0.76, T * 0.12, '#d6f1fb'); box(ctx, px + T * 0.14, py + T * 0.2, T * 0.4, T * 0.1, T * 0.05, '#ffffff'); }
-            else ellipse(ctx, cx, py + T * 0.5, T * 0.34, T * 0.22, 'rgb(255 255 255 / 0.28)');
+            else water(ctx, cx, py + T * 0.5, T * 0.46, T * 0.34, '255 255 255', 0.34);
         } else if (needs === 'water') {
-            ellipse(ctx, cx, py + T * 0.5, T * 0.4, T * 0.3, 'rgb(190 240 255 / 0.45)');
+            water(ctx, cx, py + T * 0.5, T * 0.52, T * 0.42, '190 240 255', 0.5);
             if (done) for (const [x, y] of [[0.3, 0.4], [0.55, 0.6], [0.72, 0.38]]) ellipse(ctx, px + T * x, py + T * y, T * 0.09, T * 0.06, STONE_LIT);
         } else if (needs === 'fire') {
             if (done) puddle(ctx, px, py, T);
@@ -289,18 +289,32 @@ const DRAW = {
     },
 };
 
-// What the ice leaves on the ground: water with a soft rim, and a glint of the sky on it.
-function puddle(ctx, px, py, T) {
+// Water with a soft rim, its middle at x, y. color: '120 178 205'; strong: how much of it is seen in the middle, 0..1
+function water(ctx, x, y, wide, high, color, strong) {
     ctx.save();
-    ctx.translate(px + T * 0.44, py + T * 0.84);
-    ctx.scale(1, 0.3);
-    for (const [x, y, reach, color] of [[0, 0, 0.42, '120 178 205'], [-0.1, -0.08, 0.2, '222 242 250']]) {
-        const water = ctx.createRadialGradient(T * x, T * y, 0, T * x, T * y, T * reach);
-        for (const [at, share] of [[0, 0.7], [0.7, 0.6], [0.9, 0.22], [1, 0]]) water.addColorStop(at, `rgb(${color} / ${share})`);
-        ctx.fillStyle = water;
-        ctx.fillRect(T * (x - reach), T * (y - reach), T * reach * 2, T * reach * 2);
-    }
+    ctx.translate(x, y);
+    ctx.scale(1, high / wide);
+    const light = ctx.createRadialGradient(0, 0, 0, 0, 0, wide);
+    for (const [at, share] of [[0, 1], [0.6, 0.85], [0.85, 0.3], [1, 0]]) light.addColorStop(at, `rgb(${color} / ${strong * share})`);
+    ctx.fillStyle = light;
+    ctx.fillRect(-wide, -wide, wide * 2, wide * 2);
     ctx.restore();
+}
+
+// What the ice leaves on the ground, and a glint of the sky on it.
+function puddle(ctx, px, py, T) {
+    water(ctx, px + T * 0.44, py + T * 0.84, T * 0.42, T * 0.13, '120 178 205', 0.7);
+    water(ctx, px + T * 0.34, py + T * 0.82, T * 0.2, T * 0.06, '222 242 250', 0.7);
+}
+
+// The stones in shallow water, the farthest first, each with foam at its foot. What lies in a tile is seen at a slant: so they are drawn that much higher.
+const STEPPING = { wide: 0.38, tall: 0.6, across: [[0.17, 0.4], [0.51, 0.52], [0.84, 0.44]], along: [[0.62, 0.26], [0.34, 0.47], [0.6, 0.7]] }; // size of one and where they lie, in tiles; along: the way leads away from the eye
+function stones(ctx, images, px, py, T, turned) {
+    (turned ? STEPPING.along : STEPPING.across).forEach(([x, y], n) => {
+        const foot = py + T * (y + STEPPING.tall * 0.4);
+        ellipse(ctx, px + T * x, foot, T * STEPPING.wide * 0.56, T * STEPPING.tall * 0.3, 'rgb(228 246 250 / 0.55)');
+        ctx.drawImage(images[n], px + T * (x - STEPPING.wide / 2), foot - T * STEPPING.tall * 0.9, T * STEPPING.wide, T * STEPPING.tall);
+    });
 }
 
 function leftover(ctx, image, px, py, T, { size, dx, low = 1, flip = false }) {
@@ -313,7 +327,8 @@ function leftover(ctx, image, px, py, T, { size, dx, low = 1, flip = false }) {
 }
 
 // The same things with their painted pictures.
-function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under, leftovers }) {
+function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under, leftovers, strewn }) {
+    if (strewn) return stones(ctx, strewn, px, py, T, view.turned);
     if (leftovers) {
         if (view.needs === 'fire') puddle(ctx, px, py, T);
         for (const piece of leftovers) leftover(ctx, image, px, py, T, piece);

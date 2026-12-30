@@ -85,7 +85,7 @@ export const THING_ART = {
     boulder: { closed: 'adventure/boulder' },
     power: {
         ice: { open: 'adventure/spot-ice-floe' },
-        water: { open: 'adventure/spot-stepping-stones' },
+        water: { open: ['things/stone-2', 'things/stone-4', 'things/stone-6'] }, // stepping stones, the farthest first
         fire: { closed: 'adventure/spot-ice-block' },
         forest: { closed: 'adventure/spot-leaf-tangle' },
         desert: { closed: 'adventure/spot-sand-heap' },

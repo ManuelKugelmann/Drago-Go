@@ -21,13 +21,17 @@ export const statesOf = (kind, { theme, needs }) => {
 
 /**
  * view: what things.js knows about the thing (done, steps, theme, needs, placed, wanted, build: which of its builds, see builds.js).
- * -> { image, size, dx: shift to the side in tiles, lies: it lies flat round the middle of its tile, so many tiles wide, under: the picture that still shows round it, leftovers: what is drawn of the picture instead of it as a whole } or null when the thing is drawn in code.
+ * -> { image, size, dx: shift to the side in tiles, lies: it lies flat round the middle of its tile, so many tiles wide, under: the picture that still shows round it, leftovers: what is drawn of the picture instead of it as a whole, strewn: the pictures of the stones that are laid one by one along the way across } or null when the thing is drawn in code.
  */
 export function thingPicture(kind, view, art) {
     if (!art?.size) return null;
     const states = statesOf(kind, view);
     if (kind === 'power') {
         if (THING_ART.power[view.needs]) {
+            if (Array.isArray(states.open) && view.done) {
+                const strewn = states.open.map((name) => art.get(name));
+                return strewn.every(Boolean) ? { image: strewn[0], size: 1, dx: 0, strewn } : null;
+            }
             const leftovers = view.done && !states.open ? LEFTOVERS[view.needs] : null, image = art.get(view.done && !leftovers ? states.open : states.closed);
             return image ? { image, size: 1, dx: 0, leftovers, ...(view.needs === 'sky' && { lies: view.done ? 1.02 : 1.2, under: view.done ? art.get(states.closed) : null }) } : null;
         }
