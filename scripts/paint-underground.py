@@ -15,7 +15,7 @@ from joinery import ART
 
 soil = importlib.import_module('paint-soil')
 step, mix, soft, drift, clods, lit, toned = soil.step, soil.mix, soil.soft, soil.drift, soil.clods, soil.lit, soil.toned
-MEAN = {'earth': (123, 89, 58), 'root': (108, 77, 52), 'vein': (142, 141, 148)}  # their colour at large: that of the material (LOOKS in src/data/land.js) with what lies in it
+MEAN = {'earth': (123, 89, 58), 'root': (116, 87, 61), 'vein': (142, 141, 148)}  # their colour at large: that of the material (LOOKS in src/data/land.js) with what lies in it
 DRUSES = ((262, 300, 190, 18), (610, 120, 150, -34), (900, 420, 205, 8), (520, 560, 170, 40), (160, 760, 200, -20), (720, 820, 185, 24), (985, 930, 150, -48), (395, 985, 150, 6))  # px in the vein: where they sit in the crevices of the rock, how long the longest crystal is, how it leans
 STONES = ('encounter/rock-sand', 'encounter/rock-sand-2', 'encounter/rock-sand-3', 'things/material-stone')
 
@@ -49,7 +49,12 @@ def tube(colour, points, radius, tones, seed, shade=0.45, through=None):
     light = 0.2 + 0.56 * lit(slant * -way[near, 1] * 0.8, slant * way[near, 0] * 0.8) + 0.07 * grain * step(3, 9, r); at = np.clip(light, 0, 1) * (len(tones) - 1); low = np.floor(at).astype(int).clip(0, len(tones) - 2)
     cast = cv2.GaussianBlur(np.roll(body, (round(r.max() * 0.45) + 2, round(r.max() * 0.4) + 2), (0, 1)), (0, 0), 2 + float(r.max()) * 0.18)
     on(colour, np.broadcast_to(soil.TONES[0], (*body.shape, 3)), cast * shade, x0, y0); on(colour, np.broadcast_to(soil.INK, (*body.shape, 3)), np.clip((r + 1.6 - far) / 1.6, 0, 1) * 0.55, x0, y0)
-    on(colour, mix(np.float32(tones)[low], np.float32(tones)[low + 1], step(0.25, 0.75, at - low)), body, x0, y0)
+    painted, bark = mix(np.float32(tones)[low], np.float32(tones)[low + 1], step(0.25, 0.75, at - low)), np.zeros_like(body)
+    if thick > 9:  # lines of the bark, broken off here and there, closer together towards its lower side
+        for k, line in enumerate((-0.62, -0.3, -0.02, 0.2, 0.4, 0.58, 0.74)):
+            wavers = line + 0.07 * np.sin(long[near] / round_(thick * 2.3) + k * 2 + seed); there = np.sin(long[near] / round_(thick * (1.6 + 0.23 * k)) + k * 4.1 + seed) + 0.5 * np.sin(long[near] / round_(thick * 0.9) + k)
+            bark = np.maximum(bark, np.clip(1.5 - np.abs(across - wavers) * r / 1.5, 0, 1) * step(-0.25, 0.35, there))
+    on(colour, mix(painted, np.float32(tones[0]) * 0.86, bark * 0.62), body, x0, y0)
 
 
 def wander(rng, x, y, turn, long, bend=0.06, down=0.02):
@@ -92,9 +97,9 @@ def earth():
 
 def root():
     soil.sheet(512, 512, (380, 290)); rng = np.random.default_rng(5); wobble = drift(8, 9, 7) * 10, drift(9, 9, 7) * 7; strokes = drift(62, 60, 9) * 0.07 + drift(63, 22, 5) * 0.045 + drift(64, 150, 70) * 0.1
-    colour = lumps(lumps(toned(0.24 + strokes), 71, 0.08, lambda x, y: 0.05, wobble, strokes, 0.6, 0.3), 72, 0.17, lambda x, y: 0.12, wobble, strokes, 0.6, 0.45); bark = ((78, 54, 36), (112, 80, 50), (146, 108, 68), (178, 136, 88), (204, 164, 112))
+    colour = lumps(lumps(toned(0.1 + strokes), 71, 0.08, lambda x, y: 0.05, wobble, strokes, 0.36, 0.3), 72, 0.17, lambda x, y: 0.12, wobble, strokes, 0.36, 0.45); bark = ((80, 58, 42), (120, 91, 64), (160, 126, 90), (196, 161, 119), (224, 194, 152))
     along = np.arange(-60, soil.W + 61, 6)
-    for across, at, thick in ((1, 230, 9), (0, 880, 12), (1, 720, 15), (0, 110, 24), (0, 640, 20), (0, 360, 35)):  # the thin ones behind
+    for across, at, thick in ((1, 230, 10), (0, 880, 14), (1, 720, 24), (0, 120, 38), (0, 640, 30), (0, 370, 54)):  # the thin ones behind
         turn = along / soil.W * 2 * np.pi; sway = sum(rng.uniform(0.5, 1) * high * np.sin(k * turn + rng.uniform(0, 6.28)) for k, high in ((1, 62), (2, 34), (3, 12))); swell = 1 + 0.12 * np.sin(2 * turn + rng.uniform(0, 6)) + 0.08 * np.sin(5 * turn + rng.uniform(0, 6))
         tube(colour, np.stack([along, at + sway] if not across else [at + sway, along], 1), thick * swell, bark, rng.uniform(0, 9), 0.6, across)
         for part in (0.5, 0.24, 0.22): k = rng.integers(20, len(along) - 20); start = (along[k], at + sway[k]) if not across else (at + sway[k], along[k]); rootlets(colour, rng, *start, rng.uniform(90, 200) if part < 0.3 else rng.uniform(300, 460), max(2.6, min(thick * part, 13)), bark[1:] if part < 0.3 else bark, 1)
