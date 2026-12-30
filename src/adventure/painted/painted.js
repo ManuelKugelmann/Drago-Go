@@ -252,8 +252,10 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
         const near = rests * chosen, over = cameraOver(place, seen, foot, free, up && !place.sky ? near - (near - 1) * up : near, width, height, place.sky ? 0 : up * 4);
         // at the end the story's last words lie over the lower part of the window: who stands in the lowest rows is seen over them (looked up now and then: they change)
         const ended = drawn?.finished && !scene.ending; // the finale looks up after Funkel instead (cameraUp)
-        if (ended && (!wordsAt || now - wordsSeen > WORDS_MS)) { wordsAt = wordsBox(); wordsSeen = now; }
-        const own = ended && wordsAt ? aboveWords(seen, over, foot, wordsAt, DRAGON * cell, width, height) : up || chosen !== 1 ? over : aboveWords(seen, over, foot, { left: 0, right: width, top: wordsFrom(width, height) }, DRAGON * cell, width, height, LOW);
+        // upright they lie over the whole lower edge while one plays, too, and with a button under them they begin higher than a few lines do
+        const upright = height > width, begin = wordsFrom(width, height);
+        if ((ended || upright) && (!wordsAt || now - wordsSeen > WORDS_MS)) { wordsAt = wordsBox(); wordsSeen = now; }
+        const own = ended && wordsAt ? aboveWords(seen, over, foot, wordsAt, DRAGON * cell, width, height) : up || chosen !== 1 ? over : aboveWords(seen, over, foot, { left: 0, right: width, top: upright && wordsAt ? Math.min(begin, wordsAt.top) : begin }, DRAGON * cell, width, height, LOW);
         // there the painting is seen up to its very top, where the sky is
         const shrine = up && groundOf(island.things.find(({ kind }) => kind === 'shrine')), high = shrine && cameraUp(place, seen, shrine, near, width, height, under), hangs = high ? { ...seen, above: seen.above * (1 - up) } : seen;
         if (high && flies === null) flies = fliesTo(high, shrine);
