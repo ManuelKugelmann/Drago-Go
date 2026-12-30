@@ -67,7 +67,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         });
         train.append(...hung.reverse(), part('engine', ''), part('glow', '-glow'));
         const waits = Object.fromEntries(FREIGHT.map(({ art }) => { const one = element('div', 'station-thing station-freight'); one.append(Object.assign(element('img'), { src: artPath(`things/supply-${art}`), alt: '' })); return [`freight-${art}`, one]; }));
-        const things = { platform: element('div', 'station-thing station-platform'), ...waits, clock: createClock(journey.now), board: createBoard(journey, picked), dragon: spot, beam: element('div', 'station-thing station-beam'), train };
+        const things = { platform: element('div', 'station-thing station-platform'), under: element('div', 'station-thing station-under'), ...waits, clock: createClock(journey.now), board: createBoard(journey, picked), dragon: spot, beam: element('div', 'station-thing station-beam'), train };
         world.append(...Object.values(things));
         const scene = createNearer(hills, world);
         screen.append(scene.node, header, says, ticket);
@@ -201,7 +201,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         glance();
         watcher.observe(screen);
         go();
-        appear(screen, pictures(['market/platform', 'market/board', 'market/clock-face', `station/${comes.art}`, `station/${comes.art}-wagon`, HILLS.art, HILLS.near])).then(() => { if (!over) loop.start(); });
+        appear(screen, pictures(['market/platform', 'station/foot', 'market/board', 'market/clock-face', `station/${comes.art}`, `station/${comes.art}-wagon`, HILLS.art, HILLS.near])).then(() => { if (!over) loop.start(); });
 
         function leave(there) {
             if (over) return;

@@ -4,6 +4,7 @@ export const EYE = 1.45;
 /** What there is: the middle of its foot, its size. */
 export const THINGS = {
     platform: { x: 0, y: -0.42, z: 0, wide: 30, high: 0.6 }, // the picture is 0.6 m high, its planks lie flat in the upper part
+    under: { x: 0, y: -0.82, z: 0, wide: 30, high: 0.6 }, // the dark under it as it runs out into the floor, and what grows there
     clock: { x: -1.02, y: 0, z: 0, wide: 1.16, high: 2.3 },
     board: { x: 0.66, y: 0, z: 0, wide: 1.8, high: 2.2 },
     dragon: { x: -0.8, y: -0.1, z: -0.2, wide: 2.02, high: 1.35 },
