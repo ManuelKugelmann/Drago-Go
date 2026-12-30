@@ -1,0 +1,1 @@
+import{oo as e}from"./index-C9cLDG8R.js";function t(t,n,r=5){let i=Array.from({length:r-2+1},(e,t)=>2+t),a=[];for(;a.length<n;){let n=e(t,i);n[0]===a.at(-1)&&n.push(n.shift()),a.push(...n)}return a.slice(0,n)}export{t};
