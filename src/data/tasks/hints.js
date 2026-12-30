@@ -44,6 +44,7 @@ export const HINTS = {
     wordBreak: ['{rule}', 'Sprich es langsam in Silben.'],
     idiom: ['Wörtlich stimmt es nicht. Wann sagt jemand so etwas?'],
     relativeWord: ['{rule}', 'Mach zwei Sätze daraus. Was steht im zweiten vor dem Nomen?'],
+    attribute: ['{rule}', 'Stell den Satz um. Was bleibt immer bei seinem Nomen?'],
     argument: ['Meint da jemand etwas? Sagt er, warum? Oder erzählt er von einem Fall?'],
     textKind: ['Zauber? Sprechende Tiere? Ein echter Ort? Reime? Oder ganz sachlich?'],
     numberWord: ['{made}'],

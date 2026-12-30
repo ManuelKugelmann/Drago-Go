@@ -25,3 +25,10 @@ export const SIGNS = [ // [the kind of text, what gives it away, how to look for
     ['Sage', 'ein Ort, den es gibt', 'Kann man da heute noch hingehen?', ['Ein Riese warf den Felsen, der noch am See liegt.', 'So kam unser Berg zu seinem Namen: Zwergenstein.', 'In unserem Brunnen am Markt soll ein Nix gewohnt haben.'], 'Zauber und Wunder'],
     ['Bericht', 'nur, was geschah', 'Steht da, wann und wo es war?', ['Am Montag um 8 Uhr stießen am Markt zwei Räder zusammen.', 'Das Spiel am Samstag in Ulm endete 3 : 2.', 'Am 4. Mai öffnete die neue Bücherei am Markt.']],
 ];
+
+export const TURNED = [ // [a sentence, the same turned round, which one it is about, its noun, the attribute, what can go alone, the verb]
+    ['Das Haus am See steht seit Jahren.', 'Seit Jahren steht das Haus am See.', 'Welches Haus', 'Haus', 'am See', 'seit Jahren', 'steht'], ['Der kleine Hund bellt am Morgen.', 'Am Morgen bellt der kleine Hund.', 'Welcher Hund', 'Hund', 'kleine', 'am Morgen', 'bellt'],
+    ['Das Dach der Schule glänzt heute.', 'Heute glänzt das Dach der Schule.', 'Welches Dach', 'Dach', 'der Schule', 'heute', 'glänzt'], ['Der Brief aus Rom kam gestern.', 'Gestern kam der Brief aus Rom.', 'Welcher Brief', 'Brief', 'aus Rom', 'gestern', 'kam'],
+    ['Die alte Uhr tickt in der Nacht.', 'In der Nacht tickt die alte Uhr.', 'Welche Uhr', 'Uhr', 'alte', 'in der Nacht', 'tickt'], ['Der Mann mit Hut winkt am Ufer.', 'Am Ufer winkt der Mann mit Hut.', 'Welcher Mann', 'Mann', 'mit Hut', 'am Ufer', 'winkt'],
+    ['Der Duft der Rose lockt immer.', 'Immer lockt der Duft der Rose.', 'Welcher Duft', 'Duft', 'der Rose', 'immer', 'lockt'], ['Der neue Koch singt am Abend.', 'Am Abend singt der neue Koch.', 'Welcher Koch', 'Koch', 'neue', 'am Abend', 'singt'],
+];

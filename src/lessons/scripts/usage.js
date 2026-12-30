@@ -1,5 +1,5 @@
-// Lessons about using the language: idioms, relative clauses, writing apart or together, arguments, kinds of text. A script picks its own rows and gives the steps in which a dragon shows it (plan.js: round); *a* is written in red. Pure.
-import { DOING, JOINED, SCENES, SIGNS } from '../../data/lessonUsage.js';
+// Lessons about using the language: idioms, relative clauses, attributes, writing apart or together, arguments, kinds of text. A script picks its own rows and gives the steps in which a dragon shows it (plan.js: round); *a* is written in red. Pure.
+import { DOING, JOINED, SCENES, SIGNS, TURNED } from '../../data/lessonUsage.js';
 import { ARGUMENT_NAMES, MATTERS } from '../../data/german-usage.js';
 import { integer, pick, shuffled } from '../../tasks/chance.js';
 
@@ -83,5 +83,20 @@ export function whatGivesItAway(random) {
             { say: 'Und welche Textsorte ist das also?', ...named },
         ],
         alone: { say: 'Ganz allein: Welche Textsorte ist das?', draw: onPage(other), ...named },
+    };
+}
+
+/** The sentence is turned round: what stays beside its noun is the attribute, what can go alone is a part of the sentence. */
+export function staysBeside(random) {
+    const [[given, turned, which, noun, attribute, alone, verb], [other, , , beside, right, goes, does]] = shuffled(random, TURNED);
+    return {
+        key: given,
+        steps: [
+            { say: `Ein Attribut beschreibt ein Nomen genauer. ${which} ist hier gemeint?`, draw: { words: [[given]] }, line: `gehört zu „${noun}“: _`, answer: attribute, wrong: [alone, verb], help: `Was steht gleich neben „${noun}“ und sagt mehr darüber?` },
+            { say: `Mach die Probe und stell den Satz um. Was ist mit „${noun}“ mitgewandert?`, draw: { words: [[given], [turned]] }, line: 'mitgewandert: _', answer: attribute, wrong: [alone], help: `Such „${noun}“ im neuen Satz. Was steht wieder daneben?` },
+            { say: 'Und was steht jetzt ganz allein vorne?', line: 'allein vorne: _', answer: alone, wrong: [attribute], help: 'Lies den unteren Satz bis zum Verb.' },
+            { say: 'Was allein wandern kann, ist ein Satzglied. Was beim Nomen bleibt, ist ein Attribut.', line: `„${alone}“: _`, answer: 'Satzglied', wrong: ['Attribut'], help: 'Konnte es allein wandern?' },
+        ],
+        alone: { say: 'Und jetzt ganz allein! Welches ist das Attribut?', draw: { words: [[other]] }, line: 'Attribut: _', answer: right, wrong: [goes, does], help: `Stell den Satz in Gedanken um. Was bleibt bei „${beside}“?` },
     };
 }

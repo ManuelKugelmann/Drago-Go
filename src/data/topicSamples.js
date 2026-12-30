@@ -188,6 +188,7 @@ export const TOPIC_SAMPLES = {
     'german:wordBreak': 'Zu-cker, Fens-ter',
     'german:idiom': 'Schwein haben: Glück haben',
     'german:relativeWord': 'der Hund, der bellt',
+    'german:attribute': 'das Haus am See',
     'german:apartOrNot': 'Rad fahren, das Radfahren',
     'german:argument': 'Das stimmt, denn …',
     'german:textKind': '„Es war einmal …“: Märchen',
