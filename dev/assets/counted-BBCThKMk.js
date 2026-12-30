@@ -1,0 +1,1 @@
+import{Oi as e,ac as t}from"./index-CRq3UNM4.js";function n(n,r,i=``){n&&t(r?`task:right`:`task:missed`,{chapter:n,fact:e(i)})}export{n as t};
