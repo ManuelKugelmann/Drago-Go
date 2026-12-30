@@ -113,7 +113,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             way.set(run.passed - 1, 'lit');
             emit('race:right');
             emit('task:right', { chapter: note.gate.chapter });
-            if (note.gate.chapter) practice.right(note.gate.chapter, { first: true, day: dayOf(Date.now()) });
+            if (note.gate.chapter) practice.right(note.gate.chapter, { first: true, day: dayOf(Date.now()), fact: note.gate.task?.fact }); // fact: a sum to know by heart that came back right
             say(run.good === 1 ? `${note.overtook ? 'Überholt' : 'Juhu, genau'}! Mit ${needed} Toren seid ihr Erster.` : note.overtook ? (note.place === 1 ? 'Wir sind Erster! Weiter so!' : `Überholt! Jetzt sind wir ${PLACES[note.place]}.`) : CHEERS[run.good % CHEERS.length]);
         }
         if (note.kind === 'wrong') {

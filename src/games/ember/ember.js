@@ -192,7 +192,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             const { row, sunY, sunX, width, height } = layout, y = (row.top + row.height / 2) / height;
             explain(goOver(root, [[sunX / width, sunY / height], [(row.left + row.width * 0.2) / width, y], [(row.left + row.width * 0.8) / width, y]]));
         },
-        right({ picked, streak, gift: found, chapter }) {
+        right({ picked, streak, gift: found, chapter, task }) {
             closeGates();
             ask.classList.add('gone'); // the beam leaves with the gate that opened
             gates[picked].classList.add('right');
@@ -203,7 +203,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             say(gifts[found.id] <= 2 ? EMBER_TEXT.gift[found.id] : streak > 1 && streak % 2 === 0 ? EMBER_TEXT.streak(streak) : pick(random, EMBER_TEXT.right));
             emit('gate:right');
             emit('task:right', { chapter });
-            if (chapter) practice.right(chapter, { first: true, day: dayOf(Date.now()) });
+            if (chapter) practice.right(chapter, { first: true, day: dayOf(Date.now()), fact: task?.fact }); // fact: a sum to know by heart that was missed and has now come back right
             teach.done();
         },
         wrong({ picked, solution, why, chapter, task }) {
