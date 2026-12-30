@@ -12,6 +12,7 @@
 .lesson-hand > [hidden], .lesson-hand [hidden] { display: none; }
 
 .lessons-text > .lesson-board { position: absolute; inset: 0; padding: 0; display: grid; grid-template: minmax(0, 44%) minmax(0, 1fr) / 100%; }
+@media (max-height: 700px) { .lessons-text > .lesson-board.low { grid-template-rows: minmax(0, 51%) minmax(0, 1fr); } } /* the balloons below take much of the page: what is written in the drawing stays 12 px high */
 .lessons-text > .lesson-board.undrawn { grid-template-rows: 0 minmax(0, 1fr); }
 .lessons-text > .lesson-board.graph { grid-template-rows: minmax(0, 61%) minmax(0, 1fr); }
 .teaching .page:has(.graph) h3 { font-size: 0.86em; line-height: 1.15; }

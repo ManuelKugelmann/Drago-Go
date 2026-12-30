@@ -34,10 +34,18 @@ export const wedge = ([x, y], from, to, r) => `M${at(x)} ${at(y)}L${at(x + r * M
 function drawCorners({ angles, found, open }) {
     const points = cornersOf(angles);
     const left = 34, top = 18, { place, wide, high } = fitted(points, left, top, { wide: 150, high: 62 }), on = points.map(place), many = on.length, middle = [0, 1].map((n) => on.reduce((sum, one) => sum + one[n], 0) / many);
+    const beside = on.map((corner, index) => { // where the words stand: away from the middle
+        const off = [corner[0] - middle[0], corner[1] - middle[1]], long = Math.hypot(...off), says = open && found.includes(index) ? '?' : `${angles[index]}°`;
+        return { says, x: corner[0] + (off[0] / long) * (says.length > 3 ? 21 : 17), y: corner[1] + (off[1] / long) * 12 + 5 };
+    });
+    for (const [n, one] of beside.entries()) for (const other of beside.slice(n + 1)) { // two corners close together: their words make room for each other
+        const need = ((one.says.length + other.says.length) / 2) * LETTER + 3, [left, right] = one.x < other.x ? [one, other] : [other, one], short = need - (right.x - left.x);
+        if (short > 0 && Math.abs(one.y - other.y) < 13) { left.x -= short / 2; right.x += short / 2; }
+    }
     const drawn = on.map((corner, index) => {
         const headings = [on[(index + 1) % many], on[(index + many - 1) % many]].map(([x, y]) => (Math.atan2(corner[1] - y, x - corner[0]) / RAD + 360) % 360), from = headings[0], to = headings[1] < from ? headings[1] + 360 : headings[1];
-        const off = [corner[0] - middle[0], corner[1] - middle[1]], long = Math.hypot(...off), says = open && found.includes(index) ? '?' : `${angles[index]}°`, name = found.includes(index) ? 'found' : '';
-        return step(path(wedge(corner, from, to, 13), `wedge ${name}`.trim()) + text(corner[0] + (off[0] / long) * (says.length > 3 ? 21 : 17), corner[1] + (off[1] / long) * 12 + 5, says, name), found.includes(index) ? 1 : 0);
+        const { says, x, y } = beside[index], name = found.includes(index) ? 'found' : '';
+        return step(path(wedge(corner, from, to, 13), `wedge ${name}`.trim()) + text(x, y, says, name), found.includes(index) ? 1 : 0);
     });
     return svg(2 * left + wide, top + high + 18, step(path(outline(on), 'shape'), 0) + drawn.join(''));
 }

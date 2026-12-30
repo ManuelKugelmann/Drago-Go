@@ -26,6 +26,7 @@ export function alongTheBranches(random) {
     return {
         key: `${red},${blue}`,
         given: `${red} rote, ${blue} blaue Kugeln`,
+        keep: 1,
         steps: [
             { say: `Diese Kugeln sind im Beutel. Wie groß ist P(rot) beim ersten Ziehen?`, draw: draw(['?', '?']), line: 'P(rot) = _', answer: first, wrong: [`${red}/${blue === red ? all - 1 : blue}`, `${blue === red ? red - 1 : blue}/${all}`], help: 'Oben, was passt. Unten alle Kugeln.' },
             { say: 'Sie war rot, und du legst sie nicht zurück. Wie viele Kugeln sind noch da?', draw: draw([first, '?']), line: 'noch im Beutel: _', answer: all - 1, help: 'Eine ist draußen.' },

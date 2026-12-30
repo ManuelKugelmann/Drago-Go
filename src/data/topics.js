@@ -139,6 +139,7 @@ export const KIND_NAMES = {
     angles: 'Winkel berechnen',
     dataValues: 'Median, Modalwert, Spannweite',
     equation: 'Gleichungen',
+    wordEquation: 'Gleichungen aus Texten',
     binomial: 'binomische Formeln',
     equationWithSigns: 'Gleichungen mit Minuszahlen',
     functionValue: 'lineare Funktionen',

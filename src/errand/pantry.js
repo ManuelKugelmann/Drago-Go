@@ -27,7 +27,7 @@ import { layoutOf } from './layout.js';
 import { haveOf, potOf, questionsOf, shareOf } from './list.js';
 import { createSheet } from './sheet.js';
 
-const MOST_GUESTS = 4, PIECE = 0.3, CREEL = 0.78, EAT_MS = 2600, FULL_MS = 900; // metres: a piece, the basket; how long they eat, and until the next ones come
+const MOST_GUESTS = 4, PIECE = 0.3, CREEL = 0.66, EAT_MS = 2600, FULL_MS = 900; // metres: a piece, the basket; how long they eat, and until the next ones come
 const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x}px;top:${y}px;width:${width}px;height:${height}px`; };
 
 /** friends: all that live here, each with its `growth`; friend: who came along; stock: what is in the basket. -> the place, see its end */

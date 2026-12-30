@@ -146,6 +146,7 @@ export function everySide(random, grade) {
     return {
         key: `${says},${one.long}`,
         given: `Maßstab ${says}`,
+        keep: 1,
         steps: [
             { say: 'Vorn steht die neue Zeichnung, hinten die alte. Wird die Figur größer oder kleiner?', draw: one.draw, line: 'Sie wird _', answer: small ? 'kleiner' : 'größer', wrong: [small ? 'größer' : 'kleiner'], help: small ? 'Vorn steht die 1, hinten die 2: Aus 2 Kästchen wird nur 1.' : `Vorn steht die ${by}, hinten die 1: Aus 1 Kästchen werden ${by}.` },
             { say: 'Miss die rote Seite.', line: 'Kästchen: _', answer: one.long, help: 'Zähl die Kästchen, an denen sie entlanggeht.' },

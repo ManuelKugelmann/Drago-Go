@@ -37,6 +37,7 @@ export const FITTING_STEPS = {
     unitsComma: [[/\b(h|min)\b/, 2], [ELSE, 0]],
     rectangles: [[/² = /, 1], [ELSE, 0]],
     counting: [[/doppelt|Platz|jeder/, 1], [ELSE, 0]],
+    wordEquation: [[/Summe|Differenz|das Ganze/, 2], [/Term/, 0], [ELSE, 1]],
     frequency: [[/Häufigkeit|besser/, 0], [/etwa|ungefähr/, 1], [ELSE, 2]],
     proportions: [[/^Direkt/, 0], [/^Indirekt/, 1], [ELSE, 2]],
     ruleOfThree: [[/decken|füllen|reicht|graben/, 1], [ELSE, 0]],
