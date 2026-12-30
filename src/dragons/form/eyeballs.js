@@ -126,17 +126,22 @@ function holeOf({ positions, pieces, rough, index, ends }, { half, at: ball, sea
 
 /** Where a ray from the middle of the eye goes through the skin there. -> { mixed: [[point of the net, its share], ...], far: how far the nearest skin there is, in halves of an eye } */
 function skinAt({ positions, index }, { middle, axes, form, half }, patch, way) {
-    const ray = sum(...axes.map((axis, k) => [axis, way[k] * form[k] * half]));
+    const [rx, ry, rz] = sum(...axes.map((axis, k) => [axis, way[k] * form[k] * half])), [mx, my, mz] = middle;
     let best = null, least = Infinity, reach = Infinity;
-    for (const k of patch) {
-        const three = [index[k], index[k + 1], index[k + 2]], [a, b, c] = three.map((i) => [0, 1, 2].map((n) => positions[i * 3 + n] - middle[n])), one = sum([b, 1], [a, -1]), two = sum([c, 1], [a, -1]);
-        const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], p = cross(ray, two), whole = dot(one, p);
+    for (const k of patch) { // thousands of times for a dragon: without a list for each. a: a corner; one, two: the sides that begin there; p = ray x two, q = a x one
+        const i = index[k] * 3, j = index[k + 1] * 3, l = index[k + 2] * 3, ax = positions[i] - mx, ay = positions[i + 1] - my, az = positions[i + 2] - mz;
+        const ox = positions[j] - mx - ax, oy = positions[j + 1] - my - ay, oz = positions[j + 2] - mz - az, tx = positions[l] - mx - ax, ty = positions[l + 1] - my - ay, tz = positions[l + 2] - mz - az;
+        const px = ry * tz - rz * ty, py = rz * tx - rx * tz, pz = rx * ty - ry * tx, whole = ox * px + oy * py + oz * pz;
         if (Math.abs(whole) < 1e-14) continue;
-        const q = cross(a, one), u = -dot(a, p) / whole, v = -dot(ray, q) / whole, far = -dot(two, q) / whole, outside = Math.max(0, -u, -v, u + v - 1), miss = outside * 9 + Math.abs(far - LIDS) * (outside ? 1 : 0.2);
-        if (far > 0.3 && !outside) reach = Math.min(reach, far);
-        if (far > 0.3 && miss < least) { least = miss; const shares = [1 - u - v, u, v].map((share) => Math.min(1, Math.max(0, share))), all = shares[0] + shares[1] + shares[2]; best = three.map((i, n) => [i, shares[n] / all]); }
+        const qx = ay * oz - az * oy, qy = az * ox - ax * oz, qz = ax * oy - ay * ox, far = -(tx * qx + ty * qy + tz * qz) / whole;
+        if (far <= 0.3) continue; // behind the eye
+        const u = -(ax * px + ay * py + az * pz) / whole, v = -(rx * qx + ry * qy + rz * qz) / whole, outside = Math.max(0, -u, -v, u + v - 1), miss = outside * 9 + Math.abs(far - LIDS) * (outside ? 1 : 0.2);
+        if (!outside) reach = Math.min(reach, far);
+        if (miss < least) { least = miss; best = [k, u, v]; }
     }
-    return { mixed: best ?? [[index[patch[0]], 1]], far: reach };
+    if (!best) return { mixed: [[index[patch[0]], 1]], far: reach };
+    const [k, u, v] = best, shares = [1 - u - v, u, v].map((share) => Math.min(1, Math.max(0, share))), all = shares[0] + shares[1] + shares[2];
+    return { mixed: shares.map((share, n) => [index[k + n], share / all]), far: reach };
 }
 
 /**
