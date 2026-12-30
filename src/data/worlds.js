@@ -134,7 +134,7 @@ export const WORLDS = {
             grows('plants/fern', -1.75, -12.5, 0.7), grows('plants/anemones', 1.45, -13, 0.5), grows('plants/anemones', -1.3, -2.6, 0.36),
         ],
         homes: homesBy([[0.224, 0.702, 0.094], [0.8, 0.717, 0.1], [0.702, 0.561, 0.053], [0.33, 0.564, 0.051]]),
-        stands: { 'toy-story': { x: 1.43, y: 0.775, size: 'toy', ledge: true, aside: true }, 'nature-eggs': { x: -0.2, y: 0.84, size: 'toy', ledge: true, aside: true, keeps: 0.8 } }, sideLamps: { left: lamp([-1.4, 1.9, 1.2], LANTERN, 0.6, 4), right: lamp([2.2, 2.2, 1], LANTERN, 0.6, 4) },
+        stands: { tunnel: { x: 0.535, y: 0.56, size: 'gate', behind: true }, 'toy-story': { x: 1.43, y: 0.775, size: 'toy', ledge: true, aside: true }, 'nature-eggs': { x: -0.2, y: 0.84, size: 'toy', ledge: true, aside: true, keeps: 0.8 } }, sideLamps: { left: lamp([-1.4, 1.9, 1.2], LANTERN, 0.6, 4), right: lamp([2.2, 2.2, 1], LANTERN, 0.6, 4) },
         flight: flight(hollow('world-nests', 'nests', 0.51)),
     },
     // the kitchen: an oven at the far end, stores on both sides

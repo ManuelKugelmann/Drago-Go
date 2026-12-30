@@ -59,7 +59,7 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
 
     return {
         /** buttons: of the page, each with one svg in it; view: the camera as it stands when nothing moves. To be called whenever the page has moved them.
-         * feet: Map button -> { at: the point of the scene its thing stands on, hangs: it hangs there, over no ground that shows its shadow, 'flat': against a wall that does, aside: it may be out of the window, keeps: so much of the light reaches it, 1 without }; the others stand on the level ground where the page has them. */
+         * feet: Map button -> { at: the point of the scene its thing stands on, hangs: it hangs there, over no ground that shows its shadow, 'flat': against a wall that does, aside: it may be out of the window, keeps: so much of the light reaches it, 1 without, haze: the air before it, as for stage.sheet }; the others stand on the level ground where the page has them. */
         lay(buttons, view, feet = null) {
             for (const one of things) if (one?.off) one.button.style.translate = '';
             // screen: where the canvas is seen just now; near: so many times larger than it lies on the page (a place that was brought nearer, kit/nearer.js); lies: its size on the page, px
@@ -74,7 +74,7 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
                 const word = button.textContent; // the page makes its buttons anew after every tap; what stood there before does not come again
                 // room: how far it may go to the left and to the right with a leaning eye before its word would leave the screen, px
                 const whole = button.getBoundingClientRect(), room = own?.aside ? [-Infinity, Infinity] : [Math.min(0, ROOM - (whole.left - screen.left) / near), Math.max(0, (screen.right - whole.right) / near - ROOM)];
-                return { button, index, word, foot, hangs: own?.hangs ?? false, keeps: own?.keeps, rest: here, screen: lies, room, unit, slip: 0, off: '', height: box.height / near / unit, width: box.width / near / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
+                return { button, index, word, foot, hangs: own?.hangs ?? false, keeps: own?.keeps, haze: own?.haze, rest: here, screen: lies, room, unit, slip: 0, off: '', height: box.height / near / unit, width: box.width / near / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
             });
             for (const one of before) if (one && !things.some((each) => each?.index === one.index)) { taken = true; for (const key of ['prop', 'shadow']) stage.remove(`${key}-${one.index}`); if (footing) stage.mesh(`footing-${one.index}`, NOTHING, footing.picture); }
         },
@@ -115,7 +115,7 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
                     const round = own ? null : shadowSheet({ at: [x, one.foot[1], one.foot[2]], width: one.width * 0.86 * come, height: one.height, sun: sun(), shade: ROUND.shade, tone: dark });
                     stage.sheet(`shadow-${one.index}`, { ...(own ?? { ...round, at: [round.at[0], one.foot[1], round.at[2]], below: ROUND.before }), over: true, always: true });
                 }
-                stage.sheet(`prop-${one.index}`, { at: [x, one.foot[1], one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, light: made.shines ? SHINING : light(one.keeps), onTop: true, over: true, always: true });
+                stage.sheet(`prop-${one.index}`, { at: [x, one.foot[1], one.foot[2]], ...size, below: made.below, picture: made.picture, form: made.form, light: made.shines ? SHINING : light(one.keeps), haze: one.haze, onTop: true, over: true, always: true });
             }
             return moved;
         },

@@ -175,6 +175,9 @@ export const RULE_HINTS = {
 // [pattern on the question, line], the first that fits (src/tasks/help.js).
 const ELSE = /^/;
 export const MATHS_HINTS = {
+    binary: [[/Nach/, 'Rechne ins Zehnersystem um, zähl 1 dazu und schreib es wieder mit 0 und 1.']],
+    periodic: [[/gerundet/, 'Teil weiter bis zur dritten Stelle nach dem Komma. Sie sagt dir, wie du rundest.']],
+    pointedSurfaces: [[/^Kugel/, 'Bei der Kugel ist die Oberfläche 4 · r² · π. Teil also zuerst durch 4.']],
     timeSpans: [
         [/Monat kommt/, 'Sag die Monate der Reihe nach auf, von Januar an.'], [/Tag kommt/, 'Sag die Tage der Reihe nach auf, von Montag an.'],
         [/viele Tage hat/, 'Sag die Tage der Reihe nach auf und zähl mit.'], [/viele Monate hat/, 'Sag die Monate der Reihe nach auf und zähl mit.'],

@@ -10,14 +10,14 @@ const REMEMBERED = 40;
 const chapterOf = new Map(Object.entries(NATURE_CHAPTERS).flatMap(([kind, { works }]) => works.map((work) => [work, `${NATURE_SUBJECT}:${kind}`])));
 const bandOf = (work, grade) => Object.entries(bandsOf(work)).findLast(([, [from]], index) => !index || grade >= from)[0];
 
-/** work: a list of NATURE; seen: questions asked lately, the latest last; it is written on.
+/** work: a list of NATURE; seen: questions asked lately, the latest last; it is written on; least: so many answers at least.
  *  -> { question, answer, choices, why, chapter: of the exercise book (chapters.js) }  two to four answers, mixed */
-export function natureQuestion({ work, grade, random, seen = [] }) {
+export function natureQuestion({ work, grade, random, seen = [], least = LEAST }) {
     const all = NATURE[work][bandOf(work, grade)], fresh = all.filter(([question]) => !seen.includes(question));
     const [question, answer, wrong, why] = fresh.length ? pick(random, fresh) : all.toSorted((a, b) => seen.lastIndexOf(a[0]) - seen.lastIndexOf(b[0]))[0];
     seen.push(question);
     seen.splice(0, seen.length - REMEMBERED);
-    const many = integer(random, LEAST, Math.min(MOST, wrong.length + 1));
+    const most = Math.min(MOST, wrong.length + 1), many = integer(random, Math.min(least, most), most);
     return { question, answer, choices: shuffled(random, [answer, ...wrong.slice(0, many - 1)]), why, chapter: chapterOf.get(work) };
 }
 

@@ -66,6 +66,15 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
     }
     /** What the question is about, below its words: a painted thing, or something drawn. */
     const showSeen = (solved) => question.append(...(task.picture ? [pictureOf(task.picture)] : []), ...(task.seen ? [seenOf(task.seen, solved)] : []));
+    /** Words that help or explain, below the question; beside a painted thing, if it asks about one: below that the bubble would take the room of the dragon that speaks. */
+    const addWords = (words) => {
+        const picture = question.querySelector('.task-picture');
+        if (!picture) return question.append(words);
+        const row = document.createElement('span');
+        row.className = 'task-beside';
+        row.append(picture, words);
+        question.append(row);
+    };
     // numbers from a keyboard; Enter on a button is that button's own
     const typed = (event) => {
         if (node.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -115,7 +124,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
         again(input) {
             const help = first && helpOf(task, 'encounter-why');
             if (first) sheetBegun(question, task.seen);
-            if (help) question.append(help);
+            if (help) addWords(help);
             first = false;
             const tapped = task.entry ? null : choice(input);
             if (tapped) tapped.disabled = true; // this one it is not
@@ -147,7 +156,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
             question.textContent = answeredText(task);
             question.classList.toggle('wordy', question.textContent.length > 36);
             showSeen(true);
-            question.append(why);
+            addWords(why);
             if (task.figure) question.append(figureOf(task.figure));
             node.classList.add('encounter-explained');
             on.hidden = false;

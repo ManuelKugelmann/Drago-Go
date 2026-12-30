@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { elsewhere } from './elsewhere.mjs';
 import { test } from 'node:test';
 import { LESSONS } from '../src/data/lessons.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
@@ -103,7 +104,7 @@ test('the step that is told fits the question, and every step is told somewhere'
     assert.equal(practice.missed('math:neighbours', DAY), null, 'nothing is to be told');
     assert.equal(practice.missed('math:neighbours', DAY, { question: 'Die Zahl nach 2', answer: '3', why: `So: ${LESSONS.neighbours[0]}` }), null, 'that has just been said');
     const used = new Map(Object.keys(FITTING_STEPS).map((kind) => [kind, new Set()]));
-    for (const subject of ['math', 'german', 'english', 'italian']) for (let grade = 1; grade <= 13; grade++) for (const only of chaptersOf(subject, grade)) {
+    for (const subject of ['math', 'german', 'english', 'italian']) for (let grade = 1; grade <= 13; grade++) for (const only of [...chaptersOf(subject, grade), ...elsewhere(subject, grade)]) {
         const kind = only.id.split(':')[1], random = seeded(17 * grade); // of its own: a new chapter does not change what the others draw
         if (used.has(kind)) for (let n = 0; n < 100; n++) used.get(kind).add(fittingStep(kind, newTask({ subject, grade, random, only, shown: () => true })));
     }

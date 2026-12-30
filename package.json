@@ -3,7 +3,7 @@
     "version": "0.1.0",
     "private": true,
     "type": "module",
-    "description": "Drago-Go – Drachen finden und pflegen, ein Lernspiel für Android (PWA)",
+    "description": "DraGo – Drachen finden und pflegen, ein Lernspiel für Android (PWA)",
     "scripts": {
         "dev": "vite --port 8080",
         "prebuild": "node scripts/gen-icons.mjs",

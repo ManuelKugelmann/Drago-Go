@@ -124,7 +124,7 @@ export async function openQuestions() {
         save(NOTED, [...noted]);
         const copy = key('Kopieren', async () => {
             try {
-                await navigator.clipboard.writeText([`Drago-Go ${__VERSION__} (${__BUILD__}), Fragen, die nicht stimmen:`, ...noted.values()].join('\n'));
+                await navigator.clipboard.writeText([`DraGo ${__VERSION__} (${__BUILD__}), Fragen, die nicht stimmen:`, ...noted.values()].join('\n'));
                 copy.textContent = 'Kopiert';
             } catch { copy.textContent = 'Das ging nicht'; }
         }, '');

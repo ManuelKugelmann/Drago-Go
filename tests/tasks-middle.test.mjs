@@ -1,7 +1,7 @@
 // Brackets, primes, units with a comma, areas, bodies, mean values, angles, circles, rule of three, per cent, terms, lines: every answer is worked out a second time.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MATHS_BY_GRADE } from '../src/data/curriculum.js';
+import { MATHS_BY_GRADE, MATHS_ELSEWHERE } from '../src/data/curriculum.js';
 import * as tenth from '../src/tasks/maths-10-11.js';
 import * as last from '../src/tasks/maths-12-13.js';
 import * as algebra from '../src/tasks/maths-algebra.js';
@@ -18,15 +18,17 @@ import * as wholes from '../src/tasks/maths-whole.js';
 import * as proportion from '../src/tasks/maths-proportion.js';
 import * as often from '../src/tasks/maths-frequency.js';
 import * as texts from '../src/tasks/maths-texts.js';
+import * as measured from '../src/tasks/maths-measured.js';
+import * as schools from '../src/tasks/maths-schools.js';
 import { entryOf, fits } from '../src/tasks/entry.js';
 import { mathsTask } from '../src/tasks/maths.js';
 import { assertMiddle, isMiddle } from './middle.mjs';
 import { assertQuantity, isQuantity } from './quantities.mjs';
 import { seeded } from './seeded.mjs';
 
-const middle = { ...numbers, ...plane, ...bodies, ...money, ...powers, ...wholes, ...proportion, ...often, ...texts, ...data, ...figures, ...graphs, ...shares, ...algebra, ...tenth, ...last };
+const middle = { ...numbers, ...plane, ...bodies, ...money, ...powers, ...wholes, ...proportion, ...often, ...texts, ...measured, ...schools, ...data, ...figures, ...graphs, ...shares, ...algebra, ...tenth, ...last };
 const LONGEST_QUESTION = 70, LONGEST_ANSWER = 15; // what a gate in Funkenfluss has room for
-const asked = MATHS_BY_GRADE.flatMap((row) => Object.keys(row.kinds).filter((kind) => middle[kind]).map((kind) => ({ kind, row })));
+const asked = MATHS_BY_GRADE.flatMap((row) => Object.keys(row.kinds).filter((kind) => middle[kind]).map((kind) => ({ kind, row }))).concat(Object.keys(MATHS_ELSEWHERE).map((kind) => ({ kind, row: { from: 9, max: 1000 } })));
 const draws = ({ kind, row }, count = 3000) => { const random = seeded(row.from * 37 + kind.length); return Array.from({ length: count }, () => middle[kind](random, row)); };
 
 test('every answer is right, the only right one, and short enough for the screens', () => {
@@ -40,7 +42,7 @@ test('every answer is right, the only right one, and short enough for the screen
 });
 
 test('there is enough of everything', () => {
-    const floors = { charts: 350, fractionEquation: 450, triangleRules: 140, waves: 330, inflection: 310, independent: 230, tangent: 40, planeAngle: 60, significance: 40, counting: 40, quadrilaterals: 17, vertex: 150, inequality: 400, evenOdd: 2, doubling: 15, neighbours: 20, placeValue: 200, series: 12, largerSmaller: 150, squares: 110, chance: 450, circles: 70, equationPair: 90, primes: 110, volumes: 250, powerBelow: 50, similar: 380, radians: 20, manyZeros: 140, solids: 160, chains: 120, antiderivative: 20, choose: 14, logRules: 150, planes: 140, spread: 35, vectorLength: 90, sigma: 300, surfaces: 400, polygons: 100, triangleKinds: 250, pricePercent: 380, interest: 400, powersOfTen: 400, rootTerms: 350, inCommon: 300 };
+    const floors = { binary: 110, periodic: 380, circleParts: 220, pointedSurfaces: 350, rightAngles: 300,  charts: 350, fractionEquation: 450, triangleRules: 140, waves: 330, inflection: 310, independent: 230, tangent: 40, planeAngle: 60, significance: 40, counting: 40, quadrilaterals: 17, vertex: 150, inequality: 400, evenOdd: 2, doubling: 15, neighbours: 20, placeValue: 200, series: 12, largerSmaller: 150, squares: 110, chance: 450, circles: 70, equationPair: 90, primes: 110, volumes: 250, powerBelow: 50, similar: 380, radians: 20, manyZeros: 140, solids: 160, chains: 120, antiderivative: 20, choose: 14, logRules: 150, planes: 140, spread: 35, vectorLength: 90, sigma: 300, surfaces: 400, polygons: 100, triangleKinds: 250, pricePercent: 380, interest: 400, powersOfTen: 400, rootTerms: 350, inCommon: 300 };
     for (const each of asked) { const found = new Set(draws(each).map(({ question }) => question)).size; assert.ok(found >= (floors[each.kind] ?? 500), `${each.kind}: ${found}`); }
 });
 

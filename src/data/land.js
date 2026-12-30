@@ -93,14 +93,14 @@ export const LOOKS = {
     ghost: { dig: '#fff6d8', set: '#ffffff' },
 };
 /**
- * What is built looks as people build it (src/land/built/): stone is masonry, two courses to a cell, whose stones run on over the cells' edges; boards run on, too, with
- * a nail over every cell's edge; straw hangs in sheaves, one a cell. light, shade: how strong the strokes of both are on a piece; tints: the tones a piece may have over
+ * What is built looks as people build it (src/land/built/), and one building is one piece: stone is masonry, two courses to a cell, whose stones run on over the cells'
+ * edges; boards run on, too, between posts and beams; straw is one roof with a ridge. light, shade: how strong the strokes of both are on a piece; tints: the tones a piece may have over
  * its material (one piece in so many and one keeps the material's own).
  */
 export const BLOCKS = {
     stone: { light: 0.34, shade: 0.26, tints: ['rgb(86 98 114 / 0.2)', 'rgb(176 130 82 / 0.17)', 'rgb(44 34 26 / 0.13)'] }, // greyer, warmer, a little darker
     plank: { light: 0.3, shade: 0.2, tints: ['rgb(60 32 14 / 0.2)', 'rgb(255 236 196 / 0.18)', 'rgb(120 104 84 / 0.2)'] },
-    thatch: { light: 0.3, shade: 0.3, tints: ['rgb(80 48 18 / 0.12)', 'rgb(255 240 200 / 0.12)'] },
+    thatch: { light: 0.3, shade: 0.3, tints: [] }, // one roof, one tone
 };
 
 /**

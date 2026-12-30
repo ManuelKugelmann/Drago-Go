@@ -46,7 +46,7 @@ export const QUESTS = [
  */
 export const FIRST_DAY = {
     goals: ['find-first', 'learn-1', 'berries-5'],
-    welcome: 'Hallo{name}! Schön, dass du da bist. Drei Laternen warten heute auf dich.',
+    welcome: 'Hallo {you}! Schön, dass du da bist. Drei Laternen warten heute auf dich.',
 };
 
 /** Goals of a day, and how many of them are work about the house. The stars every goal gives come through earnStars('quest'). */

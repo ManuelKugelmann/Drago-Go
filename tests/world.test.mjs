@@ -69,7 +69,7 @@ test('in every window each dragon of a cavern is in sight from tail to snout', (
 
 test('the things of a room stand on its ground, as large as they are, in sight in every window and out of the way of those who live there', () => {
     for (const { id, world, numbers, homes } of ALL.filter(({ world: { stands } }) => stands)) {
-        const { horizon } = world.picture, stands = Object.entries(standsIn(world, depthIn(numbers, world.picture))), room = ROOMS.find(({ view, passage }) => !passage && WORLDS[view].picture === world.picture);
+        const { horizon } = world.picture, stands = Object.entries(standsIn(world, depthIn(numbers, world.picture))).filter(([thing]) => thing !== 'tunnel'), room = ROOMS.find(({ view, passage }) => !passage && WORLDS[view].picture === world.picture);
         assert.deepEqual(stands.map(([thing]) => thing).sort(), [...room.things, ...(room.toys ?? []).map((game) => `toy-${game}`), ...(room.nature ? [`nature-${room.nature}`] : [])].sort(), id);
         for (const [thing, { at: [x, y, z], tall }] of stands) {
             if (world.stands[thing].y < horizon) { assert.ok(y > TALL, `${id}: ${thing} hangs over their heads`); continue; }
@@ -86,6 +86,17 @@ test('the things of a room stand on its ground, as large as they are, in sight i
                     assert.ok(Math.abs(seen.x) < most && Math.abs(seen.y) < 1, `${id}, ${thing} at ${aspect.toFixed(2)}: ${seen.x.toFixed(2)}, ${seen.y.toFixed(2)}`);
                 }
             }
+        }
+    }
+});
+
+test('where more dragons sleep than there are nests, the way further back is a gate behind all of them, high enough for a grown one, in sight in every window', () => {
+    for (const { id, world, numbers, homes } of ALL.filter(({ id }) => id.startsWith('nests'))) {
+        const { at: [x, y, z], tall } = standsIn(world, depthIn(numbers, world.picture)).tunnel, half = tall * 0.4;
+        assert.ok(homes.every((home) => home.at[2] > z) && tall > TALL && Math.abs(y) < 0.8, `${id}: ${z.toFixed(1)}, ${y.toFixed(2)}, ${tall.toFixed(2)} high`);
+        for (const aspect of WINDOWS) {
+            const { eye, target, fov } = flightIn(world, aspect).inside, view = camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect });
+            for (const side of [-1, 1]) for (const up of [0, tall]) { const seen = project(view, [x + side * half, y + up, z]); assert.ok(Math.abs(seen.x) < 1 && Math.abs(seen.y) < 1, `${id} at ${aspect.toFixed(2)}`); }
         }
     }
 });

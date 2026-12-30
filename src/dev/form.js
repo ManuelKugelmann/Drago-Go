@@ -182,7 +182,7 @@ export function openForm() {
     });
     copy.addEventListener('click', async () => {
         const body = BODIES.find(([, file]) => file === now.body)[0];
-        try { await navigator.clipboard.writeText([`Drago-Go ${__VERSION__} (${__BUILD__}), Drache in 3D, ${body}`, ...deviceNote(), note.textContent].join('\n')); copy.textContent = 'Kopiert'; } catch { copy.textContent = 'Bitte markieren'; }
+        try { await navigator.clipboard.writeText([`DraGo ${__VERSION__} (${__BUILD__}), Drache in 3D, ${body}`, ...deviceNote(), note.textContent].join('\n')); copy.textContent = 'Kopiert'; } catch { copy.textContent = 'Bitte markieren'; }
     });
     leave.addEventListener('click', () => {
         open = false;

@@ -1,7 +1,7 @@
 {
     "id": "./",
-    "name": "Drago-Go",
-    "short_name": "Drago-Go",
+    "name": "DraGo",
+    "short_name": "DraGo",
     "description": "Drachen finden, Aufgaben lösen, Drachen pflegen.",
     "lang": "de",
     "start_url": "./",

@@ -16,6 +16,9 @@ export const LESSON_TEXT = {
     solved: 'So ist es richtig.',
     end: 'Geschafft! Jetzt weißt du, wie es geht. Üben wir weiter?',
     quiet: 'Fragen dazu', // a chapter on growing up (data/growing.js)
+    quietShut: 'Dieses Kapitel öffnet sich mit einer Frage aus der Natur. Lies in Ruhe und überleg, dann such dir eine Antwort aus.', // one that is still shut
+    quietOpen: 'Zur Frage',
+    quietNext: 'Das war es nicht. Es wartet noch eine andere Frage.',
     quietOff: 'Das ist es nicht. Such noch einmal.',
     quietProgress: (which, all) => (which > all ? '' : `Frage ${which} von ${all}`),
     progress: (done, all) => `Schritt ${done} von ${all}`,

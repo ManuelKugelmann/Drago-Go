@@ -1,5 +1,6 @@
 // What the game works out anew each time: samples with their answers, made by the same rules that make them for the child. The rest as in question-lists.js; grades: the classes a list is for. Pure.
-import { MATHS_BY_GRADE } from '../data/curriculum.js';
+import { MATHS_BY_GRADE, MATHS_ELSEWHERE } from '../data/curriculum.js';
+import { MATHS_YEARS } from '../data/schools.js';
 import { KIND_NAMES } from '../data/topics.js';
 import { DIG_FINDS } from '../data/dig.js';
 import { DIRECTIONS } from '../data/hike.js';
@@ -33,10 +34,14 @@ const LEAST = 2, ABOUT = 12; // of each way at least, of a kind with few ways ab
 /** What stays of a question when its numbers are taken out: one way of asking. */
 const wayOf = ({ question }) => question.replace(/\d+/g, '#');
 
+/** The classes in which only other schools than the Gymnasium ask it. */
+const elsewhere = (kind) => (kind in MATHS_ELSEWHERE ? GRADES.filter((grade) => Object.values(MATHS_YEARS).some((years) => grade in years && Object.entries(years).some(([from, kinds]) => from <= grade && kinds.includes(kind)))) : []);
+const LEVELS = MATHS_BY_GRADE.map((level, at) => ({ level, grades: level.from ? GRADES.filter((grade) => level.from <= grade && grade < (MATHS_BY_GRADE[at + 1]?.from ?? Infinity)) : [1] }));
+const levelsOf = (kind) => (elsewhere(kind).length ? [{ level: mathsLevel(elsewhere(kind)[0]), grades: elsewhere(kind) }] : LEVELS.filter(({ level }) => kind in level.kinds));
+
 function mathsRows(kind, seed) {
-    const rows = MATHS_BY_GRADE.flatMap((level, at) => {
-        if (!(kind in level.kinds)) return [];
-        const random = seeded(seed ^ hashText(kind)), ways = new Map(), grades = level.from ? GRADES.filter((grade) => level.from <= grade && grade < (MATHS_BY_GRADE[at + 1]?.from ?? Infinity)) : [1];
+    const rows = levelsOf(kind).flatMap(({ level, grades }) => {
+        const random = seeded(seed ^ hashText(kind)), ways = new Map();
         for (let n = 0; n < DRAWS; n++) {
             const task = MATHS_GENERATORS[kind](random, level), way = wayOf(task);
             if (!ways.has(way)) ways.set(way, new Map());
@@ -51,7 +56,7 @@ function mathsRows(kind, seed) {
 }
 
 const BY_HEART = ['money', 'lengths', 'timeSpans', 'weights', 'litres', 'shapes', 'stories'];
-const mathsLists = Object.keys(MATHS_GENERATORS).map((kind) => ({ kind, grades: GRADES.filter((grade) => kind in mathsLevel(grade).kinds) })).filter(({ grades }) => grades.length).map(({ kind, grades }) => ({
+const mathsLists = Object.keys(MATHS_GENERATORS).map((kind) => ({ kind, grades: levelsOf(kind).flatMap(({ grades }) => grades) })).filter(({ grades }) => grades.length).map(({ kind, grades }) => ({
     id: kind, subject: 'math', whole: false, name: KIND_NAMES[kind], grades,
     note: BY_HEART.includes(kind) ? 'Alle Fragen in Worten, von denen mit Zahlen je zwei Beispiele.' : 'Beispiele, die Zahlen kommen jedes Mal anders.',
     rows: (seed) => mathsRows(kind, seed),

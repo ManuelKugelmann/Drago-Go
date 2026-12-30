@@ -29,6 +29,8 @@ import { cornersAndSides, foldItOver, fourAndAcross, fullRows, gapAfterFive, onc
 import { belowNoughtOnTheLine, blueOfAll, fromNoughtRound, highMiddleLong, nearerAndNearer, oneStepAlongTheTangent, sameEveryTime, sidewaysThenUp, tenthsOnTheLine, vertexFirst, whereItCrossesThenSteps, whereTheBoxEnds, whoTurnsItsSign } from './readings.js';
 import { bothNoughts, centsBehind, emptyPlace, pairOfHundred, tensInside } from './places.js';
 import { doTheyMeet, everyWithEvery, fromBelowToAbove, heightAndSide, inTheirOrder, lookIntoTheBag, oneOverX, onlyByChance, rightOrWrong, rootBelow, threeQuestions, whatIsLeftOfAMetre } from './reasons.js';
+import { acrossAndUp, halfTheBox, pieceOfCircle, unrolled } from './measured.js';
+import { onesAndZeros, oneShare, restComesAgain, turnedAround, underTheRoot, withTheBox } from './schools.js';
 import { asManyTimes, onlyAThird, partOfPi, piStays, whichSide } from './solids.js';
 import { asFarBothWays, halfAndHalf, orderDoesNotMatter, pointsOrPercent, productTells, rootOfVariance, whatItStandsFor } from './spreads.js';
 import { germanReading, inWhichEnglishSentence, inWhichItalianSentence } from './reading.js';
@@ -145,6 +147,16 @@ const SCRIPTS = {
     'math:rootTerms': () => [squareComesOut],
     'math:rounding': () => [digitBehind, nearEnough],
     'math:romanNumbers': () => [smallBeforeLarge],
+    'math:binary': () => [onesAndZeros],
+    'math:periodic': () => [restComesAgain],
+    'math:kites': () => [halfTheBox],
+    'math:circleParts': () => [pieceOfCircle],
+    'math:pointedSurfaces': () => [unrolled],
+    'math:gridDistance': () => [acrossAndUp],
+    'math:rightAngles': () => [turnedAround],
+    'math:discriminant': () => [underTheRoot],
+    'math:mixtures': () => [oneShare],
+    'math:packed': () => [withTheBox],
     'math:wordEquation': () => [pieceByPiece, twoThatDiffer, allRound],
     'math:frequency': () => [ofHundred, whoIsBetter, chanceForgets],
     'math:proportions': () => [sameFactor, sameProduct, neitherNor],

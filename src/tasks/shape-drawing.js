@@ -29,6 +29,13 @@ function drawFlat({ form, says, round, ...sizes }) {
     return svg(Math.max(left + wide + 8, side + long), top + high + 21, step(path(outline(put(shape)), round ? 'shape round' : 'shape') + words.join('') + (height ? path(line(...put(height)), 'height') : ''), 0) + (ghost ? step(path(outline(put(ghost)), 'ghost'), 1) : ''));
 }
 
+/** The rectangle round it is twice as large. */
+function drawKite({ e, f, at: share, says }) {
+    const cross = e * (1 - share), corners = [[f / 2, 0], [f, cross], [f / 2, e], [0, cross]], left = 14, top = EDGE + 2, { place, wide, high } = fitted([[0, 0], [f, e]], left, top, { wide: 130, high: 74 }), [low, right, up, back] = corners.map(place);
+    return svg(left + wide + 12 + says[0].length * LETTER, top + high + 21, step(path(outline([low, right, up, back]), 'shape') + path(line(low, up), 'height') + path(line(back, right), 'height') + text(left + wide / 2, top + high + 16, says[1]) + text(left + wide + 7, top + high / 2 + 5, says[0], 'side'), 0)
+        + step(path(outline([[0, 0], [f, 0], [f, e], [0, e]].map(place)), 'ghost'), 1));
+}
+
 export const wedge = ([x, y], from, to, r) => `M${at(x)} ${at(y)}L${at(x + r * Math.cos(from * RAD))} ${at(y - r * Math.sin(from * RAD))}A${r} ${r} 0 ${to - from > 180 ? 1 : 0} 0 ${at(x + r * Math.cos(to * RAD))} ${at(y - r * Math.sin(to * RAD))}Z`;
 
 function drawCorners({ angles, found, open }) {
@@ -100,4 +107,4 @@ function drawStrip({ part, says, found, open }) {
         + text(middle, 13, told('percent', `${part}\u00a0%`), name('percent')) + text(middle + (says.part.length > 4 ? Math.max(0, says.part.length * LETTER * 0.5 - middle) : 0), top + high + 15, told('part', says.part), name('part')) + text(side, 13, '100\u00a0%', 'side') + text(side, top + high + 15, told('whole', says.whole), `side ${name('whole')}`.trim()));
 }
 
-export const SHAPES = { flat: drawFlat, corners: drawCorners, cross: drawCross, thales: drawThales, circle: drawCircle, pie: drawPie, box: drawBox, sides: drawSides, strip: drawStrip };
+export const SHAPES = { flat: drawFlat, corners: drawCorners, cross: drawCross, thales: drawThales, circle: drawCircle, pie: drawPie, box: drawBox, sides: drawSides, strip: drawStrip, kite: drawKite };
