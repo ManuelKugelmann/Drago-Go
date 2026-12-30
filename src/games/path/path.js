@@ -22,6 +22,8 @@ const BACK = 110; // ms a cell when a wrong way rolls back
 const DRAWN = 280; // ms a cell when a right way is shown
 const SHOWN = 5000; // ms to look at the way shown; a tap goes on earlier
 
+export const options = { water: true };
+
 export function start(stage, { friend, grade, random, say, glad, watch, finish, teach, leg = false }) {
     const many = leg ? 1 : BOARDS; // as a leg of a way it is one board: found, the way goes on
     const round = newRound({ grade, random, many, most: reachOf(grade, closed()).most, closed: closed() }); // class 1 stays within the numbers it has had

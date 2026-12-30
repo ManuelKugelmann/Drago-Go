@@ -205,6 +205,22 @@
 .game-cheer { --wide: min(100%, 340px, 60 * var(--vh)); position: relative; z-index: 1; flex: none; width: var(--wide); margin: auto 0 calc(-0.068 * var(--wide) - 4px); line-height: 0; pointer-events: none; }
 .game-cheer[hidden] { display: none; }
 .game-skin { position: absolute; inset: 0 0 calc(0.068 * var(--wide) + 4px); pointer-events: auto; }
+/* where the painting is all water (options.water) it stands on the flat stone of the meetings, the water round its foot; that reaches so far down that the answers need more room */
+.game-water .game-cheer { margin-bottom: calc(0.02 * var(--wide)); }
+.game-water .game-cheer::before, .game-water .game-cheer::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 17%;
+    bottom: calc(-0.021 * var(--wide));
+    width: 66%;
+    height: calc(0.185 * var(--wide)); /* its lowest fifth lies under water */
+    background: url(/art/encounter/stone-flat.webp) 50% 0 / 100% auto no-repeat;
+    -webkit-mask: linear-gradient(#000 66%, transparent 96%);
+    mask: linear-gradient(#000 66%, transparent 96%);
+    filter: var(--light-dragon, none);
+}
+.game-water .game-cheer::after { background: url(/art/encounter/waterline.webp) 50% calc(0.043 * var(--wide)) / 108% auto no-repeat; }
 @container game (min-width: 600px) and (min-height: 700px) { .game-cheer { --wide: 560px; } }
 .game-end, .game-asked .game-leave { position: relative; z-index: 0; flex: none; margin-bottom: clamp(18px, 6cqh, 64px); }
 :is(.game-end, .game-leave) button { padding: 0 24px; font-size: 20px; }
@@ -334,22 +350,30 @@
     }
     .game-strips > .game-stage > * { display: contents; }
 }
-/* the end of a round and the question about leaving, held sideways: the words on the left, on the right the dragon and the answers */
+/* the end of a round and the question about leaving, held sideways: on the right the dragon, its feet near the lower edge, where every painting has its ground (--foot: how high);
+   on the left what it says, as high as its mouth (--grown: how tall it is, shell.js), and the answers under that */
 @container game (min-width: 560px) and (max-height: 480px) {
     .game:has(.game-cheer:not([hidden])) {
+        --wide: min(50 * var(--vw) - 22px, 400px, (100 * var(--vh) - 92px) * 1.45);
+        --foot: calc(6 * var(--vh));
+        --answers: 74px;
         display: grid;
-        grid-template: auto auto / repeat(2, minmax(0, 400px));
-        place-content: center;
+        grid-template: minmax(0, 1fr) var(--answers) / repeat(2, minmax(0, 400px));
+        justify-content: center;
         justify-items: center;
+        align-items: end;
+        row-gap: 0;
     }
-    :is(.game-over, .game-asked) > .game-head { grid-area: 1 / 1; align-self: center; margin: 0; }
-    .game > .game-cheer { --wide: min(100%, (100 * var(--vh) - 92px) * 1.45); grid-area: 1 / 2; margin-top: 0; }
-    .game > .game-end, .game-asked > .game-leave { grid-area: 2 / 2; margin: 0 0 18px; }
+    .game-water:has(.game-cheer:not([hidden])) { --foot: calc(0.09 * var(--wide)); } /* there the stone has to have its room */
+    :is(.game-over, .game-asked) > .game-head { grid-area: 1 / 1; margin: 0 0 max(4px, 0.36 * var(--wide) * var(--grown, 1) - var(--answers) - 36px); }
+    .game > .game-cheer { --wide: inherit; grid-area: 1 / 2 / 3 / 3; margin: 0 0 calc(var(--foot) - 0.068 * var(--wide)); }
+    .game > .game-end, .game-asked > .game-leave { grid-area: 2 / 1; align-self: start; margin: 0; }
     :is(.game-over, .game-asked) .game-say::after { left: 100%; top: 44%; } /* the dragon stands on the right */
 }
 /* a small phone held sideways */
 @container game (min-width: 560px) and (max-width: 700px) and (max-height: 480px) {
     .game { --head-gap: 9px; }
+    :is(.game-over, .game-asked) > :is(.game-end, .game-leave) { z-index: 2; flex-wrap: nowrap; justify-self: start; width: max-content; max-width: none; } /* two long answers reach in under the dragon's wing; they are what is tapped there */
 }
 /* a window nearly as high as wide: beside such a board the words need more height */
 @container game (min-width: 560px) and (max-width: 605px) and (min-height: 440px) and (max-height: 480px) {
