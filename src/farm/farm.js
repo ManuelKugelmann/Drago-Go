@@ -218,12 +218,13 @@ export async function openFarm({ friend, grade }) {
         function offerSeeds(id) {
             const row = element('div', 'farm-seed-row');
             const fill = () => row.replaceChildren(...SEED_PAGES[seedPage].map((crop) => {
-                const { name, fruit } = CROPS[crop], choice = element('button', 'farm-choice');
+                const { name, fruit, sign = fruit } = CROPS[crop], choice = element('button', 'farm-choice');
                 choice.type = 'button';
-                choice.append(thingPicture(fruit), element('span', '', name));
+                choice.append(thingPicture(sign), element('span', '', name));
                 choice.addEventListener('click', () => { crops.set(id, crop); seeds.hidden = true; ask.open(id); });
                 return choice;
             }));
+            seeds.replaceChildren(element('p', 'clear-question', FARM.seeds), row); // not those of the bed before
             const corners = cornersOf(seeds, turn);
             function turn(forward) {
                 const next = seedPage + (forward ? 1 : -1);
@@ -231,7 +232,6 @@ export async function openFarm({ friend, grade }) {
             }
             fill();
             corners(seedPage, SEED_PAGES.length);
-            seeds.prepend(element('p', 'clear-question', FARM.seeds), row);
             seeds.hidden = false;
         }
         /** The answer was right: what the bed wanted is done. */

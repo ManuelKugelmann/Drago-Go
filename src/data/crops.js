@@ -13,7 +13,7 @@ export const CROPS = {
         plants: { high: { leaves: 0.6, tall: 1.2, ripe: 1.25 }, count: [2, 3] } },
     pumpkin: { name: 'Kürbis', fruit: 'things/food-pumpkin', gives: { treat: 'pumpkin', many: 1 }, rests: [70, 480],
         plants: { high: { leaves: 0.45, tall: 0.62, ripe: 0.72 }, count: [1, 2] } },
-    wheat: { name: 'Weizen', fruit: 'things/food-bread', gives: { treat: 'bread', many: 1 }, rests: [60, 400],
+    wheat: { name: 'Weizen', fruit: 'things/food-bread', sign: 'farm/wheat-ripe', gives: { treat: 'bread', many: 1 }, rests: [60, 400],
         plants: { high: { leaves: 0.6, tall: 1.1, ripe: 1.12 }, count: [3, 4] } },
     strawberry: { name: 'Erd\u00adbeeren', fruit: 'farm/strawberry', gives: { berries: 4 }, rests: [25, 200],
         plants: { high: { leaves: 0.4, tall: 0.5, ripe: 0.52 }, count: [2, 3] } },

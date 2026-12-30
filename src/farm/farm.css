@@ -74,7 +74,8 @@
 .farm > .farm-says[hidden] { display: none; }
 .farm > .farm-says::after { left: var(--tail, 50%); }
 .farm .clear-ask .clear-question { display: grid; align-content: center; min-height: 46px; }
-.farm > .farm-seeds { padding-bottom: 34px; } /* the folded corners */
+.farm > .farm-seeds { padding-bottom: 34px; border: 0; border-image: none; border-radius: 3px; background: var(--paper); box-shadow: var(--boxed); } /* a sheet with folded corners, not a balloon */
+.farm > .farm-seeds::after { display: none; }
 .farm-seed-row { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 4px; min-height: 172px; }
 .farm .farm-choice { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: min(72px, (100% - 12px) / 4); min-height: 84px; padding: 2px 0; border: 0; border-image: none; background: none; box-shadow: none; color: var(--ink); font-size: 14px; line-height: 1.1; text-shadow: none; }
 .farm-choice img { display: block; height: 52px; margin-bottom: 4px; }
@@ -117,7 +118,7 @@
     .farm-price img { width: 15px; height: 15px; }
     .farm .farm-choice { width: 62px; min-height: 70px; font-size: 12px; }
     .farm-choice img { height: 40px; }
-    .farm-seed-row { min-height: 144px; }
+    .farm-seed-row { min-height: 218px; } /* three rows, on both pages */
 }
 @media (min-aspect-ratio: 1) { .farm-beds { grid-template-columns: repeat(3, 1fr); } }
 body:has(.farm) > .learn-pop { top: auto; bottom: calc(env(safe-area-inset-bottom) + 10px); } /* above hangs the question */
