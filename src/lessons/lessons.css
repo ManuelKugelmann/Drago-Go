@@ -18,7 +18,7 @@
 
 .lessons-book { grid-column: 1 / -1; position: relative; }
 .lessons .page { inset: 4px 0 6px; padding: 0 2px 26px; }
-.lessons .page h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; text-wrap: balance; }
+.lessons .page h3 { font-family: var(--lettering); display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; text-wrap: balance; }
 .page h3 .lights, .lessons-line .lights { --lamp: 15px; flex: none; }
 .lessons-text { position: relative; flex: 1; min-height: 0; overflow: hidden; font-size: 17px; line-height: 1.32; }
 .lessons-text.list { display: grid; grid-template-columns: 100%; grid-auto-rows: max-content; align-content: start; } /* as high as its words: lessons.js measures that */

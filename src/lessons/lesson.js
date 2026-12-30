@@ -9,6 +9,7 @@ import { speak } from '../dragons/speech.js';
 import { drawWritten, showSigns, writing } from '../encounter/written.js';
 import { fitWords } from '../fit-words.js';
 import { figureOf } from '../kit/figure.js';
+import { reply } from '../kit/reply.js';
 import { seenOf } from '../kit/seen.js';
 import { speaks } from '../kit/speaks.js';
 import { pictureOf } from '../kit/task-picture.js';
@@ -44,6 +45,7 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
     const signs = steps.some(({ ask }) => ask?.entry?.signs.length), pad = hand.querySelector('.encounter-pad'), choices = hand.querySelector('.encounter-choices'), on = hand.querySelector('.lesson-on');
     pad.append(...hand.querySelectorAll('.encounter-write > button'));
     hand.querySelector('.encounter-write').remove();
+    reply(on);
     hand.classList.toggle('signed', signs);
     hand.classList.toggle('high', signs || steps.some(({ ask }) => ask?.choices));
     const praise = inTurn(Math.random);
@@ -83,6 +85,7 @@ export function teach({ steps, live, root, onStep, onAlone, onDone }) {
         choices.replaceChildren(...(ask?.choices ?? []).map((text) => Object.assign(element('button', '', text), { type: 'button' })));
         if (ask) write();
         fit();
+        [...choices.children].forEach(reply);
         say(step.say);
         open = Boolean(ask);
         arrive([ask?.entry ? pad : ask ? choices : on]);

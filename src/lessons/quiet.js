@@ -5,6 +5,7 @@ import { element } from '../base/dom.js';
 import { HELP } from '../data/growing.js';
 import { LESSON_TEXT as TEXT } from '../data/lessonText.js';
 import { fitWords } from '../fit-words.js';
+import { reply } from '../kit/reply.js';
 import { arrive } from '../motion.js';
 
 const TRIES = 2;
@@ -16,6 +17,7 @@ export function askQuietly({ questions, onStep, onDone }) {
     lines.setAttribute('role', 'status');
     board.append(element('div', 'lesson-draw'), lines);
     hand.append(choices, on);
+    reply(on);
     let at = -1, misses = 0;
 
     const write = (...texts) => { lines.replaceChildren(...texts.filter(Boolean)); fit(); };
@@ -31,7 +33,8 @@ export function askQuietly({ questions, onStep, onDone }) {
         if (!one) { write(...HELP.map((line) => element('p', 'lesson-line long now', line))); return; }
         choices.replaceChildren(...one.choices.map((text) => Object.assign(element('button', '', text), { type: 'button' })));
         write(asked());
-        arrive([choices]);
+        [...choices.children].forEach(reply);
+        arrive([...choices.children]);
     }
     function answered(slab) {
         const { answer, why } = questions[at];
