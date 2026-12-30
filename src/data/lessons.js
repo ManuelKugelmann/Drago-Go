@@ -198,7 +198,7 @@ export const LESSONS = {
     italianPicture: ['Sag zuerst auf Italienisch, was du siehst. Dann such das Wort dazu.', 'Fast alle italienischen Wörter hören mit einem Vokal auf: mela, libro, latte.'],
     italianSentence: ['Lies den ganzen Satz. Schau dann auf das Bild: È vero?', 'Das Adjektiv richtet sich nach dem Nomen: la mela è rossa, il ponte è rosso.'],
     italianPhrase: ['Lern ganze Sätze. Guten Tag heißt buongiorno, danke heißt grazie, bitte heißt prego oder per favore.'],
-    italianArticle: ['Wörter auf -o haben meistens il, Wörter auf -a meistens la. Vor einem Vokal steht l’: l’amico.', 'Bei männlichen Wörtern steht vor z und vor s mit noch einem Mitlaut lo: lo zaino, lo studente.'],
+    italianArticle: ['Wörter auf -o haben meistens il, Wörter auf -a meistens la. Vor einem Vokal steht l’: l’amico.', 'Bei männlichen Wörtern steht vor z und vor s mit noch einem Konsonanten lo: lo zaino, lo studente.'],
     italianPlural: ['Aus -o wird -i, aus -a wird -e: il libro, i libri. la casa, le case.', 'Wörter auf -e bekommen -i: il cane, i cani.'],
     italianVerb: ['essere: sono, sei, è, siamo, siete, sono.', 'avere: ho, hai, ha, abbiamo, avete, hanno.', 'Das Ende sagt, wer es tut: canto ich, canti du, canta er, cantiamo wir, cantate ihr, cantano sie.'],
     italianGrammar: ['Das passato prossimo baut man mit avere oder essere: ho mangiato, sono andato.', 'Bei essere richtet sich das Ende nach der Person: Maria è andata.'],

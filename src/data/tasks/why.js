@@ -67,7 +67,7 @@ export const WHY = {
         Relativsatz: 'Er beschreibt ein Nomen genauer und beginnt mit der, die, das oder welcher.',
         Temporalsatz: 'Er sagt, wann etwas ist: als, wenn, während, bevor, nachdem.',
         Kausalsatz: 'Er nennt den Grund: weil oder da.',
-        Finalsatz: 'Er nennt ein Ziel: damit oder um … zu.',
+        Finalsatz: 'Er nennt ein Ziel: damit.',
         Konditionalsatz: 'Er nennt eine Bedingung: wenn, falls oder sofern.',
         Konzessivsatz: 'Er nennt etwas, das trotzdem nicht hindert: obwohl oder obgleich.'
     },

@@ -36,7 +36,7 @@ export function emptyPlace(random, grade) {
         steps: [
             { say: `Ganz vorn stehen die ${first}. Wie viele Stellen hat die Zahl dann?`, line: 'Stellen: _', answer: places.length, help: `Zähl von hinten: ${places.map(([place]) => place).reverse().join(', ')}.` },
             { say: `${name} kommen oben nicht vor. Wie viele sind es also?`, line: `${name}: _`, answer: 0, help: 'Such das Wort oben. Fehlt es, dann gibt es davon keine.' },
-            { say: 'Auf den leeren Platz kommt eine Null. Ohne sie rutschen die anderen Ziffern. Wie heißt die Zahl?', line: 'Zahl: _', answer: whole(one.number), wrong: [whole(close), whole(close * 100 === one.number ? close * 10 : close * 100)], help: `Sie muss ${places.length} Stellen haben. Die Null steht bei den ${name}n.` },
+            { say: 'Auf den leeren Platz kommt eine Null. Ohne sie rutschen die anderen Ziffern. Wie heißt die Zahl?', line: 'Zahl: _', answer: whole(one.number), wrong: [whole(close), whole(close * 100)], help: `Sie muss ${places.length} Stellen haben. Die Null steht bei den ${name}n.` },
         ],
         alone: { given: last.said, say: 'Und jetzt ganz allein! Wie heißt die Zahl?', line: 'Zahl: _', answer: whole(last.number), help: `Schreib für jede Stelle eine Ziffer, von den ${first}n bis zu den Einern.` },
     };

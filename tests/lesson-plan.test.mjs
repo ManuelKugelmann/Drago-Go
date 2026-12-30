@@ -40,7 +40,7 @@ function checked(steps, where) {
     }
 }
 
-const valueOf = (sum) => { const plain = sum.replace(/ (€|cm|min)/g, '').replace(/−/g, '-').replace(/·/g, '*').replace(/(\d+)\/(\d+)/g, '($1/$2)').replace(/ : /g, '/'); return /^[-\d+*/(). ]+$/.test(plain) ? Function(`return ${plain}`)() : null; };
+const valueOf = (sum) => { const plain = sum.replace(/(\d)\u00a0(?=\d{3})/g, '$1').replace(/(\d),(\d)/g, '$1.$2').replace(/ (€|cm|min)/g, '').replace(/−/g, '-').replace(/·/g, '*').replace(/(\d+)\/(\d+)/g, '($1/$2)').replace(/ : /g, '/'); return /^[-\d+*/(). ]+$/.test(plain) ? Function(`return ${plain}`)() : null; };
 
 test('the lessons with a script of their own: right sums, short lines, no help that gives it away', () => {
     for (const id of TAUGHT) {
