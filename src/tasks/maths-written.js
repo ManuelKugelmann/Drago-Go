@@ -19,13 +19,15 @@ export function writtenPlus(random, { from }) {
     return onSheet(typed(`${whole(a)} + ${whole(b)}`, a + b, writtenPlusWhy(a, b)), (done) => plusSheet(a, b, done), String(most).length);
 }
 
+const OVER_NOUGHT = 'over nought'; // the next place has none to give: what helps then is another step of the lesson (data/tasks/tips.js)
 export function writtenMinus(random, { from }) {
     const large = from >= FIVE_DIGITS, low = large ? 1_000 : 100, givers = (a, b) => PLACES.filter((place) => gives(a, b, place)).length;
     const [a, b] = drawUntil(() => {
         const one = integer(random, 2 * low, large ? 99_999 : 999), nought = integer(random, 0, 4) ? 0 : Math.floor(one / 10) % 10; // now and then there are no tens to take from
         return [one - 10 * nought, integer(random, large ? 200 : 40, one)];
     }, ([a, b]) => a - b >= low / 10 && b % 10 && givers(a, b) >= (large ? 2 : 1));
-    return onSheet(typed(`${whole(a)} − ${whole(b)}`, a - b, writtenMinusWhy(a, b)), (done) => minusSheet(a, b, done), String(a).length);
+    const over = PLACES.some((place) => gives(a, b, place) && !(Math.floor(a / 10 ** place) % 10)), task = onSheet(typed(`${whole(a)} − ${whole(b)}`, a - b, writtenMinusWhy(a, b)), (done) => minusSheet(a, b, done), String(a).length);
+    return over ? { ...task, seen: { ...task.seen, step: OVER_NOUGHT } } : task;
 }
 
 export function writtenTimes(random) {

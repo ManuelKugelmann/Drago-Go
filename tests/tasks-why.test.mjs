@@ -14,12 +14,13 @@ const LONGEST = 125; // letters: four lines in the bubble of a small phone
 function seeded(seed) { let at = seed; return () => { at = (at * 1664525 + 1013904223) % 4294967296; return at / 4294967296; }; }
 const plain = (text) => text.replace(/(\d)\u00a0(?=\d{3})/g, '$1').replaceAll('−', '-').replaceAll('·', '*').replaceAll(' : ', ' / ').replace(/(\d),(\d)/g, '$1.$2');
 
-const NUMBER = String.raw`(?:\(-\d+\)|-?\d+(?:\.\d+)?)`, SUM = new RegExp(String.raw`(?<![\w²³/)(])(${NUMBER}(?: [-+*/] ${NUMBER})+) = (-?\d+(?:\.\d+)?)(?![\d/])`, 'g');
+const NUMBER = String.raw`(?:\(-\d+\)|-?\d+(?:\.\d+)?)`, SUM = new RegExp(String.raw`(?<![\w²³/)(])(${NUMBER}(?: [-+*/] ${NUMBER})+) = (-?\d+(?:\.\d+)?)(?![\d/])(?:\sRest\s(\d+))?`, 'g');
 
-/** Every "a + b = c" in the text, worked out again: products first. */
+/** Every "a + b = c" in the text, worked out again: products first. "a : b = c Rest d" is a = b * c + d, and d is less than b. */
 function holds(text) {
     const sums = [...plain(text).matchAll(SUM)];
-    for (const [, sum, result] of sums) {
+    for (const [, sum, result, rest] of sums) {
+        if (rest) { const [all, by] = sum.split(' / ').map(Number); assert.ok(all === by * result + Number(rest) && rest < by, `${sum} = ${result} Rest ${rest} is wrong in: ${text}`); continue; }
         const terms = sum.replace(/[()]/g, '').split(/ ([-+]) /), product = (term) => term.split(/ ([*/]) /).reduce((all, part, n, parts) => (n % 2 ? all : !n ? Number(part) : parts[n - 1] === '*' ? all * part : all / part), 0);
         const right = terms.reduce((all, part, n) => (n % 2 ? all : !n ? product(part) : terms[n - 1] === '+' ? all + product(part) : all - product(part)), 0);
         assert.ok(Math.abs(right - Number(result)) < 1e-9, `${sum} = ${result} is wrong in: ${text}`);

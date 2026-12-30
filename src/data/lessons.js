@@ -13,7 +13,7 @@ export const LESSONS = {
     timesTens: ['Rechne erst ohne die Nullen. Dann hängst du sie wieder an: 6 · 4 = 24, also 6 · 40 = 240.'],
     writtenPlus: ['Schreib Einer unter Einer und Zehner unter Zehner. Fang rechts bei den Einern an.', 'Sind es 10 oder mehr? Dann schreib die Einer hin. Die 1 kommt klein zur nächsten Stelle und zählt dort mit.'],
     writtenMinus: ['Fang rechts bei den Einern an. Reicht es nicht, entbündelst du: Aus 1 Zehner werden 10 Einer.', 'Der kleine Strich erinnert dich: Von dieser Stelle ist schon eins weg.', 'Ist die nächste Stelle leer? Dann geh noch eine weiter und tausch dort zuerst.'],
-    writtenTimes: ['Nimm jede Ziffer mal, von rechts nach links. Die Einer schreibst du hin, die Zehner merkst du dir für die nächste Stelle.'],
+    writtenTimes: ['Nimm jede Ziffer mal, von rechts nach links.', 'Die Einer schreibst du hin. Die Zehner merkst du dir: Sie kommen bei der nächsten Stelle dazu.'],
     writtenDivide: ['Teile von links nach rechts. Passt es in die erste Ziffer nicht hinein, nimm die zweite dazu.', 'Dann immer: teilen, malnehmen, abziehen, die nächste Ziffer herunterholen. Was am Ende bleibt, ist der Rest.'],
     largeNumbers: ['Große Zahlen haben Dreiergruppen: 360 000 sind 360 Tausender. Rechne mit den Tausendern wie mit kleinen Zahlen.'],
     money: ['1 € sind 100 ct. Zähle Euro mit Euro zusammen und Cent mit Cent.'],
