@@ -75,7 +75,8 @@
 .farm > .farm-says[hidden] { display: none; }
 .farm > .farm-says::after { left: var(--tail, 50%); }
 .farm .clear-ask .clear-question { display: grid; align-content: center; min-height: 46px; }
-.farm-seed-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.farm > .farm-seeds { padding-bottom: 34px; } /* the folded corners */
+.farm-seed-row { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 4px; min-height: 172px; }
 .farm .farm-choice { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: min(72px, (100% - 12px) / 4); min-height: 84px; padding: 2px 0; border: 0; border-image: none; background: none; box-shadow: none; color: var(--ink); font-size: 14px; line-height: 1.1; text-shadow: none; }
 .farm-choice img { display: block; height: 52px; margin-bottom: 4px; }
 
@@ -103,11 +104,13 @@
     .farm .clear-ask .clear-question > .why { font-size: 21px; }
     .farm .farm-choice { width: 96px; }
     .farm-choice img { height: 64px; }
+    .farm-seed-row { min-height: 196px; }
 }
 @media (min-width: 560px) and (max-height: 480px) { /* the answers beside each other, the seeds in one row */
     .farm { --bubble: 480px; }
     .farm .farm-choice { width: clamp(56px, (100% - 24px) / 7, 61px); min-height: 76px; font-size: 13px; }
     .farm-choice img { height: 44px; }
+    .farm-seed-row { min-height: 76px; }
 }
 @media (max-width: 300px) {
     .farm-price { gap: 3px; padding: 2px 4px 3px; font-size: 13px; }
@@ -115,6 +118,7 @@
     .farm-price img { width: 15px; height: 15px; }
     .farm .farm-choice { width: 62px; min-height: 70px; font-size: 12px; }
     .farm-choice img { height: 40px; }
+    .farm-seed-row { min-height: 144px; }
 }
 @media (min-aspect-ratio: 1) { .farm-beds { grid-template-columns: repeat(3, 1fr); } }
 body:has(.farm) > .learn-pop { top: auto; bottom: calc(env(safe-area-inset-bottom) + 10px); } /* above hangs the question */

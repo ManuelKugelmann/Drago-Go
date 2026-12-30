@@ -29,7 +29,7 @@ To the fifteen questions of the decision page, word for word, and the wishes tha
 | Composed dragon names | "Nein. 2 parts only, increase variety" | techartist | stays off; new list with names of exactly two parts, shown to the owner first |
 | Heads after reptiles and mammals | "Zapfenzahn, Sandschnauz, Kieselkopf, Kaktuskralle, Plitschling, Flackerschweif, Glitzerfirn, Frostling, Felsenpurzel, Echohorn. The existing were also good. Mix." | techartist | in these ten kinds both heads occur, for newly met dragons; the others stay |
 | Dragon book like an old manuscript | "Ja, ersetzt das alte Buch. More medieval" | techartist (`src/book/`) | done: a page for every land and for every dragon the child has met, all drawn by code (`src/book/leaf/`) |
-| Tree house in the forest valley | "Ja, auch für die anderen Täler" | map session (`src/data/works.js`) | open: one large thing for each of the seven others |
+| Tree house in the forest valley | "Ja, auch für die anderen Täler" | map session (`src/data/works.js`) | at work: lighthouse, ice slide, observatory, sundial, windmill, smithy and sailing boat, their sums are written, their pictures are being painted |
 | Landscape in Drachenflug | "Ja, alle Länder so" | artist | at work on the other six |
 | Old and wise dragons | "Ja, einbauen. Horn hair depth issue" | techartist | open |
 | Magic things | "A Wegzeichen, B Tor, C Quelle, D Herd. Herd missing something visual" | map session: A, B, C on the map (`src/map/wayside*.js`, `src/data/wayside.js`); artist: D | A, B, C done, 2026-12-30; D: a new picture of the hearth is with the owner |
@@ -42,10 +42,10 @@ To the fifteen questions of the decision page, word for word, and the wishes tha
 | Four dragons with manes | "Ja, schlagt Namen vor. Mehr varianten mit mähnen.mehr varianten von allem. Nutze das volle spektrum des drachengenerators." | techartist | names proposed to the owner first |
 
 Further wishes of that evening: "Bahnhof in cavern ?" and "Monorail should show wheeks for recignizability of train" (done: the station has its own opening in the main cavern); "Previews through cave entranced jn main cavern shoukd fit scale"
-(done: `scripts/cut-views.py`, the garden's view follows); "Dracgenacker wie drachengarten" (done); "Varied garden crops. Use in kichen." (map session: `src/data/crops.js`, `cooking.js`, `src/games/kitchen/`);
+(done: `scripts/cut-views.py`, the garden's view follows); "Dracgenacker wie drachengarten" (done); "Varied garden crops. Use in kichen." (done, 2026-12-30: carrots, potatoes, tomatoes, wheat, strawberries, pumpkins on the farm, at the market and in the pot of the kitchen);
 "Fruchtsalat: zahlen direkt auf frucht, nicht mit hjntergrund. Location für spiel: küche" (coder). Measured on the owner's phone: 60 pictures a second everywhere, only the map takes 3.9 s to appear (map session).
 
-Typed into the other sessions' chats later that evening: "Seamless sunrise / sundown  / weather / season by blending ?" (techartist: one module for the light by the height of the sun, `src/map/three/sunlit.js`, no position in it; the map session
+Typed into the other sessions' chats later that evening: "Seamless sunrise / sundown  / weather / season by blending ?" (techartist: one module for the light by the height of the sun, `src/map/three/sunlit.js`, no position in it: done for start, games, book, home, caverns, garden, farm, well, market, station, island and tasks, 2026-12-30, open for meetings, the adventure places (coder) and the map; the map session
 lets map, start, home, garden, farm, market, station and lessons follow it); "Larger kitchen, larger library" (artist: wings to the left and right as files of their own; map session: how far they are panned, where things stand);
 "Mor painterly fruit" (artist: `public/art/slice/`, food and supplies); "Improve Text placement in inked baloons" (techartist: `src/kit/speaks.js`, `balloon.js`, the bubbles' css); "Drachenbuch = dragodex = medieval scripture" (techartist, with the book).
 

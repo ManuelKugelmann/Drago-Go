@@ -18,5 +18,6 @@ export const WATERS = [
 
 export const COOKING = {
     fire: { ask: 'Wie viele Scheite legen wir ins Feuer?', done: 'Anzünden!', right: 'Genau richtig! Jetzt brennt es lange genug.', none: 'Leg zuerst Holz ins Feuer!', add: 'Holz auflegen', back: 'Ein Scheit wegnehmen' },
+    greens: { ask: (many) => `Wie viele ${many} kommen in den Topf?`, done: 'Umrühren!', right: 'Genau richtig! Bald ist die Suppe fertig.', none: 'Leg zuerst etwas in den Topf!', add: 'In den Topf legen', back: 'Eins wieder herausnehmen' },
     water: { ask: 'Wie viele Krüge Wasser kommen in den Topf?', done: 'Umrühren!', right: 'Genau richtig! Bald ist die Suppe fertig.', none: 'Schöpf zuerst Wasser in den Topf!', add: 'Wasser schöpfen', back: 'Einen Krug zurück' },
 };

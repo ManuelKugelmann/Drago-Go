@@ -16,6 +16,7 @@ import { VIEW } from '../../hatch/shell.js';
 import { farAt, netMesh, placeOf, unpackFar } from '../../kit/net.js';
 import { eyeOn, pixelsAcross } from '../../kit/pan.js';
 import { shadow, shineOf } from '../../kit/soft.js';
+import { blend, nameOf } from '../../map/three/sunlit.js';
 import { fitted, sceneRatio } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
@@ -59,7 +60,7 @@ function plain(colour) {
  *   travel(ways)       who is on the way or on a visit: friend id -> { at, tall, left, grounded, picture: canvas or null (the still one), changed: there is something else on it }
  *   relief()           how far away the rock is (kit/net.js), or null as long as that is not known
  *   news()             how often something new has come to hang here: a picture arrives when it likes, and who draws only what has changed has to know
- *   hour(time)         'day' | 'dusk' | 'night'
+ *   hour(dark)         of darkNow() in sunset.js, or 'day' | 'dusk' | 'night'
  *   draw({ camera (kit/pan.js), aside: [x, y] units, seconds, still })
  *   leave() }
  */
@@ -126,7 +127,7 @@ export async function createHollowScene(canvas) {
     }
 
     const pieces = new Set(), boards = new Map(); // ids of the rooms whose painted piece hangs; room id -> { key: what is written on it, star: where its star is, or null }
-    const nightly = () => light === LIGHTS.night;
+    const nightly = () => nameOf(lamps) === 'night';
     /** Their boards and what stands beside their openings, and on the boards their names; written anew only where the words or the hour are others. */
     async function hangSigns() {
         if (!world) return;
@@ -205,7 +206,7 @@ export async function createHollowScene(canvas) {
         for (const { id, light: chosen } of openings) {
             if (!chosen) { stage.remove(`lamp-${id}`); continue; }
             if (!shines.has(chosen)) shines.set(chosen, shineOf(chosen));
-            stage.mesh(`lamp-${id}`, lampInside(world, id, world.doors[id].high * LAMP_IN.size, LAMP_IN.much[lamps]), shines.get(chosen), { soft: true, glow: true });
+            stage.mesh(`lamp-${id}`, lampInside(world, id, world.doors[id].high * LAMP_IN.size, blend(lamps, (name) => LAMP_IN.much[name])), shines.get(chosen), { soft: true, glow: true });
         }
     }
     /** What burns in a cavern shines out of its opening. A hearth is only seen when no stones shut it; embers glow between them, too. */
@@ -244,12 +245,12 @@ export async function createHollowScene(canvas) {
         for (const [index, [x, y, z]] of world.lanterns.entries()) { // what it throws down the wall through the air is calm
             const size = LAMP * lanternBeat(seconds, index, still);
             if (rich) stage.sheet(`thrown${index}`, { at: [x, y - wide / 2, z + 12], width: wide, height: wide, picture: thrown(), glow: 1, haze: [0, 0, 0, 1 - much], shared: true });
-            stage.sheet(`light${index}`, { at: [x, y - size / 2, z + 13], width: size, height: size, picture: goldShine(), glow: 1, haze: [0, 0, 0, 1 - CORE[lamps]], shared: true });
+            stage.sheet(`light${index}`, { at: [x, y - size / 2, z + 13], width: size, height: size, picture: goldShine(), glow: 1, haze: [0, 0, 0, 1 - blend(lamps, (name) => CORE[name])], shared: true });
         }
         for (const [id, { at: [u, v], size }] of Object.entries(SET_DOWN)) {
             if (!pieces.has(id)) { stage.remove(`set-${id}`); continue; }
             const [x, y, z] = placeOf(world, u, v, farAt(relief, u, v) - 4);
-            stage.sheet(`set-${id}`, { at: [x, y - size / 2, z], width: size, height: size, picture: goldShine(), glow: 1, haze: [0, 0, 0, 1 - CORE[lamps]], shared: true });
+            stage.sheet(`set-${id}`, { at: [x, y - size / 2, z], width: size, height: size, picture: goldShine(), glow: 1, haze: [0, 0, 0, 1 - blend(lamps, (name) => CORE[name])], shared: true });
         }
     }
 
@@ -267,7 +268,7 @@ export async function createHollowScene(canvas) {
         egg(picture) { if (egg) stage?.remove('egg'); egg = picture; news += 1; },
         relief: () => relief,
         news: () => news,
-        hour(time) { light = LIGHTS[time]; stage?.light(light.place); lamps = time; lightCaverns(); hangSigns(); },
+        hour(dark) { light = blend(dark, (name) => LIGHTS[name]); stage?.light(light.place); lamps = dark; lightCaverns(); hangSigns(); },
         draw({ camera, aside = [0, 0], seconds = 0, still = false }) {
             if (!stage || !world) return;
             onScreen.fit();

@@ -5,7 +5,7 @@ import { MAX_FOOD } from '../src/care/food.js';
 import { MATERIALS } from '../src/care/materials.js';
 import { MOST_TREATS } from '../src/care/treats.js';
 import { allHits } from '../src/clear/heap.js';
-import { BEDS, CROPS, FALLOW, WORKS } from '../src/data/crops.js';
+import { BEDS, CROPS, FALLOW, SEED_PAGES, WORKS } from '../src/data/crops.js';
 import { FOODS } from '../src/data/foods.js';
 import { NATURE } from '../src/data/nature.js';
 
@@ -99,6 +99,11 @@ test('the dragon goes from bed to bed, and knows when it is worth coming back', 
     assert.equal(nextBed({ ...farm, beds: { a: farm.beds.a, b: farm.beds.b, c: farm.beds.c, d: farm.beds.d }, dug: {} }, NOW), 'e', 'what is not cleared yet is there when all the others grow');
     assert.equal(soonest(farm, NOW), CROPS.flowers.rests[0] * MINUTE);
     assert.equal(nextBed(farm, NOW + soonest(farm, NOW), 'f'), 'a');
+});
+
+test('every seed lies on one of the pages, not more on one than fit into two rows', () => {
+    assert.deepEqual(SEED_PAGES.flat().sort(), Object.keys(CROPS).sort());
+    for (const page of SEED_PAGES) assert.ok(page.length <= 7); // in a low window all of them stand in one row
 });
 
 test('what flies into the basket is what the harvest gives', () => {

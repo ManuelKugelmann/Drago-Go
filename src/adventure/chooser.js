@@ -15,7 +15,7 @@ import { gripPicture } from '../kit/grip.js';
 import { speaks } from '../kit/speaks.js';
 import { cameraBetween, gripped, pointAt, within } from '../kit/pan.js';
 import { createLoop } from '../loop.js';
-import { timeNow } from '../sunset.js';
+import { darkNow } from '../sunset.js';
 import { loadPictures } from './art.js';
 import { LIVING, createWalker } from './deep/walker.js';
 import { thrownBack } from './light.js';
@@ -65,7 +65,7 @@ function about(place) {
  */
 export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }) {
     return new Promise((done) => {
-        const { spots, s } = islandNow(places, map, at), time = timeNow();
+        const { spots, s } = islandNow(places, map, at), dark = darkNow();
         const root = element('div', 'adventure chooser');
         root.setAttribute('role', 'dialog');
         root.setAttribute('aria-modal', 'true');
@@ -305,11 +305,11 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
             next.setAttribute('aria-hidden', 'true');
             canvas.replaceWith(next);
             canvas = next;
-            scene = createFlatIsland(canvas, time, () => spots);
+            scene = createFlatIsland(canvas, dark, () => spots);
             if (seen) scene.seen(seen).then(() => { shown = ''; loop.wake(); });
         }
         async function begin() {
-            const made = await createIslandScene(canvas, time);
+            const made = await createIslandScene(canvas, dark);
             if (gone) { made?.leave(); return; }
             if (made) scene = made; else flatten();
             const pictures = loadPictures(Object.values(MARKS)).catch(() => new Map());
@@ -350,12 +350,12 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
             done({ id, close });
         }
         asSignpost(root.querySelector('.adventure-close'));
-        lightSigns(root, timeNow());
+        lightSigns(root, dark);
         root.querySelector('.adventure-close').addEventListener('click', () => leave(null));
 
         document.body.append(root);
         if (detail('scene') < LAST_DETAIL) { // on the slowest devices it stays a still picture
-            try { walker = createWalker(root, friend, () => { fresh = true; if (few()) loop.wake(); }, thrownBack('island', 'grass', time), true); } catch (error) { console.warn(error); }
+            try { walker = createWalker(root, friend, () => { fresh = true; if (few()) loop.wake(); }, thrownBack('island', 'grass', dark), true); } catch (error) { console.warn(error); }
         }
         stillPainted(picture).then(() => { fresh = true; }, (error) => console.warn(error));
         sizes.observe(world);

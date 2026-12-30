@@ -1,12 +1,17 @@
 // The dragons' market (src/market/): what lies at its stalls, how it is counted, and what is said there.
 
-/** What is traded. berry: the basket's berries (care/food.js); material: of the purse (care/materials.js); the others are treats (data/foods.js). one, many: how it is counted; loose: its name, uncounted; pack: what much of it comes in. small: cheap, see data/prices.js. */
+/** What is traded. berry: the basket's berries (care/food.js); material: of the purse (care/materials.js); the others are treats (data/foods.js); home: grown for one's own kitchen, no stall trades it. one, many: how it is counted; loose: its name, uncounted; pack: what much of it comes in. small: cheap, see data/prices.js. */
 export const GOODS = {
     chili: { art: 'things/food-chili', one: 'Chilischote', many: 'Chilischoten', loose: 'Chilischoten', pack: ['Korb', 'Körbe'], small: true },
     fig: { art: 'things/food-fig', one: 'Kaktusfeige', many: 'Kaktusfeigen', loose: 'Kaktusfeigen', pack: ['Korb', 'Körbe'] },
     nut: { art: 'things/food-nut', one: 'Haselnuss', many: 'Haselnüsse', loose: 'Haselnüsse', pack: ['Korb', 'Körbe'], small: true },
     berry: { art: 'things/berry', one: 'Beere', many: 'Beeren', loose: 'Beeren', pack: ['Korb', 'Körbe'], small: true },
     cress: { art: 'things/food-cress', one: 'Bund Kresse', many: 'Bund Kresse', loose: 'Kresse', pack: ['Kiste', 'Kisten'] },
+    carrot: { art: 'things/food-carrot', home: true, one: 'Karotte', many: 'Karotten', loose: 'Karotten', small: true },
+    potato: { art: 'things/food-potato', home: true, one: 'Kartoffel', many: 'Kartoffeln', loose: 'Kartoffeln', small: true },
+    tomato: { art: 'things/food-tomato', home: true, one: 'Tomate', many: 'Tomaten', loose: 'Tomaten', small: true },
+    pumpkin: { art: 'things/food-pumpkin', home: true, one: 'Kürbis', many: 'Kürbisse', loose: 'Kürbis' },
+    bread: { art: 'things/food-bread', home: true, one: 'Brot', many: 'Brote', loose: 'Brot' },
     wood: { art: 'things/material-wood', material: true, one: 'Stück Holz', many: 'Stück Holz', loose: 'Holz', pack: ['Karren', 'Karren'], small: true },
     fibre: { art: 'things/material-fibre', material: true, one: 'Bund Fasern', many: 'Bund Fasern', loose: 'Fasern', pack: ['Ballen', 'Ballen'], small: true },
     stone: { art: 'things/material-stone', material: true, one: 'Stein', many: 'Steine', loose: 'Steine', pack: ['Karren', 'Karren'], small: true },

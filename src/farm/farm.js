@@ -9,7 +9,7 @@ import { START_FOOD } from '../care/food.js';
 import { gather, spend, validMaterials } from '../care/materials.js';
 import { createAsk } from '../clear/ask.js';
 import { thingPicture } from '../clear/material.js';
-import { BEDS, CROPS } from '../data/crops.js';
+import { BEDS, CROPS, SEED_PAGES } from '../data/crops.js';
 import { BUILDS } from '../data/farmBuilds.js';
 import { FARM, growsLine } from '../data/farmWords.js';
 import { LIGHTS } from '../data/light.js';
@@ -22,7 +22,9 @@ import { appear } from '../kit/appear.js';
 import { speaks } from '../kit/speaks.js';
 import { helper } from '../greeter.js';
 import { createLoop } from '../loop.js';
-import { timeNow } from '../sunset.js';
+import { blend, nameOf } from '../map/three/sunlit.js';
+import { cornersOf, turnPage } from '../page-turn.js';
+import { darkNow } from '../sunset.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
@@ -43,7 +45,7 @@ const isSite = (id) => Object.hasOwn(BUILDS, id);
 /** friend: the dragon that helps, with its `growth`, or null: then another one does (greeter.js), and nothing is counted for it; grade: the child's. Resolves when the child goes back. */
 export async function openFarm({ friend, grade }) {
     const now = () => Date.now(), [stored, gathered, keeper, helps] = await Promise.all([load('farm', null), load('materials', null), createKeeper({ load, update, earnStars, emit }), friend ?? helper()]);
-    let farm = validFarm(stored, now()), purse = validMaterials(gathered);
+    let farm = validFarm(stored, now()), purse = validMaterials(gathered), seedPage = 0;
 
     return new Promise((done) => {
         const screen = element('div', 'farm'), canvas = element('canvas', 'farm-place'), spot = element('div', 'farm-dragon'), beds = element('div', 'farm-beds'), yard = element('div', 'farm-yard'), header = element('header', 'farm-header top-signs');
@@ -57,8 +59,8 @@ export async function openFarm({ friend, grade }) {
         speaks(says);
         header.append(title, back);
         asSignpost(back);
-        const time = timeNow(), light = LIGHTS[time];
-        lightSigns(screen, time);
+        const dark = darkNow(), time = nameOf(dark), light = blend(dark, (name) => LIGHTS[name]);
+        lightSigns(screen, dark);
         hangLights(screen, { place: light.place, dragon: light.dragon });
         const buttons = new Map(BEDS.map((id) => {
             const button = element('button', 'farm-bed');
@@ -215,14 +217,21 @@ export async function openFarm({ friend, grade }) {
         }
         function offerSeeds(id) {
             const row = element('div', 'farm-seed-row');
-            row.append(...Object.entries(CROPS).map(([crop, { name, fruit }]) => {
-                const choice = element('button', 'farm-choice');
+            const fill = () => row.replaceChildren(...SEED_PAGES[seedPage].map((crop) => {
+                const { name, fruit } = CROPS[crop], choice = element('button', 'farm-choice');
                 choice.type = 'button';
                 choice.append(thingPicture(fruit), element('span', '', name));
                 choice.addEventListener('click', () => { crops.set(id, crop); seeds.hidden = true; ask.open(id); });
                 return choice;
             }));
-            seeds.replaceChildren(element('p', 'clear-question', FARM.seeds), row);
+            const corners = cornersOf(seeds, turn);
+            function turn(forward) {
+                const next = seedPage + (forward ? 1 : -1);
+                if (SEED_PAGES[next]) turnPage(row, forward, () => { seedPage = next; fill(); corners(seedPage, SEED_PAGES.length); });
+            }
+            fill();
+            corners(seedPage, SEED_PAGES.length);
+            seeds.prepend(element('p', 'clear-question', FARM.seeds), row);
             seeds.hidden = false;
         }
         /** The answer was right: what the bed wanted is done. */
@@ -299,7 +308,7 @@ export async function openFarm({ friend, grade }) {
             place?.painted();
         }).catch((error) => { console.warn(error); goFlat(); });
         here = nextBed(farm, now()) ?? BEDS[0];
-        try { live = mountDragon(spot, helps, { mood: 'happy', growth: helps.growth, ground: true, look: 'child', place: { name: 'meadow', much: LIGHTS[time].thrown }, onPaint: (at) => { place?.painted(at); return place?.moves() ? 0 : QUICK_MS; } }); } catch (error) { console.warn(error); }
+        try { live = mountDragon(spot, helps, { mood: 'happy', growth: helps.growth, ground: true, look: 'child', place: { name: 'meadow', much: light.thrown }, onPaint: (at) => { place?.painted(at); return place?.moves() ? 0 : QUICK_MS; } }); } catch (error) { console.warn(error); }
         if (!live) alone();
         appear(screen, ready).then(() => { if (!over) goOn(null); });
 

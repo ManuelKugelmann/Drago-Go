@@ -18,7 +18,8 @@ import { createHand } from '../games/hand.js';
 import { appear } from '../kit/appear.js';
 import { speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
-import { timeNow } from '../sunset.js';
+import { blend } from '../map/three/sunlit.js';
+import { darkNow } from '../sunset.js';
 import { smooth } from '../scene3d/ground.js';
 import { createHillside } from '../scene3d/hillside.js';
 import { asSignpost, lightSigns } from '../signpost.js';
@@ -38,7 +39,7 @@ const CLEAR = 6, STEP = 0.1, NEAREST = 2; // px between the words and the well; 
 
 /** friend: the dragon that helps, with its `growth`, or null; thirsty: how many beds. -> for how many of them there is water now; 0: the child went back */
 export async function openWell({ friend, grade, thirsty }) {
-    const sum = waterSum({ thirsty, grade, closed: closed(), random: Math.random }), time = timeNow(), pictures = await wellPictures();
+    const sum = waterSum({ thirsty, grade, closed: closed(), random: Math.random }), dark = darkNow(), pictures = await wellPictures();
     return new Promise((done) => {
         const screen = element('div', 'market well'), canvas = element('canvas', 'well-place'), spot = element('div', 'well-dragon'), header = element('header', 'market-header top-signs'), title = element('h2', 'hanging-sign', DRAWING.name);
         const back = element('button', 'market-close secondary', 'Zurück'), says = element('p', 'world-bubble market-says'), crank = element('button', 'well-tap well-crank'), row = element('div', 'well-row'), out = element('button', 'well-tap well-out'), go = element('button', 'well-go', DRAWING.done);
@@ -53,8 +54,8 @@ export async function openWell({ friend, grade, thirsty }) {
         speaks(says);
         header.append(title, back);
         asSignpost(back);
-        const light = LIGHTS[time];
-        lightSigns(screen, time);
+        const light = blend(dark, (name) => LIGHTS[name]);
+        lightSigns(screen, dark);
         screen.append(canvas, spot, row, crank, out, header, says, go);
         document.body.append(screen);
 
@@ -172,7 +173,7 @@ export async function openWell({ friend, grade, thirsty }) {
             made.show(() => spot.querySelector('canvas'), parseFloat(getComputedStyle(spot).getPropertyValue('--dragon-floor')) / 100 || 0.91);
             painted();
         }).catch((error) => { console.warn(error); goFlat(); });
-        try { if (friend) live = mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child', facing: 'right', place: { name: 'meadow', much: LIGHTS[time].thrown }, onPaint: painted }); } catch (error) { console.warn(error); }
+        try { if (friend) live = mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child', facing: 'right', place: { name: 'meadow', much: light.thrown }, onPaint: painted }); } catch (error) { console.warn(error); }
         if (!live) { loop = createLoop(painted, () => topScreenLately() !== screen); loop.start(); }
         const watcher = () => screen.classList.toggle('across', screen.clientWidth > screen.clientHeight);
         watcher();

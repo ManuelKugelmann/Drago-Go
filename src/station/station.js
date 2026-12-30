@@ -20,7 +20,8 @@ import { gripPicture } from '../kit/grip.js';
 import { createNearer } from '../kit/nearer.js';
 import { speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
-import { timeNow } from '../sunset.js';
+import { blend, nameOf } from '../map/three/sunlit.js';
+import { darkNow } from '../sunset.js';
 import { arrive } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
 import { dayOf } from '../quests/rules.js';
@@ -49,8 +50,8 @@ export async function openStation({ friend, grade, load = 0 }) {
         header.append(title, back);
         speaks(says);
         asSignpost(back);
-        const time = timeNow(), light = LIGHTS[time];
-        lightSigns(screen, time);
+        const dark = darkNow(), time = nameOf(dark), light = blend(dark, (name) => LIGHTS[name]);
+        lightSigns(screen, dark);
         hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things });
         screen.dataset.time = time;
 
@@ -71,7 +72,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         const scene = createNearer(hills, world);
         screen.append(scene.node, header, says, ticket);
         document.body.append(screen);
-        const live = friend ? mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', look: 'child', place: { name: 'river', much: LIGHTS[time].thrown } }) : null;
+        const live = friend ? mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', look: 'child', place: { name: 'river', much: light.thrown } }) : null;
 
         // ---------- the stops ----------
         let stop = 0, turn = 0, dealt = 0, last = '', question = null, over = false;
