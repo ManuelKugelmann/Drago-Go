@@ -12,9 +12,9 @@
     filter: drop-shadow(0 5px 5px rgb(40 34 10 / 0.4));
 }
 .page > .page-corner { --corner-paper: #dccfa9; margin: 0 -14px -14px -29px; } /* where the painted sheet ends */
-.page h3 { flex: none; margin: 0; padding: 0 6px 4px; font-size: 20px; line-height: 26px; color: #7a3d2a; text-align: left; }
+.page h3 { flex: none; margin: 0; padding: 0 6px 4px; font: 700 20px/26px var(--lettering); color: #7a3d2a; text-align: left; }
 .page-lines { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; column-gap: 16px; }
-.page-number { flex: none; height: 18px; font-size: 13px; line-height: 18px; color: #7a6a52; text-align: center; }
+.page-number { flex: none; height: 18px; font: 500 13px/18px var(--lettering); font-variant-numeric: lining-nums; color: #7a6a52; text-align: center; }
 .asking .topic-line {
     margin: 0;
     padding: 0 6px;
@@ -40,8 +40,9 @@
 .topic-line:not([aria-pressed='true']) .kit-mark { visibility: hidden; }
 .topic-line[aria-pressed='mixed'] .topic-box { background: repeating-linear-gradient(-52deg, #8a6a3a 0 2px, transparent 2px 6px); } /* hatched with a pencil: just begun */
 .topic-line > span:last-child { flex: 1; min-width: 0; text-wrap: balance; }
-/* the sample and how far the child is with it; where both do not fit into the line, only the sample: the box says the other, too */
+/* the sample and how far the child is with it; where both do not fit into the line they are written smaller (.tight, topics.js), and at last only the sample: the box says the other, too */
 .topic-line small { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; height: 1.25em; line-height: 1.25; overflow: hidden; margin-top: 1px; font-size: 13px; font-weight: 500; white-space: nowrap; color: #5f523f; }
+.topic-line small.tight { gap: 4px; font-size: 12px; }
 .page-lines.low small { margin-top: 0; }
 /* two narrow columns: the box alone says how far the child is with it */
 .page-lines.two { column-gap: 12px; }
@@ -58,8 +59,12 @@
 .answers.classes { grid-template-columns: 1fr; inset: 0 14%; gap: 3%; }
 @media (max-height: 480px) { .answers.classes { --sign: 44px; gap: 1%; } }
 
+@media (max-width: 400px) { .asking .topic-line { gap: 9px; padding: 0 2px; } }
 @media (max-width: 300px) {
-    .asking .page-lines .topic-line { gap: 8px; padding: 0 2px; font-size: 14.5px; }
+    .page { border-width: 17px 19px 19px 24px; }
+    .page > .page-corner { margin: 0 -10px -10px -21px; }
+    .page h3 { padding: 0 4px 2px; font-size: 17px; line-height: 21px; }
+    .asking .page-lines .topic-line { gap: 7px; padding: 0 2px; font-size: 14px; }
     .topic-line small { height: auto; line-height: 1.1; white-space: normal; }
     .topic-line small b { position: absolute; clip-path: inset(50%); } /* the box says it, too */
 }

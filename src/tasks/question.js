@@ -19,7 +19,7 @@ export const asked = (sum) => (sum.includes('?') ? sum : `${sum} = ?`);
 const sum = (question) => asked(question).replace(' = ?', `${HELD}=${HELD}?`);
 
 /** A gap goes with the word behind it ("___ Eis"), "= ?" and the dots of a cut sentence with what stands beside them. What is asked and the sentence it is about (two spaces between them in the data) have a line each. */
-export const questionText = (task) => kept(grouped(task, task.input === 'choice' ? task.question : sum(task.question))).replace(/___ (?=\S)/g, `___${HELD}`).replace(/ {2,}/g, '\n').replace(/(^|\s)… /g, `$1…${HELD}`).replace(/ …(?=\n|$)/g, `${HELD}…`);
+export const questionText = (task) => kept(grouped(task, task.input === 'choice' ? task.question : sum(task.question))).replace(/___ (?=\S)/g, `___${HELD}`).replace(/ {2,}/g, '\n').replace(/(^|\s)… /g, `$1…${HELD}`).replace(/ …(?=\n|$)/g, `${HELD}…`).replace(/(?<=\d,) \?/g, `${HELD}?`);
 /** The answer in its gap ("37 + 63 = 100"), or behind a question in words ("Wie viele cm für 240? 12"). */
 const answered = (text, answer) => (/(^|\s)\?/.test(text) ? text.replace(/(^|\s)\?/, (_, before) => before + answer) : `${text}${HELD}${answer}`);
 /** A task with its answer where that is a number: "7 · 8 = 56"; what is asked in words and picked stays as it is. */

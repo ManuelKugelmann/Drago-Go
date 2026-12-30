@@ -26,7 +26,7 @@ import { glanceAt } from '../kit/glances.js';
 import { gripPicture } from '../kit/grip.js';
 import { createNearer } from '../kit/nearer.js';
 import { SCALES_ART } from '../kit/scales.js';
-import { speaks } from '../kit/speaks.js';
+import { mouthIn, speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
 import { blend } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
@@ -65,7 +65,7 @@ export async function openMarket({ friend, grade, list = null }) {
         screen.setAttribute('aria-labelledby', 'market-title');
         title.id = 'market-title';
         says.setAttribute('aria-live', 'polite');
-        speaks(says);
+        speaks(says, () => (screen.classList.contains('across') ? mouthIn(stall.stands, says) : undefined)); // upright the seller stands right under its words (market.css)
         header.append(title, back);
         asSignpost(back);
         const dark = darkNow(), light = blend(dark, (name) => LIGHTS[name]);

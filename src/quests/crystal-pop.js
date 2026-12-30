@@ -4,7 +4,7 @@ import { topScreen } from '../back.js';
 import { createCrystal } from './crystal-view.js';
 import { freeSpot } from './free-spot.js';
 
-const WIDE = 84, TURN = 520, STAYS = 2400; // px; ms until it changes, and until it is gone (crystal.css)
+const WIDE = 84, SHARE = 0.23, TURN = 520, STAYS = 2400; // px, and at most so much of the window: on the narrowest one there is no free place for more; ms until it changes, and until it is gone (crystal.css)
 const SHARDS = [[-52, 34, -140], [-34, 58, 90], [-8, 66, 200], [22, 60, -90], [44, 40, 160], [58, 22, -200]];
 const READ = 'button, input, h1, h2, h3, p, canvas, .balloon, [role="status"]', LARGE = 0.4, APART = 14; // what must stay in sight; share of the window from which on something is the ground itself; px round words, for the next ones may take more room
 const TALK = '.adventure-talk', TALK_HIGH = 150; // where a place of the adventure speaks next, also while it says nothing; px its words take at most
@@ -22,10 +22,10 @@ function taken() {
 export function popCrystal(before, after) {
     now?.();
     if (document.querySelector('.quests-hearth')) return; // the crystal itself is in sight
-    const crystal = createCrystal(WIDE), node = crystal.node;
+    const wide = Math.min(WIDE, window.innerWidth * SHARE), crystal = createCrystal(wide), node = crystal.node;
     node.classList.add('learn-pop');
     crystal.show(before);
-    const { left, top } = freeSpot({ width: WIDE, height: WIDE * 1.3 }, { width: window.innerWidth, height: window.innerHeight }, taken());
+    const { left, top } = freeSpot({ width: wide, height: wide * 1.3 }, { width: window.innerWidth, height: window.innerHeight }, taken());
     Object.assign(node.style, { left: `${left}px`, top: `${top}px` });
     document.body.append(node);
     crystal.start();

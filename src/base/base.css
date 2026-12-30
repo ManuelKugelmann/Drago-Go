@@ -138,7 +138,7 @@
 .base-word { position: absolute; left: 50%; bottom: calc(92% + 1px); translate: -50% 0; font: 700 16px/1.1 var(--lettering); color: #fff6e2; white-space: nowrap; text-shadow: 0 0 3px #241812, 0 0 3px #241812, 0 1px 2px #241812, 0 0 6px rgb(36 24 18 / 0.8); }
 /* a phone whose writing is set large: the page has few points then, and every letter is seen larger */
 @media (max-width: 300px) {
-    .base-signs > .sign-board { --nails: 10px; font-size: 11.5px; }
+    .base-signs > .sign-board { --nails: 2px; font-size: 12px; }
     .base-signs { gap: 4px; }
     .base-front { padding-inline: 6px; gap: 3px; }
     .base-front > .base-thing svg { max-width: 29vw; }
@@ -218,7 +218,7 @@
 .base-need[hidden] { display: none; }
 .base-need > svg:not(.thought, .balloon) { flex: none; display: block; width: 21px; height: 21px; color: #f0d9ac; }
 .base-need > .thought { position: absolute; left: 50%; top: 50%; z-index: -1; overflow: visible; translate: -50% -50%; } /* kit/thinks.js */
-.base-need.base-says.speaks { align-items: center; gap: 5px; padding: 9px 17px 10px 14px; font: 600 15.5px/1.2 var(--lettering); white-space: nowrap; color: var(--ink); z-index: 6; }
+.base-need.base-says.speaks { align-items: center; gap: 5px; padding: 9px 17px 10px 14px; font: 600 15.5px/1.2 var(--lettering); white-space: normal; text-wrap: balance; width: max-content; max-width: min(240px, 100vw - 24px); color: var(--ink); z-index: 6; }
 .hollow-signs .base-need { pointer-events: auto; }
 .hollow-signs .base-need::before { content: ''; position: absolute; inset: -9px -8px; } /* large enough for a finger */
 @keyframes base-need { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }

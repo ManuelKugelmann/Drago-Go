@@ -64,7 +64,7 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
 /* what the child can say, in balloons beside and under each other; three rows have their room, however few it takes, so that nothing moves from task to task */
 .encounter-task > .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; align-content: start; gap: 14px 8px; min-height: 190px; }
 .encounter-task > .encounter-choices[hidden] { display: none; }
-.encounter-task > .encounter-choices > .reply { min-width: 72px; max-width: 100%; padding: 8px 22px; font-family: inherit; font-size: 21px; line-height: 1.2; }
+.encounter-task > .encounter-choices > .reply { min-width: 72px; max-width: 100%; padding: 8px 22px; font-size: 21px; line-height: 1.2; }
 .encounter-task > .encounter-choices.short > .reply { min-width: 88px; min-height: 64px; font-size: 26px; }
 .encounter-task > .encounter-choices.short > .is-sign { font-size: 32px; }
 .encounter-task > .encounter-choices > :nth-child(1) { z-index: 2; } /* a tail lies over the next balloon */

@@ -525,6 +525,8 @@ body:has(> [role='dialog']) { overflow: hidden; }
 button.way-sign { width: var(--way); min-height: var(--way); padding: 0; font-size: 14px; }
 button.way-sign.painted { display: grid; place-items: center; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))) brightness(1.25); }
 .way-sign svg { display: block; width: 100%; overflow: visible; }
+:where(.way-sign) { position: relative; }
+.way-sign::before { content: ''; position: absolute; inset: min(0px, (100% - 48px) / 2); } /* what a finger hits is never smaller than 48 px, however small the arrow */
 @media (max-height: 480px) { :root { --way: 48px; } }
 /* a tablet or a desk; a game is enlarged as a whole there (games/zoom.js), so its signs stay as they are */
 @media (min-width: 760px) and (min-height: 760px) {

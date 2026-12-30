@@ -27,11 +27,18 @@ function linesOf(node, wide) {
         return one.matches('.balloon') ? NodeFilter.FILTER_REJECT : one.matches(THINGS) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
     });
     while (walk.nextNode()) {
-        if (walk.currentNode.nodeType === Node.ELEMENT_NODE) { add(walk.currentNode.getBoundingClientRect()); continue; }
+        if (walk.currentNode.nodeType === Node.ELEMENT_NODE) { for (const one of [walk.currentNode, ...walk.currentNode.querySelectorAll('text')]) add(one.getBoundingClientRect()); continue; } // the words of a drawing may stand beside it
         range.selectNodeContents(walk.currentNode);
         for (const line of range.getClientRects()) add(line);
     }
     return lines;
+}
+
+const MOUTH = [0.62, 0.42]; // of a dragon that looks to the right, as shares of its picture
+/** Where the mouth of the dragon in this box is, [x, y] px from the upper left corner of its words; undefined while there is no picture of it. */
+export function mouthIn(box, words) {
+    const dragon = box?.querySelector('canvas')?.getBoundingClientRect(), from = words.getBoundingClientRect();
+    return dragon && [dragon.left + dragon.width * MOUTH[0] - from.left, dragon.top + dragon.height * MOUTH[1] - from.top];
 }
 
 /** node: a placed box with its words in a child. mouthOf(): where the mouth is, [x, y] px from the box's upper left corner, null: no tail; without it, or where it says undefined, the tail goes where the style sheet has one.

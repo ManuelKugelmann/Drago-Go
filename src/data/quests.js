@@ -74,7 +74,7 @@ export const QUEST_TEXT = {
 
 /** What the dragons say about the goals of the day (src/quests/telling.js). */
 export const GOAL_WORDS = {
-    done: (aim, berries) => `Geschafft: ${aim}! Eine Laterne leuchtet${berries ? `, und ${berries} Beeren sind im Korb` : ''}.`,
+    done: (aim, berries) => `${aim[0].toUpperCase()}${aim.slice(1)} – geschafft! Eine Laterne leuchtet${berries ? `, und ${berries} Beeren sind im Korb` : ''}.`,
     call: (aim) => `Heute dran: ${aim}!`,
     onWay: (count, target, unit) => `Schon ${count} von ${target} ${unit}!`,
     full: 'Alle drei Laternen leuchten! Das war ein toller Tag mit dir.',

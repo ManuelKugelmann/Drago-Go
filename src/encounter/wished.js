@@ -19,7 +19,8 @@ const BEYOND = 0.2, DEEP = 0.25; // a drawing reaches over its button by this sh
 
 const SMALLEST = 10; // px: letters are never written smaller for the row's sake (a single long word still is, by fitWords)
 const LOW = { ...SHORT, other: 56, gap: 4 }; // beside the dragon (encounter.css): the chest and the gaps are smaller, so that every thing stays wide enough for a finger
-const sizesFor = (width, height) => (isLow(width, height) ? LOW : width >= ROOMY.width && height >= ROOMY.height ? ROOMY : height <= SHORT.below ? SHORT : PLAIN);
+const NARROW = { ...LOW, gap: 2, inset: 3, width: 300 }; // up to this width, as encounter.css lays them there
+const sizesFor = (width, height) => (isLow(width, height) ? LOW : width <= NARROW.width && height <= SHORT.below ? NARROW : width >= ROOMY.width && height >= ROOMY.height ? ROOMY : height <= SHORT.below ? SHORT : PLAIN);
 
 /**
  * width, height: of the screen; feet: where the dragon's feet are (frame.y of frameFor). All px.
@@ -28,8 +29,8 @@ const sizesFor = (width, height) => (isLow(width, height) ? LOW : width >= ROOMY
  *      letters: px, how large the words are written in a low window (else as bubbles.css says) }
  */
 export function wishedRow({ width, height, feet }) {
-    const { picture, least, basis, other, gap, letters, lines } = sizesFor(width, height), low = isLow(width, height);
-    const left = low ? width * BESIDE : INSET, right = width - INSET;
+    const { picture, least, basis, other, gap, letters, lines, inset = INSET } = sizesFor(width, height), low = isLow(width, height);
+    const left = low ? width * BESIDE : inset, right = width - inset;
     // how high the row can become, whatever stands in it: three things share what the chest leaves of its width
     const room = Math.min(basis, (right - left - other - 3 * gap) / 3) + 2 * OVER;
     const tall = (word) => Math.max(least, picture + lines * Math.min(letters, room / word) * LINE);

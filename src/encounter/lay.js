@@ -16,11 +16,11 @@ export function standLive(holder, { x, y, unit }) {
     holder.style.top = `${y - tall * floorOf(holder)}px`;
 }
 
-/** Hangs the bubble over a dragon, its tail towards the head. x, y: its feet, height: its own; top, right: how far the bubble may reach. All px. */
-export function hangBubble(bubble, { x, y, height, top, right }) {
+/** Hangs the bubble over a dragon, its tail towards the head. x, y: its feet, height: that of a grown one, tall: this one's share of it; top, right: how far the bubble may reach. All px. */
+export function hangBubble(bubble, { x, y, height, tall = 1, top, right }) {
     const half = bubble.offsetWidth / 2, middle = Math.max(half + EDGE, Math.min(right - half - EDGE, x));
     bubble.style.left = `${middle}px`;
     bubble.style.setProperty('--tail', `${Math.max(24, Math.min(2 * half - 36, x - middle + half + height * 0.12))}px`);
     bubble.style.setProperty('--mouth-far', `${Math.max(26, Math.min(70, height * 0.3))}`); // kit/speaks.js: the tail of a small dragon's bubble is short
-    bubble.style.top = `${Math.max(top, y - height - 10 - bubble.offsetHeight)}px`;
+    bubble.style.top = `${Math.max(top, y - height * tall - 10 - bubble.offsetHeight)}px`;
 }
