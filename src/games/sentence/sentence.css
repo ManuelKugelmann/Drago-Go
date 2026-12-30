@@ -95,7 +95,7 @@
 .sentence-row { position: relative; display: flex; height: var(--row-high); background: linear-gradient(var(--mortar) 0 0) center / calc(100% - 10px) 100% no-repeat; }
 .sentence-row:nth-child(odd) { translate: -3px 0; } /* its ends are not cut with a knife */
 .sentence-row:nth-child(even) { translate: 3px 0; }
-.sentence-row:first-child::before { content: ''; position: absolute; inset: -13px 3px auto; height: 17px; background: var(--top) 0 0 / auto 100% repeat-x, linear-gradient(#d5d1c6 0 0) 0 100% / 100% 13px no-repeat; box-shadow: var(--hour-plain); }
+.sentence-row:first-child::before { content: ''; position: absolute; inset: -13px 3px auto; height: 17px; background: var(--top) 0 0 / auto 100% repeat-x, var(--cap) 0 100% / 100% 13px no-repeat; box-shadow: var(--hour-plain); }
 /* a hewn stone; the plain one under the picture is a little smaller, so it is not seen round it. Plain stones are a cooler, darker grey
    than those with words (--shade: sentence.js) */
 .sentence-stone, .sentence-end, .sentence-line .sentence-tile, .sentence-place {

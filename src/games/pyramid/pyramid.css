@@ -88,7 +88,7 @@
     z-index: -1;
     inset: -13px 3px auto;
     height: 17px;
-    background: var(--top) calc(var(--row) * -90px) 0 / auto 100% repeat-x, linear-gradient(#d5d1c6 0 0) 0 100% / 100% 13px no-repeat;
+    background: var(--top) calc(var(--row) * -90px) 0 / auto 100% repeat-x, var(--cap) 0 100% / 100% 13px no-repeat;
     box-shadow: var(--hour-plain);
 }
 
@@ -142,19 +142,19 @@
     color: var(--ink);
     font: 700 calc(var(--kh) * 0.46) / 1 system-ui, sans-serif;
 }
-/* the upper side of the small wall: every stone of its first row has its piece of it */
+/* the upper side of the small wall: every stone of its first row has its piece of it, and one goes on where the last ended */
 .pyramid-game .game-pad button:nth-child(-n + 4)::before {
     content: '';
     position: absolute;
     z-index: -1;
     inset: -13px 0 auto;
     height: 17px;
-    background: var(--top) 0 0 / auto 100% repeat-x, linear-gradient(#d5d1c6 0 0) 0 100% / 100% 13px no-repeat;
+    background: var(--top) 0 0 / auto 100% repeat-x, var(--cap) 0 100% / 100% 13px no-repeat;
     box-shadow: var(--hour-plain);
 }
-.pyramid-game .game-pad button:nth-child(2)::before { background-position: -120px 0, 0 100%; }
-.pyramid-game .game-pad button:nth-child(3)::before { background-position: -260px 0, 0 100%; }
-.pyramid-game .game-pad button:nth-child(4)::before { display: none; background-position: -370px 0, 0 100%; } /* the first of the second row, where three stand in a row */
+.pyramid-game .game-pad button:nth-child(2)::before { background-position: calc(-1 * var(--kw)) 0, 0 100%; }
+.pyramid-game .game-pad button:nth-child(3)::before { background-position: calc(-2 * var(--kw)) 0, 0 100%; }
+.pyramid-game .game-pad button:nth-child(4)::before { display: none; background-position: calc(-3 * var(--kw)) 0, 0 100%; } /* the first of the second row, where three stand in a row */
 /* the stone that says "that is my number" is golden: a colour in the shape of the stone, under its sign; less of it by night */
 .pyramid-game .game-pad button[data-key='ok']::after { content: ''; position: absolute; z-index: -1; inset: 0; background: rgb(255 190 50 / calc(0.55 - (1 - var(--light, 1)))); mask: var(--stone) center / 100% 100% no-repeat; }
 
