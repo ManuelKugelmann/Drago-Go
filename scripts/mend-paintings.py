@@ -4,13 +4,15 @@
   desert-wide    where the sides are joined on: one horizon without a step, lines of dunes run out instead of stopping, no wedge of another tone
   town-wide      beside both joins the pavement of the middle walks on, instead of ending at a kerb that lies higher; one edge of shade, one straight wall
   fire-wide      no ink lines across the clouds, their edges soft; moon, stars and mountains as they were
+  desert         the cactus stands on its dune again, with its foot and its shadow (encounter-desert.webp); its distance (desert.json) is that of the dune
+  fire           the boulders stand on the ground again: shadows and small stones at their feet, out of the painting in one piece (encounter-fire.webp)
   field-wide     no smear in the wood, no end of a way beside the bush on the left
   place-forest   (after light-place.py) water instead of grass under the lower waterfall, where a dragon lays stepping stones; the foot of the rock beside it whole again
 
   python scripts/mend-paintings.py [folder] [place …]     writes public/art/deep/<place>-*.webp and their sums in one-tone.json, or only pictures to look at into the folder
 The paintings are taken from the commit BEFORE, so it can be run again. After carry_by_seam.py or one-tone.py made one of them anew, BEFORE is that commit.
 """
-import hashlib, io, json, subprocess, sys
+import base64, hashlib, io, json, subprocess, sys
 from pathlib import Path
 
 import cv2
@@ -45,12 +47,18 @@ SKY = dict(clear=9, line=13, dark=0.13, wide=2, calm=7, crisp=0.6, star=0.05)  #
 MOON, SPRAY = (773, 207, 62), ((735, 262, 812, 330), (0, 0, 640, 330))  # middle and radius; where dots beside a cloud are no stars
 SMEAR = (((152, 625), (206, 625), (206, 632.6), (152, 632.6)), (112, 616, 246, 632)),  # of the meadow, in the wood behind the field
 STUMP, MEADOW = ((274, 651), (290, 640), (304, 632.6), (322, 632.6), (329, 638), (332, 646), (331, 651), (332.5, 660), (332, 664), (274, 664)), 64  # the end of a way that leads nowhere, up to the edge of the bush; so many px to the left there is grass
+SIDES = ((-20, 935), (236, 935), (240, 1040), (228, 1130), (205, 1200), (216, 1364), (-20, 1364)), ((512, 1010), (560, 1000), (788, 935), (788, 1364), (724, 1364), (674, 1284), (612, 1268), (585, 1210), (512, 1200))  # of the upright fire land: the ground beside the middle, where the dragon stands
+TRUNK = ((250.8, 798), (254.2, 819), (258.2, 853.6), (274.6, 853.2), (290, 852), (292.6, 850.6), (293.6, 825), (292.2, 798))  # the foot of the cactus in the upright desert, from where it is whole
+NOT_CACTUS = ((220, 584), (234.6, 588), (236.6, 615), (239.6, 640), (240, 646), (218, 646)), ((238, 720), (246.4, 720), (248.8, 737), (251.2, 751), (249, 751), (243, 741), (240, 730)), ((285.6, 734), (294, 734), (291, 743), (286.4, 745))  # rock and sand that were cut out together with it
+ON_SAND = (((236, 838), (304, 838), (304, 866), (276, 884), (214, 884)), 11), (((464, 650), (514, 650), (514, 762), (464, 762)), 5)  # where its shadow begins (all of it would come out from under the dune that stands there in a meeting, at night too); a small one far away; and how softly
+DUNE = dict(was=62, now=69, row=54, columns=slice(15, 20), foot=73)  # its distance in the net of the place, and one row of the net more
+LOOSE_STONE = (110, 1240)  # a piece of a stone in its front layer; the whole stone lies on the ground now
 FOOT = ((1209, 1579), (1197, 1598), (1186, 1613), (1173, 1631), (1163, 1642))  # the rock beside the ford: its outline against the water, continued
 CRACK = ((1205, 1580), (1185.5, 1588), (1181.5, 1600), (1176, 1611), (1170, 1622), (1164, 1641))  # beside the crack inside it: so far its dark side reaches
 STONE, POOL = (1190, 1568, 1202, 1578), (1242, 1398, 1346, 1470)  # where the dark side is whole; calm water between the two waterfalls
 FORD = ((1207, 1583), (1222, 1583), (1236, 1584), (1250, 1587), (1262, 1587), (1278, 1591), (1292, 1594), (1303, 1599), (1318, 1607), (1321, 1622), (1312, 1634), (1297, 1643), (1278, 1650), (1254, 1649), (1244, 1643), (1222, 1642), (1208, 1643), (1198, 1640), (1195, 1634), (1188, 1636), (1163, 1639))
 BESIDE = (1190, 1646, 1290, 1654)  # water beside the ford: its tone
-QUALITY = {'field-wide-behind': 80}  # every ear of the corn is drawn: 40 KB for nothing one sees; all others 84
+QUALITY = {'field-wide-behind': 80, 'desert-near-shape': 90}  # every ear of the corn is drawn: 40 KB for nothing one sees; all others 84
 WATER, PATCH = 26, 50  # px: so deep into a layer remains of water are looked for; px in all: a patch between stems is water from this size on
 REACH, SOFT = 6, 2.4  # px along a line that are taken together; px over which its way is measured
 # remains of a cave wall that looked out past the front layer: their outline, and the box the sky or the slope is taken from
@@ -66,9 +74,10 @@ LOOSE = (
 )
 
 
-def painting(name):
-    data = subprocess.run(['git', 'show', f'{BEFORE}:public/art/deep/{name}.webp'], cwd=ART, capture_output=True, check=True).stdout
-    return np.asarray(Image.open(io.BytesIO(data))).astype(np.float32) / 255
+def before(file): return subprocess.run(['git', 'show', f'{BEFORE}:public/art/{file}'], cwd=ART, capture_output=True, check=True).stdout
+
+
+def painting(name, folder='deep/'): return np.asarray(Image.open(io.BytesIO(before(f'{folder}{name}.webp')))).astype(np.float32) / 255
 
 
 def soft(field, px): return cv2.GaussianBlur(field, (0, 0), px)
@@ -213,6 +222,24 @@ def ford():
     yield 'place-forest', colour * (1 - soft(np.float32(ink[..., 0]) / 255, 0.5)[..., None] * 0.9)
 
 
+def cactus():
+    behind, near, form, whole = painting('desert-behind'), painting('desert-near'), painting('desert-near-shape'), painting('encounter-desert', folder=''); book = json.loads(before('deep/desert.json'))
+    for points, blur in ON_SAND: there = soft(np.float32(area(behind, points)), blur)[..., None]; behind = behind * (1 - there) + whole * there
+    for points in NOT_CACTUS: near[..., 3] *= 1 - soft(np.float32(area(behind, points)), 0.6)
+    foot = soft(np.float32(area(behind, TRUNK)), 0.6); near[foot > 0.02, :3] = whole[foot > 0.02]; near[..., 3] = np.maximum(near[..., 3], foot)
+    half = [round(one / 2) for one in (TRUNK[0][1], TRUNK[2][1])]; form[half[0]:half[1] + 6, 122:150] = form[half[0], 122:150]  # half as large as the painting
+    net = np.frombuffer(base64.b64decode(book['near']), np.uint8).reshape(book['rows'] + 1, -1).copy(); net[net == DUNE['was']] = DUNE['now']; net[DUNE['row'], DUNE['columns']] = DUNE['foot']; book['near'] = base64.b64encode(net.tobytes()).decode()
+    yield from {'desert-behind': behind, 'desert-near': near, 'desert-near-shape': form, 'desert.json': json.dumps(book)}.items()
+
+
+def grounded():
+    behind, near, whole = painting('fire-behind'), painting('fire-near'), painting('encounter-fire', folder=''); there = np.uint8(near[..., 3] > 0.5)
+    _, pieces = cv2.connectedComponents(np.uint8(near[..., 3] > 0.02)); loose = pieces == pieces[LOOSE_STONE[1], LOOSE_STONE[0]]; near[loose, 3] = 0; there[loose] = 0
+    sides = np.maximum.reduce([soft(np.float32(area(behind, one)), 7) for one in SIDES]) * (1 - soft(np.float32(cv2.erode(there, np.ones((17, 17), np.uint8))), 2))
+    yield 'fire-behind', behind * (1 - sides[..., None]) + whole * sides[..., None]
+    yield 'fire-near', near
+
+
 def layers(place, spots=(), cut=lambda near: near):
     behind, near = without(painting(f'{place}-behind'), spots), cut(painting(f'{place}-near')); there = near[..., 3:]
     laid = np.dstack([near[..., :3] * there, there]); seen = behind * (1 - there) + laid[..., :3]
@@ -220,13 +247,16 @@ def layers(place, spots=(), cut=lambda near: near):
     done = smoothed(laid, seen); yield f'{place}-near', np.dstack([done[..., :3] / np.maximum(done[..., 3:], 1 / 255), done[..., 3:]])
 
 
-PLACES = {'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'place-forest': ford, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
+PLACES = {'desert': cactus, 'fire': grounded, 'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'place-forest': ford, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
 
 
 if __name__ == '__main__':
     folder = next((Path(one) for one in sys.argv[1:] if Path(one).is_dir()), None); only = [one for one in sys.argv[1:] if not Path(one).is_dir()]; sums = json.loads(NOTES.read_text())
     for place in only or PLACES:
         for name, values in PLACES[place]():
+            if isinstance(values, str):
+                if not folder: (ART / f'deep/{name}').write_text(values, newline='\n')
+                continue
             picture = Image.fromarray((values.clip(0, 1) * 255).round().astype(np.uint8))
             if folder: picture.save(folder / f'{name}.png', compress_level=1); continue
             file = ART / f'deep/{name}.webp'; picture.save(file, quality=QUALITY.get(name, 84), method=6); sums.update({one: hashlib.sha1(file.read_bytes()).hexdigest() for one in (f'deep/{name}',) if one in sums}); print(name, file.stat().st_size)

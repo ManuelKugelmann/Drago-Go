@@ -4,7 +4,7 @@ export const SURROUNDINGS = {
     forest: { above: [0.99, 1.07, 0.78], behind: [1.07, 1.03, 0.75], below: [1.08, 1.04, 0.68], gives: 1.0 },
     water: { above: [0.76, 1.11, 1.09], behind: [0.88, 1.07, 0.98], below: [0.71, 1.1, 1.19], gives: 1.0 },
     ice: { above: [0.86, 1.05, 1.1], behind: [0.94, 1.03, 1.01], below: [0.95, 1.02, 1.01], gives: 1.14 },
-    fire: { above: [0.96, 1.02, 1.02], behind: [1.29, 0.93, 0.68], below: [1.42, 0.84, 0.74], gives: 1.0 },
+    fire: { above: [0.96, 1.02, 1.02], behind: [1.29, 0.93, 0.68], below: [1.46, 0.83, 0.72], gives: 1.0 },
     desert: { above: [0.95, 1.03, 1.0], behind: [1.18, 0.99, 0.68], below: [1.24, 0.96, 0.68], gives: 1.02 },
     mountain: { above: [0.72, 1.09, 1.23], behind: [0.93, 1.04, 0.99], below: [1.06, 1.05, 0.68], gives: 1.0 },
     meadow: { above: [0.8, 1.07, 1.14], behind: [0.94, 1.05, 0.92], below: [1.04, 1.07, 0.68], gives: 1.07 },
