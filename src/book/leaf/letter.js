@@ -1,6 +1,6 @@
 // The golden first letter of a page on its painted square (its strokes: src/data/bookLetters.js).
 import { BOOK_LETTERS } from '../../data/bookLetters.js';
-import { gold, INK, shade } from './gilding.js';
+import { DRAWN_ONCE, gold, INK, shade } from './gilding.js';
 
 const STEPS = 9, TAU = Math.PI * 2; // STEPS: from one point of a stroke to the next
 
@@ -33,7 +33,7 @@ function filigree(ctx) {
 
 /** colour: of its square. -> a canvas of size x size px */
 export function drawInitial(letter, colour, size, ratio) {
-    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d'), strokes = BOOK_LETTERS[letter]?.map((points) => pathOf(edgeOf(points)));
+    const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', DRAWN_ONCE), strokes = BOOK_LETTERS[letter]?.map((points) => pathOf(edgeOf(points)));
     canvas.width = canvas.height = Math.round(size * ratio);
     ctx.scale(size * ratio / 100, size * ratio / 100);
     ctx.lineJoin = ctx.lineCap = 'round';

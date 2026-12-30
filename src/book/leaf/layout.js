@@ -77,14 +77,14 @@ function besides(lives, broad, high, tag, names) {
     const name = Math.max(...names), largest = Math.min(LARGEST, broad * 0.33, broad / 2 - name, (high - 2 * tag - 14) / (1 + PLAIN)), size = largest * PLAIN, back = high - tag - 4 - (lives.length > 4 ? 0 : Math.min(high * 0.1, 40)); // two in the air need the room
     const sides = lives.map(({ does }, at) => ({ does, at })).filter(({ does }) => does !== 'lie').sort((a, b) => (a.does === 'fly') - (b.does === 'fly') || a.at % 2 - b.at % 2);
     const left = sides[0].at, right = sides[1].at; // who looks to the right stands at the left
-    const over = sides.slice(2).map(({ at }) => at).sort((a, b) => a % 2 - b % 2), pair = over.length > 1;
+    const over = sides.slice(2).map(({ at }) => at).sort((a, b) => a % 2 - b % 2), pair = over.length > 1, off = pair ? Math.max(0.18, (names[over[0]] + names[over[1]] + 6) / broad / 2) : 0; // off the middle, so that their names have room side by side
     const middle = Math.max(size + 6, Math.min((high - largest - tag) * 0.86, high - largest - 2 * tag - 5));
     const feet = lives.map(({ does }, at) => {
         if (does === 'lie') return { x: 0.5, hides: pair ? 0.5 : 0.6, ground: high + ON_EDGE, size: largest };
         if (at === left) return { x: 0.17, ground: high - tag - 4, size: largest };
         if (at === right) return { x: 0.83, ground: back, size, ...(does === 'fly' && { y: Math.max(size + 6, back - high * 0.3, middle + tag) }) }; // its name is under the other one's
 
-        return { ...(pair ? { x: over.indexOf(at) ? 0.68 : 0.32, hides: over.indexOf(at) ? 0.66 : 0.34 } : { x: 0.5, hides: 0.37 }), ground: back, y: middle, size };
+        return { ...(pair ? { x: over.indexOf(at) ? 0.5 + off : 0.5 - off, hides: over.indexOf(at) ? 0.66 : 0.34 } : { x: 0.5, hides: 0.37 }), ground: back, y: middle, size };
     });
     return { largest, feet };
 }

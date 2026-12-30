@@ -6,7 +6,7 @@ import { loadForm } from './form.js';
 
 const PAINTING = { fine: 1024, plain: 512 }; // px of the painting of a form (with its smaller copies 5.6 MB and 1.4 MB): plain where there is little room, unless the device shows all there is
 const RIM = 2; // px around a picture that are cleared with it: a copy that falls between two pixels takes some of its neighbours along, and there may still lie a larger dragon
-const IDLE_MS = 4000, FIRST = 512, STEP = 256; // it goes when nothing was asked of it for so long; px its canvas has when something is drawn for the first time, and by which it grows: every time that holds up the page
+const IDLE_MS = 4000, FIRST = 512, STEP = 256; // it clears itself when nothing was asked of it for so long; px its canvas has when something is drawn for the first time, and by which it grows: every time that holds up the page
 
 /** Whether this device shows all there is: the finer net (finer.js). */
 export const isFine = () => detail('scene') === 0;
@@ -14,16 +14,18 @@ let desk = null, forms = new Map(), guests = 0;
 
 /** -> { renderer, scene, camera, kept: program -> the material it stays with } with a canvas of so many px or more; the picture lies at its lower left. */
 export function deskOf(pixels) {
+    if (desk?.cleared && desk.renderer.getContext().isContextLost()) { desk.renderer.dispose(); desk = null; } // taken away while nobody drew: a new one is ready sooner than that one is mended
     if (!desk) {
         const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
         renderer.outputColorSpace = LinearSRGBColorSpace;
         renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking for them holds everything up for a quarter of a second
         renderer.setClearColor(new Color(0), 0);
         renderer.setScissorTest(true);
-        desk = { renderer, scene: Object.assign(new Scene(), { matrixWorldAutoUpdate: false }), camera: new OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 1, 9000), kept: new Map(), leaves: 0 };
+        desk = { renderer, scene: Object.assign(new Scene(), { matrixWorldAutoUpdate: false }), camera: new OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 1, 9000), kept: new Map(), cleared: false, clears: 0 };
     }
-    clearTimeout(desk.leaves);
-    desk.leaves = setTimeout(leave, IDLE_MS);
+    desk.cleared = false;
+    clearTimeout(desk.clears);
+    desk.clears = setTimeout(clear, IDLE_MS);
     const { renderer } = desk;
     if (Math.min(renderer.domElement.width, renderer.domElement.height) < pixels) { const side = Math.max(FIRST, Math.ceil(pixels / STEP) * STEP); renderer.setSize(side, side, false); }
     renderer.setViewport(0, 0, pixels, pixels);
@@ -72,20 +74,20 @@ export function putAway(form) {
     form.dispose(spared);
 }
 
-/** Somebody who draws now and again: the renderer stays. -> call it when that is over */
+/** Somebody who draws now and again: the paintings stay. -> call it when that is over */
 export function stay() {
     let here = true;
     guests += 1;
     return () => { if (here) { here = false; guests -= 1; } };
 }
 
-function leave() {
-    if (guests) { desk.leaves = setTimeout(leave, IDLE_MS); return; }
+/** Nobody draws any more: the paintings and the large canvas go, they take the most room. The renderer and its programs stay: made anew they hold the page up for a second in the next place. */
+function clear() {
+    if (guests) { desk.clears = setTimeout(clear, IDLE_MS); return; }
     for (const asked of forms.values()) asked.then((form) => form.dispose(), () => {});
     forms = new Map();
-    desk.renderer.dispose();
-    desk.renderer.forceContextLoss();
-    desk = null;
+    if (desk.renderer.domElement.width > FIRST) desk.renderer.setSize(FIRST, FIRST, false);
+    desk.cleared = true;
 }
 
 /** What all dragons of this form share. */

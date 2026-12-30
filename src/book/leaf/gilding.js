@@ -1,4 +1,6 @@
 // Leaf gold, the patterned ground of old book paintings and the frame round one.
+/** What is drawn only once and in many ways (vines, gold, letters) is drawn by the processor: the graphics chip would need a program of its own for each of them first, and the page stood still for that when the book was opened. */
+export const DRAWN_ONCE = { willReadFrequently: true };
 export const INK = '#4a3020';
 const GLEAM = ['#f6df94', '#c8923a', '#eccb74', '#a9742a'];
 
