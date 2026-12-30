@@ -167,7 +167,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count:
     function solved(byChild) {
         const sentence = sentences[current];
         if (byChild) { right += 1; teach.done(); }
-        if (byChild && !misses) counted(chapter, true); // at the first check
+        if (byChild) counted(chapter, true); // laid by the child, within its checks
         way.set(current, byChild ? 'lit' : 'low');
         line.className = `sentence-line ${byChild ? 'right' : 'shown'}`;
         if (!byChild) shown = sentence.orders[0]; // a sentence the game shows is the first right order; the child's own order stays as laid
