@@ -17,9 +17,9 @@
 .cook-flames > img:nth-child(2) { animation-duration: 1.15s; animation-delay: -0.5s; }
 .cook-flames > img:nth-child(3) { animation-duration: 1.02s; animation-delay: -0.8s; }
 @keyframes cook-lick { from { transform: scale(0.92, 0.86); } to { transform: scale(1.05, 1.06); } }
-.cook-water { left: 11%; right: 11%; bottom: 79%; height: 13%; border-radius: 50%; background: radial-gradient(farthest-side, #b7d4d6, #6f9ba4); opacity: 0; }
-.cook.filled .cook-water { opacity: 1; }
-.cook[data-step='water'] .cook-water { opacity: min(1, calc(5 * var(--much, 0))); transform: scale(calc(0.8 + 0.2 * var(--much, 0))); transition: opacity 0.3s, transform 0.3s; }
+.cook-pot > .cook-water { left: 11%; right: 11%; bottom: 79%; height: 13%; border-radius: 50%; background: radial-gradient(farthest-side, #b7d4d6, #6f9ba4); opacity: 0; }
+.cook.filled .cook-pot > .cook-water { opacity: 1; }
+.cook[data-step='water'] > .cook-pot > .cook-water { opacity: min(1, calc(5 * var(--much, 0))); transform: scale(calc(0.8 + 0.2 * var(--much, 0))); transition: opacity 0.3s, transform 0.3s; }
 .errand .cook-source, .errand .cook-laid { padding: 0; border: 0; border-image: none; border-radius: 18px; background: none; box-shadow: none; touch-action: manipulation; }
 .errand .cook-source { min-width: 56px; min-height: 56px; display: flex; align-items: flex-end; justify-content: center; }
 .cook-source > :is(img, canvas) { width: 100%; filter: drop-shadow(0 4px 3px rgb(20 12 8 / 0.5)); }
@@ -33,9 +33,10 @@
 .cook-laid > img { position: absolute; width: var(--piece); height: var(--piece); object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 2px 2px rgb(20 12 6 / 0.55)); }
 /* the sum hangs where the list hung */
 .market.errand:not(.across) > .cook-says { top: calc(var(--at-top) + 52px); bottom: auto; }
-.market.errand > .cook-says { white-space: pre-line; text-wrap: balance; }
+.cook-says > :is(span, b) { display: block; text-wrap: balance; }
 .cook-says > b { font-weight: 800; }
 .errand .cook-go { position: absolute; z-index: 2001; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); min-width: 180px; min-height: 60px; translate: -50% 0; font-size: 22px; white-space: nowrap; }
 .errand .cook-go[hidden] { display: none; }
 .errand.across .cook-go { left: 76%; bottom: 44%; }
+@media (min-width: 760px) and (min-height: 760px) { .errand .cook-go { min-width: 250px; min-height: 84px; font-size: 31px; } }
 @media (prefers-reduced-motion: reduce) { .cook-flames > img { animation: none; } }
