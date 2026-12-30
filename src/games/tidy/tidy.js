@@ -3,13 +3,15 @@
 import { openRoom } from '../../ar/room/room.js';
 import './tidy.css';
 import { artPath } from '../../art.js';
-import { TIDY_TEXT as TEXT, TIDY_THINGS } from '../../data/tidy.js';
+import { TIDY_TEXT as TEXT, TIDY_THINGS, tidyChapter } from '../../data/tidy.js';
 import { emit } from '../../events.js';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, land, right as cheer } from '../../motion.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
+import { chapterOf } from '../../tasks/chapters.js';
+import { answered } from '../counted.js';
 import { dragOver, goOver } from '../hand.js';
 import { boxOf } from '../zoom.js';
 import { draggable } from './drag.js';
@@ -25,13 +27,12 @@ export const options = { stands: [{ on: '.tidy-shelf', x: 0.2, y: 0.03, high: 17
 
 export function start(stage, { friend, grade, random, fresh, say, glad, nod, watch, finish, count, teach }) {
     const round = newRound({ grade, random, closed: closed() }), things = fresh.take(random, TIDY_THINGS, round.length), way = lights(ALL);
-    const root = element('div', 'tidy'), sums = element('p', 'tidy-sum sheet'), wall = element('div', 'tidy-wall'), floor = element('div', 'tidy-floor');
-    sums.setAttribute('aria-live', 'polite');
+    const root = element('div', 'tidy'), wall = element('div', 'tidy-wall'), floor = element('div', 'tidy-floor');
     count(way.node); // in the bubble's lower edge
-    root.append(sums, wall, floor);
+    root.append(wall, floor);
     stage.append(root);
     let current = 0, done = 0, right = 0, busy = false, chosen = null, gaps = [], frame = null;
-    const shelf = () => round[current];
+    const shelf = () => round[current], chapter = () => tidyChapter(shelf(), (id) => chapterOf(id, grade));
 
     const crate = (value, className, tag = 'div') => { const node = element(tag, `tidy-crate ${className}`); node.append(element('b', '', written(value, shelf().form))); return node; };
 
@@ -78,7 +79,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         const { boards } = frame.shelf, room = ROOM + (frame.classList.contains('tidy-long') ? 22 : 0), { unit, high } = sizeOf(frame.shelf, wall.clientWidth - room, wall.clientHeight - 9, BETWEEN);
         frame.style.setProperty('--unit', `${unit}px`);
         frame.classList.toggle('tidy-small', unit < SMALL);
-        [...frame.children].forEach((line, i) => {
+        frame.querySelectorAll('.tidy-board').forEach((line, i) => { // while it is wiped the dust lies there, too
             const { crates } = boards[i];
             line.style.cssText = `width:${unit * crates.reduce((sum, one) => sum + one.places, 0)}px;height:${high[i]}px;--rows:${boards[i].rows}`;
             [...line.children].slice(1, crates.length + 1).forEach((node, k) => { node.style.width = `${unit * crates[k].places}px`; });
@@ -108,9 +109,8 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         if (it.right) {
             teach.done();
             way.set(done, gap.missed ? 'low' : 'lit');
-            if (!gap.missed) right += 1;
-            sums.textContent = TEXT.fits[kind](it.says);
-            say(pick(random, TEXT.right));
+            if (!gap.missed) { right += 1; answered(chapter(), true); }
+            say(`${pick(random, TEXT.right)} ${TEXT.fits[kind](it.says)}`);
             cheer(stands);
             fly(stands, way.lamp(done));
             nod();
@@ -120,12 +120,12 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
             busy = false;
             return;
         }
+        if (!gap.missed) answered(chapter(), false);
         gap.missed = true;
         stands.classList.add(it.places > shelf().boards[gap.board].crates[gap.crate].places ? 'wide' : 'narrow');
         // what is too wide stands before its neighbours, and its board keeps its places
         stands.style.marginRight = `calc(var(--unit) * ${shelf().boards[gap.board].crates[gap.crate].places - it.places})`;
-        sums.textContent = kind === 'rows' ? TEXT.offRows(it.says) : TEXT.offWhole(it.says);
-        say('Hm, schau mal!');
+        say(kind === 'rows' ? TEXT.offRows(it.says) : TEXT.offWhole(it.says));
         again(stands, { delay: 260 });
         pause(root, READ_MISSED, () => {
             stands.replaceWith(gap.node);
@@ -159,7 +159,6 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
     function show() {
         busy = false;
         chosen = null;
-        sums.textContent = '';
         build();
         say(current ? pick(random, TEXT.next) : TEXT.start);
         way.now(done);

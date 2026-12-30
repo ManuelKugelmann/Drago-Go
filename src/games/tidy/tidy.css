@@ -1,7 +1,5 @@
 /* "Aufräumhöhle": a shelf of planks against the wall of a store in the rock, crates on the floor before it. --unit: px of one place. */
 .tidy { --wood: #8b5f38; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; flex: 1; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
-.tidy-sum { flex: none; box-sizing: border-box; width: min(100%, 340px); height: 46px; display: grid; place-content: center; margin: 0; padding: 0 12px; font-size: 16px; font-weight: 700; line-height: 1.2; text-align: center; text-wrap: balance; }
-.tidy-sum:empty { visibility: hidden; }
 .tidy-wall { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
 /* it stands on the stone floor: a narrow dark foot under it and a soft shadow to the right, away from the lamp */
 .tidy-shelf { position: relative; padding: 9px 9px 0 34px; box-shadow: 24px 11px 5px -20px rgb(8 6 10 / 0.75), 34px 36px 18px -24px rgb(8 6 10 / 0.8); }
@@ -51,17 +49,15 @@
     .game:has(.tidy) { --board: 54 * var(--vw); }
     .game:has(.tidy):not(.game-over, .game-asked) > .game-head { margin-right: calc(var(--board)); width: calc(100% - var(--board)); max-width: none; }
     .game:has(.tidy) > .game-stage:not([hidden]) { position: absolute; inset: max(8px, env(safe-area-inset-top)) var(--game-side) 8px; width: auto; max-width: none; pointer-events: none; }
-    .tidy { display: grid; align-items: stretch; justify-items: center; grid-template: var(--head-high) 18px auto minmax(0, 1fr) / minmax(0, 1fr) calc(var(--board) - 16px); gap: 5px 16px; }
+    .tidy { display: grid; align-items: stretch; justify-items: center; grid-template: var(--head-high) 18px minmax(0, 1fr) / minmax(0, 1fr) calc(var(--board) - 16px); gap: 5px 16px; }
     .tidy > * { grid-column: 1; }
     .game.game-counts:has(.tidy) { --count-high: 0px; --count-wide: 100%; --count-foot: -22px; } /* ten lamps: under the head, in the row kept free for them; the bubble is too narrow */
     .game:has(.tidy) .game-count .lights { --lamp: 12px; }
-    .tidy-sum { grid-row: 3; }
-    .tidy-floor { grid-row: 4; align-self: end; margin-bottom: calc(6 * var(--vh)); } /* well in front on the floor of the store, nearer than the barrel */
+    .tidy-floor { grid-row: 3; align-self: end; margin-bottom: calc(6 * var(--vh)); } /* well in front on the floor of the store, nearer than the barrel */
     .tidy > :is(.tidy-wall, .tidy-floor) { pointer-events: auto; }
     .tidy > .tidy-wall { grid-area: 1 / 2 / -1 / 3; align-items: center; }
 }
 @container game (max-width: 300px) {
-    .tidy-sum { height: 40px; font-size: 14px; }
     .tidy-crate b { padding: 1px 3px 2px; font-size: 12px; }
     .game .loose { min-width: 48px; height: 48px; min-height: 48px; }
     .game .loose b { font-size: 16px; }
