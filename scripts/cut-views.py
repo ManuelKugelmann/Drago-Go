@@ -2,7 +2,8 @@
 
 A piece of the world's own painting (data/worlds.js), so the child sees where the way in leads; or a painting made for the opening: <world>=<picture>.
 garden: a photograph of the garden as it is in the game (openGarden() at 1280 x 800, twice as fine, without signs, words and dragons), its piece 372, 128, 921, 601.
-The caverns of the kinds have large openings: they are cut finer, and out of the painting that goes on to both sides (scripts/widen-caves.py), with their nests."""
+The caverns of the kinds have large openings: they are cut finer, and out of the painting that goes on to both sides (scripts/widen-caves.py), with their nests.
+Afterwards: lay-floors.py, which joins the ledge before an opening to what is seen in it."""
 import sys
 from pathlib import Path
 

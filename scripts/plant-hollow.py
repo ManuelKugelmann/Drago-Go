@@ -4,7 +4,7 @@ in pieces by the local image model, and only plants, stains and light change: ro
   python scripts/plant-hollow.py cut <folder> [zone,zone] [seeds]    the pieces and the jobs for devlog/tools/depth/klein.py -> <folder>/hollow-plants.json
   python scripts/plant-hollow.py join <folder> <to.png> [zone=seed,...]  the painted pieces laid back into the painting; with --out: written as home.webp
 
-Afterwards: spill-sills.py, light-heaps.py, glimpse.py, shape-hollow.py. From the painting as it was before (git show 6f7855ef2:public/art/deep/home.webp), never from its own result: --from <home.webp>
+Afterwards: spill-sills.py, lay-floors.py, light-heaps.py, glimpse.py, shape-hollow.py. From the painting as it was before (git show 6f7855ef2:public/art/deep/home.webp), never from its own result: --from <home.webp>
 """
 import json, os, sys
 from pathlib import Path

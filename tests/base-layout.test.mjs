@@ -9,6 +9,7 @@ import { bedsFirst } from '../src/base/world/room.js';
 import { heapInside, lampInside, vistaBehind } from '../src/base/hollow/relief.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
 import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isBehind, isCut, lookFor, placeBefore, standsAt } from '../src/base/hollow/window.js';
+import { FLOORS } from '../src/data/hollowFloors.js';
 import { SPILLS } from '../src/data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
 import { farAt, knotAt, netMesh, placeOf, unpackFar } from '../src/kit/net.js';
@@ -275,6 +276,16 @@ test('a dragon in the kitchen asks for cooking only when cooking is among its wi
     assert.equal(pastimeLine(pantry, [basket, { kind: 'task' }]), pantry.says);
     assert.doesNotMatch(pantry.says, /kochen/);
     assert.equal(pastimeLine(PASTIMES.play, [basket]), PASTIMES.play.says);
+});
+
+test('every opening is joined to the cavern behind it, all round and no farther than its rim', () => {
+    assert.deepEqual(Object.keys(FLOORS).sort(), Object.keys(HOLLOW.doors).sort());
+    for (const [id, [left, top, right, bottom]] of Object.entries(FLOORS)) {
+        const { box } = HOLLOW.doors[id], air = 0.021;
+        assert.ok(existsSync(new URL(`../public/art/deep/things/way-in-${id}.webp`, import.meta.url)), id);
+        assert.ok(left < box[0] && left > box[0] - air && right > box[2] && right < box[2] + air, `${id}: from side to side`);
+        assert.ok(top < box[1] + air && bottom > box[3] - 0.03 && bottom < box[3] + air, `${id}: from the arch to the sill, ${top} to ${bottom}`);
+    }
 });
 
 test('the ground that has run out of a cavern lies on the sill of its opening and nowhere else', () => {

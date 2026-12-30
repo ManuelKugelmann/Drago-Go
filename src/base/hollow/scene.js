@@ -8,6 +8,7 @@ import { EGG_PLACE } from '../../data/egg.js';
 import { HEAPS } from '../../data/heaps.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { SHADES } from '../../data/hollowShade.js';
+import { FLOORS } from '../../data/hollowFloors.js';
 import { SPILLS } from '../../data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../../data/hollowThings.js';
 import { LIGHTS } from '../../data/light.js';
@@ -180,6 +181,15 @@ export async function createHollowScene(canvas) {
         if (stage && painted) stage.mesh(`spill-${id}`, pieceMesh(world, relief, SPILLS[id]), painted, { edges: true });
         letGo(painted);
     }
+    const joined = new Set(); // ids of the caverns one can walk into: the ledge goes on into them
+    /** What joins an open cavern to the rock: the thickness of the wall round its opening and the ground of the ledge that runs on in there. Under the rock, over the view. */
+    async function join(id) {
+        if (!FLOORS[id] || joined.has(id)) return;
+        joined.add(id);
+        const painted = await loadPicture(`deep/things/way-in-${id}`);
+        if (stage && painted && joined.has(id)) stage.mesh(`way-in-${id}`, pieceMesh(world, relief, FLOORS[id]), painted, { soft: true });
+        letGo(painted);
+    }
     const shadeUnder = (key, [x, y, z], wide) => stage.sheet(key, { at: [x, y, z - 1], width: wide, height: wide * 0.2, below: 0.5, picture: shade, shared: true });
     // what lies behind the openings and before them
     async function furnish() {
@@ -195,6 +205,7 @@ export async function createHollowScene(canvas) {
             else { const heap = heapInside(world, relief, id, left, stones.shape); show(`heap-${id}`, heap.corners, stones, heap.uv); }
             shadeIn(id, !stones);
             if (vista) await spill(id);
+            if (vista && !stones) await join(id); else if (joined.delete(id)) stage.remove(`way-in-${id}`); // stones lie on the sill, over all of it
             burn(id, state);
         }
         lightCaverns();
