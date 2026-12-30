@@ -8,7 +8,7 @@ PX = 224
 
 def shrine():
     """A small altar of painted slabs: Funkel sits on it, the gems are laid into the front by the game (`sockets` in things.js)."""
-    slab = lambda k, x, y, wide, high: painting(f'kit/slab-{k}', x, y, wide, high)
+    slab = lambda k, x, y, wide, high: painting(f'../../scripts/kit/slab-{k}', x, y, wide, high)
     dark = '<path d="M12 53H88V59H12ZM10 81H90V85H10Z" fill="#2c2420" opacity="0.4"/>'  # the shade under what stands out
     panel = '<path d="M17 63Q17 60 20 60H80Q83 60 83 63V77Q83 80 80 80H20Q17 80 17 77Z" fill="#5f584e" opacity="0.55"/><path d="M19 80.500H81" stroke="#e6dfce" stroke-width="1.200" stroke-linecap="round" opacity="0.6"/>'
     top = body('top', 'M14 34Q50 30 86 34L96 44Q50 48 4 44Z', '#dcd5c4', '#bdb5a3', '#8b8374', surface('top', 0.06, 0.12, '#4a4238', 0.6, 3))

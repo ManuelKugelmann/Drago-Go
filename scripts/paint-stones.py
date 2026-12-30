@@ -1,7 +1,7 @@
-"""The stones a child answers with: flat slabs of field stone for words and round pebbles for numbers (public/art/kit/), matt and in the colours of real stone.
+"""The stones a child answers with: round pebbles for numbers (public/art/kit/), matt and in the colours of real stone.
 
-  python scripts/paint-stones.py   -> slab-1 .. slab-3, slab-good, flint-1 .. flint-3, flint-done, and of sandstone for the wall of Rechen-Trio pebble-1 .. pebble-3, pebble-pick, pebble-good .webp
-Then thin-lines.py 'kit/slab-*' 'kit/flint-*' 'kit/pebble-*' (or only the ones made anew).
+  python scripts/paint-stones.py   -> flint-1 .. flint-3, flint-done, and of sandstone for the wall of Rechen-Trio pebble-1 .. pebble-3, pebble-pick, pebble-good .webp
+Then thin-lines.py 'kit/flint-*' 'kit/pebble-*' (or only the ones made anew).
 """
 import math
 from pathlib import Path
@@ -116,9 +116,7 @@ def save(name, *how):
 
 if __name__ == '__main__':
     for n, colour in enumerate((GREY, BROWN, WARM), 1):
-        save(f'slab-{n}', 20 + n, (720, 126), colour, 24, 12, 2.6, 5, 4)
         save(f'flint-{n}', 40 + n, (156, 138), colour, 54, 12, 1.5, 5, 0, 0.12)
-    save('slab-good', 24, (720, 126), MOSS, 24, 12, 2.6, 5, 3, 0.6)
     save('flint-done', 44, (156, 138), OCHRE, 54, 12, 1.5, 5, 0, 0)
     for name, seed, colour in (('1', 61, SAND[0]), ('2', 72, SAND[1]), ('3', 83, SAND[2]), ('pick', 64, (224, 176, 92)), ('good', 65, (164, 176, 120))):
         save(f'pebble-{name}', seed, (144, 144), colour, 54, 10, 1.6, 5, 0, 0)
