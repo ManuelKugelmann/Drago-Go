@@ -4,7 +4,7 @@
 import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
 import { MORE_WORDS } from '../../data/english.js';
 import { ENGLISH_GAMES_UPPER_FROM } from '../../data/curriculum.js';
-import { LONGEST_ON_A_SIGN, LONGEST_ON_THE_BOARD, SORTS, SORTS_BY_GRADE } from '../../data/sorts.js';
+import { LONGEST_ON_A_SIGN, SORTS, SORTS_BY_GRADE } from '../../data/sorts.js';
 import { VERDICT_WORDS } from '../../data/verdicts.js';
 import { LANGUAGE_KINDS } from '../../data/tasks/index.js';
 import { explained } from '../../tasks/language.js';
@@ -31,7 +31,7 @@ const MODES = {
     // German: a kind of the tasks whose items lie in groups. Three of its groups are the bins of the round, and each gets as many words as the others.
     sorted(random, fresh, grade) {
         const id = fresh.one(random, SORTS_BY_GRADE.findLast(({ from }) => from <= grade).kinds), kind = LANGUAGE_KINDS[id], { ask, before = '' } = SORTS[id];
-        const known = kind.items.filter(({ text, from = 1, to = Infinity }) => from <= grade && grade <= to && before.length + text.length <= LONGEST_ON_THE_BOARD);
+        const known = kind.items.filter(({ from = 1, to = Infinity }) => from <= grade && grade <= to);
         const names = kind.groups.filter((name) => name.split(' ').every((word) => word.length <= LONGEST_ON_A_SIGN));
         const { bins, own } = pick(random, threes(names).map((bins) => ({ bins, own: ownWords(known, bins) })).filter(({ own }) => own[0].length >= FEWEST));
         let left = WORDS; // the first bins may have too few: the others make up for it
