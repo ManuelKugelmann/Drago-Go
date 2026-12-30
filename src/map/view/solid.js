@@ -127,12 +127,12 @@ export function createView(container, { at, metres, on }) {
 
     /** The light of the time of day, the map screen carries it (life.js), in the weather there is; that turns slowly to the one it shall be. */
     const screen = container.closest('.map-screen');
-    let daytime = null, weather = FAIR, coming = FAIR, lit = null;
+    let dark = null, daytime = null, weather = FAIR, coming = FAIR, lit = null;
     function lightUp() {
-        if (daytime === screen.dataset.daytime && lit === weather) return;
-        daytime = screen.dataset.daytime;
+        if (dark === screen.dataset.dark && lit === weather) return;
+        ({ dark, daytime } = screen.dataset);
         lit = weather;
-        const { light, faded, haze, mist, sky: blue, glow, lamps, weather: told } = lightOf(daytime, weather, realm.vault);
+        const { light, faded, haze, mist, sky: blue, glow, lamps, weather: told } = lightOf(Number(dark ?? 0), weather, realm.vault);
         shared.light.value.set(...light);
         shared.faded.value = faded;
         shared.haze.value.set(...haze);

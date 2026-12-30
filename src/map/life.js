@@ -1,9 +1,10 @@
-// The time of day on the map screen, and the rain and the snow before the map: drawn on a canvas above it that takes no taps. In fair weather
+// How dark it is on the map screen (`dark` as a number, `daytime` as a name), and the rain and the snow before the map: drawn on a canvas above it that takes no taps. In fair weather
 // the canvas is away and wakes nobody. Who flies over the land belongs to the 3D scene (view/solid/fliers.js).
 import { topScreenLately } from '../back.js';
 import { createLoop } from '../loop.js';
-import { timeNow } from '../sunset.js';
+import { inSunlight } from '../sunset.js';
 import { drawDownpour } from './downpour.js';
+import { nameOf } from './three/sunlit.js';
 import { FAIR } from './weather.js';
 
 /** Snow is drawn about 30 times a second: the browser puts the whole page together anew for every picture of this layer. Rain falls too fast for that. */
@@ -11,9 +12,7 @@ const GAP = 30;
 
 /** container: the map screen. -> { weather(how it looks, weather.js) }. With "reduce motion" set nothing falls; the time of day is told in any case. */
 export function startLife(container) {
-    const tellTime = () => { container.dataset.daytime = timeNow(); }; // it gets dark while the child is out
-    tellTime();
-    setInterval(tellTime, 60_000);
+    inSunlight((dark) => Object.assign(container.dataset, { dark, daytime: nameOf(dark) }), topScreenLately); // it gets dark while the child is out
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return { weather() {} };
 
     const canvas = document.createElement('canvas');
