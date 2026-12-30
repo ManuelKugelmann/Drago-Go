@@ -2,9 +2,9 @@
 import { artPath } from '../../art.js';
 import { handAngles, inDialDigits, shortTurn } from './rules.js';
 
-const HANDS = `
-    <path class="clock-hour" d="M-3 15 Q0 18 3 15 L3.6 -22 Q9.5 -28 7.5 -36 Q4.5 -44 0 -55 Q-4.5 -44 -7.5 -36 Q-9.5 -28 -3.6 -22 Z" fill="#3d302a" stroke="#231711" stroke-width="1.2" stroke-linejoin="round"/>
-    <path class="clock-minute" d="M-2.2 14 Q-6.5 21 0 23 Q6.5 21 2.2 14 L3 -46 Q6.5 -51 2.6 -57 L1 -85 Q0 -88 -1 -85 L-2.6 -57 Q-6.5 -51 -3 -46 Z" fill="#a63f2b" stroke="#5a1f16" stroke-width="1.2" stroke-linejoin="round"/>`; // wrought: thin where they pass over the numbers
+export const HOUR = `<path class="clock-hour" d="M-3 15 Q0 18 3 15 L3.6 -22 Q9.5 -28 7.5 -36 Q4.5 -44 0 -55 Q-4.5 -44 -7.5 -36 Q-9.5 -28 -3.6 -22 Z" fill="#3d302a" stroke="#231711" stroke-width="1.2" stroke-linejoin="round"/>`;
+export const MINUTE = `<path class="clock-minute" d="M-2.2 14 Q-6.5 21 0 23 Q6.5 21 2.2 14 L3 -46 Q6.5 -51 2.6 -57 L1 -85 Q0 -88 -1 -85 L-2.6 -57 Q-6.5 -51 -3 -46 Z" fill="#a63f2b" stroke="#5a1f16" stroke-width="1.2" stroke-linejoin="round"/>`; // wrought: thin where they pass over the numbers
+const HANDS = HOUR + MINUTE;
 const FACE = `<svg class="clock-face" viewBox="-110 -110 220 220" role="img">
     <circle r="102" fill="#8f7830"/><circle r="91" fill="#f3e9cc"/>
     <image href="${artPath('things/tower-dial')}" x="-110" y="-110" width="220" height="220"/>
