@@ -55,7 +55,7 @@ test('the first grade of a language has no topics, Italian none below grade 8; c
 });
 
 test('the three sorts of topic', () => {
-    assert.deepEqual(topicsOf(MATHS, 3).map(({ id, sort }) => [id, sort]), [['math:range', 'range'], ['math:squares', 'kind'], ['math:remainder', 'kind'], ['math:timesTens', 'kind'], ['math:weights', 'kind'], ['math:litres', 'kind'], ['math:cubeNet', 'kind'], ['math:enlarged', 'kind']]);
+    assert.deepEqual(topicsOf(MATHS, 3).map(({ id, sort }) => [id, sort]), [['math:range', 'range'], ['math:squares', 'kind'], ['math:remainder', 'kind'], ['math:timesTens', 'kind'], ['math:writtenPlus', 'kind'], ['math:writtenMinus', 'kind'], ['math:weights', 'kind'], ['math:litres', 'kind'], ['math:cubeNet', 'kind'], ['math:enlarged', 'kind']]);
     assert.deepEqual(topicsOf('english', 6).map(({ id, sort }) => [id, sort]), [['english:grammar+', 'items'], ['english:participle', 'kind']]); // new words are no topic
     assert.deepEqual(topicsOf('english', 5).map(({ id }) => id), ['english:grammar', 'english:irregularPast']); // nor a word list that starts
     assert.deepEqual(topicsOf('english', 9).map(({ id }) => id), ['english:grammar+']);

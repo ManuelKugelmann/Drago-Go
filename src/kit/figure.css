@@ -28,6 +28,13 @@
 .figure .sign { font-size: 13px; }
 .figure .next { fill: #47788f; }
 .figure .wide { letter-spacing: 2.5px; }
+/* a sum written down place under place (tasks/sheet-drawing.js): what stands there, and what the child writes in ink */
+.figure .digit { font-size: 15px; }
+.figure .mine { fill: #1f5a6b; }
+.figure .carried, .encounter-question .figure .carried { font-size: 9.5px; }
+.figure .given { stroke: #a34a33; stroke-width: 2.2; }
+.figure .ruled { stroke-width: 1.2; }
+.figure .here { fill: #f4e6bd; stroke: #a34a33; stroke-width: 1; stroke-dasharray: 2 2; }
 .figure .step { animation: figure-step 0.35s ease-out calc(var(--step) * 0.45s) backwards; }
 @keyframes figure-step { from { opacity: 0; } }
 @media (min-width: 700px) and (min-height: 700px) { .figure { --scale: 1.33px; } }

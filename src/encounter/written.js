@@ -20,12 +20,21 @@ export const writing = () => `
 /** Only the signs this answer can take are there. */
 export const showSigns = (node, entry) => { for (const sign of ['−', ',']) node.querySelector(`[data-key='${sign}']`).hidden = !entry?.signs.includes(sign); };
 
+/** A number that is written from the right has a line for every place; the one that is written next is lit. */
+const placesOf = (text, places, right) => Array.from({ length: Math.max(places, text.length) }, (_, n) => {
+    const place = document.createElement('span'), at = n - Math.max(places, text.length) + text.length;
+    place.className = `encounter-place${!right && at === -1 ? ' next' : ''}`;
+    place.textContent = text[at] ?? '\u00a0';
+    return place;
+});
+
 /** board: a `.encounter-entry`; entry, written: see tasks/entry.js; right: it is the right answer that is shown; onPick(at): another number of it was tapped */
 export function drawWritten(board, entry, { texts, at }, { right = false, onPick } = {}) {
     board.replaceChildren(...texts.flatMap((text, n) => {
         const field = document.createElement(texts.length > 1 ? 'button' : 'output');
         field.className = 'encounter-number';
-        field.textContent = shownNumber(text) || '\u00a0';
+        if (entry.places) field.replaceChildren(...placesOf(text, entry.places, right));
+        else field.textContent = shownNumber(text) || '\u00a0';
         if (texts.length > 1) {
             field.type = 'button';
             field.classList.toggle('on', n === at && !right);

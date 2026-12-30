@@ -20,3 +20,8 @@ export function seenOf(seen, solved = false) {
     }));
     return node;
 }
+
+/** After the first miss what is drawn in here helps, where it can: a sheet shows its first place done. */
+export function begin(place, seen) {
+    if (seen?.begun) place.querySelector('.seen-place')?.replaceWith(seenOf(seen.begun));
+}

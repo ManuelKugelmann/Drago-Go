@@ -25,6 +25,9 @@ export const FITTING_STEPS = {
     cubes: [[/oben|vorne/, 0], [/Block/, 2], [ELSE, 1]],
     cubeNet: [[/blauen/, 1], [/\| Quader/, 2], [ELSE, 0]],
     enlarged: [[/1:2/, 1], [ELSE, 0]],
+    writtenPlus: [[ELSE, 1]],
+    writtenMinus: [[/^[\d\s]*0\d − /, 2], [ELSE, 1]],
+    writtenDivide: [[ELSE, 1]],
     // 5 to 7
     primes: [[/durch 3/, 2], [/durch/, 1], [ELSE, 0]],
     unitsComma: [[/\b(h|min)\b/, 2], [ELSE, 0]],

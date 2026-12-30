@@ -22,6 +22,7 @@ import { asFarBothWays, halfAndHalf, orderDoesNotMatter, pointsOrPercent, produc
 import { closerAndCloser, noughtTimes, oneFallsOut, rootOnTop, sameHeight, signTurns, signsToo, squareFirst, timesBecomesPlus, timesOver, twoSolutions, upFromBelow, whatYouKnowGoesIn, wherePitLies } from './unknowns.js';
 import { acrossNought, firstForOne, firstThings, longestSide, sameBottom, steepness, tenPerCent, timesItself, xAlone } from './upper.js';
 import { allGoodWishes, diciOrAnta, englishAnswers, englishDays, englishFields, englishRelatives, englishTrying, italianAnswers, italianDays, italianFields, italianRelatives, italianTrying, teenOrTy, whoIsIt } from './speech.js';
+import { digitByDigit, keepInMind, noTensThere, noughtInTheResult, oneTenLess, onesFirst, rowByDigit } from './written.js';
 import { askInOrder, atTheOtherEnd, beforeTheLink, leaveItOut, oneSoundInside, partAndPlace, readToTheEnd, theOneSign, tryEveryWord, whatTheSentenceDoes, whereItIsHeard, whereVerbsMeet, withoutTheFront } from './words.js';
 
 const SCRIPTS = {
@@ -38,6 +39,10 @@ const SCRIPTS = {
     'math:divide': () => [sharedOut],
     'math:remainder': () => [leftOver],
     'math:timesTens': (grade) => (grade < 4 ? [noughtAway] : [noughtAway, bothNoughts]),
+    'math:writtenPlus': () => [onesFirst],
+    'math:writtenMinus': () => [oneTenLess, noTensThere],
+    'math:writtenTimes': () => [keepInMind, rowByDigit],
+    'math:writtenDivide': (grade) => (grade > 4 ? [digitByDigit, noughtInTheResult] : [digitByDigit]),
     'math:clock': (grade) => [{ 1: fullHour, 2: halfPast }[grade] ?? toTheMinute],
     'math:coins': () => [largestFirst],
     'math:timeSpans': () => [overTheHour],

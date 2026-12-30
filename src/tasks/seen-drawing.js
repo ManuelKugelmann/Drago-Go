@@ -6,6 +6,7 @@ import { drawAngle, drawPlane, drawShare, drawSticks } from './plane-drawing.js'
 import { drawBuilding, drawEnlarged, drawNet, drawSquares } from './space-drawing.js';
 import { MINUS, decimal } from './notation.js';
 import { bodyAlone } from './solid-drawing.js';
+import { drawSheet } from './sheet-drawing.js';
 
 const FIVE = 5; // the gap after five dots, so they are seen without counting
 const dot = (x, y, r, kind) => `<circle class="${kind}" cx="${at(x)}" cy="${at(y)}" r="${r}"/>`;
@@ -75,9 +76,10 @@ function drawShape({ name, turn }) {
 }
 const drawCorners = ({ points }) => [WIDE, HIGH, path(outline(middled(points.map(([x, y]) => [x * 52, y * 42]))), 'shape')];
 
-const DRAW = { dots: drawDots, blocks: drawBlocks, scale: drawScale, dial: drawDial, shape: drawShape, corners: drawCorners, tally: drawTally, bars: drawBars, row: drawRow, half: drawHalf, fold: drawFold, plane: drawPlane, angle: drawAngle, share: drawShare, sticks: drawSticks, squares: drawSquares, building: drawBuilding, net: drawNet, enlarged: drawEnlarged, curve: drawCurve, boxplot: drawBoxPlot };
+const LARGER = { written: 1.4 }; // than it is drawn
+const DRAW = { written: ({ solved, done, ...sheet }) => drawSheet(solved ? done ?? sheet : sheet), dots: drawDots, blocks: drawBlocks, scale: drawScale, dial: drawDial, shape: drawShape, corners: drawCorners, tally: drawTally, bars: drawBars, row: drawRow, half: drawHalf, fold: drawFold, plane: drawPlane, angle: drawAngle, share: drawShare, sticks: drawSticks, squares: drawSquares, building: drawBuilding, net: drawNet, enlarged: drawEnlarged, curve: drawCurve, boxplot: drawBoxPlot };
 /** solved: as it is seen with the answer (pattern-drawing.js). -> it as SVG text; its height on the page comes from `--high`, what it would take in its own size */
 export function drawnSeen(seen, solved = false) {
-    const [wide, high, inside] = DRAW[seen.kind]({ ...seen, solved });
-    return `<svg class="figure seen" style="--high:${Math.round(high * (wide > 200 ? 1.15 : 1))}px" viewBox="0 0 ${at(wide)} ${at(high)}" aria-hidden="true">${inside}</svg>`;
+    const [wide, high, inside] = DRAW[seen.kind]({ ...seen, solved }), larger = LARGER[seen.kind] ?? (wide > 200 ? 1.15 : 1);
+    return `<svg class="figure seen" style="--high:${Math.round(high * larger)}px" viewBox="0 0 ${at(wide)} ${at(high)}" aria-hidden="true">${inside}</svg>`;
 }

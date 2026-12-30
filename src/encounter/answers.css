@@ -37,6 +37,10 @@ button.encounter-number { min-width: 1.9em; min-height: 40px; padding: 0 6px; bo
 .encounter-entry:not(.right) button.encounter-number:not(.on) { border-radius: 6px 6px 2px 2px; box-shadow: inset 0 -2.5px rgb(58 36 24 / 0.5); } /* a line to write on */
 button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0 0 2px rgb(58 36 24 / 0.6); }
 .encounter-entry.right .encounter-number { background: none; box-shadow: none; }
+/* a number written from the right: a line for every digit, the next one lit */
+.encounter-place { display: inline-block; min-width: 0.72em; margin-inline: 0.06em; text-align: center; border-bottom: 2.5px solid rgb(58 36 24 / 0.35); }
+.encounter-place.next { background: rgb(255 246 222 / 0.8); border-color: #a34a33; }
+.right .encounter-place { border-color: transparent; }
 
 /* three rows only, so the dragon keeps its room: what is not a digit from 1 to 9 stands in a column of its own */
 .encounter-pad { display: grid; grid-template-columns: repeat(4, minmax(48px, 66px)); justify-content: center; gap: 6px 8px; width: 100%; }

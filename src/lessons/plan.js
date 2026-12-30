@@ -23,9 +23,9 @@ const atOnce = (text) => text.replace(/(?<=\p{L}: )\d[\d +·:=−]{3,14}_$/gmu, 
 const cut = (text, long = isWide(text)) => { const [before, after = ''] = atOnce(text).split(GAP).map(withUnits); return { before, after, long }; };
 const filled = (text, answer) => text.replace(GAP, answer);
 
-function askOf(random, { answer, wrong = null, help, why, signs = null, helped = null }) {
+function askOf(random, { answer, wrong = null, help, why, signs = null, helped = null, solved = null, places = 0 }) {
     const text = String(answer), entry = wrong ? null : entryOf({ input: 'choice', question: '', answer: text, choices: [text] });
-    return { answer: text, choices: wrong ? shuffled(random, [text, ...wrong.map(String)]) : null, entry: entry && { ...entry, signs: signs ?? entry.signs }, help: help ? explained(help) : null, helped, why: why ? explained(why) : null, solved: null };
+    return { answer: text, choices: wrong ? shuffled(random, [text, ...wrong.map(String)]) : null, entry: entry && { ...entry, signs: signs ?? entry.signs, ...(places && { places }) }, help: help ? explained(help) : null, helped, why: why ? explained(why) : null, solved };
 }
 
 /** The steps of one round of a script. of: { steps: [{ say, draw, line: with a "_" where the answer goes, answer, wrong, help, why, signs, once: only in the first round, note }],
@@ -47,7 +47,7 @@ function taught(random, grade, script) {
     for (let tries = 0; rounds.length < 3 && tries < DRAWS; tries++) { const one = script(random, grade); if (tries > DRAWS / 2 || !rounds.some(({ key }) => key === one.key)) rounds.push(one); }
     const [first, second, last] = rounds, asked = second.steps.filter(({ answer, once }) => answer !== undefined && !once), end = last.steps.findLast(({ answer }) => answer !== undefined), alone = last.alone ?? end;
     asked[0] = { ...asked[0], say: `${TEXT.again} ${asked[0].say}`, draw: asked[0].draw ?? second.steps.find(({ draw }) => draw)?.draw ?? null };
-    return [...round(random, first.steps, first.given, first.keep), ...round(random, asked, second.given, second.keep), made({ say: alone.say ?? TEXT.alone, given: alone.given ?? (alone.say ? last.given : null), line: cut(alone.line), draw: alone.draw ?? null, ask: askOf(random, { ...alone, help: alone.help ?? end.help, helped: last.steps.findLast(({ draw }) => draw)?.draw ?? null }), alone: true })];
+    return [...round(random, first.steps, first.given, first.keep), ...round(random, asked, second.given, second.keep), made({ say: alone.say ?? TEXT.alone, given: alone.given ?? (alone.say ? last.given : null), line: cut(alone.line), draw: alone.draw ?? null, ask: askOf(random, { ...alone, help: alone.help ?? end.help, helped: alone.helped ?? last.steps.findLast(({ draw }) => draw)?.draw ?? null }), alone: true })];
 }
 
 const drawOf = (task, solved) => (task.figure ? { figure: solved ? task.figure : hintOf(task.figure) } : task.seen ? { seen: task.seen, solved } : task.picture ? { picture: task.picture } : null);
