@@ -23,6 +23,18 @@ export const SEEN_IN = { above: 'meadow', below: 'cave-forest' };
  *  above or beside one another share an edge too short for a dug way, and those that meet at a corner one too long. */
 export const CLODS = { push: 0.22 };
 
+/** The shovel (land/carve.js) and what it leaves (land/field.js). blade: half its width, cells: so a way that is dug is one cell wide at least, wherever it goes along; roomy: a cell that is gone counts as room for the dragon when so much of it is open; uneven: how much wider and narrower it is
+ *  in places, a share, uneasy: how often that changes, times a cell. fine: points of the net along a cell; far: cells, so far from an edge its points know how far. */
+export const DIG = { blade: 0.75, roomy: 0.8, uneven: 0.09, uneasy: 0.9, fine: 4, far: 0.375 };
+
+/** How holes look (land/hollows.js). crumb: smaller ones and smaller rests of ground in them are not drawn, cells. shade: the ground's own shape on the wall behind it, one over the other; edge: the hole's shape on the
+ *  ground round it: [px to the right, px further down, colour]. Further down it lies on the floors, further up on what hangs over. */
+export const HOLLOW = {
+    crumb: 0.12,
+    shade: [[3, 4, 'rgb(12 6 3 / 0.3)'], [5, 9, 'rgb(12 6 3 / 0.2)'], [7, 15, 'rgb(12 6 3 / 0.15)'], [9, 23, 'rgb(12 6 3 / 0.1)'], [-3, -2, 'rgb(12 6 3 / 0.16)']],
+    edge: [[-2, -11, 'rgb(36 20 10 / 0.1)'], [-1, -6, 'rgb(36 20 10 / 0.16)'], [-1, -2, 'rgb(36 20 10 / 0.45)'], [1, 13, 'rgb(244 206 150 / 0.07)'], [1, 7, 'rgb(244 206 150 / 0.1)'], [1, 3, 'rgb(250 216 164 / 0.26)']],
+};
+
 /** What lies in the ground in lumps: a box of the land holds at most one, with a cell of earth around it, so two never touch. */
 export const LUMPS = {
     box: [6, 5], // columns, rows

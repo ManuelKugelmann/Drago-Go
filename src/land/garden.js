@@ -1,8 +1,9 @@
 // The garden's things in the land: where one can stand, what stands in a cell, what they cost. Pure. The room each takes: room.js.
 import { MATERIALS, validMaterials } from '../care/materials.js';
-import { LAND } from '../data/land.js';
+import { DIG, LAND } from '../data/land.js';
 import { LAND_THINGS } from '../data/landThings.js';
-import { cellAt, isFree, isGround } from './cells.js';
+import { cellAt, dugIn, isFree, isGround } from './cells.js';
+import { openShare } from './field.js';
 import { chance } from './ground.js';
 import { columnsOf, deckOf, groundOf, roomOf } from './room.js';
 
@@ -27,10 +28,11 @@ export const bears = (things, x, y) => listed(feet, things, groundOf).has(name(x
 
 /** Whether the planks of a bridge lie in a cell: whoever walks there is borne as by ground. */
 export const walksOn = (things, x, y) => listed(decks, things, deckOf).has(name(x, y));
-/** What a cell is to the dragon (roam.js): the planks of a bridge bear it as ground does, and it walks between the bridge's rails; in other things it cannot stand. */
-export function walkerSees(ground, land, x, y) {
+/** What a cell is to the dragon (roam.js): the planks of a bridge bear it as ground does, and it walks between the bridge's rails; in other things it cannot stand. field: of field.js: where the shovel left ground in a cell that is gone, that is no room. */
+export function walkerSees(ground, land, x, y, field) {
     const cell = cellAt(ground, land, x, y), thing = thingAt(land.things, x, y);
     if (isGround(cell) || walksOn(land.things, x, y)) return 'ground';
+    if (dugIn(land, x, y) && isFree(cell) && y >= ground.lawnAt(x) && openShare(field.at(land, x, y)) < DIG.roomy) return 'ground';
     return isFree(cell) && (!thing || LAND_THINGS[thing.kind].plank) ? 'air' : 'open';
 }
 /** How many cells higher than the ground a foot stands at x (it need not be a whole column) in the row y: on the planks of a bridge, and up onto them at its ends. */

@@ -6,6 +6,7 @@
 
 export const REACH = 12; // rows up and down it looks for a place to stand in a column
 const ASIDE = 2, NEAR = 3, AROUND = 8; // columns beside the work it stands; rows it may stand away from the work before it flutters to it; columns it looks around for room
+const INTO = 5; // columns and rows round the end of a way that was dug in which it looks for a place in it
 const SEEN = 2; // cells of it, from its feet up, that lie in the window when it counts as in sight: a low window need not hold all of a grown one
 const WALKS = 4; // places it walks at most: a longer way it flies in one go, the child does not wait for it
 
@@ -52,6 +53,21 @@ export function wayBeside(what, from, cells, tall) {
     const y = end.x === to && Math.abs(end.y - low) > NEAR ? footing(what, to, low, tall, NEAR) : null;
     const whole = y == null || y === end.y ? way : [...way, { x: to, y, flies: true }];
     return whole.length > WALKS ? [{ ...whole[whole.length - 1], flies: true }] : whole;
+}
+
+/**
+ * Where it goes when the shovel has cut a way that ends at the point [x, y]: into it, near its end, but not in front of it. -> the way, as of wayTo; null: there is no room for it
+ */
+export function wayInto(what, from, [x, y], tall) {
+    let best = null, least = Infinity;
+    for (let column = Math.floor(x) - INTO; column <= Math.floor(x) + INTO; column++) for (let row = Math.floor(y) - INTO; row <= Math.floor(y) + INTO; row++) {
+        const aside = Math.abs(column + 0.5 - x), far = Math.hypot(aside, row + 0.5 - y) + (aside < ASIDE - 0.5 ? ASIDE : 0);
+        if (far < least && stands(what, column, row, tall)) [best, least] = [{ x: column, y: row }, far];
+    }
+    if (!best) return null;
+    if (best.x === from.x && best.y === from.y) return [];
+    const way = wayTo(what, from, best.x, tall), end = way[way.length - 1];
+    return end && end.x === best.x && end.y === best.y && way.length <= WALKS ? way : [{ ...best, flies: true }];
 }
 
 /**

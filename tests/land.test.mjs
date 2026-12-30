@@ -87,7 +87,7 @@ test('lumps: three to eight cells in one piece, under the lawn, never touching a
 test('what the child changes is all that is kept, and a broken store does no harm', () => {
     const ground = createGround(777);
     let land = validLand(null, 777);
-    assert.deepEqual(land, { seed: 777, cells: {}, hits: {}, things: [] });
+    assert.deepEqual(land, { seed: 777, cells: {}, dug: {}, hits: {}, things: [] });
     const lawn = ground.lawnAt(40);
     land = withCell(ground, land, 40, lawn, 'air');
     assert.equal(cellAt(ground, land, 40, lawn).kind, 'air');
@@ -101,7 +101,7 @@ test('what the child changes is all that is kept, and a broken store does no har
     land = withCell(ground, land, 40, lawn, 'earth');
     assert.deepEqual(land.cells, {}, 'earth filled back where earth was is not kept');
     const broken = validLand({ seed: 'x', cells: { a: { '1,1': 'stone' }, 0: { '99,1': 'stone', '3,2': 'gold', '4,-2': 'plank' }, 2: null }, hits: { '1,2': 2, x: 1, '3,3': -1 } }, 9);
-    assert.deepEqual(broken, { seed: 9, cells: { 0: { '4,-2': 'plank' } }, hits: { '1,2': 2 }, things: [] });
+    assert.deepEqual(broken, { seed: 9, cells: { 0: { '4,-2': 'plank' } }, dug: {}, hits: { '1,2': 2 }, things: [] });
     assert.ok(isFree({ kind: 'air' }) && !isGround({ kind: 'air' }) && !isGround({ kind: 'ladder' }) && isGround({ kind: 'plank' }) && isGround({ kind: 'clay' }));
 });
 
