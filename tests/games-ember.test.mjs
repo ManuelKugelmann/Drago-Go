@@ -7,8 +7,9 @@ import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, GATE_GIFTS, MORE_NEEDS, SPARK_MAGIC, SPARK_SORTS } from '../src/data/ember.js';
 import { chapterOf } from '../src/tasks/chapters.js';
 import { CATEGORIES } from '../src/data/dragons.js';
-import { layoutOf, sluiceBoxes, writingRoom } from '../src/games/ember/layout.js';
-import { GATES, LONGEST_ANSWER, LONGEST_QUESTION, gatesFor, isClear, levelFor, nearMisses, newGates, solutionOf, valueOf } from '../src/games/ember/rules.js';
+import { layoutOf, writingOn } from '../src/games/ember/layout.js';
+import { grouped } from '../src/tasks/question.js';
+import { GATES, LONGEST_ANSWER, LONGEST_QUESTION, gatesFor, isClear, levelFor, nearMisses, newGates, onGates, piecesOf, solutionOf, valueOf } from '../src/games/ember/rules.js';
 import { LEAST, MOST, howMany } from '../src/games/how-many.js';
 import { createFresh } from '../src/games/fresh.js';
 import { seeded } from './seeded.mjs';
@@ -181,7 +182,7 @@ test('from class 7 on the gate that is no sum carries a number of the class, cou
     for (const [grade, wanted] of Object.entries(sorts)) {
         const random = seeded(grade * 17), seen = new Set(), texts = new Set(), best = new Array(MOST + 1).fill(0), sets = new Array(MOST + 1).fill(0);
         for (let i = 0; i < 6000; i++) {
-            const set = newGates({ subject: 'math', grade: Number(grade), random, many: MOST });
+            const set = newGates({ subject: 'math', grade: Number(grade), random, many: 3 + (i % 2) });
             if (!/Funken/.test(set.question)) continue;
             const other = set.gates.find((text) => !/^\+ \d+$/.test(text)), sort = sortOf(other);
             assert.ok(sort, `grade ${grade}: ${other} is of no sort`);
@@ -242,32 +243,45 @@ test('the wrong numbers do not give the right one away', () => {
     }
 });
 
-test('long answers stand on fewer gates, so each one can be read', () => {
-    assert.equal(gatesFor(['7', '63', '100']), 5);
-    assert.equal(gatesFor(['1 000', '999']), 4);
-    assert.equal(gatesFor(['340 000', '34 000']), 3); // a number is never broken
-    // a narrow phone: the same answers stand on fewer gates, and whatever is allowed has room in letters of 11 px (6 px each) on the narrowest gate
-    const small = layoutOf(246, 437, 90);
-    assert.equal(writingRoom(layoutOf(360, 640, 90)), 1);
-    assert.ok(writingRoom(small) > 0.6 && writingRoom(small) < 0.7 && writingRoom(layoutOf(568, 320, 60)) === 1);
-    assert.deepEqual([['7', '63'], ['100', '999'], ['geht', 'gehst'], ['18 Stifte', '90 Stifte'], ['schreibte', 'schrieb']].map((texts) => gatesFor(texts, writingRoom(small))), [4, 4, 3, 3, 2]);
-    for (const width of [246, 280, 320, 360, 412]) {
-        const layout = layoutOf(width, Math.round(width * 1.78), 90), room = writingRoom(layout);
-        for (let letters = 1; letters <= 15; letters++) {
-            const gates = gatesFor(['x'.repeat(letters)], room);
-            if (gates === 2) continue; // two gates: a long word may stand in letters smaller still, as before
-            const narrowest = Math.min(...[0, 1, 2].map((lane) => sluiceBoxes(layout, gates, lane)[0].width));
-            assert.ok(letters * 6 + 10 <= narrowest + 0.5, `${width} px: ${letters} letters on ${gates} gates of ${narrowest} px`);
+test('an answer stands only on a gate it can be read on: long ones on fewer gates, or on the wide gate of a row', () => {
+    // what a gate never breaks: a number with its unit, a sign with what follows it; a number may stand over its word
+    assert.deepEqual(['340 000', '1 550 g', '4\u00a0m 3\u00a0cm', '+ 21', '+ 20 %', '· 3/2'].map((text) => piecesOf(text).length), [1, 1, 1, 1, 1, 1]);
+    assert.deepEqual(piecesOf('25\u00a0Gruppen'), ['25', 'Gruppen']);
+    assert.deepEqual(piecesOf('zur y-Achse'), ['zur', 'y-Achse']);
+    assert.deepEqual(piecesOf('x² − 14x + 49'), ['x²', '− 14x', '+ 49']);
+    // without a screen: gates of one width, every letter as wide as a digit
+    const five = (text) => Array(5).fill(text);
+    assert.deepEqual(['100', '1 000', '340 000', '3 400 000', 'geht', 'schreibte', 'Personifikation'].map((text) => gatesFor(five(text))), [5, 4, 4, 2, 5, 2, 2]);
+    assert.equal(gatesFor(five('25\u00a0Gruppen')), 4, 'the number over its word');
+    assert.equal(gatesFor(five('x² − 14x + 49')), 3, 'a sum in two lines, broken before a sign');
+    assert.equal(gatesFor(['7', '63']), 2, 'never more gates than answers');
+    // with a screen: the gate alone beside the opening is wide, and the long word goes there
+    const letters = (line) => line.length * 7.5, random = seeded(4);
+    const row = { rooms: (many) => (many === 3 ? [130, 62, 62] : Array(many).fill(many === 2 ? 130 : 50)), measure: letters };
+    for (const texts of [['Montag', 'Mai', 'Donnerstag'], ['Mai', 'Donnerstag', 'Montag'], ['Donnerstag', 'Mai', 'Montag']]) {
+        const placed = onGates(texts, random, row);
+        assert.deepEqual([placed[0], [...placed].sort()], ['Donnerstag', [...texts].sort()]);
+        if (texts[0] === 'Donnerstag') assert.equal(placed, texts, 'as they come where that works');
+    }
+    assert.equal(onGates(['Wochenende', 'Mai', 'Donnerstag'], random, row), null, 'two long words have no room on three');
+    assert.equal(gatesFor(['Wochenende', 'Donnerstag', 'Mai'], row), 2);
+    assert.equal(onGates(['Personifikation!!!!', 'Mai'], random, row), null, 'and some none at all');
+    // on a phone 360 px wide "Donnerstag" and "25 Gruppen" stand on three gates in every lane, in letters of 14 px (7.5 px each)
+    for (const [width, height] of [[360, 640], [412, 915], [780, 360]]) {
+        const layout = layoutOf(width, height, 90);
+        for (let lane = 0; lane < 3; lane++) {
+            const signs = { rooms: (many) => writingOn(layout, many, lane), measure: letters };
+            assert.ok(onGates(['Montag', 'Donnerstag', 'Mai'], random, signs), `${width} px, lane ${lane}: ${writingOn(layout, 3, lane)}`);
+            assert.ok(onGates(['25\u00a0Gruppen', '15\u00a0Gruppen', '12\u00a0Gruppen'], random, signs), `${width} px, lane ${lane}`);
+            for (let many = LEAST; many <= MOST; many++) assert.ok(Math.min(...writingOn(layout, many, lane)) >= 30, `${width} px, lane ${lane}: ${many} gates carry ${writingOn(layout, many, lane)} px`);
         }
     }
-    assert.equal(gatesFor(['geht', 'gehen', 'gehst']), 4);
-    assert.equal(gatesFor(['schreibte', 'schrieb']), 3);
-    assert.equal(gatesFor(['x² − 14x + 49', 'x² − 49']), 3); // two lines
-    assert.equal(gatesFor(['Personifikation', 'Vergleich']), 2);
-    const random = seeded(4);
+    // and every set the rules give has room as it stands, with the numbers written as the gates write them
     for (const subject of ['math', 'german', 'english', 'italian']) for (const grade of GRADES) for (let i = 0; i < 200; i++) {
-        const many = LEAST + (i % (MOST - LEAST + 1)), set = newGates({ subject, grade, random, many });
-        assert.ok(set.gates.length >= LEAST && set.gates.length <= Math.min(many, gatesFor(set.gates)) && set.right >= 0, `${subject} ${grade}: ${set.gates}`);
+        const layout = layoutOf(360, 640, 90), signs = { rooms: (count) => writingOn(layout, count, i % 3), measure: letters };
+        const many = LEAST + (i % (MOST - LEAST + 1)), set = newGates({ subject, grade, random, many, signs });
+        assert.ok(set.gates.length >= LEAST && set.gates.length <= many && set.right >= 0, `${subject} ${grade}: ${set.gates}`);
+        assert.equal(onGates(set.gates, random, signs, (text) => grouped({ chapter: set.chapter }, text)), set.gates, `${subject} ${grade}, lane ${i % 3}: ${set.gates}`);
     }
 });
 

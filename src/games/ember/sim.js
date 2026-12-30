@@ -63,8 +63,8 @@ export const ROW = { y: 0.34, left: 0.02, right: 0.98 };
 
 /**
  * row: where the gates stand on this screen (layout.js moves them a little on a low one). most: how many gates have room side by side,
- * or for the opening in each lane (roomFor in row.js); the screen sets round.most anew when its size changes, and round.room: how much
- * narrower than usual it is (gatesFor in rules.js), so a long answer stands on fewer gates there.
+ * or for the opening in each lane (roomFor in row.js); the screen sets round.most anew when its size changes, and round.signs: how much writing
+ * the gates of a row carry ({ rooms(many, lane), measure(line) }, see onGates in rules.js), so a long answer stands on fewer gates or on a wide one.
  */
 export function createRound({ subject, grade, random, closed, fresh = createFresh(), hold = false, row = ROW, most = MOST, again = () => null }) {
     const room = [most].flat();
@@ -72,7 +72,7 @@ export function createRound({ subject, grade, random, closed, fresh = createFres
         subject, grade, random, closed, fresh, again, level: levelFor(grade), row: { ...row },
         counts: howMany(random, ASKED), // how many gates each set of the round has, where all of them have room
         most: Array.from({ length: LANES }, (_, lane) => room[lane] ?? room[0]), // how many have room beside the opening in each lane
-        room: 1,
+        signs: null,
         flow: createFlow(START_LINE), t: 0, rest: 0, untouched: 0,
         woken: 0, wokenSaid: 0, // sparks that got through to the source; thirds of the way that were told
         tired: 0, calm: 0, sleepy: false, // how tired the sun is (0 .. TIRED.most), seconds since fluff landed, whether it was told
@@ -143,7 +143,7 @@ export function sluiceX(round, gate) {
 function openGates(round) {
     const { subject, grade, random, fresh, closed } = round;
     const lane = laneOf(round.wish); // the opening is where the child leads the river: a finger that rests is never under a gate
-    const { question, gates, right, solution, why, chapter, task } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked], room: round.room, only: round.again() });
+    const { question, gates, right, solution, why, chapter, task } = newGates({ subject, grade, random, fresh, closed, many: fewer(round.counts, round.most[lane])[round.asked], signs: round.signs ? { rooms: (many) => round.signs.rooms(many, lane), measure: round.signs.measure } : undefined, only: round.again() });
     round.asked += 1;
     round.shown = null;
     round.gates = {
