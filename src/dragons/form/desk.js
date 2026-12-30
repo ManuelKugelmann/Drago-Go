@@ -12,7 +12,7 @@ const IDLE_MS = 4000, FIRST = 512, STEP = 256; // it goes when nothing was asked
 export const isFine = () => detail('scene') === 0;
 let desk = null, forms = new Map(), guests = 0;
 
-/** -> { renderer, scene, camera, kept } with a canvas of so many px or more; the picture lies at its lower left. */
+/** -> { renderer, scene, camera, kept: program -> the material it stays with } with a canvas of so many px or more; the picture lies at its lower left. */
 export function deskOf(pixels) {
     if (!desk) {
         const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -20,7 +20,7 @@ export function deskOf(pixels) {
         renderer.debug.checkShaderErrors = import.meta.env.DEV; // asking for them holds everything up for a quarter of a second
         renderer.setClearColor(new Color(0), 0);
         renderer.setScissorTest(true);
-        desk = { renderer, scene: Object.assign(new Scene(), { matrixWorldAutoUpdate: false }), camera: new OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 1, 9000), kept: null, leaves: 0 };
+        desk = { renderer, scene: Object.assign(new Scene(), { matrixWorldAutoUpdate: false }), camera: new OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 1, 9000), kept: new Map(), leaves: 0 };
     }
     clearTimeout(desk.leaves);
     desk.leaves = setTimeout(leave, IDLE_MS);
@@ -33,19 +33,28 @@ export function deskOf(pixels) {
 
 /** The programs this body needs are made meanwhile: the first time that takes long, and nothing may stand still for it. Rejects where one of them does not work: the painting of a dragon is better than one without a skin. */
 export async function compiled(body) {
-    const { renderer, scene, camera } = deskOf(1), gl = renderer.getContext();
+    const { renderer, scene, camera, kept } = deskOf(1), gl = renderer.getContext();
     scene.add(body);
     const ready = renderer.compileAsync(body, camera, scene);
     scene.remove(body);
     await ready;
-    if (!gl.isContextLost() && renderer.info.programs.some((one) => one.isReady() && !gl.getProgramParameter(one.program, gl.LINK_STATUS))) throw new Error('A program for the dragons does not work here');
+    if (!gl.isContextLost() && renderer.info.programs.some((one) => !kept.has(one) && one.isReady() && !gl.getProgramParameter(one.program, gl.LINK_STATUS))) throw new Error('A program for the dragons does not work here');
 }
 
-/** A form that is not needed any more. The last one stays: with it its shaders, which take longest to get ready. */
+/** A form that is not needed any more. Its programs stay, for they take longest to get ready and dragons with other wings, skins or lights have others: three.js drops a program with the last material
+ * that has it, so one of each is kept, without its pictures. */
 export function putAway(form) {
-    if (!desk) { form.dispose(); return; }
-    desk.kept?.dispose();
-    desk.kept = form;
+    const spared = new Set();
+    if (desk) form.group.traverse(({ material }) => {
+        for (const one of [material ?? []].flat()) {
+            const known = desk.renderer.properties.get(one), { currentProgram: program } = known;
+            if (!program || desk.kept.has(program)) continue;
+            desk.kept.set(program, one);
+            spared.add(one);
+            one.uniforms = known.uniforms = {};
+        }
+    });
+    form.dispose(spared);
 }
 
 /** Somebody who draws now and again: the renderer stays. -> call it when that is over */
@@ -59,7 +68,6 @@ function leave() {
     if (guests) { desk.leaves = setTimeout(leave, IDLE_MS); return; }
     for (const asked of forms.values()) asked.then((form) => form.dispose(), () => {});
     forms = new Map();
-    desk.kept?.dispose();
     desk.renderer.dispose();
     desk.renderer.forceContextLoss();
     desk = null;

@@ -295,7 +295,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         /** whether a brush is seen in its light and shade */
         brush(on) { uniforms.hand.value = on ? rig.hand ?? 0 : 0; },
         skin(on) { uniforms.skinDeep.value = on ? deep * eyes.skin : 0; },
-        dispose() { tied?.dispose(); for (const material of [line, parts, dark].flat()) material.dispose(); shadow.geometry.dispose(); about?.dispose(); skeleton.dispose(); own?.dispose(); },
+        /** spared: Set of its materials that are still needed. */
+        dispose(spared) { tied?.dispose(spared); for (const material of [line, parts, dark].flat()) if (!spared?.has(material)) material.dispose(); shadow.geometry.dispose(); about?.dispose(spared); skeleton.dispose(); own?.dispose(); },
     };
 
     function tie(tone) {

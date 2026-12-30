@@ -43,5 +43,5 @@ export function createTied(dragon, at, tone, uniforms, air) {
     const mesh = new SkinnedMesh(geometry, material);
     mesh.frustumCulled = false;
     mesh.bind(dragon.skeleton, dragon.bindMatrix);
-    return { mesh, dispose() { geometry.dispose(); material.dispose(); } };
+    return { mesh, dispose(spared) { geometry.dispose(); if (!spared?.has(material)) material.dispose(); } };
 }
