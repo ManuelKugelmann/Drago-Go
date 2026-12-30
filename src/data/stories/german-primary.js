@@ -114,7 +114,7 @@ export const GERMAN_PRIMARY = [
         { say: ['Niemand merkt, dass der Regen aufhört.', 'Über dem Wald steht ein Regenbogen.', 'Die Grille schaut nach oben und ist fast traurig.', '„Morgen darf es gern wieder regnen“, sagt sie.'], asks: [
             ['Was steht über dem Wald?', 1, 'ein Regenbogen', ['der Mond', 'eine Wolke', 'ein Stern', 'ein Drache']],
             ['Was wünscht sich die Grille am Ende?', 3, 'neuen Regen', ['Sonne', 'eine neue Geige', 'einen Schirm', 'Schnee']],
-            ['Warum merkt wohl niemand, dass der Regen aufhört?', 0, 'Alle tanzen und hören Musik.', ['Alle schlafen.', 'Es ist zu dunkel.', 'Alle sind im Wald.', 'Es schneit.']],
+            ['Warum merkt wohl niemand, dass der Regen aufhört?', 0, 'Alle tanzen und hören Musik.', ['Alle schlafen.', 'Es ist draußen viel zu dunkel.', 'Alle suchen im Wald nach Pilzen.', 'Es schneit.']],
         ] },
     ] },
     { id: 'verlorene-zahl', from: 2, to: 3, place: 'encounter-mountain', title: 'Das Echo im Berg', pages: [
@@ -124,7 +124,7 @@ export const GERMAN_PRIMARY = [
             ['Welcher Satz erklärt, was ein Echo macht?', 2],
         ] },
         { say: ['Eines Tages ruft Ida wieder „Hallo“.', 'Doch der Berg bleibt still.', 'Ida ruft lauter.', 'Da sagt eine leise Stimme: „Pst, ich habe Halsweh.“'], asks: [
-            ['Was ist an diesem Tag anders?', 1, 'Der Berg antwortet nicht.', ['Ida hat Halsweh.', 'Es ist Nacht.', 'Der Berg ist weg.', 'Ida ruft nicht.']],
+            ['Was ist an diesem Tag anders?', 1, 'Der Berg antwortet nicht.', ['Ida hat Halsweh.', 'Es ist Nacht.', 'Der Berg ist weg.', 'Ida ruft kein einziges Mal.']],
             ['Wer hat Halsweh?', 3, 'das Echo', ['Ida', 'der Drache', 'die Mutter', 'ein Vogel']],
             ['In welchem Satz spricht das Echo?', 3],
         ] },
@@ -147,13 +147,13 @@ export const GERMAN_PRIMARY = [
             ['Welcher Satz sagt, was Nele sich wünscht?', 3],
         ] },
         { say: ['Der Kompass lag bei einem Drachen mit silbernem Bart.', 'Seine Nadel zeigte nicht nach Norden, sondern immer dorthin, wo jemand Hilfe brauchte.', 'Nele holte Luft und erzählte von dem Tag, an dem sie ihren Hund gefunden hatte.', '„Eine schöne Geschichte“, sagte der Drache, „aber die hast du gestern schon dem Bäcker erzählt.“'], asks: [
-            ['Wohin zeigt die Nadel des Kompasses?', 1, 'zu jemandem, der Hilfe braucht', ['nach Norden', 'nach Hause', 'zum Markt', 'zu einem Schatz']],
+            ['Wohin zeigt die Nadel des Kompasses?', 1, 'zu jemandem, der Hilfe braucht', ['nach Norden', 'immer zum eigenen Zuhause', 'zum Markt', 'zu einem vergrabenen Schatz']],
             ['Warum bekommt Nele den Kompass nicht?', 3, 'Die Geschichte ist nicht neu.', ['Die Geschichte ist zu kurz.', 'Sie hat kein Geld.', 'Der Kompass ist verkauft.', 'Sie hat gelogen.']],
             ['Welcher Satz beschreibt, wie der Verkäufer aussieht?', 0],
         ] },
         { say: ['Enttäuscht setzte sich Nele auf die Stufen am Brunnen.', 'Neben ihr saß ein kleiner Junge, der leise weinte.', 'Er hatte in dem Gedränge seine Schwester verloren.', 'Nele nahm ihn an die Hand, und gemeinsam gingen sie von Stand zu Stand, bis sie das Mädchen beim Laternenmacher fanden.'], asks: [
-            ['Warum weint der Junge?', 2, 'Er findet seine Schwester nicht.', ['Er ist müde.', 'Er hat sich wehgetan.', 'Er wollte den Kompass.', 'Er hat Hunger.']],
-            ['Wo war die Schwester?', 3, 'beim Laternenmacher', ['am Brunnen', 'beim Bäcker', 'zu Hause', 'beim Drachen']],
+            ['Warum weint der Junge?', 2, 'Er findet seine Schwester nicht.', ['Er ist müde.', 'Er hat sich am Knie wehgetan.', 'Er wollte den Kompass.', 'Er hat Hunger.']],
+            ['Wo war die Schwester?', 3, 'beim Laternenmacher', ['am Brunnen', 'beim Zuckerbäcker', 'zu Hause', 'bei dem alten Drachen']],
             ['Wie fühlte sich Nele am Anfang der Seite?', 0, 'enttäuscht', ['stolz', 'wütend', 'gelangweilt', 'fröhlich']],
         ] },
         { say: ['Es wurde schon hell, als Nele noch einmal am Stand des Drachen vorbeikam.', '„Jetzt hast du eine Geschichte, die noch keiner kennt“, brummte er.', 'Nele begann zu erzählen, und der Drache hörte bis zum letzten Wort zu.', 'Als sie nach Hause ging, zitterte in ihrer Tasche eine kleine Nadel.'], asks: [
@@ -164,13 +164,13 @@ export const GERMAN_PRIMARY = [
     ] },
     { id: 'biene', from: 3, to: 5, place: 'encounter-meadow', title: 'Warum tanzt die Biene?', pages: [
         { say: ['Eine Honigbiene hat eine Wiese voller Blüten entdeckt.', 'Allein kann sie den ganzen Nektar nicht holen.', 'Also fliegt sie zurück in den Stock und sagt den anderen Bescheid.', 'Aber wie macht sie das, wenn sie nicht sprechen kann?'], asks: [
-            ['Warum fliegt die Biene zurück?', 2, 'Sie will den anderen Bescheid sagen.', ['Sie ist müde.', 'Es wird Nacht.', 'Sie hat Angst.', 'Sie sucht die Königin.']],
-            ['Was hat die Biene entdeckt?', 0, 'eine Wiese voller Blüten', ['einen neuen Stock', 'einen Bären', 'einen Bach', 'fremde Bienen']],
+            ['Warum fliegt die Biene zurück?', 2, 'Sie will den anderen Bescheid sagen.', ['Sie ist müde.', 'Es wird draußen schon Nacht.', 'Sie hat Angst.', 'Sie sucht im Stock die Königin.']],
+            ['Was hat die Biene entdeckt?', 0, 'eine Wiese voller Blüten', ['einen neuen Stock', 'einen Bären', 'einen Bach', 'einen Baum voller Kirschen']],
             ['Welcher Satz sagt, warum sie Hilfe braucht?', 1],
         ] },
         { say: ['Sie tanzt!', 'Auf der dunklen Wabe läuft sie ein Stück geradeaus und wackelt dabei mit dem Hinterleib.', 'Dann kehrt sie im Bogen zurück und beginnt von vorn, einmal links herum, einmal rechts herum.', 'So entsteht eine Figur, die aussieht wie eine Acht.'], asks: [
             ['Wie sieht die Figur des Tanzes aus?', 3, 'wie eine Acht', ['wie ein Kreis', 'wie ein Stern', 'wie ein Dreieck', 'wie eine Schlange']],
-            ['Wann wackelt die Biene?', 1, 'wenn sie geradeaus läuft', ['wenn sie umkehrt', 'wenn sie fliegt', 'die ganze Zeit', 'nur am Ende']],
+            ['Wann wackelt die Biene?', 1, 'wenn sie geradeaus läuft', ['wenn sie im Bogen umkehrt', 'wenn sie fliegt', 'die ganze Zeit', 'nur am Ende des Tanzes']],
             ['Wo tanzt sie?', 1, 'auf der Wabe', ['auf der Blüte', 'in der Luft', 'vor dem Stock', 'auf einem Blatt']],
         ] },
         { say: ['Die Richtung des geraden Stücks verrät, wohin die anderen fliegen müssen.', 'Läuft die Biene senkrecht nach oben, liegt die Wiese genau in Richtung der Sonne.', 'Je länger sie wackelt, desto weiter ist der Weg.', 'Eine Sekunde Wackeln bedeutet ungefähr einen Kilometer.'], asks: [
@@ -179,7 +179,7 @@ export const GERMAN_PRIMARY = [
             ['Welcher Satz erklärt, was „senkrecht nach oben“ bedeutet?', 1],
         ] },
         { say: ['Der Forscher Karl von Frisch hat diese Sprache entschlüsselt.', 'Er malte Bienen winzige Farbpunkte auf den Rücken, um sie wiederzuerkennen.', 'Im Jahr 1973 bekam er dafür den Nobelpreis.', 'Seine Bienen haben davon nichts gemerkt: Sie tanzten einfach weiter.'], asks: [
-            ['Wozu waren die Farbpunkte gut?', 1, 'um die Bienen wiederzuerkennen', ['um sie zu schmücken', 'um sie zu schützen', 'um sie zu zählen', 'um Blüten nachzumachen']],
+            ['Wozu waren die Farbpunkte gut?', 1, 'um die Bienen wiederzuerkennen', ['um sie zu schmücken', 'um sie zu schützen', 'um sie zu zählen', 'um damit Blüten nachzumachen']],
             ['Was bekam Karl von Frisch 1973?', 2, 'den Nobelpreis', ['einen Bienenstock', 'eine Wiese', 'einen Farbkasten', 'einen Stich']],
             ['Welcher Satz ist ein kleiner Scherz?', 3],
         ] },
@@ -198,7 +198,7 @@ export const GERMAN_PRIMARY = [
         { say: ['Hinnerk las den Brief siebenmal.', 'Am Abend stieg er die zweihundert Stufen hinauf und legte die Klaue an den Hebel.', 'Lang, kurz, kurz, lang: So hatte das Licht noch nie geblinkt.', 'Dann wartete er und starrte auf die ferne Küste.'], asks: [
             ['Warum liest er den Brief wohl siebenmal?', 0, 'Er freut sich sehr.', ['Er kann ihn nicht lesen.', 'Ihm ist kalt.', 'Der Brief ist sehr lang.', 'Er sucht einen Fehler.']],
             ['Was ist an diesem Abend anders?', 2, 'Das Licht blinkt anders.', ['Das Licht bleibt aus.', 'Ein Schiff kommt.', 'Hinnerk schläft.', 'Es stürmt.']],
-            ['Worauf wartet Hinnerk?', 3, 'auf eine Antwort von der Küste', ['auf das Postboot', 'auf den Morgen', 'auf ein Schiff', 'auf den Regen']],
+            ['Worauf wartet Hinnerk?', 3, 'auf eine Antwort von der Küste', ['auf das Boot mit der Post', 'auf den Morgen', 'auf ein Schiff aus dem Süden', 'auf den Regen']],
         ] },
         { say: ['Weit drüben, zwischen all den gelben Fenstern, ging eines aus.', 'Und an. Und aus. Und wieder an.', 'Hinnerk lachte so laut, dass drei Möwen vom Geländer fielen.', 'Seit jener Nacht hat der Leuchtturm auf der Karte einen eigenen Vermerk: „Zwinkert gelegentlich.“'], asks: [
             ['Wer lässt das Fenster an- und ausgehen?', [0, 1], 'Juna', ['Hinnerk', 'die Möwen', 'der Kapitän', 'der Wind']],
@@ -237,7 +237,7 @@ export const GERMAN_PRIMARY = [
         ] },
         { say: ['Eine Forscherin schlägt ein kleines Stück vom Findling ab.', 'Unter dem Mikroskop sieht sie, aus welchen Körnern er gemacht ist.', 'Genau solches Gestein kennt sie aus einem Tal in den Alpen, viele Kilometer entfernt.', 'Also muss etwas sehr Starkes den Stein hierhergetragen haben.'], asks: [
             ['Womit untersucht die Forscherin den Stein?', 1, 'mit dem Mikroskop', ['mit einer Waage', 'mit einem Magneten', 'mit einem Fernrohr', 'mit dem Thermometer']],
-            ['Woher stammt der Stein?', 2, 'aus einem Tal in den Alpen', ['aus dem Meer', 'aus einer Burgmauer', 'vom Mond', 'aus dem Acker']],
+            ['Woher stammt der Stein?', 2, 'aus einem Tal in den Alpen', ['aus dem Meer', 'aus einer alten Burgmauer', 'vom Mond', 'aus dem Acker']],
             ['In welchem Satz zieht die Forscherin einen Schluss?', 3],
         ] },
         { say: ['Vor etwa 20 000 Jahren war es viel kälter als heute.', 'Aus den Tälern der Alpen schoben sich Gletscher weit ins flache Land.', 'Ein Gletscher ist ein Strom aus Eis und fließt bei uns langsamer als eine Schnecke, oft nur einige Zentimeter am Tag.', 'Er trägt Steine mit, die von den Bergen auf ihn gefallen sind.'], asks: [
@@ -245,8 +245,8 @@ export const GERMAN_PRIMARY = [
             ['Woher hat der Gletscher die Steine?', 3, 'Sie fielen von den Bergen.', ['Menschen legten sie darauf.', 'Er fand sie im Meer.', 'Sie wuchsen im Eis.', 'Der Wind trug sie her.']],
             ['Was ist ein Gletscher?', 2, 'ein Strom aus Eis', ['ein Berg aus Sand', 'ein tiefer See', 'eine Schnecke', 'ein großer Stein']],
         ] },
-        { say: ['Als es wärmer wurde, schmolz das Eis.', 'Das Wasser lief davon, aber die schweren Steine blieben liegen, wo sie gerade waren.', 'Manche Bauern haben ihren Findling gesprengt, weil er beim Pflügen störte.', 'Andere stehen heute unter Schutz, denn sie verraten, wie weit das Eis einmal gekommen ist.'], asks: [
-            ['Warum blieben die Steine liegen?', [0, 1], 'Das Eis, das sie trug, war geschmolzen.', ['Ein Riese hielt sie fest.', 'Sie froren am Boden an.', 'Die Bauern brauchten sie.', 'Der Wind hörte auf.']],
+        { say: ['Als es wärmer wurde, schmolz das Eis.', 'Das Wasser lief davon, aber die schweren Steine blieben liegen, wo sie gerade waren.', 'Manche Bauern haben ihren Findling gesprengt, weil er beim Pflügen störte.', 'Andere Findlinge stehen heute unter Schutz, denn sie verraten, wie weit das Eis einmal gekommen ist.'], asks: [
+            ['Warum blieben die Steine liegen?', [0, 1], 'Das Eis, das sie trug, war geschmolzen.', ['Ein Riese hielt sie mit der Hand fest.', 'Sie froren am Boden an.', 'Die Bauern brauchten sie als Zaun.', 'Der Wind hörte auf.']],
             ['Was störte manche Bauern?', 2, 'Der Stein war beim Pflügen im Weg.', ['Der Stein war zu kalt.', 'Zu viele Leute sahen ihn an.', 'Er gehörte ihnen nicht.', 'Er warf zu viel Schatten.']],
             ['Was verrät uns ein Findling?', 3, 'wie weit das Eis gekommen ist', ['wie alt der Bauer ist', 'wo ein Riese wohnte', 'wann es regnet', 'wie tief der Acker ist']],
         ] },

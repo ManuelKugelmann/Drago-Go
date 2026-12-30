@@ -62,7 +62,7 @@ export const ITALIAN = [
             ['Quale frase dice fino a quando hanno parlato?', 0],
         ] },
         { say: ['Alle cinque e dieci è partito il primo treno.', 'Dal finestrino Giulia ha salutato con la mano.', 'Solo allora ha capito che non gli aveva chiesto il nome.', 'Da quel giorno, quando passa da quella stazione, porta sempre due panini.'], asks: [
-            ['Perché adesso porta due panini?', 3, 'Spera di incontrare di nuovo il signore.', ['Ha sempre molta fame.', 'Sua sorella li vuole.', 'Il bar è chiuso.']],
+            ['Perché adesso porta due panini?', 3, 'Spera di incontrare di nuovo il signore.', ['In treno ha sempre molta fame.', 'Sua sorella ne vuole uno ogni mattina.', 'Il bar è chiuso.']],
             ['Che cosa ha dimenticato di fare?', 2, 'di chiedere il nome', ['di salutare', 'di comprare il biglietto', 'di ringraziare il cane']],
             ['A che ora è partito il treno?', 0, 'alle 5:10', ['alle 4:00', 'alle 5:50', 'alle 6:10', 'alle 15:10']],
         ] },
@@ -96,7 +96,7 @@ export const ITALIAN = [
             ['Quale frase dice quando comincia la costruzione?', 0],
         ] },
         { say: ['Gli architetti successivi cercano di correggere l’errore.', 'Costruiscono i piani nuovi un po’ più alti da un lato che dall’altro.', 'Per questo la torre non è solo storta: è anche leggermente curva.', 'Nel 1372 è finalmente finita, con la cella delle campane in cima.'], asks: [
-            ['Perché la torre è anche curva?', [1, 2], 'I piani nuovi hanno un lato più alto.', ['Il vento l’ha piegata.', 'Le campane pesano troppo.', 'È fatta di legno.']],
+            ['Perché la torre è anche curva?', [1, 2], 'I piani nuovi hanno un lato più alto.', ['Il vento l’ha piegata con gli anni.', 'Le campane in cima pesano troppo.', 'È fatta di legno.']],
             ['Che cosa c’è in cima?', 3, 'le campane', ['un orologio', 'una statua', 'una bandiera']],
             ['In che anno è finita la torre?', 3, 'nel 1372', ['nel 1173', 'nel 1272', 'nel 1732', 'nel 1990']],
         ] },
@@ -150,7 +150,7 @@ export const ITALIAN = [
             ['Was machen sie zusammen?', 3, 'Sie singen.', ['Sie lesen.', 'Sie tanzen.', 'Sie malen.', 'Sie laufen.']],
         ] },
         { say: ['Leo apre la finestra.', 'Fuori c’è un piccolo drago.', 'Il drago soffia: ora otto candele sono accese!', 'Tutti ridono e mangiano la torta.'], asks: [
-            ['Wer ist draußen?', 1, 'ein kleiner Drache', ['ein Hund', 'die Oma', 'ein Vogel', 'ein Nachbar']],
+            ['Wer ist draußen?', 1, 'ein kleiner Drache', ['ein großer Hund', 'die Oma', 'ein Vogel', 'ein Nachbar mit Kuchen']],
             ['Wie viele Kerzen brennen?', 2, 'acht', ['zwei', 'vier', 'sechs', 'zehn']],
             ['Welcher Satz sagt, was Leo aufmacht?', 0],
         ] },
@@ -191,7 +191,7 @@ export const ITALIAN = [
         { say: ['I libri non si comprano, si prendono in prestito.', 'Dopo due settimane Vito torna e li riprende.', 'A ogni bambino chiede: “Com’è andata a finire?”', 'Così nessuno può fare finta di aver letto.'], asks: [
             ['Quanto costano i libri?', 0, 'niente', ['due euro', 'dipende dal libro', 'molto']],
             ['Quando torna Vito?', 1, 'dopo due settimane', ['ogni giorno', 'dopo due mesi', 'una volta all’anno']],
-            ['Perché chiede il finale?', [2, 3], 'Vuole sapere se hanno letto davvero.', ['Non conosce la storia.', 'Ha dimenticato il libro.', 'Vuole scrivere un libro.']],
+            ['Perché chiede il finale?', [2, 3], 'Vuole sapere se hanno letto davvero.', ['Non conosce la storia.', 'Ha dimenticato a casa il suo libro.', 'Vuole scrivere un libro.']],
         ] },
         { say: ['Un giorno una bambina gli ha restituito un libro con un foglio dentro.', 'C’era scritto un altro finale, “perché il tuo era troppo triste”.', 'Vito l’ha letto due volte.', 'Poi ha rimesso il foglio nel libro, per il prossimo lettore.'], asks: [
             ['Perché la bambina ha scritto un altro finale?', 1, 'Quello del libro era troppo triste.', ['Mancava l’ultima pagina.', 'Era un compito di scuola.', 'Non aveva capito la storia.']],

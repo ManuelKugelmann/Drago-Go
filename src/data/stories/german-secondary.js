@@ -42,7 +42,7 @@ export const GERMAN_SECONDARY = [
         ] },
         { say: ['Heute werden an vielen Orten Gräben wieder zugeschüttet, damit das Wasser zurückkehrt.', 'Schon nach wenigen Jahren siedeln sich Torfmoose, Libellen und Sonnentau an.', 'Bis neuer Torf entsteht, vergehen allerdings Generationen.', 'Wer ein Moor rettet, arbeitet für Menschen, die er nie kennenlernen wird.'], asks: [
             ['Wozu schüttet man die Gräben zu?', 0, 'damit das Moor wieder nass wird', ['damit man darauf bauen kann', 'damit Bäume wachsen', 'damit keiner hineinfällt', 'damit Bauern säen können']],
-            ['Was meint der letzte Satz?', 3, 'Der Nutzen zeigt sich erst viel später.', ['Die Arbeit ist sehr einsam.', 'Moore sind gefährlich.', 'Niemand dankt den Helfern.', 'Es lohnt sich nicht.']],
+            ['Was meint der letzte Satz?', 3, 'Der Nutzen zeigt sich erst viel später.', ['Die Arbeit ist sehr einsam.', 'Moore sind gefährlich.', 'Niemand dankt den Helfern für die Arbeit.', 'Die ganze Mühe lohnt sich nicht.']],
             ['Welcher Satz schränkt die gute Nachricht ein?', 2],
         ] },
     ] },
@@ -58,12 +58,12 @@ export const GERMAN_SECONDARY = [
             ['Hat sich das Leihen zuerst gelohnt?', 3, 'Ja, die Arbeit lief gut.', ['Nein, die Stunde war zu kurz.', 'Nein, die Formeln fehlten.', 'Das wird nicht gesagt.']],
         ] },
         { say: ['Am Sonntag saßen wir im Garten, meine Großmutter erzählte von früher, und der Kirschkuchen war noch warm.', 'Mitten in einem Satz sprang hinter dem Fenster der Zeiger der Küchenuhr um eine Stunde vor.', 'Der Kuchen war aufgegessen, die Großmutter schon im Auto, und alle lachten über etwas, das ich nicht gehört hatte.', 'Da begriff ich, womit ich bezahlt hatte.'], asks: [
-            ['Womit hat die Person bezahlt?', [1, 2, 3], 'mit einer Stunde des schönen Sonntags', ['mit dem Kuchen', 'mit Taschengeld', 'mit der guten Note', 'mit der Küchenuhr']],
-            ['Warum versteht sie nicht, worüber alle lachen?', 2, 'Sie hat die Stunde nicht erlebt.', ['Sie hat nicht zugehört.', 'Sie war im Haus.', 'Der Witz war schlecht.', 'Sie war eingeschlafen.']],
+            ['Womit hat die Person bezahlt?', [1, 2, 3], 'mit einer Stunde des schönen Sonntags', ['mit einem Stück von dem guten Kuchen', 'mit Taschengeld', 'mit der guten Note aus der Schule', 'mit der Küchenuhr']],
+            ['Warum versteht sie nicht, worüber alle lachen?', 2, 'Sie hat die Stunde nicht erlebt.', ['Sie hat mit dem Uhrmacher geredet.', 'Sie war im Haus.', 'Der Witz war schlecht.', 'Sie war eingeschlafen.']],
             ['Was ist das erste Zeichen dafür, dass etwas geschieht?', 1, 'Der Uhrzeiger springt.', ['Der Kuchen wird kalt.', 'Es wird dunkel.', 'Das Auto hupt.', 'Alle schweigen.']],
         ] },
         { say: ['Seitdem gehe ich an dem Laden vorbei, wenn ich spät dran bin.', 'Manchmal nickt mir der Uhrmacher durch die Scheibe zu.', 'Neulich hing ein neues Schild in der Tür: „Verlorene Zeit wird nicht ersetzt. Gefundene bitte behalten.“', 'Ich habe es mir abgeschrieben und über meinen Schreibtisch gehängt.'], asks: [
-            ['Was hat die Person gelernt?', 0, 'Zeit, die man leiht, fehlt später.', ['Mathe ist unwichtig.', 'Uhren gehen oft falsch.', 'Man soll früh ins Bett.', 'Der Uhrmacher ist böse.']],
+            ['Was hat die Person gelernt?', 0, 'Zeit, die man leiht, fehlt später.', ['Mathe ist unwichtig.', 'Uhren gehen im Sommer oft falsch.', 'Man soll früh ins Bett.', 'Der Uhrmacher ist böse.']],
             ['Warum hängt der Spruch über dem Schreibtisch?', 3, 'als Erinnerung', ['als Schmuck', 'weil es wertvoll ist', 'als Geschenk', 'um die Wand zu flicken']],
             ['Welcher Satz zeigt, dass die Person nichts mehr leiht?', 0],
         ] },
@@ -71,7 +71,7 @@ export const GERMAN_SECONDARY = [
     { id: 'gehen', from: 8, to: 11, place: 'encounter-town', title: 'Lob der Umwege', pages: [
         { say: ['Wer sein Ziel ins Telefon tippt, bekommt den kürzesten Weg, auf die Minute genau.', 'Das ist praktisch, und niemand muss sich dafür rechtfertigen.', 'Trotzdem behaupte ich: Eine Stadt lernt nur kennen, wer sich ab und zu in ihr verläuft.', 'Der kürzeste Weg führt immer an denselben Schaufenstern vorbei.'], asks: [
             ['Welche Meinung vertritt der Text?', 2, 'Umwege lohnen sich.', ['Telefone sind schädlich.', 'Städte sind zu groß.', 'Der kürzeste Weg ist der beste.', 'Man soll zu Hause bleiben.']],
-            ['Wie steht der Text zur Navigation mit dem Telefon?', 1, 'Er findet sie praktisch, aber nicht genug.', ['Er lehnt sie ab.', 'Er hält sie für ungenau.', 'Er wirbt für sie.']],
+            ['Wie steht der Text zur Navigation mit dem Telefon?', 1, 'Er findet sie praktisch, aber nicht genug.', ['Er lehnt sie für jeden Weg völlig ab.', 'Er hält sie für ungenau.', 'Er wirbt für sie, ohne zu zweifeln.']],
             ['In welchem Satz steht die Behauptung des Textes?', 2],
         ] },
         { say: ['Dafür spricht mehr als ein Gefühl.', 'Im Hippocampus, einer kleinen Region tief im Gehirn, entsteht beim Orientieren eine Art innere Karte.', 'Bei Londoner Taxifahrern, die tausende Straßen auswendig lernen mussten, war ein Teil dieser Region vergrößert.', 'Wer nur Abbiegehinweisen folgt, beansprucht sie dagegen kaum.'], asks: [
@@ -81,7 +81,7 @@ export const GERMAN_SECONDARY = [
         ] },
         { say: ['Nun lässt sich einwenden, dass nicht jeder Zeit zum Trödeln hat.', 'Wer zwei Arbeitsstellen und drei Kinder hat, wird über mein Lob der Umwege müde lächeln.', 'Der Einwand ist berechtigt.', 'Umwege sind ein Luxus, aber einer, der weder Geld noch Eintritt kostet, sondern gelegentlich zehn Minuten.'], asks: [
             ['Was geschieht auf dieser Seite?', [0, 2], 'Der Text prüft ein Gegenargument.', ['Der Text wechselt das Thema.', 'Der Text nimmt alles zurück.', 'Der Text erzählt eine Geschichte.', 'Der Text fasst zusammen.']],
-            ['Wer könnte über das Lob müde lächeln?', 1, 'Menschen mit sehr wenig Zeit', ['Taxifahrer', 'Touristen', 'Kinder', 'Leute ohne Telefon']],
+            ['Wer könnte über das Lob müde lächeln?', 1, 'Menschen mit sehr wenig Zeit', ['Taxifahrer', 'Touristen mit einem Stadtplan', 'Kinder', 'Leute ohne eigenes Telefon']],
             ['Welcher Satz gibt dem Einwand ausdrücklich recht?', 2],
         ] },
         { say: ['Vielleicht genügt eine Regel: einmal in der Woche an einer beliebigen Ecke anders abbiegen als sonst.', 'Mir hat das bisher einen Hinterhof mit Feigenbaum, eine Werkstatt für Akkordeons und einen nassen Schuh eingebracht.', 'Den Schuh erwähne ich der Ehrlichkeit halber.', 'Die Feigen waren übrigens reif.'], asks: [
@@ -108,7 +108,7 @@ export const GERMAN_SECONDARY = [
         ] },
         { say: ['Ins Logbuch schrieb sie später einen einzigen Satz: „Alarm berechtigt, Bedienfehler bei der Besatzung.“', 'Dann nahm sie ein Stück Klebeband und befestigte drei Teeblätter an der Luke von Modul vier.', 'Dort hängen sie noch heute.', 'Jede neue Besatzung fragt danach, und jede bekommt dieselbe Antwort: „Das ist unser bester Sensor.“'], asks: [
             ['Wen meint Jonna mit „Besatzung“ im Logbuch?', 0, 'sich selbst', ['Teodor', 'die Bodenstation', 'die nächste Mannschaft', 'niemanden']],
-            ['Warum hängen die Teeblätter noch dort?', [1, 3], 'als Mahnung, genau hinzusehen', ['weil sie festkleben', 'als Schmuck', 'aus Aberglauben', 'weil keiner putzt']],
+            ['Warum hängen die Teeblätter noch dort?', [1, 3], 'als Mahnung, genau hinzusehen', ['weil sie festkleben', 'als Schmuck an der kahlen Wand', 'weil sie dort Glück bringen', 'weil keiner putzt']],
             ['Welcher Satz zeigt einen Zeitsprung?', 2],
         ] },
     ] },
@@ -119,7 +119,7 @@ export const GERMAN_SECONDARY = [
             ['Welcher Satz kommt mit den wenigsten Wörtern zu einem Urteil?', 3],
         ] },
         { say: ['Ein Forschungsteam aus Rom fotografierte Schwärme gleichzeitig aus mehreren Richtungen und berechnete die Lage jedes einzelnen Tieres.', 'Das Ergebnis: Jeder Star achtet auf etwa sieben Nachbarn, gleichgültig, wie weit sie entfernt sind.', 'Er gleicht Richtung und Tempo an sie an und hält Abstand.', 'Mehr ist nicht nötig.'], asks: [
-            ['Worauf achtet jeder Star?', 1, 'auf etwa sieben Nachbarn', ['auf den Anführer', 'auf alle anderen', 'auf den Wind', 'auf den Boden']],
+            ['Worauf achtet jeder Star?', 1, 'auf etwa sieben Nachbarn', ['auf den Anführer ganz vorn', 'auf alle anderen Vögel', 'auf den Wind', 'auf den Boden']],
             ['Wozu fotografierte man aus mehreren Richtungen?', 0, 'um die Lage im Raum zu berechnen', ['um schönere Bilder zu haben', 'um alle Vögel zu erwischen', 'um die Vögel nicht zu stören', 'um Fehler zu verstecken']],
             ['Was tut ein Star laut Text nicht?', 2, 'einem Leittier folgen', ['Abstand halten', 'das Tempo anpassen', 'die Richtung anpassen']],
         ] },
@@ -129,15 +129,15 @@ export const GERMAN_SECONDARY = [
             ['Welcher Satz nennt den Vorteil bei Gefahr?', 3],
         ] },
         { say: ['Ingenieurinnen haben die Regeln auf kleine Drohnen übertragen, die gemeinsam nach Vermissten suchen sollen.', 'Fällt eine aus, machen die übrigen weiter, denn keine ist unersetzlich.', 'Gerade darin liegt freilich auch ein Problem.', 'Wo niemand führt, ist im Ernstfall schwer zu sagen, wer die Verantwortung trägt.'], asks: [
-            ['Welchen Vorteil hat ein Schwarm aus Drohnen?', 1, 'Er arbeitet weiter, wenn eine ausfällt.', ['Er ist leiser.', 'Er ist billiger als Hunde.', 'Er braucht keinen Strom.', 'Er sieht im Dunkeln.']],
+            ['Welchen Vorteil hat ein Schwarm aus Drohnen?', 1, 'Er arbeitet weiter, wenn eine ausfällt.', ['Er ist leiser.', 'Er ist billiger als ein einziger Hund.', 'Er braucht keinen Strom.', 'Er sieht im Dunkeln wie eine Eule.']],
             ['Welche Frage wirft der Text am Ende auf?', 3, 'wer verantwortlich ist', ['wie Drohnen fliegen', 'wer vermisst wird', 'ob Stare zählen können']],
             ['Welches Wort kündigt den Einwand an?', 2, '„freilich“', ['„gemeinsam“', '„gerade“', '„übrigen“', '„denn“']],
         ] },
     ] },
     { id: 'original', from: 10, to: 13, place: 'base/view-sea', title: 'Das Schiff und seine Planken', pages: [
         { say: ['Ein Schiff liegt im Hafen, und jedes Jahr wird eine morsche Planke ersetzt.', 'Nach hundert Jahren ist kein Brett mehr übrig, das beim Stapellauf dabei war.', 'Ist es noch dasselbe Schiff?', 'Die Frage ist alt, schon Plutarch stellt sie am Beispiel des Theseus-Schiffs, und sie ist weniger verschroben, als sie klingt.'], asks: [
-            ['Worin besteht das Problem?', [1, 2], 'Alles wurde ersetzt, und doch soll es dasselbe Schiff sein.', ['Das Schiff ist zu alt zum Segeln.', 'Niemand weiß, wem es gehört.', 'Die Planken sind zu teuer.', 'Plutarch hat sich geirrt.']],
-            ['Wie bewertet der Text die Frage?', 3, 'Sie verdient es, ernst genommen zu werden.', ['Sie ist längst gelöst.', 'Sie ist ein bloßer Scherz.', 'Sie betrifft nur Seeleute.']],
+            ['Worin besteht das Problem?', [1, 2], 'Alles wurde ersetzt, und doch soll es dasselbe Schiff sein.', ['Das Schiff ist zu alt, um noch einmal damit zu segeln.', 'Niemand weiß, wem das Schiff heute wirklich gehört.', 'Die Planken sind zu teuer.', 'Plutarch hat sich geirrt.']],
+            ['Wie bewertet der Text die Frage?', 3, 'Sie verdient es, ernst genommen zu werden.', ['Sie ist seit der Antike längst gelöst.', 'Sie ist ein bloßer Scherz.', 'Sie betrifft nur Seeleute und Händler.']],
             ['Wer stellte diese Frage laut Text schon früher?', 3, 'Plutarch', ['Theseus', 'ein Hafenmeister', 'Platon', 'niemand']],
         ] },
         { say: ['Wer mit Nein antwortet, muss angeben, mit welcher Planke das alte Schiff aufhörte.', 'Bei der ersten? Das wäre kleinlich.', 'Bei der letzten? Das wäre willkürlich, denn die vorletzte war kaum weniger wichtig.', 'Offenbar suchen wir eine Grenze, wo es nur einen Übergang gibt.'], asks: [
@@ -158,7 +158,7 @@ export const GERMAN_SECONDARY = [
     ] },
     { id: 'uebersetzen', from: 10, to: 13, place: 'base/view-nook', title: 'Über das Übersetzen', pages: [
         { say: ['Übersetzer, so ein italienisches Wortspiel, seien Verräter: traduttore, traditore.', 'Das Hübsche daran ist, dass der Satz sich selbst beweist, denn auf Deutsch ist sein Witz dahin.', 'Der Klang lässt sich retten oder der Sinn, selten beides.', 'Wer übersetzt, entscheidet also ständig, was verloren gehen darf.'], asks: [
-            ['Warum „beweist“ sich der Satz selbst?', 1, 'Sein Wortspiel geht beim Übersetzen verloren.', ['Er steht in jedem Wörterbuch.', 'Er stammt von einem Übersetzer.', 'Er ist auf Deutsch noch witziger.']],
+            ['Warum „beweist“ sich der Satz selbst?', 1, 'Sein Wortspiel geht beim Übersetzen verloren.', ['Er steht so in jedem größeren Wörterbuch.', 'Er stammt von einem Übersetzer.', 'Er ist auf Deutsch noch witziger.']],
             ['Worin besteht laut Text die Arbeit des Übersetzens?', 3, 'in Entscheidungen über Verluste', ['im Nachschlagen von Wörtern', 'im Erfinden neuer Wörter', 'im Verraten von Geheimnissen']],
             ['Was lässt sich laut Text selten zugleich bewahren?', 2, 'Klang und Sinn', ['Witz und Ernst', 'Anfang und Ende', 'Wort und Schrift']],
         ] },
@@ -168,13 +168,13 @@ export const GERMAN_SECONDARY = [
             ['Wie steht der Text zu den Verlagen?', 3, 'Er zeigt Verständnis.', ['Er klagt sie an.', 'Er lobt sie als mutig.', 'Er erwähnt sie nicht.']],
         ] },
         { say: ['Inzwischen übersetzen Maschinen in Sekunden, und für Gebrauchsanleitungen ist das ein Segen.', 'Sie wählen, vereinfacht gesagt, was am wahrscheinlichsten ist.', 'Literatur aber lebt häufig gerade vom unwahrscheinlichen Wort.', 'Ein Gedicht, das klingt, wie Gedichte meistens klingen, hat seine Pointe bereits verspielt.'], asks: [
-            ['Welchen Einwand erhebt der Text gegen Maschinen?', [1, 2], 'Sie wählen das Wahrscheinliche, Literatur oft nicht.', ['Sie sind zu langsam.', 'Sie sind für Anleitungen unbrauchbar.', 'Sie kennen zu wenige Sprachen.']],
-            ['Wo hält der Text Maschinen für nützlich?', 0, 'bei Gebrauchsanleitungen', ['bei Gedichten', 'bei Romanen', 'bei Wortspielen']],
+            ['Welchen Einwand erhebt der Text gegen Maschinen?', [1, 2], 'Sie wählen das Wahrscheinliche, Literatur oft nicht.', ['Sie sind zu langsam.', 'Sie sind schon für einfache Anleitungen unbrauchbar.', 'Sie kennen zu wenige Sprachen.']],
+            ['Wo hält der Text Maschinen für nützlich?', 0, 'bei Gebrauchsanleitungen', ['bei gereimten Gedichten', 'bei langen Romanen', 'bei Wortspielen']],
             ['Welcher Satz räumt der Gegenseite etwas ein?', 0],
         ] },
         { say: ['Vielleicht ist die Klage über den Verrat ohnehin falsch gestellt.', 'Ein Buch, das niemand übersetzt, bleibt zwar unverfälscht, aber auch ungelesen, jedenfalls jenseits seiner Grenze.', 'Und manche Übersetzung hat die eigene Sprache um Wendungen bereichert, ohne die wir heute nicht mehr auskämen.', 'So gesehen verrät, wer übersetzt, vor allem eines: dass es sich lohnt.'], asks: [
             ['Mit welcher Doppelbedeutung spielt der Schluss?', 3, '„verraten“ als „untreu sein“ und als „zeigen“', ['„lohnen“ als „bezahlen“ und „nützen“', '„Grenze“ als Zaun und als Ende', '„eines“ als Zahl und als Wort']],
-            ['Welche Folge hätte es, nichts zu übersetzen?', 1, 'Bücher blieben jenseits der Grenze ungelesen.', ['Bücher würden verfälscht.', 'Sprachen würden reicher.', 'Verlage würden besser.']],
+            ['Welche Folge hätte es, nichts zu übersetzen?', 1, 'Bücher blieben jenseits der Grenze ungelesen.', ['Bücher würden bei jedem Druck verfälscht.', 'Sprachen würden reicher und genauer.', 'Verlage würden besser.']],
             ['Welcher Satz nennt einen Gewinn für die eigene Sprache?', 2],
         ] },
     ] },
@@ -186,7 +186,7 @@ export const GERMAN_SECONDARY = [
         ] },
         { say: ['Gerhard Mercator dachte 1569 an Seeleute, nicht an Schulkinder.', 'Auf seiner Karte ist ein gleichbleibender Kurs eine gerade Linie, und das war auf dem Meer mehr wert als richtige Flächen.', 'Als Werkzeug war sie ein Meisterwerk.', 'Als Weltbild, das man uns neben die Tafel hängte, war sie ein Missverständnis.'], asks: [
             ['Für wen war Mercators Karte gedacht?', 0, 'für Seeleute', ['für Schulen', 'für Könige', 'für Soldaten']],
-            ['Welchen Vorteil bot sie?', 1, 'Ein Kurs ließ sich als Gerade zeichnen.', ['Die Flächen stimmten genau.', 'Sie war besonders klein.', 'Sie zeigte alle Straßen.']],
+            ['Welchen Vorteil bot sie?', 1, 'Ein Kurs ließ sich als Gerade zeichnen.', ['Die Flächen stimmten genau.', 'Sie war besonders klein und leicht.', 'Sie zeigte alle Straßen.']],
             ['Worin sieht der Text das Missverständnis?', 3, 'Ein Werkzeug galt als Abbild der Welt.', ['Mercator hat sich verrechnet.', 'Seeleute haben die Karte verloren.', 'Die Karte hing zu hoch.']],
         ] },
         { say: ['Karten verschweigen auch aus Rücksicht, aus Platzmangel oder aus Kalkül.', 'Auf sowjetischen Karten waren Straßen und Flüsse mit Absicht verschoben, wie der oberste Kartograf 1988 zugab.', 'Verlage wiederum zeichnen gelegentlich eine Gasse ein, die es nicht gibt, um Abschreiber zu überführen.', 'Wer eine Karte liest, sollte darum fragen wie bei einem Zeugen: Was weiß sie, und was hat sie davon?'], asks: [
@@ -195,9 +195,9 @@ export const GERMAN_SECONDARY = [
             ['Was bedeutet „aus Kalkül“?', 0, 'aus Berechnung', ['aus Versehen', 'aus Mitleid', 'aus Langeweile']],
         ] },
         { say: ['Das Telefon hat die Karte inzwischen umgedreht: Der Mittelpunkt der Welt bin jetzt ich.', 'Es zeigt mir den kürzesten Weg und die Läden, die dafür bezahlt haben.', 'Verlaufen kann ich mich kaum noch, und damit verlerne ich vielleicht auch, mich zu orientieren.', 'Manchmal falte ich deshalb wieder Papier auseinander, mitten im Wind, und bin erst einmal nirgends.'], asks: [
-            ['Welche Kritik steckt im zweiten Satz?', 1, 'Werbung bestimmt mit, was gezeigt wird.', ['Die Wege sind zu lang.', 'Läden werden nie angezeigt.', 'Telefone sind zu teuer.']],
+            ['Welche Kritik steckt im zweiten Satz?', 1, 'Werbung bestimmt mit, was gezeigt wird.', ['Die Wege sind auf Karten zu lang.', 'Läden werden nie angezeigt.', 'Telefone sind für viele zu teuer.']],
             ['Welche Befürchtung äußert der Text?', 2, 'Man verlernt, sich zu orientieren.', ['Man verläuft sich häufiger.', 'Karten werden verboten.', 'Papier wird knapp.']],
-            ['Wie ist „erst einmal nirgends“ zu verstehen?', 3, 'Man muss seinen Ort selbst herausfinden.', ['Die Karte ist leer.', 'Das Papier ist weggeflogen.', 'Der Weg ist gesperrt.']],
+            ['Wie ist „erst einmal nirgends“ zu verstehen?', 3, 'Man muss seinen Ort selbst herausfinden.', ['Die Karte ist leer.', 'Das Papier ist im Wind weggeflogen.', 'Der Weg ist seit gestern gesperrt.']],
         ] },
     ] },
 ];

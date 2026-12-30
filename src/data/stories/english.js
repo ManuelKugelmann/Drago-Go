@@ -49,7 +49,7 @@ export const ENGLISH = [
         { say: ['Last summer, Maya visited her grandfather on a small island.', 'He looked after the old lighthouse there.', 'One evening he fell on the stairs and hurt his leg.', 'Outside, a storm was coming.'], asks: [
             ['Why was Maya on the island?', 0, 'She was visiting her grandfather.', ['She went to school there.', 'She worked there.', 'She was lost.', 'She bought a house.']],
             ['What happened to her grandfather?', 2, 'He hurt his leg.', ['He lost his keys.', 'He went fishing.', 'He fell asleep.', 'He missed the boat.']],
-            ['What was his job?', 1, 'He looked after the lighthouse.', ['He was a doctor.', 'He was a teacher.', 'He built boats.']],
+            ['What was his job?', 1, 'He looked after the lighthouse.', ['He was a doctor on the island.', 'He was a teacher.', 'He built boats for the village.']],
         ] },
         { say: ['“The light is out,” he said, “and there is a ship.”', 'Maya climbed a hundred and twenty steps with a torch between her teeth.', 'The big lamp was fine, but a cable was loose.', 'Her hands were shaking.'], asks: [
             ['Why was the light out?', 2, 'A cable was loose.', ['The lamp was broken.', 'It was daytime.', 'Somebody stole the lamp.', 'There was no storm.']],
@@ -75,7 +75,7 @@ export const ENGLISH = [
         ] },
         { say: ['Octopuses are also masters of disguise.', 'They can change their colour in less than a second.', 'Strangely, scientists believe that most of them are colour-blind.', 'Nobody knows exactly how they still find the right colour.'], asks: [
             ['What is strange about their colours?', 2, 'They probably can’t see colours.', ['They only change at night.', 'They have only one colour.', 'They need hours to change.']],
-            ['How fast can they change?', 1, 'in less than a second', ['in a minute', 'in an hour', 'in a day', 'very slowly']],
+            ['How fast can they change?', 1, 'in less than a second', ['in about ten minutes', 'in an hour', 'in about half a day', 'very slowly']],
             ['Which sentence shows that there is still an open question?', 3],
         ] },
         { say: ['In aquariums, octopuses have surprised their keepers many times.', 'Some open jars from the inside, and some squirt water at people they don’t like.', 'In New Zealand, an octopus called Inky squeezed out of his tank one night.', 'He crossed the floor and disappeared down a pipe that led to the sea.'], asks: [
@@ -101,7 +101,7 @@ export const ENGLISH = [
             ['Which sentence deals with human health?', 1],
         ] },
         { say: ['Not everybody agrees that quiet is good for us.', 'In a famous experiment, people were left alone in a room for fifteen minutes with nothing but their thoughts and a button.', 'Pressing it gave them a mild electric shock.', 'A surprising number of them pressed it rather than just sit and think.'], asks: [
-            ['What does the experiment suggest?', [1, 2, 3], 'Many people find it hard to be alone with their thoughts.', ['Electric shocks are healthy.', 'Silence makes people sleepy.', 'People like pressing buttons at work.']],
+            ['What does the experiment suggest?', [1, 2, 3], 'Many people find it hard to be alone with their thoughts.', ['Electric shocks are healthier than people used to think.', 'Silence makes most people sleepy after a few minutes.', 'People like pressing buttons at work.']],
             ['What is the function of this page?', 0, 'It gives another point of view.', ['It sums up the text.', 'It repeats the first page.', 'It explains how sound works.']],
             ['How long were the people alone?', 1, 'fifteen minutes', ['fifty minutes', 'one night', 'five hours']],
         ] },
@@ -147,12 +147,12 @@ export const ENGLISH = [
             ['Which sentence shows that the idea was a success?', 2],
         ] },
         { say: ['Manufacturers have their reasons.', 'Glued parts make phones thinner and keep water out, and a battery changed at the kitchen table can catch fire.', 'They also admit, if you ask politely, that a customer who repairs is a customer who does not buy.', 'That is why several countries have passed laws that force companies to sell spare parts.'], asks: [
-            ['Which advantage of glued phones is mentioned?', 1, 'They are better protected against water.', ['They are cheaper.', 'They are easier to repair.', 'They last longer than others.']],
+            ['Which advantage of glued phones is mentioned?', 1, 'They are better protected against water.', ['They are cheaper.', 'They are easier to open and repair.', 'They last longer than others.']],
             ['What are manufacturers worried about?', 2, 'selling less', ['rude customers', 'old kitchens', 'new cafés']],
             ['What do the new laws demand?', 3, 'Spare parts must be on sale.', ['Phones must be thicker.', 'Repairs must be free.', 'Old phones must be returned.']],
         ] },
         { say: ['Of course not everything deserves to be saved.', 'But mending something changes the way you look at it.', 'You find out how it works, who has opened it before you, and that it was made by somebody.', 'My toaster is in a drawer now, waiting for someone cleverer than me.'], asks: [
-            ['What can you gain from mending things?', [1, 2], 'a better understanding of them', ['a lot of money', 'more space at home', 'a new guarantee']],
+            ['What can you gain from mending things?', [1, 2], 'a better understanding of them', ['a lot of money in a short time', 'more space at home', 'a new guarantee from the shop']],
             ['Which sentence admits a limit?', 0],
             ['What does the last sentence tell us about the writer?', 3, 'The writer has not given up hope.', ['The writer has bought a new toaster.', 'The writer is a skilled mechanic.', 'The writer dislikes old things.']],
         ] },
@@ -213,7 +213,7 @@ export const ENGLISH = [
             ['Which sentence shows that the man did not notice the mistake?', 3],
         ] },
         { say: ['Ben counted the money again and went red.', 'He asked the woman at the next stall to watch the honey and ran.', 'At the bus stop he saw a grey hat.', '“Excuse me,” he said, “I gave you five pounds too much.”'], asks: [
-            ['Who looked after the stall?', 1, 'the woman at the next stall', ['his aunt', 'the old man', 'nobody', 'a police officer']],
+            ['Who looked after the stall?', 1, 'the woman at the next stall', ['his aunt from the next town', 'the old man with the grey hat', 'nobody', 'a police officer']],
             ['Where did he find the man?', [2, 3], 'at the bus stop', ['at the station', 'in a shop', 'at home', 'at the stall']],
             ['Which sentence shows how Ben found his mistake?', 0],
         ] },
