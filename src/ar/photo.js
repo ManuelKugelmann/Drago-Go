@@ -7,6 +7,7 @@ import { artPath } from '../art.js';
 import { PHOTO_LOOKS, PHOTO_TEXT, photoBackdrop } from '../data/photo.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { createHand, goOver } from '../games/hand.js';
+import { zoomOf } from '../games/zoom.js';
 import { kitMark } from '../kit/kit.js';
 import { asSignpost } from '../signpost.js';
 import { cameraBackdrop, FRONT, hasCamera } from './camera.js';
@@ -78,11 +79,12 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         }
         layout();
 
+        document.body.append(screen);
         // the looks: the same dragon in small, in a row on a shelf
         const shelf = element('div', 'photo-shelf');
         const looks = PHOTO_LOOKS.map(({ label, pose, mood }, index) => {
             const look = button('photo-look', '');
-            look.append(dragonImage(dragon, SMALL, { pose, mood, growth, compact: true }), element('span', '', label));
+            look.append(dragonImage(dragon, SMALL, { pose, mood, growth, compact: true, larger: zoomOf(tools) }), element('span', '', label));
             look.setAttribute('aria-pressed', String(index === 0));
             look.addEventListener('click', () => {
                 live.set({ pose, mood });
@@ -221,12 +223,11 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
             screen.remove();
             done();
         });
-        document.body.append(screen);
-        const beside = window.matchMedia(BESIDE).matches;
+        const beside = window.matchMedia(BESIDE).matches, box = tools.getBoundingClientRect();
         place = startPlace(stage.clientWidth, stage.clientHeight, {
             top: beside ? 0 : say.offsetTop + say.offsetHeight,
-            right: beside ? stage.clientWidth - tools.offsetLeft : 0,
-            bottom: beside ? 0 : stage.clientHeight - tools.offsetTop,
+            right: beside ? stage.clientWidth - box.left : 0,
+            bottom: beside ? 0 : stage.clientHeight - box.top,
         });
         layout();
         hand.show(() => (shown || (asked && !camera) ? null : drag())); // not while something else is to be read

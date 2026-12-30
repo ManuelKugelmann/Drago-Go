@@ -11,6 +11,7 @@ import { mountDragon } from '../../dragons/canvas.js';
 import { speak } from '../../dragons/speech.js';
 import { emit } from '../../events.js';
 import { fitWords } from '../../fit-words.js';
+import { zoomOf } from '../../games/zoom.js';
 import { kitMark } from '../../kit/kit.js';
 import { reply } from '../../kit/reply.js';
 import { speaks } from '../../kit/speaks.js';
@@ -87,7 +88,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
         const shape = () => (first ? [first.width, first.height] : size());
         function put() {
             for (const one of things) {
-                const [width, height] = size(), { top, deep } = GROUND[width > height ? 'wide' : 'high'], near = Math.min(deep * height, front.offsetTop + bubble.offsetTop - OVER - top * height);
+                const [width, height] = size(), { top, deep } = GROUND[width > height ? 'wide' : 'high'], near = Math.min(deep * height, bubble.getBoundingClientRect().top - marks.getBoundingClientRect().top - OVER * zoomOf(front) - top * height);
                 const { x, y } = first ? onScreen(one, shape(), size()) : { x: one.u * width, y: top * height + one.y * near };
                 one.node.style.left = `${x}px`;
                 one.node.style.top = `${y}px`;
