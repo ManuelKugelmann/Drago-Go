@@ -170,3 +170,6 @@ export function setMissLine(item, dial) {
 }
 
 export const readMissLine = (item, choice) => item.how ?? `Du hast ${choice} getippt. Es ist ${item.answer}.`;
+
+/** What the dragon says about a miss, the longest wording first (say() in the shell takes the first that is readable); the last leaves out what clock and slip show. */
+export const wordingsOf = (line) => [...new Set([`Fast! ${line}`, line, line.replace(/ So sieht .+? aus\./, '')])];

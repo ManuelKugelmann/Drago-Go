@@ -62,7 +62,7 @@
 }
 
 .race-question.right { background: var(--under-key-pick); }
-.race-question.wrong { background: var(--under-key-blue); }
+.race-question.wrong { background: #bacbca; }
 
 /* A low, wide window (a phone held sideways), during the flight: the picture is the whole window. In one row on the sky
    stand the way out (in the window's corner, as everywhere: shell.css) and what the dragon says, with the gates and the place at its right end. */

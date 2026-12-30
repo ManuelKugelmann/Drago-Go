@@ -7,7 +7,7 @@ import './dig.css';
 import { tapOn } from '../hand.js';
 import { again, arrive, hop, land, right as cheer } from '../../motion.js';
 import { emit } from '../../events.js';
-import { reply } from '../../kit/reply.js';
+import { judged, reply } from '../../kit/reply.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
 import { closed } from '../../storage/learned.js';
@@ -149,9 +149,8 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
             const button = Object.assign(document.createElement('button'), { type: 'button', textContent: nameOf(id).name });
             button.addEventListener('click', () => {
                 if (names.classList.contains('waiting') || button.disabled) return;
-                for (const each of names.children) { each.disabled = true; each.className = each === button ? 'chosen' : ''; }
                 const named = names.children[choices.indexOf(find.id)];
-                named.className = 'right';
+                judged(names.children, named, button);
                 screen.classList.remove('earthy');
                 if (riddle) card.querySelector('b').textContent = find.name;
                 if (id === find.id) { cheer(button); nod(); } else { again(button); hop(named, { delay: 250 }); }
@@ -159,6 +158,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
                 say(id === find.id ? TEXT.named(find.name) : TEXT.misnamed(find.name));
                 pause(screen, id === find.id ? READ_RIGHT : READ_MISSED, onward);
             });
+            reply(button);
             return button;
         }));
         arrive([...names.children]);

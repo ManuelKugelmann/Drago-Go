@@ -5,7 +5,7 @@
 import { tapOn } from '../hand.js';
 import './treasure.css';
 import { lights } from '../../kit/lights.js';
-import { reply } from '../../kit/reply.js';
+import { judged, reply } from '../../kit/reply.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause, READ_MISSED, READ_RIGHT } from '../../pause.js';
 import { pick as oneOf } from '../../tasks/chance.js';
@@ -66,6 +66,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, count, t
         choices.replaceChildren(...(clue.choices ?? []).map((place) => {
             const button = Object.assign(document.createElement('button'), { type: 'button', textContent: TEXT.point(place.x, place.y) });
             button.addEventListener('click', () => settle(place));
+            reply(button);
             return button;
         }));
         arrive([...choices.children]);
@@ -96,15 +97,13 @@ export function start(stage, { friend, grade, random, say, nod, finish, count, t
         else teach.point(null);
         way.set(current, right ? 'lit' : 'low');
         coins.push(clue.at);
-        [...choices.children].forEach((button, index) => {
-            button.disabled = true;
-            button.className = isRight(clue, clue.choices[index]) ? 'right' : clue.choices[index] === spot ? 'wrong' : '';
-        });
         // what the child answered with (a point to tap, or the spade) hops and sends a star to the row, or shakes its head
         const touched = clue.choices ? choices.children[clue.choices.indexOf(spot)] : dig;
+        const home = clue.choices && choices.children[clue.choices.findIndex((place) => isRight(clue, place))];
+        judged(choices.children, home, touched);
         if (right) { cheer(touched); fly(touched, way.lamp(current)); nod(); } else {
             again(touched);
-            if (clue.choices) hop(choices.querySelector('.right'), { delay: 250 });
+            if (home) hop(home, { delay: 250 });
         }
         if (clue.note.solved) lined(clue.note.solved);
         if (clue.choices) lined([TEXT.point(clue.at.x, clue.at.y)]);

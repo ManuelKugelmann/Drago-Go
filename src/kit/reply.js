@@ -15,7 +15,14 @@ export function reply(button, how) {
     button.classList.add('reply');
     return speaks(button, () => [button.offsetWidth / 2 + OUT[0], button.offsetHeight + roomUnder(button)], how);
 }
-/** The same for what the child picks inside the dragon's own balloon: without a tail, for a tail would say that the dragon speaks it, and round its whole box, so that several beside each other are of one shape and keep apart. */
+/** The answers of a question that has its answer now: the right one turns green, the child's own keeps its warm paper, the others step back (speaks.css). */
+export function judged(answers, right, own) {
+    for (const each of answers) {
+        each.disabled = true;
+        each.classList.add(each === right ? 'right' : each === own ? 'wrong' : 'other');
+    }
+}
+/** As reply(), for what the child picks inside the dragon's own balloon: without a tail, for a tail would say that the dragon speaks it, and round its whole box, so that several beside each other are of one shape and keep apart. */
 export function choice(button) {
     button.classList.add('reply');
     return speaks(button, () => null, { whole: true });
