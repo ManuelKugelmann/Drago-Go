@@ -48,7 +48,7 @@ export function dragonImage(dragon, size, options) {
  * larger: how many times its size it is shown (a game that is enlarged, games/zoom.js). sharp: as many pixels as the screen has, for the one dragon that is looked at (twice as much memory); a weak device leaves that out.
  * mirror 'side' and 'halfBack' for the left. From high above, 'back' laid flat on the ground reads as seen from the top.
  * solid: false: from its painting, even if its kind has a 3D form; `stride` is right once next() has said that all are painted.
- * action 'fly': it flies level, looking right, one beat of the wings in 0.8 seconds.
+ * action 'fly': it flies level, looking right, one beat of the wings in 0.8 seconds. roomy: smaller in its square (ROOMY in painted/canvas.js), so that no long tail or wing is cut off at its edge.
  * Each next() paints one picture and returns whether more are to come; call it once per animation frame (never in a
  * plain loop: it also says "more" while the sheet is loading) and show the canvas when it returns false.
  */

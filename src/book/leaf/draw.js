@@ -1,8 +1,9 @@
 // Paints a page of the book: the parchment in its binding and the border of vines (vines.js) with leaf gold. After old handwritten books, all drawn by code.
 import { seeded } from '../../dragons/random.js';
+import { pressed } from '../press/picture.js';
 import { gold, INK, shade } from './gilding.js';
 
-const TAU = Math.PI * 2, TOWARDS = 'saturate(0.78) sepia(0.18) brightness(1.08)'; // what is painted comes a little towards the parchment
+const TAU = Math.PI * 2, FINE = 0.42; // how fine the strokes are in what is small
 const GOLDEN = 5; // of the eight kinds of leaves: the one laid out in gold
 const px = (v) => Math.round(v * 10) / 10;
 
@@ -108,25 +109,20 @@ export function drawVines(ctx, { stems, shoots, leaves, blooms, drops }, look, s
 
 /** What the vines carry in their circles. art: its pictures, those that are there; without any it is flowers */
 export function drawCarried(ctx, { shoots }, look, art) {
-    ctx.save();
-    ctx.filter = TOWARDS;
+    const prints = new Map(), printed = (picture, wide, high) => { if (!prints.has(picture)) prints.set(picture, pressed(picture, wide, high, { fine: FINE, engraved: 0 })); return prints.get(picture); }; // the same thing hangs there again and again
     shoots.forEach(({ x, y, r, whole }, n) => {
         if (n % 2 === 0) return;
         const picture = art[(n >> 1) % art.length];
         if (!picture) { flower(ctx, x, y, r * 0.95, look.leaves[0], n); return; }
         const by = Math.min(whole * 1.25 / picture.height, whole * 1.35 / picture.width), wide = picture.width * by, high = picture.height * by;
-        ctx.drawImage(picture, x - wide / 2, y - high / 2, wide, high);
+        ctx.drawImage(printed(picture, wide, high), x - wide / 2, y - high / 2, wide, high);
     });
-    ctx.restore();
 }
 
 /** What grows under the words, on a little ground of ink, in the middle of a canvas of so many px; never larger than the picture itself is (ratio: device pixels in a px) */
 export function drawFoot(ctx, picture, width, height, ratio) {
     const by = Math.min((height - 14) / picture.height, (width * 0.7) / picture.width, 1 / ratio), wide = picture.width * by, high = picture.height * by, x = width / 2, y = height - 8;
-    ctx.save();
-    ctx.filter = TOWARDS;
-    ctx.drawImage(picture, x - wide / 2, y - high, wide, high);
-    ctx.restore();
+    ctx.drawImage(pressed(picture, wide, high, { fine: 0.8 }), x - wide / 2, y - high, wide, high);
     ctx.strokeStyle = INK;
     ctx.lineCap = 'round';
     for (const [from, to, down, broad] of [[-0.72, 0.66, 0, 1], [-0.5, 0.82, 2.6, 0.7], [-0.2, 0.42, 4.8, 0.5]]) {
