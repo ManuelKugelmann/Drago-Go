@@ -102,7 +102,10 @@
 .game-say:empty { visibility: hidden; }
 .game-say[data-few] { font-size: 26px; font-weight: 800; } /* a short call like "Super!" stands out (FEW in shell.js) */
 
-/* What a game counts (count() in shell.js: the lamps of its rounds, a place) lies in the bubble's own lower edge, so there is one thing to look at.
+/* What a game counts (count() in shell.js: the lamps of its rounds, a place) hangs under the bubble, so there is one thing to look at: at one place whatever
+   is said, just below the lowest line a balloon can have there (--count-foot: the balloon reaches 3 px over the words' room, its ink a little more). Where
+   the bubble points down to the dragon (.game-apart) it hangs beside that tail (--tail), from there to the bubble's right end; lamps that need more reach
+   back under the tail.
    The row (--count-high) is there from the start: the lower bubble of a game that shows the dragon itself is higher by it (--count-more), the
    other has the room. The row is the head's last part, drawn back over the bubble.
    Where a bubble must not be higher (a low window) a game lays the row beside the words instead, at the bubble's right end:
@@ -110,6 +113,7 @@
    it hangs under the whole head: --count-high: 0px; --count-wide: 100%; --count-foot: minus the row's height. */
 .game-count { display: none; }
 .game-counts { --count-high: 22px; --count-more: var(--count-high); --count-wide: calc(100% - 20px); }
+.game-apart.game-counts { --count-wide: calc(100% - var(--tail, 18%) - 34px); }
 .game-counts:not(.game-apart) { --count-more: 0px; }
 .game-counts:is(.game-over, .game-asked) { --count-high: 0px; }
 .game-counts:not(.game-over, .game-asked) .game-count {
@@ -119,7 +123,7 @@
     box-sizing: border-box;
     width: var(--count-wide);
     min-height: var(--count-high);
-    margin: auto 10px var(--count-foot, calc(var(--line) + 3px)) calc(-10px - var(--head-gap) - var(--count-wide));
+    margin: auto 10px var(--count-foot, -7px) calc(-10px - var(--head-gap) - var(--count-wide));
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -128,6 +132,7 @@
 }
 .game-counts:not(.game-over, .game-asked) .game-say { padding-bottom: calc(5.5px + var(--count-high)); padding-right: calc(10.5px + var(--count-side, 0px)); }
 .game-count > :only-child { margin: 0 auto; } /* lamps alone hang in the middle */
+.game-count:has(> :only-child) { justify-content: flex-end; } /* and too many for the row begin further left, not beyond the bubble's end */
 .game .game-count .lights { --lamp: clamp(11px, 4.4 * var(--vw), 16px); flex: none; }
 
 .game-close { position: absolute; z-index: 2; top: var(--at-top); left: var(--at-left); }
@@ -164,7 +169,7 @@
     .game { --head-gap: 9px; }
     .game-say { padding: 3px 6px; }
     .game-counts { --count-wide: calc(100% - 12px); }
-    .game-counts:not(.game-over, .game-asked) .game-count { margin: auto 6px var(--count-foot, calc(var(--line) + 2px)) calc(-6px - var(--head-gap) - var(--count-wide)); }
+    .game-counts:not(.game-over, .game-asked) .game-count { margin: auto 6px var(--count-foot, -7px) calc(-6px - var(--head-gap) - var(--count-wide)); }
     .game-counts:not(.game-over, .game-asked) .game-say { padding-bottom: calc(3px + var(--count-high)); padding-right: 6px; }
 }
 
@@ -338,7 +343,7 @@
         padding-right: max(var(--game-side), env(safe-area-inset-right));
     }
     .game-strips > .game-head { grid-area: 1 / 2; max-width: none; padding-left: 0; }
-    .game-strips.game-counts { --count-high: 16px; } /* the strip is low: a lower row */
+    .game-strips.game-counts { --count-high: 16px; --count-foot: -8px; } /* the strip is low: a lower row */
     .game-strips .game-count .lights { --lamp: 12px; }
     .game-strips > .game-stage:not([hidden]) {
         grid-area: 1 / 1 / -1 / -1;
