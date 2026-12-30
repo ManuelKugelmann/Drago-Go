@@ -14,7 +14,7 @@
 // air: the colour of the mist at the far end of its painting, by day; far things melt into it, and it takes the light of the hour like they do. Without it they sink into the dark.
 // stands: where the things of its room (ROOMS in data/base.js) have their places: the foot of each, as shares of the painting; they are as large as data/sizes.js says and as far away as what is
 //   painted there. hangs: it hangs before what is painted there, and throws no shadow on a floor; 'flat': it lies against that, with its shade close behind it;
-//   ledge: it stands on a step behind the dragons; aside: on a phone it is found by looking round, x may be left of 0 or right of 1. Without a place a thing lies in the row before the child.
+//   ledge: it stands on a step behind the dragons; aside: on a phone it is found by looking round, x may be left of 0 or right of 1; keeps: it is painted dark there, so much of the light reaches it. Without a place a thing lies in the row before the child.
 // homes: where the dragons live in it, as many as have room, seen in the painting, as shares of its width and height (base/world/room.js):
 //   { x, tall } stands on the flat floor where a grown dragon is seen so tall; { x, lip, half } lies in a nest: the middle of its opening, its front edge, half its width. flight: the camera inside with all of the cavern in sight, and close up (how it comes in: framing.js); front: where the dragon stops that comes to the child.
 
@@ -134,7 +134,7 @@ export const WORLDS = {
             grows('plants/fern', -1.75, -12.5, 0.7), grows('plants/anemones', 1.45, -13, 0.5), grows('plants/anemones', -1.3, -2.6, 0.36),
         ],
         homes: homesBy([[0.224, 0.702, 0.094], [0.8, 0.717, 0.1], [0.702, 0.561, 0.053], [0.33, 0.564, 0.051]]),
-        stands: { 'toy-story': { x: 1.43, y: 0.775, size: 'toy', ledge: true, aside: true }, 'nature-eggs': { x: -0.2, y: 0.84, size: 'toy', ledge: true, aside: true } }, sideLamps: { left: lamp([-1.4, 1.9, 1.2], LANTERN, 0.6, 4), right: lamp([2.2, 2.2, 1], LANTERN, 0.6, 4) },
+        stands: { 'toy-story': { x: 1.43, y: 0.775, size: 'toy', ledge: true, aside: true }, 'nature-eggs': { x: -0.2, y: 0.84, size: 'toy', ledge: true, aside: true, keeps: 0.8 } }, sideLamps: { left: lamp([-1.4, 1.9, 1.2], LANTERN, 0.6, 4), right: lamp([2.2, 2.2, 1], LANTERN, 0.6, 4) },
         flight: flight(hollow('world-nests', 'nests', 0.51)),
     },
     // the kitchen: an oven at the far end, stores on both sides
@@ -144,7 +144,7 @@ export const WORLDS = {
         glows: [{ at: [0, 1.5, -10], color: [1, 0.55, 0.2], strength: 1, reach: 8 }, lamp([4, 0.9, -4.4], STORE, 0.7, 7), lamp([-3.8, 0.9, -3.9], STORE, 0.8, 7)], // and a lantern in the stores to either side
         things: [lantern(4, -4.7, 0.6), lantern(-3.8, -4.2, 0.6)],
         homes: [{ x: 0.263, tall: 0.147 }, { x: 0.739, tall: 0.155 }, { x: 0.409, tall: 0.123 }, { x: 0.593, tall: 0.113 }],
-        stands: { basket: { x: 0.28, y: 0.86 }, pot: { x: 0.74, y: 0.85 }, well: { x: 0.87, y: 0.82, aside: true }, 'toy-slice': { x: -0.39, y: 0.665, size: 'toy', ledge: true, aside: true }, 'toy-compare': { x: -1.074, y: 0.598, size: 'toy', ledge: true, aside: true }, 'toy-tidy': { x: 2.32, y: 0.875, size: 'toys', aside: true }, list: { x: 0.792, y: 0.43, hangs: 'flat' }, crystals: { x: 0.5, y: 0.636, ledge: true }, emberlamp: { x: 0.37, y: 0.295, hangs: true } },
+        stands: { basket: { x: 0.28, y: 0.86 }, pot: { x: 0.74, y: 0.85 }, well: { x: 0.87, y: 0.82, aside: true }, 'toy-slice': { x: -0.39, y: 0.665, size: 'toy', ledge: true, aside: true }, 'toy-compare': { x: -1.074, y: 0.598, size: 'toy', ledge: true, aside: true }, 'toy-tidy': { x: 2.32, y: 0.875, keeps: 0.82, size: 'toys', aside: true }, list: { x: 0.792, y: 0.43, hangs: 'flat' }, crystals: { x: 0.5, y: 0.636, ledge: true }, emberlamp: { x: 0.37, y: 0.295, hangs: true } },
         flight: flight(hollow('', '', 0.53)),
     },
     // moss to romp about on, under a crystal that shines like a sun

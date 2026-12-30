@@ -36,13 +36,13 @@ export const brooding = (world, { nest, instead }) => ({ ...world, homes: [...wo
 /** A metre (data/sizes.js: as high as a young dragon) in a cavern, in world units. */
 export const METRE = TALL * (extentsOf(0, 'stand').tall / extentsOf(1, 'stand').tall);
 /**
- * Where the things of a cavern have their places (stands of data/worlds.js): { id: { at: the point its foot stands on or it hangs at, tall: its height, units, hangs, aside } }.
+ * Where the things of a cavern have their places (stands of data/worlds.js): { id: { at: the point its foot stands on or it hangs at, tall: its height, units, hangs, aside, keeps } }.
  * Every thing is as large as it is (data/sizes.js) and as far away as what is painted there.
  */
 export function standsIn({ picture, stands = {} }, depth = null) {
-    return Object.fromEntries(Object.entries(stands).map(([id, { x, y, size = id, hangs = false, aside = false }]) => {
+    return Object.fromEntries(Object.entries(stands).map(([id, { x, y, size = id, hangs = false, aside = false, keeps = 1 }]) => {
         const flat = picture.eye[1] / ((y - picture.horizon) * reach(picture)), away = depth && !hangs ? Math.min(flat, depth(x, y)) : depth ? depth(x, y) : flat;
-        return [id, { at: pointIn(picture, x, y, away * BEFORE), tall: SIZES[size] * METRE, hangs, aside }];
+        return [id, { at: pointIn(picture, x, y, away * BEFORE), tall: SIZES[size] * METRE, hangs, aside, keeps }];
     }));
 }
 

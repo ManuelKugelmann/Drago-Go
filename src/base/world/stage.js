@@ -2,7 +2,7 @@
 import { artPath } from '../../art.js';
 import { fitted } from '../../scene3d/fitted.js';
 import { camera, project } from '../../scene3d/maths.js';
-import { tonedFor } from '../../kit/grounded.js';
+import { inShade, tonedFor } from '../../kit/grounded.js';
 import { createProps } from '../../scene3d/props.js';
 import { formOfPicture } from '../../scene3d/form.js';
 import { breathing, ownGlow, seenFrom } from '../../scene3d/glows.js';
@@ -179,7 +179,7 @@ export async function createWorldStage(canvas, world, arrival) {
         }
     };
 
-    const props = createProps(stage, canvas, () => FROM_ABOVE, () => tonedFor(ground.art, light)); // what is to be tapped and the dragons are found by night, too
+    const props = createProps(stage, canvas, () => FROM_ABOVE, (keeps) => inShade(tonedFor(ground.art, light), keeps)); // what is to be tapped and the dragons are found by night, too
     const flights = new Map(); // by the shape of the window
     const flightNow = () => { const aspect = canvas.width / canvas.height; return flights.get(aspect) ?? flights.set(aspect, flightIn(world, aspect)).get(aspect); };
     const through = (flight, at, sway) => { const { eye, target, fov } = cameraOn(flight, at, sway); return camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect: flight.aspect }); };
