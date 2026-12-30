@@ -208,7 +208,7 @@ gradeButton.addEventListener('click', async () => {
 });
 
 // a finger that rests on a picture does not open the browser's menu; words in a field and in "Über das Spiel" can be copied
-document.addEventListener('contextmenu', (event) => { if (event.pointerType === 'touch' && !event.target.closest('input, .about')) event.preventDefault(); });
+document.addEventListener('contextmenu', (event) => { if (!event.target.closest('input, .about')) event.preventDefault(); });
 
 // Android/Chrome: offer our own install button once the PWA is installable.
 const installButton = document.getElementById('install');

@@ -12,9 +12,9 @@ const PAINTING = { horizon: 0.505, slope: 2, columns: 48, rows: 84, aspect: 48 /
 const TOP = 0.582;
 const SCREENS = [[360, 640], [412, 892], [740, 340], [1440, 900]];
 
-/** Where the page's own background has a spot of the painting: center 58.2% / max(110%, 59.43dvh) auto. */
+/** Where the page's own background has a spot of the painting: center 58.2% / max(116%, 60.57dvh) auto. */
 function onThePage(u, v, width, height) {
-    const wide = Math.max(width * 1.1, height * 0.5943), tall = wide / PAINTING.aspect;
+    const wide = Math.max(width * 1.16, height * (1.06 * 48) / 84), tall = wide / PAINTING.aspect;
     return [(width - wide) * 0.5 + u * wide, (height - tall) * TOP + v * tall];
 }
 const px = ({ x, y }, width, height) => [((x + 1) / 2) * width, ((1 - y) / 2) * height];

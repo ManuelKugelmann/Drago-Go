@@ -3,7 +3,7 @@
 /** The eye at rest, and how high the painting is in the plane z = 0, world units. */
 export const EYE = [0, 1.75, 8];
 const HIGH = 6.4;
-const SPARE = { across: 1.1, high: 1.04 }; // the painting is so much larger than the screen (start.css): the eye moves, and never sees past its edge
+const SPARE = { across: 1.16, high: 1.06 }; // the painting is so much larger than the screen (start.css): the eye moves, and never sees past its edge
 const FOLLOWS = 0.94; // so much of the eye's way the edges of the painting move on the screen, at most: the far ones with it, the ground in front against it
 
 /** The painting covers the screen and a little more, and what lies at the share `top` of its height lies at the same share of the screen (start.css), px. */
