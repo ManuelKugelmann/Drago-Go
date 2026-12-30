@@ -12,6 +12,7 @@ test('every goal has words a dragon can say, and says how far it is at counts th
     for (const { id, aim, unit, wish, part, tells = [], target, event } of QUESTS) {
         assert.ok(wish.length <= 74, `${id}: ${wish}`);
         assert.ok(GOAL_WORDS.call(aim).length <= 38, `${id}: ${aim}`);
+        assert.ok(GOAL_WORDS.done(aim, 2).length <= 86 && GOAL_WORDS.done(aim, 0).includes(aim), `${id}: ${GOAL_WORDS.done(aim, 2)}`);
         assert.equal(Boolean(part), tells.length > 0, id);
         assert.ok(tells.every((at, i) => at > 0 && at < target && (i === 0 || at > tells[i - 1])), id);
         if (unit) assert.ok(GOAL_WORDS.onWay(target - 1, target, unit).length <= 30, id);

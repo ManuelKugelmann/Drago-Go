@@ -19,7 +19,7 @@
 // first:   only ever asked on the very first day (FIRST_DAY below), never drawn for a later day
 export const QUESTS = [
     // the round of the work about the house
-    { id: 'market-1', chore: true, picture: 'things/list', page: { place: 'game-market', x: 0.34, y: 0.36, much: 0.5, thing: 'things/basket', stands: [0.5, 0.93, 0.34] }, at: 'home', go: 'market', text: 'Geh auf den Markt', aim: 'der Markt', wish: 'Heute ist Markttag! Gehen wir zusammen hin?', event: 'market:dealt', target: 1, needs: ['friend'] },
+    { id: 'market-1', chore: true, picture: 'things/list', page: { place: 'game-market', x: 0.34, y: 0.36, much: 0.5, thing: 'things/basket', stands: [0.5, 0.93, 0.34] }, at: 'home', go: 'market', text: 'Geh auf den Markt', aim: 'auf den Markt gehen', wish: 'Heute ist Markttag! Gehen wir zusammen hin?', event: 'market:dealt', target: 1, needs: ['friend'] },
     { id: 'water-1', chore: true, picture: 'farm/can', page: { place: 'encounter-field', y: 0.5, much: 0.5, stands: [0.52, 0.88, 0.34] }, at: 'home', go: 'farm', text: 'Hol Wasser fürs Beet', aim: 'die Beete gießen', wish: 'Holen wir heute Wasser für den Drachenacker? Er liegt hinter dem Garten.', event: 'farm:water', target: 1, needs: ['field'] },
     { id: 'cook-1', chore: true, picture: 'things/pot', page: { place: 'cave-pantry', y: 0.55, much: 0.5, stands: [0.5, 0.86, 0.34] }, at: 'home', go: 'pot', text: 'Koche ein Essen', aim: 'zusammen kochen', wish: 'Kochen wir heute zusammen? Der Topf steht in der Küche.', event: 'meal:cooked', target: 1, needs: ['meal'] },
     { id: 'clear-1', chore: true, picture: 'things/material-stone', page: { place: 'cave-mountain', y: 0.62, much: 0.6, stands: [0.5, 0.86, 0.24] }, at: 'home', go: 'clear', text: 'Räume in einer Höhle auf', aim: 'eine Höhle aufräumen', wish: 'In einer Höhle liegt etwas herum. Räumen wir es heute weg?', event: 'clear:away', target: 1, needs: ['litter'] },
@@ -74,7 +74,7 @@ export const QUEST_TEXT = {
 
 /** What the dragons say about the goals of the day (src/quests/telling.js). */
 export const GOAL_WORDS = {
-    done: (berries) => (berries ? `Geschafft! Eine Laterne von heute leuchtet, und ${berries} Beeren sind im Korb.` : 'Geschafft! Eine Laterne von heute leuchtet.'),
+    done: (aim, berries) => `Geschafft: ${aim}! Eine Laterne leuchtet${berries ? `, und ${berries} Beeren sind im Korb` : ''}.`,
     call: (aim) => `Heute dran: ${aim}!`,
     onWay: (count, target, unit) => `Schon ${count} von ${target} ${unit}!`,
     full: 'Alle drei Laternen leuchten! Das war ein toller Tag mit dir.',
