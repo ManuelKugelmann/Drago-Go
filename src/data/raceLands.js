@@ -14,7 +14,7 @@
 // rim: what grows on both edges of the way, all along it, as plants. wood: what stands where the ground ends, so that no straight line is seen there: a wood's edge, dunes, rocks, clouds (games/race/wood.js).
 // plants, far: what stands beside the way: [picture or group (raceGroups.js), width in metres, how often, look ('autumn': its leaves turned; 'sunk': its foot is under water)]; row: what stands in rows.
 const SPRITES = 'sprites/', ADVENTURE = 'adventure/', ENCOUNTER = 'encounter/';
-const flowers = [`${SPRITES}flowers`, 1.9, 3], bush = [`${SPRITES}bush`, 2.4, 2], rock = [`${SPRITES}rock`, 2, 1], berries = [`${SPRITES}berry-bush`, 2.3, 1], grass = [`${SPRITES}grass`, 1.6, 2], fence = `${SPRITES}fence`;
+const flowers = [`${SPRITES}flowers`, 1.9, 3], bush = [`${SPRITES}bush`, 2.4, 2], rock = [`${SPRITES}rock`, 2, 1], grass = [`${SPRITES}grass`, 1.6, 2], fence = `${SPRITES}fence`;
 const AFAR = Object.fromEntries(['linden', 'oak', 'poplar', 'fir', 'spruce', 'bush', 'shrub'].map((kind) => [kind, `${SPRITES}tree-afar-${kind}`]));
 
 export const RACE_LANDS = {

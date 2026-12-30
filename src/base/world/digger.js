@@ -9,7 +9,7 @@ import { INSIDE } from './flight.js';
 import { besideOf } from './room.js';
 import { TALL } from './spots.js';
 
-const MOST = 460, FIGURE = 0.85, ASPECT = 1.5, FLOOR = 0.91; // px its picture has at most; how much of the height it fills, the shape of its canvas, where its feet are until it says so
+const MOST = 460, ASPECT = 1.5, FLOOR = 0.91; // px its picture has at most; the shape of its canvas, where its feet are until it says so
 const SPEED = 5.2, STEP = 0.62, HOP = 0.16, LEAST_SECONDS = 0.35, MOST_SECONDS = 1.5, NEAR = 0.2; // world units a second, and for each hop; how high one is; on so short a way it does not turn
 const SMALLER = 0.68, FACE = 0.3; // it is no grown dragon's size: the piece is what matters; where its face is, from the middle of its feet, as a share of its length
 

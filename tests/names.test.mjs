@@ -83,3 +83,32 @@ test('no function hides an import of the same name', () => {
     const files = readdirSync(SRC, { recursive: true }).filter((file) => file.endsWith('.js'));
     assert.deepEqual(files.flatMap((file) => hiddenIn(readFileSync(new URL(file.replaceAll('\\', '/'), SRC), 'utf8')).map((name) => `${file}: ${name}`)), []);
 });
+
+/** What a module declares or imports and then never uses. Words in comments do not count, nor do names it exports. */
+function idleIn(text) {
+    const names = new Set(), exported = new Set();
+    const go = (node) => {
+        if (node.type === 'ExportNamedDeclaration' && node.declaration) declared(node.declaration, exported);
+        if (['VariableDeclaration', 'ImportDeclaration', 'FunctionDeclaration'].includes(node.type)) declared(node.type === 'FunctionDeclaration' ? { type: 'FunctionDeclaration', id: node.id } : node, names);
+        for (const part of parts(node)) go(part);
+    };
+    const { body } = parseAst(text), seen = new Map();
+    go(body);
+    const count = (node) => { if (node.type === 'Identifier') seen.set(node.name, (seen.get(node.name) ?? 0) + 1); for (const part of parts(node)) count(part); };
+    count(body);
+    // an import and a pattern without a new name are the same word standing in the tree twice: { a } is { a: a }
+    const twice = new Set();
+    const doubled = (node) => {
+        if (node.type === 'ImportSpecifier' && node.imported.name === node.local.name) twice.add(node.local.name);
+        if (node.type === 'ObjectPattern') for (const part of node.properties) if (part.shorthand) twice.add(part.key.name);
+        for (const part of parts(node)) doubled(part);
+    };
+    doubled(body);
+    return [...names].filter((name) => !exported.has(name) && !name.startsWith('_') && seen.get(name) <= (twice.has(name) ? 2 : 1));
+}
+
+test('nothing is imported or declared that is never used', () => {
+    assert.deepEqual(idleIn("import { a, b as c, d } from './a.js'; const e = 1, { f, g } = a; export const h = f; function i() { return d; } // c, e, g"), ['c', 'e', 'g', 'i']);
+    const files = readdirSync(SRC, { recursive: true }).filter((file) => file.endsWith('.js'));
+    assert.deepEqual(files.flatMap((file) => idleIn(readFileSync(new URL(file.replaceAll('\\', '/'), SRC), 'utf8')).map((name) => `${file}: ${name}`)), []);
+});

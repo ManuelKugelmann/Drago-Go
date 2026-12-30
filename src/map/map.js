@@ -31,7 +31,7 @@ import { questKeeper } from '../quests/watch.js';
 import { grow, growthOf } from '../care/growth.js';
 import { nameOf } from '../care/naming.js';
 import { wildGrowth, wildLook, wildXp } from '../care/wild.js';
-import { load, save, update } from '../storage/storage.js';
+import { load, update } from '../storage/storage.js';
 import { keepAwake } from './awake.js';
 import { thingSvg } from '../base/things.js';
 import { carryBerries, isOn } from '../base/carry.js';

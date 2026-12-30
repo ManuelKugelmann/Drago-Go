@@ -19,7 +19,7 @@ import { layLight, litArts } from './lit.js';
 import { createPoured } from './poured.js';
 import { signOf } from './stake.js';
 import { LIT, TUFT, TURF, turfRow } from './turf.js';
-import { WALL, WALL_ARTS, layWalls, stonesOf } from './walls.js';
+import { WALL_ARTS, layWalls, stonesOf } from './walls.js';
 
 const EARTH = { dry: [1.12, 1.12, 1.1], wet: [0.72, 0.68, 0.7] }, UNDUG = { heap: 0.2, part: 0.86 }; // colours over the painted earth; the earth of a bed that is not cleared yet: shares of its heap and size
 const EDGE = { art: 'farm/edging', tall: 0.36 }, NET = 0.36, GRASS = 0.3; // pictures of field stones, units high; how fine the net of the ground is; how high the grass round a bed stands

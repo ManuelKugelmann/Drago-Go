@@ -2,7 +2,7 @@
 // How it looks: src/hatch/; its rules: src/care/egg.js; what is stored is up to the caller (base.js). It stands in for the rubble (clearing.js) and answers to the same calls.
 import { createAsk } from '../../clear/ask.js';
 import { createPurse } from '../../clear/purse.js';
-import { DARKEST, EGG, EGG_PLACE, EGG_TEXT } from '../../data/egg.js';
+import { DARKEST, EGG_PLACE, EGG_TEXT } from '../../data/egg.js';
 import { gift, opening, rocking, stirring, swelling } from '../../hatch/motion.js';
 import { FIGURE, INNER, TALLER, VIEW, createShell } from '../../hatch/shell.js';
 import { upright } from '../../space/solids.js';

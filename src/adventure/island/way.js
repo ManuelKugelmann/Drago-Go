@@ -65,7 +65,7 @@ export function signInSight(look, place, sign, width, height) {
     return middle >= sign.wide / 2 && middle <= width - sign.wide / 2 && foot >= sign.tall && foot + sign.tall <= height;
 }
 
-const EDGE = 8, TIP = 24, TAIL = 10; // px: air to the edge of the window, so far the tip of a bubble keeps from its ends, so high it is
+const EDGE = 8, TIP = 24, TAIL = 10, ROUND = 10; // px: air to the edge of the window, so far the tip of a bubble keeps from its ends, so high it is; so much is empty at both ends of its box, for it is round
 /** So far aside (px) goes the sign of a place that is in the window, so that all of it can be read. at: the middle of the sign, wide: of the sign, width: of the window. */
 export function signShift(at, wide, width) {
     if (at < 0 || at > width) return 0;
@@ -77,7 +77,7 @@ export function signShift(at, wide, width) {
  */
 export function wordsAt([x, y], [wide, tall], [width], low, signs) {
     const inside = (left) => Math.max(EDGE, Math.min(width - EDGE - wide, left)), top = y - tall - TAIL, tip = (left) => Math.max(TIP, Math.min(wide - TIP, x - left));
-    const over = (left, up) => signs.reduce((sum, [a, b, c, d]) => sum + Math.max(0, Math.min(left + wide, c) - Math.max(left, a)) * Math.max(0, Math.min(up + tall, d) - Math.max(up, b)), 0);
+    const over = (left, up) => signs.reduce((sum, [a, b, c, d]) => sum + Math.max(0, Math.min(left + wide - ROUND, c) - Math.max(left + ROUND, a)) * Math.max(0, Math.min(up + tall, d) - Math.max(up, b)), 0);
     const beside = signs.flatMap(([a, , c]) => [c + EDGE, a - EDGE - wide]).filter((left) => left <= x - TIP && left + wide >= x + TIP); // just past a sign, still over the head
     const asides = [x - TIP, x + TIP - wide, ...beside].sort((a, b) => Math.abs(a + wide / 2 - x) - Math.abs(b + wide / 2 - x));
     const spots = top < low ? [] : [x - wide / 2, ...asides].map(inside).map((left) => ({ left, top, tip: tip(left) }));

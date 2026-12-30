@@ -34,15 +34,6 @@ function box(ctx, x, y, w, h, r, color) {
     ctx.roundRect(x, y, w, h, r);
     ctx.fill();
 }
-function line(ctx, T, points, color = INK) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(1.5, T * 0.045);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(points[0], points[1]);
-    for (let n = 2; n < points.length; n += 2) ctx.lineTo(points[n], points[n + 1]);
-    ctx.stroke();
-}
 const shadow = (ctx, px, py, T, wide = 0.36) => ellipse(ctx, px + T / 2, py + T * 0.86, T * wide, T * 0.11, 'rgb(40 60 40 / 0.26)');
 
 // The light a crystal gives: soft, without an edge.

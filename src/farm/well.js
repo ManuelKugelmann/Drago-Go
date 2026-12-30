@@ -30,7 +30,7 @@ import { waterSum } from '../tasks/water.js';
 import { sizeOf } from '../unpacked.js';
 import { pathMesh, rowsBetween, stepped, tuftsAlong } from './ground.js';
 import { layGrass, TUFT, TURF, turfRow } from './turf.js';
-import { WALL, WALL_ARTS, layWalls } from './walls.js';
+import { WALL_ARTS, layWalls } from './walls.js';
 import { yardIn } from './well-layout.js';
 import { wellPictures } from './well-picture.js';
 

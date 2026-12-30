@@ -3,7 +3,6 @@ import '../market/market.css';
 import './errand.css';
 import { hangAmbient } from '../ambient/hang.js';
 import { artPath } from '../art.js';
-import { topScreenLately } from '../back.js';
 import { element } from '../base/dom.js';
 import { loadThings } from '../base/painted.js';
 import { thingSvg } from '../base/things.js';

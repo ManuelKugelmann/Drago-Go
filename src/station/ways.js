@@ -24,7 +24,7 @@ import { createHill } from '../start/hill.js';
 import { alongWay, paintingIn, placeIn } from './ways-place.js';
 
 const WALK_MS = 1700, AHEAD = 0.04, DEEP = 2.5; // where it goes is seen by so much of the way; up on the screen is so much further on the ground
-const WIDER = 1.5, HIGHER = 1 / 0.85; // of the dragon's picture beside the dragon itself
+const HIGHER = 1 / 0.85; // of the dragon's picture beside the dragon itself
 
 /** friend: the dragon that goes along, with its `growth`; travel(way) -> { there, dealt }: what is done on it and at its end. Resolves with { dealt } when the child has been there, or goes back. */
 export function openWays({ friend, travel }) {

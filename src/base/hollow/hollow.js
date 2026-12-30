@@ -7,7 +7,7 @@ import { GLIMPSES } from '../../data/glimpse.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { dragonImage, soonestStill, stillPainted } from '../../dragons/canvas.js';
 import { createLean } from '../../encounter/lean.js';
-import { detail, fidelity, PLAIN_FROM } from '../../fidelity.js';
+import { detail, PLAIN_FROM } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
 import { drawn, pictures } from '../../kit/appear.js';
 import { gripPicture } from '../../kit/grip.js';

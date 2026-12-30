@@ -20,8 +20,6 @@ const MORE_ENGLISH_FROM_GRADE = 5;
 const FIRST_ENGLISH_TO_GRADE = 5; // later the first words are too easy, as in the tasks
 const FIRST_WORDS = [NOUNS, VERBS, ADJECTIVES];
 
-const wordKey = (word) => word.de;
-
 const threes = (names) => names.flatMap((a, at) => names.slice(at + 1).flatMap((b, on) => names.slice(at + on + 2).map((c) => [a, b, c])));
 // The words of each bin, none that belongs to two of them ("auf" beside adverbs); the bin with the fewest words first.
 const ownWords = (items, bins) => bins.map((name) => items.filter(({ group, also = [] }) => group === name && !also.some((other) => bins.includes(other)))).sort((a, b) => a.length - b.length);

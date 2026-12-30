@@ -1,12 +1,11 @@
 // Lessons about written arithmetic, in the words and forms of the Bavarian primary school (ISB: "Einführung der schriftlichen Subtraktion", "Verbindliche Verfahren und Endformen des
 // schriftlichen Rechnens"). The sheet on the page (written-sheets.js) grows with every step; the child writes its last sum on it alone, the ones first. Pure.
-import { integer, pick } from '../../tasks/chance.js';
+import { integer } from '../../tasks/chance.js';
 import { MINUS, whole } from '../../tasks/notation.js';
 import { carried, divideSheet, divided, gives, minusSheet, plusSheet, rowsSheet, timesSheet } from '../../tasks/written-sheets.js';
 import { timesSteps, unbundled } from '../../tasks/written-why.js';
 
 const sheet = (seen, solved = false) => ({ seen, solved });
-const PLACES = ['Einer', 'Zehner', 'Hunderter'], TO = ['Einern', 'Zehnern', 'Hundertern'];
 const digitsOf = (number) => [...String(number)].reverse().map(Number);
 const until = (draw, good) => { let one = draw(); while (!good(one)) one = draw(); return one; };
 const rounded = (number, to = 100) => Math.round(number / to) * to;
