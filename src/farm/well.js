@@ -25,6 +25,7 @@ import { smooth } from '../scene3d/ground.js';
 import { createHillside } from '../scene3d/hillside.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { closed } from '../storage/learned.js';
+import { withUnits } from '../tasks/question.js';
 import { waterSum } from '../tasks/water.js';
 import { sizeOf } from '../unpacked.js';
 import { pathMesh, rowsBetween, stepped, tuftsAlong } from './ground.js';
@@ -66,7 +67,7 @@ export async function openWell({ friend, grade, thirsty }) {
         const flying = new Map(); // number of a bucket -> since when it is on its way
         const hand = createHand(screen);
 
-        const told = (...said) => { says.replaceChildren(said.slice(0, -1).map((line) => `${line}\n`).join(''), element('b', '', said.at(-1))); };
+        const told = (...all) => { const said = all.map(withUnits); says.replaceChildren(said.slice(0, -1).map((line) => `${line}\n`).join(''), element('b', '', said.at(-1))); };
         const ask = () => told(DRAWING.thirsty[sum.beds], ...lines(sum.text), DRAWING.ask);
 
         /** A bucket with its shadow; at: [x, z], lifted: units over the ground. */
@@ -113,8 +114,8 @@ export async function openWell({ friend, grade, thirsty }) {
             drawn = 0;
             layBuckets(performance.now());
             lay(crank, boxOf([yard.well.x, yard.well.z], yard.well.high * WELL.shape, yard.well.high));
-            const first = boxOf(yard.spots[0], yard.bucket * 1.2, yard.bucket), last = boxOf(yard.spots.at(-1), yard.bucket * 1.2, yard.bucket), right = boxOf(yard.spots[4], yard.bucket * 1.2, yard.bucket);
-            lay(out, { left: first.left, top: first.top, width: right.left + right.width - first.left, height: last.top + last.height - first.top });
+            const all = yard.spots.map((spot) => boxOf(spot, yard.bucket * 1.2, yard.bucket)), left = Math.min(...all.map((box) => box.left)), top = Math.min(...all.map((box) => box.top));
+            lay(out, { left, top, width: Math.max(...all.map((box) => box.left + box.width)) - left, height: Math.max(...all.map((box) => box.top + box.height)) - top });
         }
         function standDragon() { const [x, z] = yard.dragon, { x: left, y, unit } = place.land.pxOf([x, place.land.height(x, z), z]); place.stand({ x: left, y, tall: DRAGON * unit }); }
         function layFlat() {
