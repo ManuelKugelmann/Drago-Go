@@ -7,6 +7,8 @@ import { seeded } from './seeded.mjs';
 import { DIG_BANDS, DIG_CHAPTERS } from '../src/data/dig.js';
 import { chapterOf as digChapter, newRound as digRound } from '../src/games/dig/rules.js';
 import { DOUBLE_BANDS } from '../src/data/double.js';
+import { newRound as sortRound } from '../src/games/articles/rules.js';
+import { SORTS_BY_GRADE } from '../src/data/sorts.js';
 import { chapterOf as clockChapter, newRound as clockRound } from '../src/games/clock/rules.js';
 import { ORDERS } from '../src/data/slice.js';
 import { newRound as bridgeRound } from '../src/games/bridge/rules.js';
@@ -118,4 +120,16 @@ test('Schatzkarte: a treasure counts for the task of its way (what is missing, d
     }
     assert.deepEqual([...seen].sort(), [...new Set(Object.values(TREASURE_CHAPTERS))].sort());
     assert.ok(TREASURE_BANDS.length);
+});
+
+test('Wörter sortieren: a German round counts for the chapter of its sign, one the class has; translations count nowhere', () => {
+    for (const { from, kinds } of SORTS_BY_GRADE) { // a sign may be of an earlier year (then nothing is counted), but never of none, and a class always has one of its own
+        for (const kind of kinds) assert.ok(GRADES.some((year) => year <= from && chapterOf(`german:${kind}`, year)), `${kind} up to class ${from}`);
+        assert.ok(kinds.some((kind) => chapterOf(`german:${kind}`, from)), `class ${from}`);
+    }
+    for (const grade of GRADES) for (let seed = 1; seed <= 8; seed++) {
+        const german = sortRound({ subject: 'german', grade, random: seeded(seed) });
+        assert.ok(SORTS_BY_GRADE.findLast(({ from }) => from <= grade).kinds.some((kind) => german.chapter === `german:${kind}`), `grade ${grade}: ${german.chapter}`);
+        if (grade >= 3) for (const subject of ['english', 'italian']) assert.equal(sortRound({ subject, grade, random: seeded(seed) }).chapter, undefined);
+    }
 });

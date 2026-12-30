@@ -14,6 +14,7 @@ import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
 import { pause, READ_RIGHT, toRead } from '../../pause.js';
 import { tapOn } from '../hand.js';
+import { answered as counted } from '../counted.js';
 import { WORDS, NEEDED, newRound, isRight, isWon } from './rules.js';
 
 export const options = { ownDragon: true, quiet: true };
@@ -28,7 +29,7 @@ const stand = (thing, place) => SHAPES.forEach((shape) => {
 const longestWord = (text) => Math.max(...text.split(' ').map((word) => word.length));
 
 export function start(stage, { friend, grade, random, fresh, say, finish, count, teach, onDragon = null, around }) {
-    const { prompt, items } = newRound({ subject: friend.subject, grade, random, fresh });
+    const { prompt, items, chapter = null } = newRound({ subject: friend.subject, grade, random, fresh });
     let current = 0;
     let right = 0;
     let locked = false;
@@ -91,6 +92,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         const correct = isRight(item, button.textContent);
         teach.done();
         if (correct) right += 1;
+        counted(chapter, correct); // every word has one go
         way.set(current, correct ? 'lit' : 'low');
         button.classList.add('picked');
         const home = [...bins.children].find((each) => each.textContent === item.right);
