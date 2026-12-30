@@ -21,7 +21,7 @@ export function onesFirst(random) {
         keep: 1,
         steps: [
             { say: 'Einer stehen unter Einern, Zehner unter Zehnern. Wir fangen rechts an, bei den Einern.', draw: sheet(plusSheet(a, b, 0)), line: `${upper[0]} + ${lower[0]} = _`, answer: ones, help: 'Das sind die beiden Ziffern ganz rechts.' },
-            { say: `Für jede Stelle ist nur Platz für eine Ziffer. Welche Ziffer von ${ones} kommt zu den Einern?`, line: 'Einer: _', answer: ones % 10, help: 'Der Zehner darf nicht mit hinein. Was steht dahinter?' },
+            { say: `An jeder Stelle ist nur Platz für eine Ziffer. Welche Ziffer von ${ones} kommt zu den Einern?`, line: 'Einer: _', answer: ones % 10, help: 'Der Zehner darf nicht mit hinein. Was steht dahinter?' },
             { say: 'Der Zehner wandert als kleine 1 nach links. Dort zählt er mit.', draw: sheet(plusSheet(a, b, 1)), line: `${upper[1]} + ${lower[1]} + 1 = _`, answer: tens, help: `Rechne erst ${upper[1]} + ${lower[1]}, dann noch 1 dazu.` },
             { say: more ? 'Wieder zu viel für eine Stelle: Die Zehner schreibst du hin, eine 1 wandert zu den Hundertern.' : 'Das passt in eine Stelle. Jetzt fehlen nur noch die Hunderter.', draw: sheet(plusSheet(a, b, 2)), line: `${upper[2]} + ${lower[2]}${more ? ' + 1' : ''} = _`, answer: upper[2] + lower[2] + more, help: more ? 'Vergiss die kleine 1 nicht.' : 'Das sind die beiden Ziffern ganz links.' },
             { say: `Prüf mit runden Zahlen, ob ${a + b} stimmen kann.`, draw: sheet(plusSheet(a, b)), line: `${rounded(a)} + ${rounded(b)} = _`, answer: rounded(a) + rounded(b), help: 'Rechne nur mit den Hundertern.', once: true },
@@ -32,7 +32,7 @@ export function onesFirst(random) {
 
 /** 345 − 158: one ten becomes ten ones */
 export function oneTenLess(random) {
-    const draw = () => until(() => [integer(random, 320, 980), integer(random, 110, 690)], ([a, b]) => a - b >= 110 && gives(a, b, 1) && b % 10 && a % 100 > 19);
+    const draw = () => until(() => [integer(random, 320, 980), integer(random, 110, 690)], ([a, b]) => a - b >= 110 && gives(a, b, 1) && a % 10 && a % 100 > 19);
     const [a, b] = draw(), [c, d] = draw(), [upper, lower] = [digitsOf(a), digitsOf(b)], has = unbundled(a, b), more = gives(a, b, 2);
     return {
         key: `${a}-${b}`,
@@ -102,7 +102,7 @@ export function rowByDigit(random) {
         steps: [
             { say: `${b} hat zwei Ziffern, also gibt es zwei Reihen. Zuerst mal ${tens}.`, draw: sheet(rowsSheet(a, b, 0)), line: `${a} · ${tens} = _`, answer: a * tens, help: `Rechne ${a - (a % 10)} · ${tens} und ${a % 10} · ${tens}. Dann beides zusammen.` },
             { say: `Die Reihe endet genau unter der ${tens}. Danach kommt mal ${ones}.`, draw: sheet(rowsSheet(a, b, 1)), line: `${a} · ${ones} = _`, answer: a * ones, help: `Rechne ${a - (a % 10)} · ${ones} und ${a % 10} · ${ones}. Dann beides zusammen.` },
-            { say: `Die ${tens} steht aber für ${tens}0. Was bedeutet die erste Reihe also in Wahrheit?`, draw: sheet(rowsSheet(a, b, 2)), line: `${a} · ${tens}0 = _`, answer: whole(a * tens * 10), help: `Es ist zehnmal so viel wie ${a * tens}.` },
+            { say: `Die ${tens} steht aber für ${tens}0. Wie viel ist die erste Reihe also wirklich?`, draw: sheet(rowsSheet(a, b, 2)), line: `${a} · ${tens}0 = _`, answer: whole(a * tens * 10), help: `Es ist zehnmal so viel wie ${a * tens}.` },
             { say: 'Darum steht sie eine Stelle weiter links. Zähl beide Reihen zusammen, so wie sie stehen.', line: `${whole(a * tens * 10)} + ${a * ones} = _`, answer: whole(a * b), places: 4, help: 'Fang rechts an. Unter dem leeren Platz der oberen Reihe steht nur eine Ziffer.' },
         ],
         alone: { line: `${c} · ${d} = _`, answer: whole(c * d), places: 4, draw: sheet(rowsSheet(c, d, 0)), helped: sheet(rowsSheet(c, d, 2)), solved: sheet(rowsSheet(c, d)), help: 'Zähl die beiden Reihen zusammen, so wie sie stehen.' },

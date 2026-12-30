@@ -27,4 +27,4 @@ export function timesSteps(a, b) {
 }
 export const writtenTimesWhy = (a, b) => inTurn(timesSteps(a, b).map(({ digit, keep, all }) => `${b} · ${digit}${keep ? ` + ${keep}` : ''} = ${all}`));
 
-export const writtenDivideWhy = (all, by) => `Von links nach rechts: ${divided(all, by).map(({ part, times, left }) => `${part} : ${by} = ${times}${left ? ` Rest ${left}` : ''}`).join(', ')}.`;
+export const writtenDivideWhy = (all, by) => `Von links nach rechts: ${divided(all, by).map(({ part, times, left }) => `${part} : ${by} = ${times}${left ? ` Rest\u00a0${left}` : ''}`).join(', ')}.`;
