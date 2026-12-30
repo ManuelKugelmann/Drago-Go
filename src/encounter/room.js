@@ -57,6 +57,9 @@ export function inSnow(card) {
     return other === undefined ? card : other && { ...card, art: other.art, height: card.height * (other.taller ?? 1) };
 }
 
+/** The same in autumn, and in a winter without snow: where something was in blossom there is grass. */
+export const pastBloom = (card) => (IN_SNOW[card.art] === null ? { ...card, art: 'encounter/grass' } : card);
+
 /** What a card of data/meetings.js is there for; list: 'hides', 'cards' or 'flat', where it is written. */
 export function roleOf(card, list) {
     if (list === 'hides') return 'hide';

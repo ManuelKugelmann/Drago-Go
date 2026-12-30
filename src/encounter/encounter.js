@@ -24,6 +24,7 @@ import { speak } from '../dragons/speech.js';
 import { emit } from '../events.js';
 import { blend } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
+import { SUMMER } from '../map/three/seasons.js';
 import { FAIR } from '../map/weather.js';
 import { gamesFor, playGame } from '../games/games.js';
 import { sayGameMissing } from '../games/missing.js';
@@ -71,9 +72,9 @@ const one = (list) => list[Math.floor(Math.random() * list.length)];
  * first: the first friend of all – it does not hide. returning: one of the child's own dragons, met on its trip – it
  * comes home, it does not join anew. scene: of sceneAt (place.js) – the surroundings on the map; without it the
  * dragon's own home is shown.
- * treat: what the child has thrown it from the map ('berry' or an id of data/foods.js): it comes at once and eats. time: how dark it is, of darkNow() in sunset.js, or 'day', 'dusk', 'night'; weather: as it is on the map.
+ * treat: what the child has thrown it from the map ('berry' or an id of data/foods.js): it comes at once and eats. time: how dark it is, of darkNow() in sunset.js, or 'day', 'dusk', 'night'; weather, season: as they are on the map (seasonIn in season.js).
  */
-export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = null, time = darkNow(), weather = FAIR } = {}) {
+export async function startEncounter(dragon, { first = false, scene = dragon.category, returning = false, treat = null, time = darkNow(), weather = FAIR, season = SUMMER } = {}) {
     loadThings(); // the wishes come a little later: their pictures are there by then
     const [grade, cameraWanted, basket, open] = await Promise.all([load('grade', 1), load('encounterCamera', false), load('food', START_FOOD), whatIsOpen()]);
     const { id, vaulted } = [FORCED_PLACE, scene].map(placeOf).find((each) => SCENES[each.id]) ?? { id: 'meadow' };
@@ -393,7 +394,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             live?.set({ shadow: true }); // no ground of the place lies under it any more
             if (!closed) { standOn(place, frame); still(); }
         };
-        const deep = createMeetingStage(canvas, { id, vaulted, frame, light, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0, pose: standOf(dragon.look) });
+        const deep = createMeetingStage(canvas, { id, vaulted, frame, light, season, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0, pose: standOf(dragon.look) });
         const placed = deep.catch((error) => { console.warn(error); return null; }).then((made) => {
             if (closed) { made?.leave(); return; }
             stage = made;
