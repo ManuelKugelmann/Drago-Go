@@ -222,8 +222,9 @@ function teller(gl, program) {
     const held = new Map();
     return (name, a, b, c, d) => {
         const was = held.get(name);
-        if (was && was[0] === a && was[1] === b && was[2] === c && was[3] === d) return;
-        held.set(name, [a, b, c, d]);
+        if (!was) held.set(name, [a, b, c, d]);
+        else if (was[0] === a && was[1] === b && was[2] === c && was[3] === d) return;
+        else { was[0] = a; was[1] = b; was[2] = c; was[3] = d; }
         if (b === undefined) gl.uniform1f(program.uniform(name), a); else gl.uniform4f(program.uniform(name), a, b, c, d);
     };
 }
