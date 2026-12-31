@@ -19,7 +19,7 @@ const hung = new WeakMap(); // a place -> the names of its paintings
 
 /** The flat stone a dragon stands on where the painted ground carries nothing; washed: the colour of the water before its front, or none. It lies in the painting and takes its light. */
 function flatStone(washed) {
-    const stone = document.createElement('div'), picture = (art, name) => Object.assign(new Image(), { src: artPath(art), className: name, alt: '', draggable: false });
+    const stone = document.createElement('div'), picture = (art, name) => Object.assign(new Image(), { fetchPriority: 'high', src: artPath(art), className: name, alt: '', draggable: false }); // small, and without it the dragon stands on nothing
     stone.className = 'encounter-stone';
     stone.hidden = true;
     stone.style.setProperty('--stands', STONE.top / 2);
@@ -76,7 +76,7 @@ function paint(box, scene, broad) {
     for (const sheet of near) sheet.style.backgroundImage = artUrl(`deep/${id}-wide-near`);
     const art = broad ? scene.wide.art ?? `deep/${id}-wide-behind` : scene.art;
     if (art) backdrop.style.setProperty('--art', artUrl(art));
-    hung.set(box, [art, vaulted && 'encounter/vault', vaulted && !broad && `deep/${id}-near`, near.length && `deep/${id}-wide-near`].filter(Boolean));
+    hung.set(box, [art, vaulted && 'encounter/vault', vaulted && !broad && `deep/${id}-near`, near.length && `deep/${id}-wide-near`, (broad ? scene.wide : scene).stone === 'always' && STONE.art].filter(Boolean));
     backdrop.querySelector('.encounter-sheets').replaceChildren(...(vaulted ? vaultSheets(id, broad) : [sky && overcastSheet(id, broad, JSON.parse(sky))].filter(Boolean)), ...near);
     if (worn.has(box)) dressPlace(backdrop.querySelector('.encounter-sheets'), id, broad, worn.get(box));
     lamps?.style.setProperty('--art', artUrl(`${lamps.dataset.lamps}${broad ? '-wide' : ''}`));
