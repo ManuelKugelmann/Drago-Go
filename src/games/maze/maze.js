@@ -18,7 +18,7 @@ import { chapterOf as chapterIn } from '../../tasks/chapters.js';
 import { pick } from '../../tasks/chance.js';
 import { boxOf } from '../zoom.js';
 import { whole } from '../../tasks/notation.js';
-import { EYE, GROUND, ROCK, SHEET, START, doorRoom, doorsAt, onGround, rocksAt, signsAt, sizeAt, stopsAt, trail } from './layout.js';
+import { EYE, GROUND, ROCK, SHEET, START, doorRoom, doorsAt, onGround, rocksAt, signsAt, sizeAt, stopsAt, trail, waysIn } from './layout.js';
 import { seeded } from '../../dragons/random.js';
 import { dragOver, tapOn } from '../hand.js';
 import { drawMoss, drawShine } from './draw-ground.js';
@@ -32,6 +32,8 @@ const DARK = 420; // ms until the next cave is there (maze.css: .maze-veil)
 const GAP = { stands: 50, moves: 14 }; // ms between two pictures of the dragon at least
 const SHARP = fidelity() === 'full' ? 2 : 1; // px of the trail for each unit of the ground: near the eye it is seen large
 const TURNS = 4; // units of the sheet to the side from which on it turns round
+const PACE = 6; // ms for every unit up the sheet on that way, where it is a long one
+const BEND = 3; // every so many points of a way in the dragon goes for, in between it walks straight
 const NO_TEACH = { active: false, point() {}, done() {} };
 
 export const options = { ownDragon: true };
@@ -96,6 +98,13 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         place = to;
         walker.style.cssText = `${at(to)};--size:${sizeAt(to[1])};transition-duration:${time}ms`;
         after(Math.max(time, still ? 250 : 0), then);
+    }
+    /** Along points of the sheet within ms, at an even pace. */
+    function follow(points, ms, then) {
+        if (still) return go(points.at(-1), ms, then);
+        const far = points.map(([x, y], index) => { const [fromX, fromY] = points[index - 1] ?? place; return Math.hypot(x - fromX, y - fromY); }), whole = far.reduce((sum, one) => sum + one, 0);
+        const leg = (index) => go(points[index], ms * far[index] / whole, index + 1 < points.length ? () => leg(index + 1) : then);
+        leg(0);
     }
     function stand() {
         live.action('stand');
@@ -182,9 +191,9 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
 
     function enter(door) {
         state = 'leaves';
-        const [x, y] = doorsAt(round[current].chambers.length)[door];
+        const { signs: chain, chambers } = round[current], way = waysIn(chain.length, chambers.length)[door], [x, y] = way.at(-1);
         light(door);
-        go([x, y - 14], IN, () => {
+        follow([...way.filter((_, index) => index % BEND === 0).slice(1, -1), [x, y - 14]], Math.max(IN, PACE * (way[0][1] - y)), () => { // it keeps to its way, in a few straight pieces
             walker.classList.add('gone');
             root.style.setProperty('--in-x', x - SHEET.wide / 2);
             root.classList.add('dark');
