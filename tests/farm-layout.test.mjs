@@ -8,6 +8,7 @@ import { FIELD_PLANTS } from '../src/data/farmland.js';
 import { RUBBLE } from '../src/data/rubble.js';
 import { FARM, growsLine } from '../src/data/farmWords.js';
 import { EYE, HILL, TALL } from '../src/data/schoolway.js';
+import { heapedAt } from '../src/farm/heaped.js';
 import { bedMesh, edgeMeshes, heapAt, roomOf, spotIn, turfMesh } from '../src/farm/bed.js';
 import { beesAt } from '../src/farm/bees.js';
 import { flatBed } from '../src/farm/flat.js';
@@ -222,4 +223,14 @@ test('what is built has one light: none of its own by day, by night between the 
     assert.deepEqual(onBuilt(LIGHTS.day), [1, 1, 1, 0]);
     const { place, things } = LIGHTS.night;
     onBuilt(LIGHTS.night).slice(0, 3).forEach((one, i) => assert.ok(one > place[i] && one < (place[i] + things[i]) / 2, `colour ${i}: ${one}`));
+});
+
+test('the earth heaped round a foot is highest near its middle, runs out at its sides, and no two pieces are alike', () => {
+    for (const seed of [1, 2]) {
+        const heap = Array.from({ length: 21 }, (_, i) => heapedAt(i / 20, seed));
+        assert.ok(heap.every((high) => high >= 0 && high <= 1.0001), `seed ${seed}: between nothing and all of it`);
+        assert.ok(heap[0] < 0.01 && heap[20] < 0.01, `seed ${seed}: nothing at its ends`);
+        assert.ok(Math.min(...heap.slice(6, 15)) > Math.max(heap[1], heap[19]), `seed ${seed}: the middle is higher than the sides`);
+    }
+    assert.notDeepEqual(heapedAt(0.4, 1), heapedAt(0.4, 2));
 });
