@@ -22,9 +22,9 @@ SMALLER = 4            # so many pixels of the painting are one here
 # A place is added here once somebody has looked at what the script makes of it (--look), with what was found right in it: the rules were made
 # at the river, and elsewhere lava faces the eye as water does, a moon hangs in the sky, a gap between trunks is as flat as sky.
 PLACES = {
-    'river': 'water wind sky', 'river-wide': 'water wind sky',
-    'meadow': 'wind sky', 'meadow-wide': 'wind sky',
-    'field': 'wind sky', 'field-wide': 'wind sky',
+    'river': 'water wind sky', 'river-wide': 'water wind sky crowns',
+    'meadow': 'wind sky', 'meadow-wide': 'wind sky crowns',
+    'field': 'wind sky', 'field-wide': 'wind sky crowns',  # the upright paintings of these three have only a far row of trees, too small to be seen swaying
     'mountain': 'wind sky', 'mountain-wide': 'wind sky',
     'town': 'sky', 'town-wide': 'sky',  # the roses on its walls hang on stone
     'water': 'water fall', 'water-wide': 'water fall',
@@ -32,7 +32,7 @@ PLACES = {
     'start': 'water wind sky', 'start-dusk': 'water wind sky', 'start-night': 'water wind sky',  # the hill of the start screen by its hours; its seasons are the same hill
 }
 VIEWS = ('start', 'start-dusk', 'start-night')  # seen from a hill, down into a valley: there is no picture of their faces (view_far(), view_near())
-CHANNELS = ('water', 'wind', 'sky', 'fall')  # 'leaves' beside them: the crowns of the place sway with the wind, and its trunks hold (leafy())
+CHANNELS = ('water', 'wind', 'sky', 'fall')  # 'leaves' or 'crowns' beside them: the leaves of the place sway with the wind, and its trunks hold (leafy(), ROUGH)
 STANDS = ('water', 'water-wide', 'forest')  # places whose near layer does not sway: lily pads lie on water, the forest's is a mossy trunk with its boughs
 
 FLAT = 5               # of 255: a spot that faces neither right nor up is sky
@@ -49,7 +49,8 @@ PLANT_HUES = (36, 150) # degrees of what grows, from ripe grain to dark leaves
 PLANT_SAT = 0.22
 BLADE = 0.05           # of the height: a blade or a stalk moves most so far above where it stands
 UPRIGHT = 0.1          # of the height: so far up a trunk is looked along
-ROUGH = (5, 11)        # of 255 a row: where the facing changes less along the upright, a trunk, a rock or a hill stands; where it changes more, all is leaves
+ROUGH = {'leaves': (5, 11), 'crowns': (2.5, 6)}  # of 255 a row: where the facing changes less along the upright, a trunk, a rock or a hill stands; where it changes more, all is leaves.
+                       # leaves: a forest, where trunks are mossy and rough themselves; crowns: single trees before smooth hills
 DRAWN = (3, 9)         # of 255: so much the light changes from stroke to stroke where leaves are drawn; in haze and inside a dark trunk less
 FADE = 9               # px of the faces' picture: so far before a trunk the leaves come to rest
 LEAVES_MOST = 0.5      # so much of the most a crown of the far layer moves: all of it goes at once, not blade by blade
@@ -91,18 +92,18 @@ def upright(grey):
     return cv2.blur(np.clip(across / 6, 0, 1), (3, 5))
 
 
-def leafy(shape, grey):
+def leafy(shape, grey, rough):
     """Leaves and fronds face any way; a trunk, a rock, a hill face one way all the way up. And leaves are drawn with many strokes: the haze
     between the trunks is not. Towards what stands it fades out, or a trunk would be torn where a leaf beside it moves. -> 0 (it stands) .. 1 (leaves)"""
     faces = shape[..., :2].astype(np.float32)
     change = np.abs(np.diff(faces, axis=0, append=faces[-1:])).sum(2)
-    rough = np.clip((cv2.blur(change, (3, max(5, int(shape.shape[0] * UPRIGHT)) | 1)) - ROUGH[0]) / (ROUGH[1] - ROUGH[0]), 0, 1)
+    rough = np.clip((cv2.blur(change, (3, max(5, int(shape.shape[0] * UPRIGHT)) | 1)) - rough[0]) / (rough[1] - rough[0]), 0, 1)
     strokes = cv2.blur(np.sqrt(np.maximum(cv2.blur(grey * grey, (7, 7)) - cv2.blur(grey, (7, 7)) ** 2, 0)), (9, 9))
     drawn = rough * np.clip((strokes - DRAWN[0]) / (DRAWN[1] - DRAWN[0]), 0, 1)
     return cv2.blur(cv2.erode(drawn, np.ones((FADE, FADE), np.uint8)), (FADE, FADE))
 
 
-def far_layer(picture, shape, horizon, leaves=False):
+def far_layer(picture, shape, horizon, trees=None):
     height, width = picture.shape[:2]
     rows = np.arange(height)[:, None] / height
     colour = hsv(picture)
@@ -122,9 +123,10 @@ def far_layer(picture, shape, horizon, leaves=False):
     stands = grows & (thin > 0.25)
     nearer = np.clip((rows - horizon) / (1 - horizon), 0, 1) ** 0.7
     wind = above_foot(stands, max(2, BLADE * height)) * np.clip(thin * 1.6, 0, 1) * (0.35 + 0.65 * nearer) * GROUND_MOST
-    if leaves:
-        rough = leafy(shape, grey)
-        wind = np.maximum(wind * np.clip(rough * 3, 0, 1), rough * (rows < horizon) * ~sky * LEAVES_MOST)  # the edge of a trunk is a thin upright stroke, too
+    if trees:
+        rough = leafy(shape, grey, ROUGH[trees])
+        if trees == 'leaves': wind *= np.clip(rough * 3, 0, 1)  # in a forest the edge of a trunk is a thin upright stroke, too
+        wind = np.maximum(wind, rough * (rows < horizon) * ~sky * LEAVES_MOST)
     pale = between(colour[..., 0], *FALL_HUES) & (colour[..., 1] < FALL_PALE) & (colour[..., 2] > FALL_LIGHT) & ~sky & (water == 0)
     fall = cv2.morphologyEx(cv2.morphologyEx(pale.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)), cv2.MORPH_OPEN, np.ones((max(3, int(height * FALL_RUN)), 1), np.uint8))
     return np.dstack([water.astype(np.float32), wind * (water == 0), cv2.erode(sky.astype(np.uint8), np.ones((SHORE, SHORE), np.uint8)).astype(np.float32), cv2.erode(fall, np.ones((SHORE, 1), np.uint8)).astype(np.float32)])
@@ -204,7 +206,7 @@ def main():
                 mask = view_far(np.ascontiguousarray(half[..., :3]), numbers) if layer == 'behind' else view_near(half)
             elif layer == 'behind':
                 shape = np.asarray(Image.open(DEEP / f'{place}-behind-shape.webp').convert('RGB').resize((half.shape[1], half.shape[0])))
-                mask = far_layer(np.ascontiguousarray(half[..., :3]), shape, numbers['horizon'], 'leaves' in PLACES.get(place, 'leaves').split())
+                mask = far_layer(np.ascontiguousarray(half[..., :3]), shape, numbers['horizon'], next((word for word in PLACES.get(place, 'leaves').split() if word in ROUGH), None))
             else:
                 mask = near_layer(half)
             mask = cv2.resize(cv2.GaussianBlur(mask, (0, 0), 1.0), (picture.shape[1] // SMALLER, picture.shape[0] // SMALLER), interpolation=cv2.INTER_AREA)
