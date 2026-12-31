@@ -145,7 +145,7 @@
 .garden-bubble::after { content: ''; position: absolute; left: var(--tip, 50%); top: calc(100% - 7px); width: 14px; height: 14px; border: solid var(--edge); border-width: 0 var(--line) var(--line) 0; background: #fffaf0; transform: translateX(-50%) rotate(45deg); }
 .garden-bubble[hidden] { display: none; }
 .garden-bubble p { margin: 0; }
-.garden-asks { width: min(370px, calc(100vw - 20px)); max-width: none; padding: 13px 14px 14px; }
+.garden-asks { z-index: 6; /* over all signs */ width: min(370px, calc(100vw - 20px)); max-width: none; padding: 13px 14px 14px; }
 .garden-looks { display: flex; gap: 6px; margin-top: 6px; }
 .garden-look {
     flex: 1 1 0;

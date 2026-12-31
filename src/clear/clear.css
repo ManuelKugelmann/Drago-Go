@@ -11,6 +11,7 @@
     transition: none;
     text-align: center;
 }
+.garden > .world-bubble.clear-ask { z-index: 6; } /* over all signs */
 .clear-ask[hidden], .clear-purse[hidden] { display: none; }
 .world-bubble.clear-ask::after { left: var(--tail, 50%); }
 .world-bubble.clear-ask.beside::after { display: none; }
@@ -51,13 +52,13 @@
 .clear-ask .encounter-choices button { flex: 0 0 auto; min-width: 72px; max-width: 100%; min-height: 52px; padding: 4px 16px; font-size: 21px; } /* in balloons: kit/reply.js, choice() */
 .clear-ask .encounter-choices .is-sign { font-size: 30px; }
 .clear-ask .encounter-choices .long { font-size: 17px; }
-@media (max-width: 599px) { /* three or four long answers lie two by two, so the dragon is seen below them */
+@media (max-width: 599px), (max-height: 480px) { /* three or four long answers lie two by two, so the dragon is seen below them, or all of them are in a low window */
     .clear-ask .encounter-choices:has(.long):has(> :nth-child(3)) { display: grid; grid-template-columns: repeat(2, auto); }
     .clear-ask .encounter-choices:has(.long):has(> :nth-child(3)) button { min-width: 0; padding: 4px 5px; font-size: 16px; line-height: 1.15; }
     .clear-ask .encounter-choices .long:nth-child(3):last-child { grid-column: 1 / -1; justify-self: center; }
 }
 @media (max-width: 300px) { .clear-ask .encounter-choices { gap: 6px; } .clear-ask .encounter-choices.encounter-choices:has(.long) button { padding: 4px 5px; font-size: 14px; } .clear-ask .encounter-choices.encounter-choices.broad { display: flex; } .clear-ask:has(> .clear-write.answered) .clear-question > .why { font-size: 16px; } }
-@media (max-height: 480px) and (min-aspect-ratio: 1) { .garden > .world-bubble.clear-ask { width: min(330px, 50%); } } /* beside the dragon, not over it */
+@media (max-height: 480px) and (min-aspect-ratio: 1) { .garden > .world-bubble.clear-ask { width: min(390px, 50%); } } /* beside the dragon, not over it */
 
 /* what was gathered, on the sign with the name of the place (purse.js) */
 .clear-purse { display: flex; justify-content: center; gap: 9px; margin: 0; font: 700 16px/1 var(--lettering); font-variant-numeric: lining-nums; }
