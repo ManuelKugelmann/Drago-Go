@@ -10,7 +10,10 @@ import { answered as counted } from '../counted.js';
 import { drawn, pictures } from '../../kit/appear.js';
 import { lights } from '../../kit/lights.js';
 import { pictureOf } from '../../kit/task-picture.js';
+import { LIGHTS } from '../../data/light.js';
 import { again, arrive, fly, land, right } from '../../motion.js';
+import { blendLight } from '../../map/three/sunlit.js';
+import { sunIn } from '../../parallax/valleySun.js';
 import { showFitted } from '../fit.js';
 import { placeDragon } from '../standing.js';
 import { COUNTED_WOBBLES, WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from './rules.js';
@@ -40,7 +43,7 @@ const element = (tag, className, text) => {
 
 export const options = { ownDragon: true, quiet: true, water: true };
 
-export function start(stage, { friend, grade, random, fresh, say, finish, count, teach = NO_TEACH, onDragon = null, around }) {
+export function start(stage, { friend, grade, random, fresh, say, finish, count, teach = NO_TEACH, onDragon = null, around, time = 0 }) {
     let game = newGame(newRound({ subject: friend.subject, grade, random, fresh }));
     const total = game.round.words.length;
     let locked = false;
@@ -52,7 +55,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     const way = lights(total); // a lamp for every word
     way.node.classList.add('bridge-lamps');
     const gorge = element('div', 'bridge-gorge');
-    for (const [name, value] of Object.entries({ high: GORGE.high, 'deck-at': GORGE.deck, 'left-wide': GORGE.left.wide, 'left-end': GORGE.left.end, 'right-wide': GORGE.right.wide, 'right-end': GORGE.right.end, shore: GORGE.shore })) gorge.style.setProperty(`--${name}`, value);
+    for (const [name, value] of Object.entries({ high: GORGE.high, 'deck-at': GORGE.deck, 'left-wide': GORGE.left.wide, 'left-end': GORGE.left.end, 'right-wide': GORGE.right.wide, 'right-end': GORGE.right.end, shore: GORGE.shore, aside: GORGE.aside, 'far-wide': GORGE.far[0], 'far-high': GORGE.far[1] })) gorge.style.setProperty(`--${name}`, value);
     for (const [name, art] of Object.entries(PICTURES)) gorge.style.setProperty(`--${name}`, artUrl(art));
     const clue = element('p', 'bridge-clue');
     const deck = element('div', 'bridge-deck');
@@ -62,7 +65,9 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     const stones = element('div', 'bridge-stones');
     for (const [shape, across] of [['upright', false], ['across', true]]) stones.style.setProperty(`--rows-${shape}`, rowsFor(game.round.words, across));
     count(way.node); // in the bubble's lower edge
-    gorge.append(clue, deck, spot, stones);
+    const far = element('div', 'bridge-far'); // lies on the far land as large as that: by night its sun shines on
+    sunIn(PICTURES.far, GORGE.sun, blendLight(time, (name) => LIGHTS[name]).magic).then((light) => light && far.append(light), (error) => console.warn(error));
+    gorge.append(far, clue, deck, spot, stones);
     board.append(gorge);
 
     /** The places of the current word, one per letter. */
