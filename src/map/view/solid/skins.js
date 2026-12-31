@@ -22,7 +22,7 @@ export function createSkins(share = 1) {
     texture.magFilter = LinearFilter;
     texture.minFilter = LinearMipmapLinearFilter;
     texture.generateMipmaps = true;
-    texture.anisotropy = 4;
+    texture.anisotropy = share < 1 ? 1 : 4; // a phone that gets the small ones is slow: up to four reads for one are not for it, and from farther away only the tones are left of a painting
     const ready = [];
     let worker = null, waits = false; // waits: something is still to go to the graphics card
     /** The graphics card has all of them: the page need not keep them, too. */

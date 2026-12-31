@@ -189,11 +189,13 @@ export const SKIN = `precision highp sampler2DArray; uniform sampler2DArray skin
     // The strokes stand out a little: what is painted light is high, and its side towards the sun catches the light. sun: a step that way in metres, much: 0 to 1.
     // The hand that painted it: dabs of paint, hatching and crowns that keep their size on the screen, whatever is painted there and however far away it is (skins/swabs.js).
     // place: 1 is once across the painting; right, down: how it changes from point to point.
-    // finer: 1 makes everything half as large.
+    // finer: 1 makes everything half as large. How deep in the small pictures it lies is worked out here: a read that is told right and down takes a phone's chip several times as long (textureGrad),
+    // and what is a soft dab needs no more. On ground seen at a slant it lies between what right and what down ask for.
     vec3 hand(vec2 place, vec2 right, vec2 down, float finer) {
         float level = clamp(log2(max(length(right), length(down)) * ${(SKIN_PX / 1.3).toFixed(1)}) - finer, 0.0, 7.0), low = floor(level), size = exp2(-low);
-        vec3 one = textureGrad(skins, vec3(place * size + low * 0.37, ${SURFACE.swabs}.0), right * size, down * size).rgb;
-        if (worked > 0.0) one = mix(one, textureGrad(skins, vec3(place * size * 0.5 + low * 0.37 + 0.37, ${SURFACE.swabs}.0), right * size * 0.5, down * size * 0.5).rgb, smoothstep(0.2, 0.8, level - low));
+        float deep = 0.5 * log2(max(length(right) * length(down), 1e-12)) + ${Math.log2(SKIN_PX).toFixed(1)} - halves() - low;
+        vec3 one = textureLod(skins, vec3(place * size + low * 0.37, ${SURFACE.swabs}.0), deep).rgb;
+        if (worked > 0.0) one = mix(one, textureLod(skins, vec3(place * size * 0.5 + low * 0.37 + 0.37, ${SURFACE.swabs}.0), deep - 1.0).rgb, smoothstep(0.2, 0.8, level - low));
         return one;
     }
     vec3 hand(vec2 place, vec2 right, vec2 down) { return hand(place, right, down, 0.0); }
@@ -207,9 +209,9 @@ export const SKIN = `precision highp sampler2DArray; uniform sampler2DArray skin
         float size = repeat[int(surface)]; vec2 fine = at / size;
         // a little blurred: a wide brush. From farther away only its mean colour is left of it
         vec2 right = dFdx(fine), down = dFdy(fine); float near = 1.0 - smoothstep(1.0, 3.2, log2(max(length(right), length(down)) * ${SKIN_PX}.0));
-        vec3 painted = textureGrad(skins, vec3(fine, surface), right * 1.5, down * 1.5).rgb;
+        vec3 painted = texture(skins, vec3(fine, surface), ${Math.log2(1.5).toFixed(3)}).rgb;
         float high = 1.0, tone = dot(painted, vec3(0.3333));
-        if (much * worked * near > 0.0) high += 0.6 * near * much * clamp(1.5 * (painted.g - textureGrad(skins, vec3(fine + sun / size, surface), right, down).g), -0.30, 0.34);
+        if (much * worked * near > 0.0) high += 0.6 * near * much * clamp(1.5 * (painted.g - texture(skins, vec3(fine + sun / size, surface)).g), -0.30, 0.34);
         // opaque paint: patches in a few tones with soft edges, and a little of the fine strokes in them
         float patches = mix(1.0, 0.76 + 0.24 * smoothstep(0.33, 0.41, tone) + 0.10 * smoothstep(0.56, 0.66, tone), near);
         return max(vec3(0.0), patches * (1.0 + (painted - tone) * 1.6) * mix(2.0 * tone, 1.0 + (tone - 0.5) * 0.35, near)) * high * byHand(at, near);
@@ -255,6 +257,9 @@ const FIELDS = `float dice(vec2 n) { return fract(sin(dot(n, vec2(127.1, 311.7))
     }`;
 
 const RING = [1, 0.70, 0.28];
+/** The painted strips where one ground meets another fade out between these distances, metres. Farther away, by more than one of them is long, they are not even begun: they are a third of all
+ *  the triangles of the ground. */
+const STRIPS_M = [330, 520], STRIP_LONG_M = 64;
 
 // A place on the land. Where the haze has swallowed it the land falls away, or a hill out there would hide the ridges behind it as a blank shape.
 // Two materials draw the bare land one over the other, so both have to come to the very same numbers.
@@ -294,6 +299,7 @@ export function groundMaterial(skins, bare = false) {
                 vOn = ${bare ? 'vec3(vAt, 0.0)' : `on.x > ${NOWHERE - 1}.5 ? vec3(vAt, 0.0) : on.x > ${CURRENT - CURRENT_STEPS - 1}.0 ? vec3((on - ${CURRENT}.0) / ${CURRENT_STEPS}.0, 2.0) : vec3(on / ${WAY_STEPS}.0, 1.0)`};
                 vec3 place = onLand(vAt); ${PLACE}
                 vDown = vec3(land(vAt + vec2(20.0, 0.0)) - land(vAt - vec2(20.0, 0.0)), land(vAt + vec2(0.0, 20.0)) - land(vAt - vec2(0.0, 20.0)), place.z) * vec3(0.025, 0.025, 1.0);
+                ${bare ? '' : `if (look.a > ${SURFACE.border}.0 - 0.5 && look.a < ${SURFACE.border}.0 + 0.5 && length(vSeen) > ${STRIPS_M[1] + STRIP_LONG_M}.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`}
             }`,
         fragmentShader: `uniform vec3 reach, sunAt; varying vec3 vColor, vOn, vDown; varying vec2 vAt; varying float vSurface; ${HAZE} ${SKIN} ${CLOUDS} ${SNOW} ${FIELDS} ${LYING} ${SLOPES} ${COUNTRY}
             void main() {
@@ -304,7 +310,7 @@ export function groundMaterial(skins, bare = false) {
                     // a painted strip: what is half clear takes the colour of its own ground, the rest keeps its own; no deeper into the small pictures than a strip stays apart from its neighbours
                     vec2 at = vec2(vOn.x / ${PER_WIDTH * 8}.0, 1.0 - vOn.y / ${PER_STRIP * Object.keys(STRIPS).length}.0), fine = fwidth(at) * ${SKIN_PX}.0;
                     vec4 strip = textureLod(skins, vec3(at, surface), max(0.0, min(log2(max(fine.x, fine.y)), 2.6) - halves()));
-                    there = clamp((strip.a - 0.45) / max(fwidth(strip.a), 0.05) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(330.0, 520.0, length(vSeen)));
+                    there = clamp((strip.a - 0.45) / max(fwidth(strip.a), 0.05) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(${STRIPS_M[0]}.0, ${STRIPS_M[1]}.0, length(vSeen)));
                     if (there < 0.05) discard;
                     c = mix(vColor * strip.rgb * 2.0, strip.rgb, smoothstep(0.84, 0.97, strip.a));
                 } else if (surface == ${SURFACE.water}.0) {
