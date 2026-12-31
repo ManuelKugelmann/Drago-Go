@@ -9,7 +9,7 @@ import { MOST_TREATS, addTreat, treatsOf, useTreat } from '../care/treats.js';
 import { createAsk } from '../clear/ask.js';
 import { pickSpecies } from '../data/dragons.js';
 import { LIGHTS } from '../data/light.js';
-import { GOODS, MARKET, STALLS } from '../data/market.js';
+import { GOODS, LAMPLIT, MARKET, STALLS } from '../data/market.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { createLean } from '../encounter/lean.js';
 import { emit } from '../events.js';
@@ -69,7 +69,7 @@ export async function openMarket({ friend, grade, list = null }) {
         asSignpost(back);
         const dark = darkNow(), light = blendLight(dark, (name) => LIGHTS[name]);
         lightSigns(screen, dark);
-        hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things });
+        hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things, seller: blendLight(dark, (name) => LAMPLIT[name]) });
 
         let over = false, deal = null, tried = 0, turn = 0, last = '', dealt = 0; // dealt: right answers and things paid; deal: { good, many } that is being bought, or { question }; turn: so many deals so far, one id for each question
         let name = 'fruit', stall = setUp(name); // where the child stands
