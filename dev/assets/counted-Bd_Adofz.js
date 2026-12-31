@@ -1,0 +1,1 @@
+import{Ec as e,Hi as t}from"./index-aCmNz-U4.js";function n(n,r,i=``){n&&e(r?`task:right`:`task:missed`,{chapter:n,fact:t(i)})}export{n as t};
