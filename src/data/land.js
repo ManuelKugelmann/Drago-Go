@@ -28,11 +28,14 @@ export const CLODS = { push: 0.22 };
 export const DIG = { blade: 0.75, roomy: 0.8, uneven: 0.09, uneasy: 0.9, fine: 4, far: 0.375 };
 
 /** How holes look (land/hollows.js). crumb: smaller ones and smaller rests of ground in them are not drawn, cells. shade: the ground's own shape on the wall behind it, one over the other; edge: the hole's shape on the
- *  ground round it: [px to the right, px further down, colour]. Further down it lies on the floors, further up on what hangs over. */
+ *  ground round it: [px to the right, px further down, colour]. Further down it lies on the floors, further up on what hangs over.
+ *  beyond: the shade on the lawn that is seen over an open hole, so that it lies behind it; lip: the shade under its edge, on the wall: [px further down, colour]. */
 export const HOLLOW = {
     crumb: 0.12,
     shade: [[3, 4, 'rgb(12 6 3 / 0.3)'], [5, 9, 'rgb(12 6 3 / 0.2)'], [7, 15, 'rgb(12 6 3 / 0.15)'], [9, 23, 'rgb(12 6 3 / 0.1)'], [-3, -2, 'rgb(12 6 3 / 0.16)']],
     edge: [[-2, -11, 'rgb(36 20 10 / 0.1)'], [-1, -6, 'rgb(36 20 10 / 0.16)'], [-1, -2, 'rgb(36 20 10 / 0.45)'], [1, 13, 'rgb(244 206 150 / 0.07)'], [1, 7, 'rgb(244 206 150 / 0.1)'], [1, 3, 'rgb(250 216 164 / 0.26)']],
+    beyond: [[-14, 'rgb(22 30 16 / 0.07)'], [-11, 'rgb(22 30 16 / 0.08)'], [-8, 'rgb(22 30 16 / 0.1)'], [-5, 'rgb(22 30 16 / 0.12)'], [-3, 'rgb(22 30 16 / 0.12)'], [-1, 'rgb(22 24 12 / 0.14)']],
+    lip: [[3, 'rgb(12 6 3 / 0.4)'], [8, 'rgb(12 6 3 / 0.22)'], [15, 'rgb(12 6 3 / 0.14)'], [24, 'rgb(12 6 3 / 0.1)']],
 };
 
 /** What lies in the ground in lumps: a box of the land holds at most one, with a cell of earth around it, so two never touch. */
