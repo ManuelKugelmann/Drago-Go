@@ -10,8 +10,10 @@
 .kitchen > * { --u: min(1cqw, 0.64cqh); position: absolute; left: 0; right: 0; }
 
 .kitchen-slate {
+    --high: 27cqh;
+    --asks: calc(0.45 * (var(--high) - 4.8 * var(--u))); /* the height for what is asked and what it comes to */
     top: 0;
-    height: 27cqh;
+    height: var(--high);
     max-width: 420px;
     margin-inline: auto;
     padding: calc(1.6 * var(--u)) calc(4 * var(--u));
@@ -30,18 +32,19 @@
 .kitchen-slate .kitchen-meal { top: 5%; height: 20%; display: flex; align-items: center; gap: calc(2 * var(--u)); font-size: max(13px, calc(4.7 * var(--u))); color: #cfe0d2; }
 .kitchen-meal > span:first-child { flex: 1; text-align: left; }
 .kitchen-meal .lights { --lamp: 18px; }
-.kitchen-slate .kitchen-ask { top: 25%; height: 42%; align-content: center; font-size: calc(7.8 * var(--u)); font-weight: 700; line-height: 1.12; text-wrap: balance; }
-.kitchen-slate .kitchen-ask[data-long='1'] { font-size: calc(5.8 * var(--u)); }
-.kitchen-slate .kitchen-ask[data-long='2'] { font-size: calc(5.1 * var(--u)); }
+/* as large as its lines have room above the chalk line: two of them, or three */
+.kitchen-slate .kitchen-ask { top: 24%; height: 45%; align-content: center; font-size: min(7.8 * var(--u), var(--asks) / 2.64); font-weight: 700; line-height: 1.12; text-wrap: balance; }
+.kitchen-slate .kitchen-ask[data-long='1'] { font-size: min(5.8 * var(--u), var(--asks) / 2.64); }
+.kitchen-slate .kitchen-ask[data-long='2'] { font-size: min(5.1 * var(--u), var(--asks) / 3.76); }
 /* two bills and a question, a line each; what it comes to stands behind the question */
-.kitchen-slate .kitchen-ask[data-long='3'] { font-size: calc(4.7 * var(--u)); white-space: pre-line; text-wrap: nowrap; }
+.kitchen-slate .kitchen-ask[data-long='3'] { font-size: min(4.7 * var(--u), var(--asks) / 3.76); white-space: pre-line; text-wrap: nowrap; }
 .kitchen-slate .kitchen-ask[data-long='3'] em { display: inline; }
 .kitchen-ask span { color: #ffd98a; }
 .kitchen-ask em { display: block; font-style: normal; color: #a9e4b4; white-space: nowrap; }
 .kitchen-ask em.soon { visibility: hidden; }
 .kitchen-meal .kitchen-about { color: #ffd98a; font-weight: 700; }
 /* what is in the pot, under a chalk line */
-.kitchen-slate .kitchen-in { top: 67%; height: 29%; padding-top: 1%; border-top: 2px dashed rgb(246 244 232 / 0.35); align-content: center; font-size: max(13px, calc(4.6 * var(--u))); font-weight: 600; line-height: 1.08; text-wrap: balance; }
+.kitchen-slate .kitchen-in { top: 69%; height: 28%; padding-top: 1%; border-top: 2px dashed rgb(246 244 232 / 0.35); align-content: center; font-size: max(13px, calc(4.6 * var(--u))); font-weight: 600; line-height: 1.08; text-wrap: balance; }
 .kitchen-in.none { font-weight: 400; color: #cfe0d2; }
 
 .kitchen-hearth { top: 28cqh; height: 34cqh; max-width: 420px; margin-inline: auto; container-type: size; }
@@ -155,7 +158,7 @@
     .kitchen-view { right: calc(-14 * var(--vw)); bottom: min(0px, 34 * var(--vh) - 18 * var(--vw)); } /* the fire burns between slate and pot, and the dragon stands on the same stones in every width */
     .kitchen { flex-basis: 200px; }
     .kitchen > * { --u: min(0.5cqw, 1.05cqh); }
-    .kitchen-slate { right: 51cqw; height: 54cqh; padding-inline: 8px; }
+    .kitchen-slate { --high: 54cqh; right: 51cqw; padding-inline: 8px; }
     .kitchen-slate p { left: 9px; right: 9px; }
     .kitchen-slate .kitchen-meal { padding-left: 28px; } /* beside the question mark, which hangs over the corner */
     .kitchen-hearth { left: 51cqw; top: 6cqh; height: 58cqh; }
@@ -170,7 +173,7 @@
 }
 /* a very small window: the recipe needs more of the height */
 @container game (max-height: 480px) and (orientation: portrait) {
-    .kitchen-slate { height: 32cqh; }
+    .kitchen-slate { --high: 32cqh; }
     .kitchen-hearth { top: 33cqh; height: 29cqh; }
 }
 @container game (min-width: 600px) and (min-height: 700px) {
