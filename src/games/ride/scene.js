@@ -135,14 +135,16 @@ function plants(ctx, scene, track, lane, x0, x1) {
     }
 }
 
-const STREWN = { from: 58, apart: 74, every: 120, share: 0.52 }; // world units: under the edge of the slope, from row to row, from place to place; how many places are taken
+const STREWN = { from: 58, apart: 74, every: 104 }; // world units: under the edge of the slope, from row to row, from place to place
+const PATCH = { places: 3, rows: 2, full: 0.36, dense: 0.88, bare: 0.14 }; // what grows stands together: so many places and rows are a patch, so many patches are full, and so many places are taken in a full one and in the others
 
 /** What grows on the front slope, in rows under its edge: the lower it stands the nearer it is, and the larger. */
 function strewn(ctx, scene, track, x0, x1, bottom) {
-    const { from, apart, every, share } = STREWN;
+    const { from, apart, every } = STREWN;
     for (let row = 0; row < 9; row++) for (let i = Math.floor(x0 / every) - 1; i <= Math.ceil(x1 / every); i++) {
         const seed = i * 13 + row * 5021;
-        if (hash(seed) > share) continue;
+        const patch = Math.floor((i + (Math.floor(row / PATCH.rows) % 2) * 1.5) / PATCH.places) * 37 + Math.floor(row / PATCH.rows) * 911;
+        if (hash(seed) > (hash(patch) < PATCH.full ? PATCH.dense : PATCH.bare)) continue;
         const x = (i + (row % 2) / 2 + hash(seed + 1) * 0.8) * every, down = from + (row + hash(seed + 2) * 0.7) * apart, side = 30 + down * 0.13;
         if (inChasm(track, 0, x)) continue;
         const y = heightAt(track, 0, x) + down + side * 0.6;
