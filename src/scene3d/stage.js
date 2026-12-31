@@ -10,6 +10,14 @@ import { levelRight, project, sheetAcross } from './maths.js';
 import { TURNING } from './season.js';
 import { SHINE, setShine, sunFrom } from './shine.js';
 
+// What a picture is looked up with. A phone may reckon mediump with 16 bits: then there are only some 2000 places in a picture, and the outlines of a larger painting break up into steps.
+const FINE = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+#define FINE highp
+#else
+#define FINE mediump
+#endif`;
+
 const SURFACE_VERTEX = `
 attribute vec3 a_position;
 uniform mat4 u_matrix, u_projector;
@@ -23,18 +31,18 @@ uniform vec4 u_light;
 vec3 lit(vec4 color, vec3 seen) { return min(mix(seen, vec3(dot(seen, vec3(0.3, 0.59, 0.11))), u_light.a) * u_light.rgb, color.a); }`;
 
 // u_sheet = (width, height, floor, lineY) of the draped picture (maths.js, drape).
-const SURFACE_FRAGMENT = `
+const SURFACE_FRAGMENT = `${FINE}
 precision mediump float;
 uniform sampler2D u_picture;
-uniform vec4 u_sheet;
+uniform FINE vec4 u_sheet;
 uniform float u_fade;
 ${LIT}
-varying vec4 v_seen;
+varying FINE vec4 v_seen;
 void main() {
-    vec2 at = v_seen.xy / v_seen.w;
+    FINE vec2 at = v_seen.xy / v_seen.w;
     // beside and above the picture it goes on as its own mirror image: a wide screen sees farther than the picture reaches
-    float down = abs(u_sheet.z - (at.y - u_sheet.w) / u_sheet.y);
-    float across = 1.0 - abs(mod(0.5 + at.x / u_sheet.x, 2.0) - 1.0);
+    FINE float down = abs(u_sheet.z - (at.y - u_sheet.w) / u_sheet.y);
+    FINE float across = 1.0 - abs(mod(0.5 + at.x / u_sheet.x, 2.0) - 1.0);
     // the picture runs out softly at its lower edge, from u_fade on
     vec4 color = texture2D(u_picture, vec2(across, down)) * (1.0 - smoothstep(u_fade, u_fade + 0.2, down));
     gl_FragColor = vec4(lit(color, color.rgb), color.a);
@@ -59,7 +67,7 @@ void main() {
 }`;
 
 // u_from_...: the colours of the place around the thing (around.js). u_shape: its form (blown.js); without one it is taken for a round thing.
-const SHEET_FRAGMENT = `
+const SHEET_FRAGMENT = `${FINE}
 precision mediump float;
 uniform sampler2D u_picture, u_shape;
 uniform float u_shaped, u_much, u_side, u_tinted; // it has a form; how much light falls anew; -1: the picture is mirrored; 1: it is lit already and only takes on the colours of the place
@@ -71,7 +79,7 @@ uniform float u_blades; // it stands in grass: so many blades before its foot, f
 ${LIT}
 ${SHINE}
 ${TURNING}
-varying vec2 v_uv;
+varying FINE vec2 v_uv;
 varying vec3 v_at;
 /** How much of this spot a row of blades hides. x: which blade; up: 0 at their roots, 1 where the highest one ends. Each has its own height, higher and lower ones stand together, and leans its own way. */
 float blade(float x, float up) {
@@ -108,11 +116,11 @@ varying vec2 v_uv;
 void main() { gl_Position = u_matrix * vec4(a_position, 1.0); v_uv = a_uv; }`;
 
 // A panel has hard edges: what is clearly see-through is left out, so it can hide what lies behind it and holes stay holes.
-const PANEL_FRAGMENT = `
+const PANEL_FRAGMENT = `${FINE}
 precision mediump float;
 uniform sampler2D u_picture;
 ${LIT}
-varying vec2 v_uv;
+varying FINE vec2 v_uv;
 void main() { vec4 color = texture2D(u_picture, v_uv); if (color.a < 0.5) discard; gl_FragColor = vec4(lit(color, color.rgb), color.a); }`;
 
 const MESH_VERTEX = `
@@ -133,21 +141,21 @@ void main() { v_at = a_position + u_move; gl_Position = u_matrix * vec4(v_at, 1.
 // u_forms = how deep the forms are, how strong the shine is, how small, 0; u_step = where the neighbours of a spot are in the picture.
 const FORMED = `
 uniform vec4 u_forms;
-uniform vec2 u_step;
+uniform FINE vec2 u_step;
 uniform vec3 u_eye;
 uniform sampler2D u_shape; // which way every spot faces, and in blue how much it shines by itself, where the painting has such a picture (scripts/shape-places.py)
 uniform float u_shaped; // 1: it has one. Then the painting is as it was painted while the sun stands where the painter had it, and is lit anew when it does not
 uniform float u_pulse; // how strongly what shines by itself does so right now, around 1
 ${SHINE}
-float high(vec2 uv) { return brightness(texture2D(u_picture, uv).rgb); }
-vec3 formed(vec4 color, vec2 uv, vec3 at) {
+float high(FINE vec2 uv) { return brightness(texture2D(u_picture, uv).rgb); }
+vec3 formed(vec4 color, FINE vec2 uv, vec3 at) {
     if (u_forms.x <= 0.0) return color.rgb;
     if (u_shaped > 0.5) {
         vec3 faces = facesOf(texture2D(u_shape, uv).rg);
         float spark = pow(max(0.0, dot(faces, normalize(u_sun + normalize(u_eye - at)))), u_forms.z), bright = brightness(color.rgb) / max(color.a, 0.01);
         return color.rgb * turned(color.rgb, faces, u_forms.x) + color.a * u_forms.y * spark * smoothstep(0.1, 0.5, bright) * (1.0 - bright);
     }
-    vec2 x = vec2(u_step.x, 0.0), y = vec2(0.0, u_step.y);
+    FINE vec2 x = vec2(u_step.x, 0.0), y = vec2(0.0, u_step.y);
     vec3 normal = normalize(vec3((vec2(high(uv - x), high(uv + y)) - vec2(high(uv + x), high(uv - y))) * u_forms.x, 1.0));
     float shine = pow(max(0.0, dot(normal, normalize(u_sun + normalize(u_eye - at)))), u_forms.z);
     return color.rgb * (1.0 + clamp(dot(normal, u_sun) - u_sun.z, -0.34, 0.42)) + color.a * u_forms.y * shine * smoothstep(0.3, 0.75, dot(color.rgb, vec3(0.3, 0.59, 0.11)));
@@ -155,7 +163,7 @@ vec3 formed(vec4 color, vec2 uv, vec3 at) {
 
 // u_air = where the air begins to lie over things, and where nothing else is left. Outside u_field (x0, z0, x1, z1) u_mist holds instead,
 // its third number world units beyond the rim (airAt in air.js is the same sum).
-const MESH_FRAGMENT = `
+const MESH_FRAGMENT = `${FINE}
 precision mediump float;
 uniform sampler2D u_picture;
 uniform vec3 u_haze;
@@ -167,7 +175,7 @@ uniform float u_glow; // 1: the picture is light and only makes brighter what li
 ${LIT}
 ${FORMED}
 ${TURNING}
-varying vec2 v_uv;
+varying FINE vec2 v_uv;
 varying vec4 v_color;
 varying float v_far;
 varying vec3 v_at;
