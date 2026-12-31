@@ -6,7 +6,7 @@ import { fidelity } from '../fidelity.js';
 import { SUMMER } from '../map/three/seasons.js';
 import { sizeOf } from '../unpacked.js';
 import { airAt } from './air.js';
-import { levelRight, project, sheetAcross } from './maths.js';
+import { WALKED_TO, levelRight, project, sheetAcross } from './maths.js';
 import { TURNING } from './season.js';
 import { SHINE, setShine, sunFrom } from './shine.js';
 
@@ -22,7 +22,7 @@ const FINE = `
 // inwards, the more the farther aside. u_walk.xy: how much of that, across and up; 0: the eye stands still.
 const WALKED = `
 uniform vec3 u_walk;
-vec4 walked(vec4 at) { at.xy *= 1.0 - u_walk.xy * (1.0 - u_walk.z / at.w); return at; }`;
+vec4 walked(vec4 at) { at.xy *= 1.0 - u_walk.xy * (1.0 - u_walk.z / clamp(at.w, 0.1 * u_walk.z + 0.001, ${WALKED_TO} * u_walk.z + 0.002)); return at; }`;
 
 const SURFACE_VERTEX = `${WALKED}
 attribute vec3 a_position;
@@ -138,8 +138,9 @@ uniform vec3 u_move;
 varying vec2 v_uv;
 varying vec4 v_color;
 varying float v_far;
+varying vec2 v_on;
 varying vec3 v_at;
-void main() { v_at = a_position + u_move; gl_Position = walked(u_matrix * vec4(v_at, 1.0)); v_uv = a_uv; v_color = a_color; v_far = gl_Position.w; }`;
+void main() { v_at = a_position + u_move; gl_Position = walked(u_matrix * vec4(v_at, 1.0)); v_uv = a_uv; v_color = a_color; v_far = gl_Position.w; v_on = gl_Position.xy; }`;
 
 // What is painted has a form: light spots stand out, dark ones lie deep. Its slope gives the normal of a spot (pictures are painted upright and
 // face the child, so right and up in the picture are right and up in the world); the sides towards the sun are lighter, and what is smooth shines
@@ -193,6 +194,7 @@ ${TURNING}
 varying FINE vec2 v_uv;
 varying vec4 v_color;
 varying float v_far;
+varying vec2 v_on;
 varying vec3 v_at;
 void main() {
     FINE vec2 uv = v_uv;
@@ -226,7 +228,8 @@ void main() {
     if (u_living > 0.5) { // light on the crests, in the colour of the hour; and the shadows of the clouds, which drift over all that is not sky
         seen += crest * 0.09 * u_light.rgb * color.a;
         seen *= 1.0 + 0.08 * falls;
-        seen *= 1.0 - u_airs.z * (1.0 - moves.b) * smoothstep(0.25, 0.9, 0.5 + 0.5 * sin(v_at.x * 0.5 + v_at.z * 0.35 - u_airs.x)) * (0.5 + 0.5 * sin(v_at.x * 0.21 - v_at.z * 0.47 + 1.3));
+        FINE vec2 on = v_on / v_far; // where it is seen in the window, not where it stands: the net of a painting is coarse, and a shadow that went by its depth would show every piece of it between a near trunk and the far haze
+        seen *= 1.0 - u_airs.z * (1.0 - moves.b) * smoothstep(0.25, 0.9, 0.5 + 0.5 * sin(on.x * 2.6 + on.y * 1.7 - u_airs.x)) * (0.5 + 0.5 * sin(on.x * 1.1 - on.y * 2.3 + 1.3));
     }
     vec2 reach = mix(u_air, u_mist.xy, smoothstep(0.0, u_mist.z, length(max(max(u_field.xy - v_at.xz, v_at.xz - u_field.zw), 0.0))));
     gl_FragColor = vec4(mix(seen, u_haze * color.a * (1.0 - u_glow), smoothstep(reach.x, reach.y, v_far)), color.a * (1.0 - u_glow));

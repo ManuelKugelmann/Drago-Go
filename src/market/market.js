@@ -46,6 +46,7 @@ import { besideOf, drawn, letGo, setOut, walked, wayTo } from './stroll.js';
 import { createTill } from './till.js';
 import { createWeighing } from './weighing.js';
 
+const GLIDES = 480; // ms until the eye has arrived (kit/nearer.css)
 const DAY = 864e5, AN_ORDER = 500, TRIES = 3, LAY_MS = 420, BYE_MS = 2200, STILL_MS = 66, FAR = 0.18; // cents for what was weighed; tries until a way to pay is shown; from coin to coin then; how much of a step the square moves
 const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x}px;top:${y}px;width:${width}px;height:${height}px`; };
 
@@ -64,7 +65,7 @@ export async function openMarket({ friend, grade, list = null }) {
         screen.setAttribute('aria-labelledby', 'market-title');
         title.id = 'market-title';
         says.setAttribute('aria-live', 'polite');
-        speaks(says, () => (screen.classList.contains('across') ? mouthIn(stall.stands, says) : undefined)); // upright the seller stands right under its words (market.css)
+        const voice = speaks(says, () => (screen.classList.contains('across') ? mouthIn(stall.stands, says) : undefined)); // upright the seller stands right under its words (market.css)
         header.append(title, back);
         asSignpost(back);
         const dark = darkNow(), light = blendLight(dark, (name) => LIGHTS[name]);
@@ -84,8 +85,8 @@ export async function openMarket({ friend, grade, list = null }) {
             earn(chapter) { learned(); money += AN_ORDER; if (chapter) emit('task:right', { chapter }); },
         });
         till.node.append(weighing.node);
-        const scene = createNearer(square, stall.node, spot);
-        screen.append(scene.node, till.node, header, says);
+        const bench = Object.assign(element('img', 'market-bench'), { alt: '', draggable: false }), scene = createNearer(square, stall.node, spot, bench, till.node);
+        screen.append(scene.node, header, says);
         const sheet = wanted && createSheet();
         if (sheet) { sheet.show(wanted.rows); screen.classList.add('errands'); header.after(sheet.node); }
         document.body.append(screen);
@@ -94,6 +95,12 @@ export async function openMarket({ friend, grade, list = null }) {
         const live = friend ? mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, facing: toStall(), look: 'child', place: { name: 'town', much: light.thrown } }) : null;
 
         // ---------- what is said and done ----------
+        let eye = 'around'; // where the eye is: 'around', or at one of the places of layout.js: 'near' the table, or there while something 'asks'
+        function goTo(where) {
+            eye = where;
+            if (where === 'around') scene.rest(); else scene.to(place.table[where]);
+            setTimeout(() => { if (!over) voice.again(); }, GLIDES);
+        }
         function say(text) { says.textContent = heldNumbers(text); says.hidden = false; stall.live.action('talk', { seconds: 1.6 }); }
         /** Nothing is being dealt: the basket stands on the table. */
         function rest(line = null) {
@@ -102,6 +109,7 @@ export async function openMarket({ friend, grade, list = null }) {
             ask.close();
             till.clear();
             stall.price(null);
+            goTo('around');
             if (STALLS[name].scales) {
                 till.weigh(money);
                 weighing.rest();
@@ -115,7 +123,7 @@ export async function openMarket({ friend, grade, list = null }) {
         function put(make, sold = {}) {
             deal = { ...sold, make };
             says.hidden = true;
-            scene.rest();
+            goTo('asks');
             anew();
             ask.open((turn += 1));
         }
@@ -155,7 +163,7 @@ export async function openMarket({ friend, grade, list = null }) {
         /** What lies on the counter is tapped: one piece more is taken. */
         function take(good) {
             if (over || walk || ask.at()) return;
-            if (STALLS[name].scales) return weighing.start(good);
+            if (STALLS[name].scales) { goTo('near'); return weighing.start(good); }
             const many = deal?.good === good ? deal.many + 1 : 1, { asks } = prices[good];
             stall.price(`je\u00a0${euros(asks)}`);
             if (roomFor(good, basket) < many) return say(MARKET.full);
@@ -166,6 +174,7 @@ export async function openMarket({ friend, grade, list = null }) {
         }
         function putBack() { if (deal.many > 1) order(deal.good, deal.many - 1); else rest(); }
         function order(good, many) {
+            if (eye !== 'near') goTo('near');
             deal = { good, many };
             till.pay(good, many);
             say((many > 1 ? MARKET.lay : MARKET.layOne)(counted(good, many), euros(prices[good].asks)));
@@ -244,7 +253,7 @@ export async function openMarket({ friend, grade, list = null }) {
         /** To a stall beside this one: both stand there until the child has arrived. */
         function startFor(to) {
             const next = setUp(to);
-            scene.rest();
+            goTo('around');
             walk = { ...setOut(), to, stall: next, trod: 0 };
             says.hidden = true;
             stall.node.after(next.node);
@@ -272,9 +281,10 @@ export async function openMarket({ friend, grade, list = null }) {
             says.hidden = !says.textContent;
         }
         const letGrip = gripPicture(scene.node, {
-            may: free,
+            may: () => !over,
             move(from, to, times) {
                 if (!walk && scene.move(from, to, times)) return;
+                if (!walk && !free()) return;
                 const moved = (to[0] - from[0]) / place.unit, beside = walk || !moved ? null : besideOf(name, -Math.sign(moved));
                 if (beside) startFor(beside);
                 if (!walk) return;
@@ -289,7 +299,7 @@ export async function openMarket({ friend, grade, list = null }) {
         function lay() {
             const next = layoutOf(screen.clientWidth, screen.clientHeight, name), first = place?.across !== next.across;
             place = next;
-            scene.rest();
+            if (eye === 'around') scene.rest(); else scene.to(place.table[eye], false);
             screen.classList.toggle('across', place.across);
             if (first) {
                 stopMoving();
@@ -301,7 +311,11 @@ export async function openMarket({ friend, grade, list = null }) {
             }
             px(square, place.square);
             px(stall.node, place.stall);
-            px(till.node, place.table);
+            const { picture, box, zoom } = place.table;
+            if (first) bench.src = artPath(picture.art);
+            px(bench, picture);
+            px(till.node, { x: box.x, y: box.y, width: box.width * zoom, height: box.height * zoom }); // laid out as large as it is seen by the eye that has come near, so its letters are sharp there
+            till.node.style.scale = 1 / zoom;
             stall.node.style.setProperty('--scale', place.scale);
             screen.style.setProperty('--awning', `${place.awning}px`);
             const { x, foot, tall } = place.friend, high = tall / 0.85, wide = high * 1.5, floor = parseFloat(spot.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
@@ -326,29 +340,35 @@ export async function openMarket({ friend, grade, list = null }) {
         let nearer = 9;
         let was = performance.now();
         const loop = createLoop((time) => {
-            const passed = Math.min(0.1, (time - was) / 1000), eye = -lean.at(passed) * ASIDE;
+            const passed = Math.min(0.1, (time - was) / 1000), aside = -lean.at(passed) * ASIDE;
             was = time;
             if (walk) go(passed);
-            if (!walk && Math.abs(eye - nearer) < 0.0004) return STILL_MS;
-            nearer = walk ? 9 : eye;
+            if (!walk && Math.abs(aside - nearer) < 0.0004) return STILL_MS;
+            nearer = walk ? 9 : aside;
             const shift = (node, metres, unit) => { node.style.translate = `${(metres * unit).toFixed(1)}px 0`; }, ends = names.map((one) => ROW[one].at), middle = (Math.min(...ends) + Math.max(...ends)) / 2, half = Math.max(...ends) - middle;
-            shift(square, eye * FAR + (middle - at) * Math.min(FAR, (place.square.spare * 0.45) / (half * place.unit)), place.unit);
-            shift(stall.node, eye + ROW[name].at - at, place.unit);
-            if (walk) shift(walk.stall.node, eye + ROW[walk.to].at - at, place.unit);
-            shift(spot, eye, place.unit * 1.12);
-            shift(till.node, eye, place.unit * 1.7);
+            shift(square, aside * FAR + (middle - at) * Math.min(FAR, (place.square.spare * 0.45) / (half * place.unit)), place.unit);
+            shift(stall.node, aside + ROW[name].at - at, place.unit);
+            if (walk) shift(walk.stall.node, aside + ROW[walk.to].at - at, place.unit);
+            shift(spot, aside, place.unit * 1.12);
+            for (const node of [bench, till.node]) shift(node, aside, place.unit * 1.7);
             return 0;
         }, () => topScreenLately() !== screen);
         const watcher = new ResizeObserver(lay);
         lay();
         watcher.observe(screen);
         rest();
-        appear(screen, Promise.all([stall.ready, painted, pictures(['market/table'])])).then(() => {
+        appear(screen, Promise.all([stall.ready, painted, bench.decode().catch(() => {})])).then(() => {
             if (over) return;
             loop.start();
             pictures([...SCALES_ART, ...names.filter((one) => one !== name).flatMap(artOf)]); // what the other stalls show is there before the child comes to them
         });
         says.addEventListener('click', () => { if (!deal) says.hidden = true; });
+        // while something is reckoned on the table it is tapped to come near to it, and all that lies behind it to go back
+        scene.node.addEventListener('click', ({ target }) => {
+            if (over || walk || target.closest('button')) return;
+            const near = till.node.contains(target);
+            if (near !== scene.on() && (!near || till.node.dataset.shows !== 'basket')) goTo(near ? (ask.at() ? 'asks' : 'near') : 'around');
+        });
 
         function leave() {
             letGrip();

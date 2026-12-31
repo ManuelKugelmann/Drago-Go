@@ -1,18 +1,19 @@
 // A place of the page that fills the window and comes nearer with two fingers, or the wheel; one finger then moves it about. Its things keep their places in it.
 import './nearer.css';
 import { element } from '../base/dom.js';
+import { calm } from '../calm.js';
 import { gripped, shiftOf } from './pan.js';
 
 const NEAREST = 1.8; // nearer than that a painting is only a blur
 
-/** -> { node: what is gripped (grip.js), inside: what comes nearer, on(): whether it is near, move(from, to, times): as grip.js tells it -> whether it was meant for this, rest(): glides back } */
+/** -> { node: what is gripped (grip.js), inside: what comes nearer, on(): whether it is near, move(from, to, times): as grip.js tells it -> whether it was meant for this, rest(): glides back, to(camera): glides to a place of it (pan.js) } */
 export function createNearer(...things) {
     const node = element('div', 'nearer'), inside = element('div', 'nearer-inside');
     let look = null;
     inside.append(...things);
     node.append(inside);
     function show(next, glides) {
-        inside.classList.toggle('glides', glides);
+        inside.classList.toggle('glides', glides && !calm());
         look = next?.zoom > 1.001 ? next : null;
         inside.style.transform = look ? shiftOf(look, node.clientWidth, node.clientHeight) : '';
     }
@@ -26,5 +27,6 @@ export function createNearer(...things) {
             return true;
         },
         rest() { if (look) show(null, true); },
+        to(camera, glides = true) { show(camera, glides); },
     };
 }

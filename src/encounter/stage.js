@@ -178,8 +178,8 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
 
     const air = [1, 3, 5].map((i) => parseInt(scene.sky[1].slice(i, i + 2), 16) / 255);
     const seen = (card) => pictures.get(card.art); // a card whose picture is missing is simply not there
-    // no rock of the painting goes through a card; what lies in the ground may be cut by it
-    const standing = (card, x, width) => (card.below ? null : standApart(things, { x, z: card.z, width, height: card.height })) ?? { x, z: card.z };
+    // no rock of the painting goes through a card, least of all through what the dragon hides behind; what lies in the ground may be cut by it
+    const standing = (card, x, width) => (card.below ? null : standApart(things, { x, z: card.z, width, height: card.height, whole: card.role === 'hide' })) ?? { x, z: card.z };
     let rests = []; // the stones where it hides (restOn)
     const onStone = (x, z) => standsAt([...slabs, ...rests], x, z) > 0; // a picture that reaches below its feet has to lie on the stone there, not in it
     const stood = ([x, y, z]) => [x, y + (standsAt([...slabs, ...rests], x, z) || (ground?.heightAt(x, z) ?? 0)), z]; // on a stone, else on the painted ground

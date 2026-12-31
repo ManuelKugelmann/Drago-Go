@@ -100,3 +100,6 @@ export function windowCamera({ eye, window, near = 1, far = 20000 }) {
     const move = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -ex, -ey, -ez, 1];
     return { eye, window, right: [1, 0, 0], up: [0, 1, 0], forward: [0, 0, -1], matrix: multiply(frustum, move) };
 }
+
+/** An eye that walks along a painting (view.walk, stage.js): what lies so many times farther away than the painting itself, or still farther, moves no more than that, else what is seen through an opening would end beside it. */
+export const WALKED_TO = 1.25;

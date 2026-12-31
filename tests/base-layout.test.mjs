@@ -130,11 +130,11 @@ test('seen from where the eye rests the painting lies on its body exactly as it 
     const { positions, uvs } = netMesh(HOLLOW, { columns: 2, rows: 1, far: [800, 900, 1000, 800, 900, 1000] });
     assert.equal(positions.length, 36);
     assert.equal(uvs.length, 24);
-    assert.equal(positions[2], HOLLOW.away - 800);
+    assert.deepEqual([positions[2], positions[20]], [HOLLOW.away - 900, HOLLOW.away - 800], 'the farther cell comes first: near rock is drawn over what lies behind it');
     // a painting beside it: its columns lie before the first one
     const beside = netMesh(HOLLOW, { columns: 2, rows: 1, from: -1, to: 2, far: [700, 800, 900, 1000, 700, 800, 900, 1000] }, [-1, 0], 1);
     assert.equal(beside.positions[2], HOLLOW.away - 699);
-    assert.ok(beside.positions[0] < positions[0] && beside.uvs[0] === 0 && Math.max(...beside.uvs) === 1);
+    assert.ok(beside.positions[0] < positions[18] && beside.uvs[0] === 0 && Math.max(...beside.uvs) === 1);
 });
 
 test('behind an opening there is more of the cavern than is seen of it', () => {
@@ -384,6 +384,7 @@ test('whoever moves the picture of the cavern walks along it: in the middle all 
     assert.equal(Math.abs(past(0, -300)), 0);
     assert.ok(past(100, -300) < 0 && past(-100, -300) > 0, 'what lies far back is seen nearer to the middle');
     assert.ok(past(100, 200) > 0, 'what stands before the wall farther from it');
+    assert.equal(past(100, -900), past(100, -2000), 'what is seen through an opening does not leave it');
     const wide = hollowOn(1920, 1080), aside = (all, view, width, height) => (walkIn(all, view, width, height)[0] * width) / 2 / all.unit / view.zoom;
     assert.ok(aside(wide, firstLook(wide, 1920, 1080), 1920, 1080) <= 130.001 && aside(seen, look, 360, 780) <= 130.001, 'never so far that much more is seen than was painted');
 });
@@ -392,4 +393,17 @@ test('a cell of the relief is cut along the edge of near rock, not through it', 
     const cut = (far) => trianglesOf((i, j) => far[j][i]).slice(0, 3).map(String);
     assert.deepEqual(cut([[1, 9], [1, 1]]), ['0,0', '0,1', '1,1'], 'the far corner is alone in its triangle');
     assert.deepEqual(cut([[9, 1], [1, 1]]), ['0,0', '0,1', '1,0']);
+});
+
+test('the painting of the cavern never ends inside the window, however far the eye walks along it, and with the phone tilted', () => {
+    const net = hollowRelief(), { columns, rows, from, to } = net, TILTED = [30, 14]; // units: hollow.js, ASIDE and a little sway, ABOVE
+    const most = (count, far) => Math.max(...Array.from({ length: count + 1 }, (_, i) => far(i))), back = (far) => 1 - HOLLOW.away / far;
+    const edges = [most(rows, (r) => knotAt(net, from, r)), most(rows, (r) => knotAt(net, to, r)), most(to - from, (c) => knotAt(net, from + c, 0)), most(to - from, (c) => knotAt(net, from + c, rows))].map(back);
+    for (const [w, h] of [[360, 640], [412, 915], [780, 360], [800, 1280], [1280, 800], [1920, 1080]]) for (const zoom of [1, 1.55, 2.2]) {
+        const seen = hollowOn(w, h), px = seen.unit * zoom, walk = walkIn(seen, { zoom }, w, h), halves = [w / 2 / px, h / 2 / px];
+        edges.forEach((share, i) => {
+            const axis = i >> 1, hidden = [seen.sides, seen.sides, seen.above, seen.below][i];
+            assert.ok((halves[axis] + hidden) * (1 - walk[axis] * share) - TILTED[axis] * share >= halves[axis], `${w}x${h}, ${zoom} times nearer: ${['left', 'right', 'upper', 'lower'][i]} edge`);
+        });
+    }
 });

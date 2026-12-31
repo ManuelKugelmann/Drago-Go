@@ -2,6 +2,7 @@
 // data/hollow.js; the camera that is moved over it: kit/pan.js.
 import { HOLLOW } from '../../data/hollow.js';
 import { within } from '../../kit/pan.js';
+import { WALKED_TO } from '../../scene3d/maths.js';
 import { boardBox } from './signs.js';
 
 const LOW = 480; // px: a window lower than this has little room for the things in front
@@ -65,7 +66,7 @@ const WALKED = [130, 60]; // units: so far aside, and up or down, the eye is of 
 /** camera: kit/pan.js. -> [across, up, distance] for view.walk of the stage (scene3d/stage.js): the nearer the picture, the more, since less of it is seen */
 export const walkIn = ({ unit }, { zoom }, width, height) => [...[width, height].map((side, i) => Math.min(1, (2 * WALKED[i] * unit * zoom) / side)), HOLLOW.away];
 /** How far from its place in the painting something is seen then, px as in hollowOn(). x, y: that place, z: as in HOLLOW.doors */
-export const walkedPast = ([across, up, away], { x: cx, y: cy }, x, y, z) => { const back = 1 - away / (away - z); return [(cx - x) * across * back, (cy - y) * up * back]; };
+export const walkedPast = ([across, up, away], { x: cx, y: cy }, x, y, z) => { const back = 1 - away / Math.min(away - z, WALKED_TO * away); return [(cx - x) * across * back, (cy - y) * up * back]; };
 
 /** Where the first, second, third dragon before an opening is seen. -> { x, y: of its feet, tall }, px as in hollowOn() */
 export function standsAt({ unit, middle }, id, place) {

@@ -31,17 +31,38 @@ const ACROSS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]], ALONG = [[0, 0]
 /** The two triangles of a cell, as corners [right, down]: cut so that near rock stays with near rock, else the edge of what stands before the rest gets teeth. far(right, down): how far away a corner is */
 export const trianglesOf = (far) => (Math.abs(far(0, 0) - far(1, 1)) < Math.abs(far(1, 0) - far(0, 1)) ? ALONG : ACROSS);
 
-/** -> { positions, uvs } for stage.mesh: two triangles for every cell of the net. part: [first, last knot of a row], the columns over which the picture lies; without it: the painting itself. nearer: so many units before it */
+const STEPS = 1024;
+/** The cells of a net between two of its columns, the farthest first: soft edges are drawn without depth, and near rock that leans over what lies behind it must come after that. -> [column, row] by turns */
+function farFirst(net, first, last) {
+    const { rows } = net, across = last - first, count = across * rows, far = new Float32Array(count), starts = new Uint32Array(STEPS + 1), cells = new Uint16Array(count * 2);
+    let least = Infinity, most = -Infinity;
+    for (let i = 0; i < count; i++) {
+        const column = first + (i % across), row = Math.floor(i / across);
+        far[i] = knotAt(net, column, row) + knotAt(net, column + 1, row) + knotAt(net, column, row + 1) + knotAt(net, column + 1, row + 1);
+        least = Math.min(least, far[i]);
+        most = Math.max(most, far[i]);
+    }
+    const step = (i) => Math.floor(((most - far[i]) / (most - least || 1)) * (STEPS - 1));
+    for (let i = 0; i < count; i++) starts[step(i) + 1] += 1;
+    for (let k = 0; k < STEPS; k++) starts[k + 1] += starts[k];
+    for (let i = 0; i < count; i++) cells.set([i % across, Math.floor(i / across)], 2 * starts[step(i)]++);
+    return cells;
+}
+
+/** -> { positions, uvs } for stage.mesh: two triangles for every cell of the net, the farthest first. part: [first, last knot of a row], the columns over which the picture lies; without it: the painting itself. nearer: so many units before it */
 export function netMesh(world, net, [first, last] = [0, net.columns], nearer = 0) {
-    const { columns, rows } = net, across = last - first;
+    const { columns, rows } = net, across = last - first, cells = farFirst(net, first, last);
     const positions = new Float32Array(across * rows * 18), uvs = new Float32Array(across * rows * 12);
     let p = 0, t = 0;
-    for (let row = 0; row < rows; row++) for (let column = first; column < last; column++) for (const [right, down] of trianglesOf((i, j) => knotAt(net, column + i, row + j))) {
-        positions.set(placeOf(world, (column + right) / columns, (row + down) / rows, knotAt(net, column + right, row + down) - nearer), p);
-        uvs[t] = (column + right - first) / across;
-        uvs[t + 1] = (row + down) / rows;
-        p += 3;
-        t += 2;
+    for (let i = 0; i < cells.length; i += 2) {
+        const column = first + cells[i], row = cells[i + 1];
+        for (const [right, down] of trianglesOf((a, b) => knotAt(net, column + a, row + b))) {
+            positions.set(placeOf(world, (column + right) / columns, (row + down) / rows, knotAt(net, column + right, row + down) - nearer), p);
+            uvs[t] = (column + right - first) / across;
+            uvs[t + 1] = (row + down) / rows;
+            p += 3;
+            t += 2;
+        }
     }
     return { positions, uvs };
 }
