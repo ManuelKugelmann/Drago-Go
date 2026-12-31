@@ -32,7 +32,7 @@ import { natureQuestion } from '../tasks/nature.js';
 import { heldNumbers } from '../tasks/question.js';
 import { showWork } from './effects.js';
 import { flatBed } from './flat.js';
-import { bubbleAt, MOUTH } from './bubble.js';
+import { bubbleAt, loweredTo, MOUTH } from './bubble.js';
 import { signsApart } from './layout.js';
 import { createFarmPlace } from './place.js';
 import { canvasWide } from '../scene3d/hillside.js';
@@ -169,6 +169,8 @@ export async function openFarm({ friend, grade }) {
             screen.style.setProperty('--bubble-left', `${at.left}px`);
             screen.style.setProperty('--bubble-wide', `${at.width}px`);
             screen.style.setProperty(at.side ? '--mouth' : '--tail', `${at.side ? at.mouth : at.tail}px`);
+            says.style.top = '';
+            if (place && !says.hidden && !at.side && !place.rear(here)) { const { y, tall } = place.dragonAt(here); says.style.top = `${loweredTo(says.offsetTop, y - MOUTH[1] * tall, says.offsetHeight)}px`; }
             says.classList.toggle('above', Boolean(at.side) && at.mouth > says.offsetTop + says.offsetHeight); // one short line ends higher than the mouth: its tip points down to it
             balloon.again();
         }
