@@ -79,6 +79,14 @@ function disc(scale) {
     return canvas;
 }
 
+/** Warm light on a painted ground: its own drawing stays, its green goes towards the one of the painting behind. */
+function sunlight(ctx, side, colour) {
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, side, side);
+    ctx.globalCompositeOperation = 'source-over';
+}
+
 /** The pieces of the grass on the ridge (ridge.js) on one sheet: a column for every kind, a row for every colour of caps; in its field a piece has its middle PIECE / 2 + ASIDE from the left and its ridge TALL from the top. */
 function ridgePieces(scale, caps, ink) {
     const { canvas, ctx } = sheet(FIELD.wide * KINDS, FIELD.high * caps.length, scale);
@@ -147,7 +155,7 @@ function flag(scale, light, dark) { // a pennant 56 wide, 35 high
  * -> resolves to the painter once the pictures are there, or to null.
  */
 export async function createPainter(theme, hour = null) {
-    const { far, horizon, goesOn, ground, back, plants, rock, strewn, ridge = 'drift' } = theme.look, edge = EDGES[ridge];
+    const { far, horizon, goesOn, ground, back, plants, rock, strewn, warmth, ridge = 'drift' } = theme.look, edge = EDGES[ridge];
     // the land far behind: its painting for this shape of window, and what stands nearer in it over that
     let land = paintingFor(far, window.innerWidth, window.innerHeight), stale = false;
     const layersOf = async ({ art, near }) => (await Promise.all([art, near].filter(Boolean).map(picture))).filter(Boolean);
@@ -176,10 +184,10 @@ export async function createPainter(theme, hour = null) {
         if (end < high) behind.ctx.drawImage(layers[0], 0, layers[0].naturalHeight - 1, layers[0].naturalWidth, 1, 0, end - 1, wide, high - end + 1);
         behind.ctx.fillStyle = shade(behind.ctx, 0, height, `${theme.sky[0]}18`, `${theme.sky[1]}48`); // a little air: the numbers have to stand out
         behind.ctx.fillRect(0, 0, wide, high);
-        const tile = (image) => { const { canvas, ctx } = sheet(TILE, TILE, k); ctx.drawImage(image, 0, 0, TILE, TILE); return { canvas: inHour(canvas, hour), grown: TILE / canvas.width, fills: null }; };
+        const tile = (image, lane) => { const { canvas, ctx } = sheet(TILE, TILE, k); ctx.drawImage(image, 0, 0, TILE, TILE); if (warmth) sunlight(ctx, TILE, warmth[lane]); return { canvas: inHour(canvas, hour), grown: TILE / canvas.width, fills: null }; };
         const pale = 'saturate(0.72) brightness(1.12)';
         made = {
-            k, width, high, wide, behind: inHour(behind.canvas, hour), floors: [tile(floor), tile(floorBack)],
+            k, width, high, wide, behind: inHour(behind.canvas, hour), floors: [tile(floor, 0), tile(floorBack, 1)],
             plants: [trees.map((tree) => inHour(standing(tree, PLANT, k), hour)), trees.map((tree) => inHour(standing(tree, PLANT, k, pale), hour))], // the rock in the way stays bright: it has to be seen
             small: small.map((one) => inHour(standing(one, SMALL, k), hour)),
             rocks: [standing(stone, ROCK, k), standing(stone, ROCK, k, pale)],
