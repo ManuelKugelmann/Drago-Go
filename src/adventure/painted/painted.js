@@ -37,7 +37,7 @@ import { createStill } from './still.js';
 import { createStirs } from './stirred.js';
 import { STIR } from './stir.js';
 
-const PIECE_PX = { full: 192, light: 128 }; // a thing's own picture
+const PIECE_PX = { full: 320, light: 128 }; // a thing's own picture
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
 const CLOSES = { kinds: ['gate', 'void'], fills: 0.75, least: 0.6, most: 1.3, look: 2 }; // what closes a gap in the rock is as wide as its gap: so much of it, in squares; at most so many squares the gap is looked for
 const FOOT = 0.1; // share of a thing's picture that lies under its foot
