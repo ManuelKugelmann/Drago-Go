@@ -63,14 +63,6 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
 }
 .start-dragon > canvas { filter: var(--light-dragon, none); } /* the light of the hour (data/hills.js) */
 
-.start-emoji {
-    display: block;
-    font-size: calc(var(--dragon) * 0.45);
-    line-height: 1;
-    /* it is only seen when the painted dragon does not come */
-    animation: float 3.2s ease-in-out infinite, start-late 0.4s 5s backwards;
-}
-
 .start h1 {
     margin: auto 0 0;
     font-family: var(--lettering);

@@ -499,11 +499,6 @@ body:has(> [role='dialog']) { overflow: hidden; }
 
 /* ---------- Motion ---------- */
 
-@keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
-}
-
 @keyframes twinkle {
     0%, 100% { transform: scale(0.7); opacity: 0.5; }
     50% { transform: scale(1.15); opacity: 1; }
@@ -519,7 +514,6 @@ body:has(> [role='dialog']) { overflow: hidden; }
 .unseen { content-visibility: hidden; } /* one that fills the window lies over it: not even its style is worked out until it is seen again */
 
 @media (prefers-reduced-motion: reduce) {
-    .start-emoji,
     .dragon-marker > * { animation: none; }
 }
 
