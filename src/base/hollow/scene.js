@@ -13,6 +13,7 @@ import { FLOORS } from '../../data/hollowFloors.js';
 import { SPILLS } from '../../data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../../data/hollowThings.js';
 import { LIGHTS } from '../../data/light.js';
+import { WORLDS } from '../../data/worlds.js';
 import { PLAIN_FROM, detail } from '../../fidelity.js';
 import { VIEW } from '../../hatch/shell.js';
 import { farAt, netMesh, placeOf, unpackFar } from '../../kit/net.js';
@@ -24,7 +25,8 @@ import { fitted, sceneRatio } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
-import { fireIn, lampsNear, lanternAt } from './lamps.js';
+import { hourIn } from '../world/hours.js';
+import { fireIn, lampsNear, lanternAt, seenInside } from './lamps.js';
 import { groupPictures, heapPictures, lying } from './heap.js';
 import { heapBefore, heapBox, heapInside, lampInside, pieceBehind, shadeInside, stonesAt, vistaBehind } from './relief.js';
 import { shadePicture } from './shade.js';
@@ -58,7 +60,7 @@ function plain(colour) {
 /**
  * canvas: fills the window. -> null where it cannot be shown, else {
  *   seen(numbers)      the window has another size (hollowOn of window.js); resolves when the picture hangs
- *   doors(list)        [{ id, vista: { art, part } (vista.js), state: 'open' | 'work' | 'rock', left: share of the stones that still lie there, light: colour or null }]
+ *   doors(list)        [{ id, view: of its room (data/base.js), vista: { art, part } (vista.js), state: 'open' | 'work' | 'rock', left: share of the stones that still lie there, light: colour or null }]
  *   signs(list)        [{ id, text, cost: in stars or 0, ready: its star gleams }]: the caverns whose board and things are seen, and what is written there
  *   live(list)         [{ id, room, place: 0.., picture: canvas of dragonImage, asleep }]
  *   travel(ways)       who is on the way or on a visit: friend id -> { at, tall, left, grounded, picture: canvas or null (the still one), changed: there is something else on it }
@@ -275,10 +277,11 @@ export async function createHollowScene(canvas) {
             stage.lightOn(`sun-${id}`, [1, 1, 1]);
         }
     }
-    /** The light a child has chosen for a cavern shines in it. */
+    /** What is seen through an opening is warm by night where a fire burns in there. The light a child has chosen for a cavern shines in it. */
     function lightCaverns() {
         if (!stage || !world) return;
-        for (const { id, light: chosen } of openings) {
+        for (const { id, view, light: chosen } of openings) {
+            stage.lightOn(`vista-${id}`, WORLDS[view] ? seenInside(light.place, hourIn(WORLDS[view], lamps).place) : null);
             if (!chosen) { stage.remove(`lamp-${id}`); continue; }
             if (!shines.has(chosen)) shines.set(chosen, shineOf(chosen));
             stage.mesh(`lamp-${id}`, lampInside(world, id, world.doors[id].high * LAMP_IN.size, blend(lamps, (name) => LAMP_IN.much[name])), shines.get(chosen), { soft: true, glow: true });
