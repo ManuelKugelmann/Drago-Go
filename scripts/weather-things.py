@@ -121,11 +121,20 @@ def moss(rgb, seen, seed, wide, colour, many):
     return rgb, whole
 
 
+def round_of(stands, post):
+    """0 at the sides of what stands there, 1 in its middle: what lies against a round post is seen lower in front. Wider things are flat."""
+    out, ends = np.zeros(len(stands), np.float32), np.flatnonzero(np.diff(np.concatenate([[0], stands.astype(np.int8), [0]])))
+    for a, b in zip(ends[::2], ends[1::2]):
+        if b - a < post: out[a:b] = 1 - np.linspace(-1, 1, b - a) ** 2
+    return out
+
+
 def sand(rgb, seen, seed, wide):
     """Blown against one side of the foot, and a little on the edges."""
     high, across = seen.shape
     foot, x, y = np.where(seen > .5)[0].max(), np.linspace(0, 1, across)[::1 if seed % 2 else -1], np.arange(high)[:, None]
-    line = foot - wide * (.45 + 2.1 * smooth(.35, 1, x) + .25 * noise((1, across), across * .22, seed, 2)[0])[None]
+    drift = .5 + 1.9 * smooth(.35, 1, x) + .3 * noise((1, across), across * .22, seed, 2)[0] + .3 * noise((1, across), wide * 2.2, seed + 6, 2)[0]
+    line = foot - wide * np.maximum(drift - .9 * round_of(seen[int(foot - 2 * wide):foot].max(0) > .5, wide * 9), .2)[None]
     deep = np.clip((y - line) / (2 * wide), 0, 1)
     rgb, seen = lay(rgb, seen, soft(smooth(-1.5, 1.5, y - line) * seen, 1), rgb_of(82 - 11 * deep + noise(seen.shape, high * .05, seed + 2, 2), 5, 34 - 2 * deep), .4)
     dust, deep = cap(seen, seed + 4, wide * .5, -.1, 0)

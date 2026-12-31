@@ -87,11 +87,12 @@ export const ringPicture = () => canvasOf(128, 128, (ctx) => {
     ctx.stroke();
 });
 
-export const shadowPicture = () => canvasOf(64, 64, (ctx) => {
-    const tone = ctx.createRadialGradient(32, 32, 4, 32, 32, 32);
-    tone.addColorStop(0, 'rgb(25 35 40 / 0.5)');
-    tone.addColorStop(0.6, 'rgb(25 35 40 / 0.3)');
-    tone.addColorStop(1, 'rgb(25 35 40 / 0)');
-    ctx.fillStyle = tone;
+/** tone: 'r g b', the colour of shadows in that land (look.js): one for grass looks green on sand. */
+export const shadowPicture = (tone) => canvasOf(64, 64, (ctx) => {
+    const soft = ctx.createRadialGradient(32, 32, 4, 32, 32, 32);
+    soft.addColorStop(0, `rgb(${tone} / 0.5)`);
+    soft.addColorStop(0.6, `rgb(${tone} / 0.3)`);
+    soft.addColorStop(1, `rgb(${tone} / 0)`);
+    ctx.fillStyle = soft;
     ctx.fillRect(0, 0, 64, 64);
 });

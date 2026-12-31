@@ -71,7 +71,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
     let stage = null;
     try { stage = still ? createStill(place.unit) : createStage(glass, { patient: true }); } catch (error) { console.warn(error); }
     if (!stage) return null;
-    const { cell, up } = place, { air, closed } = lookOf(island), shade = shadowPicture(), glint = shineOf(GLINT.colour), ringMark = ringPicture(), lean = createLean();
+    const { cell, up } = place, { air, closed, dark } = lookOf(island), shade = shadowPicture(dark), glint = shineOf(GLINT.colour), ringMark = ringPicture(), lean = createLean();
     const shown = new Map(), upright = new Map(), lain = new Map(), lights = new Map(), nightly = fadeOf(island.theme, 'night');
     const flatter = rowsCloser(place), small = place.unit.map((side) => Math.round((TONE.px * side) / Math.min(...place.unit)));
     const widths = new Map(), stirs = createStirs(stage), sights = SIGHTS[island.id] ?? [], tall = place.unit[1] / place.unit[0];
