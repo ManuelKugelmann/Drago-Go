@@ -8,7 +8,7 @@
 //   deep: its name in public/art/deep/, where the painting has depth of its own and goes on to both sides (<deep>-wide): the child moves the view over it (base/world/looking.js); wide: how wide all of that is, width / height, where it has wings (scripts/shape-wings.py), as far as both reach; `sides` and `wall` are only used without it.
 // sideLamps: { left, right } what shines on the things that stand aside.
 // ends: so much of the wide painting's width is not shown at either side, where nothing was painted that is worth seeing.
-// things: upright pictures that stand on the floor; light: their own instead of that of the hour; close: only seen close up, they grow while the camera comes near.
+// things: upright pictures that stand on the floor, or hang so high over it (y: their lower end); light: their own instead of that of the hour; close: only seen close up, they grow while the camera comes near.
 // light: { day, dusk, night } where it has another one than the hour outside (data/light.js): a fire of its own, sand, snow, and what shines inside the earth when it gets dark outside; there: { dusk } for the dragons and the
 //   things in it, as in data/meetings.js. glows, forms: as there, too: what shines near by, and how the light falls on the painted things. A fire is a list and shines at every hour; { dusk, night } comes up with the dark, steadily.
 // air: the colour of the mist at the far end of its painting, by day; far things melt into it, and it takes the light of the hour like they do. Without it they sink into the dark.
@@ -24,6 +24,8 @@ import { DUSK_THINGS, NIGHTS } from './light.js';
 const byFeet = (x, art, height) => ({ art, x, z: -3.68, height, close: true });
 // what grows there at every time, at the edges of the ground: every cavern has plants of its own (scripts/cave-plants.py)
 const grows = (art, x, z, height) => ({ art, x, z, height });
+// what hangs down from the rock: its upper end is out of sight, above the edge of the painting
+const hangs = (art, x, z, height) => ({ art, x, y: HOLLOWS[1] + (HOLLOWS[2] - z) * ABOVE - height, z, height });
 // a lantern that was set down: it is seen in its own light, at every hour
 const lantern = (x, z, height) => ({ art: 'things/lantern', x, z, height, light: [1, 0.97, 0.92] });
 
@@ -36,7 +38,7 @@ const flight = ({ eye, fov, horizon }) => ({
     inside: { eye, target: [eye[0], eye[1] - (0.5 - horizon) * 2 * Math.tan((fov * Math.PI) / 360) * LOOKS, eye[2] - LOOKS], fov: fov - 5 },
 });
 // The cavern of one kind of dragons (KIN in data/base.js). HOLLOWS: the eye of a painting with hollows to lie in at both sides of the way.
-const HOLLOWS = [0, 2.6, 4.4];
+const HOLLOWS = [0, 2.6, 4.4], ABOVE = 0.58; // and how steeply it looks up to the painting's upper edge
 // two nests in front, two far off, and two dragons on the way between them; nests: [x, lip, half] of the front left, front right, far right and far left one
 const homesBy = (nests) => {
     const [left, right, farRight, farLeft] = nests.map(([x, lip, half]) => ({ x, lip, half }));
@@ -184,3 +186,36 @@ export const WORLDS = {
 // The ways a dragon leads the child to (`shown` in DISCOVERIES, data/base.js), as long as they are blocked: like the one to the sea each is a cavern with nothing and nobody in it, in the painting of another one.
 const blocked = ({ picture, light, air, flight }) => ({ picture, light, air, flight, things: [], homes: [], seen: WORLDS.sea.seen });
 Object.assign(WORLDS, { garden: blocked(WORLDS['cave-forest']), station: blocked(WORLDS['cave-mountain']), world: blocked(WORLDS.nests) });
+
+// The further caverns of the nests (`inside` of a room in data/base.js): the same rock and nests, but each has plants, air and a sun of its own.
+const nests = ({ light, sun, ...own }) => ({ ...WORLDS.nests, ...own, light: { ...WORLDS.nests.light, ...light }, sun: { ...WORLDS.nests.sun, ...sun } });
+Object.assign(WORLDS, {
+    'nests-fern': nests({
+        air: [0.7, 0.75, 0.55], light: { day: [0.94, 0.99, 0.87] }, sun: { colour: '#fbdf7c' },
+        things: [
+            byFeet(-0.52, 'plants/fern', 0.3), byFeet(0.12, 'encounter/rock', 0.18),
+            grows('sprites/fern', -1.85, -12.3, 1.35), grows('plants/fern-2', 1.5, -12, 1.15), grows('plants/fern-2', -1.3, -2.6, 0.62),
+        ],
+    }),
+    'nests-moss': nests({
+        air: [0.7, 0.66, 0.74], light: { day: [0.96, 0.92, 1] }, sun: { colour: '#ffdcae' },
+        things: [
+            byFeet(-0.52, 'sprites/clover', 0.38), byFeet(0.12, 'encounter/rock', 0.18),
+            grows('sprites/valley-mushrooms', -1.85, -12.3, 1.5), grows('sprites/valley-mushroom', 1.5, -12, 1.2), grows('sprites/clover', -1.25, -2.6, 0.95),
+        ],
+    }),
+    'nests-ivy': nests({
+        air: [0.8, 0.66, 0.46], light: { day: [1.04, 0.95, 0.8] }, sun: { colour: '#ffc45e' },
+        things: [
+            byFeet(-0.52, 'adventure/spot-leaf-tangle', 0.26), byFeet(0.12, 'encounter/rock', 0.18),
+            hangs('base/hang-1', 0.25, -16, 7.4), hangs('base/hang-1', -2.15, -11, 6), grows('adventure/spot-leaf-tangle', 1.5, -12, 1.1),
+        ],
+    }),
+    'nests-wind': nests({
+        air: [0.76, 0.82, 0.84], light: { day: [0.93, 1, 1.1] }, sun: { colour: '#fff3cf' },
+        things: [
+            byFeet(-0.52, 'encounter/grass', 0.3), byFeet(0.12, 'encounter/rock', 0.18),
+            grows('sprites/grass-seed', -1.85, -12.3, 1.45), grows('sprites/grass-seed', 1.5, -12, 1.3), grows('sprites/grass-tall', -1.3, -2.6, 0.8),
+        ],
+    }),
+});

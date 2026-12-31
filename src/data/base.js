@@ -46,6 +46,7 @@ export const NATURE_THINGS = {
 
 // Every cavern there can ever be, each at its place in the rock from the beginning: the closed ones lie behind boulders.
 // view: its world (data/worlds.js), seen through the opening as public/art/base/view-<view>.webp (what leads out under the sky: base/hollow/vista.js).
+// inside: the world one comes into, where it is another one than its view: the same cavern with plants and light of its own.
 // toys: games that lie ready there, at the sides: whoever looks round finds them. nature: what a dragon asks about at the thing of NATURE_THINGS that stands there.
 // leads: through it one gets to that land of the map (map/lands.js). things: what stands in it and can be used (drawn by src/base/things.js). from: it is dug when so many dragons live here; kind: when so many of one kind do (KIN).
 export const ROOMS = [
@@ -58,10 +59,10 @@ export const ROOMS = [
     { id: 'station', view: 'station', name: 'Bahnhof', passage: true, things: [] },
     { id: 'world', view: 'world', name: 'Hohlwelt', passage: true, leads: 'hollow', things: [] },
     { id: 'sky', view: 'sky', name: 'Draußen', passage: true, leads: 'outside', things: [] },
-    { id: 'nest2', view: 'nests', name: 'Farnnester', from: 10, things: [] },
-    { id: 'nest3', view: 'nests', name: 'Moosnester', from: 16, things: [] },
-    { id: 'nest4', view: 'nests', name: 'Efeunester', from: 22, things: [] },
-    { id: 'nest5', view: 'nests', name: 'Windnester', from: 28, things: [] },
+    { id: 'nest2', view: 'nests', inside: 'nests-fern', name: 'Farnnester', from: 10, things: [] },
+    { id: 'nest3', view: 'nests', inside: 'nests-moss', name: 'Moosnester', from: 16, things: [] },
+    { id: 'nest4', view: 'nests', inside: 'nests-ivy', name: 'Efeunester', from: 22, things: [] },
+    { id: 'nest5', view: 'nests', inside: 'nests-wind', name: 'Windnester', from: 28, things: [] },
     ...Object.entries(KIN.names).map(([kind, name]) => ({ id: `cave-${kind}`, view: `cave-${kind}`, name, kind, things: [], toys: [AT_THE_SIDE[kind]], nature: NATURE_THERE[kind] })),
 ];
 

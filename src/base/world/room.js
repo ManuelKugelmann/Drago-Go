@@ -95,7 +95,7 @@ export function dragonBody(pose = 'stand', tall = TALL) {
 export const restingAt = (home, pose = 'lie') => posed(dragonBody(home.nest ? 'sit' : pose, home.tall), home.at, TURNS[looksFrom(home)]);
 
 /** What stands in the cavern on the ground and is not only seen close up. */
-export const thingsIn = (world) => world.things.filter((thing) => !thing.close).map(({ x, z, height }) => upright([x, 0, z], height * (height >= TREE ? TRUNK : WIDE), height));
+export const thingsIn = (world) => world.things.filter((thing) => !thing.close).map(({ x, y = 0, z, height }) => upright([x, y, z], height * (height >= TREE ? TRUNK : WIDE), height));
 
 // so often on its way it is asked for its room; how far aside it may go, in world units, the least first
 const LOOKS = 24, BOWS = [0, ...Array.from({ length: 40 }, (_, i) => (i % 2 ? -0.1 : 0.1) * (1 + (i >> 1)))];
