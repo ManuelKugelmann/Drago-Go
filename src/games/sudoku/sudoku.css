@@ -20,7 +20,8 @@
 .game .sudoku-board .top { border-top-width: 2.5px; }
 .sudoku-board b { font-size: calc(var(--cell) * 0.58); font-weight: 700; }
 .sudoku-board .own b { color: var(--pen); } /* what the child wrote */
-.sudoku-board small { font-size: min(calc(var(--cell) * 0.3), calc(var(--cell) * 1.5 / var(--long))); font-weight: 700; line-height: 1.12; white-space: nowrap; }
+/* a sum: --long is its widest line in digits (wideOf() of sums.js), a digit is 0.58 of the letters' size wide: the line takes nine tenths of the field at most */
+.sudoku-board small { font-size: min(calc(var(--cell) * 0.3), calc(var(--cell) * 1.56 / var(--long))); font-weight: 700; line-height: 1.12; white-space: nowrap; }
 .game .sudoku-board .near { background: rgb(255 209 92 / 0.2); }
 .game .sudoku-board .chosen { background: rgb(255 201 70 / 0.72); }
 .game .sudoku-board button:focus-visible { outline: 3px solid var(--ring); outline-offset: -4px; }
