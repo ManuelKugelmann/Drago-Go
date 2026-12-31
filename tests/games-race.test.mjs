@@ -28,6 +28,8 @@ const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
 function valueOf(text) {
     const plain = text.replaceAll('\u00a0', '').replaceAll('−', '-').replace(/,/g, '.');
     const number = (part) => { assert.match(part, /^-?\d+(\.\d+)?$/, `cannot read "${text}"`); return Number(part); };
+    const root = /^(-?)½√(\d)$/.exec(plain);
+    if (root) return (((root[1] ? -1 : 1) * Math.sqrt(root[2])) / 2).toFixed(9);
     if (/ Rest /.test(plain)) return plain.split(' Rest ').map(number).join('r');
     if (plain.includes('/')) { const [top, bottom] = plain.split('/').map(number); return (top / bottom).toFixed(9); }
     if (plain.includes('x')) {

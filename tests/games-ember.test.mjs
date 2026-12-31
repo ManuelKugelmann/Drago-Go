@@ -132,6 +132,12 @@ function sparksAfter(count, gate) {
     return Math.round(made * 1e6) / 1e6;
 }
 
+// '−½√3': sine and cosine at 30, 45 and 60 degrees
+function halfRoot(text) {
+    const parts = /^(−?)½√(\d)$/.exec(text);
+    return parts && ((parts[1] ? -1 : 1) * Math.sqrt(parts[2])) / 2;
+}
+
 test('maths gates in every grade: one right value, two to five that can be read, and the sum is right', () => {
     for (const grade of GRADES) {
         const random = seeded(grade * 31);
@@ -152,7 +158,7 @@ test('maths gates in every grade: one right value, two to five that can be read,
             if (isQuantity(quantity)) { assertQuantity(quantity); continue; }
             if (isMiddle(quantity)) { assertMiddle(quantity); continue; }
             const [, count] = set.question.match(/^(\d+) Funken/) ?? [];
-            const values = set.gates.map((text) => (count ? sparksAfter(Number(count), text) : valueOf(text) ?? polynomial(text) ?? remainder(text)));
+            const values = set.gates.map((text) => (count ? sparksAfter(Number(count), text) : valueOf(text) ?? halfRoot(text) ?? polynomial(text) ?? remainder(text)));
             assert.ok(values.every((each) => each !== null), `a gate that is no number: ${label}`);
             assert.equal(new Set(values).size, set.gates.length, label);
             if (count) {
