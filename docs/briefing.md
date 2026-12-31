@@ -32,7 +32,7 @@ State: 2026-12-30. **Code is English** (identifiers, file names, comments); **UI
 | Natural junctions | "More natural trail junctions" | coder (maze, map game), artist (letters on the meadow), map session (ways on the map: `src/map/three/forks.js`) | built |
 | Not too symmetric | "Not too symmetric landscaoes and scenes" | everybody, rule in `docs/one-look.md` | built: start hill (`scripts/bend-hill.py`), farm, upright meetings; the wide meetings wait for the answer on terrains |
 | Terrains put together by code | "Composeable terrains, procedural paintings ?" | artist | a sample is with the owner; nothing is built before the answer |
-| Water, wind, clouds, weather | "Water animated. Reflections, shadows ?"; "Wind and clouds animated"; "Weather effects" | coder (`src/scene3d/stage.js`) | one place as a sample first; still where the device asks for calm |
+| Water, wind, clouds, weather | "Water animated. Reflections, shadows ?"; "Wind and clouds animated"; "Weather effects" | coder (`src/scene3d/living.js`) | the river meeting as a sample, clips are with the owner; still where the device asks for calm; the pond with the waterfall would be next |
 
 ## The owner's answers of 2026-12-30, evening (these go first now)
 
