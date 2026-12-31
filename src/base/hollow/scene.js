@@ -86,7 +86,7 @@ export async function createHollowScene(canvas) {
         return pictures.get(name);
     }
     /** Shows it, or a part of it; then the graphics card has it, and the page needs it no longer. */
-    const show = (key, corners, one, uv) => { stage.panel(key, corners, one.on, uv); letGo(one.on); };
+    const show = (key, corners, one, uv, to) => { stage.panel(key, corners, one.on, uv, to); letGo(one.on); };
     let news = 0, ambient = null, numbers = null, world = null, coming = null, relief = null, openings = [], living = [], ways = new Map(), named = [], lamps = 'day', light = LIGHTS.day, egg = null, shaped = false;
 
     function hang(next) {
@@ -254,10 +254,10 @@ export async function createHollowScene(canvas) {
         const vista = state === 'rock' ? null : await picture(art, part);
         const stones = state !== 'open';
         if (!stage) return;
-        const { corners, uv } = vistaBehind(world, id, vista?.shape ?? 2);
+        const { corners, uv, to } = vistaBehind(world, id, vista?.shape ?? 2);
         if (vista && SUNS_BEHIND[id] && !suns.has(id)) suns.set(id, { shape: vista.shape, picture: sunlight(vista.on, SUNS_BEHIND[id], 1) }); // while the page still has the painting
-        if (vista) show(`vista-${id}`, corners, vista, uv);
-        else stage.panel(`vista-${id}`, corners, dark, [0, 0, 1, 1]);
+        if (vista) show(`vista-${id}`, corners, vista, uv, to);
+        else stage.panel(`vista-${id}`, corners, dark, [0, 0, 1, 1], to);
         shadeIn(id, !stones);
         if (vista) await spill(id);
         if (stage) await heap(id, stones ? left : 0);

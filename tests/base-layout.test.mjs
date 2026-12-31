@@ -7,11 +7,11 @@ import { HOLLOW } from '../src/data/hollow.js';
 import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { bedsFirst } from '../src/base/world/room.js';
 import { lying } from '../src/base/hollow/heap.js';
-import { heapBefore, heapInside, lampInside, pieceBehind, vistaBehind } from '../src/base/hollow/relief.js';
+import { heapBefore, heapInside, lampInside, openOf, pieceBehind, vistaBehind } from '../src/base/hollow/relief.js';
 import { FEET, LEDGE, LEDGES } from '../src/data/heaps.js';
 import { STONES } from '../src/data/heapStones.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
-import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isBehind, isCut, isSeen, lookFor, placeBefore, standsAt, walkIn, walkedPast } from '../src/base/hollow/window.js';
+import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isBehind, isCut, isSeen, lookFor, placeBefore, standsAt, walkIn, walkedPast, WALKED } from '../src/base/hollow/window.js';
 import { FLOORS } from '../src/data/hollowFloors.js';
 import { SPILLS } from '../src/data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
@@ -139,10 +139,13 @@ test('seen from where the eye rests the painting lies on its body exactly as it 
 
 test('behind an opening there is more of the cavern than is seen of it', () => {
     for (const [id, door] of Object.entries(HOLLOW.doors)) {
-        const { corners, uv } = vistaBehind(HOLLOW, id, 2), flat = corners.map(([x, y, z]) => [(x * HOLLOW.away) / (HOLLOW.away - z) / HOLLOW.unit[0] + 0.5, 0.5 - (y * HOLLOW.away) / (HOLLOW.away - z) / HOLLOW.unit[1]]);
-        assert.ok(flat[0][0] < door.box[0] + 0.01 && flat[1][0] > door.box[2] - 0.01 && flat[2][1] < door.box[1] && flat[0][1] > door.box[3], id);
-        assert.ok(corners[0][2] < door.at[2] && uv.every((value) => value > -1e-9 && value < 1 + 1e-9), id);
-        for (const [other, { box }] of Object.entries(HOLLOW.doors)) if (other !== id && box[1] < flat[0][1] && box[3] > flat[2][1]) assert.ok(Math.min(flat[1][0], box[2]) - Math.max(flat[0][0], box[0]) < 0.012 || box[1] > door.box[3] || box[3] < door.box[1], `${id} is seen through ${other}`);
+        const { corners, uv, to } = vistaBehind(HOLLOW, id, 2), flat = corners.map(([x, y, z]) => [(x * HOLLOW.away) / (HOLLOW.away - z) / HOLLOW.unit[0] + 0.5, 0.5 - (y * HOLLOW.away) / (HOLLOW.away - z) / HOLLOW.unit[1]]);
+        const [first, , last] = openOf(HOLLOW)(id);
+        assert.ok(flat[0][0] < first + 0.01 && flat[1][0] > last - 0.01 && flat[2][1] < door.box[1] && flat[0][1] > door.box[3], id);
+        assert.ok(corners[0][2] < door.at[2] && uv.slice(0, 3).every((value) => value > -1e-9 && value < 1 + 1e-9) && uv[3] >= 1 && uv[3] < 1.1, id);
+        const lags = (1 - 1 / to) * WALKED[0], spare = Math.min(first - flat[0][0], flat[1][0] - last) * HOLLOW.unit[0];
+        assert.ok(lags >= 0 && (lags <= spare + 1e-6 || lags < 1e-9), `${id}: ${lags} of ${spare} while the eye walks along`);
+        for (const [other, box] of Object.keys(HOLLOW.doors).map((one) => [one, openOf(HOLLOW)(one)])) if (other !== id && box[1] < flat[0][1] && box[3] > flat[2][1]) assert.ok(Math.min(flat[1][0], box[2]) - Math.max(flat[0][0], box[0]) < 0.012 || box[1] > door.box[3] || box[3] < door.box[1], `${id} is seen through ${other}`);
     }
 });
 

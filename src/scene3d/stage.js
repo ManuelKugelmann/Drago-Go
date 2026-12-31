@@ -22,7 +22,8 @@ const FINE = `
 // inwards, the more the farther aside. u_walk.xy: how much of that, across and up; 0: the eye stands still.
 const WALKED = `
 uniform vec3 u_walk;
-vec4 walked(vec4 at) { at.xy *= 1.0 - u_walk.xy * (1.0 - u_walk.z / clamp(at.w, 0.1 * u_walk.z + 0.001, ${WALKED_TO} * u_walk.z + 0.002)); return at; }`;
+vec4 walked(vec4 at, float to) { at.xy *= 1.0 - u_walk.xy * (1.0 - u_walk.z / clamp(at.w, 0.1 * u_walk.z + 0.001, to * u_walk.z + 0.002)); return at; }
+vec4 walked(vec4 at) { return walked(at, ${WALKED_TO}); }`;
 
 const SURFACE_VERTEX = `${WALKED}
 attribute vec3 a_position;
@@ -118,8 +119,9 @@ const PANEL_VERTEX = `${WALKED}
 attribute vec3 a_position;
 attribute vec2 a_uv;
 uniform mat4 u_matrix;
+uniform float u_to;
 varying vec2 v_uv;
-void main() { gl_Position = walked(u_matrix * vec4(a_position, 1.0)); v_uv = a_uv; }`;
+void main() { gl_Position = walked(u_matrix * vec4(a_position, 1.0), u_to); v_uv = a_uv; }`;
 
 // A panel has hard edges: what is clearly see-through is left out, so it can hide what lies behind it and holes stay holes.
 const PANEL_FRAGMENT = `${FINE}
@@ -301,8 +303,8 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    pulse: how strongly what shines by itself in the paintings does so right now, around 1
  *   surface(key, corners, picture, projector)   a flat four-cornered piece of the world; projector = { view, sheet, fade }:
  *                                    fade: how far down the picture it begins to run out (0.8 unless given; 1: not at all)
- *   panel(key, corners, picture, [u0, v0, u1, v1])   a flat piece with its own picture (or the given part of it) on it;
- *                                    see-through parts of the picture are holes
+ *   panel(key, corners, picture, [u0, v0, u1, v1], to)   a flat piece with its own picture (or the given part of it) on it;
+ *                                    see-through parts of the picture are holes; to: while the eye walks (view.walk) it lags behind as if it were no farther away than so many times u_walk.z
  *   mesh(key, { positions, uvs, colors }, picture, { soft })   triangles of any shape; colors: four numbers a corner, multiplied
  *                                    with the picture (none: plain white). A picture whose sides are powers of two is repeated.
  *                                    soft: see-through, laid over everything solid in the order they were made;
@@ -477,6 +479,7 @@ export function createStage(canvas, { patient = false } = {}) {
         const position = panelProgram.attribute('a_position'), uv = panelProgram.attribute('a_uv');
         for (const one of panels.values()) {
             gl.uniform4f(panelProgram.uniform('u_light'), ...(one.light ?? light));
+            gl.uniform1f(panelProgram.uniform('u_to'), one.to);
             gl.bindTexture(gl.TEXTURE_2D, one.texture);
             gl.bindBuffer(gl.ARRAY_BUFFER, one.buffer);
             gl.enableVertexAttribArray(position);
@@ -553,13 +556,13 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flat()), gl.STATIC_DRAW);
             surfaces.set(key, { buffer, texture: textureOf(picture), projector });
         },
-        panel(key, points, picture, [u0, v0, u1, v1] = [0, 0, 1, 1]) {
+        panel(key, points, picture, [u0, v0, u1, v1] = [0, 0, 1, 1], to = WALKED_TO) {
             // as a strip: lower left, lower right, upper left, upper right
             const uvs = [[u0, v1], [u1, v1], [u0, v0], [u1, v0]];
             const buffer = panels.get(key)?.buffer ?? gl.createBuffer();
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flatMap((point, i) => [...point, ...uvs[i]])), gl.STATIC_DRAW);
-            panels.set(key, { buffer, texture: textureOf(picture), light: panels.get(key)?.light ?? null });
+            panels.set(key, { buffer, texture: textureOf(picture), light: panels.get(key)?.light ?? null, to });
         },
         mesh(key, { positions, uvs, colors }, picture, { soft = false, edges = false, front = false, back = false, glow = false, plain = false, shape = null, living = null } = {}) {
             if (!gathers && !meshProved) { proved(gl, meshProgram); meshProved = true; }

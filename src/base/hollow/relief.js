@@ -1,12 +1,15 @@
 // What is seen through the openings of the main cavern and what shuts them, as pieces of its painting (kit/net.js) in the room it was worked out in. Pure.
 import { farAt, knotAt, knotsRound, placeOf } from '../../kit/net.js';
 import { LEDGE, LEDGES } from '../../data/heaps.js';
+import { WALKED_TO } from '../../scene3d/maths.js';
 import { GROUND, NEAR } from './heap.js';
+import { WALKED } from './window.js';
 
 /** Where what lies behind an opening may reach to the left and right: so far past its box (a share of its width), but not into the opening next door. -> [left, right], shares of the picture */
-function roomOf(world, id, past) {
-    const { box: [left, top, right, bottom] } = world.doors[id], over = past * (right - left), room = [left - over, right + over];
-    for (const [other, { box }] of Object.entries(world.doors)) {
+function roomOf(world, id, past, boxOf = (one) => world.doors[one].box) {
+    const [left, top, right, bottom] = boxOf(id), over = past * (right - left), room = [left - over, right + over];
+    for (const other of Object.keys(world.doors)) {
+        const box = boxOf(other);
         if (other === id || box[1] > bottom || box[3] < top) continue;
         if (box[0] + box[2] > left + right) room[1] = Math.min(room[1], Math.max((right + box[0]) / 2, right - over)); else room[0] = Math.max(room[0], Math.min((left + box[2]) / 2, left + over));
     }
@@ -14,12 +17,18 @@ function roomOf(world, id, past) {
 }
 
 const BEYOND = 2600, ROOM = 0.2; // units from the eye: farther than any rock, so that a cavern is seen through openings only; and so much larger to every side than its opening
-/** The piece of a cavern's world that is seen through its opening, a place far away from here. aspect: of its picture. -> { corners, uv } for stage.panel: the lower edge of the picture lies a little below that of the opening */
+const LAGS = 1 - 1 / WALKED_TO, SPARE = 4, UNDER = 10; // of the way the eye walks: so far a cavern behind an opening lags at most; units more than that; units it goes on under the foot of its opening
+const OPENS = { 'cave-forest': [0.07, 0.253], nook: [0.2888, 0.3808] }; // the rock between these two was painted after their boxes were measured: from where to where they are open
+/** The box of an opening as it is open now, shares of the picture */
+export const openOf = (world) => (id) => { const [left, top, right, bottom] = world.doors[id].box, [from, to] = OPENS[id] ?? [left, right]; return [from, top, to, bottom]; };
+/** The piece of a cavern's world that is seen through its opening, a place far away from here. aspect: of its picture. -> { corners, uv, to } for stage.panel: the lower edge of the picture lies a little below that of the opening. Past the opening
+ * it reaches as far as it can lag behind while the eye walks along the wall; where the next opening is too near for that it lags less (to), so what is seen through an opening is always its own cavern */
 export function vistaBehind(world, id, aspect) {
-    const { box: [left, top, right, bottom] } = world.doors[id], [from, to] = roomOf(world, id, ROOM), [wide, high] = world.unit, across = (right - left) * (1 + 2 * ROOM), down = (bottom - top) * (1 + 1.4 * ROOM);
+    const { box: [left, top, right, bottom] } = world.doors[id], [wide, high] = world.unit, open = openOf(world), [first, , last] = open(id), [from, to] = roomOf(world, id, Math.max(ROOM, (LAGS * WALKED[0] + SPARE) / wide / (last - first)), open), across = (right - left) * (1 + 2 * ROOM), down = (bottom - top) * (1 + 1.4 * ROOM);
     const x = (left + right) / 2, foot = bottom + (bottom - top) * 0.2 * ROOM, corner = (u, v) => placeOf(world, u, v, BEYOND);
-    const shape = (across * wide) / (down * high), part = Math.min(1, shape / aspect), tall = Math.min(1, aspect / shape), at = (u) => 0.5 + ((u - x) / across) * part; // of the picture, so that it is not drawn out
-    return { corners: [corner(from, foot), corner(to, foot), corner(from, foot - down), corner(to, foot - down)], uv: [at(from), 1 - tall, at(to), 1] };
+    const shape = (across * wide) / (down * high), part = Math.min(1, shape / aspect), tall = Math.min(1, aspect / shape), more = UNDER / high, at = (u) => 0.5 + ((u - x) / across) * part; // of the picture, so that it is not drawn out
+    const lags = Math.min(LAGS, Math.max(0, (Math.min(first - from, to - last) * wide) / WALKED[0]));
+    return { corners: [corner(from, foot + more), corner(to, foot + more), corner(from, foot - down), corner(to, foot - down)], uv: [at(from), 1 - tall, at(to), 1 + (more / down) * tall], to: 1 / (1 - lags) };
 }
 
 /** A piece of that picture once more, right before it, as the light of the sun in it: laid over it and under all the rock. piece: { left, top, width, height } in shares of the picture (parallax/valleySun.js);

@@ -62,7 +62,7 @@ export function partOn({ unit, middle }, [left, top, right, bottom], least = 0) 
     return { x: middle[0] + ((left + right) / 2 - 0.5) * wide - width / 2, y: middle[1] + ((top + bottom) / 2 - 0.5) * high - height / 2, width, height };
 }
 
-const WALKED = [130, 60]; // units: so far aside, and up or down, the eye is of what is seen at the edge of the window. It walks along the wall with whoever moves the picture: near rock passes what lies behind it
+export const WALKED = [130, 60]; // units: so far aside, and up or down, the eye is of what is seen at the edge of the window. It walks along the wall with whoever moves the picture: near rock passes what lies behind it
 /** camera: kit/pan.js. -> [across, up, distance] for view.walk of the stage (scene3d/stage.js): the nearer the picture, the more, since less of it is seen */
 export const walkIn = ({ unit }, { zoom }, width, height) => [...[width, height].map((side, i) => Math.min(1, (2 * WALKED[i] * unit * zoom) / side)), HOLLOW.away];
 /** How far from its place in the painting something is seen then, px as in hollowOn(). x, y: that place, z: as in HOLLOW.doors */
