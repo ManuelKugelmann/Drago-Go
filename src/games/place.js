@@ -4,11 +4,13 @@ import { hangAmbient } from '../ambient/hang.js';
 import { artPath, artUrl, setArt } from '../art.js';
 import { AMBIENT } from '../data/ambient.js';
 import { BOOK_LANDS } from '../data/bookLands.js';
+import { GORGE } from '../data/gorge.js';
 import { PLACES } from '../data/meetings.js';
 import { pictures } from '../kit/appear.js';
 import { addressIn } from '../kit/snowy.js';
 import { SUMMERLY, isWinter } from '../kit/winter.js';
 import { skyInside } from '../map/outdoors.js';
+import { sunIn } from '../parallax/valleySun.js';
 
 // Paintings of a game's own that have another one for wide windows, and under which name the things that move in that are kept
 const ACROSS = {
@@ -56,15 +58,28 @@ export function snowedOf({ art }) {
 /** -> what the promise gives, or nothing if it takes longer than SNOW_MS */
 const inTime = (work) => Promise.race([work, new Promise((go) => { setTimeout(go, SNOW_MS); })]);
 
-/** Hangs it behind host and keeps it right while the window changes. still: nothing moves in it. -> { ready: a promise, done when it can be seen, pictures: what hangs there now, stop() } */
-export function hangPainting(host, art, still) {
-    let hung = null, shown = [], ready = null, stopMoving = () => {};
+const SUNS = { 'bridge/far': GORGE }; // paintings with the magic sun in them: where it hangs, and px of the painting
+
+/** A box that lies on such a painting (hour.css), with the light of its sun. much: how much that shines by itself (magicAt in hour.js) */
+export function sunOver(art, much) {
+    const { sun, far: [wide, high] } = SUNS[art], box = Object.assign(document.createElement('div'), { className: 'game-sun' });
+    box.style.setProperty('--ratio', wide / high);
+    sunIn(art, sun, much).then((light) => light && box.append(light), (error) => console.warn(error));
+    return box;
+}
+
+/** Hangs it behind host and keeps it right while the window changes. still: nothing moves in it. magic: how much a magic sun in it shines by itself. -> { ready: a promise, done when it can be seen, pictures: what hangs there now, stop() } */
+export function hangPainting(host, art, still, magic = 0) {
+    let hung = null, shown = [], ready = null, stopMoving = () => {}, sun = null;
     function hang() {
         const next = paintingFor(art, window.innerWidth, window.innerHeight);
         if (next.art === hung) return;
         hung = next.art;
         setArt(host, hung);
         host.style.setProperty('--art-near', next.near ? artUrl(next.near) : 'none');
+        sun?.remove();
+        sun = magic && SUNS[hung] ? sunOver(hung, magic) : null;
+        if (sun) host.prepend(sun);
         shown = [hung, next.near].filter(Boolean);
         ready = pictures(shown);
         const snowed = isWinter(skyInside()) ? snowedOf(next) : null;
@@ -83,5 +98,5 @@ export function hangPainting(host, art, still) {
     if (!art) return { ready: null, pictures: [], stop() {} };
     hang();
     window.addEventListener('resize', hang);
-    return { ready, pictures: shown, stop() { window.removeEventListener('resize', hang); hung = null; stopMoving(); } };
+    return { ready, pictures: shown, stop() { window.removeEventListener('resize', hang); hung = null; stopMoving(); sun?.remove(); } };
 }

@@ -41,6 +41,9 @@ export const hourOfPlace = (place, time, sky = false) => hourOf({ art: `encounte
 /** The same for a game that shows the land of a kind of dragon. */
 export const placeOfLand = (place, time) => placeOfGame({ art: `encounter-${place}` }, time);
 
+/** How much the sun of the hollow world shines by itself in a game's picture (`magic` in data/light.js). Pure. */
+export const magicAt = (time) => blendLight(time, (name) => LIGHTS[name]).magic;
+
 /** The light on a wall or a floor between the stones that are read: half of the way into the dark. Pure. */
 export const boardLight = ([r, g, b, faded = 0]) => [...[r, g, b].map((part) => (1 + part) / 2), faded / 2];
 
