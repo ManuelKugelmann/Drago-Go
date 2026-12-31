@@ -49,11 +49,11 @@ export function along(seconds, far) {
 }
 export const alongTakes = (far) => (far ? (2 * ALONG + STAYS) * (1 + far / 4) : STAYS * 2);
 
-/** The eye. back: 0 (near) .. 1 (the whole train is in sight); x: metres it has gone aside. at(thing) -> { x, y: px of the middle of its foot, scale: px a metre there } */
+/** The eye. back: 0 (near) .. 1 (the whole train is in sight); x: metres it has gone aside. at(thing) -> { x, y: px of the middle of its foot, scale: px a metre there, above: from how high its foot is seen, radians } */
 export function eyeAt(place, { back = 0, x = 0 } = {}) {
     const { middle, unit } = place;
     const away = NEAR + (FAR - NEAR) * back, line = lineAt(place, back);
-    return (thing) => { const scale = (unit * NEAR) / (away + thing.z); return { x: middle + (thing.x - x) * scale, y: line + (EYE - thing.y) * scale, scale }; };
+    return (thing) => { const scale = (unit * NEAR) / (away + thing.z); return { x: middle + (thing.x - x) * scale, y: line + (EYE - thing.y) * scale, scale, above: Math.atan2(EYE - thing.y, away + thing.z) }; };
 }
 
 const FLOOR = 2240 / 1344; // so far down the painted floor goes, in heights of the painting (station.css, .station-near)

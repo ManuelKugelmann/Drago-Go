@@ -14,7 +14,7 @@ export const ROW = {
 export const SQUARE = { upright: { arts: ['deep/town-behind', 'deep/town-near'], wide: 768, high: 1344, horizon: 675 }, across: { arts: ['deep/town-wide-behind'], wide: 2944, high: 1344, horizon: 675 } };
 /** How far the eye moves aside at most, metres: what is nearer moves more. */
 export const ASIDE = 0.07;
-const SIGNS = 50, FRIEND = { metres: 1, nearer: 1.12 }, SPARE = 1.04; // px that hang at the upper edge; the own dragon; so much larger than the window the painting is
+const SIGNS = 50, AWAY = 5, FRIEND = { metres: 1, nearer: 1.12 }, SPARE = 1.04; // px that hang at the upper edge; metres from the eye to the stall, as in the kitchen (errand/layout.js); the own dragon; so much larger than the window the painting is
 
 /** Beside a table the own dragon stands near one end of the stall, looking at what lies there (market.js): the window's edge may take the end of its tail, no more, and the table nothing. */
 const beside = (right, stall, wide, tall) => (right ? stall.x + stall.width - tall * 0.36 : Math.max(wide * 0.1, tall * 0.34));
@@ -49,7 +49,7 @@ function tableOn(beside, unit, horizon, width, height) {
     return { picture, box, zoom, near: over, asks: across ? inside(end - (free - width / 2) / closer, height, closer) : inside(over.x, height, zoom) };
 }
 
-/** stall: a name of ROW, where the child stands. -> { across: whether the table stands beside the stall, unit: px a metre at the stall, scale: of its picture, stall, friend: { x, foot, tall }, table: tableOn(), awning: how far down it reaches, px, square: { arts, x, y, width, height }, horizon } */
+/** stall: a name of ROW, where the child stands. -> { across: whether the table stands beside the stall, unit: px a metre at the stall, scale: of its picture, stall, friend: { x, foot, tall, above: from how high it is seen, radians }, table: tableOn(), awning: how far down it reaches, px, square: { arts, x, y, width, height }, horizon } */
 export function layoutOf(width, height, name = 'fruit') {
     const across = width > height * 1.1, room = { wide: across ? width * 0.52 : width, high: across ? height - SIGNS - 14 : height * 0.47 };
     const scale = Math.min((room.wide * 0.98) / STALL.wide, room.high / STALL.high), unit = STALL.metre * scale;
@@ -60,7 +60,7 @@ export function layoutOf(width, height, name = 'fruit') {
     const aside = ROW[name].friend, spare = view.wide * size - width;
     return {
         across, unit, scale, stall, table, horizon, awning: stall.y + STALL.awning * scale,
-        friend: { x: across ? beside(aside > 0.5, stall, room.wide, near) : width * aside, foot: horizon + EYE * near, tall: FRIEND.metres * near },
+        friend: { x: across ? beside(aside > 0.5, stall, room.wide, near) : width * aside, foot: horizon + EYE * near, tall: FRIEND.metres * near, above: Math.atan2(EYE * FRIEND.nearer, AWAY) },
         square: { arts: view.arts, x: -spare / 2, spare, y: horizon - view.horizon * size, width: view.wide * size, height: view.high * size },
     };
 }
