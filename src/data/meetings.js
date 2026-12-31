@@ -36,8 +36,8 @@ const stone = (x, z) => ({ art: 'encounter/stone-flat', x, z, wide: 1.7, top: 0.
 // width it lies towards the left. dark: the tone of all shadows on the ground, where the usual one
 // does not suit its colour (scene3d/shadow.js).
 // shade: a card stands in the shade of the place: so much of the red, green and blue light reaches it.
-const WOODS = [0.62, 0.68, 0.7];
-// tone: the same for what grows in the greens of that painting, as long as no snow lies there: grass between the walls of the town as dull as the leaves on them, bush and grass of the mountain as warm as its slopes.
+const WOODS = [0.62, 0.68, 0.7], GLADE = [0.86, 0.82, 0.68]; // GLADE: where the sun comes in between the trunks
+// tone: the same as long as no snow lies there, which would take on that colour: things of the forest, grass between the walls of the town as dull as the leaves on them, bush and grass of the mountain as warm as its slopes.
 const ALLEY = [0.92, 0.78, 0.88], SLOPE = [1.06, 0.95, 0.74];
 const SNOW_BUSH = 'adventure/snow-bush'; // the berry bush with snow on it; its picture is a square with sky above, so it is taller for the same bush
 /** What stands there instead while snow lies; null: it has withered or is harvested. taller: how much higher its picture is. On all the rest snow is laid (kit/snow.js). */
@@ -66,8 +66,8 @@ export const PLACES = {
         tufts: true,
         sees: 95,
         light: { night: NIGHTS.wood },
-        hides: [{ art: 'encounter/bush', x: -1.2, z: -1.7, height: 1.55, shade: WOODS }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75 }],
-        cards: [{ ...tuft(-1), shade: WOODS }, tuft(1, 'garden/plant-3', 1.2), { ...byFeet(-0.5, 'encounter/grass', 0.36), shade: WOODS }, { ...byFeet(0.16, 'encounter/rock-2', 0.17), shade: WOODS }],
+        hides: [{ art: 'encounter/bush', x: -1.2, z: -1.7, height: 1.55, tone: WOODS }, { art: 'encounter/rock', x: 1.25, z: -3, height: 1.75, tone: GLADE }],
+        cards: [{ ...tuft(-1), shade: WOODS }, tuft(1, 'garden/plant-3', 1.2), { ...byFeet(-0.5, 'encounter/grass', 0.36), shade: WOODS }, { ...byFeet(0.16, 'encounter/rock-2', 0.17), tone: WOODS }],
         flat: [seam(-1, 'sprites/bush-tall', 0.6, 1.3), seam(-1, 'encounter/rock-3', 2.6, 0.75), seam(1, 'sprites/bush-wide', 0.2, 1.2), seam(1, 'garden/plant-3', 2.4, 1.2), { art: 'sprites/tree-oak', x: -2.6, z: -6.5, height: 6 }, { art: 'sprites/tree-fir', x: 2.5, z: -5.6, height: 6.4 }, { art: 'sprites/tree-linden', x: 4.6, z: -8, height: 6 }, { art: 'sprites/tree-spruce', x: -5, z: -7.5, height: 6 }],
     },
     meadow: {
