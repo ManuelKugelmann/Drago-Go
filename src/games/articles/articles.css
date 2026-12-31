@@ -17,7 +17,6 @@
     --start: var(--upright-start);
     --hang: 0.5;
     --meadow: var(--upright-art);
-    --front: var(--near); /* the grass nearest to the eye, over the upright meadow */
     --w: max(100 * var(--vw), 100 * var(--vh) * var(--ratio));
     --h: calc(var(--w) / var(--ratio));
     --left: calc((100 * var(--vw) - var(--w)) / 2);
@@ -32,7 +31,6 @@
     overflow: hidden;
     /* under the painting a sky and a meadow in plain colours, for the case that it is missing */
     background:
-        var(--front) var(--left) var(--top) / var(--w) var(--h) no-repeat,
         var(--meadow) var(--left) var(--top) / var(--w) var(--h) no-repeat,
         linear-gradient(#8fc7ea 0 38%, #b9d77a 52%, #86b552);
 }
@@ -41,10 +39,9 @@
     background:
         linear-gradient(var(--hour) 0 0),
         linear-gradient(rgb(128 128 128 / var(--hour-faded)) 0 0),
-        var(--front) var(--left) var(--top) / var(--w) var(--h) no-repeat,
         var(--meadow) var(--left) var(--top) / var(--w) var(--h) no-repeat,
         linear-gradient(#8fc7ea 0 38%, #b9d77a 52%, #86b552);
-    background-blend-mode: multiply, saturation, normal, normal, normal;
+    background-blend-mode: multiply, saturation, normal, normal;
 }
 
 .sort-bins { display: contents; }
@@ -149,7 +146,7 @@
     .game:has(.sort) > .game-stage { max-width: none; }
     .sort { align-items: flex-start; }
     .game .game-count .lights.sort-dots { --lamp: 11px; } /* ten of them in the narrow bubble */
-    .sort-place { --ratio: var(--across-ratio); --start: var(--across-start); --hang: 1; --meadow: var(--across-art); --front: none; }
+    .sort-place { --ratio: var(--across-ratio); --start: var(--across-start); --hang: 1; --meadow: var(--across-art); }
     .game .sort-bin, .sort-dragon { --x: var(--across-x); --y: var(--across-y); }
     .sort-dragon { --tall: calc(25 * var(--vh)); --small: var(--across-small, 1); }
     .sort-word { --bw: min(200px, 34 * var(--vw)); left: max(var(--bw) / 2 + 8px, 50% - 190px); bottom: 4px; font-size: min(clamp(18px, 4 * var(--vw), 28px), 0.122 * var(--bw)); }

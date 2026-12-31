@@ -45,7 +45,6 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         place.style.setProperty(`--${shape}-ratio`, wide / high);
         place.style.setProperty(`--${shape}-start`, home[1]);
     }
-    place.style.setProperty('--near', artUrl('deep/meadow-near'));
     for (const [name, art] of [['sign', 'sort/sign'], ['board', 'sort/word']]) place.style.setProperty(`--${name}`, artUrl(art));
     const spot = board.querySelector('.sort-dragon');
     // The dragon goes to a sign (index), or home to the fork (null). glad: it hops once more when it is there.
