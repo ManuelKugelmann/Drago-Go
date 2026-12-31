@@ -9,6 +9,7 @@ export const HINTS = {
     italianSentence: ['Auf Deutsch: {open}'],
     pictureWord: ['Lies alle drei Wörter langsam bis zum Schluss. Welches passt zum Bild?'],
     pictureSentence: ['Lies den Satz mit jedem der drei Wörter. Welches passt zum Bild?'],
+    pictureSound: ['{says} Sprich es ganz langsam. Was hörst du zuerst?'],
     syllables: ['Klatsch mit: {parts}!'],
     vowel: ['Sprich es ganz langsam. Was hörst du in der Mitte?'],
     rhyme: ['Nimm vorne alles bis zum ersten Vokal weg. Bei welchem Wort klingt der Rest gleich?'],

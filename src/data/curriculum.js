@@ -48,8 +48,8 @@ export const HIGHEST_GRADE = 13;
 // but a dragon that wants Italian should have something to ask a younger child too.
 export const LANGUAGE_BY_GRADE = {
     german: [
-        { from: 1, kinds: { alphabet: 1.5, pictureWord: 2, pictureSentence: 2, article: 3, syllables: 2, vowel: 2, rhyme: 2 } },
-        { from: 2, kinds: { alphabet: 1, dictionary: 1, endMark: 1.5, pictureWord: 1, pictureSentence: 1, article: 2, plural: 2, wordKind: 1, spelling: 2, syllables: 1, vowel: 1, rhyme: 1, opposite: 1, compound: 1, personForm: 1 } },
+        { from: 1, kinds: { alphabet: 1.5, pictureWord: 2, pictureSentence: 2, pictureSound: 3, article: 3, syllables: 2, vowel: 2, rhyme: 2 } },
+        { from: 2, kinds: { alphabet: 1, dictionary: 1, endMark: 1.5, pictureWord: 1, pictureSentence: 1, pictureSound: 1, article: 2, plural: 2, wordKind: 1, spelling: 2, syllables: 1, vowel: 1, rhyme: 1, opposite: 1, compound: 1, personForm: 1 } },
         { from: 3, kinds: { dictionary: 1, endMark: 0.5, sentenceKind: 1, quoteMarks: 1.5, joinWord: 1, wordField: 1, wordBreak: 1, article: 1, plural: 1, wordKind: 2, spelling: 2, tenseTime: 1, capital: 2, opposite: 1, compound: 1, personForm: 1, verbForm: 1, comparison: 1, wordFamily: 1 } },
         { from: 4, kinds: { idiom: 0.7, dictionary: 1, sentenceKind: 1, quoteMarks: 1.5, joinWord: 1, wordField: 1, wordBreak: 1, wordKind: 1, spelling: 2, tenseTime: 2, caseGap: 2, capital: 1, opposite: 1, compound: 1, verbForm: 2, comparison: 1, wordFamily: 1, sentencePart: 2 } },
         { from: 5, kinds: { idiom: 0.7, textKind: 0.7, dictionary: 0.7, sentenceKind: 0.7, quoteMarks: 1.5, joinWord: 1.5, wordField: 1, wordBreak: 1, wordKind: 1, verbForm: 1, wordKindMore: 3, spelling: 3, tense: 2, caseGap: 2, sentencePartMore: 3, comma: 3 } },

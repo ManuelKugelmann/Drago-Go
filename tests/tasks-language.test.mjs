@@ -39,7 +39,7 @@ function assertChoiceTask(task) {
 }
 
 // What kind of language task a question is, and the answer the data says is right.
-function rightAnswer(question, subject) {
+function rightAnswer(question, subject, given) {
     if (question.startsWith('der, die oder das?')) return ['article', NOUNS.find((noun) => question.endsWith(`___ ${noun.de}`)).article];
     if (question.startsWith('Was ist die Mehrzahl')) return ['plural', PLURALS.find((entry) => entry.word === quoted(question)).forms[0]];
     if (question.startsWith('Welche Wortart')) return ['wordKind', KIND_OF.get(quoted(question))];
@@ -58,7 +58,7 @@ function rightAnswer(question, subject) {
     // every other kind with rows: the row whose filled-in question this is; a word may be the same in English and Italian (banana)
     for (const [id, kind] of Object.entries(LANGUAGE_KINDS)) {
         if (id.startsWith('italian') !== (subject === 'italian')) continue;
-        const item = (kind.items ?? []).find((each) => questionOf(kind, each) === question);
+        const asking = (kind.items ?? []).filter((each) => questionOf(kind, each) === question), item = asking.find(({ forms }) => forms?.[0] === given) ?? asking[0]; // "Welches Wort hat 3 Silben?" is asked about many
         if (item && kind.question.includes('{')) return [id, item.forms?.[0] ?? item.group];
     }
     const field = question.endsWith('auf Englisch?') ? 'en' : question.endsWith('auf Italienisch?') ? 'it' : null;
@@ -70,7 +70,7 @@ function kindsIn(subject, grade) {
     const kinds = new Set();
     for (const task of tasks(subject, grade)) {
         assertChoiceTask(task);
-        const [kind, answer] = rightAnswer(task.question, subject);
+        const [kind, answer] = rightAnswer(task.question, subject, task.answer);
         if (kind === 'spelling') assert.ok(SPELLINGS.some((entry) => entry.forms[0] === task.answer && entry.from <= grade && (entry.from > 4 || grade <= entry.from + 2)), task.answer);
         else if (answer === null) assert.equal(LANGUAGE_KINDS[kind].items.find(({ text }) => text === task.answer).group, quoted(task.question), task.answer);
         else assert.equal(task.answer, answer, task.question);

@@ -39,10 +39,27 @@ export const trying = (items, yes, no, first) => (random) => {
 };
 export const tryEveryWord = trying(PRIMARY.pictureSentence.items, 'ja', 'nein', 'Lies den ganzen Satz. Passt er zum Bild?');
 
+const HEARD = PRIMARY.pictureSound.items, [BEGINS, , CLAPPED, RHYMED] = [...new Set(HEARD.map(({ asks }) => asks))];
+const ALL_THREE = [...new Set(HEARD.map(({ word }) => word))].map((name) => HEARD.filter(({ word }) => word === name)).filter((items) => [BEGINS, CLAPPED, RHYMED].every((asks) => items.some((item) => item.asks === asks)));
+/** Classes 1 and 2: one thing, and all there is to hear in its word: how it begins, its syllables, what rhymes with it. */
+export function hearItAll(random) {
+    const [one, last] = several(random, ALL_THREE, 2), { picture, word } = one[0], of = (items, asks) => items.find((item) => item.asks === asks);
+    const ask = (item, line, help) => ({ line, answer: item.forms[0], wrong: two(item.forms.slice(1)), help }), slowly = 'Sprich das Wort noch einmal, ganz langsam.', rhyming = 'Sprich alle drei laut. Bei welchem klingt das Ende gleich?';
+    return {
+        key: word,
+        steps: [
+            { say: 'Sag laut, was du siehst, ganz langsam. Was hörst du zuerst?', draw: { picture }, ...ask(of(one, BEGINS), 'Vorne: _', slowly) },
+            { say: 'Sag es noch einmal und klatsch mit. Wie oft klatschst du?', ...ask(of(one, CLAPPED), 'Silben: _', 'Klatsch bei jedem Stück, das du sprichst, nur einmal.') },
+            { say: 'Reime klingen hinten gleich. Was reimt sich darauf?', ...ask(of(one, RHYMED), 'Reim: _', rhyming) },
+        ],
+        alone: { say: 'Und jetzt ganz allein! Was reimt sich darauf?', draw: { picture: last[0].picture }, ...ask(of(last, RHYMED), 'Reim: _', rhyming) },
+    };
+}
+
 const VOWELS = /[aeiou]/, gapped = (word) => word.replace(VOWELS, '_');
 /** Classes 1 and 2: the vowel in the middle, and what happens if it is another one. */
 export function oneSoundInside(random) {
-    const [one, last] = several(random, PRIMARY.vowel.items.filter(({ word }) => word in VOWEL_CLUES), 2), [gap, was, now, before, none, clue] = pick(random, VOWEL_SWAPS);
+    const [one, last] = several(random, PRIMARY.vowel.items.filter(({ word, asks }) => word in VOWEL_CLUES && !asks), 2), [gap, was, now, before, none, clue] = pick(random, VOWEL_SWAPS);
     const ask = ({ word, forms: [right, ...wrong] }) => ({ line: gapped(word), answer: right, wrong: two(wrong), help: 'Zieh das Wort beim Sprechen lang. Was macht dein Mund?' });
     return {
         key: one.word,

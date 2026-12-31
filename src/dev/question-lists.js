@@ -37,7 +37,7 @@ function itemRows(kind, id, grades) {
     }
     const turned = kind.turned ? kind.items.map((item) => ({ ref: `${id}/turned/${item.text}`, question: filled(kind.turned, item), right: item.text, wrong: [], also: [], grades: asked(item) })) : [];
     return [...turned, ...kind.items.map((item) => {
-        const question = questionOf(kind, item), row = { ref: `${id}/${item.asks ? question : nameOf(item)}`, question, also: item.also ?? [], grades: asked(item) };
+        const question = questionOf(kind, item), name = nameOf(item), row = { ref: `${id}/${item.asks ? (question.includes(name) ? question : `${question} ${name}`) : name}`, question, also: item.also ?? [], grades: asked(item) };
         if (kind.shape === 'sort') return { ...row, right: item.group, hint: hinted(kind, item, item.group), why: explained(kind, item, item.group), wrong: kind.groups.filter((group) => group !== item.group && !row.also.includes(group)) };
         const [right, ...wrong] = item.forms;
         if (kind.shape === 'picture') row.picture = item.picture;

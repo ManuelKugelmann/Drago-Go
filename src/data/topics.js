@@ -187,6 +187,7 @@ export const KIND_NAMES = {
     article: 'der, die, das',
     pictureWord: 'Wörter zu Bildern',
     pictureSentence: 'Sätze zu Bildern',
+    pictureSound: 'Laute, Silben und Reime',
     syllables: 'Silben',
     vowel: 'Vokale',
     rhyme: 'Reime',

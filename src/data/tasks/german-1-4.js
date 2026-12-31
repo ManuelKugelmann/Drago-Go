@@ -5,6 +5,7 @@
 // "game's own" marks a kind the plan does not name: practice in reading and in words.
 import { PICTURES, PICTURE_SENTENCES } from '../pictures.js';
 import { NOUNS, ARTICLE_NOUNS, VERBS, ADJECTIVES } from '../words.js';
+import { PICTURE_SOUNDS, syllablesBack, vowelsBack } from './sounds.js';
 import { FIELD_WORDS, LOOKED_UP, NEIGHBOUR_LETTERS, PARTED } from '../german-lookup.js';
 import { IDIOMS } from '../german-usage.js';
 import { END_MARK_NAMES, END_MARKS, JOINS, QUOTE_MARKS, SENTENCE_KIND_NAMES, SENTENCE_KINDS } from '../german-sentences.js';
@@ -28,8 +29,9 @@ export const KINDS = {
     },
     pictureWord: { shape: 'picture', question: 'Was ist das?', items: PICTURES, source: 'GS Deutsch 1/2, 2.2 (letters that often stand together, words known at a glance) and 2.3 (pictures to check what was read)' },
     pictureSentence: { shape: 'picture', question: 'Was stimmt?  {text}', items: PICTURE_SENTENCES, source: 'GS Deutsch 1/2, 2.3 (pictures to check what was read)' },
-    syllables: { shape: 'pick', question: 'Wie viele Silben hat „{word}“?', items: SYLLABLES, source: 'GS Deutsch 1/2, 4.3: Aufbau von Silben' },
-    vowel: { shape: 'pick', question: 'Welcher Vokal steckt in „{word}“?', items: VOWELS, source: 'GS Deutsch 1/2, 4.3: Vokale und Konsonanten' },
+    pictureSound: { shape: 'picture', question: 'Womit fängt das Wort an?', items: PICTURE_SOUNDS, source: 'GS Deutsch 1/2, 4.3: Vokale und Konsonanten, Aufbau von Silben; the rhymes are the game\'s own' },
+    syllables: { shape: 'pick', question: 'Wie viele Silben hat „{word}“?', items: [...SYLLABLES, ...syllablesBack(SYLLABLES)], source: 'GS Deutsch 1/2, 4.3: Aufbau von Silben' },
+    vowel: { shape: 'pick', question: 'Welcher Vokal steckt in „{word}“?', items: [...VOWELS, ...vowelsBack(VOWELS)], source: 'GS Deutsch 1/2, 4.3: Vokale und Konsonanten' },
     rhyme: { shape: 'pick', question: 'Was reimt sich auf „{word}“?', items: RHYMES, source: 'game\'s own' },
     plural: { shape: 'pick', question: 'Was ist die Mehrzahl von „{word}“?', items: PLURALS, source: 'GS Deutsch 1/2, 4.4: die Mehrzahl bilden' },
     wordKind: {

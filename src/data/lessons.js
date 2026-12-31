@@ -182,6 +182,7 @@ export const LESSONS = {
     article: ['Jedes Nomen hat einen Artikel (Begleiter): der, die oder das. Lern ihn immer gleich mit.', 'Kleine Hilfe: Macht -chen ein Wort klein, heißt es „das“: die Katze, das Kätzchen.'],
     pictureWord: ['Sag erst, was du siehst. Dann lies alle drei Wörter.', 'Lies bis zum Schluss: Wolke und Wolle fangen gleich an.'],
     pictureSentence: ['Lies den ganzen Satz. Schau dann auf das Bild: Stimmt das?', 'Probier jedes Wort aus. Nur eines passt zum Bild.'],
+    pictureSound: ['Sag laut, was du siehst. Sprich es dann ganz langsam: So hörst du jeden Laut.', 'Klatsch mit, so hörst du die Silben. Reime klingen hinten gleich, wie Kopf und Topf.'],
     syllables: ['Klatsch beim Sprechen mit: Dra-chen, zweimal klatschen, zwei Silben.', 'In jeder Silbe klingt ein Vokal (a, e, i, o, u, ä, ö, ü) oder ein Zwielaut (au, ei, eu).'],
     vowel: ['Die Vokale sind a, e, i, o, u und auch ä, ö, ü. Sprich das Wort langsam: Welchen davon hörst du?'],
     rhyme: ['Reimwörter klingen am Ende gleich: Haus und Maus. Nur der Anfang ist anders.'],

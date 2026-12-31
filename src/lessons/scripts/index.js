@@ -40,7 +40,7 @@ import { directionThenPoint, rowsIntoThePlane, sameWayAgain, targetMinusStart } 
 import { acrossNought, firstForOne, firstThings, longestSide, sameBottom, steepness, tenPerCent, timesItself, xAlone } from './upper.js';
 import { allGoodWishes, diciOrAnta, englishAnswers, englishDays, englishFields, englishRelatives, englishTrying, italianAnswers, italianDays, italianFields, italianRelatives, italianTrying, teenOrTy, whoIsIt } from './speech.js';
 import { digitByDigit, keepInMind, noTensThere, noughtInTheResult, oneTenLess, onesFirst, rowByDigit } from './written.js';
-import { askInOrder, atTheOtherEnd, beforeTheLink, leaveItOut, oneSoundInside, partAndPlace, readToTheEnd, theOneSign, tryEveryWord, whatTheSentenceDoes, whereItIsHeard, whereVerbsMeet, withoutTheFront } from './words.js';
+import { askInOrder, atTheOtherEnd, beforeTheLink, hearItAll, leaveItOut, oneSoundInside, partAndPlace, readToTheEnd, theOneSign, tryEveryWord, whatTheSentenceDoes, whereItIsHeard, whereVerbsMeet, withoutTheFront } from './words.js';
 
 const SCRIPTS = {
     'german:reading': germanReading,
@@ -261,6 +261,7 @@ const SCRIPTS = {
     'german:textKind': () => [whatGivesItAway],
     'german:pictureWord': () => [readToTheEnd],
     'german:pictureSentence': () => [tryEveryWord],
+    'german:pictureSound': () => [hearItAll],
     'german:vowel': () => [oneSoundInside],
     'german:rhyme': () => [withoutTheFront],
     'german:opposite': () => [atTheOtherEnd],

@@ -35,7 +35,7 @@ test('a plural: what is said makes the word that is right', () => {
 
 test('syllables: the word as it is clapped, one vowel sound in each', () => {
     assert.equal(syllablesTip('Scho-ko-la-de'), 'Scho-ko-la-de. Das sind 4 Silben.');
-    for (const { word, parts, forms: [right] } of syllables.items) {
+    for (const { word, parts, forms: [right] } of syllables.items.filter(({ asks }) => !asks)) {
         assert.equal(parts.replaceAll('-', '').toLowerCase(), word.toLowerCase());
         assert.equal(String(parts.split('-').length), right, word);
         for (const part of parts.split('-')) assert.equal(part.toLowerCase().match(/äu|au|ei|eu|ie|ee|[aeiouäöüy]/g)?.length, 1, `${word}: ${part}`);

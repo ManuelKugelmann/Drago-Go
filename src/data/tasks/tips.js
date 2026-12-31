@@ -141,6 +141,7 @@ export const FITTING_STEPS = {
     figure: [[/\| Personifikation/, 1], [ELSE, 0]],
     styleDevice: [[/\| (Ironie|Ellipse)/, 1], [/\| (Anapher|Antithese|Alliteration|Übertreibung)/, 0]],
     alphabet: [[/ABC (nach|vor) [A-G]\?/, 0], [ELSE, 1]],
+    pictureSound: [[/Silben|reimt/, 1], [ELSE, 0]],
     dictionary: [[/vor „(\p{L}).*\| (?!\1)/u, 0], [ELSE, 1]],
     endMark: [[/\| Ausrufezeichen/, 1], [ELSE, 0]],
     sentenceKind: [[/\| (Aussage|Frage)$/, 0], [ELSE, 1]],

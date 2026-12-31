@@ -50,7 +50,7 @@ test('every item has one right answer, no doubles, a valid band and every field 
             }
             if (kind.shape === 'sort') assert.ok(kind.groups.includes(item.group), label);
             if (kind.shape === 'translate') assert.ok(item[kind.field], label);
-            const asks = `${item.asks ?? ''}${fields.map((field) => item[field]).join('|')}|${['gap', 'picture'].includes(kind.shape) && !fields.length ? item.forms[0] : ''}`;
+            const asks = `${item.asks ?? ''}${item.asks && item.picture ? item.word : ''}${fields.map((field) => item[field]).join('|')}|${['gap', 'picture'].includes(kind.shape) && !fields.length ? item.forms[0] : ''}`;
             assert.ok(!seen.has(asks), `asked twice – ${label}`);
             seen.add(asks);
         }

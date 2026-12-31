@@ -10,6 +10,7 @@ export const WHY = {
     article: { der: 'Es heißt „der {text}“. {gender}', die: 'Es heißt „die {text}“. {gender}', das: 'Es heißt „das {text}“. {gender}' },
     pictureWord: '{says} Lies genau, bis zum letzten Buchstaben: {answer}.',
     pictureSentence: 'Schau auf das Bild: „{full}“ Das stimmt.',
+    pictureSound: '{says} „{word}“ fängt mit {answer} an.',
     syllables: 'Klatsch beim Sprechen mit: {clapped}',
     vowel: 'Sprich es ganz langsam: In „{word}“ hörst du ein {answer}.',
     rhyme: 'Sprich beide laut: {word}, {answer}. Hinten klingen sie gleich.',

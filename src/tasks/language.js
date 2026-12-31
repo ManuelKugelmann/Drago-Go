@@ -144,7 +144,7 @@ const SHAPES = {
             const item = pick(random, items), [right, ...like] = item.forms;
             const others = item.text ? [] : shuffled(random, kind.items.filter(({ word, beside, group, from }) => beside && (from ?? 1) <= (item.from ?? 1) && !item.forms.includes(word) && ![...group].some((one) => item.group.includes(one)))).slice(0, like.length ? 1 : 2);
             const means = others[0]?.german ? ` Die anderen: ${others.map(({ word, german }) => `${word} = ${german}`).join(', ')}.` : '';
-            return { ...tapped(random, filled(kind.question, item), right, shuffled(random, [...like, ...others.map(({ word }) => word)]), explained(kind, item, right) + means), ...withHint(kind, item, right), picture: item.picture };
+            return { ...tapped(random, questionOf(kind, item), right, shuffled(random, [...like, ...others.map(({ word }) => word)]), explained(kind, item, right) + means), ...withHint(kind, item, right), picture: item.picture };
         },
     },
     translate: {
