@@ -4,6 +4,7 @@ import { hangInDepth } from '../../ambient/deep.js';
 import { pictureOf } from '../../ambient/kinds.js';
 import { ROOM, shineOf as lampLight } from '../../ambient/shine.js';
 import { artPath, numbersPath } from '../../art.js';
+import { SUNS_BEHIND } from '../../data/backdrops.js';
 import { EGG_PLACE } from '../../data/egg.js';
 import { FEET, HEAPS } from '../../data/heaps.js';
 import { HOLLOW } from '../../data/hollow.js';
@@ -18,13 +19,14 @@ import { farAt, netMesh, placeOf, unpackFar } from '../../kit/net.js';
 import { eyeOn, pixelsAcross } from '../../kit/pan.js';
 import { shadow, shineOf } from '../../kit/soft.js';
 import { blend, nameOf } from '../../map/three/sunlit.js';
+import { pieceOf, sunlight } from '../../parallax/valleySun.js';
 import { fitted, sceneRatio } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 import { fireIn, lampsNear, lanternAt } from './lamps.js';
 import { groupPictures, heapPictures, lying } from './heap.js';
-import { heapBefore, heapBox, heapInside, lampInside, shadeInside, stonesAt, vistaBehind } from './relief.js';
+import { heapBefore, heapBox, heapInside, lampInside, pieceBehind, shadeInside, stonesAt, vistaBehind } from './relief.js';
 import { shadePicture } from './shade.js';
 import { boardShape, pieceMesh, spotOn, wordsMesh, wordsPicture } from './signs.js';
 import { idling } from './idle.js';
@@ -244,6 +246,7 @@ export async function createHollowScene(canvas) {
             furnishing -= 1;
             if (!furnishing) { for (const painted of piles.values()) painted.then(letGo); piles.clear(); }
         }
+        shineSuns();
         lightCaverns();
         news += 1;
     }
@@ -252,6 +255,7 @@ export async function createHollowScene(canvas) {
         const stones = state !== 'open';
         if (!stage) return;
         const { corners, uv } = vistaBehind(world, id, vista?.shape ?? 2);
+        if (vista && SUNS_BEHIND[id] && !suns.has(id)) suns.set(id, { shape: vista.shape, picture: sunlight(vista.on, SUNS_BEHIND[id], 1) }); // while the page still has the painting
         if (vista) show(`vista-${id}`, corners, vista, uv);
         else stage.panel(`vista-${id}`, corners, dark, [0, 0, 1, 1]);
         shadeIn(id, !stones);
@@ -260,6 +264,16 @@ export async function createHollowScene(canvas) {
         if (!stage) return; // left meanwhile
         if (vista && !stones) await join(id); else if (joined.delete(id)) stage.remove(`way-in-${id}`); // stones lie on the sill, over all of it
         if (stage) burn(id, state);
+    }
+    const suns = new Map(); // id -> the magic sun in what is seen through that opening: it shines by itself, the more the darker it is
+    function shineSuns() {
+        for (const { id, state } of openings) {
+            const sun = suns.get(id);
+            if (!stage || !world || !sun) continue;
+            if (!light.magic || state === 'rock') { stage.remove(`sun-${id}`); continue; }
+            stage.mesh(`sun-${id}`, pieceBehind(world, id, sun.shape, pieceOf(SUNS_BEHIND[id]), light.magic), sun.picture, { soft: true });
+            stage.lightOn(`sun-${id}`, [1, 1, 1]);
+        }
     }
     /** The light a child has chosen for a cavern shines in it. */
     function lightCaverns() {
@@ -329,7 +343,7 @@ export async function createHollowScene(canvas) {
         egg(picture) { if (egg) stage?.remove('egg'); egg = picture; news += 1; },
         relief: () => relief,
         news: () => news,
-        hour(dark) { light = blend(dark, (name) => LIGHTS[name]); stage?.light(light.place); lamps = dark; lightCaverns(); hangSigns(); },
+        hour(dark) { light = blend(dark, (name) => LIGHTS[name]); stage?.light(light.place); lamps = dark; shineSuns(); lightCaverns(); hangSigns(); },
         draw({ camera, aside = [0, 0], seconds = 0, still = false }) {
             if (!stage || !world) return;
             onScreen.fit();

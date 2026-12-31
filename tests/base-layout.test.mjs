@@ -7,7 +7,7 @@ import { HOLLOW } from '../src/data/hollow.js';
 import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { bedsFirst } from '../src/base/world/room.js';
 import { lying } from '../src/base/hollow/heap.js';
-import { heapBefore, heapInside, lampInside, vistaBehind } from '../src/base/hollow/relief.js';
+import { heapBefore, heapInside, lampInside, pieceBehind, vistaBehind } from '../src/base/hollow/relief.js';
 import { FEET, HEAPS, LEDGE, LEDGES } from '../src/data/heaps.js';
 import { STONES } from '../src/data/heapStones.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
@@ -143,6 +143,17 @@ test('behind an opening there is more of the cavern than is seen of it', () => {
         assert.ok(flat[0][0] < door.box[0] + 0.01 && flat[1][0] > door.box[2] - 0.01 && flat[2][1] < door.box[1] && flat[0][1] > door.box[3], id);
         assert.ok(corners[0][2] < door.at[2] && uv.every((value) => value > -1e-9 && value < 1 + 1e-9), id);
         for (const [other, { box }] of Object.entries(HOLLOW.doors)) if (other !== id && box[1] < flat[0][1] && box[3] > flat[2][1]) assert.ok(Math.min(flat[1][0], box[2]) - Math.max(flat[0][0], box[0]) < 0.012 || box[1] > door.box[3] || box[3] < door.box[1], `${id} is seen through ${other}`);
+    }
+});
+
+test('the magic sun lies over its own place in what is seen through the great gate', () => {
+    const shape = 800 / 650, piece = { left: 0.2, top: 0.3, width: 0.5, height: 0.4 }, { corners, uv: [u0, v0, u1, v1] } = vistaBehind(HOLLOW, 'world', shape), { positions, uvs, colors } = pieceBehind(HOLLOW, 'world', shape, piece, 0.8);
+    assert.ok(uvs.every((n) => n > -1e-9 && n < 1 + 1e-9) && colors.every((n) => n === 0.8));
+    const seen = (x, y, z) => [x / (HOLLOW.away - z), y / (HOLLOW.away - z)], [left, foot] = seen(...corners[0]), [right, top] = seen(...corners[3]);
+    for (let i = 0; i < 6; i++) {
+        const [x, y] = seen(...positions.slice(i * 3, i * 3 + 3)), u = u0 + ((x - left) / (right - left)) * (u1 - u0), v = v0 + ((y - top) / (foot - top)) * (v1 - v0);
+        assert.ok(Math.abs(u - (piece.left + uvs[i * 2] * piece.width)) < 1e-6 && Math.abs(v - (piece.top + uvs[i * 2 + 1] * piece.height)) < 1e-6, `${u} ${v}`);
+        assert.ok(positions[i * 3 + 2] > corners[0][2], 'before the painting');
     }
 });
 
