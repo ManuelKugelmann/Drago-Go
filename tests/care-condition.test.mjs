@@ -22,6 +22,8 @@ test('the body: rounder the more it has eaten, never at the ends', () => {
 
 test('days with the child: the first day is day one, also with a wrong clock', () => {
     assert.deepEqual([daysWith(0, 5), daysWith(0, DAY), daysWith(9 * DAY, 0), daysWith(undefined, DAY)], [1, 2, 1, 1]);
+    const HOUR = DAY / 24, winter = -60; // four in the afternoon to the next morning at seven, then an evening shortly before midnight and shortly after, by the clock in Bavaria
+    assert.deepEqual([daysWith(15 * HOUR, 30 * HOUR, winter), daysWith(15 * HOUR, 22 * HOUR, winter), daysWith(22.5 * HOUR, 23.5 * HOUR, winter)], [2, 1, 2]);
 });
 
 test('age and nature have a word at every size and for every nature', () => {

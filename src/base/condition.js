@@ -21,7 +21,7 @@ export function conditionRow(kind) {
         about,
         node,
         show(resident, now) {
-            const state = conditionOf(resident, natureOf(resident.friend), now);
+            const state = conditionOf(resident, natureOf(resident.friend), now, new Date(now).getTimezoneOffset());
             age.textContent = `${state.age} · `;
             about.replaceChildren(`${kind} · `, age, state.nature);
             for (const { id, word, row, fill } of rows) {
