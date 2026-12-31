@@ -62,6 +62,14 @@ test('heights: mountains are as high as they are', () => {
     close(relief.at(600, 0), 360, 1);
 });
 
+test('heights in stairs of half a metre: a gentle slope is lit evenly, a real bank still shows', () => {
+    const side = 60, step = 13, rounded = (height) => Float32Array.from({ length: side * side }, (_, i) => Math.round(height(i % side, Math.floor(i / side)) * 2) / 2);
+    const inside = (heights) => { const seen = hillshade(heights, side, step, 0.06, 3); return Array.from({ length: 900 }, (_, i) => seen[((15 + Math.floor(i / 30)) * side + 15 + (i % 30)) * 2]); };
+    const meadow = inside(rounded((x, y) => 500 + 0.17 * x + 0.11 * y)), bank = inside(rounded((x) => (x < 30 ? 500 : 503)));
+    assert.ok(Math.max(...meadow) - Math.min(...meadow) < 24, `${Math.min(...meadow)} to ${Math.max(...meadow)}`);
+    assert.ok(Math.max(...bank) - Math.min(...bank) > 60, `${Math.min(...bank)} to ${Math.max(...bank)}`);
+});
+
 test('light on the hills: the slope to the sun is bright, the one behind the hill dark, and flat land as it is', () => {
     const side = 60, step = 13, ridge = Float32Array.from({ length: side * side }, (_, i) => 20 * Math.exp(-((((i % side) + Math.floor(i / side) - side) / 9) ** 2)));
     const seen = hillshade(ridge, side, step, 0.15, 2), at = (i, j) => [seen[(j * side + i) * 2], seen[(j * side + i) * 2 + 1]];
