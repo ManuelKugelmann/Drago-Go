@@ -1,7 +1,7 @@
 // What the dragons call out: the most urgent thing, one each.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { between, callText, callsOf, wantOf } from '../src/care/calls.js';
+import { between, callText, callsOf, spokenFrom, wantOf } from '../src/care/calls.js';
 import { CALLS } from '../src/data/calls.js';
 import { NEEDS } from '../src/data/condition.js';
 import { needMark } from '../src/kit/outlines.js';
@@ -41,4 +41,10 @@ test('every need has words and a mark, short enough for a bubble and never a rep
 test('what concerns them all is every second call', () => {
     assert.deepEqual(between(['a', 'b'], 'x'), ['a', 'x', 'b', 'x']);
     assert.deepEqual(between([], 'x'), ['x']);
+});
+
+test('nobody calls out of a cavern that is empty', () => {
+    assert.deepEqual(spokenFrom('nook', ['nest', 'pantry']), ['nest', 'pantry'], 'the library is still full of stones');
+    assert.equal(spokenFrom('nook', ['nest', 'nook'])[0], 'nook');
+    assert.deepEqual(spokenFrom('gate', []), []);
 });

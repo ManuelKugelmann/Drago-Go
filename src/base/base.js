@@ -7,7 +7,7 @@ import { openAdventure } from '../adventure/adventure.js';
 import { DISCOVERIES, GLAD, KIN, PASTIMES, SIGNS, TEXTS, keepsakeText, kinText, pastimeLine, undugText } from '../data/base.js';
 import { NATURE_CHAPTERS } from '../data/natureLessons.js';
 import { CATEGORIES } from '../data/dragons.js';
-import { between, callText, inOrder, wantOf } from '../care/calls.js';
+import { between, callText, inOrder, spokenFrom, wantOf } from '../care/calls.js';
 import { IN_HOLLOW } from '../data/calls.js';
 import { nowAndThen } from '../kit/now-and-then.js';
 import { setArt } from '../art.js';
@@ -243,10 +243,10 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
                 if (ahead) return askAhead();
                 const up = residents.filter((one) => one.friend.id !== gone && lateFor(one) === 'awake').map((one) => homeOf(one.friend.id).id);
                 let all = wantsNow().map(({ id, want }) => ({ id, want, rooms: [homeOf(id).id] }));
-                if (hatchery.lies() && up.length) all.push({ id: EGG, want: 'egg', rooms: [EGG_PLACE.room, ...up] });
-                if (ripe && up.length) all.push({ id: FIELD, want: 'ripe', rooms: ['gate', ...up] }); // from the gate, or whoever is in sight says it
-                if (goal && up.length) all.push({ id: GOALS, want: 'goal', words: goal, rooms: ['nook', ...up] });
-                if (lacks && up.length) all = between(all, { id: SHOP, want: 'shop', rooms: ['pantry', ...up] });
+                if (hatchery.lies() && up.length) all.push({ id: EGG, want: 'egg', rooms: spokenFrom(EGG_PLACE.room, up) });
+                if (ripe && up.length) all.push({ id: FIELD, want: 'ripe', rooms: spokenFrom('gate', up) });
+                if (goal && up.length) all.push({ id: GOALS, want: 'goal', words: goal, rooms: spokenFrom('nook', up) });
+                if (lacks && up.length) all = between(all, { id: SHOP, want: 'shop', rooms: spokenFrom('pantry', up) });
                 return all.some((_, i) => { const { id, want, rooms: from, words } = all[(turn + i) % all.length], text = words ?? callText(want, turn); return from.some((room) => hollow.call({ id, want, room, text })); });
             },
         });

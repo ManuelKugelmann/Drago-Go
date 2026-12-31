@@ -109,11 +109,12 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         return moves ? 0 : gap;
     }, () => resting || document.hidden);
 
-    /** Dragons walk and fly from opening to opening. */
+    let missed = null; // the opening somebody should have called out of, and nobody was there: who comes back to it stays for that
+    /** Dragons walk and fly from opening to opening. The one that calls out stays until it is done. */
     function travel(seconds) {
         const most = calm() ? 0 : TRAVELLERS[detail('scene')] ?? 0, relief = scene.relief();
         if (!relief || camera) return;
-        const free = [...stands].filter(([, one]) => one.picture && !one.state.asleep && !one.state.needs.length && doors.get(one.room).room.state === 'open').map(([id, one]) => ({ id, room: one.room, place: one.place, friend: one.state.friend, look: optionsOf(one.state.resident) }));
+        const calls = [...doors.values()].map(({ speaks }) => speaks?.by), free = [...stands].filter(([id, one]) => one.picture && !calls.includes(id) && (one.room !== missed || away.has(id)) && !one.state.asleep && !one.state.needs.length && doors.get(one.room).room.state === 'open').map(([id, one]) => ({ id, room: one.room, place: one.place, friend: one.state.friend, look: optionsOf(one.state.resident) }));
         away = travellers.step(seconds, { dragons: free, doors: [...doors.values()].filter(({ room }) => room.state === 'open').map(({ room }) => room.id), relief, size: SHARP, most });
         scene.travel(away);
     }
@@ -189,7 +190,9 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             return seen && [(seen.left + seen.width * (scene ? 0.5 + placed(speakerOf(door)).aside : 0.5) - at.left) / scale, (seen.top + seen.height * MOUTH - at.top) / scale];
         });
     }
-    const speakerOf = ({ speaks }) => stands.get(speaks.id) ?? [...stands.values()].find(({ room }) => room === speaks.room);
+    /** Who says it: the dragon that wants it, else one that is up and stands in that opening just now. -> its id, or undefined */
+    const callerOf = ({ id, room }) => (stands.has(id) ? id : [...stands].find(([one, at]) => at.room === room && !at.state.asleep && !away.has(one))?.[0]);
+    const speakerOf = ({ speaks }) => stands.get(speaks.by);
     const speakerIn = (door) => { const seen = speakerOf(door)?.node.getBoundingClientRect(); return seen?.width ? seen : null; };
     /** What one calls hangs over its head, neither over the edge of the window nor behind the signs at the top; also while the picture is moved. Is the dragon out of sight, so are its words. */
     function placeWords(door) {
@@ -312,14 +315,17 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             place();
             fill();
         },
-        /** One of them calls out of its opening: { id: the friend, room, want, text }. null: it is quiet again. -> whether its opening is in the window */
+        /** One of them calls out of its opening: { id: the friend, room, want, text }. null: it is quiet again. -> whether its opening is in the window and somebody is there */
         call(speaks) {
             for (const door of doors.values()) if (door.speaks) { door.speaks = null; writeNeed(door); }
             const door = speaks && doors.get(speaks.room);
             if (!door) return false;
             const box = door.button.getBoundingClientRect(), all = node.getBoundingClientRect(), x = box.left + box.width / 2 - all.left, y = box.top + box.height / 2 - all.top;
             if (x < 0 || y < NEEDS.under || x > all.width || y > all.height) return false;
-            door.speaks = speaks;
+            const by = callerOf(speaks);
+            missed = by ? null : speaks.room;
+            if (!by) return false;
+            door.speaks = { ...speaks, by };
             writeNeed(door);
             return true;
         },

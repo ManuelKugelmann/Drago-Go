@@ -24,3 +24,6 @@ export const callText = (want, turn) => CALLS[want][turn % CALLS[want].length];
 
 /** The calls with one more after each of them, so that every second call is this one: what concerns them all. */
 export const between = (calls, one) => (calls.length ? calls.flatMap((call) => [call, one]) : [one]);
+
+/** What concerns them all is called by somebody who is there: out of the cavern it is about when one of them is up in it, else out of that of another one. homes: the caverns of all who are up */
+export const spokenFrom = (cavern, homes) => [...(homes.includes(cavern) ? [cavern] : []), ...homes];
