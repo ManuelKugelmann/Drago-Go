@@ -104,6 +104,7 @@ export const KITCHEN_TEXT = {
         cook: ['Auf der Tafel steht, wie lange es kochen soll.', 'Tippe Sanduhren an, bis die Zeit genau stimmt.', 'Stimmt es? Dann koch los!'],
     },
     empty: { buy: 'Noch liegt kein Geld da.', measure: 'Der Topf ist noch leer.', cook: 'Noch läuft keine Sanduhr.' },
+    nothingMore: 'Noch ist nichts dazugekommen.', // where the slate says that something is in the pot already
     full: 'Mehr passt nicht hin. Nimm mit „Eins zurück“ etwas weg!',
     back: 'Eins zurück',
     done: { buy: 'Bezahlen', measure: 'Umrühren', cook: 'Kochen' },

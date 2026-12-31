@@ -97,6 +97,18 @@ test('what is asked for is what the words say', () => {
     for (const kind of kinds) for (let n = 0; n < 120; n++) { const order = newOrder(random, kind); assert.ok(Math.abs(said[kind](order.ask) - order.target) < 1e-6, `${kind}: ${order.ask}`); }
 });
 
+test('an order that says something is in the pot already tells how much, so the slate does not call the pot empty', () => {
+    const random = seeded(31);
+    for (const kind of ['toTen', 'toHundredTens', 'toHundred']) for (let n = 0; n < 40; n++) {
+        const order = newOrder(random, kind);
+        assert.equal(order.there, Number(order.ask.match(/\d+/)[0]), `${kind}: ${order.ask}`);
+        assert.ok(order.there > 0 && order.there + order.target === Number(order.ask.match(/\d+/g)[1]), `${kind}: ${order.ask}`);
+    }
+    assert.equal(newOrder(random, 'times').there, undefined);
+    assert.match(KITCHEN_TEXT.nothingMore, /dazugekommen/);
+    assert.doesNotMatch(KITCHEN_TEXT.nothingMore, /leer/);
+});
+
 test('amounts are written the German way', () => {
     assert.equal(amount('g', 250), `250${GAP}g`);
     assert.equal(amount('ml', 1000), `1${GAP}l`);
