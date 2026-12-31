@@ -296,7 +296,9 @@ test('quality: two slow spells in a row, or one that is far too slow, are one st
     assert.equal(steps(45, 60), LAST_DETAIL);
     assert.equal(steps(45, 60, LAST_DETAIL), 0);
     assert.equal(steps(60, 4), 0, 'too slow, but it may be over in a moment');
-    assert.equal(steps(90, 4), 1, 'far too slow: one spell is enough');
+    assert.equal(steps(90, 4), 0, 'one heavy moment costs a good phone nothing');
+    assert.equal(steps(90, 4, 1), 1, 'far too slow, and not the first step: one spell is enough');
+    assert.equal(steps(90, 11), LAST_DETAIL, 'ten seconds down to the last step');
     for (const each of [390, 500, 1000]) assert.equal(steps(each, 30), LAST_DETAIL, `one picture in ${each} ms counts as well`);
     assert.equal(steps(AWAY_MS, 60), 0, 'the app was away');
     const calls = [], add = watchPictures(() => calls.push(1));

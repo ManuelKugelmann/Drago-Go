@@ -26,7 +26,8 @@ export const SPELL_MS = 2500;
 /** A spell with fewer frames than this says nothing (the app was just coming to the front). */
 export const MIN_FRAMES = 8;
 export const MAX_LEVEL = STEPS.length - 1;
-/** So slow that one spell says enough: under about 14 pictures a second. */
+/** So slow that one spell says enough on a phone that is a step down already: under about 14 pictures a second. The first step always takes two spells: it is kept
+ *  for a week, and one heavy moment must not cost a good phone that. */
 const FAR_MS = 72;
 /** A gap as long as this is none: the app was away. What is shorter counts: a phone at two pictures a second has no other gaps. */
 export const AWAY_MS = 2000;
@@ -45,7 +46,7 @@ export function isSlow(frameTimes, most = SLOW_FRAME_MS) {
 export const isFarTooSlow = (frameTimes) => isSlow(frameTimes, FAR_MS);
 
 /**
- * Watches the pictures of the map. stepDown() -> the step it is at then; called when they were too slow for two spells in a row, or far too slow for one. from: the step it has.
+ * Watches the pictures of the map. stepDown() -> the step it is at then; called when they were too slow for two spells in a row, or far too slow for one, once it is not at the first step any more. from: the step it has.
  * -> add(ms), to be told the time between two pictures that follow each other because something moves. At rest the map is painted only now and then,
  * and those gaps look smooth on every phone.
  */
@@ -56,7 +57,7 @@ export function watchPictures(stepDown, from = 0) {
         times.push(ms);
         length += Math.min(ms, COUNTS_MS);
         if (length < SPELL_MS || times.length < MIN_FRAMES) return;
-        slowSpells = isFarTooSlow(times) ? 2 : isSlow(times, level ? SLOW_FRAME_MS : SOON_MS) ? slowSpells + 1 : 0;
+        slowSpells = level && isFarTooSlow(times) ? 2 : isSlow(times, level ? SLOW_FRAME_MS : SOON_MS) ? slowSpells + 1 : 0;
         times = [];
         length = 0;
         if (slowSpells < 2) return;
