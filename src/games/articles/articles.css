@@ -90,7 +90,7 @@
     position: absolute;
     left: calc(var(--left) + var(--x) * var(--w));
     top: calc(var(--top) + var(--y) * var(--h));
-    z-index: 3; /* nearer than every sign */
+    z-index: calc(var(--y) * 100); /* what stands further down in the picture is nearer: before the signs behind it, behind those before it */
     translate: -50% -86%;
     scale: var(--small, 1);
     transform-origin: 50% 86%; /* its feet */
@@ -100,13 +100,13 @@
     pointer-events: none;
     filter: var(--lit);
     --small: var(--upright-small, 1);
-    transition: left var(--goes) ease-in-out, top var(--goes) ease-in-out, scale var(--goes) ease-in-out;
-    --goes: 0.5s;
+    transition: left var(--leg) linear, top var(--leg) linear, scale var(--leg) linear;
+    --goes: 0.6s;
+    --leg: calc(var(--goes) / 3); /* a way has three pieces (LEGS in fork.js) */
 }
-/* It goes to the sign that was tapped (articles.js moves --x, --y and makes it smaller the further it is away) in two hops, and hops once
-   more when the sign was the right one. Before the far sign the two near ones stand in front of it. */
-.sort-dragon.behind { z-index: 1; }
-.game .sort-bin:nth-child(odd) { z-index: 2; }
+/* It goes to the sign that was tapped, along the way (articles.js moves --x, --y from bend to bend and makes it smaller the further it is away)
+   in two hops, and hops once more when the sign was the right one. */
+.game .sort-bin { z-index: calc(var(--y) * 100); }
 .sort-dragon.hops { animation: sort-hops var(--goes) ease-in-out; }
 .sort-dragon.hops.glad { animation: sort-hops var(--goes) ease-in-out, sort-glad 0.32s var(--goes) ease-out; }
 @keyframes sort-hops { 25% { transform: translateY(-11%); } 50% { transform: none; } 75% { transform: translateY(-9%); } }
@@ -115,7 +115,7 @@
 
 /* The word to sort stands on a board with two posts, in front of the dragon: in a short window it hides its feet, never the dragon the word. */
 .sort-word {
-    z-index: 4;
+    z-index: 100; /* before all that stands in the meadow */
     --bw: var(--word);
     position: absolute;
     left: 50%;
