@@ -3,7 +3,7 @@ import { SCENE } from '../data/garden.js';
 import { followPan, paintedLayer, paintedPiece } from '../parallax/layers.js';
 import { layerShift, layerWidth } from '../parallax/maths.js';
 import { BEHIND, FRONT_SPEED, PLANTS, PLANT_SUNK, drawnLayers } from './landscape.js';
-import { leanLayers, roomFor } from './lean.js';
+import { leanLayers, roomFor, upperEdge } from './lean.js';
 import { hangSun } from './sun.js';
 import { landHeight } from './view.js';
 
@@ -49,8 +49,8 @@ export function createStage(onSize, { magic = 0 } = {}) {
         stage.style.setProperty('--unit', `${unit}px`);
         scene.style.height = `${land}px`;
         scene.style.marginTop = `${sky}px`;
-        for (const { still, node, top, height: high } of behind) {
-            const from = still ? 0 : sky + top * unit;
+        for (const layer of behind) {
+            const { node, top, height: high } = layer, from = upperEdge(layer, sky, unit);
             node.style.top = `${from}px`;
             node.style.height = `${sky + (top + high) * unit - from}px`;
         }
