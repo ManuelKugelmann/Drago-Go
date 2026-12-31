@@ -29,6 +29,14 @@ test('in the hollow world ice and sand are lands of their own, everything else i
     assert.equal(placeOf(undefined).id, undefined);
 });
 
+test('the rock under the whole hollow world makes no mountain of a meadow that lies on it', () => {
+    const cover = (...names) => ({ under: () => names.map((name) => ({ layer: 'landcover', class: name })) });
+    for (const [covers, id] of [[['grass', 'rock'], 'meadow'], [['farmland', 'grass', 'rock'], 'field'], [['wood', 'grass', 'rock'], 'forest'], [['rock', 'grass', 'rock'], 'mountain'], [['rock'], 'mountain']]) assert.equal(met(cover(...covers), true).id, id, covers.join(' on '));
+    assert.equal(met(cover('grass', 'rock'), false).id, 'mountain', 'outside a meadow on rock lies in the mountains');
+    assert.equal(met({ under: () => [{ layer: 'transportation', class: 'path' }, { layer: 'landcover', class: 'rock' }] }, true).id, 'mountain', 'a way through the rock');
+    assert.equal(met({ under: () => null }, true).id, 'meadow', 'nothing known yet');
+});
+
 test('no bird of the sky flies under the vault, everything else moves on', () => {
     for (const id of Object.keys(VAULT)) for (const name of [`encounter-${id}`, `encounter-${id}-wide`]) {
         const all = AMBIENT[name] ?? [], below = movesIn(name, true);

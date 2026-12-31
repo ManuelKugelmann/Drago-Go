@@ -28,6 +28,13 @@ export function categoryFromTerrain(features) {
     return null;
 }
 
+const isCover = ({ layer }) => layer === 'landcover';
+/** Rock lies under the whole hollow world (scripts/area/invent/hollow.mjs), also under its meadows: there it says something only where nothing covers it. features: topmost first, or null -> the same without that rock */
+export function aboveRock(features) {
+    const covers = features?.filter(isCover) ?? [], floor = covers.at(-1);
+    return covers.length > 1 && floor.class === 'rock' ? features.filter((one) => one !== floor) : features;
+}
+
 /** Share of dragons that follow the terrain. The rest is chance, so the mix stays colourful. */
 export const TERRAIN_SHARE = 0.7;
 
