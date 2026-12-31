@@ -217,8 +217,8 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
             pen.restore();
             pen.beginPath();
             for (const [x, y] of feet) for (const [from, to] of carriedIn(x, y, (u, v) => field.at(shown, u, v))) {
-                const middle = (from + to) / 2;
-                [[from, -UNDER], [middle, -UNDER], [to, -UNDER], [to - DRAWN_IN, FOOT], [middle, FOOT], [from + DRAWN_IN, FOOT]].forEach(([u, v], n) => { const [px, py] = spotOf(x + u, y + v); if (n) pen.lineTo(px, py); else pen.moveTo(px, py); });
+                const middle = (from + to) / 2, less = Math.min(DRAWN_IN, (to - from) / 2);
+                [[from, -UNDER], [middle, -UNDER], [to, -UNDER], [to - less, FOOT], [middle, FOOT], [from + less, FOOT]].forEach(([u, v], n) => { const [px, py] = spotOf(x + u, y + v); if (n) pen.lineTo(px, py); else pen.moveTo(px, py); });
                 pen.closePath();
             }
             pen.fill();
