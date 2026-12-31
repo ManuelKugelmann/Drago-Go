@@ -18,7 +18,7 @@ const GAME = 'game', ALL = 'all', BODIES = [['wie im Spiel', GAME], ['Versuche',
 const FINS = [['alle', Infinity], ['wenige', 2], ['keine', 0]]; // kinds of fins that are drawn
 const IN_GAME = 1024, GROWN = 1; // px of the painting there, and how grown they are here
 const PAINTINGS = [['2048', 2048], ['1024', 1024]]; // px of the side
-const ACTIONS = [['steht', 'stand'], ['geht', 'walk'], ['fliegt', 'fly']], MANY = [1, 4, 8, 16], AT_ONCE = 4; // so many kinds stand side by side
+const ACTIONS = [['steht', 'stand'], ['geht', 'walk'], ['fliegt', 'fly']], ON_THE_SPOT = [4000, 1e4], MANY = [1, 4, 8, 16], AT_ONCE = 4; // so many kinds stand side by side
 const STEPS = [{ many: 1 }, { many: 4 }, { many: 8 }, { many: 16 }, { many: 16, brush: false }]; // what is measured, one after the other
 const TODAY = { species: 'frostling', category: 'ice', seed: 1 };
 const FACINGS = ['front', 'right', 'backRight', 'back', 'backLeft', 'left']; // of the painted one, for a turn of 0, 60 ... degrees
@@ -114,7 +114,8 @@ export function openForm() {
     /** What the keys say, for the dragons that are there. */
     function apply() {
         for (const dragon of dragons) { dragon.skin(now.skin); dragon.brush(now.brush); }
-        painted?.action(now.talk ? 'talk' : now.action === 'walk' ? 'walk' : 'stand');
+        painted?.action(now.talk ? 'talk' : 'stand');
+        painted?.setsOff(...(now.action === 'walk' ? ON_THE_SPOT : [0, 0]));
     }
     async function show(exactly = false) {
         const wanted = now.body, { most, fins, page: four } = now;

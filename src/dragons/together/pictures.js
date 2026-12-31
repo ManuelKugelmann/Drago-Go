@@ -18,8 +18,9 @@ export function pictured({ picture, turn, walk }) {
     let moving = null;
     return {
         set({ facing }) { turn(facing === 'left'); },
+        setsOff(far, seconds) { moving?.cancel(); walk(seconds > 0); },
         action(name) {
-            walk(name === 'walk');
+            walk(false);
             moving?.cancel();
             const [steps, duration, when] = MOVES[name] ?? [];
             moving = steps ? picture.animate(steps.map((transform, i) => ({ transform, easing: 'ease-in-out', ...(when && { offset: when[i] }) })), { duration }) : null;

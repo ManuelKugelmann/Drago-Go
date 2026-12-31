@@ -28,6 +28,7 @@ import { graspOf, lipsOf } from './grasp.js';
 import { unpacked } from './laid-file.js';
 import { inTurn } from './turns.js';
 import { airyOf, poseOf } from './poses.js';
+import { carriedBy } from './moves.js';
 import { netOf } from './net.js';
 import { nostrilsOf } from './nostril-shade.js';
 import { ribbonTone } from './ribbon.js';
@@ -157,7 +158,7 @@ const tipOf = ({ bones, sockets }, list) => { const last = ({ key }) => key === 
 export const bodyMaterial = (part, { defines, uniforms, air }) => new ShaderMaterial({ ...inAir(BODY[part], air), uniforms, defines: Object.fromEntries(Object.entries(defines).filter(([name]) => !SAME[part]?.includes(name))), side: DoubleSide, alphaToCoverage: true, ...OVER });
 
 /** dragon: { species, look, seed } with its growth: it is that one, with all it has of its own (only for a form with `grow`); left out: as its kind is. air: { uniforms, code } of the place, its code defines `vec3 airOver(vec3 c)` (haze, night; the uniforms are used as they are, not copied).
- -> { group, drawn: how much smaller it is to be shown for its build, stride: how far it goes in one round of 'walk', in its own height, pose({ action, time, look, nod, talk, shut, gaze: [right, up], -1..1, where its eyes look, spread: 0..1, how far wings that can fold are open on foot }), light({ width, height, line, view: towards the eye, sun?: where the light of the place comes from, lamps?: [{ at, color, strength }] near by, place?: { name, much } of the painted one it stands in, of data/surroundings.js }), skin(on), shadow(on), rests({ ground, shade, much }), dispose() } */
+ -> { group, drawn: how much smaller it is to be shown for its build, stride: how far it goes in one round of 'walk', in its own height, pose({ action, time, look, nod, talk, shut, gaze: [right, up], -1..1, where its eyes look, spread: 0..1, how far wings that can fold are open on foot, air: 0..1, how much its wings carry it, flaps: how often they have beaten }), light({ width, height, line, view: towards the eye, sun?: where the light of the place comes from, lamps?: [{ at, color, strength }] near by, place?: { name, much } of the painted one it stands in, of data/surroundings.js }), skin(on), shadow(on), rests({ ground, shade, much }), dispose() } */
 export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fine = false, net: ready = null } = {}) {
     const { map, skins, growths, head } = shared, rig = dragon && shared.rig.grow ? seatedIn(shared.rig, shared.surface, dragon, eyesFor(shared.rig, dragon, growth).size, growth) : shared.rig, own = dragon && rig.grow ? ownOf(shared, dragon, ready ?? netOf(shared, dragon, { growth, fed, fine, colours: tintOf(dragon) }), growth) : null, geometry = own?.geometry ?? shared.geometry;
     const list = own?.bones ?? bonesOf(rig.bones), bones = Object.fromEntries(list.map(({ key }) => [key, new Bone()])), body = new Group(), group = new Group();
@@ -221,8 +222,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         /** radius: of what it eats -> { mouth: [x, y] of its lips while it stands, ...graspOf() } */
         grasp(radius) { return (grasps[radius] ??= { mouth: mouth(), ...graspOf(rest.at, mouth(), radius) }); },
         /** pose: of moves.js, how its bones lie, instead of action, time, look and nod; smile: how much the corner of its mouth is higher than by nature, slack: how far it has sunk to level; brow: raised or lowered, frown: its inner end down or up, -1..1; cock: the left one higher; cheek: how far it pushes the lower lid up; glad: 0..1, eyes that are shut laugh instead of sleeping; blush: how red its cheeks are; wide: how far its pupils open, 0..1; tongue: how much of it is out, how far that is bent up, radians, and to the side, -1..1 */
-        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0], spread = action === 'fly' ? 1 : 0, pose = null, smile = 0, slack = 0, brow = 0, frown = 0, cock = 0, cheek = 0, glad = 0, blush = 0, wide: pupils = 0, tongue: { out = 0, bend = 0, aside = 0 } = {} }) {
-            const { hip, wide, neck = 1, skull = [0, 0], turns } = pose ?? poseOf(rest, action, time, { look, nod, spread });
+        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0], spread = action === 'fly' ? 1 : 0, pose = null, run = 0, air = 0, flaps = 0, smile = 0, slack = 0, brow = 0, frown = 0, cock = 0, cheek = 0, glad = 0, blush = 0, wide: pupils = 0, tongue: { out = 0, bend = 0, aside = 0 } = {} }) {
+            const down = pose ?? poseOf(rest, action, time, { look, nod, spread, run }), { hip, wide, neck = 1, skull = [0, 0], turns } = air ? carriedBy(rest, down, air, flaps, { look, nod, spread: air }) : down;
             const smiles = Math.min(BROADEST, Math.max(0, corner * (1 - slack) + smile * grin)), up = Math.min(smiles, room);
             uniforms.mouthEnd.value.y = up;
             uniforms.sinks.value = Math.min(SINKS[1], Math.max(SINKS[0], ((1 + SINKS[0]) * smiles) / Math.max(up, 1e-3) - 1)); // where an eye is in its way the middle goes down instead
@@ -233,7 +234,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             const awake = Math.max(0, 1 - 4 * shut); // a lid that sinks for sleep hangs a little to the outside, or it looks cross
             uniforms.eyeLook.value.y = Math.max(0, fierce + BROWS.lid * frown) * awake;
             uniforms.eyeLook.value.x = eyes.slant * awake - BROWS.tired * 4 * shut * (1 - shut) + BROWS.sad * Math.min(0, frown) - BROWS.droop * slack;
-            if (own?.folds) foldTo(own, 1 - spread);
+            if (own?.folds) foldTo(own, 1 - Math.max(spread, air));
             for (const { key } of list) { const [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0]; bones[key].rotation.set(x, y, z, order); }
             uniforms.lifted.value.set(...['fore1L', 'fore1R'].map((key) => liftOf(bones[key].quaternion)));
             bones.hip.position.set(...hip);

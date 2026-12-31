@@ -4,6 +4,7 @@ import test from 'node:test';
 import { KIND_FORMS } from '../src/data/dragonForms.js';
 import { FORM_SPOTS, FORM_SPOTS_NEAR, LURE, PAINTED_SPOTS, POKES, REACH, STROKES, TEASED } from '../src/data/dragonTouches.js';
 import { bonesOf } from '../src/dragons/form/rig.js';
+import { setOff } from '../src/dragons/painted/going.js';
 import { act, createMotion, frameOf, poke, step, stroke } from '../src/dragons/painted/motion.js';
 import { boxAt, partsAt, pointOn } from '../src/dragons/painted/seen.js';
 import { seeded } from '../src/dragons/random.js';
@@ -94,7 +95,7 @@ test('a sleeping one sleeps on, and one that eats or walks goes on with it', () 
     assert.ok(asleep.cell === before && !asleep.turn && !asleep.felt.much);
     for (const what of ['eat', 'walk']) {
         const motion = createMotion({ mood: 'calm' }, seeded(4));
-        act(motion, what);
+        if (what === 'walk') setOff(motion.going, 1, 2); else act(motion, what);
         run(motion, 0.4);
         poke(motion, 'nose');
         assert.equal(motion.turn, null, what);

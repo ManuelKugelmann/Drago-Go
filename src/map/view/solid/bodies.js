@@ -7,6 +7,8 @@ import { netReady } from '../../../dragons/form/nets.js';
 import { coloursReady } from '../../../dragons/form/tint.js';
 import { inTurn, takePlace } from '../../../dragons/form/turns.js';
 import { formFor } from '../../../dragons/form/which.js';
+import { createGoing, goOn, stepGoing } from '../../../dragons/painted/going.js';
+import { WINGBEAT_SECONDS } from '../../../dragons/painted/motion.js';
 import { closer, glance } from '../../three/stance.js';
 import { LIGHT } from '../../three/light.js';
 import { CUT, VEIL, bodyShadowMaterial, shared } from './materials.js';
@@ -19,6 +21,8 @@ const FADE_SECONDS = 0.4;
 const SIZE = 0.86;
 /** Radians a second it turns, on the spot and on its way. */
 const TURNS = 2.6;
+/** So high, of its own height, no hop of joy goes: there it flies. And seconds until its wings carry it. */
+const FLIES = 0.15, TAKES_OFF = 0.2;
 /** Its contour, points of the screen, on one that is so many points high or more; thinner on smaller ones. */
 const LINE = 0.6, LINED = 120;
 /** The air before it, as before its picture, and the points of it that are there already while it comes. */
@@ -65,7 +69,8 @@ export function createBodies(scene, ready) {
             root.add(form.group);
             scene.add(root);
             await ready(root); // its picture stands there meanwhile: drawn at once, the whole map would stand still for it
-            let head = 0;
+            const going = createGoing(); // how its steps follow its way
+            let head = 0, was = 0, rounds = 0, wings = 0;
             return {
                 heading,
                 /** 0: not there yet, 1: all of it is seen. */
@@ -85,7 +90,11 @@ export function createBodies(scene, ready) {
                     root.position.z += hop * size;
                     form.group.scale.setScalar(size);
                     form.group.rotation.y = this.heading;
-                    form.pose({ action: goes ? 'walk' : 'stand', time: goes ? gone / (form.stride * size) : seconds, look: head, shut: lidsAt(seconds) });
+                    if (goes) goOn(going, Math.max(0, gone - was) / size);
+                    was = goes ? gone : 0;
+                    rounds += stepGoing(going, dt, form.stride);
+                    wings = closer(wings, hop > FLIES ? 1 : 0, dt / TAKES_OFF);
+                    form.pose({ action: goes ? 'walk' : 'stand', time: goes ? rounds : seconds, run: going.run, air: wings, flaps: seconds / WINGBEAT_SECONDS, look: head, shut: lidsAt(seconds) });
                     thrown.uniforms.foot.value = spot.z;
                     thrown.uniforms.deck.value = deck;
                     thrown.uniforms.there.value = shown.value;

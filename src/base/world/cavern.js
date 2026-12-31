@@ -109,7 +109,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
             if (looks !== facing) { facing = looks; partner.set({ facing }); }
             const way = guest.stays ? null : wayOn(guest.home, world.flight.front, at, inward, guest.bow), heads = headingOf(way);
             if (heads !== guest.heads) { guest.heads = heads; partner.set({ way }); }
-            partner.paint();
+            partner.paint(at);
         }
         clearing?.paint(now, partner && !guest.stays ? Math.min(1, Math.max(0, (at - INSIDE) * MAKES_ROOM)) : 0);
         stage.draw(at, calm() ? [0, 0] : [leaning(span(), look, lean.at(seconds) + 0.3 * Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2)), lean.up()], { look, hour, seconds: calm() ? 0 : now / 1000, glows: partner?.glows() ?? [] });

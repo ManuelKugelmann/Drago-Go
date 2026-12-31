@@ -1,5 +1,5 @@
 // Lets live dragons that stand side by side play with each other now and then (games.js): the moving part.
-import { walkOf } from '../canvas.js';
+import { heightsIn, walkOf } from '../canvas.js';
 import { extentsOf, standOf } from '../extents.js';
 import { LIVE } from '../painted/canvas.js';
 import { beatsOf, longOf, nearOf, nextGame, pauseOf } from './games.js';
@@ -33,10 +33,10 @@ export function playTogether(row, chance = Math.random) {
         const facing = way > 0 ? 'right' : 'left', turns = facing !== mate.faces;
         mate.faces = facing;
         mate.live.set({ facing });
-        mate.live.action('walk');
-        const motion = mate.node.animate([{ translate: `${from}px 0` }, { translate: `${to}px 0` }], { delay: turns ? TURNING : 0, duration: seconds * 1000, fill: 'both' });
+        const delay = turns ? TURNING : 0, motion = mate.node.animate([{ translate: `${from}px 0` }, { translate: `${to}px 0` }], { delay, duration: seconds * 1000, fill: 'both' });
+        mate.live.setsOff(heightsIn(Math.abs(way), mate.node.clientWidth), seconds, { wait: delay / 1000 });
         going.push(motion);
-        motion.onfinish = () => { mate.live.action('stand'); face(mate); };
+        motion.onfinish = () => { mate.live.setsOff(0, 0); face(mate); };
     }
     /** It turns to the other one again. */
     function face(mate) {
@@ -48,7 +48,7 @@ export function playTogether(row, chance = Math.random) {
         for (const motion of going.splice(0)) motion.cancel();
         for (const mate of pair.splice(0)) {
             mate.other = mate.at = 0;
-            mate.live.action('stand');
+            mate.live.setsOff(0, 0);
             mate.live.set({ facing: mate.facing, pose: mate.pose, look: mate.look ?? null });
         }
     }

@@ -16,6 +16,8 @@ import { touched } from '../touched.js';
 import { berryReady } from './berry.js';
 import { canMorph, createFigure, STAND } from './figure.js';
 import { fitted, fitting, leapIn } from './headroom.js';
+import { fartherAt } from '../form/gait.js';
+import { goes, goOn, setOff } from './going.js';
 import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
 import { drawnAtRest, isOwn, isWanted, keepStill, ownStill } from './own-stills.js';
@@ -44,7 +46,7 @@ const MAX_FRAME = 0.35; // a longer gap (tab was hidden) counts as this many sec
 const STILL_RATIO = 3, STILL_IN_LITTLE = 2, STRIP_RATIO = 2;
 const OWN_RATIO = [3, 2, 2, 1.5]; // a live one on a canvas of its own, by step of detail: that is small beside a scene and stays sharp. One that is shown in a scene gets as many pixels as that
 const IDLE_SECONDS = 2.4, STRIDE = 0.268; // STRIDE: of its height, one round of plain steps (strideOf in rig/pose.js, about the same for all)
-const LIVE_ASPECT = 1.5;
+export const LIVE_ASPECT = 1.5;
 const STEP_MS = 6; // getting a figure ready takes so much of one picture, or one piece of the work if that is longer
 const desk = { at: 0, spent: 0 }; // all dragons share that time: several that come at once are got ready one after the other
 const FORM_MS = 900; // so long an empty place waits for a 3D form: in a new browser its shader has to be made first, and that takes seconds. Then a picture stands in for it
@@ -190,7 +192,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
         Object.assign(canvas, { width: fresh.width, height: pixels }); // that clears it, too
         canvas.getContext('2d').drawImage(fresh, 0, 0);
         chests.splice(0, chests.length, ...marks);
-        if (walk) stride = shape.stride() * place.height;
+        if (walk) stride = shape.stride() * fartherAt(options.run) * place.height;
         told?.();
     }
     if (solid) solid().then((made) => {
@@ -200,7 +202,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
         figures = made;
         figure = shape;
         [found, still, dressing, at] = [null, null, [], 0]; // half of them painted: they begin again
-        if (walk) stride = figure.stride() * place.height;
+        if (walk) stride = figure.stride() * fartherAt(options.run) * place.height;
         waits = false;
         return null;
     }).catch((error) => { clearTimeout(late); console.warn(error); return found || still ? null : meanwhile(true); });
@@ -335,7 +337,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         if (anew) last = ms;
         if (motion.target && ms - watched > WATCH_MS) lookAt(motion, null);
         setQuiet(motion, calm.matches, detail('scene') >= PLAIN_FROM);
-        step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)));
+        step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)), figure.stride?.() ?? walkOf(dragon, current).stride * tallOf(current.growth));
         last = ms;
         if (ratio !== ratioHere()) layout(); // a step down in the middle of the scene
         const own = frameOf(motion), aside = Math.max(-1, Math.min(1, current.aside ?? 0)) * own.flip;
@@ -496,6 +498,8 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
             act(motion, name, options);
             loop.wake();
         },
+        went(far, leaps) { const stood = !goes(motion.going); goOn(motion.going, far, leaps); if (stood) loop.wake(); },
+        setsOff(...how) { setOff(motion.going, ...how); loop.wake(); },
         destroy() {
             gone = true;
             run();

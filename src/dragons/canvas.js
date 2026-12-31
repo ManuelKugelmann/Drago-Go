@@ -1,7 +1,7 @@
 // A dragon on a canvas, for every screen: painted (painted/) where its species has a painting, drawn (rig/) otherwise
 // and whenever the painting cannot be loaded.
 import { asPainted } from './kinds.js';
-import { mountPainted, paintedImage, paintedStripSteps, walkOf as walkAsPainted } from './painted/canvas.js';
+import { LIVE, LIVE_ASPECT, mountPainted, paintedImage, paintedStripSteps, walkOf as walkAsPainted } from './painted/canvas.js';
 import { formFor, isUnpainted } from './form/which.js';
 import { isPainted } from './painted/sheets.js';
 import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
@@ -11,6 +11,8 @@ export { TURN_SECONDS } from './painted/motion.js';
 export { natureOf, tallOf } from './painted/body.js'; // the mood a dragon has by nature, for good; (growth) -> how tall it is beside a grown one
 export { soonestStill, stillPainted } from './painted/canvas.js'; // (canvas of dragonImage) -> resolves when the dragon is on it; with the first canvas there is to show of it: on slow devices one that stands in until then
 /** (dragon, { mood, growth, fed }) -> { seconds, stride }: one round of its steps, stride as a share of its height */
+/** far: px it is moved on the ground, wide: px its live picture is wide -> the same in heights of a grown one, as went() and setsOff() want it */
+export const heightsIn = (far, wide) => far / ((wide / LIVE_ASPECT) * LIVE.height);
 export const walkOf = (dragon, options) => walkAsPainted(asPainted(dragon), options);
 
 const hasPainting = (dragon) => isPainted(asPainted(dragon));
@@ -98,10 +100,12 @@ export function dragonStripSteps(dragon, size, options) {
  * options.patient: its place rather stays empty a little longer than that a picture of its kind, of another age, stands in for it (as for dragonImage).
  * options.gap: ms between two pictures at least, for a scene that shows fewer of them while little happens.
  * A dragon with `ribbon: true` wears one round its neck, here and in every other picture; set({ ribbon: true | false }) ties it or takes it off (one that wears a thing on its head is painted, without).
- * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' (one of the next three by chance) | 'bow' | 'spin' (after its own tail) | 'pounce' | 'startle' | 'peek' | 'hatch' (shakes itself, blinks, is glad) | 'nod' (also while it talks), or 'walk' until 'stand'), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, glows(), head(): { x, y, size } or null: the middle of its head and how high that is, in shares of the canvas's width, height and height, y from the top,
+ * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' (one of the next three by chance) | 'bow' | 'spin' (after its own tail) | 'pounce' | 'startle' | 'peek' | 'hatch' (shakes itself, blinks, is glad) | 'nod' (also while it talks),), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, glows(), head(): { x, y, size } or null: the middle of its head and how high that is, in shares of the canvas's width, height and height, y from the top,
  * feel(element, where, { quiet }): from now on it feels a finger that comes down on `element`, which lies over it on the screen: poked it sneezes, giggles or waves (by the part of it), stroked it enjoys that, and what is waved about before its nose it leaps at
  * (data/dragonTouches.js); nothing comes of that but its joy, and a sleeping one sleeps on. where(): { x, y, height }, the middle of its feet and how tall it is on the screen, px, for a scene that shows the canvas elsewhere: its eyes find the finger with that, too. quiet(): nothing is felt now.
  * head(), standingHead(): where the middle of its head is just now, and where it was when it last stood there quietly as it looks now: { x, y, size }, shares of the canvas, or null: not yet
+ * went(far, leaps): its place has moved it so much farther over the ground, in heights of a grown one (heightsIn), as often as it does so: its legs go as fast as that, it runs where a walk is too slow for it, and stands when nothing more comes. leaps: through the air, over something.
+ * setsOff(far, seconds, { wait, soft }): the same said beforehand, for a place that is moved by the style sheet: evenly, or soft, as cubic-bezier(0.333, 0, 0.667, 1) does, after so many seconds; no seconds: it stays where it is.
  * tapped(): whether the last finger stayed where it came down (after a stroke there is a click, too), destroy() }
  */
 export function mountDragon(container, dragon, options = {}) {
@@ -113,6 +117,8 @@ export function mountDragon(container, dragon, options = {}) {
             live.set(changes);
         },
         action(name, options) { live.action(name, options); },
+        went(far, leaps = false) { live.went?.(far, leaps); },
+        setsOff(...how) { live.setsOff?.(...how); },
         glows: () => live.glows?.() ?? [],
         head: () => live.head?.() ?? null,
         standingHead: () => live.standingHead?.() ?? null,

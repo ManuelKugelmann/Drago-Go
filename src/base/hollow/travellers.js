@@ -5,7 +5,7 @@ import { createStrolls } from './strolls.js';
 import { pathBetween, wayOf } from './ways.js';
 import { placeBefore } from './window.js';
 
-const FRAMES = { walk: 8, fly: 8 }, KEPT = 4; // pictures of a round of steps and of a wingbeat; the strips of so many dragons are kept
+const FRAMES = { walk: 12, fly: 8 }, KEPT = 4; // pictures of a round of steps and of a wingbeat; the strips of so many dragons are kept
 const FIGURE = 0.8; // so much of its picture a grown one fills
 
 /** -> { step(seconds, { dragons: [{ id, room, place, friend, look }], doors, relief, size (px), most }) -> Map of friend id -> what scene.js travel() takes, walking(): somebody is on the way, at(id) } */

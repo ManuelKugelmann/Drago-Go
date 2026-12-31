@@ -77,9 +77,9 @@ function showLive(kind, dragon, options) {
         label.append(slide);
         page.append(label);
     }
-    for (const { name, set = [], action = [] } of LIVE) {
+    for (const { name, set = [], action = [], speed = [] } of LIVE) {
         const row = make('div', 'dragons-row');
-        row.append(make('strong', '', name), ...set.map(([text, change]) => key(text, () => live.set(change))), ...action.map(([text, what]) => key(text, () => live.action(what))));
+        row.append(make('strong', '', name), ...set.map(([text, change]) => key(text, () => live.set(change))), ...action.map(([text, what]) => key(text, () => live.action(what))), ...speed.map(([text, fast]) => key(text, () => live.setsOff(fast * 1e4, fast && 1e4))));
         page.append(row);
     }
     document.body.append(page);
