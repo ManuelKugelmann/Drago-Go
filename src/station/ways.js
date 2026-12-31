@@ -66,6 +66,8 @@ export function openWays({ friend, travel }) {
             view = paintingIn(painting, painting.wide / painting.high, width, height);
             Object.assign(flat.style, Object.fromEntries(Object.entries(view.box).map(([side, px]) => [side, `${px}px`])));
             for (const { id, place } of places) Object.assign(place.style, Object.fromEntries(Object.entries(placeIn(view, painting.places[id], width, height)).map(([side, px]) => [side, `${px}px`])));
+            const at = view.at(painting.stand), tall = view.tall(painting.stand[1]);
+            for (const [name, px] of [['--who-x', at.x], ['--who-top', at.y - tall], ['--who-tall', tall]]) says.style.setProperty(name, `${px}px`); // it hangs beside the dragon that asks (ways.css)
             if (!walks) { stand(painting.stand); words.again(); glanceAt(live, spot, places.map(({ place }) => place)); }
             if (!anew) return;
             flat.src = artPath(`deep/${painting.art}-behind`);
