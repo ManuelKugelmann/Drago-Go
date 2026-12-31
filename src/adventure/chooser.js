@@ -252,11 +252,12 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
             may: () => Boolean(seen) && !flight,
             move(from, to, times) { look = gripped(seen, look, from, to, times, ...size()); follow(); },
         });
-        /** Whoever is in a hurry does not wait for the eye. */
-        function settle() {
+        /** Whoever is in a hurry does not wait for the eye; a place the finger is on stays under it. */
+        function settle({ target } = {}) {
             clearTimeout(glance);
-            if (flight?.glance) Object.assign(flight, { to: atDragon(), then: null });
-            if (flight && !flight.then) land();
+            if (!flight || (flight.then && !flight.glance)) return;
+            Object.assign(flight, { to: target?.closest?.('.chooser-place') ? look : atDragon(), then: null });
+            land();
         }
         root.addEventListener('pointerdown', settle, true);
         world.addEventListener('click', (event) => {

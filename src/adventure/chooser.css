@@ -38,7 +38,6 @@
     hyphens: manual;
     overflow-wrap: break-word;
     text-size-adjust: none;
-    pointer-events: none;
 }
 
 /* what the dragon says: over its head (wordsAt in island/way.js) */
