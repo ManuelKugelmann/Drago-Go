@@ -1,6 +1,8 @@
 // Irregular English verbs, one table for the simple past (from grade 5) and the third form in a sentence (from grade 6).
 // A row: word, with -s, with -ing, simple past, third form, a wrong form or two | a sentence for the third form, which is left out there.
 // By the grade from which it is asked; how common the verbs are is the game's own order, not from a plan.
+import { TOLD_OF } from './irregularTold.js';
+
 const TABLE = {
     5: `go goes going went gone goed | She has ___ home.
         see sees seeing saw seen seed | I have ___ this film before.
@@ -118,6 +120,12 @@ const BACK = VERBS.filter(({ past }) => !VERBS.some(({ word }) => word === past)
 });
 export const IRREGULAR_BACK = BACK.map(({ more, ...item }) => ({
     ...item, asks: 'Zu welchem Verb gehört „{word}“?', hint: 'Gestern und heute: Yesterday I {word}, today I …', why: '„{word}“ kommt von „{answer}“. Merk dir die Reihe: {series}.', set: 'back',
+}));
+
+// In a sentence: beside the past stand the third form and the verb itself, or a wrong form where these are no others.
+export const IRREGULAR_TOLD = VERBS.map(({ from, word, past, third, wrong, withS, series }) => ({
+    from, to: lastOf(from), word, text: `${TOLD_OF.get(word)} (${word})`, forms: [past, ...[...new Set([third, word, ...wrong, withS])].filter((form) => form !== past).slice(0, 2)], series, set: 'told',
+    asks: 'Welches Wort passt?  {text}', hint: 'Es ist schon vorbei. Sprich die Reihe: {begins}, …, …', why: '„{full}“ Merk dir die Reihe: {series}.',
 }));
 
 export const PARTICIPLES = VERBS.map(({ from: first, word, past, third, wrong, sentence, series }) => {
