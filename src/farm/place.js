@@ -55,7 +55,7 @@ const ARTS = [...WALL_ARTS, 'farm/soil', 'farm/soil-hard', PATH.art, ...TURF, ED
  *   dragonAt(id)           where the dragon stands when it works there, px, as for stand(); null: beside the first bed, before anything is chosen
  *   go(from, to, tells)    it goes there; resolves when it has come
  *   basket()               where the basket stands, px: { x, y }
- *   painted(now) */
+ *   seenFrom(), painted(now) */
 export async function createFarmPlace(canvas, { light, lost, rubble = [], bees = false, turned }) {
     const looks = new Map(), springs = new Map(), struck = new Map(); // bed -> what is seen there; bed -> when its plants began to shoot up; bed -> id of the piece that was struck then
     const sites = new Map(), rising = new Map(); // what is built or could be -> 'open' | 'built'; since when it comes up
@@ -199,6 +199,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
             poured.painted((id) => at.beds.get(id), now);
             return place.painted(now);
         },
+        seenFrom: () => place.seenFrom(),
         stage, picture,
     };
 }

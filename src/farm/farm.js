@@ -318,7 +318,7 @@ export async function openFarm({ friend, grade }) {
             place?.painted();
         }).catch((error) => { console.warn(error); goFlat(); });
         here = nextBed(farm, now()) ?? BEDS[0];
-        try { live = mountDragon(spot, helps, { mood: 'happy', growth: helps.growth, ground: true, look: 'child', place: { name: 'meadow', much: light.thrown }, onPaint: (at) => { place?.painted(at); return place?.moves() ? 0 : QUICK_MS; } }); } catch (error) { console.warn(error); }
+        try { live = mountDragon(spot, helps, { mood: 'happy', growth: helps.growth, ground: true, look: 'child', above: () => place?.seenFrom(), place: { name: 'meadow', much: light.thrown }, onPaint: (at) => { place?.painted(at); return place?.moves() ? 0 : QUICK_MS; } }); } catch (error) { console.warn(error); }
         if (!live) alone();
         appear(screen, ready).then(() => { if (!over) goOn(null); });
 

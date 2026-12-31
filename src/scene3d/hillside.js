@@ -57,6 +57,7 @@ function softSpot(tint) {
  *   land                      what laid() gets, see below
  *   stand({ x, y, tall }, on) where the dragon stands: px of its feet and its height; on: 'ground', or the z of a thing it stands on
  *   go({ x, y, tall }, { on, leaps, heads, went })   it walks there, or leaps over what lies before it; heads(way): turns it to where it goes; went(far, leaps): so many of its heights since the last picture; resolves when it has come
+ *   seenFrom()                from how high the eye looks down on the dragon where it is now, radians: `above` of dragons/canvas.js
  *   show(dragon, floor)       dragon(): its canvas now; floor: the floor in it (0 top .. 1 bottom)
  *   painted(now)              whenever the dragon has painted itself: draws the picture. -> how many px a thing at z moves with the eye: shift(z)
  *   leave()
@@ -148,6 +149,7 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
         const place = on === 'ground' ? placeAt(x, y) : [seen.left + x / unitPx, seen.top - y / unitPx, 0].map((one, i) => (i === 2 ? on : EYE[i] + (one - EYE[i]) / enlarge(on)));
         return { place, tall: px / unitPx / enlarge(place[2]) };
     };
+    const seenFrom = () => (at ? Math.atan2(EYE[1] - at[1], EYE[2] - at[2]) : undefined);
     return {
         land,
         stand(spot, on = 'ground') { walk?.done(); walk = null; ({ place: at, tall } = spotOf(spot, on)); },
@@ -160,6 +162,7 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
                 walk = { from: at, to: place, tall: [tall, then], leaps, foot: on === 'ground' && !leaps, went, since: null, seconds: calm() ? 0.01 : Math.max(LEAST_SECONDS, far / PACE), done: () => { heads?.(null); resolve(); } };
             });
         },
+        seenFrom,
         show(canvasNow, floor) { dragon = canvasNow; below = 1 - floor; },
         painted(now = performance.now()) {
             if (!stage || document.hidden) return null;
@@ -177,7 +180,7 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
             }
             const aside = lean.at(gap) * leanOn(seen.right - seen.left), live = dragon?.();
             if (live?.width && at) {
-                const high = tall / FIGURE;
+                const high = tall / FIGURE / Math.sqrt(Math.cos(seenFrom())); // seen from above it is less high than what stands upright here, and wider than its height would be
                 stage.sheet('dragon', { at, width: high * LIVE_ASPECT, height: high, below, picture: live, onTop: true, light: light.dragon });
                 stage.repaint('dragon');
             }
