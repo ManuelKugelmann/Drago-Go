@@ -2,7 +2,7 @@
 // relief (public/art/deep/things, made by scripts/hollow-things.py); here is where a piece and a board's words go (pure), and the words' picture.
 import { HOLLOW_THINGS } from '../../data/hollowThings.js';
 import { WAY_THINGS } from '../../data/wayThings.js';
-import { farAt, knotsRound, placeOf } from '../../kit/net.js';
+import { farAt, knotsRound, placeOf, trianglesOf } from '../../kit/net.js';
 
 /** All that has a board: the openings and the ways to the market. id -> { box, board } */
 export const THINGS = { ...HOLLOW_THINGS, ...WAY_THINGS };
@@ -17,11 +17,10 @@ const long = (id, a, b) => { const { board } = THINGS[id]; return Math.hypot(boa
 export const boardShape = (id) => (long(id, 0, 1) + long(id, 3, 2)) / (long(id, 0, 3) + long(id, 1, 2));
 
 const NEARER = [2, 4]; // units before the rock: the painted piece, and the words on it
-const CORNERS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]];
 /** Triangles over spots of the painting. spots(i, j) -> [u, v] of the painting, [s, t] of the picture that lies there */
 function net(world, relief, across, down, nearer, spots) {
     const positions = [], uvs = [];
-    for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) for (const [right, lower] of CORNERS) {
+    for (let j = 0; j < down; j++) for (let i = 0; i < across; i++) for (const [right, lower] of trianglesOf((a, b) => farAt(relief, ...spots(i + a, j + b)[0]))) {
         const [[u, v], picture] = spots(i + right, j + lower);
         positions.push(...placeOf(world, u, v, farAt(relief, u, v) - nearer));
         uvs.push(...picture);

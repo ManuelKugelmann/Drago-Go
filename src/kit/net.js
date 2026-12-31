@@ -27,12 +27,16 @@ export function farAt(net, u, v) {
     return (at(0, 0) * (1 - s) + at(1, 0) * s) * (1 - t) + (at(0, 1) * (1 - s) + at(1, 1) * s) * t;
 }
 
+const ACROSS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]], ALONG = [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]];
+/** The two triangles of a cell, as corners [right, down]: cut so that near rock stays with near rock, else the edge of what stands before the rest gets teeth. far(right, down): how far away a corner is */
+export const trianglesOf = (far) => (Math.abs(far(0, 0) - far(1, 1)) < Math.abs(far(1, 0) - far(0, 1)) ? ALONG : ACROSS);
+
 /** -> { positions, uvs } for stage.mesh: two triangles for every cell of the net. part: [first, last knot of a row], the columns over which the picture lies; without it: the painting itself. nearer: so many units before it */
 export function netMesh(world, net, [first, last] = [0, net.columns], nearer = 0) {
-    const CORNERS = [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]], { columns, rows } = net, across = last - first;
+    const { columns, rows } = net, across = last - first;
     const positions = new Float32Array(across * rows * 18), uvs = new Float32Array(across * rows * 12);
     let p = 0, t = 0;
-    for (let row = 0; row < rows; row++) for (let column = first; column < last; column++) for (const [right, down] of CORNERS) {
+    for (let row = 0; row < rows; row++) for (let column = first; column < last; column++) for (const [right, down] of trianglesOf((i, j) => knotAt(net, column + i, row + j))) {
         positions.set(placeOf(world, (column + right) / columns, (row + down) / rows, knotAt(net, column + right, row + down) - nearer), p);
         uvs[t] = (column + right - first) / across;
         uvs[t + 1] = (row + down) / rows;

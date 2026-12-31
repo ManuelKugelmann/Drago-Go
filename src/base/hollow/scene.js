@@ -67,7 +67,7 @@ function plain(colour) {
  *   relief()           how far away the rock is (kit/net.js), or null as long as that is not known
  *   news()             how often something new has come to hang here: a picture arrives when it likes, and who draws only what has changed has to know
  *   hour(dark)         of darkNow() in sunset.js, or 'day' | 'dusk' | 'night'
- *   draw({ camera (kit/pan.js), aside: [x, y] units, seconds, still })
+ *   draw({ camera (kit/pan.js), walk (walkIn in window.js), aside: [x, y] units, seconds, still })
  *   leave() }
  */
 export async function createHollowScene(canvas) {
@@ -354,7 +354,7 @@ export async function createHollowScene(canvas) {
         relief: () => relief,
         news: () => news,
         hour(dark) { light = blendLight(dark, (name) => LIGHTS[name]); stage?.light(light.place); lamps = dark; shineSuns(); lightCaverns(); hangSigns(); },
-        draw({ camera, aside = [0, 0], seconds = 0, still = false }) {
+        draw({ camera, walk = undefined, aside = [0, 0], seconds = 0, still = false }) {
             if (!stage || !world) return;
             onScreen.fit();
             const { eye, window } = eyeOn(numbers, camera, aside, ...onScreen.size());
@@ -363,7 +363,7 @@ export async function createHollowScene(canvas) {
             if (shaped) stage.lamps(lampsNear(burning(seconds, still), window));
             gleam(seconds, still);
             ambient(still ? null : seconds);
-            stage.look(windowCamera({ eye, window, near: 200, far: 5000 }));
+            stage.look({ ...windowCamera({ eye, window, near: 200, far: 5000 }), walk });
             stage.draw();
         },
         leave() {
