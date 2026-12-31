@@ -235,6 +235,7 @@ function proved(gl, { made, shaders }) {
     throw new Error([...shaders.map((shader) => gl.getShaderInfoLog(shader)), gl.getProgramInfoLog(made)].filter(Boolean).join('\n'));
 }
 
+const THING_PX = 640; // a picture whose sides are longer is no thing but a painting
 const STEP_MS = 4; // so long pictures are handed to the graphics card in one go while a patient stage gathers, then the page gets its turn
 const LOOK_AGAIN_MS = 15; // how often it looks whether its programs are built
 const LONGEST_MS = 4000; // a patient stage waits no longer for its programs without asking outright
@@ -332,7 +333,8 @@ export function createStage(canvas, { patient = false } = {}) {
     }
 
     const even = (size) => size > 0 && (size & (size - 1)) === 0;
-    const repeated = (picture) => texture(picture, even(picture.width) && even(picture.height));
+    // One that several show. A thing has smaller copies whatever its size, or its fine outline breaks into dots where it is drawn small; a painting that fills the window is drawn about as large as it is.
+    const repeated = (picture) => { const repeats = even(picture.width) && even(picture.height); return texture(picture, repeats || (Boolean(newer) && Math.max(picture.width, picture.height) <= THING_PX), repeats); };
 
     // All that still waits, at once: the page stands still for it.
     function finish() {
