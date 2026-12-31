@@ -6,12 +6,13 @@ import { AMBIENT_ISLAND } from '../src/data/ambientIsland.js';
 import { ISLAND } from '../src/data/island.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
 import { MARKS, cloudsOver, marksAt } from '../src/adventure/island/marks.js';
-import { BESIDE, LONG, besideClouds, islandNow, islandOn, lookAhead, lookUp, nearestOn, nextAlong, onPath, seenOn, signInSight, signShift, walkSeconds, wordsAt } from '../src/adventure/island/way.js';
+import { BESIDE, LONG, besideClouds, islandNow, islandOn, lookAhead, lookUp, nearestOn, nextAlong, onPath, seenOn, signInSight, signShift, walkSeconds } from '../src/adventure/island/way.js';
 import { levelChoices, newState, readIsland } from '../src/adventure/rules.js';
 import { keyStep } from '../src/adventure/steps.js';
 import { finaleChoice, mapPlaces } from '../src/adventure/story.js';
 import { netMesh, placeOf, unpackFar } from '../src/kit/net.js';
 import { within } from '../src/kit/pan.js';
+import { wordsAt } from '../src/kit/words-at.js';
 import { CELLS } from '../src/ambient/timing.js';
 
 const IDS = [...ISLANDS.map((level) => level.id), FINALE.id], WINDOWS = [[360, 780], [360, 640], [320, 568], [412, 915], [390, 780], [740, 360], [667, 375], [768, 1024], [1280, 760], [1920, 1080], [600, 600], [2560, 1080]];
@@ -194,6 +195,8 @@ test('what the dragon says hangs over it inside the window, and beside the sign 
     assert.ok(wordsAt([258, 555], [223, 79], [360, 640], 66, [[61, 443, 129, 491], [31, 496, 135, 537]]).tip, 'a sign that reaches only into its round end does not send it away from the dragon');
     const between = wordsAt([446, 690], [418, 72], [1180, 800], 80, [[178, 622, 283, 664], [748, 636, 862, 676]]);
     assert.ok(between.left >= 283 && between.left + 418 <= 748, 'between two signs it covers neither');
+    const name = [227, 216, 323, 244], leans = wordsAt([232, 252], [212, 40], [360, 640], 66, [name], 60);
+    assert.ok(leans.tip !== null && leans.left + 212 <= name[0] && wordsAt([232, 252], [212, 40], [360, 640], 66, [name]).left + 212 > name[0], 'only where it may lean it goes past a name right over the head');
 });
 
 test('a sign goes aside as far as it takes to be read, but only that of a place in the window', () => {

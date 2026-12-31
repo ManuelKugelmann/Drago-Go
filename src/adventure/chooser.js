@@ -14,6 +14,7 @@ import { appear, drawn } from '../kit/appear.js';
 import { gripPicture } from '../kit/grip.js';
 import { speaks } from '../kit/speaks.js';
 import { cameraBetween, gripped, pointAt, within } from '../kit/pan.js';
+import { wordsAt } from '../kit/words-at.js';
 import { createLoop } from '../loop.js';
 import { darkNow } from '../sunset.js';
 import { loadPictures } from './art.js';
@@ -22,7 +23,7 @@ import { thrownBack } from './light.js';
 import { createFlatIsland } from './island/flat.js';
 import { MARKS, cloudsOver, markPictures, marksAt } from './island/marks.js';
 import { createIslandScene } from './island/scene.js';
-import { BESIDE, besideClouds, islandNow, islandOn, lookAhead, lookUp, nearestOn, nextAlong, onPath, seenOn, signInSight, signShift, walkSeconds, wordsAt } from './island/way.js';
+import { BESIDE, besideClouds, islandNow, islandOn, lookAhead, lookUp, nearestOn, nextAlong, onPath, seenOn, signInSight, signShift, walkSeconds } from './island/way.js';
 
 const OPENING = { seconds: 1.7, zoom: 1.7 }; // on opening the eye comes from the summit back over the whole island, or down to the dragon
 const GLANCE = { there: 1.5, stays: 1.3, back: 1 }; // seconds: where the new place lies out of the window, the eye goes there first and sees the clouds draw aside

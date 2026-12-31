@@ -65,24 +65,11 @@ export function signInSight(look, place, sign, width, height) {
     return middle >= sign.wide / 2 && middle <= width - sign.wide / 2 && foot >= sign.tall && foot + sign.tall <= height;
 }
 
-const EDGE = 8, TIP = 24, TAIL = 10, ROUND = 10; // px: air to the edge of the window, so far the tip of a bubble keeps from its ends, so high it is; so much is empty at both ends of its box, for it is round
+const EDGE = 8; // px: air to the edge of the window
 /** So far aside (px) goes the sign of a place that is in the window, so that all of it can be read. at: the middle of the sign, wide: of the sign, width: of the window. */
 export function signShift(at, wide, width) {
     if (at < 0 || at > width) return 0;
     return Math.min(Math.max(at, EDGE + wide / 2), Math.max(width / 2, width - EDGE - wide / 2)) - at;
-}
-/**
- * Where the dragon's words hang, px of the window: over its head, as far aside as it takes to leave free what is to be read; under the header (tip: null) where more is free then.
- * head: [x, y] over the dragon; size: of the bubble; window: [width, height]; low: where the header ends; signs: [[left, top, right, bottom]]. -> { left, top, tip: from the left of the bubble }
- */
-export function wordsAt([x, y], [wide, tall], [width], low, signs) {
-    const inside = (left) => Math.max(EDGE, Math.min(width - EDGE - wide, left)), top = y - tall - TAIL, tip = (left) => Math.max(TIP, Math.min(wide - TIP, x - left));
-    const over = (left, up) => signs.reduce((sum, [a, b, c, d]) => sum + Math.max(0, Math.min(left + wide - ROUND, c) - Math.max(left + ROUND, a)) * Math.max(0, Math.min(up + tall, d) - Math.max(up, b)), 0);
-    const beside = signs.flatMap(([a, , c]) => [c + EDGE, a - EDGE - wide]).filter((left) => left <= x - TIP && left + wide >= x + TIP); // just past a sign, still over the head
-    const asides = [x - TIP, x + TIP - wide, ...beside].sort((a, b) => Math.abs(a + wide / 2 - x) - Math.abs(b + wide / 2 - x));
-    const spots = top < low ? [] : [x - wide / 2, ...asides].map(inside).map((left) => ({ left, top, tip: tip(left) }));
-    const high = { left: (width - wide) / 2, top: low, tip: null };
-    return [...spots, high].reduce((best, spot) => (over(spot.left, spot.top) < over(best.left, best.top) ? spot : best));
 }
 
 const LIGHTS = 47, LIGHTS_NEAR = 30, FLOOR = 12, LITTLE = 0.1; // metres over the foot of the summit, and nearer than it, to where the ember lights above it end (marks.js); metres of ground under the dragon; of the window

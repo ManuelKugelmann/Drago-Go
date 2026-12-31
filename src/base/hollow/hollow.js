@@ -16,6 +16,7 @@ import { needMark } from '../../kit/outlines.js';
 import { thinksOf } from '../../kit/thinks.js';
 import { speaks as inBalloon } from '../../kit/speaks.js';
 import { asideOf, gripped, pointAt, within } from '../../kit/pan.js';
+import { OVER_HEAD, wordsAt } from '../../kit/words-at.js';
 import { isWinter } from '../../kit/winter.js';
 import { createLoop } from '../../loop.js';
 import { skyOutside } from '../../map/outdoors.js';
@@ -33,7 +34,7 @@ const BESIDE_EACH = [0, -0.75, 0.75]; // where they stand on a flat painting, in
 const MOUTH = 0.3, OVER = 24; // of a dragon's height, from the top; px from its head to the words over it
 const NEEDS = { at: 0.06, under: 80, over: 52 }; // what they need is shown at this share of the opening's height, but so many px below the upper edge: the signpost is there; over one that lies: so many px above its head
 const HEAD = { up: { aside: 0.1, high: 1 }, lies: { aside: 0.27, high: 0.36 } }; // shares of a dragon's height: how far before the middle of its picture its head is, and how high it reaches
-const BESIDE = 6; // px that stay free beside what one calls
+const BESIDE = 6, LEAN = 60; // px that stay free beside what one calls, and that its words may hang aside of its head to leave a name free
 const SHARP = 160; // px: a small dragon is painted no larger
 const GAP = 83, ON_THE_WAY = 42; // ms from picture to picture: it moves on twos, as a drawn film does; twice as often while a dragon is on its way
 const TRAVELLERS = [2, 2, 1, 0]; // so many are on the way at once at most, for each step of detail
@@ -187,18 +188,22 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         placeWords(door);
         door.balloon = inBalloon(need, () => {
             const seen = speakerIn(door), at = need.getBoundingClientRect(), scale = at.width / need.offsetWidth || 1;
-            return seen && [(seen.left + seen.width * (scene ? 0.5 + placed(speakerOf(door)).aside : 0.5) - at.left) / scale, (seen.top + seen.height * MOUTH - at.top) / scale];
+            return seen && [(headOf(door, seen) - at.left) / scale, (seen.top + seen.height * MOUTH - at.top) / scale];
         });
     }
     /** Who says it: the dragon that wants it, else one that is up and stands in that opening just now. -> its id, or undefined */
     const callerOf = ({ id, room }) => (stands.has(id) ? id : [...stands].find(([one, at]) => at.room === room && !at.state.asleep && !away.has(one))?.[0]);
     const speakerOf = ({ speaks }) => stands.get(speaks.by);
+    const headOf = (door, seen) => seen.left + seen.width * (scene ? 0.5 + placed(speakerOf(door)).aside : 0.5);
     const speakerIn = (door) => { const seen = speakerOf(door)?.node.getBoundingClientRect(); return seen?.width ? seen : null; };
-    /** What one calls hangs over its head, neither over the edge of the window nor behind the signs at the top; also while the picture is moved. Is the dragon out of sight, so are its words. */
+    /** Where the caverns' names are to be read, px of the window: [[left, top, right, bottom]] */
+    const namesIn = (all) => [...doors.values()].filter(({ name }) => name).map(({ sign }) => sign.getBoundingClientRect()).filter((box) => box.width).map((box) => [box.left - all.left, box.top - all.top, box.right - all.left, box.bottom - all.top]);
+    /** What one calls hangs over its head, beside the names, neither over the edge of the window nor behind the signs at the top; also while the picture is moved. Is the dragon out of sight, so are its words. */
     function placeWords(door) {
-        const { need } = door, all = node.getBoundingClientRect(), dragon = speakerIn(door), [wide, high] = [need.offsetWidth, need.offsetHeight].map((side) => side * look.zoom);
+        const { need } = door, all = node.getBoundingClientRect(), dragon = speakerIn(door), [wide, high] = [need.offsetWidth, need.offsetHeight]; // writing stays as large as it is when the picture comes nearer (base.css)
         const { left: from, top } = door.button.getBoundingClientRect(), middle = from + (need.offsetLeft * look.zoom), over = top + need.offsetTop * look.zoom, left = middle - wide / 2;
-        const lift = dragon ? dragon.top - OVER - over - high : 0, aside = Math.max(0, all.left + BESIDE - left) - Math.max(0, left + wide - all.right + BESIDE);
+        const lift = dragon ? dragon.top - OVER - over - high : 0, spot = dragon && wordsAt([headOf(door, dragon) - all.left, dragon.top - OVER + OVER_HEAD - all.top], [wide, high], [all.width], SIGNS_END, namesIn(all), LEAN);
+        const aside = spot && spot.tip !== null ? all.left + spot.left - left : Math.max(0, all.left + BESIDE - left) - Math.max(0, left + wide - all.right + BESIDE);
         need.style.translate = `calc(-50% + ${aside / look.zoom}px) ${Math.max(lift, all.top + SIGNS_END - over) / look.zoom}px`;
         need.classList.toggle('base-unseen', Boolean(dragon) && !isSeen(dragon.left + dragon.width / 2 - all.left, dragon.top + dragon.height / 2 - all.top, all.width, all.height));
     }

@@ -40,7 +40,7 @@
     text-size-adjust: none;
 }
 
-/* what the dragon says: over its head (wordsAt in island/way.js) */
+/* what the dragon says: over its head (kit/words-at.js) */
 .chooser > .chooser-bubble {
     position: absolute;
     left: 0;
