@@ -39,7 +39,7 @@ export function wakeDragon(scene, root, friend, place, draw) {
     scene.redraw = draw;
     const step = detail('scene');
     if (!scene.deep || step >= LAST_DETAIL) return;
-    try { scene.walker = createWalker(root, friend, draw, place, step >= PLAIN_FROM); } catch (error) { console.warn(error); }
+    try { scene.walker = createWalker(root, friend, draw, place, step >= PLAIN_FROM, () => scene.deep?.seenFrom?.()); } catch (error) { console.warn(error); }
 }
 
 function restWalker(scene) {

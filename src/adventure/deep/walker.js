@@ -16,7 +16,7 @@ const BUSY = { turn: 500, cheer: 1600, wave: 1800 }; // ms it moves quickly for 
 const LEVEL_RESTS = 1000; // ms
 
 /**
- * root: the level's screen. paint(): the dragon looks different, the level has to be drawn again. place: what the painting throws back on it, of thrownBack() in ../light.js. few: fewer pictures of it a second. -> {
+ * root: the level's screen. paint(): the dragon looks different, the level has to be drawn again. place: what the painting throws back on it, of thrownBack() in ../light.js. few: fewer pictures of it a second. above(): from how high it is seen just now, radians. -> {
  *   fit(tile)       CSS px of a tile where it stands
  *   go(from, to)    it walks from tile to tile, looking that way
  *   went(tiles)     so far it has come since the last picture: its legs go as fast
@@ -27,7 +27,7 @@ const LEVEL_RESTS = 1000; // ms
  *   leave()
  * }
  */
-export function createWalker(root, friend, paint, place, few = false) {
+export function createWalker(root, friend, paint, place, few = false, above = undefined) {
     const holder = document.createElement('div');
     let gaps = few ? GAPS.calm : GAPS.full;
     holder.className = 'adventure-live';
@@ -36,7 +36,7 @@ export function createWalker(root, friend, paint, place, few = false) {
     const turns = createTurning(TURN_SECONDS), views = RIGGED.includes(friend.species); // without pictures from the front and from behind it turns at once
     // The level is drawn again only for a new picture of the dragon. Nothing else in it moves by itself (a walk draws for itself), so the
     // dragon's loop may rest as long as the dragon likes: the answer is how long the level wants no picture.
-    const live = mountDragon(holder, friend, { growth: friend.growth, place, gap: gaps.stands, onPaint: (ms, fresh) => { if (fresh) paint(); return LEVEL_RESTS; } });
+    const live = mountDragon(holder, friend, { growth: friend.growth, place, above, gap: gaps.stands, onPaint: (ms, fresh) => { if (fresh) paint(); return LEVEL_RESTS; } });
     const stir = (ms) => { // quick pictures while it moves
         clearTimeout(calms);
         live.set({ gap: gaps.moves });

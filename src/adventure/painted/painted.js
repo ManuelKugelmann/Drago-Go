@@ -32,7 +32,7 @@ import { approach, passable, thingAt } from '../rules.js';
 import { sightAt } from '../sights.js';
 import { drawThing, shownOf } from '../things.js';
 import { createDusk } from './dusk.js';
-import { NEARER as LOW, RESTS, aboveWords, cameraOver, cameraUp, crossingAt, fliesAside, freeMiddle, fromPainting, groundAt, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, opensAt, placeOn, restsOver, rowsCloser, seenAt, spotSeen, wordsFrom } from './place.js';
+import { NEARER as LOW, RESTS, aboveWords, cameraOver, cameraUp, crossingAt, fliesAside, freeMiddle, fromPainting, groundAt, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, opensAt, placeOn, restsOver, rowsCloser, seenFrom, seenAt, spotSeen, wordsFrom } from './place.js';
 import { createStill } from './still.js';
 import { createStirs } from './stirred.js';
 import { STIR } from './stir.js';
@@ -78,7 +78,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
     let tones = null, net = null, farthest = null, dusk = null, flies = null;
     let hung = false, size = null, seen = null, look = null, view = null, free = 0, named = 0, under = 0, drawn = null, last = null, dressed = null;
     let wordsAt = null, wordsSeen = -1e9; // where the last words of a finished place begin, px from the window's top, and when that was looked up
-    let byHand = false, rests = RESTS, chosen = 1, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, made = 0, sighted = false;
+    let byHand = false, rests = RESTS, chosen = 1, stoodAt = '', drawnAt = 0, aside = 0, footing = null, stepped = 0, pale = -1, waved = false, made = 0, sighted = false;
     let glides = null, touched = 0; // glides: { from, began, seconds } while the camera comes down to the dragon; touched: a finger has ended that, and its tap means what it saw
     let held = null, release = null, pressed = 0, dragged = false, hintAt = 0, waits = 0;
 
@@ -234,6 +234,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
     function dressDragon(dragon) {
         const foot = footOf(dragon);
         if (!foot) return;
+        footing = foot;
         const at = before(foot, NEARER.dragon), living = scene.walker?.picture();
         lie('dragon shade', foot, SHADE.dragon, SHADE.deep, shade, 1.5);
         if (living?.width) {
@@ -471,6 +472,8 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
             ctx.setTransform(ratio, 0, 0, ratio, -plane.cameraX * ratio, -plane.cameraY * ratio);
             drawEnding(ctx, plane, scene.ending, { ...dragon, x: (at(dragon).x + plane.cameraX) / seat.unit - 0.5 });
         },
+        /** From how high the dragon is seen where it stands, radians; undefined before the first picture. */
+        seenFrom: () => (footing ? seenFrom(place, footing) : undefined),
         /** Where the middle of a square is in the picture: { x, y, unit }; null before the first picture. */
         spotOf(tile) {
             const at = view && groundOf(tile);

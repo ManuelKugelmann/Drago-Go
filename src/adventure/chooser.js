@@ -23,6 +23,7 @@ import { thrownBack } from './light.js';
 import { createFlatIsland } from './island/flat.js';
 import { MARKS, cloudsOver, markPictures, marksAt } from './island/marks.js';
 import { createIslandScene } from './island/scene.js';
+import { seenFrom } from './painted/place.js';
 import { BESIDE, besideClouds, islandNow, islandOn, lookAhead, lookUp, nearestOn, nextAlong, onPath, seenOn, signInSight, signShift, walkSeconds } from './island/way.js';
 
 const OPENING = { seconds: 1.7, zoom: 1.7 }; // on opening the eye comes from the summit back over the whole island, or down to the dragon
@@ -358,7 +359,7 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
 
         document.body.append(root);
         if (detail('scene') < LAST_DETAIL) { // on the slowest devices it stays a still picture
-            try { walker = createWalker(root, friend, () => { fresh = true; if (few()) loop.wake(); }, thrownBack('island', 'grass', dark), true); } catch (error) { console.warn(error); }
+            try { walker = createWalker(root, friend, () => { fresh = true; if (few()) loop.wake(); }, thrownBack('island', 'grass', dark), true, () => seenFrom(ISLAND, onPath(stands))); } catch (error) { console.warn(error); }
         }
         stillPainted(picture).then(() => { fresh = true; }, (error) => console.warn(error));
         sizes.observe(world);

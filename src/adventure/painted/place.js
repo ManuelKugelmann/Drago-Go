@@ -43,6 +43,12 @@ export const seenAt = (seen, camera, aside, width, height, point) => through(eye
 /** Where a point of the room is in the painting: [across, down], shares of it from its upper left corner. */
 export const inPainting = ({ unit, away }, [x, y, z]) => [0.5 + (x * away) / (away - z) / unit[0], 0.5 - (y * away) / (away - z) / unit[1]];
 
+/** From how high the eye looks down on the ground at a spot, radians: 0 along it, a right angle from straight above. */
+export function seenFrom({ away, up }, [x, y, z]) {
+    const down = [x, y, z - away].reduce((sum, one, i) => sum - one * up[i], 0);
+    return Math.asin(down / Math.hypot(x, y, z - away));
+}
+
 /** Rows lie closer in the painting than columns, seen at a slant: how many times closer, over all squares that have a neighbour. */
 export function rowsCloser(place) {
     const at = (column, row) => { const spot = place.spots[row]?.[column]; return spot ? inPainting(place, spot).map((share, i) => share * place.unit[i]) : null; };

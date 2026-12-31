@@ -255,7 +255,7 @@ def paint(rx, ry, rz, far, kind):
     up = ((torch.arange(HIGH, device=GPU) / HIGH) / .085).clamp(0, 1)[:, None].expand(HIGH, WIDE); lit = torch.where((kind == 0)[..., None], mixed(on([.55, .76, .90]).expand(*x.shape, 3), on([.86, .93, .95]), up), lit); return (lit.clamp(0, 1) * 255).byte().cpu().numpy()
 
 HEAD = """// Made by scripts/build-island.py: the path over the adventure's island and its places (public/art/deep/island.webp, island.json).
-// Metres. The eye is at [0, 0, away] and looks along -z. unit: what the picture shows in the plane z = 0.
+// Metres. The eye is at [0, 0, away] and looks along -z. unit: what the picture shows in the plane z = 0. up: which way is up there, for the eye looks down a little.
 // path: from the beach to the summit, a step every `step` metres. places: at: the foot of a place; box: what it takes of the picture (shares); stand: so far along the
 // path (metres) one stands beside it; out: the other side of it, 1 right, -1 left.
 """
@@ -271,7 +271,7 @@ def write(painting):
     fine = np.linspace(0, 1, 4000); x, y, d = spine(fine); long = np.concatenate([[0], np.cumsum(np.sqrt(np.diff(x) ** 2 + np.diff(y) ** 2 + np.diff(d) ** 2))]); every = 4.; count = int(long[-1] // every); t = np.interp(np.arange(count + 1) * every, long, fine); x, y, d = spine(t)
     y = land(on(x)[None], on(d)[None])[0].cpu().numpy(); path = [at(*one) for one in zip(x, y, d)]
     where = {name: dict(at=at(*SPOT[name]), box=[round(float(v), 4) for v in extent(name)], stand=round(float(np.interp(share_at(*BESIDE[name]), fine, long)), 1), out=-1 if BESIDE[name][0] > SPOT[name][0] else 1) for i, name in enumerate(NAMES)}
-    one = json.dumps(dict(unit=[round(2 * UP * AWAY * WIDE / HIGH, 1), round(2 * UP * AWAY, 1)], away=AWAY, step=every, path=path, places=where), separators=(',', ':')).replace('"places":', '\n"places":').replace('},"', '},\n"')
+    one = json.dumps(dict(unit=[round(2 * UP * AWAY * WIDE / HIGH, 1), round(2 * UP * AWAY, 1)], away=AWAY, up=[0, round(C, 4), round(S, 4)], step=every, path=path, places=where), separators=(',', ':')).replace('"places":', '\n"places":').replace('},"', '},\n"')
     (ROOT / 'src' / 'data' / 'island.js').write_text(HEAD + 'export const ISLAND = ' + one + ';\n', encoding='utf8'); print(count, 'steps,', round(float(long[-1])), 'm;', *[f'{f.name} {f.stat().st_size // 1024} K' for f in deep.glob('island*')])
 
 if __name__ == '__main__':
