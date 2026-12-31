@@ -307,6 +307,7 @@ export async function openMarket({ friend, grade, list = null }) {
             px(stall.node, place.stall);
             px(till.node, place.table);
             stall.node.style.setProperty('--scale', place.scale);
+            screen.style.setProperty('--awning', `${place.awning}px`);
             const { x, foot, tall } = place.friend, high = tall / 0.85, wide = high * 1.5, floor = parseFloat(spot.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
             px(spot, { x: x - wide / 2, y: foot - high * floor, width: wide, height: high });
             const wares = [...stall.node.querySelectorAll('.market-crate')];

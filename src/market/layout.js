@@ -2,7 +2,7 @@
 // As in scripts/build-market-picture.py: what stands so far away that a metre is `unit` px long has its foot EYE metres under the horizon.
 export const EYE = 1.45;
 /** A stall's picture (scripts/join-marketplace.py), px: its ground, how long a metre is, the front edge of its counter, where the dragon behind it stands, how high its price board hangs and how large it is, its lantern. */
-export const STALL = { wide: 660, high: 600, ground: 586, metre: 250, counter: 436, seller: { x: 330, foot: 498 }, price: { y: 448, wide: 150, high: 112 }, lantern: { x: 290, y: 158, high: 76 } };
+export const STALL = { wide: 660, high: 600, ground: 586, metre: 250, awning: 130, counter: 436, seller: { x: 330, foot: 498 }, price: { y: 448, wide: 150, high: 112 }, lantern: { x: 290, y: 158, high: 76 } };
 /** What differs from stall to stall, px in its picture. at: metres along the row; places: what lies on the counter; price: where its board hangs, if it has one; arrows: the middle of each that leads to a neighbour, turn: whether it points to the right; friend: on which side the own dragon stands, a share of the width. */
 const places = (from, step, more) => Array.from({ length: 5 }, (_, i) => ({ x: from + i * step, ...more }));
 export const ROW = {
@@ -19,7 +19,7 @@ const SIGNS = 50, FRIEND = { metres: 1, nearer: 1.12 }, SPARE = 1.04; // px that
 /** Beside a table the own dragon stands near one end of the stall, looking at what lies there (market.js): the window's edge may take the end of its tail, no more. */
 const beside = (right, wide, tall) => { const x = Math.max(wide * 0.1, tall * 0.34); return right ? wide - x : x; };
 
-/** stall: a name of ROW, where the child stands. -> { across: whether the table stands beside the stall, unit: px a metre at the stall, scale: of its picture, stall, friend: { x, foot, tall }, table: boxes in px, square: { arts, x, y, width, height }, horizon } */
+/** stall: a name of ROW, where the child stands. -> { across: whether the table stands beside the stall, unit: px a metre at the stall, scale: of its picture, stall, friend: { x, foot, tall }, table: boxes in px, awning: how far down it reaches, px, square: { arts, x, y, width, height }, horizon } */
 export function layoutOf(width, height, name = 'fruit') {
     const across = width > height * 1.1, room = { wide: across ? width * 0.52 : width, high: across ? height - SIGNS - 14 : height * 0.47 };
     const scale = Math.min((room.wide * 0.98) / STALL.wide, room.high / STALL.high), unit = STALL.metre * scale;
@@ -30,7 +30,7 @@ export function layoutOf(width, height, name = 'fruit') {
     const table = across ? { x: room.wide, y: SIGNS, width: width - room.wide, height: height - SIGNS } : { x: 0, y: counter + (ground - counter) * 0.72, width, height: height - counter - (ground - counter) * 0.72 };
     const aside = ROW[name].friend, spare = view.wide * size - width;
     return {
-        across, unit, scale, stall, table, horizon,
+        across, unit, scale, stall, table, horizon, awning: stall.y + STALL.awning * scale,
         friend: { x: across ? beside(aside > 0.5, room.wide, near) : width * aside, foot: horizon + EYE * near, tall: FRIEND.metres * near },
         square: { arts: view.arts, x: -spare / 2, spare, y: horizon - view.horizon * size, width: view.wide * size, height: view.high * size },
     };

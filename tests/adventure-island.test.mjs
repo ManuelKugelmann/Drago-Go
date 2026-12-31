@@ -12,7 +12,7 @@ import { keyStep } from '../src/adventure/steps.js';
 import { finaleChoice, mapPlaces } from '../src/adventure/story.js';
 import { netMesh, placeOf, unpackFar } from '../src/kit/net.js';
 import { within } from '../src/kit/pan.js';
-import { wordsAt } from '../src/kit/words-at.js';
+import { overMouth, wordsAt } from '../src/kit/words-at.js';
 import { CELLS } from '../src/ambient/timing.js';
 
 const IDS = [...ISLANDS.map((level) => level.id), FINALE.id], WINDOWS = [[360, 780], [360, 640], [320, 568], [412, 915], [390, 780], [740, 360], [667, 375], [768, 1024], [1280, 760], [1920, 1080], [600, 600], [2560, 1080]];
@@ -216,4 +216,14 @@ test('at a place in the clouds the dragon stops beside them, where all of it is 
         assert.ok(s > place.stand - 91 && s < place.stand + 41, `${id}: ${s - place.stand}`);
         assert.ok(x * share < left - 4 || x * share > right + 4 || y * share > high || (y + 15) * share < low, `${id}: in the clouds`);
     }
+});
+
+test('in a wide window words hang over the mouth and over all that would be hidden, and grow upwards', () => {
+    const dragon = [235, 480, 385, 640], well = [415, 361, 600, 362], { middle, bottom } = overMouth([311, 535], [426, 140], 1280, 60, [dragon, well]);
+    assert.equal(middle, 311);
+    assert.ok(bottom < well[1] && bottom > well[1] - 20, 'over the roof of the well, no higher than it takes');
+    assert.equal(overMouth([311, 535], [200, 140], 1280, 60, [dragon, well]).bottom, dragon[1] - 8, 'short words hang right over the dragon');
+    assert.equal(overMouth([60, 535], [200, 140], 1280, 60, [dragon]).middle, 108, 'inside the window');
+    assert.equal(overMouth([183, 207], [285, 90], 780, 40, [[130, 170, 230, 260], [264, 128, 360, 129]]), null, 'no room under the header');
+    assert.equal(overMouth([311, 735], [426, 140], 1280, 60, [well]), null, 'too far away');
 });
