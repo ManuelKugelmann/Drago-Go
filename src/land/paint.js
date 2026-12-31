@@ -29,7 +29,7 @@ const SPOTS = 0.5; // cells round a clod's point in which its small spots lie
 const GRASS = 5, KNOTS_KEPT = 40000; // px the lawn stands over the earth; pushes that are remembered
 const SEAM = { wide: 4, strong: 0.32 }; // the darkening inside the edge of a natural ground, px
 const AROUND = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy]));
-const FOOT = 0.3, UNDER = 0.1; // of a cell: so far down the ground under a built piece fills its own square, and so far it reaches up under the piece
+const FOOT = 0.3, UNDER = 0.1, DRAWN_IN = 0.12; // of a cell: so far down the ground under a built piece fills its own square, so far it reaches up under the piece, and so much narrower it is at its lower end: beside a hole the earth is round
 const BEYOND = 2; // cells round the window that are drawn too: there the outlines close, out of sight
 const isPiece = ({ kind }) => SOFT.includes(kind) || OPEN.includes(kind); // drawn on the net of cells
 const GROWN = 400; // cells of lawn whose grass is remembered
@@ -218,7 +218,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
             pen.beginPath();
             for (const [x, y] of feet) for (const [from, to] of carriedIn(x, y, (u, v) => field.at(shown, u, v))) {
                 const middle = (from + to) / 2;
-                [[from, -UNDER], [middle, -UNDER], [to, -UNDER], [to, FOOT], [middle, FOOT], [from, FOOT]].forEach(([u, v], n) => { const [px, py] = spotOf(x + u, y + v); if (n) pen.lineTo(px, py); else pen.moveTo(px, py); });
+                [[from, -UNDER], [middle, -UNDER], [to, -UNDER], [to - DRAWN_IN, FOOT], [middle, FOOT], [from + DRAWN_IN, FOOT]].forEach(([u, v], n) => { const [px, py] = spotOf(x + u, y + v); if (n) pen.lineTo(px, py); else pen.moveTo(px, py); });
                 pen.closePath();
             }
             pen.fill();
