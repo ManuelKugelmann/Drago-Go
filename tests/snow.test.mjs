@@ -21,6 +21,9 @@ test('grass and reeds are straw in winter, their cobs stay brown, and snow lies 
     const dried = (...points) => { strawPoint(points, 0); return points; };
     for (const [r, g, b, a] of [dried(120, 170, 80, 255), dried(30, 80, 50, 255)]) assert.ok(r > g && g > b && a === 255, `${r} ${g} ${b}`);
     assert.deepEqual(dried(120, 74, 46, 255), [120, 74, 46, 255]);
+    const summer = [60, 120, 50, 255], autumn = [...summer], winter = dried(...summer);
+    strawPoint(autumn, 0, 0.5);
+    for (let c = 0; c < 3; c++) assert.ok(Math.abs(autumn[c] - (summer[c] + winter[c]) / 2) < 0.01, 'in autumn half of it');
     for (let x = 0; x <= 1; x += 0.02) assert.ok(footSnow(x, 0.8) === 0 && footSnow(x, 1) === 1, `${x}`);
 });
 

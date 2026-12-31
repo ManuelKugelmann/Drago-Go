@@ -2,7 +2,7 @@
 // dragon among them. The view never turns; the eye only moves a little to the sides, so near things pass far ones.
 import { artPath } from '../art.js';
 import { LIGHTS } from '../data/light.js';
-import { FORMS, PAINTED_SUN, PLACES, STAGE, STRAW } from '../data/meetings.js';
+import { FORMS, PAINTED_SUN, PLACES, REEDS, STAGE, STRAW } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { VAULT_SKY } from '../data/vault.js';
 import { fidelity } from '../fidelity.js';
@@ -14,7 +14,7 @@ import { createPace, visit } from '../scene3d/pace.js';
 import { tonedFor } from '../kit/grounded.js';
 import { SUMMER } from '../map/three/seasons.js';
 import { inSeason } from '../scene3d/season.js';
-import { snowOn } from '../kit/snow.js';
+import { driedOn, snowOn } from '../kit/snow.js';
 import { isWinter } from '../kit/winter.js';
 import { createProps } from '../scene3d/props.js';
 import { breathing, ownGlow, seenFrom } from '../scene3d/glows.js';
@@ -105,12 +105,13 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
     const listed = (list) => place[list].filter((card) => growsThere(card, list, place.ground)).map((card) => ({ ...card, role: roleOf(card, list) })); // what each is there for decides who gives way (room.js)
     const winter = isWinter(light), dark = winter ? PLACES.ice.dark : place.dark, cards = [...listed('hides'), ...listed('cards'), ...(backdrop.deep ? [] : listed('flat'))].map((card) => (winter ? inSnow(card) : season[1] + season[2] >= 0.5 ? pastBloom(card) : card)).filter(Boolean), stones = place.stones ?? [];
+    const dry = winter ? 0 : season[2] + season[1] / 2; // so much of the reeds is straw
     const names = [...new Set([...cards.map((card) => card.art), ...stones.map((stone) => stone.art), place.drift?.art, light.lamps, light.lamps && `${light.lamps}-wide`].filter(Boolean))];
     const pictures = new Map(await orLeft(Promise.all(names.map(async (name) => [name, await loadPicture(name)]))));
-    if (winter) for (const art of new Set(cards.map((card) => card.art))) {
+    if (winter || dry) for (const art of new Set(cards.map((card) => card.art))) {
         const picture = pictures.get(art);
-        if (!picture || art.includes('snow')) continue; // it was painted in snow
-        pictures.set(art, snowOn(picture, Boolean(EXTENTS[art]?.grows), STRAW.includes(art), !place.footing)); // where the ground carries nothing no snow lies at a foot
+        if (!picture || art.includes('snow') || !(winter || REEDS.includes(art))) continue; // it was painted in snow, or does not dry
+        pictures.set(art, dry ? driedOn(picture, dry) : snowOn(picture, Boolean(EXTENTS[art]?.grows), STRAW.includes(art), !place.footing)); // where the ground carries nothing no snow lies at a foot
         letGo(picture);
         await turn();
     }

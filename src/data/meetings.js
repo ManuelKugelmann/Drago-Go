@@ -44,7 +44,7 @@ export const IN_SNOW = {
     'encounter/berry-tub': { art: 'encounter/berry-tub-snow' }, 'encounter/rock': { art: 'encounter/rock-snow', taller: 299 / 285 }, 'encounter/rock-2': { art: 'adventure/snow-rock-2' }, 'encounter/rock-3': { art: 'adventure/snow-rock-3' },
     'sprites/tree-fir': { art: 'adventure/snow-fir' }, 'sprites/tree-spruce': { art: 'adventure/snow-fir-2' },
 };
-export const STRAW = ['encounter/grass', 'encounter/reeds', 'encounter/reeds-2', 'garden/things/reeds-green']; // straw-coloured then, with a little snow at the foot
+export const REEDS = ['encounter/reeds', 'encounter/reeds-2', 'garden/things/reeds-green'], STRAW = ['encounter/grass', ...REEDS]; // straw-coloured then, with a little snow at the foot; reeds are so without snow, too, and half of it in autumn
 /** After summer, without snow: grass where something was in blossom, a bush where the corn stood (its picture has a poppy in it). */
 export const PAST_BLOOM = { ...Object.fromEntries(Object.keys(IN_SNOW).filter((art) => !IN_SNOW[art]).map((art) => [art, 'encounter/grass'])), 'encounter/barley': 'encounter/bush' };
 /** Paintings with blossoms in them: from autumn on the picture of the same name and `-bare` lies over those (encounter/blossoms.js, scripts/after-bloom.py, after-lilies.py). */

@@ -13,6 +13,14 @@ export function copyOf(picture) {
     return { canvas, ctx, width, height, all: ctx.getImageData(0, 0, width, height) };
 }
 
+/** Reeds without snow. much: how dry they are, 0..1. -> a canvas */
+export function driedOn(picture, much) {
+    const { canvas, ctx, all } = copyOf(picture);
+    for (let i = 0; i < all.data.length; i += 4) if (all.data[i + 3]) strawPoint(all.data, i, much);
+    ctx.putImageData(all, 0, 0);
+    return canvas;
+}
+
 /** picture: loaded, with see-through ground; grows: it is a plant, and pale with frost; straw: it is grass or reeds, dry; foot: with snow at its foot. -> a canvas: the same with snow on what faces up. The rule of a scene in depth (scene3d/shine.js), and a cap on every upper edge. */
 export function snowOn(picture, grows = false, straw = false, foot = true) {
     const { canvas, ctx, width, height, all } = copyOf(picture), points = all.data, frost = grows && !straw ? FROST : 0;
