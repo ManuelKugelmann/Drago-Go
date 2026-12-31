@@ -213,7 +213,7 @@ test('dev pages: how smoothly something ran', () => {
     assert.equal(firstLine(240.4), 'Als er kam, stand das Bild höchstens 240 ms');
     assert.equal(firstLine(0), 'Er kam nicht');
     assert.equal(placeLine('Karte', 1234, null, 0), 'Karte: nach 1,2 s da, kein Bild, Stufe 0');
-    assert.equal(placeLine('Karte', 1234, null, 0, null, 3.42), 'Karte: nach 1,2 s da, kein Bild, Stufe 0; 3D: Chip 3,4 ms je Bild');
+    assert.equal(placeLine('Karte', 1234, null, 0, null, { each: 3.42, share: 0.206 }), 'Karte: nach 1,2 s da, kein Bild, Stufe 0; 3D: Chip 3,4 ms je Bild, 21 % der Zeit');
 });
 
 test('a paw that stands goes back as far as the dragon goes ahead', () => {

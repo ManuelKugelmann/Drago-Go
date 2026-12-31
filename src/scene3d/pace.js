@@ -1,5 +1,6 @@
 // Whether a phone keeps up with a 3D scene. It uses the map's judge (map/quality.js) on the gaps between the
 // pictures a scene draws, spell by spell.
+import { isHeld } from '../fidelity.js';
 import { AWAY_MS, COUNTS_MS, MIN_FRAMES, SPELL_MS, isFarTooSlow, isSlow } from '../map/quality.js';
 
 /** What this visit has found out: once a scene was too slow, every scene stays flat. */
@@ -25,7 +26,7 @@ export function createPace() {
     let gaps = [], length = 0, slowSpells = 0, warming = WARM_MS, told = false;
     return {
         add(gap, soon = false) {
-            if (!(gap > 0) || gap >= AWAY_MS) return false; // the app was away
+            if (!(gap > 0) || gap >= AWAY_MS || isHeld()) return false; // the app was away; a step held for developing is not judged, or the place would lie flat instead
             if (warming > 0) { warming -= gap; return false; }
             gaps.push(gap);
             length += Math.min(gap, COUNTS_MS);
