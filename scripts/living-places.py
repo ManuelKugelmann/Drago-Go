@@ -22,11 +22,15 @@ PLACES = ['river', 'river-wide']
 FLAT = 5               # of 255: a spot that faces neither right nor up is sky
 UPRIGHT = 168          # of 255 up: below this a spot under the horizon faces the eye, as a mirror of far things does: water
 WATER_HUES = (60, 225) # degrees: stones in the water are greyer and browner
-WATER_RUN = 0.2        # of the width: water lies in a row at least so far, a trunk does not
+WATER_RUN = 0.13       # of the height: water lies in a row at least so far, a trunk or a clump of reeds does not
+WATER_GAP = 5          # px of the faces' picture: so small a spot of another colour in the water is a glint or a mirrored bank and belongs to it
+IN_WATER = 0.35        # what grows in the water or on a stone in it is more colourful than the water that mirrors the bank
 PLANT_HUES = (50, 150) # degrees of what grows
 PLANT_SAT = 0.22
 BLADE = 0.05           # of the height: a blade or a stalk moves most so far above where it stands
 GROUND_MOST = 0.8      # so much of the most a blade of the far layer moves: it is farther away than what stands near
+SMALL = 0.06           # of the height: a thing of the near layer no taller than this has no foot of its own there
+WHOLE = 0.4            # so much of the wind such a thing has at its lowest spot
 SHORE = 3              # px here: so far water keeps from its shore, and the sky from the hills
 
 
@@ -54,15 +58,19 @@ def far_layer(picture, shape, horizon):
     colour = hsv(picture)
     flat = (np.abs(shape[..., 0].astype(int) - 128) < FLAT) & (np.abs(shape[..., 1].astype(int) - 128) < FLAT)
     sky = flat & (rows < horizon + 0.08)
-    mirror = (shape[..., 1] < UPRIGHT) & ~flat & (rows > horizon) & between(colour[..., 0], *WATER_HUES)
-    # water lies in long rows: what faces the eye but is narrow stands (a trunk, a rock)
-    run = cv2.morphologyEx(mirror.astype(np.uint8), cv2.MORPH_OPEN, np.ones((1, max(3, int(width * WATER_RUN))), np.uint8))
-    water = cv2.erode(cv2.morphologyEx(run, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)) & mirror.astype(np.uint8), np.ones((SHORE, SHORE), np.uint8))
     # blades and stalks are thin and upright: much changes beside them, little above and below them
     grey = cv2.cvtColor(picture, cv2.COLOR_RGB2GRAY).astype(np.float32)
     across = np.abs(grey - cv2.blur(grey, (5, 1))) - 0.7 * np.abs(grey - cv2.blur(grey, (1, 5)))
     thin = cv2.blur(np.clip(across / 6, 0, 1), (3, 5))
-    grows = between(colour[..., 0], *PLANT_HUES) & (colour[..., 1] > PLANT_SAT) & ~sky & (water == 0)
+    green = between(colour[..., 0], *PLANT_HUES)
+    reeds = cv2.dilate((green & (colour[..., 1] > IN_WATER) & (thin > 0.25)).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0  # what stands in the water does not ripple: a reed sways, the moss on a stone lies still
+    faces = (shape[..., 1] < UPRIGHT) & ~flat & (rows > horizon) & ~reeds
+    mirror = faces & between(colour[..., 0], *WATER_HUES)
+    filled = cv2.morphologyEx(mirror.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((WATER_GAP, WATER_GAP), np.uint8)) & faces.astype(np.uint8)
+    # water lies in long rows: what faces the eye but is narrow stands (a trunk, a rock)
+    run = cv2.morphologyEx(filled, cv2.MORPH_OPEN, np.ones((1, max(3, int(height * WATER_RUN))), np.uint8))
+    water = cv2.erode(cv2.morphologyEx(run, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)) & filled, np.ones((SHORE, SHORE), np.uint8))
+    grows = green & (colour[..., 1] > PLANT_SAT) & ~sky & (water == 0)
     stands = grows & (thin > 0.25)
     nearer = np.clip((rows - horizon) / (1 - horizon), 0, 1) ** 0.7
     wind = above_foot(stands, max(2, BLADE * height)) * np.clip(thin * 1.6, 0, 1) * (0.35 + 0.65 * nearer) * GROUND_MOST
@@ -70,10 +78,11 @@ def far_layer(picture, shape, horizon):
 
 
 def near_layer(picture):
-    """Everything in the near layer that is green stands in the wind: its foot holds, its top moves, a trunk does not."""
+    """Everything in the near layer stands in the wind but trunks, which are brown and dark: its foot holds, its top moves. A small thing
+    (a flower head, the tip of a blade whose foot the far layer has) goes along as a whole, or it would be sheared."""
     solid = picture[..., 3] > 127
     colour = hsv(np.ascontiguousarray(picture[..., :3]))
-    grows = solid & between(colour[..., 0], 40, 360) & (colour[..., 1] > 0.15) & ~(between(colour[..., 0], 0, 48) & (colour[..., 2] < 0.55))
+    grows = solid & ~(between(colour[..., 0], 0, 48) & (colour[..., 2] < 0.55) & (colour[..., 1] > 0.15))
     count, labels, sizes, _ = cv2.connectedComponentsWithStats(solid.astype(np.uint8), connectivity=8)
     wind = np.zeros(solid.shape, np.float32)
     rows = np.arange(solid.shape[0], dtype=np.float32)[:, None]
@@ -81,7 +90,8 @@ def near_layer(picture):
         left, top, wide, tall, area = sizes[one]
         if area < 6: continue
         inside = labels == one
-        wind = np.where(inside, np.clip((top + tall - rows) / max(tall, 4), 0, 1) ** 1.3, wind)
+        up = np.clip((top + tall - rows) / max(tall, 4), 0, 1) ** 1.3
+        wind = np.where(inside, WHOLE + (1 - WHOLE) * up if tall < SMALL * solid.shape[0] else up, wind)
     return np.dstack([np.zeros_like(wind), wind * grows, np.zeros_like(wind)])
 
 
