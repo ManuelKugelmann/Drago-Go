@@ -20,7 +20,7 @@ export const KINDS = {
     },
     comma: {
         shape: 'pick', question: 'Wo fehlt das Komma?  {text}', items: COMMAS,
-        source: 'Gym Deutsch 5–7, 4.3: Kommas bei Aufzählungen, Haupt- und Nebensatz (5), Satzreihen (6), Infinitivkonstruktionen (7)',
+        source: 'Gym Deutsch 5–7, 4.3: Kommas bei Aufzählungen, Haupt- und Nebensatz (5), Satzreihen (6), Infinitivkonstruktionen (7); from class 9 on repeated with longer sentences, the choice is the game\'s own',
     },
     clauseKind: {
         shape: 'sort', question: 'Welcher Nebensatz ist das?  {text}', groups: CLAUSE_NAMES, even: true, items: CLAUSES,

@@ -1,6 +1,7 @@
 // Rows for the German task kinds of grades 5–8 (wired up in tasks/german-5-13.js), written for this game:
 // nothing is taken from a schoolbook or a site. `forms`: the right one first, then two wrong ones.
 import { MORE_OTHERS, MORE_TERMS } from './germanTerms.js';
+import { UPPER_COMMAS } from './upperCommas.js';
 
 const sorted = (group, texts, from) => texts.map((text) => ({ text, group, ...(from ? { from } : {}) }));
 // A part in [ ] stays on one line.
@@ -64,7 +65,7 @@ const place = (text, word) => {
     return `${word}, ${words[words.indexOf(word) + 1]}`;
 };
 // rule: which comma it is (data/tasks/rules.js)
-const comma = (from, to, rule, rows) => rows.map(([text, ...words]) => ({ from, to, text, forms: words.map((word) => place(text, word)), rule }));
+const comma = (from, to, rule, rows) => rows.map(([text, ...words]) => ({ from, to, text, forms: words.map((word) => place(text, word)), rule, ...(rule === 'insertion' && { asks: 'Wo fehlt noch ein Komma?  {text}' }) }));
 export const COMMAS = [
     ...comma(5, 8, 'list', [
         ['Wir kaufen Äpfel Birnen und Nüsse.', 'Äpfel', 'Birnen', 'kaufen'], ['Sie malt singt und tanzt.', 'malt', 'singt', 'und'],
@@ -152,7 +153,7 @@ export const COMMAS = [
     ]),
     ...comma(9, 13, 'clause', [
         ['Sie tat als hätte sie nichts gehört.', 'tat', 'hätte', 'nichts'], ['Er spricht als wäre er ein König.', 'spricht', 'wäre', 'ein'],
-        ['Es ist zu spät als dass wir umkehren.', 'spät', 'als', 'zu'], ['Er ist klüger als wir dachten.', 'klüger', 'ist', 'als'],
+        ['Es ist zu spät als dass wir umkehren könnten.', 'spät', 'als', 'zu'],
     ]),
     ...comma(9, 13, 'clauseFirst', [
         ['Kaum war er da ging er wieder.', 'da', 'war', 'ging'], ['Hätte ich Zeit käme ich mit.', 'Zeit', 'ich', 'käme'],
@@ -162,8 +163,8 @@ export const COMMAS = [
         ['Nicht nur er sondern auch sie lachte.', 'er', 'nur', 'auch'], ['Das ist nicht leicht aber möglich.', 'leicht', 'nicht', 'ist'],
     ]),
     ...comma(9, 13, 'addition', [
-        ['Er kam spät nämlich erst um zehn.', 'spät', 'kam', 'erst'], ['Ich fahre nach Wien das heißt heim.', 'Wien', 'nach', 'heißt'],
-        ['Er kommt morgen also am Montag.', 'morgen', 'kommt', 'also'],
+        ['Er kam spät nämlich erst um zehn.', 'spät', 'kam', 'erst'], ['Ich fahre heim das heißt nach Wien.', 'heim', 'fahre', 'heißt'],
+        ['Er kommt morgen also am Montag.', 'morgen', 'kommt', 'am'],
     ]),
     ...comma(9, 13, 'twoSentences', [
         ['Erst kam Wind dann kam Regen.', 'Wind', 'kam', 'dann'],
@@ -173,9 +174,9 @@ export const COMMAS = [
         ['Je später es wird desto kälter ist es.', 'wird', 'später', 'kälter'], ['Er sucht bald hier bald dort.', 'hier', 'sucht', 'bald'],
     ]),
     ...comma(9, 13, 'pointer', [
-        ['Ich liebe es im Regen zu laufen.', 'es', 'im', 'Regen'], ['Er denkt nicht daran nachzugeben.', 'daran', 'denkt', 'nicht'],
-        ['Sie freut sich darauf dich zu sehen.', 'darauf', 'sich', 'dich'], ['Achte darauf leise zu sein.', 'darauf', 'leise', 'zu'],
-        ['Er besteht darauf zu zahlen.', 'darauf', 'besteht', 'zu'],
+        ['Ich liebe es im Regen zu laufen.', 'es', 'im', 'zu'], ['Er denkt nicht daran ihr nachzugeben.', 'daran', 'denkt', 'ihr'],
+        ['Sie freut sich darauf dich zu sehen.', 'darauf', 'freut', 'zu'], ['Achte darauf leise zu sein.', 'darauf', 'leise', 'zu'],
+        ['Er besteht darauf alles zu zahlen.', 'darauf', 'zu', 'alles'],
     ]),
     ...comma(9, 13, 'whoClause', [
         ['Wer das sagt hat recht.', 'sagt', 'das', 'hat'], ['Ob das stimmt wird sich zeigen.', 'stimmt', 'das', 'wird'],
@@ -185,6 +186,7 @@ export const COMMAS = [
         ['Sie redet viel anstatt zu handeln.', 'viel', 'anstatt', 'zu'], ['Er blieb ruhig ohne zu zögern.', 'ruhig', 'ohne', 'zu'],
         ['Sie half uns ohne zu fragen.', 'uns', 'ohne', 'half'],
     ]),
+    ...UPPER_COMMAS.flatMap((rows) => comma(...rows))
 ];
 
 export const CLAUSE_NAMES = ['Relativsatz', 'Temporalsatz', 'Kausalsatz', 'Finalsatz', 'Konditionalsatz', 'Konzessivsatz'];
