@@ -14,7 +14,7 @@ export const STAGE = {
 };
 
 // hides: two things to hide behind (left, right). stones: what lies there to stand on. cards: what else stands there. flat: what stands there only while the painting has no depth of
-// its own (public/art/deep/). tufts: things run out into the ground in tufts, as in grass; else softly. wide: it has a painting for wide windows, too (public/art/deep/<place>-wide*).
+// its own (public/art/deep/). tufts: things run out into the ground in tufts, as in grass, but for those that are wet: they stand in water; else softly. wide: it has a painting for wide windows, too (public/art/deep/<place>-wide*).
 // art: picture in public/art/, x and z of its foot, height. below: how much of it, as a share, lies lower than the floor. side: -1 or 1 instead of x – it stands at that edge of the screen.
 const tuft = (side, art = 'encounter/grass', height = 0.8) => ({ art, side, z: 2.2, height });
 // On a wide screen the painting goes on mirrored. seam: -1 or 1 instead of x – it stands on the left or right line where that begins and hides
@@ -80,7 +80,7 @@ export const PLACES = {
     river: { // a tongue of land in the bend of a river (scripts/build-river-bank.py): the water lies behind the dragon, a flat stone in it
         wide: true,
         tufts: true,
-        hides: [{ art: 'encounter/reeds', x: -1.3, z: -2.4, height: 1.8 }, { art: 'encounter/rock', x: 1.25, z: -2.3, height: 1.5 }], // both on the land, their foot in the grass
+        hides: [{ art: 'encounter/reeds', x: -1.3, z: -2.4, height: 1.8 }, { art: 'encounter/rock', x: 1.25, z: -2.3, height: 1.5, wet: true }], // the reeds on the land, the rock at its edge
         stones: [stone(STAGE.far[0], STAGE.far[2])],
         drift: { art: 'encounter/waterline', at: ['encounter/stone-flat'], high: 0.32, wide: 1.25, aside: 0 },
         cards: [tuft(-1), tuft(1, 'garden/plant-3', 1.1), byFeet(-0.44, 'encounter/grass', 0.26), byFeet(0.18, 'encounter/flowers', 0.3)],
