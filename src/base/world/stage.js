@@ -120,6 +120,7 @@ function glowOf(colour) {
  *   stands              where the things of the cavern have their places, { id: { at, tall, haze } } (standsIn in room.js)
  *   seen(home, at)      where the dragon that lives there is on the screen, and how high, px; at null: in the last picture
  *   feet(at)            the same for the live dragon; without `at` in the last picture
+ *   eye()               where the eye was in the last picture, or null
  *   put(key, sheet), leave()
  *   pieceIn(piece, high, shape), stand(key, picture, { at, width, height, shade, art }), away(key), halfWide(z), digs(canvas, floor, at, tall)   see there
  */
@@ -277,6 +278,7 @@ export async function createWorldStage(canvas, world, arrival) {
         lay(buttons, at, feet) { props.lay(buttons, cameraAt(at), feet); },
         stands: Object.fromEntries(Object.entries(standsIn(world, deep?.depth)).map(([id, spot]) => [id, { ...spot, haze: world.air && hazeAt(spot.at[2], TAPPED) }])),
         seen: (home, at) => seen(at === null ? view : cameraAt(at), home),
+        eye: () => view?.eye ?? null,
         feet: (at = null) => (at === null ? seen(view, spot) : seen(cameraAt(at), spotAt(at))),
         leave() { leave(); pictures.forEach(letGo); deep?.letGo(); },
     };
