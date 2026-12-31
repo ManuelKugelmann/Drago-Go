@@ -39,6 +39,7 @@ export const detail = (part) => asked ?? stepOf(known(), part);
 
 /** For developing (&detail=0..3): every part stays at this step. */
 export function holdDetail(step) { asked = step; }
+export const isHeld = () => asked !== null;
 
 /** This part cannot keep up: one step down, kept for the next time. -> the step it is at now */
 export function lower(part) {

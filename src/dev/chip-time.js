@@ -3,7 +3,7 @@
 // (Drachenflug, Obstsalat, the book) and how the page is put together cannot be asked for and is not in it.
 const DRAWS = ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'];
 
-/** watch: () -> a promise of how many pictures the screen showed; it is measured until then. -> ms of drawing for each of them, all canvases together */
+/** watch: () -> a promise of how many pictures the screen showed; it is measured until then. -> { each: ms of drawing for each of them, all canvases together, share: of the time, 0..1: a place that is drawn 30 times a second keeps the chip less busy than one that is with every picture } */
 export async function chipTime(watch) {
     const all = WebGL2RenderingContext.prototype, own = DRAWS.map((name) => all[name]), begun = new Map(), point = new Uint8Array(4);
     let spent = 0;
@@ -23,7 +23,7 @@ export async function chipTime(watch) {
         };
     });
     try {
-        const pictures = await watch();
-        return spent / Math.max(1, pictures);
+        const from = performance.now(), pictures = await watch();
+        return { each: spent / Math.max(1, pictures), share: spent / (performance.now() - from) };
     } finally { DRAWS.forEach((name, i) => { all[name] = own[i]; }); }
 }

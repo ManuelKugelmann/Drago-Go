@@ -9,19 +9,37 @@ import { firstFormAt, firstFormNote } from '../dragons/first-form.js';
 import { LAST_DETAIL, detail } from '../fidelity.js';
 import { drawn } from '../kit/appear.js';
 import { visit } from '../scene3d/pace.js';
-import { pretend } from '../storage/storage.js';
+import { load, pretend, save } from '../storage/storage.js';
 import { chipTime } from './chip-time.js';
 import { firstLine, paceOf, placeLine } from './pace-note.js';
 
-const SETTLE_MS = 1500, MEASURE_MS = 4000, CHIP_MS = 2500, MOST_MS = 20000, LOOK_MS = 100; // a place that needs longer than MOST_MS is measured as it is then
+const SETTLE_MS = 1500, MEASURE_MS = 4000, CHIP_MS = 2500, SWAY_MS = 700, MOST_MS = 20000, LOOK_MS = 100; // a place that needs longer than MOST_MS is measured as it is then
 const SMOOTH = 36, JUDGES_MS = 12000; // pictures a second; with fewer it is looked at again until the game has found its step: none taken for so long, there comes no more
 const HELD = new URLSearchParams(location.search).has('detail'); // it stays at the step in the address, and how long the chip draws is measured, too
 const FIRST_MS = 60000, COMES_MS = 3000; // so long it waits for the first 3D dragon, whose programs are made anew for it as on a first visit; so long after that it looks how smoothly it came
 const STORED_MS = 600000; // so long it waits for the newest version to be on the device: what is fetched meanwhile would be measured, too
 const RENEWS_MS = 3000; // the page loads itself anew for it (update.js) and then begins here again
-const kind = SPECIES.find(({ id }) => id === 'frostling');
-const FRIEND = { id: 'tempo', species: kind.id, name: kind.name, category: kind.category, subject: kind.subject, seed: 20261229, growth: 0.5 }, GRADE = 3;
+const dragon = (species, id) => { const { name, category, subject } = SPECIES.find((one) => one.id === species); return { id, species, name, category, subject, seed: 20261229, growth: 0.5 }; };
+const FRIEND = dragon('frostling', 'tempo'), GRADE = 3;
+const GUESTS = ['frostling', 'glutnase', 'pilzhuetchen', 'perlenauge'].map((species, i) => dragon(species, `tempo-${i}`)); // who eats where fewer than four live
+const BEDS = { a: 'carrot', b: 'wheat', c: 'strawberry', d: 'tomato', e: 'pumpkin', f: 'potato' }, GROWN_MS = 9e8; // all that can be harvested on the field at once
 const game = (id) => async () => (await import('../games/games.js')).playGame(id, { friend: FRIEND, grade: GRADE });
+/** The four that eat at home; it is kept in memory only (pretend()). */
+async function guests() {
+    const own = await load('friends', []);
+    if (own.length >= GUESTS.length) return own.slice(0, GUESTS.length);
+    await save('friends', [...own, ...GUESTS]);
+    return GUESTS;
+}
+async function cook() {
+    const eaters = (await guests()).map(({ id }) => id);
+    return (await import('../errand/errand.js')).cookDinner({ friend: { id: eaters[0] }, rows: [{ good: 'carrot', eaters, each: 2 }] });
+}
+async function farm() {
+    const beds = Object.fromEntries(Object.entries(BEDS).map(([bed, crop]) => [bed, { crop, done: 4, since: Date.now() - GROWN_MS }]));
+    await save('farm', { beds, dug: 99, built: [], water: 6, seen: [] });
+    return (await import('../farm/farm.js')).openFarm({ friend: FRIEND, grade: GRADE });
+}
 const home = (to) => async () => (await import('../base/base.js')).openBase({ to });
 // [what it is called, the part of the game whose step of detail it goes by (fidelity.js), how it is opened]; the map comes last, there is no way back from it
 const PLACES = [
@@ -29,6 +47,8 @@ const PLACES = [
     ['Drachenhöhle', 'scene', home(null)],
     ['Küche', 'scene', home('pantry')],
     ['Garten', 'scene', async () => (await import('../garden/garden.js')).openGarden()],
+    ['Acker', 'scene', farm],
+    ['Kochen', 'scene', cook],
     ['Drachenflug', 'race', game('race')],
     ['Obstsalat', 'slice', game('slice')],
     ['Flüsterwald', 'scene', async () => (await import('../adventure/adventure.js')).openAdventure({ friend: FRIEND, grade: GRADE, level: 'forest' })],
@@ -100,6 +120,17 @@ async function stored(sign) {
     return true;
 }
 
+/** As a finger that goes slowly to and fro: a place in depth leans after it and is drawn anew all the time, as in play; at rest many of them draw nothing. -> stop() */
+function sway() {
+    let on = true;
+    requestAnimationFrame(function move(at) {
+        if (!on) return;
+        window.dispatchEvent(new PointerEvent('pointermove', { clientX: window.innerWidth * (0.5 + 0.4 * Math.sin(at / SWAY_MS)), clientY: window.innerHeight / 2, pointerType: 'touch' }));
+        requestAnimationFrame(move);
+    });
+    return () => { on = false; };
+}
+
 /** Everything that was opened is left again by its own way out; a game asks once more. */
 async function leaveAll() {
     for (let i = 0; i < 8 && topScreen(); i++) {
@@ -132,10 +163,10 @@ export async function openTempo() {
                 first.push(firstLine(firstFormAt() && longest(firstFormAt())));
             }
             await wait(SETTLE_MS);
-            const step = stepNow(part), found = paceOf(await gapsFor(MEASURE_MS), []);
-            const later = HELD ? null : await settled(part, step, found?.rate ?? 0), flat = visit.tooSlow;
+            const stop = sway(), step = stepNow(part), found = paceOf(await gapsFor(MEASURE_MS), []);
+            const later = HELD ? null : await settled(part, step, found?.rate ?? 0);
             const chip = HELD ? await chipTime(async () => (await gapsFor(CHIP_MS)).length) : null; // only where the step is held: it slows the game down, which would look for a lower one
-            visit.tooSlow = flat;
+            stop();
             lines.push(placeLine(name, after, found, step, later, chip));
         } catch (error) { lines.push(`${name}: ging nicht (${error.message})`); }
         if (!map) await leaveAll();

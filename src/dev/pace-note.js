@@ -15,7 +15,7 @@ const number = (value, digits = 0) => value.toFixed(digits).replace('.', ',');
 /** A place that was opened by itself (tempo.js). after: ms until it was there, step: of detail (fidelity.js); found: of paceOf(); later: { after, found, step }, what it came to when the game had found the step for this device; chip: of chipTime() */
 export function placeLine(name, after, found, step, later = null, chip = null) {
     const line = `${name}: nach ${number(after / 1000, 1)} s da, ${found ? `${number(found.rate)} Bilder/s, ${number(found.late * 100)} % zu spät, längstes ${number(found.longest)} ms` : 'kein Bild'}, Stufe ${step}`;
-    return `${line}${later ? `; ${number(later.after / 1000)} s später Stufe ${later.step}: ${later.found ? `${number(later.found.rate)} Bilder/s` : 'kein Bild'}` : ''}${chip === null ? '' : `; 3D: Chip ${number(chip, 1)} ms je Bild`}`;
+    return `${line}${later ? `; ${number(later.after / 1000)} s später Stufe ${later.step}: ${later.found ? `${number(later.found.rate)} Bilder/s` : 'kein Bild'}` : ''}${chip === null ? '' : `; 3D: Chip ${number(chip.each, 1)} ms je Bild, ${number(chip.share * 100)} % der Zeit`}`;
 }
 
 /** The first 3D dragon of a visit: how long everything stood still when it came, for its programs are used for the first time then. longest: ms */
