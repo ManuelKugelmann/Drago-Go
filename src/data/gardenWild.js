@@ -27,8 +27,8 @@ export const WILD = {
 
 // Where a built thing touches the ground, so that grass grows over it (src/garden/grass.js): [from, to, y] around the place of the thing, in the units of its shape.
 export const FEET = {
-    nest: [[-50, -22, 7], [-32, 34, 13], [24, 51, 7]],
-    stones: [[-96, -58, 12], [-68, -30, 21], [-36, 28, 26], [18, 62, 20], [56, 93, 12]],
+    nest: [[-43, -22, 8], [-32, 34, 13], [24, 44, 8]],
+    stones: [[-96, -58, 12], [-68, -30, 21], [-36, 28, 26], [18, 62, 20], [56, 90, 12]],
     lantern: [[-15, 10, 3]],
     pond: [[-111, -94, 20], [-98, -78, 28], [-82, -58, 36], [-61, -30, 43], [15, 45, 43], [42, 66, 40], [62, 84, 34], [80, 103, 27], [99, 119, 20]], // before us a piece of the beach stays open
     reeds: [[-38, 0, 4]],
