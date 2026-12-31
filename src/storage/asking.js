@@ -10,11 +10,15 @@ import { fitWords } from '../fit-words.js';
 import { greeter } from '../greeter.js';
 import { appear, pictures } from '../kit/appear.js';
 import { signsFor } from '../kit/grounded.js';
+import { winterLight } from '../kit/winter.js';
 import { speaks } from '../kit/speaks.js';
+import { seasonMix } from '../map/three/seasons.js';
 import { blendLight } from '../map/three/sunlit.js';
 import { hangLights } from '../parallax/light.js';
 import { canvasWide } from '../scene3d/hillside.js';
+import { seasonsNow } from '../season.js';
 import { createMeadow } from './meadow.js';
+import { pastBloom, snowLies } from './meadow-season.js';
 import { asSignpost } from '../signpost.js';
 import { darkNow } from '../sunset.js';
 
@@ -43,7 +47,8 @@ export function openAsking() {
         <div class="asking-world"></div>
         <div class="asking-head"><div class="asking-say"><h2 id="asking-title"></h2><p role="status"></p></div></div>`;
     setArt(panel, 'encounter-meadow');
-    const dark = darkNow(), light = blendLight(dark, (name) => LIGHTS[name]);
+    const season = seasonMix(seasonsNow()), snow = snowLies(season), dark = darkNow(), light = blendLight(dark, (name) => (snow ? winterLight(name) : LIGHTS[name]));
+    panel.classList.toggle('past-bloom', pastBloom(season));
     hangLights(panel, { signs: signsFor('meadow', light), place: light.place, dragon: light.dragon });
     panel.style.setProperty('--hour', hourColour(dark));
     const spot = panel.querySelector('.asking-dragon'), bubble = panel.querySelector('.asking-say'), $world = () => panel.querySelector('.asking-world');
@@ -71,7 +76,7 @@ export function openAsking() {
     /** It stands there, painted as large as it is seen. */
     function stand() { const [feet, on] = home(); place.stand(feet, on); spot.style.width = `${canvasWide(feet.tall)}px`; }
     function goFlat() { place = null; placed(); spot.style.width = ''; panel.classList.remove('deep', 'waits'); for (const thing of panel.querySelectorAll('.asking-wall, .asking-tufts')) thing.style.translate = ''; }
-    createMeadow(panel.querySelector('.asking-place'), { light, column: () => { const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = $world(); return { left, top, width, height }; }, lost: goFlat, turned: () => { if (place) stand(); } }).then((made) => {
+    createMeadow(panel.querySelector('.asking-place'), { light, season, column: () => { const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = $world(); return { left, top, width, height }; }, lost: goFlat, turned: () => { if (place) stand(); } }).then((made) => {
         if (!made) return goFlat();
         if (!panel.isConnected) return made.leave();
         place = made;
@@ -93,7 +98,7 @@ export function openAsking() {
     // the question can be answered without the dragon, too
     const comes = Promise.all([greeter(), import('../dragons/canvas.js')]).then(([{ dragon, growth }, { mountDragon }]) => {
         if (!panel.isConnected) return;
-        live = mountDragon(spot, dragon, { mood: 'happy', growth, ground: true, look: 'child', above: () => place?.seenFrom(), place: { name: 'meadow', much: light.thrown }, onPaint: painted });
+        live = mountDragon(spot, dragon, { mood: 'happy', growth, ground: true, look: 'child', above: () => place?.seenFrom(), place: { name: snow ? 'ice' : 'meadow', much: light.thrown }, onPaint: painted });
         live.action('talk', { seconds: 2 });
         balloon.again(); // only now it is known where its mouth is
     }).catch((error) => console.warn(error));

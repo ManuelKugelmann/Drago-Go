@@ -17,12 +17,12 @@ async function rowByRow(high, paint) {
     }
 }
 
-/** The points of a picture, a band of rows at a time: reading a whole painting would hold the page. paint(points, i, faces, down): one point; form: a second picture, stretched over the first; down: how far down it is, 0 .. 1. -> a canvas of the same size */
-export async function inBands(picture, paint, form = null) {
+/** The points of a picture, a band of rows at a time: reading a whole painting would hold the page. paint(points, i, faces, down): one point; form: a second picture, stretched over the first; down: how far down it is, 0 .. 1; part: only so much of it from its top is needed, below there is nothing then. -> a canvas of the same size */
+export async function inBands(picture, paint, form = null, part = 1) {
     const [width, height] = sizeOf(picture), sheet = () => Object.assign(document.createElement('canvas'), { width, height });
     const canvas = sheet(), whole = canvas.getContext('2d'), [own, other] = [picture, form].map((one) => one && Object.assign(sheet(), { height: BAND }).getContext('2d', { willReadFrequently: true }));
     let since = performance.now(), clear = false;
-    for (let top = 0; top < height; top += BAND) {
+    for (let top = 0; top < height * part; top += BAND) {
         const read = (ctx, one) => { ctx.clearRect(0, 0, width, BAND); ctx.drawImage(one, 0, -top, width, height); return ctx.getImageData(0, 0, width, BAND); };
         const band = read(own, picture), faces = form && read(other, form).data;
         for (let i = 0, end = Math.min(BAND, height - top) * width * 4; i < end; i += 4) { clear ||= band.data[i + 3] < 255; if (band.data[i + 3]) paint(band.data, i, faces, (top + Math.floor(i / width / 4)) / height); }

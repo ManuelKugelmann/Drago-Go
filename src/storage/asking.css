@@ -54,6 +54,10 @@
 /* a ledge on the wall for what stands there; in a grid it is a row of its own */
 .ledge { display: block; grid-column: 1 / -1; height: 13px; margin: 0 -14px; background: linear-gradient(#b98a57, #8b613a 40%, #64421f); border-radius: 2px; box-shadow: 0 5px 4px rgb(20 12 4 / 0.5); }
 .asking-tufts { position: absolute; left: 0; right: 0; bottom: 30px; height: 62px; pointer-events: none; filter: var(--light-place); }
+/* after summer (meadow-season.js) the blades are dry, and nothing blooms */
+.asking.past-bloom .asking-tufts { filter: sepia(0.7) saturate(0.75) brightness(1.12) var(--light-place); }
+.asking.past-bloom .asking-tufts img:nth-child(2) { display: none; }
+.asking.past-bloom .asking-foot button::after { filter: sepia(0.7) saturate(0.6) brightness(1.2); }
 .asking-tufts img { position: absolute; bottom: 0; height: 100%; }
 .asking-tufts img:nth-child(1) { left: -2%; }
 .asking-tufts img:nth-child(2) { left: 77%; height: 78%; }

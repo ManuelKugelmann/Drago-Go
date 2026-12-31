@@ -52,6 +52,7 @@ function softSpot(tint) {
  * canvas: where it is drawn; light: of the hour and the weather (data/light.js, encounter/light.js); plants: [{ art, x, z, height, built: it does not grow }], each gets a look of its own (kit/varied.js); arts: more pictures the scene needs;
  * far: what hangs behind the crest, as FAR in data/schoolway.js, with a sun of its own as in data/backdrops.js, else the sky and the hills there;
  * shape(height, seen, low, { near, far }): the hill in another form, laid anew for every size of the window -> { height(x, z), step: of its net, rowsAt: as for groundMesh }; low: only the slope is seen;
+ * dress(name, picture): how a picture looks just now, a canvas or a promise of one, none: as it was painted; grass: the tones of the ground, as GRASS there; moving(list): what moves in the air just now, out of MOVING there;
  * middle(): px from the left of what the eye stands straight before, else the middle of the window; laid(land): called whenever the window has got its size: now the scene lays its own things; lost(): it cannot be shown any longer.
  * -> null where there is no WebGL or a picture is missing, else {
  *   land                      what laid() gets, see below
@@ -65,11 +66,16 @@ function softSpot(tint) {
  * land: { stage, light, shadow: a soft round picture, height(x, z), picture(name), placeAt(x, y): px -> [x, y, z] on the ground, or null, pxOf([x, y, z]) -> { x, y, unit: px of one unit there },
  *         unit(): px of one unit in the plane z = 0, seen(): the window in that plane, enlarge(z): how much larger than there a thing is seen, plant(key, { art, x, z, height, turned }) }
  */
-export async function createHillside(canvas, { light, plants: grown, arts = [], far = OUTSIDE, shape = null, middle = null, laid, lost }) {
+export async function createHillside(canvas, { light, plants: grown, arts = [], far = OUTSIDE, shape = null, dress = null, grass = GRASS, moving = (list) => list, middle = null, laid, lost }) {
     const plants = varied(grown);
     const farHere = farFor((TALL.high.top - TALL.high.bottom) * (canvas.clientWidth / Math.max(1, canvas.clientHeight)), far).art;
-    const names = [...new Set([farHere, GRASS.ground, ...plants.map((plant) => plant.art), ...arts])];
-    const pictures = new Map(await Promise.all(names.map(async (name) => [name, await unpacked(artPath(name)).catch(() => null)])));
+    const load = async (name) => {
+        const picture = await unpacked(artPath(name)).catch(() => null), dressed = picture && dress ? await dress(name, picture) : picture;
+        if (dressed !== picture) letGo(picture);
+        return dressed;
+    };
+    const names = [...new Set([farHere, grass.ground, ...plants.map((plant) => plant.art), ...arts])];
+    const pictures = new Map(await Promise.all(names.map(async (name) => [name, await load(name)])));
     const missing = [...pictures.values()].some((picture) => !picture);
     let stage = null;
     try { stage = missing || !canvas.isConnected ? null : createStage(canvas); } catch (error) { console.warn(error); }
@@ -77,12 +83,12 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
 
     stage.forms({ ...FORMS, sun: light.sun });
     stage.light(light.place);
-    const size = fitted(canvas), lean = createLean(), shadow = softSpot('28 34 16');
+    const size = fitted(canvas), lean = createLean(), shadow = softSpot(grass.spot);
     let planted = new Set(); // keys of what grows there as the window is now
     let height = smooth, seen = null, unitPx = 1, sunny = null, dragon = null, below = 0.09, at = null, tall = 1, walk = null, drawnAt = 0;
 
     const airAt = (x, y, away) => [AIR.left + x * (AIR.right - AIR.left), AIR.top - y * (AIR.top - AIR.bottom), 0].map((one, i) => EYE[i] + ((one - EYE[i]) * away) / EYE[2]);
-    const air = hangInDepth(stage, light.motes ? BY_NIGHT : MOVING, { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(smooth, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
+    const air = hangInDepth(stage, moving(light.motes ? BY_NIGHT : MOVING), { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(smooth, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
     const placeAt = (x, y) => seenAt(height, { eye: EYE, window: seen }, x / canvas.clientWidth, y / canvas.clientHeight);
     const enlarge = (z) => EYE[2] / (EYE[2] - z);
     const plant = (key, { art, x, z, height: high, turned, built = false }) => {
@@ -107,7 +113,7 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
         seen = { left: -straight / unitPx, right: (wide - straight) / unitPx, top, bottom };
         const reach = Math.max(-seen.left, seen.right) * 2.2 + 2, beyond = HILL.crest - BEYOND, form = shape?.(smooth, seen, low, { near: NEAR, far: beyond });
         height = form?.height ?? smooth;
-        stage.mesh('ground', groundMesh(height, { left: -reach, right: reach, near: NEAR, far: beyond, step: form?.step, rowsAt: form?.rowsAt, tile: GRASS.tile, paint: painted(GRASS) }), pictures.get(GRASS.ground));
+        stage.mesh('ground', groundMesh(height, { left: -reach, right: reach, near: NEAR, far: beyond, step: form?.step, rowsAt: form?.rowsAt, tile: grass.tile, paint: painted(grass) }), pictures.get(grass.ground));
         layFar();
         planted = new Set();
         plants.forEach((one, i) => plant(`plant${i}`, low ? { ...one, ...one.low } : one));
@@ -119,7 +125,7 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
     async function layFar() {
         const { z, foot, part, aside = 0 } = far, middle = ((seen.left + seen.right) / 2 + (seen.right - seen.left) * aside) / enlarge(z), { art, wide, tall: high } = farFor(seen.right - seen.left, far), left = middle - wide / 2, right = middle + wide / 2;
         if (!pictures.has(art)) { // the window has become wide
-            const picture = await unpacked(artPath(art)).catch(() => null);
+            const picture = await load(art);
             if (!stage || !picture || pictures.has(art)) return letGo(picture);
             pictures.set(art, picture);
             return layFar();

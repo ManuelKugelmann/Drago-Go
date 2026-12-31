@@ -13,7 +13,7 @@ export function formOfPicture(picture, name = null) {
     const points = pointsOf([picture], ...size), alpha = Float32Array.from({ length: size[0] * size[1] }, (_, i) => points[i * 4 + 3] / 255);
     const canvas = document.createElement('canvas');
     [canvas.width, canvas.height] = size;
-    canvas.getContext('2d').putImageData(new ImageData(blownUp(alpha, ...size), ...size), 0, 0);
+    canvas.getContext('2d', { willReadFrequently: true }).putImageData(new ImageData(blownUp(alpha, ...size), ...size), 0, 0);
     if (name !== null) kept.set(name, canvas);
     return canvas;
 }

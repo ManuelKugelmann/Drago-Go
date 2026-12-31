@@ -21,8 +21,8 @@ export function driedOn(picture, much) {
     return canvas;
 }
 
-/** picture: loaded, with see-through ground; grows: it is a plant, and pale with frost; straw: it is grass or reeds, dry; foot: with snow at its foot. -> a canvas: the same with snow on what faces up. The rule of a scene in depth (scene3d/shine.js), and a cap on every upper edge. */
-export function snowOn(picture, grows = false, straw = false, foot = true) {
+/** picture: loaded, with see-through ground; grows: it is a plant, and pale with frost; straw: it is grass or reeds, dry; foot: with snow at its foot; before(points, i): what is changed about every point first. -> a canvas: the same with snow on what faces up. The rule of a scene in depth (scene3d/shine.js), and a cap on every upper edge. */
+export function snowOn(picture, grows = false, straw = false, foot = true, before = null) {
     const { canvas, ctx, width, height, all } = copyOf(picture), points = all.data, frost = grows && !straw ? FROST : 0;
     ctx.clearRect(0, 0, width, height);
     ctx.drawImage(formOfPicture(picture), 0, 0, width, height);
@@ -32,6 +32,7 @@ export function snowOn(picture, grows = false, straw = false, foot = true) {
     const covered = (n) => (n < 0 ? 0 : solid[n]); // above the picture there is nothing
     for (let n = 0, i = 0; n < solid.length; n++, i += 4) {
         if (!solid[n]) continue;
+        before?.(points, i);
         const edge = 1 - (covered(n - far) + covered(n - mid) + covered(n - near)) / 765;
         if (straw) { strawPoint(points, i); snowPoint(points, i, -1, Math.max(edge * TIPS, foot ? footSnow((n % width) / width, n / solid.length) : 0)); } else snowPoint(points, i, faces[i + 1] / 127.5 - 1, edge, frost);
     }

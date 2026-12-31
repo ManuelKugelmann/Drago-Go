@@ -7,7 +7,16 @@ export const TALL = { high: { top: 5.8, bottom: -3.2 }, low: { top: 4.4, bottom:
 export const LEAN = 0.11; // how far the eye moves to a side, as a share of what the window shows
 export const BOARD_Z = 2.2; // where the board with names, books and pages stands
 
-export const GRASS = { ground: 'farm/field', tile: 6, low: [0.9, 0.95, 0.88], high: [1.02, 1.02, 0.98], shade: 0.62, drift: { lit: [1.03, 1.02, 0.96], dark: [0.66, 0.8, 0.74] } }; // at the child's feet, on the crest; how dark the side away from the light is; the large patches of light and shade: warm and cool
+export const GRASS = { ground: 'farm/field', tile: 6, low: [0.9, 0.95, 0.88], high: [1.02, 1.02, 0.98], shade: 0.62, spot: '28 34 16', drift: { lit: [1.03, 1.02, 0.96], dark: [0.66, 0.8, 0.74] } }; // at the child's feet, on the crest; how dark the side away from the light is; the large patches of light and shade: warm and cool
+
+/** The same under snow. */
+export const SNOWED = { ...GRASS, low: [0.98, 1, 1.05], high: [1.04, 1.05, 1.08], shade: 0.74, spot: '62 74 112', drift: { lit: [1.02, 1.02, 1.02], dark: [0.88, 0.92, 0.98] } };
+/** What stands there instead of a tree that bears fruit or blossoms, in the seasons it does not. */
+export const INSTEAD = {
+    spring: { 'sprites/tree-apple': 'sprites/tree-blossom' }, summer: { 'sprites/tree-blossom': 'sprites/tree-linden' }, autumn: { 'sprites/tree-blossom': 'sprites/tree-linden' },
+    winter: { 'sprites/tree-apple': 'sprites/tree-fir', 'sprites/tree-blossom': 'sprites/tree-spruce' },
+};
+export const FALLEN = '#c9923c'; // the colour of the leaves that sail there in autumn
 
 /** Where the sun stands, how deep the painted forms of the grass are, and how much they shine (scene3d/stage.js). */
 export const FORMS = { sun: [-0.45, 0.6, 0.66], deep: 3, sheen: 0.04, gloss: 12 };
