@@ -32,7 +32,7 @@ import { natureQuestion } from '../tasks/nature.js';
 import { heldNumbers } from '../tasks/question.js';
 import { showWork } from './effects.js';
 import { flatBed } from './flat.js';
-import { bubbleAt } from './bubble.js';
+import { bubbleAt, MOUTH } from './bubble.js';
 import { signsApart } from './layout.js';
 import { createFarmPlace } from './place.js';
 import { canvasWide } from '../scene3d/hillside.js';
@@ -58,7 +58,7 @@ export async function openFarm({ friend, grade }) {
         title.id = 'farm-title';
         back.type = says.type = 'button';
         says.setAttribute('aria-live', 'polite');
-        speaks(says);
+        const balloon = speaks(says, () => { if (!place) return undefined; const { x, y, tall } = place.dragonAt(here); return [x + MOUTH[0] * tall - says.offsetLeft, y - MOUTH[1] * tall - says.offsetTop]; });
         header.append(title, back);
         asSignpost(back);
         const dark = darkNow(), time = nameOf(dark), light = blendLight(dark, (name) => LIGHTS[name]);
@@ -170,6 +170,7 @@ export async function openFarm({ friend, grade }) {
             screen.style.setProperty('--bubble-wide', `${at.width}px`);
             screen.style.setProperty(at.side ? '--mouth' : '--tail', `${at.side ? at.mouth : at.tail}px`);
             says.classList.toggle('above', Boolean(at.side) && at.mouth > says.offsetTop + says.offsetHeight); // one short line ends higher than the mouth: its tip points down to it
+            balloon.again();
         }
         async function goTo(id) {
             if (here === id) return;
