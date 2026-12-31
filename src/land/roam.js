@@ -20,6 +20,17 @@ export function stands(what, x, y, tall) {
     return true;
 }
 
+const AWAY = 0.3; // of a cell it stands away from the edge of a hole: its feet are wider than the middle of a cell
+
+/**
+ * How far beside the middle of its cell (x, y) it stands, cells: where the ground ends at one side and goes on level at the other, a little towards the ground,
+ * so no foot stands over the hole. 0 everywhere else: between two holes, beside a step up or a wall, on level ground.
+ */
+export function asideAt(what, x, y) {
+    const level = (beside) => what(beside, y) === 'air' && what(beside, y + 1) === 'ground', drop = (beside) => what(beside, y) !== 'ground' && what(beside, y + 1) !== 'ground';
+    return drop(x - 1) && level(x + 1) ? AWAY : drop(x + 1) && level(x - 1) ? -AWAY : 0;
+}
+
 /** The row nearest to `near` where it can stand in column x, upwards first; null: none within `reach` rows. */
 export function footing(what, x, near, tall, reach = REACH) {
     for (let far = 0; far <= reach; far++) for (const y of far ? [near - far, near + far] : [near]) if (stands(what, x, y, tall)) return y;
