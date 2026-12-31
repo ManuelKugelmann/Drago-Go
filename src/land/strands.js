@@ -1,18 +1,12 @@
 // Draws the grass and the roots that reach out over the edge of their lumps (which strands: fringe.js), and the hollow grass lies in. Canvas 2D.
 import { CELL_PX as CELL } from '../data/land.js';
+import { bladeOn } from '../kit/grass.js';
 import { maskOf, outlinesOf } from './clods.js';
 import { strandsRound } from './fringe.js';
 
 const KEPT = 200; // lumps whose strands are remembered
 const HOLLOW = { wide: [30, 26, 22, 18, 14, 10, 6], strong: 0.05, colour: 'rgb(46 32 22)' }; // px, one line over the other
 export const LINE = 0.6; // px round a strand
-
-/** A strand (fringe.js) on a path. */
-export function strandOn(path, { root, bend, tip }) {
-    path.moveTo(...root[0]);
-    path.quadraticCurveTo(...bend[0], ...tip);
-    path.quadraticCurveTo(...bend[1], ...root[1]);
-}
 
 /**
  * looks: LOOKS of data/land.js in the light of the hour; clods: of clods.js; pushed(corner): where a corner of a clod is pushed to, in cells; seed: of the land.
@@ -30,7 +24,7 @@ export function createStrands(pen, { looks, clods, pushed, seed }) {
         const box = { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) }, mask = maskOf(box, (x, y) => cells.some(([u, v]) => u === x && v === y));
         paths = strands.map(() => new Path2D());
         for (const { points } of outlinesOf(clods.shapeOf, box, mask)) {
-            for (const strand of strandsRound(fringe, points.map((point) => pushed(point).map((part) => part * CELL)), points, seed)) strandOn(paths[Math.floor(strand.tone * paths.length)], strand);
+            for (const strand of strandsRound(fringe, points.map((point) => pushed(point).map((part) => part * CELL)), points, seed)) bladeOn(paths[Math.floor(strand.tone * paths.length)], strand);
         }
         if (kept.size > KEPT) kept.clear();
         kept.set(id, paths);

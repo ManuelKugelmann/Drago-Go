@@ -3,6 +3,7 @@ import { SMALLEST } from '../fit.js';
 import { hash } from '../hash.js';
 import { boxOf, sharpnessOf } from '../zoom.js';
 import { drawRider } from './rider.js';
+import { ridgeGrass } from './ridge.js';
 import { RING } from './themes.js';
 import { rimAt, heightAt, splitAt, inChasm, BUBBLE } from './track.js';
 
@@ -160,6 +161,7 @@ function route(ctx, scene, track, lane) {
     plants(ctx, scene, track, lane, x0, x1);
     if (scene.painter) {
         scene.painter.ground(ctx, lane, body, rim, cam.y + scene.vh * 0.45, bottom, scene.few);
+        scene.painter.ridge(ctx, lane, () => ridgeGrass(track, lane, x0, x1, scene.few));
         if (!lane) strewn(ctx, scene, track, x0, x1, bottom);
     } else {
         ctx.beginPath();

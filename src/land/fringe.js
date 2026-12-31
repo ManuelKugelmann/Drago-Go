@@ -9,12 +9,6 @@ const FRINGES = {
 };
 const between = ([least, most], share) => least + (most - least) * share;
 
-/** One blade: root: where it grows, px; turn: which way, radians; reach: how far, half: half its width there; droop: how far its end sinks, share of its length. -> { tone, root, bend, tip } as below */
-export function bladeOf(root, turn, reach, half, droop, tone) {
-    const head = [Math.cos(turn), Math.sin(turn)], knee = root.map((part, i) => part + head[i] * reach * 0.6), both = (point, part) => [-1, 1].map((s) => [point[0] - head[1] * s * part, point[1] + head[0] * s * part]);
-    return { tone, root: both(root, half), bend: both(knee, half * 0.8), tip: [root[0] + head[0] * reach, root[1] + head[1] * reach + reach * droop] };
-}
-
 /**
  * manner: 'grass' or 'roots'. corners: of a closed outline on the screen, px, clockwise; it is drawn rounded, through the middles of its edges. places: the same
  * corners in the land, cells: the strands belong to them, wherever the outline begins. seed: of the land.
