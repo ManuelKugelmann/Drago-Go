@@ -22,7 +22,7 @@
 .hike-bar b { position: absolute; bottom: 7px; transform: translateX(-50%); font-size: 14px; line-height: 1; white-space: nowrap; }
 .hike-lines::before { content: ''; display: inline-block; width: 20px; height: 7px; margin-right: 6px; border-top: 2px solid #a86c38; border-radius: 50%; }
 
-@container (max-width: 380px) { .hike-legend { column-gap: 4px; } .hike-legend i { width: 20px; height: 20px; } .hike-legend li { gap: 3px; } }
+@container (max-width: 380px) { .hike-legend { column-gap: 4px; grid-auto-rows: 31px; min-height: 73px; } /* a name of two words takes two lines */ .hike-legend i { width: 20px; height: 20px; } .hike-legend li { gap: 3px; } }
 @container (max-width: 340px) { .hike-legend { grid-template-columns: repeat(3, auto); grid-auto-rows: 24px; min-height: 85px; font-size: 12px; } .hike-legend i { width: 18px; height: 18px; } .hike-legend li { gap: 2px; } .hike-scale { font-size: 12px; } }
 
 /* a window that lies: what the dragon says stands on the left under the way out, the sheet takes the whole height beside it */
