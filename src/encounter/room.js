@@ -53,8 +53,8 @@ export const growsThere = (card, list, ground) => !PAVING.includes(ground) || li
 
 /** What stands in this card's place while snow lies, null: nothing. */
 export function inSnow(card) {
-    const other = IN_SNOW[card.art];
-    return other === undefined ? card : other && { ...card, art: other.art, height: card.height * (other.taller ?? 1) };
+    const other = IN_SNOW[card.art], plain = { ...card, tone: undefined }; // the tone of summer does not lie on snow
+    return other === undefined ? plain : other && { ...plain, art: other.art, height: card.height * (other.taller ?? 1) };
 }
 
 /** The same in autumn, and in a winter without snow. */
