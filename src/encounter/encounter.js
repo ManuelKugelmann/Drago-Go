@@ -19,6 +19,7 @@ import { SCENES } from '../data/scenes.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { RIGGED } from '../data/dragonArt.js';
 import { mountDragon, solidOf } from '../dragons/canvas.js';
+import { littleRoom } from '../dragons/painted/sheets.js';
 import { sightsOf } from '../motion-steps.js';
 import { extentsOf, standOf } from '../dragons/extents.js';
 import { speak } from '../dragons/speech.js';
@@ -60,8 +61,8 @@ import { createTaskPanel } from './taskPanel.js';
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
 const GOES_ON = ['Und die nächste!', 'Weiter geht es!', 'Gleich noch eine!']; // the next task of the run comes by itself
 const PRAISE_MS = 900; // the right answer is seen before the next task comes
-// it hops for joy before the eye comes near, ms; how long that takes; sharp: so many times the points it has at rest are painted of it then, by step of detail (fidelity.js); off: world units its head may be from where it was looked for, looks: ms from one look to the next; patient: ms it waits at most for a quiet moment to find its head
-const CLOSE_UP = { after: 1100, seconds: 1, sharp: [1.8, 1.5, 1.2, 1], off: 0.15, looks: 300, patient: 1500 };
+// it hops for joy before the eye comes near, ms; how long that takes; sharp: so many times the points it has at rest are painted of it then, by step of detail (fidelity.js), scarce: from this step on where there is little memory; off: world units its head may be from where it was looked for, looks: ms from one look to the next; patient: ms it waits at most for a quiet moment to find its head
+const CLOSE_UP = { after: 1100, seconds: 1, sharp: [1.8, 1.5, 1.2, 1], scarce: 2, off: 0.15, looks: 300, patient: 1500 };
 const EAT_MS = 3400, WIDE = 0.9; // how far it opens its mouth for a berry
 const PEEK_EVERY_MS = 4600; // a hidden dragon stretches and looks about
 const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does with its body when it says that
@@ -143,7 +144,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             // what it wishes for stands where the place lies with nothing over it: that room is the same with a task open, and kept free from the start
             const plain = asking || face ? frameFor({ width, height, top: named() }) : frame;
             frame.wished = { unit: plain.unit, window: plain.window, row: wishedRow({ width, height, feet: plain.y }) };
-            standLive(holder, face ? { ...frame, unit: Math.min(frame.unit, plain.unit * CLOSE_UP.sharp[detail('scene')]) } : frame);
+            const large = face || (joined && stage && !withCamera()); // painted larger as soon as it comes along: when the eye sets off nothing may stop it
+            standLive(holder, large ? { ...frame, unit: Math.min(face ? frame.unit : Infinity, plain.unit * CLOSE_UP.sharp[Math.max(detail('scene'), littleRoom() ? CLOSE_UP.scarce : 0)]) } : frame);
             if (stage && face && turned) stage.fit({ ...plain, wished: frame.wished }); // first the place as it lies at rest in this window, then near again
             if (stage) stage.fit(frame, face ? { stays: true, seconds: glideSeconds() } : {}); else standOn(place, frame); // the flat place only while it is the one that is seen: each window has a painting of its own to fetch
             lay();

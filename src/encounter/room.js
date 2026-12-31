@@ -122,6 +122,18 @@ export function roomFor(things, fixed, dragon) {
     return { spots, bodies, around, hiding };
 }
 
+/** roomFor() for one dragon in one place, which remembers its last answers: with a task the place goes to and fro between the same few frames, and to look for room takes long. -> (things, fixed) => as roomFor */
+export function rememberedRoom(dragon, most = 6) {
+    const known = new Map();
+    return (things, fixed) => {
+        const asked = JSON.stringify([things, fixed]), room = known.get(asked) ?? roomFor(things, fixed, dragon);
+        known.delete(asked); // to the end: the one that was not asked for longest is forgotten first
+        known.set(asked, room);
+        if (known.size > most) known.delete(known.keys().next().value);
+        return room;
+    };
+}
+
 // How far a part of the dragon (a box) is from a solid, for the many spots of a way, seen from above: that is quickly told and never
 // says more room than there is. A thing that stands round is a disc, a box a rectangle (how far two of them are apart along the
 // best of their four directions; in each other: how far one must move to be out). All else is asked in full (space/gap.js).
