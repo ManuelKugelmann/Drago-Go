@@ -44,12 +44,15 @@ export function sceneOf(here, near = [], below = false) {
     return own ?? around.reduce((most, scene) => (often(scene) > often(most) ? scene : most), around[0] ?? 'meadow');
 }
 
+/** The same place in the hollow world: under its vault where the painting shows a sky. */
+export const inHollow = (scene) => (VAULT[scene] ? BELOW + scene : scene);
+
 /** view: under(lat, lon) says what lies there, see src/map/view/. below: in the hollow world. -> for startEncounter; placeOf() reads it */
 export function sceneAt(view, lat, lon, below = false) {
     const frame = createFrame({ lat, lon }), around = Array.from({ length: ROUND }, (_, i) => (i / ROUND) * 2 * Math.PI).map((turn) => frame.toPlace(NEAR_M * Math.cos(turn), NEAR_M * Math.sin(turn)));
     const under = (spot) => { const pile = view.under(spot.lat, spot.lon); return below ? aboveRock(pile) : pile; };
     const scene = sceneOf(under({ lat, lon }), around.map(under), below);
-    return below && VAULT[scene] ? BELOW + scene : scene;
+    return below ? inHollow(scene) : scene;
 }
 
 /** What sceneAt says -> { id: of data/scenes.js, vaulted: the vault of the hollow world stands over it } */

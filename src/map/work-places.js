@@ -3,6 +3,7 @@
 import { artPath } from '../art.js';
 import { spend } from '../care/materials.js';
 import { WORKS, WORK_TASKS, WORK_WORDS } from '../data/works.js';
+import { inHollow } from '../encounter/place.js';
 import { emit } from '../events.js';
 import { closed } from '../storage/learned.js';
 import { load, update } from '../storage/storage.js';
@@ -68,7 +69,7 @@ export async function createWorks({ toast, reach, walkTo, askAt, grade }) {
     async function build(place, step) {
         const { solved: before } = stateAt(place), sums = createWorkSums({ name: step.sums, grade: grade(), random: Math.random, closed: closed() });
         await askAt(place, {
-            scene: WORKS[place.id].scene, many: WORK_TASKS.all - before, own: (run) => (before + run < WORK_TASKS.sums ? sums() : null),
+            scene: inHollow(WORKS[place.id].scene), many: WORK_TASKS.all - before, own: (run) => (before + run < WORK_TASKS.sums ? sums() : null),
             words: { hello: step.hello, praise: WORK_WORDS.praise, alone: WORK_WORDS.alone },
             async solved() {
                 const { steps } = stateAt(place);

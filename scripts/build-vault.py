@@ -21,13 +21,14 @@ PLACES = {
     'meadow': dict(low=520), 'meadow-wide': dict(low=520),
     'town': dict(low=400), 'town-wide': dict(low=400, holes=[(2140, 60), (2155, 170), (2410, 6)], pale=(2070, 0, 2215, 135)),
     'mountain': dict(low=640), 'mountain-wide': dict(low=720, land=[(980, 660), (1040, 612), (1090, 590), (1130, 584), (1165, 600), (1215, 622), (1215, 720), (980, 720)]),
+    'fire': dict(low=700), 'fire-wide': dict(low=700, holes=[(4, 340), (4, 356), (24, 352), (50, 360)]),
     'desert': dict(low=680, holes=[(115, 540), (218, 530)]), 'desert-wide': dict(low=680, holes=[(1205, 570), (1304, 602), (965, 566), (2300, 560), (2350, 572)]),
 }
 BAND = 26  # px on both sides of the edge of the depth, whose knots stand 16 px apart: there the colours decide
 
 
 def nearness(place, wide, high):
-    """What the net of the painting says about its distances, 0 .. 255; 1: the sky"""
+    """What the net of the painting says about its distances, 0 .. 255; the farthest of all is the sky"""
     net = json.loads((ART / f'deep/{place}.json').read_text())
     knots = np.frombuffer(base64.b64decode(net['behind']), np.uint8).reshape(net['rows'] + 1, net['columns'] + 1)
     return cv2.resize(knots.astype(np.float32), (wide, high), interpolation=cv2.INTER_LINEAR)
@@ -46,7 +47,7 @@ def sky(place):
     """How much of each spot is sky, 0 .. 1"""
     low, land = PLACES[place]['low'], PLACES[place].get('land')
     rgb = np.asarray(Image.open(ART / f'deep/{place}-behind.webp').convert('RGB')); high, wide = rgb.shape[:2]
-    far = (nearness(place, wide, high) <= 1.01)[:low]; rgb = rgb[:low]
+    near = nearness(place, wide, high); far = (near <= near.min() + 0.01)[:low]; rgb = rgb[:low]
     if land: cut = np.zeros(far.shape, np.uint8); cv2.fillPoly(cut, [np.array(land)], 1); cut = cut > 0
     guess = np.where(far, cv2.GC_PR_FGD, cv2.GC_PR_BGD).astype(np.uint8)
     guess[away(~far, BAND) & far] = cv2.GC_FGD; guess[away(far, BAND)] = cv2.GC_BGD
