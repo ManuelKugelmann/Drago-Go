@@ -48,7 +48,7 @@ export function blend(dark, byName) {
 
 /** Half-way from dusk to night: a golden dusk and a blue night would meet in grey, but then the sky is violet. Factors of red, green and blue where the dusk is as golden as outdoors. */
 const VIOLET = [1, 0.93, 1.08], GOLD = 0.25;
-const golden = ([red, , blue]) => Math.max(0, Math.min(1, (red - blue) / red / GOLD)); // 0: a cool dusk, as in snow, ice and water: it goes over into the night without any grey
+const golden = ([red, , blue]) => (red > 0 ? Math.max(0, Math.min(1, (red - blue) / red / GOLD)) : 0); // 0: a cool dusk, as in snow, ice and water: it goes over into the night without any grey
 const COLOURS = ['place', 'dark', 'light', 'haze', 'mist', 'sky', 'dragon', 'things', 'mates']; // the parts of a light that are colours
 
 /**

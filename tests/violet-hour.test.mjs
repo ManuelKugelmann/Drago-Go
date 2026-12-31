@@ -43,6 +43,11 @@ test('where the dusk is cool, in snow, ice and water, nothing is added: there is
     for (const step of STEPS) assert.deepEqual(blendLight(1 + step, (name) => snow[name]), blend(1 + step, (name) => snow[name]));
 });
 
+test('a colour without any red stays a colour', () => {
+    const black = { dusk: [0, 0, 0], night: [0.1, 0.2, 0.3] };
+    assert.deepEqual(blendLight(1.5, (name) => black[name]), blend(1.5, (name) => black[name]));
+});
+
 test('nothing gets brighter than the brighter of dusk and night, but for a breath of blue', () => {
     const rows = [LIGHTS, DAYLIGHT, VAULTLIGHT, ...Object.values(WORLDS).map((world) => ({ dusk: hourIn(world, 'dusk'), night: hourIn(world, 'night') }))];
     for (const row of rows) for (const step of STEPS) {
