@@ -1,4 +1,6 @@
 // Things that are painted for the game anyway and are known at a glance: a dragon shows one and asks which word it is ("Was ist das?", tasks/german-1-4.js).
+import { MORE_SENTENCES } from './moreSentences.js';
+
 // public/art/<picture>.webp | word | as one says it | two words that look like it when they are written. A * before the word: it could be said of other pictures, too, so it is
 // never a wrong answer to them. A ~ before it: many people have a second word for it (Möhre, Flagge), so it can be picked out of three, but not asked for without them (`clear`). A + before it: from class 2 on. Signs behind it all: things that share one could be taken for each other (the honey is in a pot) and never stand side by side.
 const ROWS = `goods/apple | Apfel | ein Apfel | Ampel Affe | 4
@@ -102,7 +104,7 @@ export const PICTURES = ROWS.split('\n').map((row) => {
 });
 
 // Short sentences about what is seen: the word | what it says | the word that is true | two that are not.
-export const PICTURE_SENTENCES = `Apfel | Der Apfel ist ___. | rot blau schwarz
+const FIRST_SENTENCES = `Apfel | Der Apfel ist ___. | rot blau schwarz
     Zitrone | Die Zitrone ist ___. | gelb blau rot
     Birne | Die Birne ist ___. | grün rot blau
     Karotte | Die Karotte ist ___. | orange blau weiß
@@ -167,11 +169,13 @@ export const PICTURE_SENTENCES = `Apfel | Der Apfel ist ___. | rot blau schwarz
     Tor | Das Tor ist ___. | zu offen rund
     Kristall | Der Kristall ist ___. | lila gelb rot
     Schneebälle | Da sind ___ Schneebälle. | zwei drei fünf
-    Springbrunnen | Im Brunnen ist ___. | Wasser Sand Brot`.split('\n').map((row) => {
-    const [thing, text, forms] = row.trim().split(' | ');
+    Springbrunnen | Im Brunnen ist ___. | Wasser Sand Brot`.split('\n').map((row) => row.trim().split(' | '));
+const aboutThing = (list) => list.map(([thing, text, forms]) => {
     const { picture, from } = PICTURES.find(({ word }) => word === thing);
     return { picture, text, forms: forms.split(' '), ...(from ? { from } : {}) };
 });
+const SEEN = aboutThing(FIRST_SENTENCES), KNOWN = aboutThing(MORE_SENTENCES);
+export const PICTURE_SENTENCES = [...SEEN, ...KNOWN];
 
 // The same things in English and Italian: word | English | Italian, "-" where a language has no word of its own for it or the picture shows several. A + before the word: from class 4 on.
 const ABROAD = `Apfel | apple | mela
@@ -262,8 +266,8 @@ const abroad = (at) => ABROAD.filter((row) => row[at] !== '-').map((row) => {
 export const PICTURES_ENGLISH = abroad(1), PICTURES_ITALIAN = abroad(2);
 
 // The sentences once more in English and Italian: the word | the sentence | what is true | two that are not. Each says the same as the German one, which helps after the first miss.
-const sentencesAbroad = (rows) => rows.split('\n').map((row) => {
-    const [thing, text, forms] = row.trim().split(' | '), { picture } = PICTURES.find(({ word }) => word === thing), german = PICTURE_SENTENCES.find((one) => one.picture === picture);
+const sentencesAbroad = (rows, own) => [...rows.split('\n').map((row) => [...row.trim().split(' | '), SEEN]), ...MORE_SENTENCES.map((row) => [row[0], ...row.slice(own, own + 2), KNOWN])].filter(([, text]) => text !== '-').map(([thing, text, forms, same]) => {
+    const { picture } = PICTURES.find(({ word }) => word === thing), german = same.find((one) => one.picture === picture);
     return { picture, text, forms: forms.split(' '), open: german.text, german: german.text.replace('___', german.forms[0]) };
 });
 export const SENTENCES_ENGLISH = sentencesAbroad(`Apfel | The apple is ___. | red blue black
@@ -315,7 +319,7 @@ export const SENTENCES_ENGLISH = sentencesAbroad(`Apfel | The apple is ___. | re
     Palme | A palm is a ___. | tree cat house
     Tanne | There is ___ on the tree. | snow sand bread
     Tor | The gate is ___. | closed open round
-    Schneebälle | There are ___ snowballs. | two three five`);
+    Schneebälle | There are ___ snowballs. | two three five`, 3);
 export const SENTENCES_ITALIAN = sentencesAbroad(`Apfel | La mela è ___. | rossa blu nera
     Zitrone | Il limone è ___. | giallo blu rosso
     Birne | La pera è ___. | verde rossa blu
@@ -358,4 +362,4 @@ export const SENTENCES_ITALIAN = sentencesAbroad(`Apfel | La mela è ___. | ross
     Palme | La palma è un ___. | albero animale gatto
     Tanne | Sull’albero c’è ___. | neve sabbia pane
     Tor | Il cancello è ___. | chiuso aperto rotondo
-    Schneebälle | Ci sono ___ palle di neve. | due tre cinque`);
+    Schneebälle | Ci sono ___ palle di neve. | due tre cinque`, 5);
