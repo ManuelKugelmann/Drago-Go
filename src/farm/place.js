@@ -29,6 +29,7 @@ const RISING_MS = 900, SPRING_MS = 720, APART_MS = 45, SETTLED_MS = GONE_AFTER *
 const LOOKS = { whole: '', cracked: '-cracked', gone: '-rest' };
 const HANGS = { high: 0.84, wide: 1.06, pale: [1.02, 0.94, 0.76, 0.22] }; // a thirsty plant
 const HEAP = { plant: 0.8, least: 0.3, most: 0.52, lit: { dry: 1.02, wet: 1.22 } }; // the earth round the foot of a plant: how wide by the width of the plant, units at least and at most; as light as the bed, whose clods the sun strikes
+const SHADE = { wide: 1.16, deep: 0.24 }; // under what lies on a bed that is not cleared yet, by its width
 const DRAGON = 1.9, BASKET = 0.8, STAKE = 0.72; // units high
 
 /** From small to full size, a little beyond it and back. t: 0..1 */
@@ -115,11 +116,15 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
     }
     function sheets(id, look, bed, keys, now) {
         const { stage: on, height: ground, picture: art } = laidFor, since = springs.get(id), damp = look.dry ? 'dry' : 'wet', earth = onEarth[damp].map((one, i) => one * (i < 3 ? EARTH[damp][i] * HEAP.lit[damp] : 1));
-        const put = (key, { x, z, high, wide = 1, name, turned = false, own = null, image = art(name), heaped = 0, foot = 0 }) => {
+        const put = (key, { x, z, high, wide = 1, name, turned = false, own = null, image = art(name), heaped = 0, foot = 0, shade = false }) => {
             const [w, h] = sizeOf(image), width = (high * w * wide) / h, px = bed.x + x, pz = bed.z + z;
             keys.push(key);
             const y = ground(px, pz) + 0.02 + heapAt(heapOf(look, bed), bed, x, z);
             on.sheet(key, { at: [px, y + foot * high, pz], width: turned ? -width : width, height: high, below: 0.02, picture: image, onTop: true, foot: high * 0.05, cut: Math.max(0, -foot), tufts: true, shared: true, ...(own ? { light: own } : {}) });
+            if (shade) {
+                keys.push(`${key}-shade`);
+                on.sheet(`${key}-shade`, { at: [px, y, pz - 0.02], width: width * SHADE.wide, height: width * SHADE.deep, below: 0.5, picture: laidFor.shadow, onTop: true, shared: true });
+            }
             if (!heaped) return;
             const round = Math.max(HEAP.least, Math.min(HEAP.most, width * heaped)), piece = turned ? 1 : 2;
             keys.push(`${key}-earth`);
@@ -138,7 +143,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
             if (!part) continue;
             const { high } = RUBBLE[kind], whole = sizeOf(art(`clear/${kind}`)), name = `clear/${kind}${LOOKS[state]}`, [w, h] = sizeOf(art(name)); // every state is as wide as the whole piece
             const spot = spotIn(bed, x, z);
-            put(`piece-${piece}`, { x: spot.x + shaken(seconds) * high, z: spot.z, high: ((high * whole[0]) / whole[1]) * (h / w) * part, wide: 1 / part, name });
+            put(`piece-${piece}`, { x: spot.x + shaken(seconds) * high, z: spot.z, high: ((high * whole[0]) / whole[1]) * (h / w) * part, wide: 1 / part, name, shade: state !== 'gone' });
         }
         if (look.weeds) for (const [i, [x, z]] of WEED.at.entries()) put(`weed-${id}-${i}`, { ...spotIn(bed, x, z), high: WEED.high * (1 + 0.2 * Math.sin(bed.seed * 3 + i)), name: WEED.art, turned: i % 2 === 1, heaped: HEAP.plant });
         if (look.crop) { const sign = signOf(look.crop, art(CROPS[look.crop].sign ?? CROPS[look.crop].fruit)); put(`sign-${id}`, { ...spotIn(bed, Math.sign(bed.x) * 0.36, 0.36), high: STAKE, image: sign, own: light.mates }); }
