@@ -25,6 +25,7 @@ import { asked, closed, practice } from '../storage/learned.js';
 import { className } from '../storage/grade-value.js';
 import { stagesNow } from '../storage/topics.js';
 import { LAMPS } from '../tasks/chapters.js';
+import { TABLE } from '../tasks/known.js';
 import { schoolNow } from '../tasks/school.js';
 import { newTask } from '../tasks/tasks.js';
 import { picturesFor } from '../tasks/language.js';
@@ -34,7 +35,9 @@ import { SAYS, examplesOf, isQuiet, isReading, linesOf, natureName, nextNew, ope
 import { createTurns, lessonOf } from './plan.js';
 import { askQuietly } from './quiet.js';
 import { scriptsOf } from './scripts/index.js';
+import { timesTable } from './times-table.js';
 
+const TABLED = ['math:times', 'math:divide']; // their sums are known by heart one after the other
 const ROW_PX = 52, PLACE = 'deep/library-behind', PAINTED = [768, 1344];
 const nextLesson = createTurns(Math.floor(Math.random() * 420)); // since the game was opened (420: every number of scripts up to 7 divides it)
 const large = (name) => name[0].toUpperCase() + name.slice(1);
@@ -48,11 +51,20 @@ function lamps(number) {
 /** A task of just this chapter. */
 const dealt = (chapter, grade) => () => newTask({ grade, random: Math.random, closed: closed(), only: drawable(chapter), shown: () => true });
 
+/** The table of the times tables with all that the child knows by heart (times-table.js); fresh: what is written in just now. */
+function tableOf(fresh) {
+    const known = practice.known(), table = element('div', 'lessons-table');
+    table.innerHTML = timesTable({ known, returning: practice.returns, fresh });
+    table.setAttribute('role', 'img');
+    table.setAttribute('aria-label', LESSON_TEXT.tableSaid(known.length, TABLE.length));
+    return [table, element('p', 'lessons-step', known.length === TABLE.length ? LESSON_TEXT.tableFull : LESSON_TEXT.table)];
+}
+
 /** What a chapter page says, as pieces that run on over pages. */
-function piecesOf(chapter, grade) {
+function piecesOf(chapter, grade, fresh = []) {
     const words = wordsOf(chapter);
     if (words.length) return words.map(({ de, other }) => { const row = element('p', 'lessons-word'); row.append(element('span', '', de), element('b', '', other)); return row; });
-    const steps = stepsOf(chapter, grade).map((text) => element('p', 'lessons-step', text));
+    const steps = [...(TABLED.includes(chapter.id) ? tableOf(fresh) : []), ...stepsOf(chapter, grade).map((text) => element('p', 'lessons-step', text))];
     if (isQuiet(chapter)) return steps;
     const examples = (isReading(chapter) ? readExamples(chapter, grade, Math.random) : examplesOf(dealt(chapter, grade))).map(({ text, answer, why, figure, picture, seen }) => {
         const piece = element('div', 'lessons-example'), sum = element('p', '', text);
@@ -207,12 +219,14 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
         async function ask() {
             if (busy) return;
             busy = true;
+            const known = practice.known();
             await practise(drawable(chapter));
             busy = false;
             if (!screen.isConnected) return;
             stageOf = await stagesNow(grade);
             read();
-            write();
+            const fresh = practice.known().filter((fact) => !known.includes(fact));
+            if (TABLED.includes(chapter?.id)) { pieces = piecesOf(chapter, grade, fresh); at = fresh.length ? 0 : at; measure(); } else write();
         }
         function close() {
             if (lesson) { if (lesson.board.isConnected) shut(); return; }
