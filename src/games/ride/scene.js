@@ -283,7 +283,7 @@ function things(ctx, scene, run, lane) {
 function spray(ctx, scene, run, dt) {
     const p = run.rider, list = scene.spray;
     const fleck = (i) => list.push({ x: p.x - 18 - hash(run.t * 131 + i) * 30, y: p.y - 1, vx: -p.s * 0.15 - hash(run.t * 977 + i) * 40, vy: -30 - hash(run.t * 613 + i) * 70, r: 0.9 + hash(run.t * 389 + i) * 1.5, t: 0.5 });
-    if (p.ground && !p.walking && !run.done && list.length < 80 && p.s > 90) for (let i = 0; i < (scene.landed ? 1 : LANDING_FLECKS); i++) fleck(i);
+    if (run.t > 0 && p.ground && !p.walking && !run.done && list.length < 80 && p.s > 90) for (let i = 0; i < (scene.landed ? 1 : LANDING_FLECKS); i++) fleck(i);
     scene.landed = p.ground;
     ctx.fillStyle = scene.theme.look.cap[0];
     for (let i = list.length - 1; i >= 0; i--) {
