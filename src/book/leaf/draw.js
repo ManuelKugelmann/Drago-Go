@@ -5,6 +5,7 @@ import { gold, INK, shade } from './gilding.js';
 
 const TAU = Math.PI * 2, FINE = 0.42; // how fine the strokes are in what is small
 const GOLDEN = 5; // of the eight kinds of leaves: the one laid out in gold
+const ENLARGED = 2.4, BLADES = 34;
 const px = (v) => Math.round(v * 10) / 10;
 
 function leaf(ctx, { x, y, turn, long, kind, small }, colours) {
@@ -119,14 +120,21 @@ export function drawCarried(ctx, { shoots }, look, art) {
     });
 }
 
-/** What grows under the words, on a little ground of ink, in the middle of a canvas of so many px; never larger than the picture itself is (ratio: device pixels in a px) */
+/** What grows under the words, on a little ground of ink, in the middle of a canvas of so many px; at most ENLARGED times as large as the picture itself is, which a drawing in ink bears (ratio: device pixels in a px) */
 export function drawFoot(ctx, picture, width, height, ratio) {
-    const by = Math.min((height - 14) / picture.height, (width * 0.7) / picture.width, 1 / ratio), wide = picture.width * by, high = picture.height * by, x = width / 2, y = height - 8;
+    const by = Math.min((height - 14) / picture.height, (width * 0.7) / picture.width, ENLARGED / ratio), wide = picture.width * by, high = picture.height * by, x = width / 2, y = height - 8;
     ctx.drawImage(pressed(picture, wide, high, { fine: 0.8 }), x - wide / 2, y - high, wide, high);
     ctx.strokeStyle = INK;
     ctx.lineCap = 'round';
     for (const [from, to, down, broad] of [[-0.72, 0.66, 0, 1], [-0.5, 0.82, 2.6, 0.7], [-0.2, 0.42, 4.8, 0.5]]) {
         ctx.lineWidth = broad;
         ctx.beginPath(); ctx.moveTo(x + from * wide, y + down); ctx.quadraticCurveTo(x + (from + to) * wide / 2, y + down - 2.4, x + to * wide, y + down + 0.6); ctx.stroke();
+    }
+    // blades of grass before it: some of these plants end in a straight cut
+    const tall = Math.min(26, high * 0.09);
+    ctx.lineWidth = Math.max(0.8, tall / 17);
+    for (let i = 0; i < BLADES; i++) {
+        const at = i / (BLADES - 1) - 0.5, up = tall * (0.5 + 0.5 * Math.abs(Math.sin(i * 2.4))) * (1 - Math.abs(at)), root = x + at * wide * 0.62 + Math.sin(i * 5.1) * 3, tip = root + tall * (at * 0.7 + 0.3 * Math.sin(i * 3.7));
+        ctx.beginPath(); ctx.moveTo(root, y + 1.5); ctx.quadraticCurveTo(root, y - up * 0.6, tip, y - up); ctx.stroke();
     }
 }
