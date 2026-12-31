@@ -10,6 +10,10 @@ const TENTHS = [[50, 2], [25, 4], [20, 5], [10, 10], [150, 2]]; // hundredths, a
 const PERCENTS = [[50, 2], [25, 4], [20, 5], [10, 10], [1, 100]]; // percent, and which part of the whole they are
 const PART = { 2: 'die Hälfte', 4: 'ein Viertel', 5: 'ein Fünftel', 10: 'ein Zehntel', 100: 'ein Hundertstel' };
 const LOW = { 2: '₂', 3: '₃', 5: '₅' };
+const NARROW = ' \u00a0,:·()', BROAD = `+${MINUS}=%`; // beside a digit: half as wide, and a good quarter wider
+
+/** How wide a line of a sum is as it is written, in digits: its field makes the letters so large that the widest line just fits. */
+export const wideOf = (line) => [...line.trim()].reduce((wide, sign) => wide + (NARROW.includes(sign) ? 0.5 : BROAD.includes(sign) ? 1.3 : 1), 0);
 
 /** kind -> (random, value, to) -> sum, or null where this kind cannot come to that number */
 export const SUMS = {

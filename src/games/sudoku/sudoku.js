@@ -13,6 +13,7 @@ import { pick } from '../../tasks/chance.js';
 import { everySecond } from '../../tasks/chapters.js';
 import { tapOn } from '../hand.js';
 import { chapterOf, clash, isWon, linesOf, neededOf, newRound, nextCell, reasonFor, toFill } from './rules.js';
+import { wideOf } from './sums.js';
 
 const SOLVED = 2000; // ms to look at a board that is done
 const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -61,7 +62,7 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
             if (field.dataset.text === String(text)) return;
             field.dataset.text = text;
             const lined = String(text).split('|');
-            field.style.setProperty('--long', Math.max(...lined.map((line) => line.trim().length)));
+            field.style.setProperty('--long', Math.max(...lined.map(wideOf)));
             field.innerHTML = sum ? `<small>${lined.join('<br>')}</small>` : `<b>${text}</b>`;
         });
         for (const key of keys.querySelectorAll('[data-value]')) key.classList.toggle('used', filled.filter((value) => value === Number(key.dataset.value)).length === size);

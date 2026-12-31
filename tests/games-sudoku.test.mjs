@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SUDOKU_BY_GRADE } from '../src/data/sudoku.js';
 import { clash, fullBoard, isWon, kindsFor, linesOf, neededOf, newRound, nextCell, reasonFor, solvable, toFill } from '../src/games/sudoku/rules.js';
-import { SUMS } from '../src/games/sudoku/sums.js';
+import { SUMS, wideOf } from '../src/games/sudoku/sums.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13];
@@ -110,7 +110,7 @@ test('every sum comes to its number, fits its field, and is explained rightly', 
                     else assert.ok(sides.length === 2 && close(sides[0], sides[1]), text);
                     assert.equal(ask === 'gap', text.includes('?'));
                     assert.equal(ask === 'unknown', text.includes('x'));
-                    for (const line of text.split('|')) assert.ok(line.trim().length <= 7, `grade ${from}: "${line}" is too long for a field`);
+                    for (const line of text.split('|')) assert.ok(line.trim().length <= 7 && wideOf(line) <= 6.5, `grade ${from}: "${line}" is too long for a field`);
                     assert.ok(why.length <= 125 && !/undefined|NaN|null/.test(why), why);
                     const reckoned = why.split(/[.,?] |(?<=[a-zäöüß]|fehlt 1|fehlen \d+|durch \d): |\.$/).flatMap((part) => part.match(/(?:\dx|[^A-Za-zÄÖÜäöüß=])*(?:=(?:\dx|[^A-Za-zÄÖÜäöüß=])*)+$/) ?? []);
                     for (const part of reckoned) for (const side of worked(part.replace(/^ *= */, `${value} = `), value).slice(1)) assert.ok(close(side, worked(part.replace(/^ *= */, `${value} = `), value)[0]), `${why}: ${part}`);
@@ -118,6 +118,14 @@ test('every sum comes to its number, fits its field, and is explained rightly', 
             }
         }
     }
+});
+
+test('a line of a sum is measured as it is written: gaps and points count half a digit, signs more than one', () => {
+    assert.equal(wideOf('1234'), 4);
+    assert.equal(wideOf(' 54 : 9'), 4.5, 'the gap a second line begins with does not count');
+    assert.equal(wideOf('8\u00a0037'), 4.5);
+    assert.ok(close(wideOf('− 9\u00a0994'), 6.3));
+    assert.ok(wideOf('60 : 10') < wideOf('von 600'), 'both have seven signs, the words are wider');
 });
 
 test('what the class has not had yet is left out, and something is always left', () => {
