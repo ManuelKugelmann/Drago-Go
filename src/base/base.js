@@ -4,7 +4,7 @@ import './base.css';
 import { openPhoto } from '../ar/photo.js';
 import { openBook } from '../book/book.js';
 import { openAdventure } from '../adventure/adventure.js';
-import { DISCOVERIES, GLAD, KIN, PASTIMES, SIGNS, TEXTS, keepsakeText, kinText, pastimeLine, undugText } from '../data/base.js';
+import { DISCOVERIES, GLAD, keepsakeText, KIN, kinText, pastimeLine, PASTIMES, SIGNS, TEXTS, undugText } from '../data/base.js';
 import { NATURE_CHAPTERS } from '../data/natureLessons.js';
 import { CATEGORIES } from '../data/dragons.js';
 import { between, callText, inOrder, spokenFrom, wantOf } from '../care/calls.js';
@@ -504,7 +504,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
                 const only = room.friends.length === 1 && !room.things.length && !rubble.littered(room.id, room.view) && !(room.id === EGG_PLACE.room && hatchery.lies()) && room.friends[0] !== gone && !sleeps(room.friends[0]) ? room.friends[0] : null;
                 if (await enter(room.id)) { if (only !== null) await meet(only); return; }
                 const up = room.friends.filter((id) => !sleeps(id));
-                if (up.length) await meetInFront(nextOf(room.id, up)); else if (room.friends.length) tell(EVENING.home.late);
+                if (up.length) await meetInFront(nextOf(room.id, up)); else tell(room.friends.length ? EVENING.home.late : TEXTS.dark);
             });
         }
 

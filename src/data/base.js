@@ -129,6 +129,7 @@ export const GLAD = {
 };
 
 export const TEXTS = {
+    dark: 'Hier ist es noch dunkel. Schau gleich noch einmal herein!', // before a cavern where nobody lives and whose picture has not come
     today: 'Heute', // at the board with what there is to do today
     dropBerry: 'Leg die Beere vor eine Höhle, in der ein Drache wohnt!',
     emberLantern: 'Die Glutlaterne von Funkel! Jeden Abend schaut der kleine Funke hier vorbei.',
