@@ -1,7 +1,7 @@
 """Which way the ground and the trees of the meeting places face, so that snow lies on them as one cover and no thing has a rim (red: to the right, green: up, 128: not at all).
 
   python scripts/snow_faces.py      mountain and forest: closes the small holes flowers, ferns and roots left in public/art/deep/<place>-behind-shape.webp and -wide-;
-                                    on the rocks of the mountain and the leaves at the lake snow lies as a painter would lay it (laden);
+                                    on the rocks of the mountain and the leaves at the lake snow lies as a painter would lay it (laden), on the rocks at the lake along their upper edges (capped);
                                     the upright meadow: writes meadow-behind-shape.webp and meadow-near-shape.webp out of its painting
 The wide meadow's is written by carry_on.py (faces); field and river bank take theirs from the meadow. No painting run. Runs after leaf_crowns.py.
 """
@@ -16,7 +16,8 @@ from leaf_crowns import ART, UPRIGHT, lab
 
 BEFORE = 'a5e9817a8'  # the commit with the shapes of mountain and forest as shape-places.py made them
 BEFORE_LAKE = 'cddb101ef'  # the same for the lake
-ROCKS, SHORE = {'mountain-wide': 0.565}, {'water-wide': 0.525}  # the row down to which rocks stand bare, and leaves hang, as a share of the height; the upright paintings have enough snow without
+ROCKS, SHORE = {'mountain-wide': 0.565}, {'water-wide': 0.525, 'water': 0.525}  # the row down to which rocks stand bare, and leaves hang, as a share of the height; the upright mountain has enough snow without
+MOSS = {'water-wide': ((1532, 504, 46, 58), (1540, 74, 32, 54)), 'water': ((464, 502, 30, 62), (452, 64, 36, 74))}  # green spots on bare rock, no leaves: left, top, width, height, px of the painting
 HOLES = {'mountain-wide': (0.50, 61), 'mountain': (0.50, 45), 'forest-wide': (0.55, 61), 'forest': (0.55, 45)}  # from which row on, as a share of the height; so large a hole is closed, px
 # trunks down to where they stand in the snow, px of the painting (2944 x 1344): what lies on them says stuck
 TRUNKS = {'forest-wide': (
@@ -95,10 +96,35 @@ def rocks(painting, shape, ground):
     many, parts, stats, _ = cv2.connectedComponentsWithStats(rock); return np.uint8(np.isin(parts, 1 + np.flatnonzero((stats[1:, 4] > 900) & (stats[1:, 1] < 0.42 * size[1]))))
 
 
-def leaves(painting, size, shore):
-    """1 where leaves hang over the rocks above the water."""
-    L, a, b = np.moveaxis(lab(cv2.resize(painting, size, interpolation=cv2.INTER_AREA)), 2, 0); leaf = np.uint8((a < -5) & (b > 6) & (L < 80)); leaf[int(shore * size[1]):] = 0
+def leaves(painting, size, shore, moss=()):
+    """1 where leaves hang over the rocks above the water; the rocks are greenish too, but pale. moss: of MOSS."""
+    L, a, b = np.moveaxis(lab(cv2.resize(painting, size, interpolation=cv2.INTER_AREA)), 2, 0); leaf = np.uint8((a < -5) & (b > 6) & (L < 80) & (np.hypot(a, b) > 19)); leaf[int(shore * size[1]):] = 0; k = size[1] / painting.shape[0]
+    for left, top, wide, high in moss: leaf[int(top * k):int((top + high) * k) + 1, int(left * k):int((left + wide) * k) + 1] = 0
     return cv2.morphologyEx(cv2.morphologyEx(leaf, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+
+
+def ledges(painting, size, shore):
+    """The lines a rock ends at towards the top: they lie more or less level, and it is lighter under them than over them. -> the parts, numbered, and those that count: (number, left, top, width, height)"""
+    w, h = size; k = h / 672; L = lab(painting)[..., 0].astype(np.float32); plain = cv2.morphologyEx(L, cv2.MORPH_CLOSE, np.ones((13, 13), np.uint8)); small = lambda q: cv2.resize(q, size, interpolation=cv2.INTER_AREA)
+    ink = small(cv2.dilate(np.clip((plain - L - 9) / 9, 0, 1), np.ones((3, 3), np.uint8))); right, down = (cv2.Sobel(cv2.GaussianBlur(ink, (0, 0), 1.2 * k), cv2.CV_32F, *way) for way in ((1, 0), (0, 1)))
+    wide = lambda q: cv2.GaussianBlur(q, (0, 0), 5 * k); level = wide(down * down) - wide(right * right); level = level / (np.hypot(level, 2 * wide(right * down)) + 1e-6)
+    n = int(9 * k); over = np.zeros((2 * n + 1, 1), np.float32); over[:n] = 1 / n; brighter = cv2.filter2D(small(plain), -1, over[::-1]) - cv2.filter2D(small(plain), -1, over)
+    edge = np.uint8(ink * np.clip((level - 0.05) / 0.5, 0, 1) * np.clip((brighter - 1.5) / 4, 0, 1) > 0.3); edge[int(shore * h - 8 * k):] = 0
+    _, parts, stats, _ = cv2.connectedComponentsWithStats(edge, connectivity=8); return parts, [(i, *stats[i, :4]) for i in range(1, len(stats)) if stats[i, 2] >= 22 * k]
+
+
+def capped(shape, painting, leaf, shore, deep=19):
+    """Snow on the rocks above the water: a layer under each upper edge, thickest in its middle, nothing on their walls. leaf: 1 where leaves hang, that stays as it is; deep: px of a shape 672 high."""
+    h, w = leaf.shape; k = h / 672; parts, those = ledges(painting, (w, h), shore); wave = np.clip(1 + 0.28 * cloud((w, h), 9 * k, 9 * k, 5), 0.4, 2); lies, rows = np.zeros((h, w), np.float32), np.arange(h)
+    for i, left, top, wide, high in those:
+        own = parts[top:top + high, left:left + wide] == i
+        for x in np.flatnonzero(own.any(0)):
+            y = top + np.argmax(own[:, x]); thick = deep * k * np.clip(wide / (80 * k), 0.45, 1) * np.sqrt(min(1, min(x + 1, wide - x) / (18 * k))) * wave[y, left + x]
+            lies[:, left + x] = np.maximum(lies[:, left + x], np.clip(y + thick - rows + 0.5, 0, 1) * (rows >= y - 1.5 * k))
+    lies = np.clip((cv2.GaussianBlur(lies, (0, 0), k) - 0.3) / 0.4, 0, 1); L, a, b = np.moveaxis(lab(cv2.resize(painting, (w, h), interpolation=cv2.INTER_AREA)), 2, 0)
+    falls = cv2.GaussianBlur(cv2.morphologyEx(np.uint8((a < -8) & (L > 74) & (b < 14)), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)).astype(np.float32), (0, 0), k)
+    rock = 1 - cv2.GaussianBlur(cv2.dilate(leaf, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), k); rock[int(shore * h - 4 * k):] = 0; lies = lies * (1 - np.clip(2 * falls, 0, 1))
+    out = shape.astype(np.float32); out[..., 1] = out[..., 1] * (1 - rock) + (np.minimum(out[..., 1], 146) * (1 - lies) + 222 * lies) * rock; return out.clip(0, 255).round().astype(np.uint8)
 
 
 def stuck(m, painting):
@@ -132,7 +158,8 @@ def main():
         Image.fromarray(bare(shape, TRUNKS.get(name, ()), (2944, 1344), painting)).save(ART / f'deep/{name}-behind-shape.webp', quality=80, method=6)
     for name, shore in SHORE.items():
         was = subprocess.run(['git', 'show', f'{BEFORE_LAKE}:public/art/deep/{name}-behind-shape.webp'], cwd=ART, capture_output=True, check=True).stdout; shape = np.asarray(Image.open(io.BytesIO(was)).convert('RGB'))
-        painting = np.asarray(Image.open(ART / f'deep/{name}-behind.webp').convert('RGB')); Image.fromarray(laden(shape, painting, leaves(painting, shape.shape[1::-1], shore), 0.62, (7, 4))).save(ART / f'deep/{name}-behind-shape.webp', quality=80, method=6)
+        painting = np.asarray(Image.open(ART / f'deep/{name}-behind.webp').convert('RGB')); leaf = leaves(painting, shape.shape[1::-1], shore, MOSS[name])
+        Image.fromarray(laden(capped(shape, painting, leaf, shore), painting, leaf, 0.62, (7, 4))).save(ART / f'deep/{name}-behind-shape.webp', quality=80, method=6)
     behind, near = (np.asarray(Image.open(ART / f'deep/meadow-{part}.webp').convert(mode)) for part, mode in (('behind', 'RGB'), ('near', 'RGBA')))
     for part, shape in (('behind', faces(behind, (384, 672), ground=0.49)), ('near', before(near, (384, 672), UPRIGHT))): Image.fromarray(shape).save(ART / f'deep/meadow-{part}-shape.webp', quality=80, method=6)
 
