@@ -161,8 +161,6 @@ vec3 formed(vec4 color, FINE vec2 uv, vec3 at) {
     return color.rgb * (1.0 + clamp(dot(normal, u_sun) - u_sun.z, -0.34, 0.42)) + color.a * u_forms.y * shine * smoothstep(0.3, 0.75, dot(color.rgb, vec3(0.3, 0.59, 0.11)));
 }`;
 
-const STEP_PX = 1.5; // how far apart in the picture two spots are that make a slope
-
 // u_air = where the air begins to lie over things, and where nothing else is left. Outside u_field (x0, z0, x1, z1) u_mist holds instead,
 // its third number world units beyond the rim (airAt in air.js is the same sum).
 const MESH_FRAGMENT = `${FINE}
@@ -176,8 +174,9 @@ uniform float u_solid; // what is more see-through than this is not there
 uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
 // A painting lives (living.js): u_moves says what of it moves, red water, green what the wind moves, blue sky (scripts/living-places.py). u_waves:
 // angles that go round, two for the ripples, the sway of what stands, the gusts; u_airs: the angle of the clouds' shadows, how strong the wind is,
-// how dark those shadows are, how much the clouds billow. What does not move itself is never pulled along: a shore, a trunk, a rock stay.
+// how dark those shadows are, how much the clouds billow; u_dot: one dot of the painting. What does not move itself is never pulled along: a shore, a trunk, a rock stay.
 uniform sampler2D u_moves;
+uniform FINE vec2 u_dot;
 uniform float u_living; // 1: this picture has one, and time goes on
 uniform FINE vec4 u_waves;
 uniform FINE vec4 u_airs;
@@ -194,14 +193,14 @@ void main() {
     float crest = 0.0;
     if (u_living > 0.5) {
         moves = texture2D(u_moves, uv).rgb;
-        FINE vec2 dot_ = u_step / ${STEP_PX.toFixed(1)}, px = uv / dot_; // one dot of the painting, and where this spot lies in dots
+        FINE vec2 px = uv / u_dot; // where this spot lies, in dots of the painting
         FINE float ripple = sin(px.y * 0.21 + u_waves.x + 1.7 * sin(px.x * 0.013 + u_waves.y)), swell = sin(px.y * 0.083 - px.x * 0.017 - u_waves.y);
         float gust = 0.55 + 0.45 * sin(u_waves.w - v_at.x * 0.9 - v_at.z * 0.5);
         FINE vec2 off = moves.r * vec2(2.2 * ripple + 1.6 * swell, 0.5 * swell)
             + moves.g * u_airs.y * vec2((1.5 + 5.0 * gust) * sin(u_waves.z + v_at.x * 1.7 + px.y * 0.006) + 3.0 * gust, 0.0)
             + moves.b * u_airs.w * 1.6 * vec2(sin(px.y * 0.027 + u_waves.w), cos(px.x * 0.021 - u_waves.w));
-        vec3 there = texture2D(u_moves, uv + off * dot_).rgb;
-        uv += off * dot_ * min(1.0, (there.r + there.g + there.b) / max(0.02, moves.r + moves.g + moves.b));
+        vec3 there = texture2D(u_moves, uv + off * u_dot).rgb;
+        uv += off * u_dot * min(1.0, (there.r + there.g + there.b) / max(0.02, moves.r + moves.g + moves.b));
         crest = moves.r * pow(max(0.0, ripple), 6.0);
     }
     vec4 color = texture2D(u_picture, uv) * v_color;
@@ -224,7 +223,7 @@ void main() {
 
 const NO_PICTURE = ['round', 'tint'];
 const BLADES = 24; // of grass before the foot of a thing, on each of the world's units
-const NO_FORMS = [0, 0, 0, 0];
+const NO_FORMS = [0, 0, 0, 0], STEP_PX = 1.5; // how far apart in the picture two spots are that make a slope
 const EVEN = Object.fromEntries(['up', 'down', 'left', 'right'].map((side) => [side, [1, 1, 1]]));
 const PLAIN = [1, 1, 1, 0], lightFrom = ([r, g, b, faded = 0]) => [r, g, b, faded];
 
@@ -383,7 +382,7 @@ export function createStage(canvas, { patient = false } = {}) {
         gl.uniform2f(meshProgram.uniform('u_air'), ...air.reach);
         gl.uniform4f(meshProgram.uniform('u_field'), ...(air.mist?.field ?? [0, 0, 0, 0]));
         gl.uniform3f(meshProgram.uniform('u_mist'), ...(air.mist ? [air.mist.near, air.mist.far, air.mist.soft] : [...air.reach, 1]));
-        const formed = forms && fidelity() !== 'light';
+        const fine = fidelity() !== 'light', formed = forms && fine;
         if (alive) { gl.uniform4f(meshProgram.uniform('u_waves'), ...alive.waves); gl.uniform4f(meshProgram.uniform('u_airs'), ...alive.air); }
         if (formed) {
             setShine(gl, meshProgram.uniform, forms, lamps);
@@ -415,10 +414,10 @@ export function createStage(canvas, { patient = false } = {}) {
                 gl.uniform2f(meshProgram.uniform('u_step'), ...one.step);
                 gl.uniform1f(meshProgram.uniform('u_shaped'), one.shape ? 1 : 0);
                 if (one.shape && formed) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, one.shape); gl.activeTexture(gl.TEXTURE0); }
-                const lives = Boolean(alive && one.living);
+                const lives = Boolean(fine && alive && one.living); // a device that has stepped down in the middle of it shows the painting as it is
                 gl.uniform1f(meshProgram.uniform('u_living'), lives ? 1 : 0);
                 gl.uniform1i(meshProgram.uniform('u_moves'), lives ? 2 : 0); // without one it points at the picture itself: a sampler without a picture is a warning with every drawing
-                if (lives) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, one.living); gl.activeTexture(gl.TEXTURE0); }
+                if (lives) { gl.uniform2f(meshProgram.uniform('u_dot'), ...one.dot); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, one.living); gl.activeTexture(gl.TEXTURE0); }
                 gl.bindTexture(gl.TEXTURE_2D, one.texture);
                 gl.bindBuffer(gl.ARRAY_BUFFER, one.buffer);
                 for (const [place, size, from] of places) gl.vertexAttribPointer(place, size, gl.FLOAT, false, 36, from);
@@ -555,7 +554,7 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
             const [wide, tall] = sizeKnown(picture);
-            meshes.set(key, { step: plain ? [0, 0] : [STEP_PX / wide, STEP_PX / tall], shape: shape && sharedOf(shape), living: living && sharedOf(living), buffer, count, soft, edges, front, back, glow, at: known?.at ?? [0, 0, 0], light: known?.light ?? null, texture: sharedOf(picture) });
+            meshes.set(key, { step: plain ? [0, 0] : [STEP_PX / wide, STEP_PX / tall], dot: [1 / wide, 1 / tall], shape: shape && sharedOf(shape), living: living && sharedOf(living), buffer, count, soft, edges, front, back, glow, at: known?.at ?? [0, 0, 0], light: known?.light ?? null, texture: sharedOf(picture) });
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         lightOn(key, colour) { const one = meshes.get(key) ?? panels.get(key); if (one) one.light = colour && lightFrom(colour); },
