@@ -1,4 +1,4 @@
-// The games in winter: while snow lies outside, their place is white. Each picture is worked out once (kit/snowy.js), best before the game is opened: a game never waits for it.
+// The games in the land of the ice dragons (map/outdoors.js): their place is white there. Each picture is worked out once (kit/snowy.js), best before the game is opened: a game never waits for it.
 import { artPath } from '../art.js';
 import { WINTER_GAMES } from '../data/winterGames.js';
 import { copyOf, snowOn } from '../kit/snow.js';
@@ -27,8 +27,10 @@ const address = (art, how) => (HERE[how] ? snowyAddress(`${how} ${art}`, () => m
 const worked = (things) => Promise.all(Object.entries(things).map(async ([name, thing]) => [name, thing && await address(...thing)]));
 const seenIn = (id, across) => ({ ...WINTER_GAMES[id].always, ...WINTER_GAMES[id][across ? 'across' : 'upright'] });
 
-/** game: of games.js. -> whether what is seen behind it is white now */
-export const snowLies = ({ id, art }) => isWinter(skyInside()) && (id in WINTER_GAMES || snowedOf({ art }) !== null);
+/** game: of games.js. -> whether what is seen behind it can be white: it lies under the open sky, and not in ice or sand */
+export const turnsWhite = ({ id, art }) => id in WINTER_GAMES || snowedOf({ art }) !== null;
+/** -> whether it is so now */
+export const snowLies = (game) => isWinter(skyInside()) && turnsWhite(game);
 
 /** The game will be opened soon, after the tasks before it: its snowy pictures are worked out meanwhile. friend: who plays, for a game in the land of its kind. -> a promise, done when they are there */
 export async function prepareSnow(game, friend = null) {

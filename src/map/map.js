@@ -66,7 +66,7 @@ import { between, callsOf } from '../care/calls.js';
 import { createPortalCall } from './portal-call.js';
 import { isTag, mixSeed, saltFor, tagOf } from './tag.js';
 import { aboveRock, categoryFromTerrain, followsTerrain } from './terrain.js';
-import { tellSky } from './outdoors.js';
+import { tellSky, tellValley } from './outdoors.js';
 import { FAIR, WEATHERS } from './weather.js';
 import { watchWeather } from './watch-weather.js';
 import { reachFor, nextSpeed, REACH_WALK_M } from './reach.js';
@@ -918,6 +918,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         countWalk(place);
         me = { lat: place.lat, lon: place.lon };
         foundValleys.at(me);
+        tellValley(homeOf(me)?.lives ?? null);
         if (!view) createMap();
         view.reach(reach);
         view.center(me, place.walks);

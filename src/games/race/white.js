@@ -1,4 +1,4 @@
-// A land of the flight while snow lies outside. Its snowy pictures are worked out once (kit/snowy.js), best while the child still solves the tasks before the flight.
+// A land of the flight behind a portal in the land of the ice dragons, where snow lies on everything. Its snowy pictures are worked out once (kit/snowy.js), best while the child still solves the tasks before the flight.
 // The flight never waits for them: until they are there it stays green, and the next one is white.
 import { artPath } from '../../art.js';
 import { RACE_GROUPS } from '../../data/raceGroups.js';

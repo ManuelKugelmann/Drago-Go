@@ -155,8 +155,8 @@ export function createFliers(scene) {
     return {
         materials: [day.points.material, night.points.material, sky.material],
         show(next) { on = next; },
-        update({ seconds, x, y, floor, daytime, weather, high }) {
-            const out = whoFlies(daytime, weather, shared.season.value.z), set = (points, much) => {
+        update({ seconds, x, y, floor, daytime, weather, icy, high }) {
+            const out = whoFlies(daytime, weather, icy ? 1 : shared.season.value.z), set = (points, much) => {
                 points.visible = on && much > 0;
                 points.material.uniforms.much.value = much;
                 points.material.uniforms.high.value = high;

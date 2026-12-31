@@ -11,11 +11,13 @@ import { earnStars, earnedStars } from '../garden/earn.js';
 import { askBetween, tasksFirst } from '../between.js';
 import { GAMES, gamesFor, playGame } from '../games/games.js';
 import { createKeeper } from '../home/keeper.js';
+import { whitenPoint } from '../kit/winter.js';
 import { load, update } from '../storage/storage.js';
 import { nextToShow } from '../unlock/rules.js';
 import { keepShown, knownNow, whatIsOpen } from '../unlock/unlock.js';
 import { chanceOf, companion, findsAt, findsText, gameBehind, landBehind, marketBehind, mayEnter } from './doors.js';
 import { distanceMeters } from './geo.js';
+import { homeOf } from './lands.js';
 import { isTag } from './tag.js';
 
 const SUBJECTS = ['math', 'german', 'english', 'italian'];
@@ -25,16 +27,26 @@ const TOY = { high: 0.5, wide: 0.62, foot: 0.84 }; // in shares of the picture: 
 
 const painted = (name) => { const picture = Object.assign(new Image(), { src: artPath(name) }); return picture.decode().then(() => picture, () => null); };
 
-/** What is seen in the portal: the place where the game is played, and in front its toy, as in the home; or a view of the place of the adventure. -> { canvas, ready: it is painted } */
-function sight(art, thing) {
-    const canvas = Object.assign(document.createElement('canvas'), { width: PICTURE_PX, height: PICTURE_PX }), ctx = canvas.getContext('2d');
+/** Snow on the small view of a game's place, where it lies in the game as well (games/in-snow.js). */
+async function whitened(ctx, game) {
+    const { turnsWhite } = await import('../games/in-snow.js');
+    if (!turnsWhite(game)) return;
+    const all = ctx.getImageData(0, 0, PICTURE_PX, PICTURE_PX);
+    for (let i = 0; i < all.data.length; i += 4) whitenPoint(all.data, i);
+    ctx.putImageData(all, 0, 0);
+}
+
+/** What is seen in the portal: the place where the game is played, and in front its toy, as in the home; or a view of the place of the adventure. icy: the game, where the portal floats in the land of ice. -> { canvas, ready: it is painted } */
+function sight(art, thing, icy = null) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: PICTURE_PX, height: PICTURE_PX }), ctx = canvas.getContext('2d', { willReadFrequently: Boolean(icy) });
     ctx.fillStyle = '#4b7a72'; // without the painting: green dusk
     ctx.fillRect(0, 0, PICTURE_PX, PICTURE_PX);
-    const ready = Promise.all([painted(art), thing && painted(thing)]).then(([place, toy]) => {
+    const ready = Promise.all([painted(art), thing && painted(thing)]).then(async ([place, toy]) => {
         if (place) {
             const { naturalWidth: w, naturalHeight: h } = place, side = Math.min(w, h);
             ctx.drawImage(place, (w - side) / 2, (h - side) / 2, side, side, 0, 0, PICTURE_PX, PICTURE_PX);
         }
+        if (icy) await whitened(ctx, icy).catch(() => {}); // then it stays green
         if (toy) {
             const share = PICTURE_PX * Math.min(TOY.wide / toy.naturalWidth, TOY.high / toy.naturalHeight), [w, h] = [toy.naturalWidth * share, toy.naturalHeight * share];
             ctx.drawImage(toy, (PICTURE_PX - w) / 2, PICTURE_PX * TOY.foot - h, w, h);
@@ -116,7 +128,7 @@ export async function createDoors({ tag, reach, walkTo, toast, friends, asleep, 
         look(place) {
             here.set(place.key, place);
             const land = landAt(place), game = gameAt(place);
-            return { kind: 'door', ...(land ? sight(`things/behind-${land.id}`) : marketAt(place) ? sight(...MARKET_VIEW) : sight(game.art, `things/toy-${game.id}`)), turn: chanceOf(tag(place.key)) % 7 };
+            return { kind: 'door', ...(land ? sight(`things/behind-${land.id}`) : marketAt(place) ? sight(...MARKET_VIEW) : sight(game.art, `things/toy-${game.id}`, homeOf(place)?.lives === 'ice' ? game : null)), turn: chanceOf(tag(place.key)) % 7 };
         },
         name: (place) => `Zauberportal: ${landAt(place)?.name ?? (marketAt(place) ? 'Markt' : gameAt(place).name)}`,
         /** Whether the dragons have been through this one today, or none has woken yet. */

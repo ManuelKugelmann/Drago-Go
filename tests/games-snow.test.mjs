@@ -5,7 +5,7 @@ import test from 'node:test';
 import { WINTER_GAMES } from '../src/data/winterGames.js';
 import { GAMES } from '../src/games/games.js';
 import { winterLight } from '../src/kit/winter.js';
-import { tellSky } from '../src/map/outdoors.js';
+import { tellHome, tellSky, tellValley } from '../src/map/outdoors.js';
 import { WEATHERS } from '../src/map/weather.js';
 
 registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) });
@@ -29,6 +29,18 @@ test('all games lie in the hollow world: snow from outside does not get in there
         tellSky(weather);
         assert.deepEqual(GAMES.filter(snowLies).map(({ id }) => id), []);
     }
+});
+
+test('behind the portals of the ice dragons snow lies wherever it can, but not in the other valleys and not in the home', () => {
+    tellValley('ice');
+    const white = GAMES.filter(snowLies).map(({ id }) => id);
+    for (const id of ['pyramid', 'compare', 'lovers', 'articles', 'sentence']) assert.ok(white.includes(id), id);
+    for (const id of ['trio', 'maze', 'kitchen', 'gems']) assert.ok(!white.includes(id), id);
+    tellHome(true);
+    assert.deepEqual(GAMES.filter(snowLies), []);
+    tellHome(false);
+    assert.equal(GAMES.filter(snowLies).length, white.length);
+    for (const valley of ['desert', null]) { tellValley(valley); assert.deepEqual(GAMES.filter(snowLies), []); }
 });
 
 test('snow in a game has the cool light of a winter evening, not golden light that would make sand of it', () => {

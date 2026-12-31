@@ -1,4 +1,4 @@
-// What is white while snow lies outside, in the games that paint their own place. By id of games.js: always, or only in an upright or a wide window:
+// What is white in the land of the ice dragons, in the games that paint their own place. By id of games.js: always, or only in an upright or a wide window:
 // { name of the property without --: [picture, how snow lies on it (games/in-snow.js)], or null: it is not there in winter }
 import { FORK_MEADOW } from './forkMeadow.js';
 

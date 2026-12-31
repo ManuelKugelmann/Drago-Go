@@ -69,6 +69,7 @@ import { meetOnLedge } from './ledge.js';
 import { appear } from '../kit/appear.js';
 import { darken, lighten } from '../kit/darkness.js';
 import { kitMark } from '../kit/kit.js';
+import { tellHome } from '../map/outdoors.js';
 import { nearShot } from '../kit/pan.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { waysFor } from '../station/journey.js';
@@ -90,7 +91,6 @@ const FEW_WORDS = 30; // letters of a caption that find room between the basket 
 const RIG_MOOD = { happy: 'happy', hungry: 'grumpy', curious: 'curious', sick: 'sleepy' };
 const STORY_GAME = GAMES.find(({ id }) => id === 'story'); // what a tired dragon asks for
 /** While snow lies outside, the snow behind a game is worked out before it opens. */
-const whiten = (game, friend) => import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game, friend)).catch(() => {});
 const FRONT_ASIDE = 9; // px that the rock in front goes aside while the child looks from the middle of the cavern to its edge (base.css: it goes on so far beyond the window)
 const DROP_REACH = 26; // px around an opening where a dropped berry still means it
 /** In each of them the dragons are up to something else (layout.js). */
@@ -124,6 +124,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
     const [rubble, hatchery, knownAtOpen] = await Promise.all([createRubbleBook({ load, update, today }), createHatchery({ load, update }), knownNow()]);
 
     return new Promise((done) => {
+        tellHome(true);
         const screen = element('div', 'base moves');
         screen.setAttribute('role', 'dialog');
         screen.setAttribute('aria-modal', 'true');
@@ -730,8 +731,6 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             const well = cured.get(chosen), games = gamesOf(resident), late = isTired(resident), rests = asleep(resident), looks = { ...upOf(resident), pose: poseOf(resident) };
             const bedtime = rests ? EVENING.asleep.replace('{name}', resident.friend.name) : late && EVENING.tired[today() % EVENING.tired.length];
             const pastime = pastimeOf(resident), own = rests ? [] : late ? [{ kind: 'game', id: STORY_GAME.id }] : wishes(resident, games.map((game) => game.id), today(), pastime?.games, { first: lacking ? 'errand' : posing === chosen ? 'photo' : null, shut: [!may('sea') && 'adventure', !may('photo') && 'photo'] });
-            const wished = games.find((game) => own.some(({ kind, id }) => kind === 'game' && id === game.id));
-            if (wished) whiten(wished, resident.friend); // before the child taps on it
             if (well) partner.action('happy');
             partner.show({
                 resident,
@@ -819,7 +818,6 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
         const gamesOf = (resident) => { const games = gamesFor(resident.friend, keeper.grade); return isTired(resident) && !games.some(({ id }) => id === STORY_GAME.id) ? [STORY_GAME, ...games] : games; };
         const playWith = (id, game) => once(async () => {
             const resident = residentOf(id), { friend } = resident, bed = game.id === STORY_GAME.id && isTired(resident);
-            whiten(game, friend); // while the child solves the tasks before it
             const { won, missing, ended } = await away(async () => { if (game.id !== STORY_GAME.id) await tasksFirst(askBetween); return playGame(game.id, { friend: gamesFor(friend, keeper.grade).some(({ id: fits }) => fits === game.id) ? friend : { ...friend, subject: game.subjects.includes('german') ? 'german' : 'math' }, grade: keeper.grade }); });
             if (missing) sayGameMissing();
             if (bed && ended) {
@@ -1003,6 +1001,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
         function leave(land = null) {
             if (closed) return;
             closed = true;
+            tellHome(false);
             calling.stop();
             stopResting();
             noMoreSun();

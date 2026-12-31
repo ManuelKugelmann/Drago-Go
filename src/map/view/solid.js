@@ -21,7 +21,7 @@ import { watchCompass } from '../compass.js';
 import { FAIR, turning } from '../weather.js';
 import { seasonIn } from '../../season.js';
 import { distanceMeters } from '../geo.js';
-import { landOf } from '../lands.js';
+import { homeOf, landOf } from '../lands.js';
 import { showRealm } from './solid/realm-ground.js';
 import { between, createLook, ease } from '../look.js';
 import { ORBIT_START_PX, orbit } from '../orbit.js';
@@ -148,6 +148,8 @@ export function createView(container, { at, metres, on }) {
     }
 
     let me = at, reach = metres;
+    const inIce = (place) => homeOf(place)?.lives === 'ice';
+    let icy = inIce(at); // among the ice dragons of the hollow world no butterflies fly
     let frame, known, turnOfFrame = 0, realm = landOf(at); // realm: the land outside or the hollow world (lands.js)
     let gotTile = false;
     /** Where the eye looks now and where it is going: the child. */
@@ -407,7 +409,7 @@ export function createView(container, { at, metres, on }) {
         const [px, py] = pull?.at ?? pinned ?? [view.x, view.y], under = world.deck(px, py), foot = relief.at(px, py) + under;
         marker.update(px, py, foot, under, camera.position.distanceTo({ x: px, y: py, z: foot }), share, still ? null : seconds, Boolean(glide || pull?.at));
         figures.update(seconds, camera, above, { width, height, ratio: renderer.getPixelRatio() }, (away) => pixelsPerMetre(away, VIEW.angle, height), share);
-        fliers?.update({ seconds, x: view.x, y: view.y, floor, daytime, weather, high: canvas.height });
+        fliers?.update({ seconds, x: view.x, y: view.y, floor, daytime, weather, icy, high: canvas.height });
         greet(now);
         renderer.render(scene, camera);
         camp?.draw(renderer, now);
@@ -479,6 +481,7 @@ export function createView(container, { at, metres, on }) {
         center(place, walks = true) {
             const jump = distanceMeters(me, place);
             me = place;
+            icy = inIce(me);
             credit.at(me);
             if (distanceMeters(frame.anchor, me) > NEW_FRAME_M || (!walks && jump > ELSEWHERE_M)) {
                 view.x = view.y = 0;
