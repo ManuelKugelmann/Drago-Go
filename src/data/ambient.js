@@ -10,6 +10,7 @@ const FIRE = { ...LAMP, burns: true };
 const STAR = { kind: 'star', every: 4.2, takes: 1.8, size: 0.065 };
 const FLY = { kind: 'firefly', every: 7.2, takes: 6, size: 0.075, way: [0.09, -0.05] };
 const LEAF = { kind: 'leaf', every: 11.4, takes: 7.8, size: 0.062 };
+const PETAL = { ...LEAF, kind: 'petal', petal: true };
 const DUST = { kind: 'dust', every: 6.6, takes: 6, size: 0.3, way: [0.04, -0.03] };
 const GLINT = { kind: 'glint', every: 2.7, takes: 1.5, size: 0.13 };
 const BIRD = { kind: 'bird', every: 27, takes: 13.5, size: 0.08, way: [1.16, -0.05] };
@@ -239,11 +240,11 @@ export const AMBIENT = {
     ],
     'encounter-town': [
         { ...BIRD, at: [[-0.08, 0.12], [-0.08, 0.06]], tint: '#6a6470' },
-        { ...LEAF, petal: true, at: [[0.76, 0.37], [0.27, 0.37], [0.68, 0.38]], way: [-0.05, 0.3], every: 8.4, takes: 6, size: 0.045, tint: '#dc8f98' },
+        { ...PETAL, at: [[0.76, 0.37], [0.27, 0.37], [0.68, 0.38]], way: [-0.05, 0.3], every: 8.4, takes: 6, size: 0.045, tint: '#dc8f98' },
     ],
     'encounter-town-wide': [
-        { ...LEAF, petal: true, at: [[0.347, 0.42], [0.653, 0.42], [0.291, 0.44]], way: [0.021, 0.26], every: 8.4, takes: 6, size: 0.05 * WIDER, tint: '#dc8f98' },
-        { ...LEAF, petal: true, at: [[0.709, 0.44], [0.396, 0.44]], way: [-0.021, 0.24], every: 10.8, takes: 6, size: 0.042 * WIDER, tint: '#e6a5a6', seed: 3 },
+        { ...PETAL, at: [[0.347, 0.42], [0.653, 0.42], [0.291, 0.44]], way: [0.021, 0.26], every: 8.4, takes: 6, size: 0.05 * WIDER, tint: '#dc8f98' },
+        { ...PETAL, at: [[0.709, 0.44], [0.396, 0.44]], way: [-0.021, 0.24], every: 10.8, takes: 6, size: 0.042 * WIDER, tint: '#e6a5a6', seed: 3 },
         { ...GLINT, at: [[0.5, 0.63], [0.479, 0.64], [0.521, 0.64]], size: 0.09 * WIDER },
     ],
     'deep/nests-wide-behind': [ // the cavern at the station (src/station/)

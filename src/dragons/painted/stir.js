@@ -23,6 +23,7 @@ export function stirs(shown, now) {
     const away = AWAY.has(now.view) && now.over < ROUND && shown?.over < ROUND, hidden = (key) => away && FACE.has(key);
     if (!shown || now.morph || shown.morph || now.meal || shown.meal || PICTURE.some((key) => !hidden(key) && seen(shown[key], away) !== seen(now[key], away))) return true;
     if (now.small && IDLES[now.small.name].shakes) return true;
+    if (shown.posture?.name !== now.posture?.name || far(shown.posture?.much, now.posture?.much, 0.01) || far(shown.posture?.faces, now.posture?.faces, 0.02)) return true;
     if (now.walk > 0 && far(shown.stride, now.stride, 0.002)) return true;
     if (Object.entries(LIMITS).some(([key, limit]) => !hidden(key) && far(shown[key], now[key], limit))) return true;
     return (away ? ['head'] : ['head', 'eye']).some((part) => [0, 1].some((k) => far(shown.gaze?.[part]?.[k], now.gaze?.[part]?.[k], GLANCE)));

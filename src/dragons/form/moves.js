@@ -6,6 +6,7 @@ import { reachFood } from './grasp.js';
 import { idling } from './idle.js';
 import { cornerOf, HOME, lookOf } from './neck.js';
 import { poseOf } from './poses.js';
+import { armsBetween, postureOf } from './postures.js';
 import { tongueMoves } from './tongue.js';
 
 const TAU = Math.PI * 2, DEGREE = Math.PI / 180;
@@ -23,6 +24,7 @@ const RAISED = [0.42, 0.95, 0.72], FLAPS = 0.16, WIDER = 1.2; // for joy: how it
 const WAVING = [[1, 0.1, 0.25], [1.2, 1, 0.1], [0.5, 1, 0]], OPEN = [[0.8, 0.1, 0.9], [0.75, 0.8, 0.6], [0.9, 0.7, 0.7]]; // ways of the upper arm, the lower one and the paw: ahead, up, aside
 const EYES = [0.8, 0.8], GLANCES = 0.7, CHEEK = 0.45, SMILES = 0.036, GLAD = 0.5, AVERTED = [0.5, -0.5], LOOKS_UP = 0.45, COCK = 3.3; // the cheek of a smiling one pushes the lower lid up, the corner of its mouth goes up so many heights and the inner ends of its brows go up; a shy one looks aside and down, and now and then up; a very curious one raises one brow
 const AT_FOOD = [0.35, -0.5]; // where it looks when it eats: right and up
+const FACES = ['neck1', 'neck2', 'head'], ON_HANDS = 0.3; // these turn to the child by themselves; so much of what a posture does with its breast is left where its hands carry it, or they would leave the ground
 const SAME = { blink: 'stand', stand: 'stand', sit: 'sit', hungry: 'sit', sleep: 'lie' };
 const LAID_BACK = { much: 0.7, from: [0.4, 0.8], to: [1, 1.22] }; // radians: half turned to who looks at it, its far wing would stand edge-on before its chin like a blade: there it lies farther back, behind the neck; angles from the side .. from the front, at which it begins and ends
 /** cell: of a painted sheet -> how a form stands or rests then */
@@ -67,6 +69,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     const ahead = Number(frame.ahead ?? 0), glance = Math.max(0, eyeX - 0.7 * HOME) * GLANCES; // from the child to something else, and back
     const look = lookOf({ ...frame, view }, heads) + carry, child = lookOf({ view: 'side', ahead: true, gaze: { head: [HOME] } }, heads);
     const up = SAME[morph ? morph.to : cell] === 'lie' ? 0 : 1; // one that lies does so on the ground, whatever its mood
+    const { posture: takes } = frame, taken = takes?.kind, posture = takes ? postureOf(takes.name, taken, takes.side, takes.much) : null, { own: natural } = posture ?? { own: 1 };
     const own = { look: sideways ? mix(look, child, wave) : look, nod: -headY * UP * (1 - 0.5 * ahead) - (mood.nod ?? 0) * 0.7 * up + lifts * (1 - Math.max(0, Math.sin(heads))) * up, breath, wag, swing, near, arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side, behind: !sideways && view !== 'front' };
     if (frame.slide !== undefined) { // on its belly .. in the air, for a slider (slider.js): its belly stays where it is
         const down = poseOf(rest, 'slide', 0, { ...own, spread: 0.35 * frame.wing }), up = poseOf(rest, 'fly', Math.asin(frame.wing) / TAU, own);
@@ -79,7 +82,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
         if (sideways) pose.turns.hip[0] += ROLL * side; else if (view !== 'front') fromBehind(pose.turns, stride);
         return { ...facing(), pose, spread: 1 };
     }
-    const standing = (kind) => (SAME[kind] === 'stand' ? (walk ? blended(stood(), poseOf(rest, 'walk', stride, { ...own, run }), walk) : stood()) : poseOf(rest, SAME[kind], 0, own));
+    const standing = (kind) => (SAME[kind] === 'stand' ? (walk ? blended(stood(), poseOf(rest, 'walk', stride, { ...own, run }), walk) : stood()) : rested(SAME[kind]));
     const down = morph ? blended(standing(morph.from), standing(morph.to), morph.t) : standing(cell), pose = leap ? carriedBy(rest, down, leap * STRETCHED, flaps, own, ROLL * side) : down, { turns } = pose, add = (key, x, y, z) => { const to = turns[key] ??= [0, 0, 0]; to[0] += x; to[1] += y; to[2] += z; };
     const beat = joy * Math.sin(wag);
     add('neck1', 0, 0, (-(mood.neck ?? 0) * 0.7 + 0.12 * joy - 0.42 * bow + 0.2 * draws - 0.16 * puff) * up);
@@ -108,16 +111,30 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
 
     function stood() {
         const rears = Math.max(wave, joy, grasp && frame.meal ? frame.meal.holds : 0); // one that goes on four legs rises to use its hands and for joy
-        return rest.fours ? blended(poseOf(rest, 'stand', 0, own), upright({ ...rest, fours: false }), rears) : upright(rest);
+        if (!rest.fours) return upright(rest, taken === 'stand' && posture);
+        return blended(taken === 'fours' && posture ? held(poseOf(rest, 'stand', 0, { ...own, posture })) : poseOf(rest, 'stand', 0, own), upright({ ...rest, fours: false }), rears);
     }
 
-    function upright(rest) {
-        const pose = poseOf(rest, 'stand', 0, { ...own, lean: own.lean + stance.lean * DEGREE }), { turns } = pose;
-        for (const [key, degrees] of [['chest', stance.chest], ['neck1', stance.neck * 0.6], ['neck2', stance.neck * 0.4], ['head', stance.head], ['tail1', stance.tail]]) turns[key][2] += degrees * DEGREE;
-        for (const [key, sign] of [['L', 1], ['R', -1]]) {
-            turns[`wing1${key}`][0] += stance.wings * sign;
-        }
+    /** It sits or lies; while it sits, its arms may do something of their own. */
+    function rested(kind) {
+        const pose = poseOf(rest, kind, 0, own);
+        if (!posture || taken !== kind) return pose;
+        if (posture.arms && !rest.fours) for (const [key, sign] of [['L', 1], ['R', -1]]) reach(key, sign, 1 - natural, posture.arms[key], 0, pose.turns);
+        return held(pose);
+    }
+
+    /** Its trunk, neck, head and tail as its posture has them; what looks at the child turns there by itself. */
+    function held(pose) {
+        for (const [bone, turn] of Object.entries(posture.turns)) turn.forEach((value, i) => { (pose.turns[bone] ??= [0, 0, 0])[i] += value * (i === 1 && FACES.includes(bone) ? (1 - ahead) * takes.faces : bone === 'chest' && rest.fours ? ON_HANDS : 1); });
         return pose;
+    }
+
+    /** On two legs, as it stands by nature or in this posture, or on its way from the one to the other. */
+    function upright(rest, posture = null) {
+        const much = posture ? natural : 1, pose = poseOf(rest, 'stand', 0, { ...own, ...(posture && { posture, arms: armsBetween(stance.arms, posture) }), lean: own.lean + stance.lean * DEGREE * much + (posture ? posture.lean : 0) }), { turns } = pose;
+        for (const [key, degrees] of [['chest', stance.chest], ['neck1', stance.neck * 0.6], ['neck2', stance.neck * 0.4], ['head', stance.head], ['tail1', stance.tail]]) turns[key][2] += degrees * DEGREE * much;
+        for (const [key, sign] of [['L', 1], ['R', -1]]) turns[`wing1${key}`][0] += stance.wings * sign * much;
+        return posture ? held(pose) : pose;
     }
 
     /** One arm goes up as in ways; more: so far its paw swings to and fro. */
