@@ -11,6 +11,8 @@ const SEEN = 1; // px: less than that nobody sees, and a hand is never quite sti
 
 /** How much wider a layer has to be at either side, scene units. speed: of the layer, as in parallax/maths.js. */
 export const roomFor = (speed) => ASIDE * Math.abs(1 - speed);
+/** Where the upper edge of a layer is, px from that of the window, for an eye that does not lean. layer: of landscape.js; sky: px over the garden; unit: px of a scene unit */
+export const upperEdge = ({ still, reaches, speed, top }, sky, unit) => (still ? 0 : Math.min(sky + top * unit, reaches ? -UP * Math.abs(1 - speed) * unit : Infinity));
 /** Where a layer stands for an eye that leans aside and up (-1 .. 1), scene units. */
 export const leant = (speed, aside, up) => [ASIDE * (1 - speed) * aside, -UP * (1 - speed) * up];
 
