@@ -5,7 +5,7 @@ import { RACE_GROUPS } from '../../data/raceGroups.js';
 import { turnLeaves } from './autumn.js';
 import { growTogether } from './together.js';
 
-const WAIT_MS = 2500; // a race never waits longer than this for its pictures
+const WAIT_MS = 6000; // a race never waits longer than this for its pictures (as long as for the child's own dragon, OWN_MOST in scene.js): what is missing then stays drawn for the whole flight
 const SIZES = [192, 88, 36]; // px, for near, middle and far
 const VEIL = [0, 0.2, 0.46]; // how much haze lies over each of them
 const SUNK = 0.1; // of its height, what stands in water has under it (look 'sunk')
