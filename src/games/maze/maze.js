@@ -108,8 +108,8 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
     function follow(points, ms, then) {
         if (still) return go(points.at(-1), ms, then);
         const far = points.map((point, index) => farOver(points[index - 1] ?? place, point)), whole = far.reduce((sum, one) => sum + one, 0);
-        const leg = (index) => go(points[index], ms * far[index] / whole, index + 1 < points.length ? () => leg(index + 1) : then);
-        leg(0);
+        const step = (index) => go(points[index], ms * far[index] / whole, index + 1 < points.length ? () => step(index + 1) : then);
+        step(0);
     }
     function stand() {
         live.set({ gap: GAP.stands, way: null });
