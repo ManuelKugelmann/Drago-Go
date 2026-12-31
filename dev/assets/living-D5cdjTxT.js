@@ -1,0 +1,1 @@
+var e=Math.PI*2,t=[1.3,.8,1.1,.33],n=.07,r=.4,i=.4,a=3,o=.1,s=(t,n)=>t*n%e;function c(e,{open:c=!0,sun:l=1,wind:u=.2}={}){return{waves:t.map(t=>s(e,t)),air:[s(e,n),c?i+a*u:r,c?o*Math.max(0,Math.min(1,l)):0,+!!c]}}export{c as t};
