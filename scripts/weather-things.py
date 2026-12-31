@@ -4,6 +4,7 @@ And they come in several builds, so that two of a kind in one window differ: a s
   python -X utf8 scripts/weather-things.py [folder]      writes public/art/adventure/{snow,cave,forest,desert}-<thing>.webp, chest-iron-*.webp and <bush>-2, <bush>-3.webp
 
 Nothing is painted anew: the things and bushes are our own pictures (src/data/adventureArt.js), the cushions of moss are those of the altar.
+Chest and gate are 320 px wide (scripts/finer-things.py), all else 192 to 256.
 """
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -166,9 +167,11 @@ PIECES = list(cushions())
 
 
 def thing(name):
-    rgb, seen = read(f"adventure/{name.replace('-iron', '')}")
-    side, seed = seen.shape[0] // UP, sum(map(ord, name))
-    wide = THINGS[name] * side / 192
+    art = f"adventure/{name.replace('-iron', '')}"
+    side, seed = Image.open(ART / f'{art}.webp').width, sum(map(ord, name))
+    small = 192 if side > SIDE else side  # a finer picture (finer-things.py) is worked on in the size of the others, so that snow, moss and sand lie on it as on them
+    rgb, seen = read(art, UP * small / side)
+    wide = THINGS[name] * small / 192
     if 'iron' in name:
         rgb = iron(rgb)
         write(name, rgb, seen, (side, side))
@@ -182,19 +185,6 @@ def thing(name):
 def bush(name):
     whole = read(f'adventure/{name}', SIDE * UP / Image.open(ART / 'adventure' / f'{name}.webp').width)
     for build, parts in ((2, PAIR), (3, HIGH)): write(f'{name}-{build}', *together(whole, parts), (SIDE, SIDE))
-
-
-def guardian(name):
-    """The stone guardian where no moss grows: bare stone where its moss was, snow or sand on its head. Its face and its build stay."""
-    rgb, seen = read(f'adventure/{name}')
-    side, lab, parts = seen.shape[0], lab_of(rgb), cv2.connectedComponents((seen > .5).astype(np.uint8))[1]
-    body = seen * (parts == parts[side // 2, side // 2])  # without the letters of its sleep
-    was = soft(cv2.dilate(smooth(3, 9, lab[..., 2]) * smooth(2, -2, lab[..., 1]) * body, np.ones((5, 5))), 1.5)
-    m, deep = cap(body, 7, 40)
-    m, deep = m * smooth(.42, .32, np.arange(side)[:, None] / side), soft(deep, 2)
-    for place, a, b, top in (('snow', 0, -3, rgb_of(97 - 13 * deep, -1 - deep, -2 - 9 * deep)), ('desert', 2, 7, rgb_of(82 - 9 * deep, 5, 33))):
-        bare = rgb * (1 - was[..., None]) + rgb_of(lab[..., 0] * 1.06 + 2, a, b) * was[..., None]
-        write(f'{place}-{name}', *lay(bare, seen, m if place == 'snow' else m * body, top, .3), (side // UP, side // UP))
 
 
 def cactus():
@@ -211,4 +201,4 @@ def cactus():
 
 if __name__ == '__main__':
     with ThreadPoolExecutor(6) as many:
-        for done in [*many.map(thing, THINGS), *many.map(bush, [name + state for name in BUSHES for state in ('', '-empty')]), *many.map(guardian, [f'guardian-{state}' for state in ('asleep', 'stirring', 'awake')]), many.submit(cactus).result()]: pass
+        for done in [*many.map(thing, THINGS), *many.map(bush, [name + state for name in BUSHES for state in ('', '-empty')]), many.submit(cactus).result()]: pass
