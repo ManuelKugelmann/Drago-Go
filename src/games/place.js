@@ -28,13 +28,14 @@ const ACROSS = {
     'sort/meadow': { art: 'sort/meadow-wide', near: null, moves: 'sort/meadow-wide' }, // Wörter sortieren
 };
 const WIDE_FROM = 1.1; // width by height of a window from which on the wide painting shows more of its place than the upright one
+export const isWide = (width, height) => width > height * WIDE_FROM;
 
 /**
  * Pure. art: of games.js. -> { art: the painting for a window of this size, near: what stands nearer in it, painted on its own, or null,
  * moves: under which name the small moving things in it are kept (data/ambient.js) }
  */
 export function paintingFor(art, width, height) {
-    const place = art?.match(/^encounter-(\w+)$/)?.[1], wide = width > height * WIDE_FROM;
+    const place = art?.match(/^encounter-(\w+)$/)?.[1], wide = isWide(width, height);
     if (wide && ACROSS[art]) return ACROSS[art];
     if (!wide || !PLACES[place]?.wide) return { art, near: null, moves: art };
     const layers = BOOK_LANDS[place]?.across?.art ?? []; // the nearer ones first

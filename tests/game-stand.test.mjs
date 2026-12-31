@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { behindOf } from '../src/dragons/extents.js';
-import { LEAST, standOf } from '../src/games/stand.js';
+import { LEAST, paintedBox, standOf } from '../src/games/stand.js';
 
 const room = { left: 0, top: 0, right: 412, bottom: 800 }, words = { left: 74, top: 12, right: 396, bottom: 96 };
 const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height });
@@ -23,6 +23,15 @@ test('where the room is low it is smaller, but never tiny: then there is none', 
 test('in a taller picture it is taller by as much, if a share of it is given', () => {
     const at = { x: 0.2, y: 0.55, high: 150, part: 0.2 }, phone = standOf(box(0, 100, 412, 600), at, words, room), tablet = standOf(box(0, 100, 412, 1000), at, words, { ...room, bottom: 1200 });
     assert.ok(Math.abs(tallOf(phone) - 150) < 0.01 && Math.abs(tallOf(tablet) - 200) < 0.01);
+});
+
+test('on the floor of a painting it keeps its place in a window of any shape', () => {
+    const size = [2048, 1344], at = { x: 0.386, y: 0.8, high: 105, part: 0.24 }, bubble = { left: 0, top: 0, right: 10, bottom: 10 };
+    for (const [wide, high] of [[780, 360], [1024, 768], [1920, 1080]]) {
+        const window = box(0, 0, wide, high), painting = paintedBox(window, size), scale = painting.width / size[0], spot = standOf(painting, at, bubble, window);
+        assert.ok(painting.left <= 0 && painting.top <= 0 && painting.width >= wide && painting.height >= high && Math.abs(painting.height / size[1] - scale) < 1e-9);
+        assert.ok(Math.abs((spot.left + spot.width / 2 - painting.left) / scale - 0.386 * 2048) < 0.01 && Math.abs((feetOf(spot) - painting.top) / scale - 0.8 * 1344) < 0.01);
+    }
 });
 
 test('a hatchling is not shown tiny, and an old one no taller than its room', () => {
