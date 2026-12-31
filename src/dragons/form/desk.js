@@ -2,17 +2,19 @@
 import { Color, LinearSRGBColorSpace, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { detail } from '../../fidelity.js';
 import { littleRoom } from '../painted/sheets.js';
+import { createDeskRoom } from './desk-room.js';
 import { loadForm } from './form.js';
 
 const PAINTING = { fine: 1024, plain: 512 }; // px of the painting of a form (with its smaller copies 5.6 MB and 1.4 MB): plain where there is little room, unless the device shows all there is
 const RIM = 2; // px around a picture that are cleared with it: a copy that falls between two pixels takes some of its neighbours along, and there may still lie a larger dragon
-const IDLE_MS = 4000, FIRST = 512, STEP = 256; // it clears itself when nothing was asked of it for so long; px its canvas has when something is drawn for the first time, and by which it grows: every time that holds up the page
+const IDLE_MS = 4000; // it clears itself when nothing was asked of it for so long
 
 /** Whether this device shows all there is: the finer net (finer.js). */
 export const isFine = () => detail('scene') === 0;
+const room = createDeskRoom();
 let desk = null, forms = new Map(), guests = 0;
 
-/** -> { renderer, scene, camera, kept: program -> the material it stays with } with a canvas of so many px or more; the picture lies at its lower left. */
+/** -> { renderer, scene, camera, kept: program -> the material it stays with } with a canvas of so many px or more; the picture lies at its lower left. 0: nothing is drawn. */
 export function deskOf(pixels) {
     if (desk?.cleared && desk.renderer.getContext().isContextLost()) { desk.renderer.dispose(); desk = null; } // taken away while nobody drew: a new one is ready sooner than that one is mended
     if (!desk) {
@@ -27,7 +29,8 @@ export function deskOf(pixels) {
     clearTimeout(desk.clears);
     desk.clears = setTimeout(clear, IDLE_MS);
     const { renderer } = desk;
-    if (Math.min(renderer.domElement.width, renderer.domElement.height) < pixels) { const side = Math.max(FIRST, Math.ceil(pixels / STEP) * STEP); renderer.setSize(side, side, false); }
+    const side = pixels && room.ask(pixels, performance.now());
+    if (side && renderer.domElement.width !== side) renderer.setSize(side, side, false);
     renderer.setViewport(0, 0, pixels, pixels);
     renderer.setScissor(0, 0, pixels + RIM, pixels + RIM);
     return desk;
@@ -35,7 +38,7 @@ export function deskOf(pixels) {
 
 /** The programs this body needs are made meanwhile: the first time that takes long, and nothing may stand still for it. Rejects where one of them does not work: the painting of a dragon is better than one without a skin. */
 export async function compiled(body) {
-    const { renderer, scene, camera, kept } = deskOf(1), gl = renderer.getContext();
+    const { renderer, scene, camera, kept } = deskOf(0), gl = renderer.getContext();
     scene.add(body);
     const ready = renderer.compileAsync(body, camera, scene);
     scene.remove(body);
@@ -86,7 +89,8 @@ function clear() {
     if (guests) { desk.clears = setTimeout(clear, IDLE_MS); return; }
     for (const asked of forms.values()) asked.then((form) => form.dispose(), () => {});
     forms = new Map();
-    if (desk.renderer.domElement.width > FIRST) desk.renderer.setSize(FIRST, FIRST, false);
+    room.reset();
+    if (desk.renderer.domElement.width > room.first) desk.renderer.setSize(room.first, room.first, false);
     desk.cleared = true;
 }
 
