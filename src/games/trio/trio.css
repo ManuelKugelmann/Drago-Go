@@ -166,17 +166,16 @@
         --stone: min(74px, calc((var(--beside) + 2px) / (var(--size) + 0.5) - 2px)) !important;
     }
     .trio-board::before { --over: 0.8; } /* here nothing stands above the wall: it reaches out of the window */
-    .trio-ask { font-size: 17px; }
-    .trio-words { width: min(260px, 100cqw - var(--beside) - 60px); padding-inline: 12px; justify-self: center; }
+    .trio-words { --words: min(260px, 100cqw - var(--beside) - 60px); --rim: 12px; width: var(--words); padding-inline: var(--rim); justify-self: center; }
+    .trio-ask { font-size: clamp(14px, (var(--words) - 2 * var(--rim)) / 12.5, 17px); } /* the longest one, "Finde Geteilt-Aufgaben!", is 12.3 times as wide as its letters are high */
 }
 /* room for the dragon: the task and its lamps, a string under the other, hang beside it, so nothing is between it and its words */
 @container game (min-width: 700px) and (max-height: 480px) {
-    .trio-words { width: 200px; padding-inline: 0; justify-self: end; }
+    .trio-words { --words: 200px; --rim: 0px; justify-self: end; }
     .trio .lights { width: max-content; flex-direction: column; gap: 8px; justify-self: end; margin-right: 46px; }
 }
 /* a wide window of any height (zoom.js): the board leaves less beside it, so they hang lower, past the bubble's tail */
 @container game (min-width: 700px) and (min-height: 440px) and (max-height: 480px) {
-    .trio-words { width: 166px; margin-top: 104px; }
-    .trio-ask { font-size: 15px; }
+    .trio-words { --words: 178px; margin-top: 104px; }
     .trio .lights { margin-right: 28px; }
 }
