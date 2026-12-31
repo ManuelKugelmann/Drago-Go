@@ -77,7 +77,7 @@ export const PLACES = {
     field: { // a track that winds between ripe barley and stubble (scripts/build-field.py): the painting's field goes on in what stands there
         wide: true,
         tufts: true,
-        hides: [{ art: 'encounter/barley', x: -1.5, z: -1.6, height: 1.5 }, { art: 'encounter/haystack', x: 1.7, z: -5, height: 1.4 }],
+        hides: [{ art: 'encounter/barley', x: -1.4, z: -1.6, height: 1.5 }, { art: 'encounter/haystack', x: 1.7, z: -5, height: 1.4 }],
         cards: [tuft(-1, 'encounter/barley-low', 0.85), tuft(1, 'encounter/rock-3', 0.4), byFeet(-0.44, 'encounter/grass', 0.28), byFeet(0.2, 'encounter/grass', 0.2)],
         flat: [seam(-1, 'encounter/barley', 0.6, 1.3), seam(1, 'encounter/barley', 0.4, 1.4)],
     },
