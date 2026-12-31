@@ -9,12 +9,13 @@
 /* a shadow lies on the paving under the stall */
 /* the hour colours everything but the lantern and its light, which are as warm at night as they are */
 .market-stall { isolation: isolate; }
-.market-stall > :is(.market-layer, .market-seller, .market-fruit, .market-rims, .market-price, .market-arrow) { filter: var(--light-things, none); }
+.market-stall > :is(.market-layer, .market-fruit, .market-rims, .market-price, .market-arrow) { filter: var(--light-things, none); }
 .market-stall::before { content: ''; position: absolute; z-index: -3; left: 2%; right: 0; bottom: -2.4%; height: 8%; border-radius: 50%; background: radial-gradient(closest-side, rgb(38 24 30 / 0.55), rgb(38 24 30 / 0.3) 70%, transparent); }
 .market-stall > .market-layer { position: absolute; inset: 0; width: 100%; height: 100%; }
-.market-stall > .market-layer:first-child, .market-stall > .market-lantern { z-index: -2; }
+.market-stall > .market-layer:first-child, .market-stall > :is(.market-lantern, .market-shine) { z-index: -2; }
+.market-shine { position: absolute; inset: 0; pointer-events: none; } /* the light of the lantern, behind the seller: over it it would be a veil */
 .market-lantern { position: absolute; left: 43.94%; top: 26.33%; height: 12.67%; translate: -50% 0; }
-.market-seller { position: absolute; z-index: -2; left: 50%; bottom: 23%; width: 78%; translate: -50% 9%; pointer-events: none; }
+.market-seller { position: absolute; z-index: -2; left: 50%; bottom: 23%; width: 78%; translate: -50% 9%; pointer-events: none; filter: var(--light-seller, none); } /* under the lantern: LAMPLIT in data/market.js */
 .market-seller > canvas { display: block; width: 100% !important; height: auto !important; }
 .market-fruit { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .market-rims { position: absolute; left: 0; top: 67.33%; width: 100%; pointer-events: none; }

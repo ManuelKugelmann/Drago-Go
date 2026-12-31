@@ -26,6 +26,9 @@ export const WEIGHED = {
     apples: { art: 'things/supply-apples', loose: 'Äpfel', heavy: 'Wie schwer sind die Äpfel?', kilo: [200, 480], dries: true },
 };
 
+/** The light on whoever sells, as in data/light.js: they stand under the stall's lantern, which is warm at night, too. */
+export const LAMPLIT = { day: [1, 1, 1, 0], dusk: [1, 0.95, 0.86, 0.06], night: [0.96, 0.9, 0.8, 0.08] };
+
 /** The stalls, side by side on the square, and what lies on their counters, from the left. to: the neighbours the arrows at its counter lead to. sign: what stands on those arrows, else its first two goods; scales: what lies there is weighed, not traded. */
 export const STALLS = {
     supplies: { goods: ['wood', 'fibre', 'stone'], to: ['fruit'] },

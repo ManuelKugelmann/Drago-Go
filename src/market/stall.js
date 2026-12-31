@@ -56,12 +56,12 @@ function arrowTo([name, { x, y, turn }], onWalk) {
 export function createStall({ name, seller, place, onTake, onWalk }) {
     const { goods } = STALLS[name], { places, price, arrows } = ROW[name];
     const node = element('div', `market-stall market-stall-${name}`), stands = element('div', 'market-seller'), laid = element('canvas', 'market-fruit'), board = element('div', 'market-price'), says = element('span', ''), heaps = new Map();
-    const back = layer(`market/${name}-back`, 'market-layer'), front = Object.assign(element('img', 'market-layer'), { alt: '', draggable: false }), rims = RIMS[name] ? [layer(RIMS[name], 'market-rims')] : [], lantern = layer('things/lantern', 'market-lantern');
+    const back = layer(`market/${name}-back`, 'market-layer'), front = Object.assign(element('img', 'market-layer'), { alt: '', draggable: false }), rims = RIMS[name] ? [layer(RIMS[name], 'market-rims')] : [], lantern = layer('things/lantern', 'market-lantern'), shine = element('div', 'market-shine');
     front.src = artPath(`market/${name}`);
     if (price) board.style.left = part(price, STALL.wide); else board.hidden = true;
     board.append(layer('market/price', 'market-layer'), says);
     board.setAttribute('role', 'status');
-    node.append(back, lantern, stands, front, laid, ...rims, board, ...Object.entries(arrows).map((arrow) => arrowTo(arrow, onWalk)));
+    node.append(back, lantern, shine, stands, front, laid, ...rims, board, ...Object.entries(arrows).map((arrow) => arrowTo(arrow, onWalk)));
     goods.forEach((id, at) => {
         const { x, wide } = places[at], button = Object.assign(element('button', 'market-crate'), { type: 'button' });
         button.dataset.good = id;
@@ -72,7 +72,7 @@ export function createStall({ name, seller, place, onTake, onWalk }) {
         heaps.set(id, button);
         node.append(button);
     });
-    const live = mountDragon(stands, seller.dragon, { mood: 'happy', growth: seller.growth, ground: true, shadow: false, facing: 'right', look: 'child', place }), dark = hangAmbient(node, LAMP, { size: [STALL.wide, STALL.high] });
+    const live = mountDragon(stands, seller.dragon, { mood: 'happy', growth: seller.growth, ground: true, shadow: false, facing: 'right', look: 'child', place }), dark = hangAmbient(shine, LAMP, { size: [STALL.wide, STALL.high] });
     return {
         node, live, stands,
         price(text) { says.textContent = text ?? ''; },
