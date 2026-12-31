@@ -384,6 +384,7 @@ test('whoever moves the picture of the cavern walks along it: in the middle all 
     assert.equal(Math.abs(past(0, -300)), 0);
     assert.ok(past(100, -300) < 0 && past(-100, -300) > 0, 'what lies far back is seen nearer to the middle');
     assert.ok(past(100, 200) > 0, 'what stands before the wall farther from it');
+    assert.equal(past(100, -900), past(100, -2000), 'what is seen through an opening does not leave it');
     const wide = hollowOn(1920, 1080), aside = (all, view, width, height) => (walkIn(all, view, width, height)[0] * width) / 2 / all.unit / view.zoom;
     assert.ok(aside(wide, firstLook(wide, 1920, 1080), 1920, 1080) <= 130.001 && aside(seen, look, 360, 780) <= 130.001, 'never so far that much more is seen than was painted');
 });
