@@ -43,6 +43,7 @@
 }
 .garden-layer > svg, .garden-lawn > svg { display: block; width: auto; height: 100%; }
 .garden-sky { background: 47.5% 100% / cover no-repeat; } /* its light a little left of the middle, seen through every window */
+.garden-sun > canvas { position: absolute; }
 .garden-end { position: absolute; bottom: 0; height: 100%; } /* the walls to the left and right */
 .garden-end:first-child { left: 0; }
 .garden-end:last-child { right: 0; }
@@ -71,6 +72,7 @@
 
 /* evening and night; by day there is no filter (garden.js) */
 .garden-layer, .garden-lawn, .garden-picture { filter: var(--light-place, none); }
+.garden-sun { filter: none; } /* it shines by itself */
 .garden-dragon { filter: var(--light-mates, none); }
 .garden-guide, .garden-sign::after { filter: var(--light-things, none); } /* the one that speaks is seen a little better */
 

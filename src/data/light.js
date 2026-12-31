@@ -11,12 +11,13 @@ export const AFTERGLOW = [0.76, 0.72, 0.86];
  * by night about as bright as the place at dusk, but cool. mates: dragons that sleep, and those that are only there in the garden: deeper in the dark than
  * the one that speaks. signs: how bright the wooden signs hang in it, what is written on them can be read at every hour. motes: what floats glows in this colour instead.
  * A meeting place or a cavern can have its own `light` for an hour (PLACES in meetings.js, WORLDS in worlds.js; NIGHTS below). sun: where the light comes from, [right, up, towards the child].
+ * magic: how much the sun inside the hollow world shines by itself (parallax/valleySun.js): it never goes down, by night it is what the moon is outside.
  * thrown: how much of its colours a place throws back on the dragon (surroundings.js): by night only what glows by itself does.
  */
 export const LIGHTS = {
-    day: { place: [1, 1, 1, 0], dragon: [1, 1, 1], things: [1, 1, 1], mates: [1, 1, 1], signs: 1, motes: null, sun: [-0.45, 0.6, 0.66], thrown: 1 },
-    dusk: { place: [1, 0.89, 0.75, 0.14], dragon: [1, 0.96, 0.89], things: [1, 0.92, 0.8, 0.08], mates: [1, 0.93, 0.82, 0.08], signs: 0.88, motes: null, sun: [0.86, 0.22, 0.36], thrown: 0.8 }, // a low golden sun; more red and white snow turns pink
-    night: { place: [0.34, 0.46, 0.68, 0.3], dragon: [0.66, 0.74, 0.96], things: [0.74, 0.82, 1, 0.12], mates: [0.56, 0.64, 0.88, 0.18], signs: 0.7, motes: '#ffe28c', sun: [0.62, 0.6, 0.3], thrown: 0.2 },
+    day: { place: [1, 1, 1, 0], dragon: [1, 1, 1], things: [1, 1, 1], mates: [1, 1, 1], signs: 1, motes: null, sun: [-0.45, 0.6, 0.66], magic: 0, thrown: 1 },
+    dusk: { place: [1, 0.89, 0.75, 0.14], dragon: [1, 0.96, 0.89], things: [1, 0.92, 0.8, 0.08], mates: [1, 0.93, 0.82, 0.08], signs: 0.88, motes: null, sun: [0.86, 0.22, 0.36], magic: 0, thrown: 0.8 }, // a low golden sun; more red and white snow turns pink
+    night: { place: [0.34, 0.46, 0.68, 0.3], dragon: [0.66, 0.74, 0.96], things: [0.74, 0.82, 1, 0.12], mates: [0.56, 0.64, 0.88, 0.18], signs: 0.7, motes: '#ffe28c', sun: [0.62, 0.6, 0.3], magic: 0.8, thrown: 0.2 },
 };
 
 /** Nights of their own: sand has no blue of its own, white takes all of it, lava glows by itself, and a dark wood would turn black. For meetings.js and worlds.js. */

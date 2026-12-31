@@ -54,7 +54,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
         part === 'glow' || part === 'tile' || part === 'fringe' ? colour : Array.isArray(colour) ? colour.map(inLight) : inLight(colour)]))]));
     let pictures = 0; // that have come
     const came = () => { pictures++; changed(); }, sheets = createSheets(canvas, pen);
-    const behind = createBehind({ time, light: light.place, changed: came }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, came);
+    const behind = createBehind({ time, light: light.place, magic: light.magic, changed: came }), tiles = createTiles(pen, (kind) => shade(LOOKS[kind].fill, light.things), light.things, came);
     const painted = createPainted({ light: light.things, changed: came }), stood = createStood({ light: light.things, changed: came });
     const corners = new WeakMap(); // a clod's corner -> where it is pushed to: the clods round it share it, and every picture asks for it again
     let shown = null; // the land of the last picture: what a point of the canvas means follows from what is drawn there

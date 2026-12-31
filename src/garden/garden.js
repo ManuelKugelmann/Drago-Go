@@ -83,7 +83,7 @@ export async function openGarden() {
         screen.style.setProperty('--garden-far', artUrl(BACKDROP.far));
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
-        const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); if (riddles.at()) followGuide(); }), { stage, viewport, scene } = land, paintings = ['garden/lawn', ...BEHIND.flatMap((layer) => layer.art ?? layer.ends)];
+        const land = createStage(() => { if (here) guide.place(); else begin(); showEdges(); if (riddles.at()) followGuide(); }, light), { stage, viewport, scene } = land, paintings = ['garden/lawn', ...BEHIND.flatMap((layer) => layer.art ?? layer.ends)];
         const air = element('div', 'garden-air');
         const arrow = () => {
             const board = Object.assign(new Image(), { src: artPath('sprites/signpost'), alt: '' });

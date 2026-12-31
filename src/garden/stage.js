@@ -4,16 +4,17 @@ import { followPan, paintedLayer, paintedPiece } from '../parallax/layers.js';
 import { layerShift, layerWidth } from '../parallax/maths.js';
 import { BEHIND, FRONT_SPEED, PLANTS, PLANT_SUNK, drawnLayers } from './landscape.js';
 import { leanLayers, roomFor } from './lean.js';
+import { hangSun } from './sun.js';
 import { landHeight } from './view.js';
 
 const make = (className) => Object.assign(document.createElement('div'), { className });
 const FRONT_HIGH = SCENE.height * 0.3; // the layer in front is only as high as its plants
 
 /**
- * onSize(): the garden has another size. -> { stage, viewport, scene, unit(): px of a scene unit, leave() }
+ * onSize(): the garden has another size; magic: how much the sun of the valley shines by itself (data/light.js). -> { stage, viewport, scene, unit(): px of a scene unit, leave() }
  * What stands in the garden goes into scene, placed in shares of it or with calc(var(--unit) * n).
  */
-export function createStage(onSize) {
+export function createStage(onSize, { magic = 0 } = {}) {
     const stage = make('garden-stage'), viewport = make('garden-viewport'), scene = make('garden-scene'), lawn = make('garden-lawn');
     const drawn = drawnLayers();
     scene.style.aspectRatio = `${SCENE.width} / ${SCENE.height}`;
@@ -26,6 +27,8 @@ export function createStage(onSize) {
         else node.append(...layer.ends.map((art) => paintedPiece('garden-end', art)));
         return { ...layer, node };
     });
+    const sun = { ...behind[0], node: make('garden-layer garden-sun') }, laySun = hangSun(sun.node, magic);
+    behind.splice(1, 0, sun);
     const front = make('garden-layer garden-front');
     const plants = PLANTS.map((plant) => {
         const node = paintedPiece('garden-plant', plant.art), whole = plant.height / (1 - PLANT_SUNK);
@@ -36,7 +39,7 @@ export function createStage(onSize) {
         return { node, x: plant.x };
     });
     stage.append(...behind.map((layer) => layer.node), viewport, front);
-    const moving = [...behind.map((layer) => ({ ...layer, still: layer.id === 'sky' })), { node: front, speed: FRONT_SPEED, still: true }], pan = followPan(viewport);
+    const moving = [...behind, { node: front, speed: FRONT_SPEED, still: true }], pan = followPan(viewport);
     let unit = 1;
     const watcher = new ResizeObserver(() => {
         const width = stage.parentElement?.clientWidth ?? 0, height = stage.clientHeight, land = landHeight(width, height), sky = height - land;
@@ -46,8 +49,8 @@ export function createStage(onSize) {
         stage.style.setProperty('--unit', `${unit}px`);
         scene.style.height = `${land}px`;
         scene.style.marginTop = `${sky}px`;
-        for (const { id, node, top, height: high } of behind) {
-            const from = id === 'sky' ? 0 : sky + top * unit; // the sky fills all that is above
+        for (const { still, node, top, height: high } of behind) {
+            const from = still ? 0 : sky + top * unit;
             node.style.top = `${from}px`;
             node.style.height = `${sky + (top + high) * unit - from}px`;
         }
@@ -57,6 +60,7 @@ export function createStage(onSize) {
             node.style.left = `${-room}px`;
             node.style.width = `${layerWidth(view, wide, speed) + 2 * room}px`;
         }
+        laySun();
         for (const { node, x } of plants) node.style.left = `${(x + roomFor(FRONT_SPEED)) * unit}px`;
         pan.set(moving.map(({ node, speed }) => ({ node, ...layerShift(view, wide, speed) })));
         onSize();
