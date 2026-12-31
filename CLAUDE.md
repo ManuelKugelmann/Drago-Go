@@ -82,7 +82,7 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 ```
 index.html              shell
 src/main.js             start screen, opens the map
-src/start/              the start screen's look, and menu.js: what can be changed behind its three dots (name, school and class, progress, languages, begin anew, outside of the release the pages for developing); the look: the hill in real depth, by season and hour, two paintings in one while one goes over into the next (between.js, painting.js; paintings in src/data/hills.js, the seasons cut by scripts/dress-hill.py, a tiny blurred one until they are there: src/data/glimpseStart.js), the sign and the things in the grass
+src/start/              the start screen's look, and menu.js: what can be changed behind its three dots (name, school and class, progress, languages, begin anew, outside of the release the pages for developing); the look: the hill in real depth, by season and hour, two paintings in one while one goes over into the next (between.js, painting.js; paintings in src/data/hills.js, the seasons cut by scripts/dress-hill.py, its way and its crest made uneven by scripts/bend-hill.py, a tiny blurred one until they are there: src/data/glimpseStart.js), the sign and the things in the grass
 src/about.js            "Über das Spiel": what the game is, privacy, credits (data in src/data/credits.js)
 src/back.js             the phone's back button closes what lies on top, instead of leaving the game
 src/between.js          tasks in between: measures how much of the time goes into tasks and has a dragon ask some when it is less than three quarters (how much of every screen and game is
