@@ -96,7 +96,7 @@ export function dragonStripSteps(dragon, size, options) {
  * -> { set(options), action('happy' | 'eat' | 'wave' | 'play' (one of the next three by chance) | 'bow' | 'spin' (after its own tail) | 'pounce' | 'startle' | 'peek' | 'hatch' (shakes itself, blinks, is glad) | 'nod' (also while it talks), or 'walk' until 'stand'), action('talk', { seconds = 2 }): its mouth moves so long, or until it does something else, glows(), head(): { x, y, size } or null: the middle of its head and how high that is, in shares of the canvas's width, height and height, y from the top,
  * feel(element, where, { quiet }): from now on it feels a finger that comes down on `element`, which lies over it on the screen: poked it sneezes, giggles or waves (by the part of it), stroked it enjoys that, and what is waved about before its nose it leaps at
  * (data/dragonTouches.js); nothing comes of that but its joy, and a sleeping one sleeps on. where(): { x, y, height }, the middle of its feet and how tall it is on the screen, px, for a scene that shows the canvas elsewhere: its eyes find the finger with that, too. quiet(): nothing is felt now.
- * head(), standingHead(): where the middle of its head is just now, and where it was when it last stood there quietly: { x, y, size }, shares of the canvas, or null
+ * head(), standingHead(): where the middle of its head is just now, and where it was when it last stood there quietly as it looks now: { x, y, size }, shares of the canvas, or null: not yet
  * tapped(): whether the last finger stayed where it came down (after a stroke there is a click, too), destroy() }
  */
 export function mountDragon(container, dragon, options = {}) {

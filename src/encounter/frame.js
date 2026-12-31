@@ -38,14 +38,18 @@ export function frameFor({ width, height, panel = null, speech = 0, top = TOP })
 // a close-up, world units: how wide the window is at least (a head is half of that, at any age), how much is seen over the middle of its head and under it; how much larger than at rest at
 // least and at most; px of its words and their tail; so much of the height that is left lies over it
 const CLOSE = { wide: 0.92, over: 0.5, under: 0.66, least: 1.25, most: 3, speech: 78, tail: 34, spare: 0.3 };
+const FACING = { at: 0.4, over: 0.52, under: 0.5 }; // in a wide window its words stand beside its face, before its snout: so far to the right is its head, share of the width
+const MOUTH = [0.09, 0.13]; // before and under the middle of its head
 
 /** Its face from near, as it comes along. face: the middle of its head, { x, y } from its feet, world units. -> as frameFor() */
 export function closeFrame({ width, height, top = TOP, face }) {
-    const plain = frameFor({ width, height, top }), words = top + CLOSE.speech + CLOSE.tail, room = height - words;
-    const unit = Math.max(plain.unit * CLOSE.least, Math.min(room / (CLOSE.over + CLOSE.under), width / CLOSE.wide, plain.unit * CLOSE.most));
-    const back = Math.sqrt(plain.unit / unit), aside = STAGE.eye[2] * back, painted = ((mostSeen({ width, height, top }).wide / 2) * (1 - STAGE.wall / STAGE.eye[2])) / (1 - STAGE.wall / aside); // so far to a side the wall behind it is painted for an eye that is so near
-    const x = Math.max(width - painted * unit, Math.min(painted * unit, width / 2 - face.x * unit)), y = words + (CLOSE.over + face.y) * unit + Math.max(0, room - (CLOSE.over + CLOSE.under) * unit) * CLOSE.spare;
-    return { unit, x, y, window: { left: -x / unit, right: (width - x) / unit, top: y / unit, bottom: (y - height) / unit }, back };
+    const beside = isWide(width, height), { over, under } = beside ? FACING : CLOSE;
+    const plain = frameFor({ width, height, top }), words = beside ? 0.6 * top : top + CLOSE.speech + CLOSE.tail, room = height - words;
+    const unit = Math.max(plain.unit * CLOSE.least, Math.min(room / (over + under), width / CLOSE.wide, plain.unit * CLOSE.most));
+    const [, up, far] = STAGE.eye, back = Math.sqrt(plain.unit / unit), most = mostSeen({ width, height, top }), nearer = (1 - STAGE.wall / far) / (1 - STAGE.wall / (far * back)); // an eye so near sees so much less of the wall behind it through the same window
+    const painted = (most.wide / 2) * nearer, lowest = up - (up - most.bottom) * nearer; // so far to a side and down that wall is painted
+    const x = Math.max(width - painted * unit, Math.min(painted * unit, width * (beside ? FACING.at : 0.5) - face.x * unit)), y = Math.max(height + lowest * unit, words + (over + face.y) * unit + Math.max(0, room - (over + under) * unit) * CLOSE.spare);
+    return { unit, x, y, window: { left: -x / unit, right: (width - x) / unit, top: y / unit, bottom: (y - height) / unit }, back, beside, mouth: [x + (face.x + MOUTH[0]) * unit, y - (face.y - MOUTH[1]) * unit] };
 }
 
 /** How high over its feet the words end that belong to a face, world units. */

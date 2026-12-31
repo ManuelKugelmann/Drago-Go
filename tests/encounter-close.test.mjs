@@ -12,11 +12,13 @@ test('from near the dragon is clearly larger than at rest, and no blur', () => e
     assert.ok(times >= 1.25 && times <= 3.01, `${says}: ${times}`);
 }));
 
-test('its head lies in the middle, under its words, with its chin and chest in the window', () => each(({ width, height, face }, says) => {
-    const top = 62, { y, x, unit } = closeFrame({ width, height, face, top }), middle = y - face.y * unit, over = y - overFace(face) * unit;
-    assert.ok(over >= top + 100, `${says}: ${over} px for the words`);
+test('its head lies under its words, in a wide window beside them, with its chin and chest in sight', () => each(({ width, height, face }, says) => {
+    const top = 62, { y, x, unit, beside, mouth } = closeFrame({ width, height, face, top }), middle = y - face.y * unit, over = y - overFace(face) * unit;
+    assert.equal(beside, width > height, says);
+    assert.ok(beside || over >= top + 100, `${says}: ${over} px for the words over it`);
+    assert.ok(!beside || width - mouth[0] - 0.38 * unit >= 236, `${says}: ${width - mouth[0]} px for the words beside it`);
     assert.ok(middle + 0.45 * unit < height, `${says}: its chin goes out of the window`);
-    assert.ok(Math.abs(x + face.x * unit - width / 2) < width * 0.13, `${says}: ${x + face.x * unit} px`);
+    assert.ok(Math.abs(x + face.x * unit - width * (beside ? 0.4 : 0.5)) < width * 0.13, `${says}: ${x + face.x * unit} px`);
 }));
 
 test('nothing of the place comes into sight that was not painted for the window at rest', () => each((size, says) => {

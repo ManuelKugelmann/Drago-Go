@@ -105,6 +105,7 @@ button.encounter-camera[aria-pressed='true'] { filter: drop-shadow(0 0 2px #ffe0
 .encounter-question.long { font-size: clamp(21px, 6vw, 26px); line-height: 1.2; }
 .encounter-question.wordy { font-size: clamp(18px, 5.2vw, 22px); line-height: 1.25; }
 .encounter-why { display: block; margin-top: 4px; font-size: 17px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
+.encounter-facing .encounter-bubble { width: max-content; max-width: 236px; }
 .encounter-bubble.pop { animation: encounter-pop 0.28s ease-out; }
 .encounter:not(.encounter-here) :is(.encounter-bubble, .world-wishes) { visibility: hidden; }
 .encounter-moving:not(.encounter-peeping) .encounter-bubble, .encounter-moving .world-wishes { visibility: hidden; }
