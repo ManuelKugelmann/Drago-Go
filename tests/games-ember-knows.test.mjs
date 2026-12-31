@@ -13,15 +13,19 @@ test('a round has enough to work out: who knows most is asked nine or ten sets o
 });
 
 test('who answers most tasks rightly wins nearly always, in one to a little over two minutes, with ups and downs', () => {
-    const all = [];
+    // A round has nine or ten sets of gates, so its length has two peaks: 24 rounds of one class only say it roughly, all classes of a subject together say it well.
+    const all = [], average = (results) => results.reduce((sum, each) => sum + each.t, 0) / results.length;
     for (const subject of ['math', 'german', 'english', 'italian']) {
+        const before = all.length;
         for (const grade of GRADES.filter((each) => each >= (['math', 'german'].includes(subject) ? 1 : 3))) {
-            const results = many('knows', 24, { subject, grade, skill: 0.88 }), label = `${subject} ${grade}`, seconds = middle(results.map((each) => each.t));
+            const results = many('knows', 24, { subject, grade, skill: 0.88 }), label = `${subject} ${grade}`, seconds = average(results);
             all.push(...results);
             assert.ok(share(results, (each) => each.won) >= 0.75, `${label}: ${share(results, (each) => each.won)}`);
-            assert.ok(seconds >= 55 && seconds <= 130, `${label}: ${seconds} s`); // long questions take their time to read
+            assert.ok(seconds >= 55 && seconds <= 135, `${label}: ${seconds} s`); // long questions take their time to read
             assert.ok(Math.max(...results.map((each) => each.asked)) <= ASKED, label);
         }
+        const seconds = average(all.slice(before));
+        assert.ok(seconds >= 70 && seconds <= 122, `${subject}, all classes: ${seconds} s`);
     }
     assert.ok(share(all, (each) => each.won) >= 0.93, `${share(all, (each) => each.won)}`);
     assert.ok(middle(all.map((each) => each.drop)) >= 0.15, `the line falls back by ${middle(all.map((each) => each.drop))}`);
