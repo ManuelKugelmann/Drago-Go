@@ -83,7 +83,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         lightSigns(sheet, time);
         $('.encounter-close').addEventListener('click', () => close());
         $('h2').textContent = friend.name;
-        $('.encounter-category').textContent = signLine(CATEGORIES[friend.category]?.one ?? '', likes(friend.subject));
+        signLine($('.encounter-category'), CATEGORIES[friend.category]?.one ?? '', likes(friend.subject));
 
         const lamps = many > 1 ? lights(many) : null; // one for every task of the run
         if (lamps) $('.encounter-stars').append(lamps.node); else $('.encounter-stars').remove();

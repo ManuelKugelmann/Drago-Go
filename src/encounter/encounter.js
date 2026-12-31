@@ -126,7 +126,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         panel.question.hidden = true;
 
         $('h2').textContent = dragon.name;
-        $('.encounter-category').textContent = signLine(CATEGORIES[dragon.category]?.one ?? '', returning ? EXPLORE_TEXT.awayShort : likes(dragon.subject));
+        signLine($('.encounter-category'), CATEGORIES[dragon.category]?.one ?? '', returning ? EXPLORE_TEXT.awayShort : likes(dragon.subject));
 
         // ---------- where everything is ----------
 
