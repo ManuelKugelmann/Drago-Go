@@ -48,6 +48,8 @@ export function dragonImage(dragon, size, options) {
  * larger: how many times its size it is shown (a game that is enlarged, games/zoom.js). sharp: as many pixels as the screen has, for the one dragon that is looked at (twice as much memory); a weak device leaves that out.
  * patient: ms its 3D form is waited for before the painting stands in, for who can do without it for longer than usual (2.5 s for one that rests, 10 s for one that moves or is seen from behind).
  * mirror 'side' and 'halfBack' for the left. From high above, 'back' laid flat on the ground reads as seen from the top.
+ * above: radians, from how high the eye looks down on the ground it stands on (left out: LEVEL in form/eye.js, about nine degrees). Only for a 3D form; what stands in for that, and a painting, stay as they are.
+ * From above it is not measured, and may be cut off, where it flies away or sits in a picture it fills.
  * solid: false: from its painting, even if its kind has a 3D form; `stride` is right once next() has said that all are painted.
  * action 'fly': it flies level, looking right, one beat of the wings in 0.8 seconds. roomy: smaller in its square (ROOMY in painted/canvas.js), so that no long tail or wing is cut off at its edge.
  * Each next() paints one picture and returns whether more are to come; call it once per animation frame (never in a
@@ -88,6 +90,7 @@ export function dragonStripSteps(dragon, size, options) {
  * options.aside: -1..1, how far to the right the eye is that sees the scene: the head is nearer to it than the body, tail and far wing are further away, and they shift a little.
  * options.ground: the dragon stands on a painted ground – a stronger shadow under it, and the container gets
  * --dragon-floor, the height of the floor under its feet as a share of the canvas height (e.g. 91.0%).
+ * options.above: from how high the eye looks down on its ground, radians, as for dragonStripSteps.
  * options.shadow: false = no shadow is painted under it: the scene lays one on its own ground.
  * options.onPaint(ms, anew): for a scene that shows the canvas elsewhere, called at every picture of the scene; anew: whether the dragon has painted itself anew for it. It may give back for how many ms the place wants no new picture.
  * A live dragon gets fewer pixels the lower the step of detail of the scenes (fidelity.js), as many as those where it is shown in one (onPaint, or inScene: a scene takes its

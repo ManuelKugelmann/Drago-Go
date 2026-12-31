@@ -21,10 +21,10 @@ export function restingFrame(cell) {
     const { look } = wayOf(cell), awake = look.mood !== 'sleepy';
     return { ...stillFrame(look), mood: { ...MOODS[look.mood], blush: 0 }, ahead: awake, ...(awake && { gaze: { eye: [HOME, 0], head: [HOME, 0] } }), sign: null };
 }
-const HEAD = 0.3, BREATHES = 0.012, SHADE = { high: 0.05, much: 0.5 }, FILLS = 0.86; // how much smaller it is where a picture has little room beside it
+const HEAD = 0.3, BREATHES = 0.012, SHADE = { high: 0.05, much: 0.5 }, FILLS = { standing: 0.86, sitting: 1, lying: 0.93 }; // how much smaller it is in a picture it fills, whatever its age
 const FLATTER = 0.18;
-/** How much smaller one of this age sits and lies than the one that was drawn: a grown one has a smaller head and lies flatter. Measured on all kinds and manes: 0.88 for the oldest, the young ones as drawn. */
-const restsAt = (growth = DRAWN.growth) => 1 - FLATTER * Math.max(0, growth - DRAWN.growth);
+/** How much smaller one of this age sits and lies than the one that was drawn: a grown one has a smaller head and lies flatter. Measured on all kinds and manes: 0.88 for a grown one and any older, the young ones as drawn. */
+const restsAt = (growth = DRAWN.growth) => 1 - FLATTER * Math.max(0, Math.min(1, growth) - DRAWN.growth);
 
 const MANED = new Map(Object.values(MANED_KINDS).flat().map(({ look }) => [look.element, look]));
 /** The still pictures of this dragon: { name, ways: those there are }. One with a mane has its own, which stand or lie: it looks like no other of the kind it is built on. */
@@ -41,14 +41,14 @@ const shownFor = (pictures, cell) => (pictures[wayOf(cell).in] ? wayOf(cell) : O
 
 /** A figure like that of createFigure (figure.js), which can only breathe, and bob where that hops: its legs do not bend, in the air it would float. pictures: of standInsOf() or ownStill() */
 export function createStandIn(pictures, { height, growth, fills = false }) {
-    const tall = height * tallOf(growth) * (fills ? FILLS : 1), high = tall / (DRAWN.height * tallOf(pictures.growth ?? DRAWN.growth)), wide = (high * DRAWN.wide) / DRAWN.high;
+    const tall = height * (fills ? 1 : tallOf(growth)), high = tall / (DRAWN.height * tallOf(pictures.growth ?? DRAWN.growth)), wide = (high * DRAWN.wide) / DRAWN.high;
     draw.reaches = [];
     draw.glows = [];
     draw.head = { x: 0, y: 0, size: HEAD * tall };
     return draw;
 
     function draw(ctx, { cell = 'stand', breath = 0, squash = 0, flip = 1 }, x, floor, { shadowed = true } = {}) {
-        const side = flip < 0 ? -1 : 1, { in: way, head, wide: shade } = shownFor(pictures, cell), less = way === 'standing' ? 1 : restsAt(growth) / restsAt(pictures.growth), own = tall * less;
+        const side = flip < 0 ? -1 : 1, { in: way, head, wide: shade } = shownFor(pictures, cell), less = (fills ? FILLS[way] : 1) * (way === 'standing' ? 1 : restsAt(growth) / restsAt(pictures.growth)), own = tall * less;
         if (shadowed) shadeOn(ctx, x, floor, shade * own, SHADE.high * own, SHADE.much);
         ctx.save();
         ctx.translate(x, floor);

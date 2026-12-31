@@ -21,6 +21,13 @@ test('they show a stranger itself, but nobody who has something of its own or is
     for (const [other, growth] of [[{ ...stranger, look: { horns: 'ram' } }, 0.35], [{ ...stranger, ribbon: true }, 0.35], [stranger, 1], [stranger, undefined]]) assert.ok(!isLikeItsKind(other, growth));
 });
 
+test('in a picture it fills it is as large at every age, as the dragon itself is there', () => {
+    const drawn = [], ctx = new Proxy({ drawImage: (...all) => drawn.push(all) }, { get: (own, key) => own[key] ?? (() => {}), set: () => true });
+    const highAt = (growth, fills) => { createStandIn({ standing: 'stands' }, { height: 100, growth, fills })(ctx, {}, 50, 90, { shadowed: false }); return drawn.at(-1)[4]; };
+    assert.deepEqual([highAt(0, true), highAt(1, true), highAt(2, true)], Array(3).fill(highAt(0.35, true)));
+    assert.ok(highAt(0, false) < highAt(1, false));
+});
+
 test('it stands on the floor, as tall as the dragon will be, and only breathes', () => {
     const drawn = [], scales = [], moved = [], ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), drawImage: (...all) => drawn.push(all), scale: (...all) => scales.push(all), translate: (...all) => moved.push(all) }, { get: (own, key) => own[key] ?? (() => {}), set: () => true });
     for (const growth of [0, 0.35, 1]) {
@@ -40,5 +47,6 @@ test('it stands on the floor, as tall as the dragon will be, and only breathes',
     const wideAt = (growth, cell, pictures = { standing: 'stands', lying: 'lies' }) => { createStandIn(pictures, { height: 100, growth })(ctx, { cell }, 50, 90, { shadowed: false }); return scales.at(-1)[0]; };
     assert.deepEqual([wideAt(0, 'sleep'), wideAt(0.35, 'sleep'), wideAt(1, 'stand'), wideAt(undefined, 'sleep')], [1, 1, 1, 1]);
     assert.ok(wideAt(1, 'sleep') > 0.85 && wideAt(1, 'sleep') < 0.92, 'a grown one lies flatter');
+    assert.equal(wideAt(2, 'sleep'), wideAt(1, 'sleep'), 'an old one is as large as a grown one');
     assert.equal(wideAt(1, 'sleep', { standing: 'stands', lying: 'lies', growth: 1 }), 1, 'its own picture shows it at its age');
 });
