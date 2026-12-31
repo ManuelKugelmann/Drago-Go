@@ -19,9 +19,11 @@
     outline: none;
 }
 
-/* which place the dragon flies at: written beside the lamps, in the bubble's lower edge */
+/* which place the dragon flies at: beside the lamps under the bubble, on the picture itself and so lettered like the name of a place */
 .race-place {
     flex: none;
+    color: #fff4dc;
+    text-shadow: var(--inked);
     min-width: 3.9em; /* as wide as with its words, before they come */
     font: 700 16px/1 var(--lettering);
     font-variant-numeric: lining-nums;
