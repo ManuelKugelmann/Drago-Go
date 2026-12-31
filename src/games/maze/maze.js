@@ -18,14 +18,14 @@ import { chapterOf as chapterIn } from '../../tasks/chapters.js';
 import { pick } from '../../tasks/chance.js';
 import { boxOf } from '../zoom.js';
 import { whole } from '../../tasks/notation.js';
-import { EYE, GROUND, ROCK, SHEET, START, doorRoom, doorsAt, farOver, onGround, rocksAt, signsAt, sizeAt, stopsAt, trail, waysIn } from './layout.js';
+import { EYE, GROUND, ROCK, SHEET, START, doorRoom, doorsAt, farOver, onGround, rocksAt, seenFrom, signsAt, sizeAt, stopsAt, trail, waysIn } from './layout.js';
 import { seeded } from '../../dragons/random.js';
 import { dragOver, tapOn } from '../hand.js';
 import { drawMoss, drawShine } from './draw-ground.js';
 import { drawTrail } from './draw-trail.js';
 import { NEEDED, TUNNELS, chapterOf, isWon, newRound, reckoned, signText, sumOf } from './rules.js';
 
-const WIDE = 168; // of the dragon's picture where it starts, in the measure of the sheet (.maze-dragon)
+const WIDE = 190; // of the dragon's picture where it starts, in the measure of the sheet (.maze-dragon): seen from above it is less high than what is drawn upright beside it
 const LEG = { right: 520, wrong: 1250 }; // ms from sign to sign; slowly where the child has to see why
 const READ = 550; // ms more at every sign after a miss
 const IN = 620; // ms through the opening
@@ -77,7 +77,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
     const lamps = lights(TUNNELS); // a lamp for every cave; it burns when the first opening was the right one
     count(lamps.node); // in the bubble's lower edge
 
-    const live = mountDragon($('.maze-dragon'), friend, { mood: 'curious', growth: friend.growth, gap: GAP.stands, look: 'child', place: hall });
+    const live = mountDragon($('.maze-dragon'), friend, { mood: 'curious', growth: friend.growth, gap: GAP.stands, look: 'child', place: hall, above: () => seenFrom(heightNow()) });
     speaker?.(live); // what the bubble says, this dragon says
     // The shell throws the stage away when the game is left or the round ends; the dragon has to be told.
     const watch = new MutationObserver(() => { if (!root.isConnected) { live.destroy(); watch.disconnect(); fit.disconnect(); } });
@@ -88,14 +88,18 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
     });
 
     const after = (ms, work) => setTimeout(() => { if (root.isConnected) work(); }, ms); // the game may be closed meanwhile
-    let place = START, facing = 'right';
+    let place = START, facing = 'right', leg = { from: START[1], since: 0, ms: 0 }; // leg: where on the sheet it set out, when, and how long that takes
+    /** Where on the sheet it is just now: the page moves it at an even pace (.maze-walker). */
+    const heightNow = () => (leg.ms ? leg.from + (place[1] - leg.from) * Math.min(1, (performance.now() - leg.since) / leg.ms) : place[1]);
 
     /** The dragon goes to a point of the sheet within ms; there `then` happens. */
     function go(to, ms, then) {
         const time = still ? 0 : ms;
         if (Math.abs(to[0] - place[0]) > TURNS) facing = to[0] < place[0] ? 'left' : 'right';
-        live.set({ gap: GAP.moves, facing });
+        const [from, goal] = [place, to].map(onGround), way = { x: goal[0] - from[0], z: goal[1] - from[1] };
+        live.set({ gap: GAP.moves, facing, ...(way.x || way.z ? { way } : {}) }); // it goes up the trail with its back to the child
         live.setsOff(heightsIn(farOver(place, to), WIDE), time / 1000);
+        leg = { from: heightNow(), since: performance.now(), ms: time };
         place = to;
         walker.style.cssText = `${at(to)};--size:${sizeAt(to[1])};transition-duration:${time}ms`;
         after(Math.max(time, still ? 250 : 0), then);
@@ -108,7 +112,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         leg(0);
     }
     function stand() {
-        live.set({ gap: GAP.stands });
+        live.set({ gap: GAP.stands, way: null });
     }
 
     function show() {
@@ -144,7 +148,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         }));
         number.textContent = whole(from);
         lamps.now(current);
-        place = START;
+        [place, leg] = [START, { ms: 0 }];
         walker.style.cssText = `${at(START)};--size:1;transition-duration:0ms`;
         walker.classList.remove('gone');
         live.set({ facing: facing = 'right' });

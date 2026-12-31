@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { NEEDED, TUNNELS, apply, isWon, levelFor, newRound, reckoned, signText } from '../src/games/maze/rules.js';
-import { GROUND, SHEET, START, doorRoom, doorsAt, onGround, rocksAt, signsAt, sizeAt, stopsAt, trail, waysIn } from '../src/games/maze/layout.js';
+import { GROUND, SHEET, START, doorRoom, doorsAt, onGround, rocksAt, seenFrom, signsAt, sizeAt, stopsAt, trail, waysIn } from '../src/games/maze/layout.js';
 import { CAVES, MAZE_BY_GRADE, MAZE_TEXT, SHINE, seenBehind } from '../src/data/maze.js';
 import { WAYS_IN } from '../src/data/mazeWalls.js';
 import { seeded } from './seeded.mjs';
@@ -175,6 +175,14 @@ test('between and beside the openings lies something at the foot of the rock, in
         for (const [middle, half] of rocks) assert.ok(half > 0 && WAYS_IN[many].every((way) => Math.abs(middle - way.at) >= half + way.half - 0.01), `${many}: ${middle}`);
     }
     for (const { foot } of CAVES) assert.equal(new Set(foot).size, 6);
+});
+
+test('the dragon is seen from as high up as the ground it stands on', () => {
+    for (const y of [START[1], 300, 188]) { // a square of the ground looks as much flatter as the eye looks down on it
+        const [across] = onGround([SHEET.wide / 2 + 1, y]), deep = onGround([0, y + 0.5])[1] - onGround([0, y - 0.5])[1];
+        assert.ok(Math.abs(Math.tan(seenFrom(y)) - across / deep) < 0.01, `${y}: ${seenFrom(y)}`);
+    }
+    assert.ok(seenFrom(START[1]) < 0.8, 'its face is still seen');
 });
 
 test('the caves use pictures that exist, and the words fit a phone', () => {
