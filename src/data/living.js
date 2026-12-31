@@ -1,0 +1,6 @@
+// The painted places in which something moves, and in which of their layers: there is a small picture of what does (red water, green what the wind
+// moves, blue sky) at public/art/deep/<place>-<layer>-living.webp. Written by scripts/living-places.py.
+export const LIVING = {
+    'river': ['behind', 'near'],
+    'river-wide': ['behind'],
+};

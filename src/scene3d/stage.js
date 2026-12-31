@@ -161,6 +161,8 @@ vec3 formed(vec4 color, FINE vec2 uv, vec3 at) {
     return color.rgb * (1.0 + clamp(dot(normal, u_sun) - u_sun.z, -0.34, 0.42)) + color.a * u_forms.y * shine * smoothstep(0.3, 0.75, dot(color.rgb, vec3(0.3, 0.59, 0.11)));
 }`;
 
+const STEP_PX = 1.5; // how far apart in the picture two spots are that make a slope
+
 // u_air = where the air begins to lie over things, and where nothing else is left. Outside u_field (x0, z0, x1, z1) u_mist holds instead,
 // its third number world units beyond the rim (airAt in air.js is the same sum).
 const MESH_FRAGMENT = `${FINE}
@@ -172,6 +174,13 @@ uniform vec4 u_field;
 uniform vec3 u_mist;
 uniform float u_solid; // what is more see-through than this is not there
 uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
+// A painting lives (living.js): u_moves says what of it moves, red water, green what the wind moves, blue sky (scripts/living-places.py). u_waves:
+// angles that go round, two for the ripples, the sway of what stands, the gusts; u_airs: the angle of the clouds' shadows, how strong the wind is,
+// how dark those shadows are, how much the clouds billow. What does not move itself is never pulled along: a shore, a trunk, a rock stay.
+uniform sampler2D u_moves;
+uniform float u_living; // 1: this picture has one, and time goes on
+uniform FINE vec4 u_waves;
+uniform FINE vec4 u_airs;
 ${LIT}
 ${FORMED}
 ${TURNING}
@@ -180,15 +189,34 @@ varying vec4 v_color;
 varying float v_far;
 varying vec3 v_at;
 void main() {
-    vec4 color = texture2D(u_picture, v_uv) * v_color;
+    FINE vec2 uv = v_uv;
+    vec3 moves = vec3(0.0);
+    float crest = 0.0;
+    if (u_living > 0.5) {
+        moves = texture2D(u_moves, uv).rgb;
+        FINE vec2 dot_ = u_step / ${STEP_PX.toFixed(1)}, px = uv / dot_; // one dot of the painting, and where this spot lies in dots
+        FINE float ripple = sin(px.y * 0.21 + u_waves.x + 1.7 * sin(px.x * 0.013 + u_waves.y)), swell = sin(px.y * 0.083 - px.x * 0.017 - u_waves.y);
+        float gust = 0.55 + 0.45 * sin(u_waves.w - v_at.x * 0.9 - v_at.z * 0.5);
+        FINE vec2 off = moves.r * vec2(2.2 * ripple + 1.6 * swell, 0.5 * swell)
+            + moves.g * u_airs.y * vec2((1.5 + 5.0 * gust) * sin(u_waves.z + v_at.x * 1.7 + px.y * 0.006) + 3.0 * gust, 0.0)
+            + moves.b * u_airs.w * 1.6 * vec2(sin(px.y * 0.027 + u_waves.w), cos(px.x * 0.021 - u_waves.w));
+        vec3 there = texture2D(u_moves, uv + off * dot_).rgb;
+        uv += off * dot_ * min(1.0, (there.r + there.g + there.b) / max(0.02, moves.r + moves.g + moves.b));
+        crest = moves.r * pow(max(0.0, ripple), 6.0);
+    }
+    vec4 color = texture2D(u_picture, uv) * v_color;
     if (color.a < u_solid) discard;
     if (u_season.x + u_season.y + u_season.z > 0.0) color.rgb = inSeason(color.rgb, color.a, 1.0 - smoothstep(0.3, 1.0, v_at.y)); // near the ground it is grass;
-    vec3 seen = lit(color, formed(color, v_uv, v_at));
+    vec3 seen = lit(color, formed(color, uv, v_at));
     if (u_shaped > 0.5 && u_forms.x > 0.0) {
-        vec3 shape = texture2D(u_shape, v_uv).rgb;
+        vec3 shape = texture2D(u_shape, uv).rgb;
         vec3 faces = facesOf(shape.rg);
         if (u_white > 0.0) seen = snowed(seen, color.rgb, faces, color.a, u_light.rgb);
         seen = mix(seen + lamplight(color.rgb, faces, v_at) * color.a, color.rgb * u_pulse, shape.b);
+    }
+    if (u_living > 0.5) { // light on the crests, in the colour of the hour; and the shadows of the clouds, which drift over all that is not sky
+        seen += crest * 0.09 * u_light.rgb * color.a;
+        seen *= 1.0 - u_airs.z * (1.0 - moves.b) * smoothstep(0.25, 0.9, 0.5 + 0.5 * sin(v_at.x * 0.5 + v_at.z * 0.35 - u_airs.x)) * (0.5 + 0.5 * sin(v_at.x * 0.21 - v_at.z * 0.47 + 1.3));
     }
     vec2 reach = mix(u_air, u_mist.xy, smoothstep(0.0, u_mist.z, length(max(max(u_field.xy - v_at.xz, v_at.xz - u_field.zw), 0.0))));
     gl_FragColor = vec4(mix(seen, u_haze * color.a * (1.0 - u_glow), smoothstep(reach.x, reach.y, v_far)), color.a * (1.0 - u_glow));
@@ -196,7 +224,7 @@ void main() {
 
 const NO_PICTURE = ['round', 'tint'];
 const BLADES = 24; // of grass before the foot of a thing, on each of the world's units
-const NO_FORMS = [0, 0, 0, 0], STEP_PX = 1.5; // how far apart in the picture two spots are that make a slope
+const NO_FORMS = [0, 0, 0, 0];
 const EVEN = Object.fromEntries(['up', 'down', 'left', 'right'].map((side) => [side, [1, 1, 1]]));
 const PLAIN = [1, 1, 1, 0], lightFrom = ([r, g, b, faded = 0]) => [r, g, b, faded];
 
@@ -254,6 +282,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *   around({ up, down, left, right })   the colours of the place, as factors (around.js): sheets with a `form` take them on
  *   snow(share)                      so much snow lies on what faces up, where that is known
  *   season(mix)                      how much of each season there is (seasonMix() of map/three/seasons.js): what is green in the meshes and in sheets that are `grown` turns with it
+ *   alive(now)                       the paintings with a picture of what moves in them (a mesh's `living`) do so: now of livingAt (living.js); null: they lie still
  *   lamps([{ at, color, strength, reach }], pulse)   what shines near by, three at most (shine.js): it lights the meshes with a shape and the sheets with a `form`;
  *                                    pulse: how strongly what shines by itself in the paintings does so right now, around 1
  *   surface(key, corners, picture, projector)   a flat four-cornered piece of the world; projector = { view, sheet, fade }:
@@ -265,7 +294,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    soft: see-through, laid over everything solid in the order they were made;
  *                                    edges: solid, with soft edges; front: these stand before all the rest: only they cover sheets that are `onTop`;
  *                                    back: the far layer of a painting. Nothing in it has an outline of its own, so it covers nobody: who reaches into it is seen whole;
- *                                    glow: the picture is light, for soft ones; plain: it keeps the light it was painted in, no form is made out of it: at a see-through edge that would look like a step; shape: a picture of which way every spot of it faces
+ *                                    glow: the picture is light, for soft ones; plain: it keeps the light it was painted in, no form is made out of it: at a see-through edge that would look like a step; living: a picture of what moves in it (see alive); shape: a picture of which way every spot of it faces
  *   move(key, [x, y, z])             puts a mesh somewhere else; null takes it out of the picture
  *   remove(key)                      what hangs under that key is gone (a sheet, a panel, a mesh); a picture others may show stays
  *   forget(picture)                  nothing shows that picture any more: the graphics card gives it back
@@ -309,7 +338,7 @@ export function createStage(canvas, { patient = false } = {}) {
     const surfaces = new Map(), panels = new Map(), meshes = new Map(), sheets = new Map(), textures = new Map();
     const textureOf = (picture) => textures.get(picture) ?? textures.set(picture, texture(picture)).get(picture); // one per picture, however many panels and surfaces show it
     const sizes = new Map(), sizeKnown = (picture) => sizes.get(picture) ?? sizes.set(picture, sizeOf(picture)).get(picture); // a picture whose pixels were let go after the hand-over no longer knows its size
-    let view = null, steady = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] }, forms = null, around = EVEN, lamps = [], pulse = 1, white = 0, season = SUMMER;
+    let view = null, steady = null, light = PLAIN, air = { color: [1, 1, 1], reach: [1e6, 1e7] }, forms = null, around = EVEN, lamps = [], pulse = 1, white = 0, season = SUMMER, alive = null;
 
     function handOver({ made, picture, small }) {
         gl.bindTexture(gl.TEXTURE_2D, made);
@@ -355,6 +384,7 @@ export function createStage(canvas, { patient = false } = {}) {
         gl.uniform4f(meshProgram.uniform('u_field'), ...(air.mist?.field ?? [0, 0, 0, 0]));
         gl.uniform3f(meshProgram.uniform('u_mist'), ...(air.mist ? [air.mist.near, air.mist.far, air.mist.soft] : [...air.reach, 1]));
         const formed = forms && fidelity() !== 'light';
+        if (alive) { gl.uniform4f(meshProgram.uniform('u_waves'), ...alive.waves); gl.uniform4f(meshProgram.uniform('u_airs'), ...alive.air); }
         if (formed) {
             setShine(gl, meshProgram.uniform, forms, lamps);
             gl.uniform3f(meshProgram.uniform('u_eye'), ...view.eye);
@@ -385,6 +415,10 @@ export function createStage(canvas, { patient = false } = {}) {
                 gl.uniform2f(meshProgram.uniform('u_step'), ...one.step);
                 gl.uniform1f(meshProgram.uniform('u_shaped'), one.shape ? 1 : 0);
                 if (one.shape && formed) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, one.shape); gl.activeTexture(gl.TEXTURE0); }
+                const lives = Boolean(alive && one.living);
+                gl.uniform1f(meshProgram.uniform('u_living'), lives ? 1 : 0);
+                gl.uniform1i(meshProgram.uniform('u_moves'), lives ? 2 : 0); // without one it points at the picture itself: a sampler without a picture is a warning with every drawing
+                if (lives) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, one.living); gl.activeTexture(gl.TEXTURE0); }
                 gl.bindTexture(gl.TEXTURE_2D, one.texture);
                 gl.bindBuffer(gl.ARRAY_BUFFER, one.buffer);
                 for (const [place, size, from] of places) gl.vertexAttribPointer(place, size, gl.FLOAT, false, 36, from);
@@ -493,6 +527,7 @@ export function createStage(canvas, { patient = false } = {}) {
         snow(lies) { white = lies; },
         season(now) { season = now; },
         lamps(list, now = 1) { lamps = list; pulse = now; },
+        alive(now) { alive = now; },
         surface(key, points, picture, projector) {
             const buffer = surfaces.get(key)?.buffer ?? gl.createBuffer();
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -508,7 +543,7 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flatMap((point, i) => [...point, ...uvs[i]])), gl.STATIC_DRAW);
             panels.set(key, { buffer, texture: textureOf(picture), light: panels.get(key)?.light ?? null });
         },
-        mesh(key, { positions, uvs, colors }, picture, { soft = false, edges = false, front = false, back = false, glow = false, plain = false, shape = null } = {}) {
+        mesh(key, { positions, uvs, colors }, picture, { soft = false, edges = false, front = false, back = false, glow = false, plain = false, shape = null, living = null } = {}) {
             if (!gathers && !meshProved) { proved(gl, meshProgram); meshProved = true; }
             const count = positions.length / 3, all = new Float32Array(count * 9);
             for (let n = 0, to = 0; n < count; n++) {
@@ -520,7 +555,7 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
             const [wide, tall] = sizeKnown(picture);
-            meshes.set(key, { step: plain ? [0, 0] : [STEP_PX / wide, STEP_PX / tall], shape: shape && sharedOf(shape), buffer, count, soft, edges, front, back, glow, at: known?.at ?? [0, 0, 0], light: known?.light ?? null, texture: sharedOf(picture) });
+            meshes.set(key, { step: plain ? [0, 0] : [STEP_PX / wide, STEP_PX / tall], shape: shape && sharedOf(shape), living: living && sharedOf(living), buffer, count, soft, edges, front, back, glow, at: known?.at ?? [0, 0, 0], light: known?.light ?? null, texture: sharedOf(picture) });
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         lightOn(key, colour) { const one = meshes.get(key) ?? panels.get(key); if (one) one.light = colour && lightFrom(colour); },

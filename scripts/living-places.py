@@ -1,0 +1,126 @@
+"""What moves in a painted place, as one small picture for each of its layers (src/scene3d/stage.js lets water ripple, plants sway and clouds billow by it).
+
+  python -B -X utf8 scripts/living-places.py [place ...] [--look <folder>]
+
+Needs no model: it looks at the two layers in public/art/deep/, at the place's numbers and at the picture of which way every spot faces
+(scripts/shape-places.py, which has to run before). Writes public/art/deep/<place>-behind-living.webp and <place>-near-living.webp, a quarter
+of the painting: red = water, green = what the wind moves (0 at feet, trunks, rocks and shores, most at the tips), blue = sky. And
+src/data/living.js: the places that have such pictures, so nothing is asked for in vain. --look: the same laid over the paintings, for the eye.
+"""
+import json, sys
+from pathlib import Path
+import cv2, numpy as np
+from PIL import Image
+
+HERE = Path(__file__).parent
+DEEP = HERE.parent / 'public' / 'art' / 'deep'
+DATA = HERE.parent / 'src' / 'data' / 'living.js'
+SMALLER = 4            # so many pixels of the painting are one here
+# A place is added here once somebody has looked at what the script makes of it (--look): caverns have walls that face the eye as water does.
+PLACES = ['river', 'river-wide']
+
+FLAT = 5               # of 255: a spot that faces neither right nor up is sky
+UPRIGHT = 168          # of 255 up: below this a spot under the horizon faces the eye, as a mirror of far things does: water
+WATER_HUES = (60, 225) # degrees: stones in the water are greyer and browner
+WATER_RUN = 0.2        # of the width: water lies in a row at least so far, a trunk does not
+PLANT_HUES = (50, 150) # degrees of what grows
+PLANT_SAT = 0.22
+BLADE = 0.05           # of the height: a blade or a stalk moves most so far above where it stands
+GROUND_MOST = 0.8      # so much of the most a blade of the far layer moves: it is farther away than what stands near
+SHORE = 3              # px here: so far water keeps from its shore, and the sky from the hills
+
+
+def hsv(rgb):
+    return cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV_FULL).astype(np.float32) * np.array([360 / 255, 1 / 255, 1 / 255], np.float32)
+
+
+def between(values, low, high):
+    return (values >= low) & (values <= high)
+
+
+def above_foot(solid, reach):
+    """solid: what stands. -> 0 at the lowest spot of every upright run of it, 1 from `reach` px above that."""
+    high = np.zeros(solid.shape, np.float32)
+    count = np.zeros(solid.shape[1], np.float32)
+    for y in range(solid.shape[0] - 1, -1, -1):
+        count = np.where(solid[y], count + 1, 0)
+        high[y] = np.clip(count / reach, 0, 1)
+    return high
+
+
+def far_layer(picture, shape, horizon):
+    height, width = picture.shape[:2]
+    rows = np.arange(height)[:, None] / height
+    colour = hsv(picture)
+    flat = (np.abs(shape[..., 0].astype(int) - 128) < FLAT) & (np.abs(shape[..., 1].astype(int) - 128) < FLAT)
+    sky = flat & (rows < horizon + 0.08)
+    mirror = (shape[..., 1] < UPRIGHT) & ~flat & (rows > horizon) & between(colour[..., 0], *WATER_HUES)
+    # water lies in long rows: what faces the eye but is narrow stands (a trunk, a rock)
+    run = cv2.morphologyEx(mirror.astype(np.uint8), cv2.MORPH_OPEN, np.ones((1, max(3, int(width * WATER_RUN))), np.uint8))
+    water = cv2.erode(cv2.morphologyEx(run, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)) & mirror.astype(np.uint8), np.ones((SHORE, SHORE), np.uint8))
+    # blades and stalks are thin and upright: much changes beside them, little above and below them
+    grey = cv2.cvtColor(picture, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    across = np.abs(grey - cv2.blur(grey, (5, 1))) - 0.7 * np.abs(grey - cv2.blur(grey, (1, 5)))
+    thin = cv2.blur(np.clip(across / 6, 0, 1), (3, 5))
+    grows = between(colour[..., 0], *PLANT_HUES) & (colour[..., 1] > PLANT_SAT) & ~sky & (water == 0)
+    stands = grows & (thin > 0.25)
+    nearer = np.clip((rows - horizon) / (1 - horizon), 0, 1) ** 0.7
+    wind = above_foot(stands, max(2, BLADE * height)) * np.clip(thin * 1.6, 0, 1) * (0.35 + 0.65 * nearer) * GROUND_MOST
+    return np.dstack([water.astype(np.float32), wind * (water == 0), cv2.erode(sky.astype(np.uint8), np.ones((SHORE, SHORE), np.uint8)).astype(np.float32)])
+
+
+def near_layer(picture):
+    """Everything in the near layer that is green stands in the wind: its foot holds, its top moves, a trunk does not."""
+    solid = picture[..., 3] > 127
+    colour = hsv(np.ascontiguousarray(picture[..., :3]))
+    grows = solid & between(colour[..., 0], 40, 360) & (colour[..., 1] > 0.15) & ~(between(colour[..., 0], 0, 48) & (colour[..., 2] < 0.55))
+    count, labels, sizes, _ = cv2.connectedComponentsWithStats(solid.astype(np.uint8), connectivity=8)
+    wind = np.zeros(solid.shape, np.float32)
+    rows = np.arange(solid.shape[0], dtype=np.float32)[:, None]
+    for one in range(1, count):
+        left, top, wide, tall, area = sizes[one]
+        if area < 6: continue
+        inside = labels == one
+        wind = np.where(inside, np.clip((top + tall - rows) / max(tall, 4), 0, 1) ** 1.3, wind)
+    return np.dstack([np.zeros_like(wind), wind * grows, np.zeros_like(wind)])
+
+
+def look(folder, name, picture, mask):
+    """The mask over its painting: water blue, wind red, sky white."""
+    base = picture[..., :3].astype(np.float32) * (picture[..., 3:4] / 255 if picture.shape[2] == 4 else 1)
+    big = cv2.resize(mask, (picture.shape[1], picture.shape[0]), interpolation=cv2.INTER_LINEAR)
+    for channel, tint in ((0, (40, 90, 255)), (1, (255, 40, 40)), (2, (255, 255, 255))):
+        much = big[..., channel:channel + 1] * 0.6
+        base = base * (1 - much) + np.array(tint, np.float32) * much
+    Image.fromarray(base.clip(0, 255).astype(np.uint8)).save(folder / f'{name}-look.jpg', quality=85)
+
+
+def main():
+    arguments = sys.argv[1:]
+    folder = Path(arguments[arguments.index('--look') + 1]) if '--look' in arguments else None
+    asked = [one for n, one in enumerate(arguments) if not one.startswith('--') and (n == 0 or arguments[n - 1] != '--look')] or PLACES
+    for place in asked:
+        numbers = json.loads((DEEP / f'{place}.json').read_text())
+        for layer in ('behind', 'near'):
+            file = DEEP / f'{place}-{layer}.webp'
+            if not file.exists(): continue
+            picture = np.asarray(Image.open(file).convert('RGBA'))
+            half = picture[::2, ::2]  # as large as the picture of the faces
+            if layer == 'behind':
+                shape = np.asarray(Image.open(DEEP / f'{place}-behind-shape.webp').convert('RGB').resize((half.shape[1], half.shape[0])))
+                mask = far_layer(np.ascontiguousarray(half[..., :3]), shape, numbers['horizon'])
+            else:
+                mask = near_layer(half)
+            mask = cv2.resize(cv2.GaussianBlur(mask, (0, 0), 1.0), (picture.shape[1] // SMALLER, picture.shape[0] // SMALLER), interpolation=cv2.INTER_AREA)
+            Image.fromarray((mask.clip(0, 1) * 255).astype(np.uint8)).save(DEEP / f'{place}-{layer}-living.webp', lossless=True, method=6)
+            print(place, layer, mask.shape[1], 'x', mask.shape[0], 'water %.3f wind %.3f sky %.3f' % tuple(mask.reshape(-1, 3).mean(0)), (DEEP / f'{place}-{layer}-living.webp').stat().st_size, 'bytes')
+            if folder: look(folder, f'{place}-{layer}', picture, mask)
+    have = {place: [layer for layer in ('behind', 'near') if (DEEP / f'{place}-{layer}-living.webp').exists()] for place in PLACES}
+    rows = ''.join(f"    '{place}': {json.dumps(layers)},\n" for place, layers in have.items() if layers).replace('"', "'")
+    DATA.write_text('// The painted places in which something moves, and in which of their layers: there is a small picture of what does (red water, green what the wind\n'
+                    '// moves, blue sky) at public/art/deep/<place>-<layer>-living.webp. Written by scripts/living-places.py.\n'
+                    f'export const LIVING = {{\n{rows}}};\n', encoding='utf-8', newline='\n')
+
+
+if __name__ == '__main__':
+    main()
