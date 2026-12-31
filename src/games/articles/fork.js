@@ -1,16 +1,21 @@
-// Where the dragon of "Wörter sortieren" stops when it goes to a sign: on the way, a little before the sign, so it covers none of the words. Pure.
+// How the dragon of "Wörter sortieren" goes to a sign: along the way, from bend to bend, and it stops a little before the sign, so it covers none of the words. Pure.
 // meadow: one shape of src/data/forkMeadow.js; places are shares of its picture.
 
-const NEAR = 0.68; // so much of the straight line from the fork to a sign it goes
 const FAR = 0.6; // so small it would be seen at the far sign, as the way is drawn; at the fork it is 1
+export const LEGS = 3; // pieces every walk has, in both shapes of window: the page moves the dragon in one beat for both
 
-/** -> { at: [x, y] where its feet stand, small: how many times its size at the fork it is seen there } */
-export function stopBefore(meadow, index) {
-    const [fromX, fromY] = meadow.start, [toX, toY] = meadow.ends[index];
-    const at = [fromX + (toX - fromX) * NEAR, fromY + (toY - fromY) * NEAR];
+const far = ([x, y], [toX, toY]) => Math.hypot(toX - x, toY - y);
+
+/** -> [{ at: [x, y] where its feet stand, small: how many times its size at the fork it is seen there }], LEGS of them, the last one where it stops before the sign */
+export function walkTo(meadow, index) {
+    const places = [meadow.start, ...meadow.walks[index]];
+    while (places.length <= LEGS) { // a way with fewer bends: its longest piece is walked in two
+        const long = places.slice(1).reduce((best, place, at) => (far(places[at], place) > far(places[best], places[best + 1]) ? at : best), 0);
+        places.splice(long + 1, 0, [(places[long][0] + places[long + 1][0]) / 2, (places[long][1] + places[long + 1][1]) / 2]);
+    }
     const farY = Math.min(...meadow.ends.map(([, y]) => y));
-    return { at, small: FAR + (1 - FAR) * (at[1] - farY) / (fromY - farY) };
+    return places.slice(1).map((at) => ({ at, small: FAR + (1 - FAR) * (at[1] - farY) / (meadow.start[1] - farY) }));
 }
 
-/** -> whether the sign with this index stands nearer to the eye than a dragon that has stopped at [x, y] */
-export const standsBefore = (meadow, index, [, y]) => meadow.ends[index][1] > y;
+/** -> the same way back to the fork: LEGS places, the last one the start */
+export const walkBack = (meadow, index) => [...walkTo(meadow, index).slice(0, -1).reverse(), { at: meadow.start, small: 1 }];

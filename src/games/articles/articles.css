@@ -17,7 +17,6 @@
     --start: var(--upright-start);
     --hang: 0.5;
     --meadow: var(--upright-art);
-    --front: var(--near); /* the grass nearest to the eye, over the upright meadow */
     --w: max(100 * var(--vw), 100 * var(--vh) * var(--ratio));
     --h: calc(var(--w) / var(--ratio));
     --left: calc((100 * var(--vw) - var(--w)) / 2);
@@ -32,7 +31,6 @@
     overflow: hidden;
     /* under the painting a sky and a meadow in plain colours, for the case that it is missing */
     background:
-        var(--front) var(--left) var(--top) / var(--w) var(--h) no-repeat,
         var(--meadow) var(--left) var(--top) / var(--w) var(--h) no-repeat,
         linear-gradient(#8fc7ea 0 38%, #b9d77a 52%, #86b552);
 }
@@ -41,10 +39,9 @@
     background:
         linear-gradient(var(--hour) 0 0),
         linear-gradient(rgb(128 128 128 / var(--hour-faded)) 0 0),
-        var(--front) var(--left) var(--top) / var(--w) var(--h) no-repeat,
         var(--meadow) var(--left) var(--top) / var(--w) var(--h) no-repeat,
         linear-gradient(#8fc7ea 0 38%, #b9d77a 52%, #86b552);
-    background-blend-mode: multiply, saturation, normal, normal, normal;
+    background-blend-mode: multiply, saturation, normal, normal;
 }
 
 .sort-bins { display: contents; }
@@ -93,7 +90,7 @@
     position: absolute;
     left: calc(var(--left) + var(--x) * var(--w));
     top: calc(var(--top) + var(--y) * var(--h));
-    z-index: 3; /* nearer than every sign */
+    z-index: calc(var(--y) * 100); /* what stands further down in the picture is nearer: before the signs behind it, behind those before it */
     translate: -50% -86%;
     scale: var(--small, 1);
     transform-origin: 50% 86%; /* its feet */
@@ -103,13 +100,13 @@
     pointer-events: none;
     filter: var(--lit);
     --small: var(--upright-small, 1);
-    transition: left var(--goes) ease-in-out, top var(--goes) ease-in-out, scale var(--goes) ease-in-out;
-    --goes: 0.5s;
+    transition: left var(--leg) linear, top var(--leg) linear, scale var(--leg) linear;
+    --goes: 0.6s;
+    --leg: calc(var(--goes) / 3); /* a way has three pieces (LEGS in fork.js) */
 }
-/* It goes to the sign that was tapped (articles.js moves --x, --y and makes it smaller the further it is away) in two hops, and hops once
-   more when the sign was the right one. Before the far sign the two near ones stand in front of it. */
-.sort-dragon.behind { z-index: 1; }
-.game .sort-bin:nth-child(odd) { z-index: 2; }
+/* It goes to the sign that was tapped, along the way (articles.js moves --x, --y from bend to bend and makes it smaller the further it is away)
+   in two hops, and hops once more when the sign was the right one. */
+.game .sort-bin { z-index: calc(var(--y) * 100); }
 .sort-dragon.hops { animation: sort-hops var(--goes) ease-in-out; }
 .sort-dragon.hops.glad { animation: sort-hops var(--goes) ease-in-out, sort-glad 0.32s var(--goes) ease-out; }
 @keyframes sort-hops { 25% { transform: translateY(-11%); } 50% { transform: none; } 75% { transform: translateY(-9%); } }
@@ -118,7 +115,7 @@
 
 /* The word to sort stands on a board with two posts, in front of the dragon: in a short window it hides its feet, never the dragon the word. */
 .sort-word {
-    z-index: 4;
+    z-index: 100; /* before all that stands in the meadow */
     --bw: var(--word);
     position: absolute;
     left: 50%;
@@ -149,7 +146,7 @@
     .game:has(.sort) > .game-stage { max-width: none; }
     .sort { align-items: flex-start; }
     .game .game-count .lights.sort-dots { --lamp: 11px; } /* ten of them in the narrow bubble */
-    .sort-place { --ratio: var(--across-ratio); --start: var(--across-start); --hang: 1; --meadow: var(--across-art); --front: none; }
+    .sort-place { --ratio: var(--across-ratio); --start: var(--across-start); --hang: 1; --meadow: var(--across-art); }
     .game .sort-bin, .sort-dragon { --x: var(--across-x); --y: var(--across-y); }
     .sort-dragon { --tall: calc(25 * var(--vh)); --small: var(--across-small, 1); }
     .sort-word { --bw: min(200px, 34 * var(--vw)); left: max(var(--bw) / 2 + 8px, 50% - 190px); bottom: 4px; font-size: min(clamp(18px, 4 * var(--vw), 28px), 0.122 * var(--bw)); }
