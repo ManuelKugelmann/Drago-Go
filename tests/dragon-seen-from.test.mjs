@@ -10,6 +10,7 @@ test('where nothing is said a dragon is seen as always', () => {
     assert.deepEqual(towards, [0, Math.sin(LEVEL), Math.cos(LEVEL)]);
     assert.deepEqual(up, [0, Math.cos(LEVEL), -Math.sin(LEVEL)]);
     assert.deepEqual([sinks, further, lifts], [1, 1, 0]);
+    assert.deepEqual(eyeFrom((10 * Math.PI) / 180), eyeFrom(), 'the hollow world is looked at from as high'); // VIEW.vaulted in map/three/scale.js
 });
 
 test('from higher up its near paws are seen lower, what lifts it has to lift more, and it looks up', () => {
