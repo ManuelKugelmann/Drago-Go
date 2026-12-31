@@ -2,6 +2,7 @@
 // A row: word, with -s, with -ing, simple past, third form, a wrong form or two | a sentence for the third form, which is left out there.
 // By the grade from which it is asked; how common the verbs are is the game's own order, not from a plan.
 import { TOLD_OF } from './irregularTold.js';
+import { ALSO_OF, DONE_OF } from './irregularThird.js';
 
 const TABLE = {
     5: `go goes going went gone goed | She has ___ home.
@@ -99,7 +100,7 @@ const TABLE = {
         withstand withstands withstanding withstood withstood withstanded withstooded | It has ___ the storm.`
 };
 
-const PARTICIPLE_FROM = 6, YEARS = 5; // a verb is asked for so many more grades
+const PARTICIPLE_FROM = 6, DONE_FROM = 9, YEARS = 5; // a verb is asked for so many more grades
 const lastOf = (from) => Math.min(from + YEARS, 13);
 
 /** What the third form is like: which rule explains it (data/tasks/rules.js). */
@@ -128,11 +129,21 @@ export const IRREGULAR_TOLD = VERBS.map(({ from, word, past, third, wrong, withS
     asks: 'Welches Wort passt?  {text}', hint: 'Es ist schon vorbei. Sprich die Reihe: {begins}, …, …', why: '„{full}“ Merk dir die Reihe: {series}.',
 }));
 
-export const PARTICIPLES = VERBS.map(({ from: first, word, past, third, wrong, sentence, series }) => {
-    const from = Math.max(first, PARTICIPLE_FROM);
-    return { from, to: lastOf(from), text: sentence, forms: [third, ...(past === third ? wrong : [past, wrong[0]])], series, rule: ruleOf(word, past, third) };
+// Their simple past is heard as the third form, too, above all in America: it is never offered as a wrong one. With one more wrong form.
+const PAST_TOO = { drink: 'dranken', forget: 'forgotted', hide: 'hidded', bite: 'bitted', wake: 'wokened' };
+const inGap = (sentence, word) => `${sentence} (${word})`;
+export const PARTICIPLES = VERBS.flatMap(({ from: first, word, past, third, wrong, sentence, series }) => {
+    const from = Math.max(first, PARTICIPLE_FROM), forms = [third, ...(past === third ? wrong : [PAST_TOO[word] ? word : past, wrong[0]])], had = { from, to: lastOf(from), forms, series, rule: ruleOf(word, past, third) };
+    return [
+        { ...had, text: sentence }, { ...had, text: inGap(ALSO_OF.get(word), word) },
+        // something is done to it: all verbs of the lower classes come once more here
+        ...(DONE_OF.has(word) ? [{ from: Math.max(from, DONE_FROM), text: inGap(DONE_OF.get(word), word), forms, series, rule: 'verbDone', hint: 'Hier wird etwas getan. Nach be steht die dritte Form.' }] : [])
+    ];
 });
 
 /** The fourth and fifth answers (data/tasks/more.js). */
 export const MORE_PASTS = new Map([...VERBS.map(({ word, withS, withIng }) => [word, [withS, withIng]]), ...BACK.map(({ word, more }) => [word, more])]);
-export const MORE_PARTICIPLES = new Map(VERBS.map(({ word, third, withS, withIng, sentence }) => [sentence, [third === word ? withS : word, withIng]]));
+export const MORE_PARTICIPLES = new Map(VERBS.flatMap(({ word, third, withS, withIng, sentence }) => [
+    ...[sentence, inGap(ALSO_OF.get(word), word)].map((text) => [text, [third === word || PAST_TOO[word] ? withS : word, withIng]]),
+    ...(DONE_OF.has(word) ? [[inGap(DONE_OF.get(word), word), third === word ? [withS, withIng] : [PAST_TOO[word] ?? word, withS]]] : []) // no form with -ing where it can be helped: rice is growing in warm countries, too
+]));

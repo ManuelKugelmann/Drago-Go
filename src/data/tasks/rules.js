@@ -223,6 +223,7 @@ export const RULES = {
         verbSame: 'Zweite und dritte Form sind gleich: {series}.',
         verbBack: 'Die dritte Form ist wieder wie die erste: {series}.',
         verbStill: 'Hier sind alle drei Formen gleich: {series}.',
+        verbDone: 'Passiv: be und die dritte Form: {series}.',
     },
     italian: {
         arIl: 'Viele Wörter auf -o sind männlich: Davor steht il.',
