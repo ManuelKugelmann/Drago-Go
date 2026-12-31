@@ -1,4 +1,4 @@
-// Which chapter of the exercise book has lessons of its own; several for one chapter take turns, the first ones first (lessonInTurn in plan.js). Every other chapter is taught out of its steps and tasks (plan.js).
+// Which chapter of the exercise book has lessons of its own; several for one chapter take turns, the first ones first (createTurns in plan.js). Every other chapter is taught out of its steps and tasks (plan.js).
 import { bothCommas, commaMoves, eachWithEach, inARow, minusOnTop, whatSuitsFirst, wholeFromPart, whatIsThereMost } from './amounts.js';
 import { asIfItWereANumber, backwards, besideAndLifted, levelThere, mostOfIt, outsideInside, placeByPlace, roundAndRound, sameSteepness, squaresThenRoot, topFirst, upperMinusLower } from './calculus.js';
 import { everySide, layerOnLayer, onceAroundWithMatches, onlyTheLids, platesRodsCubes, rowByRow, sixFields, towerByTower, twoStepsOn } from './blocks.js';

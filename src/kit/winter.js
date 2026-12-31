@@ -5,6 +5,7 @@ const DUSK = [0.88, 0.87, 0.94, 0.1]; // white takes on every colour: in more re
 const SNOW = [0.9, 0.94, 1], COVERS = 0.88, FACES = [0.3, 0.75]; // its colour; how thick it lies; from which slant on, and where wholly
 
 export const isWinter = ({ white }) => white > 0.5;
+export const SUMMERLY = ['leaf', 'dust']; // kinds of data/ambient.js that do not fly over snow
 /** time: 'day', 'dusk' or 'night'. -> as in data/light.js */
 export const winterLight = (time) => (time === 'day' ? LIGHTS.day : { ...LIGHTS[time], ...(time === 'dusk' ? { ...DUSK_THINGS.snow, place: DUSK } : { place: NIGHTS.white }) });
 

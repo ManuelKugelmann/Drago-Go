@@ -3,10 +3,13 @@
 import { artPath } from '../art.js';
 import { AMBIENT } from '../data/ambient.js';
 import { PLACES, STAGE } from '../data/meetings.js';
+import { SUMMER } from '../map/three/seasons.js';
+import { SUMMERLY, isWinter } from '../kit/winter.js';
 import { bodyNumbers, bodyPictures, hangBody, letBodyGo, unhangBody } from '../scene3d/body.js';
 import { windowCamera } from '../scene3d/maths.js';
 import { edgeShifts, hangRelief, reliefSpots, unpackLayer } from '../scene3d/relief.js';
 import { hangInDepth } from '../ambient/deep.js';
+import { blossomsOf, fadedIn } from './blossoms.js';
 import { coverWith, shiftAtEdge } from './cover.js';
 import { overcast } from './overcast.js';
 import { underVault } from './vault.js';
@@ -28,8 +31,9 @@ const leastOf = (numbers, sees) => { const least = hungAt(numbers, sees, TALLEST
 const leanOf = (sees, deep) => (deep ? STAGE.lean.deep : STAGE.lean.flat) * sees.across; // how far the eye would like to go to a side
 const covered = (known, sees) => coverWith(known.map(({ least, edges }) => ({ ...least, shift: shiftAtEdge(edges, STAGE.eye, sees.bottom, reachOf(sees)) })), sees.wide, leanOf(sees, true));
 
-/** What moves in a painting (data/ambient.js); the birds of its sky do not fly under the vault. */
-export const movesIn = (name, vaulted) => (AMBIENT[name] ?? []).filter(({ kind }) => !vaulted || kind !== 'bird');
+const SUMMERTIME = { light: {}, season: SUMMER };
+/** What moves in a painting (data/ambient.js); the birds of its sky do not fly under the vault, petals fall only while something blooms, and over snow nothing flies that belongs to summer. */
+export const movesIn = (name, vaulted, now = SUMMERTIME) => (AMBIENT[name] ?? []).filter(({ kind, petal }) => !(vaulted && kind === 'bird') && !(petal && fadedIn(now) > 0.5) && !(isWinter(now.light) && SUMMERLY.includes(kind)));
 
 // The paintings of a place as numbers: the one for a window held upright first, then the one for tablets and desktops.
 async function paintingsOf(id) {
@@ -39,12 +43,13 @@ async function paintingsOf(id) {
 /** Which of them covers what the window sees (cover.js). known: [{ numbers }], the upright one first. -> one of them */
 export const bestFor = (known, sees) => known[covered(known.map(({ numbers }) => leastOf(numbers, sees)), sees).index];
 // One of them with its pictures; null where they are missing.
-async function loadBody(id, { name, numbers }, relit, vaulted, sky) {
-    const pictures = await bodyPictures(name, relit);
+async function loadBody(id, { name, numbers }, relit, vaulted, sky, now) {
+    const [near, behind] = ['near', 'behind'].map((layer) => blossomsOf(`deep/${name}-${layer}`, now)), pictures = await bodyPictures(name, relit);
     if (!pictures) return null;
+    [pictures.near, pictures.behind] = await Promise.all([pictures.near && near(pictures.near), behind(pictures.behind)]);
     if (vaulted) pictures.behind = await underVault(pictures.behind, id, name !== id);
     else if (sky) pictures.behind = await overcast(pictures.behind, id, name !== id, sky);
-    return { name, numbers, pictures, moves: movesIn(`encounter-${name}`, vaulted) };
+    return { name, numbers, pictures, moves: movesIn(`encounter-${name}`, vaulted, now) };
 }
 
 const SPARE = 0.25; // of the painting's width, past each edge of a window that is wider than the largest hang of the painting
@@ -102,7 +107,8 @@ const ROUND = 1; // so many points to each side of a spot say which colour the g
 /**
  * id: of data/scenes.js; art: its painting; sees: { wide: how wide the window sees in the plane of the dragon, across: how wide the
  * window is that the eye's lean goes by, top, bottom: the window's upper and lower edge }, all in world units;
- * relit: light may fall on it from elsewhere than in the painting; vaulted: the vault of the hollow world stands where it shows the sky; sky: what covers it else (of light.js), null: nothing. -> null where there is no picture, else {
+ * relit: light may fall on it from elsewhere than in the painting; vaulted: the vault of the hollow world stands where it shows the sky; sky: what covers it else (of light.js), null: nothing;
+ * now: { light, season } outside, its blossoms go by that (blossoms.js). -> null where there is no picture, else {
  *   deep                                 it has depth of its own
  *   broad                                the painting for wide windows hangs there
  *   shaped                               it is known which way every spot of it faces
@@ -119,11 +125,11 @@ const ROUND = 1; // so many points to each side of a spot say which colour the g
  *   letGo()
  * }
  */
-export async function loadBackdrop(id, art, sees, relit = false, vaulted = false, sky = null) {
+export async function loadBackdrop(id, art, sees, relit = false, vaulted = false, sky = null, now = SUMMERTIME) {
     const known = await paintingsOf(id), missing = new Set(), first = known.length ? bestFor(known, sees) : null;
     let body = null;
     for (const one of first ? [first, ...known.filter((other) => other !== first)] : []) {
-        body = await loadBody(id, one, relit, vaulted, sky);
+        body = await loadBody(id, one, relit, vaulted, sky, now);
         if (body) break;
         missing.add(one.name);
     }
@@ -142,7 +148,7 @@ export async function loadBackdrop(id, art, sees, relit = false, vaulted = false
         const best = body && bestFor(known, hungFor);
         if (!best || best.name === body.name || coming || missing.has(best.name)) return;
         coming = true;
-        loadBody(id, best, relit, vaulted, sky).catch((error) => { console.warn(error); return null; }).then((next) => {
+        loadBody(id, best, relit, vaulted, sky, now).catch((error) => { console.warn(error); return null; }).then((next) => {
             coming = false;
             if (!next) missing.add(best.name);
             else if (gone) letBodyGo(next.pictures);

@@ -116,6 +116,7 @@ export function openDragons() {
             name.append(make('small', '', CATEGORIES[kind.category].one));
             table.append(name);
             for (const column of axis.columns) {
+                if (kind.maned && column.maned && column.maned !== kind.maned) { table.append(make('span')); continue; } // it is never born with the look of another mane
                 const own = column.seed && (column.seed ^ hashText(kind.id)) >>> 0, dragon = { species: kind.id, category: kind.category, seed: own ?? seedOf(0), look: own ? wildLook(own, kind.id, { ...BORN, shown: true }) : { ...KIND_BUILDS[kind.id], ...(kind.maned ? column.painted && { painted: column.painted } : column.look) } }, options = { growth: age.growth, ...column.options };
                 const cell = key('', () => showLive(kind, dragon, options));
                 cell.className = 'dragons-cell';

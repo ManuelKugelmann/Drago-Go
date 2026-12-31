@@ -103,10 +103,11 @@
 .kitchen-top i::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(1.25 * var(--far)); height: var(--long); translate: -50% -50%; rotate: 90deg; background: url(/art/school/boards.webp) 0 50% / var(--planks) auto repeat-y, #4a3120; }
 /* the fire shines over it from behind */
 .kitchen-top i::after { content: ''; position: absolute; inset: 0; background: radial-gradient(calc(42 * var(--vw)) 78% at 50% 0, rgb(255 190 110 / 0.34), transparent), linear-gradient(rgb(38 20 10 / 0.05), rgb(30 16 10 / 0.5)); }
-.game .kitchen-table button { min-width: 0; min-height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; color: #fffaf0; font-weight: 700; line-height: 1.1; }
-/* light letters with a soft shadow on the wood */
+.game .kitchen-table button { min-width: 0; min-height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; color: #fff4dc; line-height: 1.1; }
+/* lettered on the picture: what a thing is worth stands upright, what is done with it leans, as everywhere */
 .kitchen-table :is(b, span) { white-space: nowrap; }
-.kitchen-scoop b, .kitchen-foot span { font-size: max(14px, calc(5 * var(--u))); text-shadow: 0 1px 2px rgb(30 16 8 / 0.95), 0 0 6px rgb(30 16 8 / 0.8); }
+.kitchen-scoop b, .kitchen-foot span { font: 700 max(14px, calc(5 * var(--u)))/1.1 var(--lettering); font-variant-numeric: lining-nums; text-shadow: var(--breath); }
+.kitchen-foot span { font-style: italic; }
 
 .kitchen-scoops { position: absolute; top: -9%; left: 0; right: 0; height: 68%; max-width: 420px; margin-inline: auto; display: grid; grid-template-columns: 1fr 1fr 1fr 1.35fr; }
 .game .kitchen-scoop { position: relative; height: 100%; }
@@ -128,7 +129,7 @@
 .kitchen-foot { position: absolute; left: 0; right: 0; bottom: 0; height: 37%; max-width: 420px; margin-inline: auto; display: grid; grid-template-columns: 2fr 3fr; }
 .kitchen-foot button { position: relative; height: 100%; }
 .kitchen-foot i { position: absolute; left: 50%; bottom: 42%; translate: -50% 0; }
-.kitchen-back i { width: calc(17 * var(--u)); aspect-ratio: 200 / 108; background: var(--bowl) center / contain no-repeat, radial-gradient(50% 50%, #e8d6a4 97%, transparent); filter: drop-shadow(0 4px 3px rgb(24 12 8 / 0.5)); }
+.kitchen-back i { width: calc(17 * var(--u)); aspect-ratio: 200 / 108; background: var(--bowl) center / contain no-repeat, radial-gradient(50% 100% at 50% 0, #e8d6a4 97%, transparent) 50% 60% / 84% 66% no-repeat; filter: drop-shadow(0 4px 3px rgb(24 12 8 / 0.5)); }
 /* the spoon lies across */
 .kitchen-stir i { width: calc(44 * var(--u)); aspect-ratio: 192 / 45; filter: drop-shadow(0 4px 3px rgb(24 12 8 / 0.5)); }
 .kitchen-stir i::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(10.3 * var(--u)); height: calc(44 * var(--u)); translate: -50% -50%; rotate: -90deg; background: var(--spoon) center / 100% 100% no-repeat, linear-gradient(#c1894f, #c1894f) 47% 50% / 16% 92% no-repeat; }

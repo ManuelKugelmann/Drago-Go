@@ -52,6 +52,14 @@
 .lessons-text > h4 { padding: 4px 6px 6px; font-size: 15px; color: #7a3d2a; }
 .lessons-text > .lessons-step { position: relative; padding-left: 24px; }
 .lessons-step::before { content: ''; position: absolute; left: 7px; top: 0.46em; width: 9px; height: 9px; border-radius: 55% 45% 50% 50%; background: #8a5a34; } /* a dot of the pencil */
+.lessons-table svg { display: block; width: 100%; max-width: 420px; margin: 0 auto; font-family: inherit; }
+.lessons-table .fresh { transform-box: fill-box; transform-origin: center; animation: table-written 0.5s calc(0.3s + 0.12s * var(--nth)) backwards ease-out; }
+@keyframes table-written { from { opacity: 0; scale: 1.9; } }
+@media (prefers-reduced-motion: reduce) { .lessons-table .fresh { animation: none; } }
+@media (max-height: 560px) {
+    .lessons-text > .lessons-table { padding-block: 0; }
+    .lessons-table svg { max-height: calc(100dvh - 166px); } /* as high as the page is inside: the whole table is seen at once */
+}
 .lessons-example p { margin: 0; font-size: 19px; font-weight: 700; white-space: pre-line; }
 .lessons-example p b { color: #3f6b2c; }
 .lessons-example small { display: block; margin-top: 2px; font-size: 16px; color: #4c3a26; }

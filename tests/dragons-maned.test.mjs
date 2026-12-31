@@ -73,6 +73,7 @@ test('a still picture of each look stands in for it until its form is there, nev
     for (const { id, maned } of MANED) for (const { species } of MANED_KINDS[maned]) {
         const dragon = asPainted({ species: id, look: { painted: species } }), { name, ways } = stillsOf(dragon);
         names.add(name);
+        assert.deepEqual(ways, ['standing', 'lying'], 'asleep it lies, with its eyes closed');
         for (const way of ways) {
             const bytes = new Uint8Array(readFileSync(new URL(`../public/art/dragons/${way}/${name}.webp`, import.meta.url))), [wide, high] = packedSize(bytes);
             assert.ok(Math.abs(wide / high - DRAWN.wide / DRAWN.high) < 0.01 && bytes.length < 24_000, `${name}: ${wide} x ${high}, ${bytes.length}`);

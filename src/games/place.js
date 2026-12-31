@@ -7,7 +7,7 @@ import { BOOK_LANDS } from '../data/bookLands.js';
 import { PLACES } from '../data/meetings.js';
 import { pictures } from '../kit/appear.js';
 import { addressIn } from '../kit/snowy.js';
-import { isWinter } from '../kit/winter.js';
+import { SUMMERLY, isWinter } from '../kit/winter.js';
 import { skyInside } from '../map/outdoors.js';
 
 // Paintings of a game's own that have another one for wide windows, and under which name the things that move in that are kept
@@ -44,7 +44,6 @@ export function paintingFor(art, width, height) {
 // Meeting places that snow lies on behind a game: those whose games stand no wall or sign of their own in
 // them, and what stands nearer in the upright painting then: not the flowers of the meadow
 const SNOWED = { town: { near: 'deep/town-near', how: 'place' }, meadow: { near: null, how: 'land' } }, SNOW_MS = 1500; // a game waits so long for it; later the green picture stays
-const SUMMERLY = ['leaf', 'dust']; // no petals fly over snow
 
 /** Pure. painting: of paintingFor. -> { art, near, how }: the same place in layers whose form is known, for the snow to lie on, and how it does (kit/snowy.js), or null */
 export function snowedOf({ art }) {

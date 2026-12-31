@@ -99,5 +99,5 @@ test('what is stored is made whole, and stays in the next school year', () => {
     const good = { [SUM]: { left: 1, day: DAY } };
     assert.deepEqual(factsOf({ ...good, 'times 7': { left: 1, day: DAY }, 'fly 1 2': { left: 1, day: DAY }, 'pair 3 7': { left: 9, day: DAY }, 'ten 5 8': null }), good);
     for (const nothing of [null, undefined, 3, 'x', []]) assert.deepEqual(factsOf(nothing), {});
-    assert.deepEqual(chaptersState({ grade: 3, right: { 'math:times': 4 }, weak: {}, facts: good }, 4), { grade: 4, right: {}, weak: {}, facts: good });
+    assert.deepEqual(chaptersState({ grade: 3, right: { 'math:times': 4 }, weak: {}, facts: good }, 4), { grade: 4, right: {}, weak: {}, facts: good, known: [] });
 });

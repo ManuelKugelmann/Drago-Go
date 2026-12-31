@@ -18,16 +18,20 @@ function tailOf(node, wide, high) {
 
 const THINGS = 'svg, img, canvas, button, input, .money, .reply'; // what stands between words
 
-/** Every line of the words in the box, and every thing among them, [left, top, right, bottom], px from its upper left corner; also while it pops up and is smaller than it will be. */
+/** Every line of the words in the box, and every thing among them, [left, top, right, bottom], px from its upper left corner; also while the box, or a thing in it, pops up and is smaller than it will be. */
 function linesOf(node, wide) {
     const box = node.getBoundingClientRect(), scale = box.width / wide || 1, lines = [], range = document.createRange();
     const add = ({ left, top, right, bottom }) => { if (right > left && bottom > top) lines.push([left - box.left, top - box.top, right - box.left, bottom - box.top].map((v) => v / scale)); };
+    const grown = (one) => { // SVG has no size of that kind and stays as it is
+        const { left, top, right, bottom } = one.getBoundingClientRect(), x = Math.max(0, (one.offsetWidth ?? 0) * scale - (right - left)) / 2, y = Math.max(0, (one.offsetHeight ?? 0) * scale - (bottom - top)) / 2;
+        return { left: left - x, top: top - y, right: right + x, bottom: bottom + y };
+    };
     const walk = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (one) => {
         if (one.nodeType === Node.TEXT_NODE) return one.data.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
         return one.matches('.balloon') ? NodeFilter.FILTER_REJECT : one.matches(THINGS) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
     });
     while (walk.nextNode()) {
-        if (walk.currentNode.nodeType === Node.ELEMENT_NODE) { for (const one of [walk.currentNode, ...walk.currentNode.querySelectorAll('text')]) add(one.getBoundingClientRect()); continue; } // the words of a drawing may stand beside it
+        if (walk.currentNode.nodeType === Node.ELEMENT_NODE) { for (const one of [walk.currentNode, ...walk.currentNode.querySelectorAll('text')]) add(grown(one)); continue; } // the words of a drawing may stand beside it
         range.selectNodeContents(walk.currentNode);
         for (const line of range.getClientRects()) add(line);
     }

@@ -115,8 +115,15 @@ function named(random, words, language) {
     return [...parts, made({ say: TEXT.wordBack, line: cut(`${last.other}\n${GAP}`), ask: { ...askOf(random, { answer: last.de, wrong: others.map(({ de }) => de) }), helped: { words: [last, ...others].map(({ de, other }) => [de, other]) }, help: TEXT.wordHelp }, alone: true })];
 }
 
-/** Which of the scripts comes next. fresh: the child has not been right in this chapter yet, so it begins with the first one, what it is all about; had: how many lessons of it there were since the game was opened, begun: any number, where the round begins then */
-export const lessonInTurn = (scripts, { fresh, had, begun }) => scripts.slice((had + (fresh ? 0 : begun)) % (scripts.length || 1)).slice(0, 1);
+/** The lessons of every chapter take turns. begun: any number, where their round begins. -> next(chapter id, its scripts, fresh: the child has not been right in this chapter yet, so its round begins with the first one, what it is all about) -> [the script] */
+export function createTurns(begun) {
+    const rounds = new Map(); // chapter id -> which one is next; where a round began stays, though the child is right in the chapter after its first lesson
+    return (id, scripts, fresh) => {
+        const next = rounds.get(id) ?? (fresh ? 0 : begun);
+        rounds.set(id, next + 1);
+        return scripts.slice(next % (scripts.length || 1)).slice(0, 1);
+    };
+}
 
 /** The lesson of a chapter. scripts: those of its kind, or none; steps: of data/lessons.js; words: [{ de, other }] of a chapter of words; deal(): a task of the chapter. -> its steps, see made() */
 export function lessonOf({ kind, grade, random, scripts = [], steps = [], words = [], language = '', deal }) {

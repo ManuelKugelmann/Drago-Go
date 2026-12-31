@@ -2,12 +2,13 @@
 // behind it or the same step of the lesson, so the child tries at once what it has just read; where a kind had to be explained
 // again without a right answer in between, the dragon tells a step of its lesson, too (data/lessons.js), and after the third time in a row it rests: the next tasks are of other kinds. And the kind is kept: it is asked more often, on the days that follow
 // as well, until the child is right in it at the first try, the last time on another day. Pure; the one of the running game is in src/storage/learned.js, src/storage/chapters.js
-// keeps `weak` on the device: { chapter id: { left: so many right answers more, day: when it was missed } }, and `facts`: single sums that are to be known by heart (facts.js).
+// keeps `weak` on the device: { chapter id: { left: so many right answers more, day: when it was missed } }, and `facts`: single sums that are to be known by heart (facts.js), and `known`: the times tables that are (known.js).
 import { LESSONS } from '../data/lessons.js';
 import { FITTING_STEPS } from '../data/tasks/tips.js';
 import { pick } from './chance.js';
 import { chaptersOf } from './chapters.js';
 import { createFacts } from './facts.js';
+import { gapIn, withKnown } from './known.js';
 import { fittingStep } from './help.js';
 import { endings } from './notation.js';
 import { MATHS, levelOf } from './topics.js';
@@ -22,7 +23,7 @@ export const weakOf = (stored) => Object.fromEntries(Object.entries(stored && ty
 
 export function createPractice() {
     const facts = createFacts(), times = new Map(); // chapter id -> so often explained since the child was right in it
-    let waits = null, rests = null, weak = {}, kept = () => {}; // rests: { id, tasks: how many more are of other kinds }
+    let waits = null, rests = null, weak = {}, known = [], kept = () => {}; // rests: { id, tasks: how many more are of other kinds }
     const change = (id, one) => {
         const { [id]: _, ...others } = weak;
         weak = one ? { ...others, [id]: one } : others;
@@ -31,17 +32,21 @@ export function createPractice() {
     /** The chapters (chapters.js) that have to be practised, without what the class has not had yet (closed: as for newTask); what was missed longest ago comes first. */
     const weakIn = (subject, grade, closed) => chaptersOf(subject, grade).filter(({ id, topic }) => id in weak && !closed.includes(id) && !closed.includes(topic)).sort((a, b) => weak[a.id].day - weak[b.id].day);
     /** A sum that comes back, out of these chapters, or null. */
-    const again = (chapters, grade, random) => facts.due(chapters, { random, rows: levelOf(MATHS, grade).row.rows });
+    const rowsOf = (grade) => levelOf(MATHS, grade).row.rows, again = (chapters, grade, random) => facts.due(chapters, { random, rows: rowsOf(grade) });
     return {
         weakIn,
-        /** What was missed on the days before. onChange({ weak } or { facts }): that has to be stored. */
-        keep(stored, onChange) { weak = stored.weak; kept = onChange; facts.keep(stored.facts, (all) => kept({ facts: all })); times.clear(); waits = rests = null; },
+        /** What was missed on the days before, and what is known. onChange({ weak }, { facts } or { known }): that has to be stored. */
+        keep(stored, onChange) { weak = stored.weak; known = stored.known ?? []; kept = onChange; facts.keep(stored.facts, (all) => kept({ facts: all })); times.clear(); waits = rests = null; },
         /** Whether what was missed last rests now: the next task is of another kind. */
         rests: () => !waits && rests?.tasks === REST,
         isWeak: (chapter) => chapter in weak,
-        /** first: at the first try; day: a number; fact: of the task, if it has one. -> whether the child has got over something that was hard for it before */
-        right(chapter, { first, day, fact }) {
+        known: () => known,
+        returns: facts.returns,
+        /** first: at the first try; day: a number; fact: of the task, if it has one; typed: the answer was not one of a few to choose from. -> whether the child has got over something that was hard for it before */
+        right(chapter, { first, day, fact, typed = false }) {
             if (fact) facts.right(fact, { first, day });
+            const more = fact && first && typed ? withKnown(known, fact) : known;
+            if (more !== known) { known = more; kept({ known }); }
             times.delete(chapter);
             const one = weak[chapter];
             if (!one || !first) return false;
@@ -64,10 +69,10 @@ export function createPractice() {
         },
         /** Missed in a game, where nothing was explained: a dragon asks that kind next and more often, but it is no step towards a rest. */
         missedInGame(chapter, day, fact = null) { if (fact) facts.missed(fact, day); waits = { id: chapter }; change(chapter, { left: LEFT, day }); },
-        /** The same where only one chapter is asked: with the sum of it that is to come back now, if there is one. */
+        /** The same where only one chapter is asked: with the sum of it that is to come back now, or with one of the times tables that is not known yet. */
         within(chapter, grade, { random }) {
             facts.next();
-            return (chapter.subject === MATHS && again([chapter], grade, random)) || chapter;
+            return (chapter.subject === MATHS && (again([chapter], grade, random) ?? gapIn(chapter, { known, returning: facts.returns, rows: rowsOf(grade), random }))) || chapter;
         },
         /** -> the chapter (chapters.js) the next task is to be of (with `rule`, `like` or `fact` as newTask takes them), or null: any. closed: as for newTask */
         take(subject, grade, { random, closed }) {

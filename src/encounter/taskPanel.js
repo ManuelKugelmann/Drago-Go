@@ -46,7 +46,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
     const answer = (input) => {
         if (locked || !input.length) return;
         solved = check(task, input);
-        const over = solved && practice.right(task.chapter, { first, day: dayOf(Date.now()), fact: task.fact });
+        const over = solved && practice.right(task.chapter, { first, day: dayOf(Date.now()), fact: task.fact, typed: Boolean(task.entry) });
         if (solved) emit('task:right', { chapter: task.chapter });
         onAnswer(solved, input, over);
     };
