@@ -35,6 +35,7 @@ import { loadBackdrop } from './backdrop.js';
 import { TALL, betweenFrames, mostSeen, seenBy } from './frame.js';
 import { calm } from '../calm.js';
 import { BEAT_MS } from '../ambient/timing.js';
+import { livingAt } from '../scene3d/living.js';
 import { lampsIn } from './lamps.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
@@ -368,7 +369,9 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             lamps = embers.lamps;
             stage.lamps([...ownGlow(glows, spot, TALL), ...lamps], 1.08 * embers.beat);
             // the small things that move in the painting: in their own slow beat, and only in the pictures that are drawn anyway
-            backdrop.ambient(calm() ? null : (Math.floor(now / beat) * beat) / 1000);
+            const held = calm() ? null : (Math.floor(now / beat) * beat) / 1000;
+            backdrop.ambient(held);
+            stage.alive(held === null || white > 0 ? null : livingAt(held, { open: !vaulted, sun: direct })); // water, wind and clouds of the painting itself, in the same beat; under snow it lies still
             stage.look(view);
             stage.draw(plain);
             props.follow(view); // the words and tap areas of the things in front go along with the eye
