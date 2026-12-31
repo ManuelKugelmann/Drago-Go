@@ -1,6 +1,6 @@
 // Draws every kind of dragon from its 3D form, standing, sitting and lying: public/art/dragons/{standing,sitting,lying}/<kind>.webp, for
 // src/dragons/painted/stand-in.js. To be run after a form or the shaders (src/dragons/form/) were changed so that one sees it.
-// Those with a mane (src/data/dragonManes.js) have one of each look, standing and smaller: maned-<its colours>.webp
+// Those with a mane (src/data/dragonManes.js) have two of each look, standing and lying, and smaller: maned-<its colours>.webp
 //   npm run dev, and beside it: node scripts/stand-ins.mjs [http://localhost:8080] [kind or maned-tide ...]
 // CHROME: where the browser is, if not in its usual place
 import { spawn } from 'node:child_process';
@@ -15,7 +15,7 @@ const PORT = 9797, QUALITY = 0.82, SMALLER = 0.75, OUT = new URL('../public/art/
 const CHROME = process.env.CHROME ?? { win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe', darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' }[process.platform] ?? 'google-chrome';
 const ALL = [
     ...Object.keys(KIND_FORMS).map((species) => ({ name: species, species, look: {}, cells: CELLS, size: 1 })),
-    ...Object.values(MANED_KINDS).flat().map(({ species, look }) => ({ name: `maned-${look.element}`, species, look, cells: ['stand'], size: SMALLER })),
+    ...Object.values(MANED_KINDS).flat().map(({ species, look }) => ({ name: `maned-${look.element}`, species, look, cells: ['stand', 'sleep'], size: SMALLER })),
 ];
 const [server = 'http://localhost:8080', ...named] = process.argv.slice(2), kinds = named.length ? ALL.filter(({ name }) => named.includes(name)) : ALL;
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });

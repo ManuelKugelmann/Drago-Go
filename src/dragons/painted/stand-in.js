@@ -24,8 +24,8 @@ export function restingFrame(cell) {
 const HEAD = 0.3, BREATHES = 0.012, SHADE = { high: 0.05, much: 0.5 }, FILLS = 0.86; // how much smaller it is where a picture has little room beside it
 
 const MANED = new Map(Object.values(MANED_KINDS).flat().map(({ look }) => [look.element, look]));
-/** The still pictures of this dragon: { name, ways: those there are }. One with a mane has its own, which only stand: it looks like no other of the kind it is built on. */
-export const stillsOf = ({ species, look }) => (MANED.has(look?.element) ? { name: `maned-${look.element}`, ways: ['standing'] } : { name: species, ways: Object.values(WAYS).map((way) => way.in) });
+/** The still pictures of this dragon: { name, ways: those there are }. One with a mane has its own, which stand or lie: it looks like no other of the kind it is built on. */
+export const stillsOf = ({ species, look }) => (MANED.has(look?.element) ? { name: `maned-${look.element}`, ways: ['standing', 'lying'] } : { name: species, ways: Object.values(WAYS).map((way) => way.in) });
 /** cells: of motion.js -> a promise of these pictures for them, { standing, sitting, lying }, or null: there is none for the first */
 export async function standInsOf(dragon, ...cells) {
     const { name, ways: all } = stillsOf(dragon), ways = [...new Set(cells.map((cell) => (all.includes(wayOf(cell).in) ? wayOf(cell).in : all[0])))], found = await Promise.all(ways.map((way) => unpacked(artPath(`dragons/${way}/${name}`)).catch(() => null)));
