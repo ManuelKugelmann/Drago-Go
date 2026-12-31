@@ -131,10 +131,10 @@ const STANDS = 0.4;
 const WALK_UP_TO = 0.5;
 
 const NO_LOCATION_TEXT = {
-    denied: 'Ich darf deinen Standort nicht sehen. Du kannst trotzdem spielen: Tippe auf die Karte, um zu laufen!',
-    unsupported: 'Dieses Gerät kann mir keinen Standort sagen. Tippe auf die Karte, um zu laufen!',
-    unavailable: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten. Bis dahin: Tippe auf die Karte!',
-    timeout: 'Ich finde deinen Standort gerade nicht. Draußen klappt es am besten. Bis dahin: Tippe auf die Karte!'
+    denied: 'Es geht auch ohne deinen Standort: Tippe auf die Karte!',
+    unsupported: 'Dieses Gerät kennt deinen Standort nicht. Tippe auf die Karte!',
+    unavailable: 'Ich finde dich noch nicht. Draußen klappt es besser. Bis dahin: Tippe auf die Karte!',
+    timeout: 'Ich finde dich noch nicht. Draußen klappt es besser. Bis dahin: Tippe auf die Karte!'
 };
 /** A fix so vague, metres, is worth a word. */
 const VAGUE_M = 30, VAGUE_TEXT = 'Stehst du woanders? Dann zieh deine Nadel dorthin!';
