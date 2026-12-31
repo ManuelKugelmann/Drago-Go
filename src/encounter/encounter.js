@@ -60,8 +60,8 @@ import { createTaskPanel } from './taskPanel.js';
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
 const GOES_ON = ['Und die nächste!', 'Weiter geht es!', 'Gleich noch eine!']; // the next task of the run comes by itself
 const PRAISE_MS = 900; // the right answer is seen before the next task comes
-// it hops for joy before the eye comes near, ms; how long that takes; sharp: so many times the points it has at rest are painted of it then, by step of detail (fidelity.js); off: world units its head may be from where it was looked for; patient: ms it waits at most for a quiet moment to find its head
-const CLOSE_UP = { after: 1100, seconds: 1, sharp: [1.8, 1.5, 1.2, 1], off: 0.25, patient: 1500 };
+// it hops for joy before the eye comes near, ms; how long that takes; sharp: so many times the points it has at rest are painted of it then, by step of detail (fidelity.js); off: world units its head may be from where it was looked for, looks: ms from one look to the next; patient: ms it waits at most for a quiet moment to find its head
+const CLOSE_UP = { after: 1100, seconds: 1, sharp: [1.8, 1.5, 1.2, 1], off: 0.15, looks: 300, patient: 1500 };
 const EAT_MS = 3400, WIDE = 0.9; // how far it opens its mouth for a berry
 const PEEK_EVERY_MS = 4600; // a hidden dragon stretches and looks about
 const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does with its body when it says that
@@ -363,6 +363,13 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         /** It has hopped for joy: the eye comes near, and what it says then it says with its face large in the picture. */
         async function comeNear() {
             const aim = () => faceOf(holder, live?.standingHead(), tall); // one on four legs rears up for joy: its face is where it holds it when it stands quietly again
+            // the eye goes after its head: where its 3D form comes only now, that holds it elsewhere
+            const goAfter = async () => {
+                for (await pause(CLOSE_UP.looks); face && !closed; await pause(CLOSE_UP.looks)) {
+                    const now = aim();
+                    if (live?.standingHead() && Math.hypot(now.x - face.x, now.y - face.y) > CLOSE_UP.off) { face = now; measure(); }
+                }
+            };
             sheet.classList.add('encounter-moving'); // until then nothing is said
             live?.set({ way: null, facing: 'frontRight', lively: false }); // half to the child, not as it likes; and no sniffing at the ground: that needs room
             await pause(CLOSE_UP.after);
@@ -372,9 +379,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 face = aim();
                 live?.set({ mood: 'happy' });
                 measure();
+                goAfter();
                 await pause(glideSeconds() * 1000);
-                const now = aim(); // its 3D form may have come only now
-                if (face && !closed && live?.standingHead() && Math.hypot(now.x - face.x, now.y - face.y) > CLOSE_UP.off) { face = now; measure(); }
             }
             sheet.classList.remove('encounter-moving');
         }
