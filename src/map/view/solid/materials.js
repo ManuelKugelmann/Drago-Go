@@ -130,11 +130,12 @@ const AFAR = HOLLOW.afar;
 const COUNTRY = `uniform sampler2D cover, realm; uniform vec3 coverAt;
     float homes = 0.0; // so much of a town lies at the place country() was asked about last
     float tossed(vec2 n) { return fract(sin(dot(n, vec2(127.1, 311.7))) * 43758.5453); }
-    vec3 fieldsAfar(vec2 at) {
+    // fine: how much of a field a point of the screen is, times: how much larger these fields are than the smallest ones
+    vec3 fieldsAfar(vec2 at, vec2 fine, float times) {
         at.x += 0.5 * mod(floor(at.y), 2.0) + tossed(vec2(floor(at.y), 3.0));
-        vec2 one = floor(at), part = fract(at), soft = max(fwidth(at), 0.03); float own = tossed(one), edge = smoothstep(0.0, soft.y * 1.5, min(part.y, 1.0 - part.y)) * smoothstep(0.0, soft.x * 1.5, min(part.x, 1.0 - part.x));
+        vec2 one = floor(at), part = fract(at), rim = min(part, 1.0 - part) / max(fine * 1.5, vec2(0.018, 0.032) / times); float own = tossed(one), edge = smoothstep(0.0, 1.0, min(rim.x, rim.y));
         vec3 c = own < 0.52 ? vec3(0.46, 0.58, 0.31) : own < 0.76 ? vec3(0.51, 0.61, 0.33) : own < 0.92 ? vec3(0.62, 0.61, 0.38) : vec3(0.52, 0.49, 0.35);
-        // between some of them is a hedge
+        // between some of them is a hedge, six metres wide however large they are
         return c * mix(tossed(one + 5.0) < 0.3 ? 0.80 : 0.96, 1.0, edge);
     }
     // A town from afar is roughly laid in: dabs of roofs, whole groups of them in one tone, and gardens between them, green as the land around.
@@ -159,8 +160,9 @@ const COUNTRY = `uniform sampler2D cover, realm; uniform vec3 coverAt;
         float dab = by.r - 0.5;
         vec2 turned = mat2(0.94, 0.34, -0.34, 0.94) * at / vec2(330.0, 190.0), fine = fwidth(mat2(0.94, 0.34, -0.34, 0.94) * steps / vec2(330.0, 190.0));
         // the farther, the wider the fields: their edges stay as far apart on the screen
-        float level = max(0.0, log2(max(fine.x, fine.y) * 14.0) * 0.5), low = floor(level);
-        vec3 c = mix(fieldsAfar(turned / pow(4.0, low) + low * 7.0), fieldsAfar(turned / pow(4.0, low + 1.0) + low * 7.0 + 7.0), smoothstep(0.35, 0.65, level - low));
+        float level = max(0.0, log2(max(fine.x, fine.y) * 14.0) * 0.5), low = floor(level), times = pow(4.0, low);
+        turned += vec2(0.03, 0.05) * (by.rb - 0.5); // drawn by hand
+        vec3 c = mix(fieldsAfar(turned / times + low * 7.0, fine / times, times), fieldsAfar(turned / times * 0.25 + low * 7.0 + 7.0, fine / times * 0.25, times * 4.0), smoothstep(0.35, 0.65, level - low));
         vec2 on = (at - coverAt.xy) / ${REACHES_M[0]}.0, close = (at - coverAt.xy) / ${REACHES_M[1]}.0; float known = coverAt.z > 0.0 ? 1.0 - smoothstep(0.86, 0.98, max(abs(on.x), abs(on.y))) : 0.0;
         float wild = smoothstep(0.30, 0.42, sin(at.x / 610.0 + 1.3 * sin(at.y / 870.0)) * sin(at.y / 540.0 + 0.9 * sin(at.x / 1130.0)) + 0.12 * sin(at.x / 97.0) * sin(at.y / 83.0));
         vec2 there = vec2(smoothstep(0.3, 0.7, wild + 0.7 * dab), 0.0);
@@ -276,7 +278,7 @@ const BANDS = { along: [0.92, 0.39], long: 260, broad: 74, shade: [0.64, 0.76, 0
 export const CLOUDS = `uniform float time, lamps; vec3 clouds(vec2 at, float snow) {
         vec2 way = vec2(${BANDS.along.join(', ')}), p = vec2(dot(at, way) / ${BANDS.long}.0, dot(at, vec2(-way.y, way.x)) / ${BANDS.broad}.0) * (1.0 - vault.w * vec2(0.60, 0.80)) - vec2(time * 0.018, time * 0.012);
         p.y += 0.55 * sin(p.x * 2.1 + 0.7) + 0.16 * sin(p.x * 7.3 + p.y);
-        float n = 0.62 * sin(p.y * 1.9 + 0.8 * sin(p.x * 1.3)) + 0.38 * sin(p.y * 4.3 + p.x * 2.6 + 1.0) + (0.05 - 0.04 * vault.w) * sin(at.x * 0.9 + at.y * 0.35) * sin(at.y * 0.7), even = smoothstep(0.035, 0.13, fwidth(p.y));
+        float n = 0.62 * sin(p.y * 1.9 + 0.8 * sin(p.x * 1.3)) + 0.38 * sin(p.y * 4.3 + p.x * 2.6 + 1.0) + (0.05 - 0.04 * vault.w) * sin(at.x * 0.37 + 2.1 * sin(at.y * 0.19 + at.x * 0.07)) * sin(at.y * 0.43 + 1.7 * sin(at.x * 0.13)), even = smoothstep(0.035, 0.13, fwidth(p.y));
         vec3 shade = mix(vec3(${BANDS.shade.join(', ')}), vec3(${BANDS.snowy.shade.join(', ')}), snow), warm = mix(vec3(${BANDS.sunny.join(', ')}), vec3(${BANDS.snowy.sunny.join(', ')}), snow);
         return mix(vec3(1.0), mix(mix(shade, vec3(1.0), smoothstep(-0.50, -0.18, n)), warm, smoothstep(0.34, 0.46, n)), (0.25 + 0.75 * weather.x) * (1.0 - 0.6 * smoothstep(0.7, 1.0, lamps)) * (1.0 - even));
     }
@@ -657,9 +659,11 @@ export function flatMaterial(color, alpha) {
     });
 }
 
+/** The light on the hills near by (LYING) goes over into that of the country on so many metres: it is known for 2.9 km to each side. */
+const OWN_LIGHT_M = 900;
 /**
  * The country between the built land and the mountains (country.js), drawn where nothing else is. on: the light on the slope, and how high the wood or the houses are that
- * stand there; they rise where the single ones sink (stands()). It is never too far to be drawn.
+ * stand there; they rise slowly where it begins to hide what stands behind it, or it would hide the middle of a tree whose foot is seen. It is never too far to be drawn.
  */
 export function countryMaterial(skins) {
     return new ShaderMaterial({
@@ -667,11 +671,11 @@ export function countryMaterial(skins) {
         vertexShader: `attribute vec2 on; uniform float up; uniform vec2 ends; varying vec2 vAt, vOn; varying float vRise; ${FAR}
             void main() {
                 vec3 place = (modelMatrix * vec4(position.xy, position.z * up, 1.0)).xyz; vAt = place.xy; vOn = on * vec2(1.0, ${(255 * CROWN_STEP).toFixed(2)});
-                place.z += vOn.y * up * smoothstep(0.94 * ends.x, 0.99 * ends.x, distance(place.xy, cameraPosition.xy)); vRise = place.z; ${PLACE}
+                place.z += vOn.y * up * smoothstep(1.05, 1.5, distance(place.xy, cameraPosition.xy) / ends.y); vRise = place.z; ${PLACE}
                 // where the built land is, that one is seen
                 if (distance(place.xy, cameraPosition.xy) < 1.05 * ends.y) ${BEHIND}
             }`,
-        fragmentShader: `uniform vec2 middle; varying vec2 vAt, vOn; varying float vRise; ${HAZE} ${SKIN} ${CLOUDS} ${COUNTRY}
+        fragmentShader: `uniform vec2 middle; varying vec2 vAt, vOn; varying float vRise; ${HAZE} ${SKIN} ${CLOUDS} ${LYING} ${COUNTRY}
             void main() {
                 // the strokes lie as they are seen from an eye over the child, or on a slope they would be drawn out into waves: 2^10 times around it, so the painting closes
                 vec2 way = vAt - middle; float turn = atan(way.x, way.y), other = atan(-way.x, -way.y);
@@ -680,10 +684,13 @@ export function countryMaterial(skins) {
                 vec3 by = hand(place, right, down);
                 // light and shade meet in the strokes of the brush
                 float lit = vOn.x + 0.34 * (by.r - 0.5); lit = mix(vOn.x, 0.18 + 0.44 * smoothstep(0.36, 0.44, lit) + 0.38 * smoothstep(0.58, 0.68, lit), 0.55);
+                // where it begins it has the light of the built land, or the end of that one is a line across the fields
+                vec3 shine = vec3(0.62 + 0.52 * lit); float own = smoothstep(0.0, ${OWN_LIGHT_M}.0, distance(vAt, cameraPosition.xy) - 1.1 * ends.y);
+                if (own < 1.0) shine = mix(sunlit(clamp(lying(vAt).x + 0.2 * (by.r - 0.5), -1.0, 1.0)), shine, own);
                 // the foot of a wood lies in the shade, its crowns in the light; a town, as high as such a foot, has none of it
                 float crown = 0.90 + 0.20 * smoothstep(3.0, 14.0, vOn.y) - 0.12 * smoothstep(0.5, 3.0, vOn.y) * (1.0 - smoothstep(3.0, 9.0, vOn.y));
                 vec3 land = country(vAt, vAt, by, hand(place, right, down, 1.0), vOn.y);
-                gl_FragColor = vec4(hazed(land * mix(1.0, crown, smoothstep(1.2, 3.2, vOn.y) * (1.0 - homes)) * (0.62 + 0.52 * lit) * clouds(vAt)), 1.0);
+                gl_FragColor = vec4(hazed(land * mix(1.0, crown, smoothstep(1.2, 3.2, vOn.y) * (1.0 - homes)) * shine * clouds(vAt)), 1.0);
             }`,
         ...LEFT_OVER
     });

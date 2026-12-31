@@ -79,6 +79,8 @@ function house() {
 
 /** The clumps are domes with a few bulges: at so many heights so wide, and so many corners around. */
 const DOME = [[0, 0.62], [0.36, 1], [0.70, 0.86], [0.93, 0.46]], AROUND = 7;
+/** 1: a broadleaved tree, 0: a conifer. */
+const BROAD = 'step(0.30, fract(vOwn * 7.3))';
 
 function clumpMaterial(skins, up) {
     return new ShaderMaterial({
@@ -89,10 +91,12 @@ function clumpMaterial(skins, up) {
                 if (high < 0.01) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                 vOwn = fract(sin(dot(spot.xy, vec2(0.71, 1.93))) * 437.5); float around = atan(position.y, position.x + 0.0001) + 6.2832 * vOwn;
                 float bulge = 1.0 + (0.17 * sin(3.0 * around + 9.0 * vOwn) + 0.10 * sin(5.0 * around + 4.0 * position.z + 21.0 * vOwn)) * step(position.z, 0.95);
-                vec2 off = mat2(cos(6.2832 * vOwn), sin(6.2832 * vOwn), -sin(6.2832 * vOwn), cos(6.2832 * vOwn)) * position.xy * bulge * 0.5 * size.x * high;
+                // conifers are cones, and higher
+                float cone = 1.0 - ${BROAD}, slim = position.z < 0.36 ? 1.29 - 1.52 * position.z : 0.74 - 0.80 * (position.z - 0.36), tall = size.y * mix(1.0, 1.3, cone);
+                vec2 off = mat2(cos(6.2832 * vOwn), sin(6.2832 * vOwn), -sin(6.2832 * vOwn), cos(6.2832 * vOwn)) * position.xy * bulge * mix(1.0, slim, cone) * 0.5 * size.x * high;
                 vOut = normalize(vec3(off / size.x * 2.0, 0.15 + 1.1 * position.z)); vUp = position.z;
                 vAt = spot.xy + off * times;
-                vec3 place = vec3(vAt, modelMatrix[3].z + spot.z * up + (position.z * size.y * (0.92 + 0.16 * sin(2.0 * around + 5.0 * vOwn)) * high - ${CELLAR_M}.0 * step(position.z, 0.01)) * times); ${PLACE}
+                vec3 place = vec3(vAt, modelMatrix[3].z + spot.z * up + (position.z * tall * (0.92 + 0.16 * sin(2.0 * around + 5.0 * vOwn)) * high - ${CELLAR_M}.0 * step(position.z, 0.01)) * times); ${PLACE}
                 // the leaves lie on it as they are seen: across, and up and away
                 vOn = vec2(dot(vAt, right), place.z + dot(vAt, vec2(-right.y, right.x)) * 0.6);
             }`,
@@ -101,7 +105,7 @@ function clumpMaterial(skins, up) {
                 vec2 on = vOn / 9.0; vec3 by = hand(on, dFdx(on), dFdy(on), 1.3), out_ = normalize(vOut);
                 // no edge of a crown is smooth: where it turns away the leaves end in dabs
                 float facing = dot(out_, normalize(cameraPosition - vec3(vAt, 0.0)));
-                float broad = step(0.30, fract(vOwn * 7.3)), bare = season.w * broad; // the others are conifers
+                float broad = ${BROAD}, bare = season.w * broad;
                 if (facing < 0.75 * (by.b - 0.24)) discard;
                 // the land shines through bare twigs, most of all at the edge, where there are few
                 float held = mix(1.0, smoothstep(-0.10, 0.75, facing) * (0.62 + 0.36 * smoothstep(0.24, 0.66, by.b)), bare);
