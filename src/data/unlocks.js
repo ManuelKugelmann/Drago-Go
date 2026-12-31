@@ -2,6 +2,8 @@
 // (the meadow and the tunnel are cleared, caverns are dug when more dragons live there, games go by the class).
 // stars: as many the child has earned in all since the beginning (garden/stars.js); what was spent counts, too, so nothing ever closes again
 // where: at 'home' or on the 'map', there it is shown at the next visit, one thing a visit
+// way:   it is one of the ways to the market (data/ways.js): there the dragon stands and shows it
+// with:  it is there as well when that is, which comes later: older saves have the station and never saw the footpath or the cart by themselves
 // line:  what the dragon says to that, one short sentence. A thing that is also in DISCOVERIES (data/base.js) lies behind stones: there it asks for help with them.
 //
 // How long that takes is an estimate, nobody has measured it. A first day of half an hour, by STARS_FOR: the first dragon 10 (five tasks and the dragon itself), three goals 6, three runs of
@@ -12,7 +14,9 @@ export const UNLOCKS = [
     { id: 'chest', stars: 25, where: 'home', line: 'In der Kiste sind noch mehr Spiele. Such dir eins aus!' },
     { id: 'portals', stars: 35, where: 'map', line: 'Siehst du den Kristall? Das ist ein Portal. Komm!' },
     { id: 'garden', stars: 50, where: 'home', line: 'Hier duftet es! Hilfst du mir?' },
-    { id: 'market', stars: 70, where: 'home', line: 'Da pfeift ein Zug! Hilfst du mir?' },
+    { id: 'market', stars: 70, where: 'home', way: 'foot', with: 'train', line: 'Hier geht es zum Markt. Kommst du mit?' },
+    { id: 'cart', stars: 78, where: 'home', way: 'cart', with: 'train', line: 'Schau, ein Karren! Damit fahren wir zum Markt.' },
     { id: 'photo', stars: 85, where: 'home', line: 'Machst du ein Foto von mir?' },
+    { id: 'train', stars: 93, where: 'home', line: 'Da pfeift ein Zug! Hilfst du mir?' },
     { id: 'hollow', stars: 100, where: 'home', line: 'Dahinter leuchtet etwas! Hilfst du mir?' },
 ];

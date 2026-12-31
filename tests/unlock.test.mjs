@@ -83,6 +83,30 @@ test('unlock: one thing a visit, in the order, each where it is', () => {
     for (const where of ['home', 'map']) assert.equal(nextToShow(known, 1000, where), null);
 });
 
+// The market was only reached through the station until 31 December 2026, and its stones were kept as `market`: { known, base } as such a save has them -> what is open today, and what is still shown.
+test('unlock: whoever could go to the market can still go, by every way they had', () => {
+    const upTo = (id) => ALL.slice(0, ALL.indexOf(id) + 1), before = ALL.slice(0, ALL.indexOf('market')), three = ['market', 'cart', 'train'];
+    const rows = [
+        ['a save from before the order', null, null, three, []],
+        ['the station is not shown yet', before, null, [], three],
+        ['it is shown, its stones still lie there', upTo('market'), null, ['market'], ['cart', 'train']],
+        ['some of them are cleared', upTo('market'), { dug: { market: { a: 1 } } }, ['market'], ['cart', 'train']],
+        ['all of them are', upTo('market'), { done: { market: true } }, three, []],
+        ['cleared before anybody showed it', before, { done: { market: true } }, three, []],
+        ['today: cart', upTo('cart'), null, ['market', 'cart'], ['train']],
+        ['today: train, its stones lie', upTo('train'), null, ['market', 'cart'], []],
+        ['today: train', upTo('train'), { done: { train: true } }, three, []],
+    ];
+    for (const [name, known, stored, open, shown] of rows) {
+        const { done } = homeNow(stored, known);
+        assert.deepEqual(three.filter((id) => isOpen(known, done, id)), open, name);
+        const told = [];
+        for (let now = known, one; (one = nextToShow(now, 1000, 'home', done)); now = withShown(now, one.id)) told.push(one.id);
+        assert.deepEqual(told.filter((id) => three.includes(id)), shown, `${name}: what a dragon shows`);
+    }
+    assert.equal(tasksLeft(validBase({ dug: { market: { a: 1 } } }), 'train'), tasksLeft(validBase(null), 'train') - 1, 'what was cleared stays cleared');
+});
+
 test('unlock: nothing ever closes again', () => {
     let known = [], base = validBase(null), before = [];
     for (const id of ALL) {

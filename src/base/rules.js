@@ -9,13 +9,16 @@ import { hitsLeft, strike, validHits } from '../clear/heap.js';
 const FOUND = 'found';
 const discoveryOf = (id) => DISCOVERIES.find((one) => one.id === id);
 
+/** Until 31 December 2026 the market was only reached through the station, and the stones before that were kept as 'market'. */
+const keptOf = (part, id) => part?.[id] ?? (id === 'train' ? part?.market : undefined);
+
 /** A stored home with everything unknown or broken removed. */
 export function validBase(value) {
     const done = {}, dug = {};
     for (const one of DISCOVERIES) {
-        const look = value?.done?.[one.id];
+        const look = keptOf(value?.done, one.id);
         if (look === true || look === FOUND ? one.looks.length === 0 : one.looks.some((known) => known.id === look)) done[one.id] = look;
-        const hits = validHits(HEAPS_IN[one.id], value?.dug?.[one.id]);
+        const hits = validHits(HEAPS_IN[one.id], keptOf(value?.dug, one.id));
         if (!done[one.id] && Object.keys(hits).length) dug[one.id] = hits;
     }
     return { done, dug };

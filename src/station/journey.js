@@ -15,11 +15,14 @@ const PARTS = [[30, 'die Hälfte'], [20, 'ein Drittel'], [15, 'ein Viertel'], [1
 const FIRST = [8, 15], AHEAD = [2, 9]; // the hour it is; so many steps later the next train goes
 /** load: how many things are on the shopping list, 0 without one: who goes shopping reckons wagons instead of tickets. */
 export const stopsOf = (load) => ['time', load ? 'wagons' : 'ticket', 'embers'];
-/** What comes on the way on foot today: the id of a game. */
-export function legOf(day, grade) {
-    const legs = WAYS.foot.legs.filter(({ from, to = Infinity }) => from <= Math.max(1, grade) && grade <= to);
+const fits = (grade) => ({ from = 1, to = Infinity }) => from <= Math.max(1, grade) && grade <= to;
+/** What comes on a way today: the id of a game. way: of WAYS (data/ways.js) with `legs` */
+export function legOf(way, day, grade) {
+    const legs = WAYS[way].legs.filter(fits(grade));
     return legs[day % legs.length].id;
 }
+/** The ways that are there for a child, beside the train. knows(id): whether something of the game is open for it (unlock/rules.js). */
+export const waysFor = (grade, knows) => Object.keys(WAYS).filter((id) => knows(WAYS[id].after) && fits(grade)(WAYS[id]));
 
 const row = (list, grade) => list.findLast(({ from }) => from <= grade);
 const written = (number, unit) => ({ between: ['', `${GAP}${unit}`], numbers: [String(number)], signs: [] });

@@ -83,7 +83,7 @@ export const DISCOVERIES = [
     { id: 'play', kind: 'room', room: 'play', name: 'Spielwiese freiräumen', cost: 2, after: [], looks: LIGHTS, brings: 'chest', line: 'So viel Platz zum Toben! Schau, die Spielkiste!' },
     { id: 'library', kind: 'room', room: 'nook', name: 'Bücherei freiräumen', cost: 0, after: [], looks: [], shown: true, line: 'Unsere Bücherei! Hier steht alles über uns Drachen.' },
     { id: 'garden', kind: 'passage', room: 'gate', name: 'Weg in den Garten freiräumen', cost: 0, after: [], looks: [], shown: true, line: 'Der Weg in den Garten ist frei! Mit Sternen machen wir ihn schön.' },
-    { id: 'market', kind: 'passage', room: 'station', name: 'Bahnhof freiräumen', cost: 0, after: [], looks: [], shown: true, line: 'Der Bahnhof ist frei! Mit dem Zug fahren wir zum Markt.' },
+    { id: 'train', kind: 'passage', room: 'station', name: 'Bahnhof freiräumen', cost: 0, after: [], looks: [], shown: true, line: 'Der Bahnhof ist frei! Mit dem Zug fahren wir zum Markt.' },
     { id: 'hollow', kind: 'passage', room: 'world', name: 'Tor zur Hohlwelt freiräumen', cost: 0, after: [], looks: [], shown: true, line: 'Das große Tor ist frei! Dahinter liegt die Hohlwelt.' },
     { id: 'sea', kind: 'passage', room: 'sea', target: 'adventure', name: 'Tunnel in die Tiefe graben', cost: 12, after: ['play'], looks: [], line: 'Hörst du das Rauschen? Dahinter liegt ein Meer mit einer Insel. Komm, wir gehen auf ein Abenteuer!' },
 ];

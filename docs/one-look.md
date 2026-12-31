@@ -130,3 +130,17 @@ Owner, 2026-12-25: "All objects need to integrate into scene..   everywhere", "O
 | grounds of the adventure (snow, cave) | drifts and strokes in the snow, stone instead of violet in the caves; the sky grounds were used nowhere and are gone | artist | done |
 | how screens open: map, home, caverns, garden, goals, meeting, adventure map | empty colours, loose signs, drawn stand-ins and torn picture edges for up to three seconds on a slow phone; now each comes with its first picture | map session | done |
 | how games and adventure places open | Drachenflug black, adventure places an empty colour, Brückenbauer and Funkenfluss another place first | coder | done |
+
+## Uneven, as in nature
+
+Owner, 2026-12-31: "Not too symmetric landscaoes and scenes", "More natural trail junctions", "Cirrect perspective of dragon abd background. Top down, frontal, eye height, ...", "Seamless cavern. No vertical seamlike extension points".
+
+- **One heavy side, one open side.** What is large and near (rock, tree, bush) stands at one edge, the view goes out at the other. No pair of equal things left and right, no way and no vanishing point in the
+  middle. Two things of a kind stand at different distances and are not the same picture.
+- **A way winds and has a reason to**: round a knoll, a stone, a tree. Side ways leave it one after the other, each at its own height and with its own bend, narrower than the main one; the inner corner is
+  trodden round, grass hangs over the edge. Nobody walks across the grass where a way is painted: the way's points are data (`walks` in `src/data/forkMeadow.js`), the picture and the walk both come from them.
+- **One eye for dragon and ground.** Where the horizon lies says how high the eye is; the dragon is drawn as seen from there. At eye height it stands on ground that runs flat to the horizon; on ground seen
+  from above it is seen from above, too, or the ground is painted anew. A thing further away stands higher in the picture and smaller by the same measure.
+- **A painting that goes on does not show where.** Light and colour go over into each other along a long way, and something grown (a pier of rock, a tree) stands where two paintings meet
+  (`scripts/join-wings.py`).
+- To check: turn the picture over left to right. If one has to look twice to see a difference, it is too even. The number of a single painting says little: judge the finished picture in the game.

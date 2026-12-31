@@ -1,8 +1,4 @@
-// What lies in the opening of a cavern until it is cleared (public/art/base/heap-<name>.webp, scripts/cut-heaps.py); the others are shut by bare rock (heap.webp).
-export const HEAPS = {
-    'cave-fire': 'fire', 'cave-desert': 'desert', 'cave-water': 'water', 'cave-forest': 'forest', 'cave-ice': 'ice', 'cave-mountain': 'mountain', sea: 'water',
-    gate: 'forest', station: 'mountain', world: 'forest',
-};
+// How the stones lie that shut the openings of the main cavern until they are cleared (public/art/base/shut-<opening>.webp, scripts/shut-openings.py).
 // Where the near stones lie: how far the ground goes on before the sill, in shares of the painting's height (LEDGE where nothing is said); from, to: shares of its width, where an opening has a second hole beside it.
 export const LEDGES = {
     'cave-ice': { out: -0.006, from: 0.255, to: 0.43 }, gate: { out: 0.007 }, sea: { out: 0.012, from: 0.252 }, nook: { out: 0.01 }, play: { out: 0.015 }, nest: { out: 0.015 }, 'cave-water': { out: 0.02, from: 0.68, to: 0.87 }, pantry: { out: 0.02 }, 'cave-forest': { out: 0.024 },

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { TRAINS } from '../src/data/station.js';
-import { legOf, newJourney, stopsOf } from '../src/station/journey.js';
+import { legOf, newJourney, stopsOf, waysFor } from '../src/station/journey.js';
 import { COMES, FREIGHT, GOES, SIDES, THINGS, along, alongTakes, coming, engineOf, eyeAt, farOf, going, handed, hillsAt, layoutOf, lineAt, wagonsOf } from '../src/station/layout.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
 import { fits } from '../src/tasks/entry.js';
@@ -83,11 +83,14 @@ test('clock and board fit into every window, over each other nothing lies, and t
 });
 
 test('on foot something else lies in the way every day, and nothing a class cannot play yet', () => {
-    assert.equal(new Set([20816, 20817].map((day) => legOf(day, 3))).size, 2);
-    for (let day = 0; day < 5; day++) for (const grade of [0, 1, 2, 5]) {
-        const { fromGrade, subjects } = GAMES.find(({ id }) => id === legOf(day, grade));
-        assert.ok(fromGrade <= Math.max(1, grade) && subjects.includes('math'));
+    assert.equal(new Set([20816, 20817].map((day) => legOf('foot', day, 3))).size, 2);
+    for (let day = 0; day < 5; day++) for (const grade of [0, 1, 2, 5]) for (const way of waysFor(grade, () => true)) {
+        if (way === 'cart') continue; // it goes over the building site, whatever the day
+        const { fromGrade, subjects } = GAMES.find(({ id }) => id === legOf(way, day, grade));
+        assert.ok(fromGrade <= Math.max(1, grade) && subjects.includes('math'), `${way}, class ${grade}`);
     }
+    assert.deepEqual([1, 2].map((grade) => waysFor(grade, () => true)), [['foot', 'cart'], ['foot', 'slide', 'cart']]);
+    assert.deepEqual(waysFor(3, (id) => id === 'market'), ['foot', 'slide'], 'the cart is shown later');
 });
 
 test('looked along by hand, all that waits on the platform comes into sight, and nothing of it stands before the clock or the board', () => {

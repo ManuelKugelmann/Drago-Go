@@ -31,7 +31,7 @@ export const HEAPS_IN = {
     // what a dragon leads the child to: three right answers. It stands beside the first piece, towards the middle; the others lie where it does not hide them
     library: [{ id: 'a', kind: 'boulder-1', x: 0.4, tall: 0.15 }, { id: 'b', kind: 'log', x: 0.52, tall: 0.115 }],
     garden: [{ id: 'a', kind: 'log', x: 0.38, tall: 0.16 }, { id: 'b', kind: 'boulder-3', x: 0.52, tall: 0.115 }, { id: 'c', kind: 'reeds', x: 0.45, tall: 0.085 }],
-    market: [{ id: 'a', kind: 'boulder-2', x: 0.6, tall: 0.15 }, { id: 'b', kind: 'boulder-3', x: 0.49, tall: 0.105 }],
+    train: [{ id: 'a', kind: 'boulder-2', x: 0.6, tall: 0.15 }, { id: 'b', kind: 'boulder-3', x: 0.49, tall: 0.105 }],
     hollow: [{ id: 'a', kind: 'crystal', x: 0.4, tall: 0.15 }, { id: 'b', kind: 'boulder-3', x: 0.52, tall: 0.105 }],
 };
 

@@ -19,7 +19,6 @@ import { createKeeper } from '../home/keeper.js';
 import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { openLand } from '../land/land.js';
-import { toMarket } from '../errand/errand.js';
 import { blendLight, nameOf } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
 import { hangLights } from '../parallax/light.js';
@@ -94,14 +93,14 @@ export async function openGarden() {
             [stars, seen] = await Promise.all([gardenStars(), askedLately()]);
             if (screen.isConnected) showSteps();
         };
-        const ways = { farm: openFarm, land: openLand, market: toMarket }, posts = Object.entries(POSTS).filter(([id]) => id !== 'market' || knows(id)).map(([id, { at: [x, y], short, name, left }]) => {
+        const ways = { farm: openFarm, land: openLand }, posts = Object.entries(POSTS).filter(([id]) => id !== 'market' || knows(id)).map(([id, { at: [x, y], short, name, left }]) => {
             const post = button(`garden-post${left ? ' garden-points-left' : ''}`, '');
             post.append(arrow(), element('span', '', short));
             post.setAttribute('aria-label', name);
             post.style.cssText = `left:${(x / SCENE.width) * 100}%;top:${(y / SCENE.height) * 100}%`;
             post.addEventListener('click', async (event) => {
                 event.stopPropagation();
-                go(ways[id]);
+                if (id === 'market') leave(id); else go(ways[id]);
             });
             return post;
         });
@@ -253,8 +252,9 @@ export async function openGarden() {
         viewport.addEventListener('click', () => { if (choosing) notNow(); });
         // "back" first leaves the question, then the garden
         const unhear = on('between:done', async () => { stars = await gardenStars(); if (screen.isConnected && !choosing) showSteps(); }); // tasks in between earn stars, too
-        back.addEventListener('click', () => {
-            if (choosing) return notNow();
+        back.addEventListener('click', () => { if (choosing) notNow(); else leave(); });
+        /** to: 'market', by the signpost; undefined: back. */
+        function leave(to) {
             unhear();
             riddles.drop();
             land.leave();
@@ -262,8 +262,8 @@ export async function openGarden() {
             stopPlaying();
             stopAir();
             screen.remove();
-            done();
-        });
+            done(to);
+        }
         document.body.append(screen);
         appear(screen, Promise.all([pictures(paintings), growing, fetchThings(Object.entries(garden.done))]));
         guide = createGuide(land, shows, () => header.offsetHeight, light.thrown, others.map((_, i) => DRAGON_SPOTS[i]));

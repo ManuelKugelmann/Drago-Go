@@ -2,9 +2,8 @@
 -> src/data/hollowShade.js
 
 The painting of the cavern (public/art/deep/home.webp) already has its light: warm by the lanterns and where the sun falls in, cool and dim below. What the rock round about an opening looks
-like at each of its four corners is measured there and compared with how bright the stones are painted (public/art/base/heap*.webp). The stones take the shade that lies between the two."""
+like at each of its four corners is measured there and compared with how bright the stones are painted (public/art/base/shut-<opening>.webp). The stones take the shade that lies between the two."""
 import json
-import re
 
 import cv2
 import numpy as np
@@ -15,8 +14,8 @@ from hollow_picture import ART, HOLLOW as hollow, ROOT, whole
 SIDE = 1200                        # px of the painting that is measured
 RING = (6, 46)                     # px around an opening: the rock there
 WITHIN = .94                       # what lies inside gets so much of the light on the rock outside
-BRIGHTER = {'ice': 1.38, 'fire': .95, 'water': .82, 'desert': 1.10, 'mountain': 1.08}  # stones that are of their own lighter or darker than the rock of the cavern
-LEAST, MOST = .12, .74             # how much shade lies on them
+BRIGHTER = {'cave-ice': 1.38, 'cave-fire': .95, 'cave-water': .82, 'cave-desert': 1.10, 'cave-mountain': 1.08}  # stones that are of their own lighter or darker than the rock of the cavern
+LEAST, MOST = .06, .74             # how much shade lies on them
 CORNERS = ((0, 0), (1, 0), (0, 1), (1, 1))  # upper left, upper right, lower left, lower right
 
 
@@ -24,8 +23,6 @@ def grey(colour):
     return colour @ np.float32([.299, .587, .114])
 
 
-named = re.search(r'HEAPS = \{(.*?)\}', (ROOT / 'src/data/heaps.js').read_text(encoding='utf-8'), re.S)[1]
-heaps = {a or b: name for a, b, name in re.findall(r"(?:'([\w-]+)'|(\b\w+)): '(\w+)'", named)}
 rock, before = whole(SIDE)
 picture = np.asarray(rock, np.float32) / 255
 colour, hole = picture[..., :3], (picture[..., 3] < .5).astype(np.uint8)
@@ -40,15 +37,15 @@ for door, one in hollow['doors'].items():
     ring = (cv2.dilate(mine, disc(RING[1])) > 0) & (cv2.dilate(mine, disc(RING[0])) == 0) & (hole == 0) & ~leaves
     ys, xs = np.nonzero(ring)
     around = colour[ys, xs]
-    kind = heaps.get(door)
-    stones = np.asarray(Image.open(ART / f"base/heap{f'-{kind}' if kind else ''}.webp").convert('RGBA'), np.float32) / 255
+    own = ART / f'base/shut-{door}.webp'  # what is never shut takes its light from the other rock
+    stones = np.asarray(Image.open(own if own.exists() else ART / 'base/heap.webp').convert('RGBA'), np.float32) / 255
     bright = float(np.median(grey(stones[..., :3][stones[..., 3] > .9])))
     corners = []
     for right_, down in CORNERS:
         x, y = (right if right_ else left), (bottom if down else top)
         near = np.exp(-(((xs - x) / (right - left)) ** 2 + ((ys - y) / (bottom - top)) ** 2) * 3.2)
         rock = (around * near[:, None]).sum(0) / near.sum()
-        wanted = float(grey(rock)) * WITHIN * BRIGHTER.get(kind, 1) * (.84 if not down else 1)  # the arch shades what lies under it
+        wanted = float(grey(rock)) * WITHIN * BRIGHTER.get(door, 1) * (.84 if not down else 1)  # the arch shades what lies under it
         dark = rock * .26
         much = np.clip((bright - wanted) / max(.05, bright - float(grey(dark))), LEAST, MOST)
         corners.append([*(round(float(part) * 255) for part in dark), round(float(much), 2)])

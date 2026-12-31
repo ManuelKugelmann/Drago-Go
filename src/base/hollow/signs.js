@@ -1,14 +1,18 @@
 // The caverns' names in the main cavern. The wooden boards and what stands beside an opening are painted into the rock: pieces of the painting with soft edges that lie on its
 // relief (public/art/deep/things, made by scripts/hollow-things.py); here is where a piece and a board's words go (pure), and the words' picture.
 import { HOLLOW_THINGS } from '../../data/hollowThings.js';
+import { WAY_THINGS } from '../../data/wayThings.js';
 import { farAt, knotsRound, placeOf } from '../../kit/net.js';
+
+/** All that has a board: the openings and the ways to the market. id -> { box, board } */
+export const THINGS = { ...HOLLOW_THINGS, ...WAY_THINGS };
 
 /** The part of the painting a board covers, shares of the picture: [left, top, right, bottom] */
 export function boardBox(id) {
-    const { board } = HOLLOW_THINGS[id], [across, down] = [0, 1].map((i) => board.map((corner) => corner[i]));
+    const { board } = THINGS[id], [across, down] = [0, 1].map((i) => board.map((corner) => corner[i]));
     return [Math.min(...across), Math.min(...down), Math.max(...across), Math.max(...down)];
 }
-const long = (id, a, b) => { const { board } = HOLLOW_THINGS[id]; return Math.hypot(board[a][0] - board[b][0], board[a][1] - board[b][1]); };
+const long = (id, a, b) => { const { board } = THINGS[id]; return Math.hypot(board[a][0] - board[b][0], board[a][1] - board[b][1]); };
 /** How wide a board is, in its own heights. */
 export const boardShape = (id) => (long(id, 0, 1) + long(id, 3, 2)) / (long(id, 0, 3) + long(id, 1, 2));
 
@@ -29,7 +33,7 @@ export function pieceMesh(world, relief, [left, top, right, bottom]) {
     const { columns, rows } = relief, [c0, c1, r0, r1] = knotsRound(relief, [left, right], [top, bottom]);
     return net(world, relief, c1 - c0, r1 - r0, NEARER[0], (i, j) => { const u = (c0 + i) / columns, v = (r0 + j) / rows; return [[u, v], [(u - left) / (right - left), (v - top) / (bottom - top)]]; });
 }
-const onBoard = (id, s, t) => [0, 1].map((k) => { const { board: [a, b, c, d] } = HOLLOW_THINGS[id]; return (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t; });
+const onBoard = (id, s, t) => [0, 1].map((k) => { const { board: [a, b, c, d] } = THINGS[id]; return (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t; });
 const PARTS = 10;
 /** The words on its board, as crooked as that. -> for stage.mesh */
 export const wordsMesh = (world, relief, id) => net(world, relief, PARTS, 1, NEARER[1], (i, j) => [onBoard(id, i / PARTS, j), [i / PARTS, j]]);
