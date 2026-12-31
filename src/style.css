@@ -57,6 +57,8 @@ html, body {
     /* on both: Chrome only heeds the one on html, and without it a sideways swipe leaves the page */
     overscroll-behavior: none;
 }
+/* Two fingers bring a place nearer where that is meant (kit/grip.js, nearer.js), never the page itself: it would stay large on the next screen, which has no way back */
+html { touch-action: pan-x pan-y; }
 
 body {
     background: radial-gradient(circle at 50% 30%, var(--surface), var(--ground) 70%);
