@@ -44,6 +44,19 @@ test('there is a sharpness for every level a slow phone can step down to', () =>
     assert.ok(pace.level >= 1);
 });
 
+test('a very slow phone is found out soon, however long its pictures take; a break or a rough patch is none', () => {
+    const needs = (ms) => { const pace = createPace(); let took = 0; while (pace.level < LAST_LEVEL && took < 60_000) { pace.add(ms); took += ms; } return pace.level === LAST_LEVEL ? took : null; };
+    assert.ok(needs(100) < 8500 && needs(500) < 16_500 && needs(1000) < 30_000, [100, 500, 1000].map(needs).join(' '));
+    const pace = createPace();
+    for (let round = 0; round < 20; round++) {
+        for (let i = 0; i < 12; i++) pace.add(16.7);
+        pace.add(1500); // something was fetched
+        for (let i = 0; i < 4; i++) pace.add(120);
+        pace.add(90_000); // the phone was in a pocket
+    }
+    assert.equal(pace.level, 0);
+});
+
 test('a game that had to step down begins there the next time, and steps on from there', () => {
     const pace = createPace(1);
     assert.equal(pace.level, 1);

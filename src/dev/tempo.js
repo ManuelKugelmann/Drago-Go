@@ -1,17 +1,20 @@
 // For the people who build the game: how smoothly it runs on this phone, measured by itself. The page opens the large places of the game one after the other, looks at each for some
 // seconds and ends with lines that can be passed on with one touch: screen, chip, steps of detail and times, no place and no name. Opened by ?tempo in the address; nothing here is
-// linked for children, nothing is stored, nothing is sent by itself. The map is the built-in town, the location is not asked for.
+// linked for children, nothing is stored but the steps of detail the game finds for itself as in play, nothing is sent by itself. The map is the built-in town, the location is not asked for.
 import './tempo.css';
 import { goOut, topScreen } from '../back.js';
 import { SPECIES } from '../data/dragons.js';
 import { deviceNote } from '../device.js';
 import { firstFormAt, firstFormNote } from '../dragons/first-form.js';
-import { detail } from '../fidelity.js';
+import { LAST_DETAIL, detail } from '../fidelity.js';
 import { drawn } from '../kit/appear.js';
+import { visit } from '../scene3d/pace.js';
 import { pretend } from '../storage/storage.js';
 import { firstLine, paceOf, placeLine } from './pace-note.js';
 
 const SETTLE_MS = 1500, MEASURE_MS = 4000, MOST_MS = 20000, LOOK_MS = 100; // a place that needs longer than MOST_MS is measured as it is then
+const SMOOTH = 36, JUDGES_MS = 12000; // pictures a second; with fewer it is looked at again until the game has found its step: none taken for so long, there comes no more
+const HELD = new URLSearchParams(location.search).has('detail'); // it stays at the step in the address
 const FIRST_MS = 60000, COMES_MS = 3000; // so long it waits for the first 3D dragon, whose programs are made anew for it as on a first visit; so long after that it looks how smoothly it came
 const STORED_MS = 600000; // so long it waits for the newest version to be on the device: what is fetched meanwhile would be measured, too
 const RENEWS_MS = 3000; // the page loads itself anew for it (update.js) and then begins here again
@@ -48,6 +51,20 @@ function gapsFor(ms) {
             if (at - from < ms) requestAnimationFrame(picture); else done(gaps);
         });
     });
+}
+
+const stepNow = (part) => `${detail(part)}${part === 'scene' && visit.tooSlow ? ', flach' : ''}`; // flat: the scenes are not shown in depth any more
+/** A slow device: looks on while the game steps down (scene3d/pace.js, map/quality.js, games/pace.js). -> { after: ms, found, step } at the step it stays at, or null: it took none */
+async function settled(part, step, rate) {
+    const from = performance.now();
+    let now = step, since = from, after = 0, found = null;
+    while (rate < SMOOTH && performance.now() - since < JUDGES_MS) {
+        found = paceOf(await gapsFor(MEASURE_MS), []);
+        if (stepNow(part) !== now) { now = stepNow(part); since = performance.now(); after = since - from; continue; } // measured partly before it
+        rate = found.rate;
+        if (now !== step && (part === 'scene' ? visit.tooSlow : detail(part) === LAST_DETAIL)) break;
+    }
+    return now === step ? null : { after, found, step: now };
 }
 
 /** Watches the pictures of the screen from now on. -> (since: ms) => the longest that one of them stood after that, ms; then it stops */
@@ -114,7 +131,8 @@ export async function openTempo() {
                 first.push(firstLine(firstFormAt() && longest(firstFormAt())));
             }
             await wait(SETTLE_MS);
-            lines.push(placeLine(name, after, paceOf(await gapsFor(MEASURE_MS), []), detail(part)));
+            const step = stepNow(part), found = paceOf(await gapsFor(MEASURE_MS), []);
+            lines.push(placeLine(name, after, found, step, HELD ? null : await settled(part, step, found?.rate ?? 0)));
         } catch (error) { lines.push(`${name}: ging nicht (${error.message})`); }
         if (!map) await leaveAll();
     }

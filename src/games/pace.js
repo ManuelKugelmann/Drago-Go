@@ -23,6 +23,8 @@ export function createPacer(longest = 0.05) {
 }
 
 const LOOKED_AT = 50; // pictures in one look
+const FAR = { ms: 50, pictures: 8, after: 2000 }; // under twenty a second one sees at once: it is judged after so few pictures and so many ms
+const AWAY = 2000, COUNTS = 400; // ms: after a longer gap the game was out of sight; a gap counts for the time that has passed with so much at most
 const WARMING_UP = 1500; // ms at the start that say nothing: everything is being loaded and painted
 const TOO_SLOW = 19.5; // ms a picture may take in the middle: a little over sixty a second
 export const LAST_LEVEL = 3;
@@ -30,17 +32,21 @@ export const LAST_LEVEL = 3;
 
 /** first: the level it begins at. -> { level, add(ms) }: add returns true when the level went down one step. */
 export function createPace(first = 0) {
-    let times = [], warm = 0;
+    let times = [], warm = 0, long = 0;
     return {
         level: Math.max(0, Math.min(LAST_LEVEL, first)),
         add(ms) {
-            if (this.level === LAST_LEVEL || !(ms > 0) || ms > 400) return false; // longer: the game was out of sight
-            warm += ms;
+            if (this.level === LAST_LEVEL || !(ms > 0) || ms > AWAY) return false;
+            warm += Math.min(ms, COUNTS);
             if (warm < WARMING_UP) return false;
             times.push(ms);
-            if (times.length < LOOKED_AT) return false;
-            const middle = times.sort((a, b) => a - b)[LOOKED_AT >> 1];
+            long += Math.min(ms, COUNTS);
+            const enough = times.length >= LOOKED_AT, soon = !enough && times.length >= FAR.pictures && long >= FAR.after;
+            if (!enough && !soon) return false;
+            const middle = [...times].sort((a, b) => a - b)[times.length >> 1];
+            if (soon && middle <= FAR.ms) return false; // not so slow: it is looked at to the end
             times = [];
+            long = 0;
             if (middle <= TOO_SLOW) return false;
             this.level += 1;
             return true;
