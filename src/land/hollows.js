@@ -55,6 +55,21 @@ export function createHollows({ field, placeOf }) {
         shade(pen, left, top) {
             for (const [x, y, colour] of HOLLOW.shade) { pen.fillStyle = colour; moved(pen, left + x, top + y, () => pen.fill(ground, 'evenodd')); }
         },
+        /** Where a hole is open to the lawn, what is seen over the wall of earth is the lawn behind it: it lies in the shade towards its edge, and under its edge the wall does. earth: all natural ground, px */
+        beyond(pen, left, top, earth) {
+            const air = new Path2D();
+            air.rect(-1e4, -1e4, 2e4, 2e4);
+            air.addPath(earth);
+            pen.save();
+            moved(pen, left, top, () => pen.clip(path));
+            pen.save();
+            pen.clip(air, 'evenodd');
+            for (const [y, colour] of HOLLOW.beyond) { pen.fillStyle = colour; moved(pen, 0, y, () => pen.fill(earth)); }
+            pen.restore();
+            pen.clip(earth);
+            for (const [y, colour] of HOLLOW.lip) { pen.fillStyle = colour; moved(pen, 0, y, () => pen.fill(air, 'evenodd')); }
+            pen.restore();
+        },
         /** The ground along the edges; cut() goes before it. */
         edge(pen, left, top) {
             for (const [x, y, colour] of HOLLOW.edge) { pen.fillStyle = colour; moved(pen, left + x, top + y, () => pen.fill(path)); }

@@ -376,6 +376,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
         const lay = (n) => (still ? sheets.lay(n) : layers[n]());
         lay(0);
         if (!still || !earthly) earthly = clodsPath(box, (x, y) => natural(x, y) || isSoil(at(x, y)), 0, null, new Path2D());
+        hollows.beyond(pen, left, top, earthly);
         pen.save();
         pen.clip(earthly);
         hollows.shade(pen, left, top);
