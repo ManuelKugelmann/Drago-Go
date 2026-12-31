@@ -6,7 +6,8 @@
 .errand-dragon { pointer-events: none; }
 .errand-dragon > canvas { display: block; width: 100% !important; height: 100% !important; }
 .errand-dragon::before { content: ''; position: absolute; z-index: -1; left: 22%; right: 22%; bottom: 5%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgb(20 12 8 / 0.55), transparent); }
-/* what one of them eats, over its head */
+/* what one of them eats, over its head, once it is there itself */
+.errand-dragon.awaited > .errand-eats { visibility: hidden; }
 .errand-eats { position: absolute; left: 50%; bottom: 97%; display: flex; flex-wrap: wrap-reverse; justify-content: center; width: max-content; max-width: calc(3 * var(--piece)); translate: -50% 0; }
 .errand-eats > img { width: var(--piece); height: var(--piece); object-fit: contain; filter: drop-shadow(0 2px 2px rgb(20 12 6 / 0.6)); }
 /* the basket, and before it what is in it */

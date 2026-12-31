@@ -27,7 +27,7 @@ import { layoutOf } from './layout.js';
 import { haveOf, potOf, questionsOf, shareOf } from './list.js';
 import { createSheet } from './sheet.js';
 
-const MOST_GUESTS = 4, PIECE = 0.3, CREEL = 0.66, EAT_MS = 2600, FULL_MS = 900; // metres: a piece, the basket; how long they eat, and until the next ones come
+const MOST_GUESTS = 4, PIECE = 0.3, CREEL = 0.66, EAT_MS = 2600, FULL_MS = 900, PAINTED_MS = 1500, NEXT_MS = 60; // metres: a piece, the basket; how long they eat, and until the next ones come; how long at most one of them is waited for, and from one to the next
 const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x}px;top:${y}px;width:${width}px;height:${height}px`; };
 
 /** friends: all that live here, each with its `growth`; friend: who came along; stock: what is in the basket. -> the place, see its end */
@@ -77,11 +77,18 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
         for (const { live, spot } of guests) glanceAt(live, spot, [basket, sheet.node, ...guests.filter((one) => one.spot !== spot).map((one) => one.spot)]);
     }
     const pictures = (good, many) => Array.from({ length: many }, () => thingPicture(GOODS[good].art));
+    /** One comes in with what it eats as soon as it is painted: food does not hang there alone. */
+    function comeIn({ spot, live }, nth, since = performance.now()) {
+        if (over || !spot.isConnected) return;
+        if (!live.head() && performance.now() - since < PAINTED_MS) { requestAnimationFrame(() => comeIn({ spot, live }, nth, since)); return; }
+        spot.classList.remove('awaited');
+        arrive([spot], 1, { after: nth * NEXT_MS });
+    }
     /** Those that eat this come in; the others have left. */
     function invite({ good, eaters, each }) {
         for (const { live, spot } of guests) { live.destroy(); spot.remove(); }
         guests = eaters.map((id, i) => {
-            const spot = element('div', 'errand-dragon'), eats = element('div', 'errand-eats'), dragon = friends.find((one) => one.id === id);
+            const spot = element('div', 'errand-dragon awaited'), eats = element('div', 'errand-eats'), dragon = friends.find((one) => one.id === id);
             eats.append(...pictures(good, each));
             spot.append(eats);
             screen.append(spot);
@@ -89,7 +96,7 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
             return { spot, eats, live: mountDragon(spot, dragon, { mood: 'curious', growth: dragon.growth, ground: true, facing: left ? 'right' : 'left', look: 'child', place: { name: 'cave-pantry', much: 0.8 } }) };
         });
         lay();
-        arrive(guests.map(({ spot }) => spot));
+        guests.forEach((guest, nth) => comeIn(guest, nth));
     }
     const show = (good, many) => has.replaceChildren(...pictures(good, many));
     function say(text) { says.textContent = heldNumbers(text ?? ''); says.hidden = !text; if (text) guests.at(-1)?.live.action('talk', { seconds: 1.8 }); }
