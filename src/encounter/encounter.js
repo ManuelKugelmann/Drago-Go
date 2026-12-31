@@ -435,7 +435,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             face = null; // the flat place is only seen as a whole
             if (!closed) { measure(); still(); }
         };
-        const deep = createMeetingStage(canvas, { id, vaulted, frame, light, season, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0, pose: standOf(dragon.look) });
+        const deep = createMeetingStage(canvas, { id, vaulted, frame, light, season, wind: weather.wind, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0, pose: standOf(dragon.look) });
         const placed = deep.catch((error) => { console.warn(error); return null; }).then((made) => {
             if (closed) { made?.leave(); return; }
             stage = made;
