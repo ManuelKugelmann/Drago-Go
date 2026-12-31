@@ -8,8 +8,8 @@ export const withUnits = (text) => text.replace(UNITS, `$1${HELD}`).replace(UNIT
 /** What is said with a number in it: "5 richtig", "6 von 8" and "12 Zügen" stay in one piece; a long word may go to the next line. A sign stays with what comes after it: a sum is cut in two before a sign only. */
 export const heldNumbers = (text) => withUnits(text).replace(/(\d) (?=\p{L}{2,10}(?!\p{L}))/gu, `$1${HELD}`).replace(/( |\u00a0)(von|mal) (?=\d)/g, `$1$2${HELD}`)
     .replace(/([ \u00a0][-+−·:=]) (?=[\d(−√]|\p{L}(?!\p{L}))/gu, `$1${HELD}`);
-/** "14 €", "8-mal", "1-€-Münze", "y-Wert", "f′(x)", a point "(3 | −2)" or "(−5|−5|−3)", "x = 5" and a short bracket of a sum, "(5x − 15)", stay in one piece. */
-const kept = (text) => withUnits(text).replace(/(\d)-(?=mal )/g, '$1\u2011').replace(/(\d)-€-/g, '$1\u2011€\u2011').replace(/(^|[^\p{L}\d])([nxyz])-(?=\p{Lu})/gu, '$1$2\u2011').replace(/f′(?=\()/g, 'f′\u2060').replace(/\|(?=[\u00a0−\d])/g, '|\u2060').replace(/(^|[^\p{L}\d])([cktxy]) = (?=−?\d)/gu, `$1$2${HELD}=${HELD}`).replace(/\([\dxp²³ +·:−]{3,12}\)/g, (bracket) => bracket.replaceAll(' ', HELD))
+/** "14 €", "8-mal", "1-€-Münze", "y-Wert", "f′(x)", a point "(3 | −2)" or "(−5|−5|−3)", "p = 0,25" and a short bracket of a sum, "(5x − 15)", stay in one piece. */
+const kept = (text) => withUnits(text).replace(/(\d)-(?=mal )/g, '$1\u2011').replace(/(\d)-€-/g, '$1\u2011€\u2011').replace(/(^|[^\p{L}\d])([nxyz])-(?=\p{Lu})/gu, '$1$2\u2011').replace(/f′(?=\()/g, 'f′\u2060').replace(/\|(?=[\u00a0−\d])/g, '|\u2060').replace(/(^|[^\p{L}\d])(\p{L}) = (?=−?\d)/gu, `$1$2${HELD}=${HELD}`).replace(/\([\dxp²³ +·:−]{3,12}\)/g, (bracket) => bracket.replaceAll(' ', HELD))
     .replace(/(\p{L}) ([-+·:−]) (?=\d)/gu, `$1 $2${HELD}`).replace(/(\d) (?=\p{Lu}\p{Ll}{2,11}(?!\p{L}))/gu, `$1${HELD}`);
 
 /** In maths tasks a number has a gap from a thousand on ("3 405"), as in notation.js; elsewhere it may be a year. task: anything with the task's `chapter`, a gate or a stone of a game, too. The digits of the binary system are no thousands. */
