@@ -231,11 +231,11 @@ void main() {
         if (u_white > 0.0) seen = snowed(seen, color.rgb, faces, color.a, u_light.rgb);
         seen = mix(seen + lamplight(color.rgb, faces, v_at) * color.a, color.rgb * u_pulse, shape.b);
     }
-    if (u_living > 0.5) { // light on the crests, in the colour of the hour; and the shadows of the clouds, which drift over all that is not sky
+    if (u_living > 0.5) { // light on the crests, in the colour of the hour; and the shadows of the clouds, which drift over all that is not sky at all
         seen += crest * 0.09 * u_light.rgb * color.a;
         seen *= 1.0 + 0.08 * falls;
         FINE vec2 on = v_on / v_far; // where it is seen in the window, not where it stands: the net of a painting is coarse, and a shadow that went by its depth would show every piece of it between a near trunk and the far haze
-        seen *= 1.0 - u_airs.z * (1.0 - moves.b) * smoothstep(0.25, 0.9, 0.5 + 0.5 * sin(on.x * 2.6 + on.y * 1.7 - u_airs.x)) * (0.5 + 0.5 * sin(on.x * 1.1 - on.y * 2.3 + 1.3));
+        seen *= 1.0 - u_airs.z * (1.0 - smoothstep(0.0, 0.05, moves.b)) * smoothstep(0.25, 0.9, 0.5 + 0.5 * sin(on.x * 2.6 + on.y * 1.7 - u_airs.x)) * (0.5 + 0.5 * sin(on.x * 1.1 - on.y * 2.3 + 1.3));
     }
     vec2 reach = mix(u_air, u_mist.xy, smoothstep(0.0, u_mist.z, length(max(max(u_field.xy - v_at.xz, v_at.xz - u_field.zw), 0.0))));
     gl_FragColor = vec4(mix(seen, u_haze * color.a * (1.0 - u_glow), smoothstep(reach.x, reach.y, v_far)), color.a * (1.0 - u_glow));
