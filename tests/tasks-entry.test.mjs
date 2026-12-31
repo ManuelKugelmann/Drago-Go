@@ -47,6 +47,13 @@ test('a fraction counts by its value, unless it is to be shortened', () => {
     assert.ok(!fits({ ...short, entry: entryOf(short) }, ['2', '4']));
 });
 
+test('two numbers with "und" between them count in either order, a remainder does not', () => {
+    const root = { input: 'choice', question: 'Zwischen welchen Zahlen liegt √50?', answer: '7 und 8', choices: ['7 und 8', '6 und 7', '8 und 9'] }, rest = { ...root, question: '23 : 5 = ?', answer: '4 Rest 3', choices: ['4 Rest 3', '3 Rest 4', '5 Rest 3'] };
+    const typed = (task, ...texts) => fits({ ...task, entry: entryOf(task) }, texts);
+    assert.ok(typed(root, '7', '8') && typed(root, '8', '7') && !typed(root, '7', '7') && !typed(root, '6', '7'));
+    assert.ok(typed(rest, '4', '3') && !typed(rest, '3', '4'));
+});
+
 test('what lies there to pick, what nobody knows exactly, and words are picked', () => {
     const pick = (question, answer, ...others) => entryOf({ input: 'choice', question, answer, choices: [answer, ...others] });
     assert.equal(pick('Welche Münze gibt es nicht?', '3 €', '2 €', '5 €'), null);

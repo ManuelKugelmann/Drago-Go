@@ -11,7 +11,8 @@ import { belowFigure, growFigure, solvedFigure, tenthsFigure } from './written-f
 
 const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶'];
 const PRIME_DENOMINATORS = [5, 7, 11, 13]; // sums of such fractions never need shortening
-const SHORT_FRACTIONS = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5], [3, 5], [1, 6], [5, 6], [3, 8], [5, 8]];
+const SHORT_FRACTIONS = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5], [3, 5], [1, 6], [5, 6], [3, 8], [5, 8], [7, 8], [4, 5], [2, 7], [3, 7], [5, 7], [2, 9], [4, 9], [7, 9], [3, 10], [7, 10], [5, 12], [7, 12]];
+const DRAWN_TO = 40; // parts of a strip that can still be told apart
 const PERCENTS = [5, 10, 20, 25, 50, 75];
 const TOPS = [1, 2, 3, 4, 6, 8, 9]; // share no factor with the prime denominators
 const TOP_PAIRS = [[1, 2], [1, 3], [2, 3], [3, 4], [1, 4], [2, 9], [3, 8], [4, 9], [2, 1], [3, 2], [4, 3], [9, 4]]; // no common factor
@@ -42,7 +43,15 @@ export function negativeTimes(random) {
     return tapped(random, `${bracketed(a)} · ${bracketed(b)} = ?`, whole(answer), [-answer, answer + a, answer - a].map(whole), signedTimesWhy(a, b));
 }
 
+const POWERS = [2, 3, 4, 5, 6, 7, 8, 9, 10].flatMap((base) => [2, 3, 4, 5, 6].map((exponent) => ({ base, exponent, value: base ** exponent, text: `${base}${SUPERSCRIPT[exponent]}` }))).filter(({ value }) => value <= 300);
+/** Two powers to compare, with neither the base nor the exponent in common; they come to about the same. */
+const COMPARED = POWERS.flatMap((one, n) => POWERS.slice(n + 1).filter(({ base, exponent, value }) => base !== one.base && exponent !== one.exponent && value < 2.5 * one.value && one.value < 2.5 * value).map((other) => [one, other]));
 export function power(random) {
+    if (!integer(random, 0, 3)) {
+        const pair = pick(random, COMPARED), [one, other] = integer(random, 0, 1) ? pair : [pair[1], pair[0]];
+        const larger = one.value === other.value ? null : one.value > other.value ? one : other, both = `${one.text} = ${one.value} und ${other.text} = ${other.value}.`;
+        return tapped(random, `Was ist mehr: ${one.text} oder ${other.text}?`, larger?.text ?? 'beides gleich', [one.text, other.text, 'beides gleich'], `${both} ${larger ? `${larger.value} ist mehr` : 'Beides ist gleich viel'}.`);
+    }
     const base = integer(random, 2, 13);
     const highest = base === 2 ? 6 : base === 3 || base === 10 ? 4 : base <= 5 ? 3 : 2;
     const exponent = integer(random, 2, highest), value = whole(base ** exponent), row = Array(exponent).fill(base).join(' · ');
@@ -83,9 +92,13 @@ export function fractionDivide(random) {
 
 export function shortenFraction(random) {
     const [top, bottom] = pick(random, SHORT_FRACTIONS);
-    const factor = integer(random, 2, 5);
+    const factor = integer(random, 2, bottom > 8 ? 5 : 9), figure = bottom * factor <= DRAWN_TO ? shortenedFigure(top, bottom, factor) : null;
+    if (!integer(random, 0, 2)) { // one number is there already
+        const under = top > 1 && integer(random, 0, 1), [from, to, by, right] = under ? [top * factor, top, bottom * factor, bottom] : [bottom * factor, bottom, top * factor, top];
+        return typed(`${top * factor}/${bottom * factor} = ${under ? `${top}/?` : `?/${bottom}`}`, right, `${from} : ${to} = ${factor}. ${under ? 'Oben' : 'Unten'} ist also durch ${factor} geteilt, ${under ? 'unten' : 'oben'} auch: ${by} : ${factor} = ${right}.`, figure);
+    }
     return tapped(random, `Kürze ${top * factor}/${bottom * factor} so weit wie möglich.`, `${top}/${bottom}`, [`${top}/${bottom + 1}`, `${top + 1}/${bottom + 1}`],
-        `Teile oben und unten durch ${factor}: ${top * factor} : ${factor} = ${top} und ${bottom * factor} : ${factor} = ${bottom}. Also ${top}/${bottom}.`, shortenedFigure(top, bottom, factor));
+        `Teile oben und unten durch ${factor}: ${top * factor} : ${factor} = ${top} und ${bottom * factor} : ${factor} = ${bottom}. Also ${top}/${bottom}.`, figure);
 }
 
 const padded = (hundredths) => (hundredths / 100).toFixed(2).replace('.', ',');

@@ -56,6 +56,10 @@ export function squareRoot(random) {
         const tenths = pick(random, [2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15]), square = tenths * tenths, side = decimal(tenths * 10);
         return tapped(random, `√${decimal(square)} = ?`, side, [decimal(tenths), decimal(tenths * 10 + 10)], `${tenths} · ${tenths} = ${square}. Zehntel mal Zehntel sind Hundertstel: ${side} · ${side} = ${decimal(square)}.`, rootFigure(tenths, decimal(square), side));
     }
+    if (!integer(random, 0, 2)) { // √50 is no whole number, but it is known where it lies
+        const low = integer(random, 2, 14), number = low * low + integer(random, 1, 2 * low), pair = (from) => `${from} und ${from + 1}`;
+        return tapped(random, `Zwischen welchen Zahlen liegt √${number}?`, pair(low), shuffled(random, [pair(low - 1), pair(low + 1), pair(Math.floor(number / 2))]), `${low} · ${low} = ${low * low} und ${low + 1} · ${low + 1} = ${(low + 1) ** 2}. ${number} liegt dazwischen.`);
+    }
     const at = integer(random, 2, 28), root = at <= 20 ? at : (at - 18) * 10, square = whole(root * root), small = root / 10; // 2 to 20, then 30, 40 ... 100
     return typed(`√${square}`, root, at <= 20 ? `Welche Zahl mal sich selbst ist ${square}? ${root} · ${root} = ${square}.` : `${small} · ${small} = ${small * small}, also ${root} · ${root} = ${square}.`, rootFigure(root, square));
 }
@@ -69,7 +73,18 @@ export function squareEquation(random) {
 }
 
 // A right triangle with whole sides: the hypotenuse or one of the legs is asked.
+const SORTS = [['spitzwinklig', 'weniger', 'kleiner'], ['rechtwinklig'], ['stumpfwinklig', 'mehr', 'größer']];
 export function pythagoras(random) {
+    const way = integer(random, 0, 5);
+    if (way === 0) { // turned round: the three sides say whether there is a right angle
+        const [a, b, c] = pick(random, TRIPLES.filter((one) => one[2] <= 26)), long = c + pick(random, [-1, 0, 0, 1, 2].filter((more) => c + more > b && c + more < a + b)), squares = a * a + b * b, [name, much, angle] = SORTS[Math.sign(long - c) + 1];
+        return tapped(random, `Seiten: ${a}\u00a0cm, ${b}\u00a0cm, ${long}\u00a0cm.  Das Dreieck ist …`, name, SORTS.map(([one]) => one), `${a}² + ${b}² = ${squares}, und ${long}² = ${long * long}${much ? ` ist ${much}. Der größte Winkel ist ${angle} als 90°` : ' ist gleich viel. Dann ist ein Winkel 90°'}.`);
+    }
+    if (way === 1) { // the squares themselves
+        const [first, second] = [integer(random, 5, 60), integer(random, 5, 60)], sum = first + second;
+        return integer(random, 0, 1) ? typed(`Rechtwinkliges Dreieck: a² = ${first}, b² = ${second};  c²`, sum, `Die Quadrate der kurzen Seiten zusammen: ${first} + ${second} = ${sum}.`)
+            : typed(`Rechtwinkliges Dreieck: c² = ${sum}, a² = ${first};  b²`, second, `b² = c² − a² = ${sum} − ${first} = ${second}.`);
+    }
     const place = integer(random, 0, 2) ? null : pick(random, TRIANGLE_PLACES), [a, b, c] = pick(random, TRIPLES.filter((one) => one[2] <= (place?.most ?? Infinity)));
     const long = place ? place.asks === 'c' : integer(random, 0, 1) === 1;
     const lying = place ? [a, b] : [b, a], names = [`${place ? 'a' : 'b'} = ${lying[0]}`, `${place ? 'b' : 'a'} = ${lying[1]}`, `c = ${c}`]; // out there a lies on the ground and b goes up

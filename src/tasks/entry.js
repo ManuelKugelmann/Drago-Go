@@ -21,12 +21,13 @@ export function entryOf(task) {
     return { ...right, signs: ['−', ','].filter((sign) => task.choices.some((choice) => cut(choice).numbers.some((number) => number.includes(sign)))) };
 }
 
-/** typed: what the child wrote, one text for every number. A fraction counts by its value, except where it is to be shortened. */
+/** typed: what the child wrote, one text for every number. A fraction counts by its value, except where it is to be shortened; "7 und 8" is as right as "8 und 7". */
 export function fits(task, typed) {
     const { between, numbers } = task.entry, given = typed.map((text) => (/^−?\d+(,\d+)?$/.test(text) ? valueOf(text) : NaN)), right = numbers.map(valueOf);
     if (given.length !== right.length || given.some(Number.isNaN)) return false;
     if (between.join('') === '/' && !task.question.startsWith('Kürze')) return given[1] !== 0 && Math.abs(given[0] * right[1] - given[1] * right[0]) < 1e-9;
-    return given.every((number, i) => Math.abs(number - right[i]) < 1e-9);
+    const [mine, theirs] = between[1] === ' und ' ? [given, right].map((all) => all.toSorted((a, b) => a - b)) : [given, right];
+    return mine.every((number, i) => Math.abs(number - theirs[i]) < 1e-9);
 }
 
 /** What is being written: a text for every number of the answer, and which of them it is just now. */

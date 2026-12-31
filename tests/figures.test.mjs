@@ -122,8 +122,9 @@ test('fractions and graphs show what the task says', () => {
     for (let n = 0; n < 300; n++) {
         const sum = MATHS_GENERATORS.fractionSums(random), [row] = sum.figure.rows, [top, bottom] = numbersIn(sum.answer);
         assert.ok(row.of === bottom && row.first + (row.second ?? 0) - (row.gone ?? 0) === top, sum.question);
-        const [fine, coarse] = MATHS_GENERATORS.shortenFraction(random).figure.rows;
-        assert.equal(fine.first * coarse.of, coarse.first * fine.of);
+        const short = MATHS_GENERATORS.shortenFraction(random), parts = Math.max(...short.question.match(/\d+/g).map(Number)); // so many can no longer be told apart: no drawing then
+        assert.equal(!short.figure, parts > 40, short.question);
+        if (short.figure) assert.equal(short.figure.rows[0].first * short.figure.rows[1].of, short.figure.rows[1].first * short.figure.rows[0].of);
         const cross = MATHS_GENERATORS.lineCross(random), at = Number(cross.answer);
         assert.ok(cross.figure.point[0] === at && cross.figure.curves.every((curve) => Math.abs(value(curve, at) - cross.figure.point[1]) < 1e-9), cross.question);
         const slope = MATHS_GENERATORS.slope(random), [a, b] = slope.figure.legs;

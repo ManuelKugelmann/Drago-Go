@@ -24,7 +24,7 @@ export const URN_COLOURS = [
 ];
 
 // Right triangles with whole sides: the two legs, then the hypotenuse.
-export const TRIPLES = [[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17], [9, 12, 15], [12, 16, 20], [7, 24, 25], [20, 21, 29], [10, 24, 26], [15, 20, 25]];
+export const TRIPLES = [[3, 4, 5], [5, 12, 13], [6, 8, 10], [8, 15, 17], [9, 12, 15], [12, 16, 20], [7, 24, 25], [20, 21, 29], [10, 24, 26], [15, 20, 25], [12, 35, 37], [18, 24, 30], [16, 30, 34], [21, 28, 35], [15, 36, 39], [24, 32, 40], [30, 40, 50]];
 
 // A root written as a power: base, the exponent as the player reads it, its denominator, the root; then how often the root is taken times itself, if more than once.
 export const ROOT_POWERS = [

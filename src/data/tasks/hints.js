@@ -179,6 +179,10 @@ export const RULE_HINTS = {
 // [pattern on the question, line], the first that fits (src/tasks/help.js).
 const ELSE = /^/;
 export const MATHS_HINTS = {
+    power: [[/mehr/, 'Rechne beide aus. Die kleine Zahl sagt, wie oft die große dasteht.']],
+    shortenFraction: [[/\?/, 'Eine neue Zahl steht schon da. Durch wie viel ist dort geteilt worden?']],
+    squareRoot: [[/^Zwischen/, 'Welche Quadratzahl liegt knapp darunter und welche knapp darüber?']],
+    pythagoras: [[/^Seiten/, 'Zähl die Quadrate der kurzen Seiten zusammen. Ist das der längsten mehr?']],
     binary: [[/Nach/, 'Rechne ins Zehnersystem um, zähl 1 dazu und schreib es wieder mit 0 und 1.']],
     periodic: [[/gerundet/, 'Teil weiter bis zur dritten Stelle nach dem Komma. Sie sagt dir, wie du rundest.']],
     pointedSurfaces: [[/^Kugel/, 'Bei der Kugel ist die Oberfläche 4 · r² · π. Teil also zuerst durch 4.']],
