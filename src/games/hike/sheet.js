@@ -3,12 +3,14 @@
 import { artPath } from '../../art.js';
 import { HIKE_GROWN, HIKE_LOOKS } from '../../data/hike.js';
 import { letGo, unpacked } from '../../unpacked.js';
+import { junctionsOf } from './junction.js';
 import { contours } from './land.js';
 
 const INK = '#4c3826', PAPER = '#fdf5dc';
 const UNIT = [62, 112], PLACES = 19;   // px between two crossings at least and at most; so many of these squares fill a window if they can
 const CLOSEST = 48, FEWEST = 12.5;      // in a very small window they stand closer, never closer than a finger is wide: fewer squares hold no net of ways
 const SHADED = 3;                      // px of the window for one point of the colours
+const PLACE_PX = 6;                    // px from the middle of a crossing to the outline of its trodden place at least
 const LIGHT = [-0.62, -0.62];          // where it comes from
 const ROOFS = ['#b5573c', '#a34a35', '#c06a45', '#8f5a48'], FIELDS = [['#e6cf86', '#cdae5f'], ['#c9cf83', '#a9b063'], ['#dcb878', '#bf9553']];
 
@@ -60,7 +62,6 @@ export function paintMap(canvas, hike, { width, height, pictures, letters, font 
     land.bridges.forEach(bridge);
     const standing = [...woods.map((tree) => ({ ...tree, draw: plant })), ...houses.map((one) => ({ ...one, draw: house })), ...[...seats].map(([id, seat]) => ({ ...seat, y: seat.y + 0.18, sign: id === home ? 'home' : id === market ? 'market' : signs.get(id), draw: sign }))];
     standing.sort((a, b) => a.y - b.y).forEach((one) => one.draw(one));
-    crossings();
     tags.forEach(({ x, y, text }) => write(text, ...at({ x, y }), writing(unit), INK, 4.5));
     rose();
     folds();
@@ -130,11 +131,15 @@ export function paintMap(canvas, hike, { width, height, pictures, letters, font 
         for (const [dx, dy, long] of [[-0.14, -0.1, 0.16], [0.08, 0, 0.24], [-0.06, 0.11, 0.15]]) { line([0, 0.25, 0.5, 0.75, 1].map((t) => ({ x: x + dx + (t - 0.5) * long, y: y + dy + Math.sin(t * Math.PI * 2) * 0.013 }))); stroke(look.shore, 1.2); }
         ctx.restore();
     }
-    /** A road is wider and has another colour, as on printed maps. */
+    /** A road is wider and has another colour, as on printed maps; where ways meet the ground is trodden (junction.js), and a road runs on through where a path meets it. */
     function ways() {
-        const wide = (way) => unit * (way.road ? 0.088 : 0.062);
+        const wide = (way) => unit * (way.road ? 0.088 : 0.062), worn = junctionsOf(land, PLACE_PX / unit).flatMap(({ place, corners }) => [place, ...corners]), shape = ({ outline }) => { line(outline); ctx.closePath(); };
         for (const way of land.ways) { line(way.points); stroke(look.edge, wide(way) + 2.4); }
-        for (const way of land.ways) { line(way.points); stroke(way.road ? look.road : look.way, wide(way)); }
+        for (const one of worn) { shape(one); stroke(look.edge, 2.4); }
+        for (const road of [false, true]) {
+            for (const way of land.ways) if (Boolean(way.road) === road) { line(way.points); stroke(road ? look.road : look.way, wide(way)); }
+            for (const one of worn) if (one.road === road) { shape(one); fill(road ? look.road : look.way); }
+        }
     }
     function bridge({ x, y, turn }) {
         const [px, py] = at({ x, y }), long = unit * 0.1, side = unit * 0.062;
@@ -153,7 +158,6 @@ export function paintMap(canvas, hike, { width, height, pictures, letters, font 
         shape([[-1.15, -0.1], [-0.6, -1.15], [0.75, -0.8], [0.25, 0.35]], roof);
         shape([[0.75, -0.8], [1.35, 0], [1.15, -0.02]], roof);
     }
-    function crossings() { for (const node of land.nodes.values()) { ctx.beginPath(); ctx.arc(...at(node), Math.max(5, unit * 0.064), 0, 7); fill('#fffaf0'); stroke(look.edge, 2.2); } }
     function rose() {
         const [x, y] = at(land.rose), size = unit * 0.56, half = size / 2 + unit * 0.1;
         ctx.beginPath(); ctx.arc(x, y, half * 1.24, 0, 7); ctx.globalAlpha = 0.72; fill(PAPER); ctx.globalAlpha = 1;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { NEEDED, TUNNELS, apply, isWon, levelFor, newRound, reckoned, signText } from '../src/games/maze/rules.js';
-import { GROUND, SHEET, START, doorRoom, doorsAt, onGround, rocksAt, signsAt, sizeAt, stopsAt, trail } from '../src/games/maze/layout.js';
+import { GROUND, SHEET, START, doorRoom, doorsAt, onGround, rocksAt, signsAt, sizeAt, stopsAt, trail, waysIn } from '../src/games/maze/layout.js';
 import { CAVES, MAZE_BY_GRADE, MAZE_TEXT, SHINE, seenBehind } from '../src/data/maze.js';
 import { WAYS_IN } from '../src/data/mazeWalls.js';
 import { seeded } from './seeded.mjs';
@@ -119,14 +119,24 @@ test('everything stands on the sheet, and signs keep clear of each other, the dr
             assert.ok(Math.abs(x - START[0]) > 90 || y < START[1] - 110, 'not where the dragon starts');
         });
         for (const many of [2, 3, 4, 5]) {
-            const [way, ...forks] = trail(count, many);
-            assert.equal(forks.length, many);
-            for (const fork of forks) assert.deepEqual(fork[0], way.at(-1), 'every fork begins where the way ends');
-            for (const [x, y] of [way, ...forks].flat()) assert.ok(Math.abs(x) < GROUND.reach && y >= 0 && y <= GROUND.deep, `${x} ${y} lies on the ground`);
+            const [way, ...branches] = trail(count, many), thresholds = doorsAt(many).map(onGround), far = ([x, y], [toX, toY]) => Math.hypot(toX - x, toY - y);
+            assert.equal(branches.length, many - 1, 'the trail runs on to one opening, a branch leads to each of the others');
+            assert.deepEqual([way, ...branches].map((one) => one.at(-1)).sort(), [...thresholds].sort(), 'every opening is reached');
+            const leaves = branches.map(([first]) => first);
+            const off = ([x, y], [fromX, fromY], [toX, toY]) => { const t = Math.min(1, Math.max(0, ((x - fromX) * (toX - fromX) + (y - fromY) * (toY - fromY)) / ((toX - fromX) ** 2 + (toY - fromY) ** 2 || 1))); return far([x, y], [fromX + t * (toX - fromX), fromY + t * (toY - fromY)]); };
+            for (const leave of leaves) assert.ok(Math.min(...way.slice(1).map((point, index) => off(leave, way[index], point))) < 3, 'a branch begins on the trail');
+            for (const [index, leave] of leaves.entries()) for (const other of leaves.slice(index + 1)) assert.ok(far(leave, other) > 30, 'never two branches out of one point');
+            for (const [x, y] of [way, ...branches].flat()) assert.ok(Math.abs(x) < GROUND.reach && y >= 0 && y <= GROUND.deep, `${x} ${y} lies on the ground`);
         }
     }
     assert.equal(sizeAt(START[1]), 1);
     for (const many of [2, 3, 4, 5]) {
+        // the way the dragon takes into an opening: from where it stands last, never back down, to that threshold
+        for (const count of [1, 2, 3]) waysIn(count, many).forEach((way, door) => {
+            assert.deepEqual(way[0], stopsAt(count).at(-1));
+            assert.deepEqual(way.at(-1), doorsAt(many)[door]);
+            assert.ok(way.every(([, y], index) => !index || y <= way[index - 1][1]), `opening ${door + 1} of ${many} after ${count} signs`);
+        });
         const doors = doorsAt(many), wide = doorRoom(many);
         assert.equal(doors.length, many);
         assert.ok(doors.every(([x, y], i) => sizeAt(y) >= 0.5 && sizeAt(y) < 0.6 && x - wide / 2 > -8 && x + wide / 2 < SHEET.wide + 8 && (!i || x - doors[i - 1][0] >= wide)), `${many} openings beside each other`);

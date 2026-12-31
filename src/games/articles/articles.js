@@ -47,7 +47,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     }
     for (const [name, art] of [['sign', 'sort/sign'], ['board', 'sort/word']]) place.style.setProperty(`--${name}`, artUrl(art));
     const spot = board.querySelector('.sort-dragon');
-    // The dragon goes to a sign (index), or home to the fork (null), along the way and from bend to bend. glad: it hops once more when it is there.
+    // The dragon goes to a sign (index), or home to the fork (null), along the way and round its bends. glad: it hops once more when it is there.
     let before = null, legs = []; // the sign it stands before; the pieces of its way it has not begun yet
     function go(index, glad = false) {
         legs.forEach(clearTimeout);
@@ -68,6 +68,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         spot.classList.add('hops');
     }
     stand(spot, (meadow) => meadow.start);
+    spot.style.setProperty('--legs', LEGS);
     const way = lights(items.length); // a lamp for every word
     way.node.classList.add('sort-dots');
     count(way.node); // in the bubble's lower edge
