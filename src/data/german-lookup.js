@@ -12,6 +12,7 @@ const NTH = ['erste', 'zweite', 'dritte', 'vierte'];
 const LISTS = [
     [1, 2, 3, 'Affe Ball Clown Dach Esel Fisch Gabel Hund Igel Jacke Katze Lampe Maus Nase Ofen Pilz Qualle Rabe Sonne Tisch Uhr Vogel Wolke Zebra'],
     [1, 2, 3, 'Apfel Birne Dose Ente Feder Garten Hase Insel Junge König Löwe Mond Nest Oma Pferd Regen Schule Tasse Vater Wald Zaun'],
+    [1, 2, 3, 'Ameise Banane Computer Dorf Elefant Feuer Geige Hexe Idee Jahr Kuh Lied Mutter Nacht Ohr Pinguin Quark Rock Sack Telefon Urlaub Veilchen Wind Ziel'],
     ...['Bach Berg Bild Blatt Boden Brot Burg', 'Hafen Heft Hilfe Hof Hunger', 'Kamm Keller Kind Klasse Knopf Kopf Kreis Kuchen', 'Salz Schaf Seife Sieb Sofa Spiel Stein Suppe', 'Tafel Teller Tiger Topf Traum Tulpe',
         'Faden Fenster Finger Flasche Foto Frosch Fuchs', 'Gans Geld Giraffe Glas Gold Gras Gurke', 'Land Leiter Licht Loch Luft', 'Mantel Meer Milch Motor Musik', 'Nadel Nebel Nilpferd Note Nuss',
         'Papier Perle Pinsel Platz Post Preis Puppe', 'Rad Regal Ring Rose Ruder', 'Wand Wecker Wiese Wolle Wurm', 'Zahn Zelt Ziege Zoo Zucker'].map((words) => [2, 3, 5, words]),
