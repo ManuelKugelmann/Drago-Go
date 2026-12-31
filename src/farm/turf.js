@@ -35,9 +35,9 @@ function turfBefore(row, shape, seed) {
     return canvas;
 }
 
-const GRASS = 0.27, before = new Map(); // units high; the pictures by the name of what stands behind them
+const GRASS = 0.27, RUNS_OUT = 0.11, before = new Map(); // units: how high, and over how much of that it runs out into the ground; the pictures by the name of what stands behind them
 /** Such a piece in the scene, before the foot of what is built. land: of the hill; name: of the thing; at: [x, z] of its foot; wide: units; seed: which piece; row: of turfRow(); light: of the hour (data/light.js) */
 export function layGrass(land, name, { at: [x, z], wide, seed }, row, light) {
     const picture = before.get(name) ?? before.set(name, turfBefore(row, wide / GRASS, seed)).get(name);
-    land.stage.sheet(`${name}-grass`, { at: [x, land.height(x, z), z + 0.01], width: wide, height: GRASS, below: 0.24, picture, onTop: true, shared: true, light: light.place.map((one, i) => one * (LIT[i] ?? 1)) });
+    land.stage.sheet(`${name}-grass`, { at: [x, land.height(x, z), z + 0.01], width: wide, height: GRASS, below: 0.24, picture, foot: RUNS_OUT, tufts: true, onTop: true, shared: true, light: light.place.map((one, i) => one * (LIT[i] ?? 1)) });
 }

@@ -34,7 +34,7 @@ export const YARDS = {
     upright: {
         across: 4.5, most: 1.3, dragon: [-1.18, -1.35], well: [0.78, -1.6], rows: { x: 0, z: -0.32, wide: 0.78, deep: 0.76 }, bucket: 0.62,
         steps: [{ z: -3.1, high: 0.7, sway: [0.16, 0.8, 1.1] }],
-        path: [[-0.5, 4.4], [-0.35, 3.1], [0.1, 2], [0.3, 0.9], [0.55, -0.3], [0.78, -1.3]],
+        path: [[-0.5, 4.4], [-0.35, 3.1], [0.1, 2], [0.3, 0.9], [0.55, -0.3], [0.78, -1.3], [0.8, -1.8]], // it ends behind the foot of the well
         plants: [
             { art: 'farm/sunflowers', x: -1.75, z: -2.75, height: 1.9 }, { art: 'farm/beans', x: 1.2, z: 2.4, height: 1.2 }, { art: 'encounter/grass', x: -0.45, z: -2.8, height: 0.36 }, { art: 'encounter/flowers', x: 2.1, z: -2.6, height: 0.5 },
             { art: 'encounter/flowers', x: -1.85, z: 1.9, height: 0.5 }, { art: 'garden/plant-2', x: -1.45, z: 3.1, height: 0.9 }, { art: 'encounter/grass', x: 0.75, z: 3.3, height: 0.36 },
