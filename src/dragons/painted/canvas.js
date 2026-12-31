@@ -144,7 +144,7 @@ export function walkOf(dragon, { mood = natureOf(dragon), growth, fed, runs } = 
 }
 
 /** next() paints one picture of the loop; while the pictures are still loading it paints nothing and says there is more to come. */
-export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, larger = 1, sharp = false, ...options } = {}, onFail, solid = null) {
+export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, larger = 1, sharp = false, patient = STRIP_MS, ...options } = {}, onFail, solid = null) {
     const walk = action === 'walk' ? walkOf(dragon, options) : null, body = bodyOf(dragon, options);
     if (walk) options.mood ??= natureOf(dragon);
     const canvas = document.createElement('canvas'), pixels = Math.round(size * Math.min(larger * (window.devicePixelRatio || 1), sharp && !littleRoom() && detail('scene') < PLAIN_FROM ? STILL_RATIO : STRIP_RATIO));
@@ -163,7 +163,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
         still = pictures;
         waits = false;
     };
-    const late = solid && !solid.alone && setTimeout(meanwhile, STRIP_MS);
+    const late = solid && !solid.alone && setTimeout(meanwhile, patient);
     const paint = (onto, shape, i, marks) => {
         const ctx = onto.getContext('2d');
         ctx.save();

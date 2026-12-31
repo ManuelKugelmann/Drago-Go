@@ -22,7 +22,7 @@ import { createLoop } from '../loop.js';
 import { blendLight } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
 import { smooth } from '../scene3d/ground.js';
-import { createHillside } from '../scene3d/hillside.js';
+import { canvasWide, createHillside } from '../scene3d/hillside.js';
 import { asSignpost, lightSigns } from '../signpost.js';
 import { closed } from '../storage/learned.js';
 import { waterSum } from '../tasks/water.js';
@@ -117,7 +117,7 @@ export async function openWell({ friend, grade, thirsty }) {
             const all = yard.spots.map((spot) => boxOf(spot, yard.bucket * 1.2, yard.bucket)), left = Math.min(...all.map((box) => box.left)), top = Math.min(...all.map((box) => box.top));
             lay(out, { left, top, width: Math.max(...all.map((box) => box.left + box.width)) - left, height: Math.max(...all.map((box) => box.top + box.height)) - top });
         }
-        function standDragon() { const [x, z] = yard.dragon, { x: left, y, unit } = place.land.pxOf([x, place.land.height(x, z), z]); const tall = DRAGON * unit; place.stand({ x: left, y, tall }); mouth = [left + MOUTH[0] * tall, y - MOUTH[1] * tall]; balloon.again(); }
+        function standDragon() { const [x, z] = yard.dragon, { x: left, y, unit } = place.land.pxOf([x, place.land.height(x, z), z]); const tall = DRAGON * unit; place.stand({ x: left, y, tall }); spot.style.width = `${canvasWide(tall)}px`; mouth = [left + MOUTH[0] * tall, y - MOUTH[1] * tall]; balloon.again(); }
         function layFlat() {
             row.replaceChildren(...Array.from({ length: full }, () => { const one = Object.assign(document.createElement('canvas'), { width: 120, height: 120 }); one.getContext('2d').drawImage(pictures.full, 0, 0, 120, 120); return one; }));
             lay(out, { left: row.offsetLeft, top: row.offsetTop, width: row.offsetWidth, height: row.offsetHeight });
@@ -165,7 +165,7 @@ export async function openWell({ friend, grade, thirsty }) {
         out.addEventListener('click', () => { if (settle.locked() || over || up !== null || waiting || !full) return; full--; flying.delete(full); emit('well:pour'); shown(); });
         go.addEventListener('click', () => { if (!over && count() === full) settle.check(full); });
         back.addEventListener('click', () => leave(0));
-        const goFlat = () => { place = mouth = null; screen.classList.remove('deep'); crank.replaceChildren(pictures.well); lay(crank, { left: screen.clientWidth * 0.5, top: screen.clientHeight * 0.28, width: 150, height: 207 }); layFlat(); };
+        const goFlat = () => { place = mouth = null; screen.classList.remove('deep'); spot.style.width = ''; crank.replaceChildren(pictures.well); lay(crank, { left: screen.clientWidth * 0.5, top: screen.clientHeight * 0.28, width: 150, height: 207 }); layFlat(); };
         const plants = FIELD_PLANTS.filter(({ art, z }) => z < BEHIND && art !== 'farm/well'), grown = Object.values(YARDS).flatMap((one) => one.plants).map(({ art }) => art);
         const shape = (hill, seen, low, ends) => { const { steps } = yardIn(seen); return { height: stepped(hill, steps), step: NET, rowsAt: rowsBetween(steps, { ...ends, step: NET }) }; };
         const ready = createHillside(canvas, { light, plants, arts: [...new Set([SOIL, ...TURF, ...WALL_ARTS, ...grown])], far: farBehind('field'), shape, laid, lost: goFlat }).then((made) => {

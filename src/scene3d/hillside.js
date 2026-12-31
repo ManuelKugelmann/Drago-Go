@@ -19,6 +19,8 @@ import { windowCamera } from './maths.js';
 import { createStage } from './stage.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
+/** How wide the live dragon's canvas is, CSS px, so that it is painted just as large as it is shown where it stands `tall` px high. */
+export const canvasWide = (tall) => Math.ceil((tall / FIGURE) * LIVE_ASPECT);
 const LOW_PX = 480; // a window this low shows only the slope
 const HOP_SECONDS = 0.8;
 const BEFORE_FAR = 0.1, OF_ITS_OWN = [1, 1, 1]; // the light of the magic sun hangs so far before the painting, and no hour changes it
