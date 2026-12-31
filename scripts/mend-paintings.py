@@ -2,8 +2,10 @@
   mountain-wide  a second, faint outline over the highest peak: cloud from around it stands there
   ice-wide       its lines had stairs: they are smoothed along their own way, what glitters stays; loose ends of lines in the openings are gone, and so is
                  what looked like the name of a painter; no pale band across the feet of the pillars, where the front layer ends on the ground
-  desert-wide    where the sides are joined on: one horizon without a step, lines of dunes run out instead of stopping, no wedge of another tone
-  town-wide      beside both joins the pavement of the middle walks on, instead of ending at a kerb that lies higher; one edge of shade, one straight wall
+  desert-wide    where the sides are joined on: one horizon without a step, lines of dunes run out instead of stopping, no wedge of another tone; no clouds of mere
+                 lines, no shadow without a thing, no pale rim over the cactus
+  town-wide      beside both joins the pavement of the middle walks on, instead of ending at a kerb that lies higher; one edge of shade, one straight wall; the roof
+                 at the left join ends at a board instead of a torn edge, and the wall behind it goes on
   fire-wide      no ink lines across the clouds, their edges soft; moon, stars and mountains as they were
   desert         the cactus stands on its dune again, with its foot and its shadow (encounter-desert.webp); its distance (desert.json) is that of the dune
   fire           the boulders stand on the ground again: shadows and small stones at their feet, out of the painting in one piece (encounter-fire.webp)
@@ -37,6 +39,12 @@ RUNS_OUT = (((534, 782), (636, 783)), ((524, 826), (578, 848)), ((2180, 743), (2
 STAINS = (  # the wedge of another tone, and what is left of the step beside the horizon
     (((2212, 640), (2247, 634), (2285, 627), (2330, 617), (2360, 640), (2345, 692), (2212, 692)), (2130, 641, 2430, 760)),
     (((562, 596), (582, 596), (582, 610), (562, 610)), (536, 585, 606, 610)), (((562, 619), (580, 619), (580, 629), (562, 629)), (536, 619, 606, 645)),
+    # two clouds that were only lines, the pale rim over the cactus, a shadow that nothing throws, and a line that belongs to no dune
+    (((1233, 524), (1239, 520), (1250, 512), (1266, 510), (1272, 508), (1277, 498), (1290, 493), (1305, 495), (1315, 505), (1321, 515), (1332, 519), (1345, 526), (1358, 527), (1376, 536), (1374, 540), (1340, 539), (1300, 536), (1272, 530), (1242, 531)), (1240, 470, 1400, 545)),
+    (((1842, 547), (1870, 539), (1885, 537), (1898, 536), (1905, 528), (1913, 527), (1922, 533), (1926, 536), (1934, 537), (1932, 542), (1900, 543), (1880, 545), (1848, 554)), (1830, 500, 1934, 575)),
+    (((1319, 563), (1322, 552), (1327, 545), (1336, 544), (1342, 548), (1345, 556), (1342.5, 555), (1339, 550.5), (1334, 549.2), (1330, 549.6), (1326, 551.3), (1322.8, 555), (1320.5, 560)), (1300, 520, 1370, 546)),
+    (((1028, 785), (1042, 783), (1130, 828), (1132, 839), (1118, 840), (1045, 814), (1030, 802)), (1005, 765, 1155, 846)),
+    (((1016, 1097), (1086, 1054), (1090, 1058), (1020, 1103)), (1000, 1035, 1105, 1115)),
 )
 VANISHING = (1465, 698)  # where the kerbs of the town meet
 PAVING = (  # beside both joins the pavement of the middle walks on: above: how steeply its upper edge falls away from the middle; nearer: so many times as large; band: columns in which the seam may lie; shade: polygon in the tone of (from a box, to a box)
@@ -45,6 +53,10 @@ PAVING = (  # beside both joins the pavement of the middle walks on: above: how 
 )
 JOINT = (0.3, 0.38, 0.36)  # how much darker the line between two pavings is: red, green, blue
 SHADE = (((694, 1150), (640, 1152), (585, 1172), (548, 1215), (500, 1290), (470, 1344), (694, 1344)), (560, 1200, 660, 1300), (700, 1170, 760, 1260))  # the shadow of the house goes on beyond the left join
+CORNER = dict(  # where the roof on the left meets the wall of the next house it was torn off: the wall and its beams go on up to one straight edge with a board on it; px
+    wall=((676, 203), (680, 207), (703, 231), (704, 262), (699, 283), (693, 279), (665, 256)), eave=((677, 204), (722, 250)), shade=((0.655, 0.482, 0.435), (0.698, 0.561, 0.49)), cream=((666, 283), (677, 308), (677, 322), (663, 322), (663, 300)),
+    beam=((667, 257), (694, 280), (700, 285), (700, 306), (685, 295), (666, 281)), slant=((667, 282), (685, 296), (690.5, 316), (677.6, 316)), tones=dict(cream=(668, 330, 676, 360), beam=(696, 292, 706, 300), slant=(686, 328, 692, 336)),
+    lines=(((667, 256.9), (694.3, 279.9), (701, 285.6)), ((667, 281.6), (685.7, 295.7), (693, 301.3)), ((669, 286), (675.2, 308), (677.6, 316.5)), ((685.3, 296.5), (690.8, 316.5)), ((663.5, 308), (663.5, 322))), edge=((677.5, 204), (662, 322), (656.8, 373)), ink=(0.2, 0.08, 0.03))
 WALL = dict(at=691, rows=(728, 1096), own=704, wide=16)  # its edge there: column, rows, from which column on it is whole, px
 RIDGE = ((0, 604), (105, 564), (298, 616), (390, 584), (477, 620), (564, 601), (632, 610), (676, 602), (793, 645), (824, 630), (874, 626), (905, 645), (992, 579), (1096, 579), (1214, 657), (1307, 626), (1381, 647), (1592, 625), (1649, 625), (1697, 608), (1829, 641), (1926, 660), (2048, 635))  # the mountains of the fire land against the sky
 SKY = dict(clear=9, line=13, dark=0.13, wide=2, calm=7, crisp=0.6, star=0.05)  # px above the ridge that stay; px: thinner than this is a line, from this share darker than beside it; px around it; px: an edge is smoothed over so much; how much crisper it is made then; a star is so much lighter than beside it
@@ -210,7 +222,16 @@ def straight_wall(colour, at, rows, own, wide):
 def town():
     colour = shaded(painting('town-wide-behind'), *SHADE)
     for one in PAVING: colour = walks_on(colour, **one)
-    yield 'town-wide-behind', straight_wall(colour, **WALL)
+    yield 'town-wide-behind', corner(straight_wall(colour, **WALL), **CORNER)
+
+
+def corner(colour, wall, eave, shade, cream, beam, slant, tones, lines, edge, ink):
+    (x, y), (right, low) = eave; ys, xs = np.mgrid[0:colour.shape[0], 0:colour.shape[1]]; away = ((ys - y) * (right - x) - (xs - x) * (low - y)) / np.hypot(right - x, low - y)
+    much = np.clip((away - 4) / 30, 0, 1)[..., None]; dark, light = np.float32(shade); done = laid(colour, wall, np.float32(dark * (1 - much) + light * much), 0.8); toned = lambda name: np.full_like(colour, median(colour, tones[name]))
+    for points, name in ((cream, 'cream'), (slant, 'slant'), (beam, 'beam')): done = laid(done, points, toned(name), 0.6)
+    for line in lines: done = drawn(done, line, 1, ink, 1)
+    beside = lambda px: [(x + px, y) for x, y in edge]; (first, top), = edge[:1]; board = [*edge, *beside(5)[:0:-1], (first + 4.6, top + 4.7)]; done = drawn(laid(done, board, toned('beam'), 0.5), [*board, board[0]], 1, ink, 1)
+    right = soft(np.float32(xs > np.interp(ys, [y for _, y in edge], [x for x, _ in edge]) - 1), 0.5)[..., None]; return colour * (1 - right) + done * right
 
 
 def clear_sky(colour):

@@ -37,12 +37,13 @@ const stone = (x, z) => ({ art: 'encounter/stone-flat', x, z, wide: 1.7, top: 0.
 // does not suit its colour (scene3d/shadow.js).
 // shade: a card stands in the shade of the place: so much of the red, green and blue light reaches it.
 const WOODS = [0.62, 0.68, 0.7];
+const ALLEY = [0.88, 0.8, 0.9]; // the warm light between the walls of the town, in which grass is as dull as the leaves there
 const SNOW_BUSH = 'adventure/snow-bush'; // the berry bush with snow on it; its picture is a square with sky above, so it is taller for the same bush
 /** What stands there instead while snow lies; null: it has withered or is harvested. taller: how much higher its picture is. On all the rest snow is laid (kit/snow.js). */
 export const IN_SNOW = {
     ...Object.fromEntries(['encounter/flowers', 'encounter/poppies', 'encounter/barley-low', 'garden/plant-1', 'garden/plant-2', 'garden/plant-3', 'garden/plant-4'].map((art) => [art, null])),
     'encounter/bush': { art: 'encounter/bush-snow' }, 'encounter/berry-bush': { art: SNOW_BUSH, taller: 1.34 }, 'encounter/barley': { art: SNOW_BUSH, taller: 1.2 },
-    'encounter/berry-tub': { art: 'encounter/berry-tub-snow' }, 'encounter/rock': { art: 'encounter/rock-snow', taller: 299 / 285 }, 'encounter/rock-2': { art: 'adventure/snow-rock-2' }, 'encounter/rock-3': { art: 'adventure/snow-rock-3' },
+    'encounter/berry-tub': { art: 'encounter/berry-tub-snow' }, 'encounter/well': { art: 'encounter/well-snow', taller: 338 / 330 }, 'encounter/rock': { art: 'encounter/rock-snow', taller: 299 / 285 }, 'encounter/rock-2': { art: 'adventure/snow-rock-2' }, 'encounter/rock-3': { art: 'adventure/snow-rock-3' },
     'sprites/tree-fir': { art: 'adventure/snow-fir' }, 'sprites/tree-spruce': { art: 'adventure/snow-fir-2' },
 };
 export const REEDS = ['encounter/reeds', 'encounter/reeds-2', 'garden/things/reeds-green'], STRAW = ['encounter/grass', ...REEDS]; // straw-coloured then, with a little snow at the foot; reeds are so without snow, too, and half of it in autumn
@@ -151,7 +152,7 @@ export const PLACES = {
         lamps: 'encounter/lamps-town', // light that shines on the painting from dusk on, and with -wide on the wide one (scripts/paint-lamps.py)
         far: -5.2, // before the fountain in the middle of the square
         hides: [{ art: 'encounter/well', x: -1.45, z: -3.1, height: 2.8 }, { art: 'encounter/berry-tub', x: 1.25, z: -2.8, height: 2.1 }],
-        cards: [tuft(1, 'encounter/flowers'), byFeet(-0.46, 'encounter/grass', 0.13)],
+        cards: [tuft(1, 'encounter/flowers'), { ...byFeet(-0.46, 'encounter/grass', 0.13), shade: ALLEY }],
         flat: [{ art: 'sprites/tree-linden', x: 3, z: -7, height: 5.4 }, { art: 'sprites/fence', x: -3, z: -5, height: 1.5 }],
     },
 };
