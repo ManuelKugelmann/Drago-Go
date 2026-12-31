@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inWords } from '../src/data/numberwords.js';
+import { PHRASES } from '../src/data/italian.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { DAYS, MONTHS } from '../src/data/tasks/turned.js';
 import { explained, hinted, questionOf } from '../src/tasks/language.js';
@@ -68,4 +69,14 @@ test('answers stand only beside others of their sort: German beside German, days
         }
         assert.ok(asked.size >= 70, `${language}: ${asked.size}`);
     }
+});
+
+test('Italian phrases lead back to German, and the two beside it mean something else', () => {
+    const german = new Map(PHRASES.map(({ word, forms }) => [word, forms[0]])), back = itemsOf('italianPhrase', 'back');
+    assert.equal(new Set(back.map(({ word }) => word)).size, back.length);
+    for (const { word, forms: [right, ...wrong] } of back) {
+        assert.equal(german.get(right), word);
+        for (const other of wrong) assert.ok(german.has(other) && german.get(other) !== word, `${word}: ${other}`);
+    }
+    for (const { word, why, hint, forms } of itemsOf('italianPhrase', 'talk')) assert.ok(/[?!]$/.test(word) && new Set(forms).size === 3 && !why.includes('undefined') && !hint.includes('undefined'), word);
 });

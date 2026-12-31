@@ -21,6 +21,19 @@ export function colourDayBack(rows, alone = {}) {
     return rows.filter(({ word, forms }) => word !== forms[0]).map(({ word, forms, ...rest }) => ({ ...rest, word: forms[0], forms: forms.map((one) => german.get(one)), asks: 'Was heißt „{word}“ auf Deutsch?', set: 'back' }));
 }
 
+const LONGEST = 18; // letters of an answer
+const CLOSE = [['Bis bald', 'Bis später'], ['Natürlich!', 'Einverstanden'], ['Gern geschehen', 'Kein Problem'], ['Schönen Abend!', 'Guten Abend'], ['Gern geschehen', 'Natürlich!']]; // never beside each other: either could be meant
+const mark = (text) => (/[?!]$/.exec(text) ?? [''])[0], STEP = 5; // through the list, for other answers
+/** rows: { word: 'Guten Morgen', forms: ['buongiorno', 'buonanotte', 'buonasera'] } -> "Was heißt „buongiorno“ auf Deutsch?"; the wrong answers are what those two mean, or other phrases of that kind for the class. */
+export function phrasesBack(rows) {
+    const german = new Map(rows.map(({ word, forms }) => [forms[0], word])), short = rows.filter(({ word }) => word.length <= LONGEST);
+    return short.map(({ word, forms: [said, ...wrong], ...rest }, at) => {
+        const known = short.filter((one) => (one.from ?? 1) <= (rest.from ?? 1)), others = [...known.filter((one) => mark(one.word) === mark(word)), ...known].map((one) => one.word), turned = others.map((_, i) => others[(at + i * STEP) % others.length]);
+        const fits = [...new Set([...wrong.map((one) => german.get(one)).filter((one) => one?.length <= LONGEST), ...turned.filter((one) => mark(one) === mark(word)), ...others])].filter((one) => one !== word && !CLOSE.some((pair) => pair.includes(one) && pair.includes(word)));
+        return { ...rest, word: said, forms: [word, ...fits.slice(0, 2)], asks: 'Was heißt „{word}“ auf Deutsch?', set: 'back', why: '„{word}“ heißt „{answer}“.' };
+    });
+}
+
 /** "Welcher Tag kommt nach „Monday“?" and "vor", the same with months. */
 export function nextAndBefore(language) {
     const row = (names, what) => names[language].flatMap((word, at) => [1, -1].map((step) => {

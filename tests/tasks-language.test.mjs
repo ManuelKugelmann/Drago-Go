@@ -134,7 +134,7 @@ test('English starts in grade 3 with words and gets grammar from grade 5', () =>
 });
 
 test('Italian grows by steps of its own: words, then phrases, the article, plural and verb forms', () => {
-    assert.deepEqual(kindsIn('italian', 3), ['italian words', 'italianColourDay', 'italianNumber', 'italianTopic']);
+    assert.deepEqual(kindsIn('italian', 3), ['italian words', 'italianColourDay', 'italianNumber', 'italianPhrase', 'italianTopic']);
     assert.deepEqual(kindsIn('italian', 4), ['italian words', 'italianColourDay', 'italianNumber', 'italianPhrase', 'italianTopic']);
     assert.deepEqual(kindsIn('italian', 5), ['italian words', 'italianArticle', 'italianColourDay', 'italianNumber', 'italianPhrase', 'italianTopic']);
     assert.deepEqual(kindsIn('italian', 6), ['italian words', 'italianArticle', 'italianColourDay', 'italianNumber', 'italianPhrase', 'italianPlural', 'italianTopic', 'italianVerb']);
