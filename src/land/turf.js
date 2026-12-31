@@ -1,6 +1,7 @@
 // Draws the turf that hangs over the edges of open holes (lips.js). Canvas 2D.
+import { bladeOn } from '../kit/grass.js';
 import { turfAt } from './lips.js';
-import { LINE, strandOn } from './strands.js';
+import { LINE } from './strands.js';
 
 const UNDER = { down: 3, colour: 'rgb(24 14 8 / 0.4)' }, ROOT = 1.1; // the shade under it; px of a root
 
@@ -37,7 +38,7 @@ export function drawTurf(pen, { looks, seed, at: [x, y], lip }) {
     pen.strokeStyle = lawn.rim;
     for (const blade of blades) {
         pen.beginPath();
-        strandOn(pen, blade);
+        bladeOn(pen, blade);
         pen.fillStyle = tone(lawn.blades, blade.tone);
         pen.fill();
         pen.stroke();

@@ -1,11 +1,13 @@
 // The painted look of the ride: the world's painting far behind, painted ground on the slope,
 // and everything that stands there. Each piece is put together once for the size of the screen and only copied
 // while riding. Until the pictures are there (or without them) scene.js draws everything itself.
+import { bladeOn } from '../../kit/grass.js';
 import { hash } from '../hash.js';
 import { artPath } from '../../art.js';
 import { lineTone } from '../line-tone.js';
 import { inHour } from '../hour.js';
 import { paintingFor } from '../place.js';
+import { ASIDE, bladesOf, KINDS, LOW, PIECE, TALL } from './ridge.js';
 import { RING, themeInHour } from './themes.js';
 
 const TAU = Math.PI * 2;
@@ -20,6 +22,10 @@ const DISC = 38; // half a number's picture, world units; its disc is 30
 // Bands of light and shade on a route's ground: so far under its edge, so thick (world units), and how much light (or, below zero, shade).
 const BANDS = [{ at: 50, thick: 44, light: 0.22 }, { at: 128, thick: 70, light: -0.16 }, { at: 226, thick: 84, light: 0.14 }, { at: 350, thick: 120, light: -0.2 }];
 const SOFT = [1, 0.78, 0.56, 0.34], SOFT_FEW = [1, 0.5]; // of its thickness, one over the other; fewer where the phone cannot keep up (scene.few)
+// The edge on top of a route's ground: how thick, how its underside goes up and down, how strong the dark line on top is on the front and the back route. drift: snow, sand, embers; grass: ridge.js grows on it, that breaks its lines.
+const EDGES = { drift: { thick: 13, waves: [4, 3], line: [0.75, 0.44], under: true }, grass: { thick: 9, waves: [2, 1.5], line: [0.4, 0.25], under: false } };
+const FIELD = { wide: PIECE + 2 * ASIDE, high: TALL + LOW }; // units one piece of the grass takes on its sheet
+const BLADES = [0.5, 0.32, 0.16, 0]; // how much of the ink is in the green of a blade, from its dark ones to its light ones
 const alpha = (share) => Math.round(share * 255).toString(16).padStart(2, '0');
 
 const pictures = new Map();
@@ -70,6 +76,28 @@ function disc(scale) {
     paper.addColorStop(0.7, '#fff6e2');
     paper.addColorStop(1, '#ecd9b2');
     ring(24, paper);
+    return canvas;
+}
+
+/** Warm light on a painted ground: its own drawing stays, its green goes towards the one of the painting behind. */
+function sunlight(ctx, side, colour) {
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, side, side);
+    ctx.globalCompositeOperation = 'source-over';
+}
+
+/** The pieces of the grass on the ridge (ridge.js) on one sheet: a column for every kind, a row for every colour of caps; in its field a piece has its middle PIECE / 2 + ASIDE from the left and its ridge TALL from the top. */
+function ridgePieces(scale, caps, ink) {
+    const { canvas, ctx } = sheet(FIELD.wide * KINDS, FIELD.high * caps.length, scale);
+    caps.forEach((cap, row) => Array.from({ length: KINDS }, (_, kind) => bladesOf(kind)).forEach((blades, kind) => BLADES.forEach((dark, tone) => {
+        ctx.beginPath();
+        for (const { at, blade } of blades) if (Math.floor(blade.tone * BLADES.length) === tone) {
+            const moved = ([x, y]) => [kind * FIELD.wide + ASIDE + at * PIECE + x, row * FIELD.high + TALL + y];
+            bladeOn(ctx, { root: blade.root.map(moved), bend: blade.bend.map(moved), tip: moved(blade.tip) });
+        }
+        for (const colour of [cap, `${ink}${alpha(dark)}`]) { ctx.fillStyle = colour; ctx.fill(); }
+    })));
     return canvas;
 }
 
@@ -127,7 +155,7 @@ function flag(scale, light, dark) { // a pennant 56 wide, 35 high
  * -> resolves to the painter once the pictures are there, or to null.
  */
 export async function createPainter(theme, hour = null) {
-    const { far, horizon, goesOn, ground, back, plants, rock, strewn } = theme.look;
+    const { far, horizon, goesOn, ground, back, plants, rock, strewn, warmth, ridge = 'drift' } = theme.look, edge = EDGES[ridge];
     // the land far behind: its painting for this shape of window, and what stands nearer in it over that
     let land = paintingFor(far, window.innerWidth, window.innerHeight), stale = false;
     const layersOf = async ({ art, near }) => (await Promise.all([art, near].filter(Boolean).map(picture))).filter(Boolean);
@@ -156,13 +184,14 @@ export async function createPainter(theme, hour = null) {
         if (end < high) behind.ctx.drawImage(layers[0], 0, layers[0].naturalHeight - 1, layers[0].naturalWidth, 1, 0, end - 1, wide, high - end + 1);
         behind.ctx.fillStyle = shade(behind.ctx, 0, height, `${theme.sky[0]}18`, `${theme.sky[1]}48`); // a little air: the numbers have to stand out
         behind.ctx.fillRect(0, 0, wide, high);
-        const tile = (image) => { const { canvas, ctx } = sheet(TILE, TILE, k); ctx.drawImage(image, 0, 0, TILE, TILE); return { canvas: inHour(canvas, hour), grown: TILE / canvas.width, fills: null }; };
+        const tile = (image, lane) => { const { canvas, ctx } = sheet(TILE, TILE, k); ctx.drawImage(image, 0, 0, TILE, TILE); if (warmth) sunlight(ctx, TILE, warmth[lane]); return { canvas: inHour(canvas, hour), grown: TILE / canvas.width, fills: null }; };
         const pale = 'saturate(0.72) brightness(1.12)';
         made = {
-            k, width, high, wide, behind: inHour(behind.canvas, hour), floors: [tile(floor), tile(floorBack)],
+            k, width, high, wide, behind: inHour(behind.canvas, hour), floors: [tile(floor, 0), tile(floorBack, 1)],
             plants: [trees.map((tree) => inHour(standing(tree, PLANT, k), hour)), trees.map((tree) => inHour(standing(tree, PLANT, k, pale), hour))], // the rock in the way stays bright: it has to be seen
             small: small.map((one) => inHour(standing(one, SMALL, k), hour)),
             rocks: [standing(stone, ROCK, k), standing(stone, ROCK, k, pale)],
+            ridges: ridge === 'grass' ? ridgePieces(k, lit.look.cap, lit.ink) : null,
             disc: disc(k), coin: coin(k), boards: [signboard(k, false), signboard(k, true)],
             flags: { warn: flag(k, '#ffd97a', '#e79c35'), open: flag(k, '#ff9a72', '#d9482b'), passed: flag(k, '#a5e6b8', '#3fa985') },
         };
@@ -211,19 +240,31 @@ export async function createPainter(theme, hour = null) {
             // a thick soft edge that hangs over a little: snow, turf or sand
             ctx.beginPath();
             rim.forEach(([x, y]) => ctx.lineTo(x, y));
-            for (let i = rim.length - 1; i >= 0; i--) { const [x, y] = rim[i]; ctx.lineTo(x, y + 13 + 4 * Math.sin(x / 13) + 3 * Math.sin(x / 29)); }
+            for (let i = rim.length - 1; i >= 0; i--) { const [x, y] = rim[i]; ctx.lineTo(x, y + edge.thick + edge.waves[0] * Math.sin(x / 13) + edge.waves[1] * Math.sin(x / 29)); }
             ctx.closePath();
             ctx.fillStyle = lit.look.cap[lane];
             ctx.fill();
             ctx.lineJoin = 'round';
-            ctx.lineWidth = 1.4;
-            ctx.strokeStyle = `${lit.ink}55`;
-            ctx.stroke();
+            if (edge.under) {
+                ctx.lineWidth = 1.4;
+                ctx.strokeStyle = `${lit.ink}55`;
+                ctx.stroke();
+            }
             ctx.beginPath();
             rim.forEach(([x, y]) => ctx.lineTo(x, y));
-            ctx.strokeStyle = `${lit.ink}${lane ? '70' : 'c0'}`;
+            ctx.strokeStyle = `${lit.ink}${alpha(edge.line[lane])}`;
             ctx.lineWidth = lane ? 1.2 : 1.8;
             ctx.stroke();
+        },
+        /** pieces(): the grass on the ridge of a route, of ridge.js; asked for only where some grows. */
+        ridge(ctx, lane, pieces) {
+            if (!made.ridges) return;
+            const { wide, high } = FIELD, own = ctx.getTransform(), across = made.ridges.width / KINDS, down = made.ridges.height / 2;
+            for (const { x, y, slope, size, kind } of pieces()) {
+                ctx.transform(size, slope * size, 0, size, x, y); // the blades stand upright on a slope, too
+                ctx.drawImage(made.ridges, kind * across, lane * down, across, down, -wide / 2, -TALL, wide, high);
+                ctx.setTransform(own);
+            }
         },
         /** s: size as for the drawn trees; seed: which one. */
         plant(ctx, x, y, s, lane, seed) {

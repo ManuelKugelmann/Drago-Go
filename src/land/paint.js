@@ -3,6 +3,7 @@
 // stands in single cells, the garden's things (stood.js), and what the finger is about to do. Canvas 2D: one path and one fill for a material.
 import { CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
 import { fidelity } from '../fidelity.js';
+import { bladeOn } from '../kit/grass.js';
 import { createBehind } from './behind.js';
 import { createBuilt } from './built/draw.js';
 import { cellAt, isGround, isSoil } from './cells.js';
@@ -15,7 +16,7 @@ import { lipsIn } from './lips.js';
 import { createPainted } from './painted.js';
 import { createSheets } from './sheets.js';
 import { createStood } from './stood.js';
-import { createStrands, LINE, strandOn } from './strands.js';
+import { createStrands, LINE } from './strands.js';
 import { swayOf, unswayed } from './sway.js';
 import { drawLadder, drawLamp, glow } from './things.js';
 import { createTiles } from './tiles.js';
@@ -244,7 +245,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
                 paths = looks.lawn.blades.map(() => new Path2D());
                 for (const { at, blade } of lawnOn(x, y, seed)) {
                     const [px, py] = footOf(x + at, y), moved = ([u, v]) => [px - left + u, py - top + v];
-                    strandOn(paths[Math.floor(blade.tone * paths.length)], { root: blade.root.map(moved), bend: blade.bend.map(moved), tip: moved(blade.tip) });
+                    bladeOn(paths[Math.floor(blade.tone * paths.length)], { root: blade.root.map(moved), bend: blade.bend.map(moved), tip: moved(blade.tip) });
                 }
                 if (grown.size > GROWN) grown.clear();
                 grown.set(key, paths);

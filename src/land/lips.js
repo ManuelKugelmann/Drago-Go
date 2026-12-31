@@ -1,6 +1,6 @@
 // Where a hole is open to the lawn its turf hangs over the edge: the corner has given way, blades bend down into the hole, a few roots show under it. Pure.
 import { DIG } from '../data/land.js';
-import { bladeOf } from './fringe.js';
+import { bladeOf } from '../kit/grass.js';
 import { chance } from './ground.js';
 
 const { fine: FINE } = DIG, ROW = 1; // the row of points under the lawn that is asked: the uppermost one lies half in the grass
