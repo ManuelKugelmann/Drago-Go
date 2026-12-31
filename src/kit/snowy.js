@@ -2,7 +2,7 @@
 import { artPath } from '../art.js';
 import { letGo, sizeOf, unpacked } from '../unpacked.js';
 import { copyOf, snowOn } from './snow.js';
-import { roofSnow, snowPoint, whitenPoint } from './winter.js';
+import { floorPoint, groundPoint, roofSnow, snowPoint, whitenPoint } from './winter.js';
 
 const AT_ONCE_MS = 8, BAND = 24, EAVES = 0.24; // ms; rows; a roof ends there at the latest, as a share of the picture's height
 const kept = new Map(); // key -> promise of the address
@@ -63,7 +63,7 @@ async function roof(picture) {
     ctx.putImageData(all, 0, 0);
     return canvas;
 }
-const HOW = { far, place, land: (picture, art) => place(picture, art, true), roof, thing: (picture) => snowOn(picture) };
+const HOW = { far, above: (picture) => inBands(picture, groundPoint), floor: (picture) => inBands(picture, floorPoint), place, land: (picture, art) => place(picture, art, true), roof, thing: (picture) => snowOn(picture) };
 
 /** The picture `art` with snow on it; how: as in addressIn. -> a promise of a canvas */
 export const snowedOn = (picture, art, how) => HOW[how](picture, art);
@@ -85,5 +85,5 @@ export function snowyAddress(key, make, own = key) {
     return kept.get(key);
 }
 
-/** how: 'far', 'place', 'land', 'roof' or 'thing' while snow lies there, else false. -> the address of the picture as it is now, or a promise of it */
+/** how: 'far', 'above' (grass and stones seen from above), 'floor' (all of it under snow, seen from above), 'place', 'land', 'roof' or 'thing' while snow lies there, else false. -> the address of the picture as it is now, or a promise of it */
 export const addressIn = (art, how) => (how ? snowyAddress(`${how} ${art}`, () => madeOf(art, (picture) => HOW[how](picture, art)), artPath(art)) : artPath(art));

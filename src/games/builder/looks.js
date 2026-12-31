@@ -3,6 +3,7 @@
 import { dragonStripSteps, tallOf } from '../../dragons/canvas.js';
 import { lightOf } from '../../encounter/light.js';
 import { blendLight } from '../../map/three/sunlit.js';
+import { landInside } from '../../map/outdoors.js';
 import { hourOfPlace, inHour, placeOfLand } from '../hour.js';
 import { zoomOf } from '../zoom.js';
 import { SMALLER } from './company.js';
@@ -14,7 +15,7 @@ const ROOM = 0.8; // of its picture's width a dragon behind another needs
 
 /** others: who walks behind `friend` (company.js). -> { strips(size, dragon), accompany(train, wanted, view, scene), painting() } */
 export function createLooks({ friend, others, time, canvas }) {
-    const place = placeOf(friend.category);
+    const place = placeOf(landInside(friend.category));
     let company = { sharp: '', looks: [] };
 
     // The light is laid on the moving pictures once, when the last of them is painted.

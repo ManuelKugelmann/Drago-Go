@@ -47,16 +47,22 @@ export function paintingFor(art, width, height) {
     return { art: `deep/${place}-wide-behind`, near: layers.length > 1 ? layers[0] : null, moves: `${art}-wide` };
 }
 
-// Meeting places that snow lies on behind a game: those whose games stand no wall or sign of their own in
-// them, and what stands nearer in the upright painting then: not the flowers of the meadow
-const SNOWED = { town: { near: 'deep/town-near', how: 'place' }, meadow: { near: null, how: 'land' } }, SNOW_MS = 1500; // a game waits so long for it; later the green picture stays
+// Paintings that snow lies on behind a game: how it does (kit/snowy.js), and where the painting of a meeting place has layers whose form is known, those instead: art, near.
+// Without what stands nearer in the upright meadow, field and mountains: those are flowers and ears.
+const SNOWED = {
+    'encounter-town': { art: 'deep/town-behind', near: 'deep/town-near', how: 'place' }, 'deep/town-wide-behind': { how: 'place' },
+    'encounter-forest': { art: 'deep/forest-behind', near: 'deep/forest-near', how: 'place' }, 'deep/forest-wide-behind': { how: 'place' },
+    'encounter-meadow': { art: 'deep/meadow-behind', how: 'land' }, 'deep/meadow-wide-behind': { how: 'land' },
+    'encounter-mountain': { art: 'deep/mountain-behind', how: 'land' }, 'deep/mountain-wide-behind': { how: 'land' },
+    'encounter-water': { art: 'deep/water-behind', near: 'deep/water-near', how: 'land' }, 'deep/water-wide-behind': { how: 'land' },
+    'deep/field-behind': { how: 'land' }, 'deep/field-wide-behind': { how: 'land' },
+    'sort/meadow': { how: 'far' }, 'sort/meadow-wide': { how: 'far' },
+    'game-path': { how: 'above' }, 'game-path-wide': { how: 'above' }, 'ground-moss': { how: 'floor' }, 'ground-moss-wide': { how: 'floor' },
+};
+const SNOW_MS = 1500; // a game waits so long for it; later the green picture stays
 
-/** Pure. painting: of paintingFor. -> { art, near, how }: the same place in layers whose form is known, for the snow to lie on, and how it does (kit/snowy.js), or null */
-export function snowedOf({ art }) {
-    const place = Object.keys(SNOWED).find((one) => art === `encounter-${one}` || art === `deep/${one}-wide-behind`);
-    if (!place) return null;
-    return art.startsWith('deep/') ? { art, near: null, how: SNOWED[place].how } : { art: `deep/${place}-behind`, ...SNOWED[place] };
-}
+/** Pure. painting: of paintingFor. -> { art, near, how }: the same place as snow lies on it, or null: it stays as it is */
+export const snowedOf = ({ art, near = null }) => (SNOWED[art] ? { art, near, ...SNOWED[art] } : null);
 
 /** -> what the promise gives, or nothing if it takes longer than SNOW_MS */
 const inTime = (work) => Promise.race([work, new Promise((go) => { setTimeout(go, SNOW_MS); })]);

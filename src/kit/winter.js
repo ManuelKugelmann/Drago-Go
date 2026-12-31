@@ -44,6 +44,17 @@ export function whitenPoint(points, i) {
     for (let c = 0; c < 3; c++) points[i + c] += (Math.min(255, SNOW[c] * white * 255) - points[i + c]) * much;
 }
 
+const LIT = [0.5, 0.66]; // how bright a stone is where snow begins to lie on it, and where it lies wholly: its top is bright, its sides are dark
+/** The same for ground seen straight from above: grass is white, and snow lies on the tops of the stones; water stays. */
+export function groundPoint(points, i) {
+    const [red, green, blue] = [points[i], points[i + 1], points[i + 2]], stone = share(-24, -14, red - blue) * share(-9, -3, red - green) * share(26, 16, red - green);
+    if (stone) snowPoint(points, i, -1, stone * share(LIT[0], LIT[1], brightness(points, i)));
+    else whitenPoint(points, i);
+}
+const HOLLOW = [0.17, 0.37]; // so dark a point of a floor is where no snow lies, and how bright where it lies wholly
+/** The same for a floor seen from above that is all under snow, moss, earth and slabs: only what is dark there looks out, their gaps and the sides of stones. */
+export function floorPoint(points, i) { snowPoint(points, i, -1, share(HOLLOW[0], HOLLOW[1], brightness(points, i)), 0.2); }
+
 const ROOF = 0.062; // so deep it lies on a roof, as a share of the picture's height
 /** How much snow lies on a roof, 0..1, thinner and thicker along it. x: share of the picture's width; under: how far below the roof's upper edge, as a share of its height. */
 export const roofSnow = (x, under) => { const deep = ROOF * (1 + 0.28 * Math.sin(x * 23) + 0.2 * Math.sin(x * 57 + 2)); return share(deep, deep * 0.72, under); };

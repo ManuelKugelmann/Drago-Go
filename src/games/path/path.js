@@ -7,11 +7,13 @@ import './path.css';
 import { LEG } from '../../data/legs.js';
 import { answered as counted } from '../counted.js';
 import { fitWords } from '../../fit-words.js';
+import { pictures } from '../../kit/appear.js';
 import { lights } from '../../kit/lights.js';
 import { reply } from '../../kit/reply.js';
 import { again, arrive, count as countTo, fly, land, right } from '../../motion.js';
 import { pause, toRead } from '../../pause.js';
 import { dragOver } from '../hand.js';
+import { snowFor } from '../in-snow.js';
 import { BOARDS, COUNTED, GOAL_LINE, TRIES, drawnOut, fitsOn, isNextTo, isRight, isWon, lostLine, newRound, step, takenBack, tooMuchLine, totalOf, triesLine, whyWrong } from './rules.js';
 import { closed } from '../../storage/learned.js';
 import { whole } from '../../tasks/notation.js';
@@ -41,7 +43,7 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
         </div>
         <div class="path-board"><svg class="path-line" aria-hidden="true"><path class="path-next" fill="none"/><polyline fill="none"/></svg></div>
         <button type="button" class="secondary path-again act">Von vorn</button>`;
-    const $ = (selector) => screen.querySelector(selector);
+    const $ = (selector) => screen.querySelector(selector), hangSnow = snowFor(screen, 'path', false);
     const tried = lights(many * TRIES, TRIES); // a string for every board, a lamp for every try
     $('.path-dots').append(tried.node);
     const grid = $('.path-board'), line = $('.path-line');
@@ -213,4 +215,5 @@ export function start(stage, { friend, grade, random, say, glad, watch, finish, 
 
     stage.append(screen);
     show();
+    return pictures([...new Set(round[0].pond.looks)].map((look) => `boards/step-${look}`)).then(hangSnow); // the stones are there when the game comes into sight
 }
