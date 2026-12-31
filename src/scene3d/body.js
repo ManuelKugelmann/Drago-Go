@@ -22,13 +22,13 @@ export function bodyNumbers(place) {
 
 /**
  * -> the two layers as pictures { near, behind }, with `shaped` also which way they face { nearShape, behindShape } (null where there is none);
- * and the wings, where it has some { left, right, leftShape, rightShape }; with `living` also what moves in them { nearLiving, behindLiving }, where the place has such pictures (data/living.js) and the device
+ * and the wings, where it has some { left, right, leftShape, rightShape }; with `living` also what moves in them { nearLiving, behindLiving }, where the place has such pictures (data/living.js; like the numbers they belong to `relief`: a hill in another season moves alike) and the device
  * lights its paintings anew; null where the layers are missing. A place in whose painting nothing stands near has no near layer: near and nearShape are null, nothing is loaded for them. relief: the place whose numbers it has, where these are not its own.
  */
 export async function bodyPictures(place, shaped = false, relief = place, living = false) {
     const bare = (await bodyNumbers(relief))?.near === null, picture = (layer, ending = '') => (bare && layer === 'near' ? null : unpacked(artPath(`deep/${place}-${layer}${ending}`)));
     const names = ['near', 'behind', ...Object.keys((await bodyNumbers(relief))?.wings ?? {})], shapes = !shaped || fidelity() === 'light' ? [] : names.map((layer) => picture(layer, '-shape')?.catch(() => null) ?? null);
-    const layers = names.map((layer) => picture(layer)), moving = !living || fidelity() === 'light' ? [] : (LIVING[place] ?? []).map(async (layer) => [`${layer}Living`, await picture(layer, '-living')?.catch(() => null) ?? null]);
+    const layers = names.map((layer) => picture(layer)), moving = !living || fidelity() === 'light' ? [] : (LIVING[relief] ?? []).map(async (layer) => [`${layer}Living`, await unpacked(artPath(`deep/${relief}-${layer}-living`)).catch(() => null)]);
     try {
         const pictures = await Promise.all(layers), forms = await Promise.all(shapes);
         return Object.fromEntries([...names.flatMap((name, i) => [[name, pictures[i]], [`${name}Shape`, forms[i] ?? null]]), ...await Promise.all(moving)]);

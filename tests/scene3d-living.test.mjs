@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { livingAt } from '../src/scene3d/living.js';
 import { LIVING } from '../src/data/living.js';
+import { HILLS } from '../src/data/hills.js';
 
 const ROUND = Math.PI * 2, near = (a, b) => Math.min(Math.abs(a - b), ROUND - Math.abs(a - b));
 
@@ -37,4 +38,13 @@ test('what stands sways with the weather: hardly in the still air of a fog, abou
     assert.ok(fog > 0 && fog < 0.5 * fair, `${fog}`);
     assert.ok(rain > 1.5 * fair && rain < 2.5 * fair, `${rain}`);
     assert.equal(livingAt(5, { open: false, wind: 0.5 }).air[1], livingAt(5, { open: false, wind: 0 }).air[1]);
+});
+
+test('the hill of the start screen lives at every hour: there is a picture of what moves for each of its reliefs, and no cloud throws a shadow by night', () => {
+    for (const hours of Object.values(HILLS)) for (const { relief, sun } of Object.values(hours)) {
+        assert.ok(LIVING[relief]?.length, relief);
+        assert.ok(sun >= 0 && sun <= 1, relief);
+    }
+    assert.equal(HILLS.summer.night.sun, 0);
+    assert.equal(livingAt(5, { sun: HILLS.summer.night.sun }).air[2], 0);
 });

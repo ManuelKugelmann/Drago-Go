@@ -15,4 +15,7 @@ export const LIVING = {
     'water-wide': ['behind'],
     'forest': ['behind'],
     'forest-wide': ['behind'],
+    'start': ['behind', 'near'],
+    'start-dusk': ['behind', 'near'],
+    'start-night': ['behind', 'near'],
 };
