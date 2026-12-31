@@ -6,6 +6,7 @@ import { createTrack, extendTrack, groundAt, slopeAt, riseAt, splitAt, atFork, R
 import { walkSpeed, walksNow } from '../src/games/ride/gait.js';
 import { createRun, advance, press, tap, release, aim, chooseLane } from '../src/games/ride/sim.js';
 import { WINGS, rest, cheer } from '../src/games/ride/wings.js';
+import { THEMES } from '../src/games/ride/themes.js';
 import { seeded } from '../src/dragons/random.js';
 import { BLIND, attentive, pilot } from './ride-players.mjs';
 
@@ -548,4 +549,11 @@ test('the row a ride starts with is another one nearly every time, and a picked 
     while (!atFork(run.track, run.rider.x)) advance(run, 1 / 60);
     chooseLane(run, 0);
     assert.equal(run.picked, 1, 'the route it is on already is a pick too');
+});
+
+test('what grows on the slope: enough different ones that no two near each other are alike', () => {
+    for (const [land, { look: { strewn } }] of Object.entries(THEMES)) {
+        assert.equal(new Set(strewn).size, strewn.length, `${land}: one stands there twice`);
+        assert.ok(!strewn.length || strewn.length >= 5, `${land}: scene.js goes on by one from place to place and by three from row to row`); // nothing grows on burnt ground
+    }
 });
