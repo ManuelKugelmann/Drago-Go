@@ -1,8 +1,10 @@
 /* The ways to the market (ways.js): one landscape, its places are tapped where they lie. */
-.ways { background: linear-gradient(#a9c3da, #dfe6dc 45%, #8fa564 46%, #6f8a48); }
+.ways { background: linear-gradient(#e3e6cb, #f4efd9 45%, #8fa564 46%, #6f8a48); }
 .ways-world { position: absolute; inset: 0; isolation: isolate; }
 .ways-world > :is(.ways-painting, .start-hill) { position: absolute; z-index: -2; max-width: none; pointer-events: none; filter: var(--light-place, none); }
 .ways-world > .start-hill { inset: 0; width: 100%; height: 100%; }
+.ways-sun { position: absolute; z-index: -1; width: 0; height: 0; pointer-events: none; }
+.ways-sun > canvas { position: absolute; left: calc(var(--across) / -2); top: calc(var(--down) / -2); width: var(--across); height: var(--down); }
 .ways-dragon { position: absolute; left: 0; top: 0; z-index: 1; width: 300px; height: 200px; transform-origin: 0 0; pointer-events: none; filter: var(--light-dragon, none); }
 .ways-dragon > canvas { display: block; width: 100% !important; height: 100% !important; }
 /* the question hangs beside the dragon that asks it, on the ground between the names of the places: at the side of its head; a finger goes through it */
