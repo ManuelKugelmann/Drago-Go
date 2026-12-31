@@ -1,0 +1,1 @@
+import{Uc as e}from"./index-CYdb7kIy.js";var t=e({drawn:()=>r,retied:()=>n}),n=(e,t)=>e.map(e=>{if(e?.id!==t)return e;let{ribbon:n,...r}=e;return n?r:{...r,ribbon:!0}});function r(e,t,n){let r=({ribbon:e})=>e?n:1,i=t*e.reduce((e,t)=>e+r(t),0);return e.find(e=>(i-=r(e))<0)??e.at(-1)}export{n,t};
