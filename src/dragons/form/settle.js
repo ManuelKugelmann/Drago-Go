@@ -71,6 +71,8 @@ export function measureOf(list, { positions, held, weights, rough, index }, larg
         each(all, pose, heading, (_, { x, y, z }) => { room.left = Math.max(room.left, -x); room.right = Math.max(room.right, x); room.top = Math.max(room.top, y * way[1] + (way[2] && Math.hypot(x, z) * Math.abs(way[2]))); });
         return room;
     };
+    /** How high its tail is seen, up: what is up in the picture. */
+    lowest.tailTop = (pose, heading, up) => -lowest(pose, up.map((value) => -value), heading, 'tail').tail;
     return lowest;
 }
 
