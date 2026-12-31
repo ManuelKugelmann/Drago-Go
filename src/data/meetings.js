@@ -70,21 +70,21 @@ export const PLACES = {
     meadow: {
         wide: true,
         tufts: true,
-        hides: [{ art: 'encounter/haystack', x: -1.2, z: -2.4, height: 1.75 }, { art: 'encounter/berry-bush', x: 1.25, z: -3, height: 1.65 }],
+        hides: [{ art: 'encounter/haystack', x: -1.4, z: -1.6, height: 2.1 }, { art: 'encounter/berry-bush', x: 1.5, z: -4.6, height: 1.7 }],
         cards: [tuft(-1, 'garden/plant-2', 1.2), tuft(1, 'encounter/flowers'), byFeet(-0.44, 'encounter/flowers', 0.34), byFeet(0.18, 'encounter/grass', 0.28)],
         flat: [{ art: 'sprites/tree-apple', x: 2.7, z: -6.5, height: 5.4 }, { art: 'sprites/tree-blossom', x: -4.4, z: -8, height: 5.4 }],
     },
     field: { // a track that winds between ripe barley and stubble (scripts/build-field.py): the painting's field goes on in what stands there
         wide: true,
         tufts: true,
-        hides: [{ art: 'encounter/barley', x: -1.2, z: -2.4, height: 1.8 }, { art: 'encounter/haystack', x: 1.25, z: -3, height: 1.7 }],
-        cards: [tuft(-1, 'encounter/barley-low', 0.85), tuft(1, 'encounter/poppies', 0.7), byFeet(-0.44, 'encounter/grass', 0.28), byFeet(0.2, 'encounter/grass', 0.2)],
+        hides: [{ art: 'encounter/barley', x: -1.45, z: -1.6, height: 2.1 }, { art: 'encounter/haystack', x: 1.7, z: -5, height: 1.8 }],
+        cards: [tuft(-1, 'encounter/barley-low', 0.85), tuft(1, 'encounter/rock-3', 0.4), byFeet(-0.44, 'encounter/grass', 0.28), byFeet(0.2, 'encounter/grass', 0.2)],
         flat: [seam(-1, 'encounter/barley', 0.6, 1.3), seam(1, 'encounter/barley', 0.4, 1.4)],
     },
     river: { // a tongue of land in the bend of a river (scripts/build-river-bank.py): the water lies behind the dragon, a flat stone in it
         wide: true,
         tufts: true,
-        hides: [{ art: 'encounter/reeds', x: -1.3, z: -2.4, height: 1.8 }, { art: 'encounter/rock', x: 1.25, z: -2.3, height: 1.5, wet: true }], // the reeds on the land, the rock at its edge
+        hides: [{ art: 'encounter/reeds', x: -1.35, z: -1.5, height: 2.2 }, { art: 'encounter/rock', x: 1.45, z: -3.2, height: 1.35, wet: true }], // the reeds on the land, the rock at its edge
         stones: [stone(STAGE.far[0], STAGE.far[2])],
         drift: { art: 'encounter/waterline', at: ['encounter/stone-flat'], high: 0.32, wide: 1.25, aside: 0 },
         cards: [tuft(-1), tuft(1, 'garden/plant-3', 1.1), byFeet(-0.44, 'encounter/grass', 0.26), byFeet(0.18, 'encounter/flowers', 0.3)],
