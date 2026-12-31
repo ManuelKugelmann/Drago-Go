@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CORNERS_A_WAY, RINGS, WAYS, countryCorners } from '../src/map/three/country.js';
-import { cornersOf, createBoxes, holds, mayBeSeen, runOf, sliceOf } from '../src/map/three/slices.js';
+import { cornersOf, createBoxes, holds, isUnder, mayBeSeen, runOf, sliceOf } from '../src/map/three/slices.js';
 
 test('slices: clockwise from the north, every place lies inside the box of its own slice', () => {
     assert.deepEqual([[1, 9], [9, 1], [9, -1], [-1, 9]].map(([x, y]) => sliceOf(x, y, 8)), [0, 1, 2, 7]);
@@ -35,6 +35,11 @@ test('boxes around things: what is seen is in one of them, from far above the la
         const turn = i * 2.4, away = 230 + i * 12, [x, y] = [Math.sin(turn) * away, Math.cos(turn) * away];
         if (planes.every(({ normal, constant }) => normal.x * x + normal.y * y + normal.z * 6 + constant >= 0)) assert.ok(seen[sliceOf(x, y, 8)]);
     }
+});
+
+test('what is near the eye on all sides lies under the built land', () => {
+    const box = cornersOf(0, 8, { from: 80, to: 400, low: 0, high: 10 });
+    assert.ok(isUnder(box, 0, 100, 500) && !isUnder(box, 0, -300, 500), 'seen from the other side it reaches out');
 });
 
 test('the run of slices that are seen: the shortest one, also over the north', () => {

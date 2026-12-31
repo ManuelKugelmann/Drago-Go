@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { tileAt } from '../src/map/geo.js';
-import { CROWN_STEP, RINGS, WAYS, countryAround, countryCorners, paintedAt } from '../src/map/three/country.js';
-import { RIDGE_ZOOM, RIM_M, taller } from '../src/map/three/horizon.js';
+import { CROWN_STEP, RINGS, RING_SHARE, WAYS, countryAround, countryCorners, paintedAt } from '../src/map/three/country.js';
+import { LOOK_AGAIN_M, RIDGE_ZOOM, RIM_M, taller } from '../src/map/three/horizon.js';
 import { FAR_STEP, HIGH_STEP, drawPanorama, snowFrom } from '../src/map/three/panorama.js';
 import { HEIGHT_PX, createHeights } from '../src/map/three/relief.js';
+import { BUILT, VIEW } from '../src/map/three/scale.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 
 const DEGREE = Math.PI / 180;
@@ -113,4 +114,12 @@ test('heights: coarse tiles say how high a place is, and nothing before the tile
     assert.equal(coarse.over(0, 0), 510);
     coarse.drop({ x: own.x + 1, y: own.y });
     assert.equal(coarse.over(left + size / 2, 0), 510);
+});
+
+test('no gap opens between the built land and the country, also for a child that has gone on and looks back', () => {
+    for (let away = VIEW.nearest; away <= VIEW.farthest; away += 10) {
+        const ends = BUILT.from + Math.max(0, away - VIEW.distance), before = ends - away * Math.sin(VIEW.flattest * DEGREE); // metres from the child, straight ahead
+        assert.ok(before - LOOK_AGAIN_M > RINGS[0], `the eye ${away} m away: ${before - LOOK_AGAIN_M}`);
+    }
+    for (const [i, ring] of RINGS.slice(1).entries()) assert.ok(ring > RINGS[i] && (ring < 420 || ring / RINGS[i] - 1 < RING_SHARE), `${ring}`);
 });

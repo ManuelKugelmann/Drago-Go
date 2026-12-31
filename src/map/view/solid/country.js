@@ -1,16 +1,18 @@
 // The country between the built land and the mountains (three/country.js): one net over the coarse heights, coloured with fields, and with the woods and
 // villages that are really there (three/cover.js), in the same air as everything before and behind it.
 import { BufferAttribute, BufferGeometry, DataTexture, DynamicDrawUsage, LinearFilter, Mesh, RGBAFormat } from 'three';
-import { CORNERS_A_WAY, CROWN_STEP, RINGS, WAYS, countryCorners } from '../../three/country.js';
+import { CORNERS_A_WAY, CROWN_STEP, RINGS, RING_SHARE, WAYS, countryCorners } from '../../three/country.js';
 import { COVER_SIDE } from '../../three/cover.js';
-import { createBoxes, holds, mayBeSeen, runOf } from '../../three/slices.js';
+import { createBoxes, holds, isUnder, mayBeSeen, runOf } from '../../three/slices.js';
 import { countryMaterial, shared } from './materials.js';
 
 const RISE_MS = 1400;
 /** Only the slices that are seen are drawn, and one more to each side, so that not every turn of the view asks for others. */
 const SLICES = 24, SPARE = 1;
+/** What is nearer to the eye than this share of the way to the end of the built land lies under it, woods and all. */
+const UNDER = 0.9;
 
-/** still: it does not rise, it is just there. -> { material, up: how far it has risen, a uniform, take({ x, y, points, on }), cover({ x, y, cover }), step(now) -> whether it moves, look(planes: the edges of the picture), clear() } */
+/** still: it does not rise, it is just there. -> { material, up: how far it has risen, a uniform, take({ x, y, points, on }), cover({ x, y, cover }), step(now) -> whether it moves, look(planes: the edges of the picture, eye), clear() } */
 export function createCountry(scene, { skins, relief, order, still }) {
     const material = countryMaterial(skins), geometry = new BufferGeometry(), mesh = new Mesh(geometry, material), many = RINGS.length * WAYS;
     geometry.setAttribute('position', new BufferAttribute(new Float32Array(many * 3), 3));
@@ -30,7 +32,7 @@ export function createCountry(scene, { skins, relief, order, still }) {
             material.uniforms.middle.value.set(x, y);
             mesh.visible = true;
             // the triangles reach from one ring to the next
-            const boxes = createBoxes(SLICES, { share: RINGS[1] / RINGS[0] - 1 });
+            const boxes = createBoxes(SLICES, { share: RING_SHARE });
             for (let i = 0; i < many; i++) boxes.add(points[i * 3], points[i * 3 + 1], points[i * 3 + 2], points[i * 3 + 2] + on[i * 2 + 1] * CROWN_STEP);
             slices = boxes.done();
         },
@@ -50,9 +52,9 @@ export function createCountry(scene, { skins, relief, order, still }) {
             material.uniforms.up.value = 1 - (1 - t) ** 3;
             return was < 1;
         },
-        look(planes) {
+        look(planes, eye) {
             if (!mesh.visible) return;
-            const { x, y, z } = mesh.position, run = runOf(slices.map((boxes) => boxes.some((corners) => mayBeSeen(corners, planes, x, y, z))));
+            const { x, y, z } = mesh.position, run = runOf(slices.map((boxes) => boxes.some((corners) => !isUnder(corners, eye.x - x, eye.y - y, UNDER * shared.ends.value.x) && mayBeSeen(corners, planes, x, y, z))));
             if (holds(drawn, run, SLICES) && drawn[1] <= run[1] + 4 * SPARE) return;
             const long = run[1] && Math.min(SLICES, run[1] + 2 * SPARE), ways = WAYS / SLICES, { index } = geometry;
             drawn = [(run[0] - SPARE + SLICES) % SLICES, long];

@@ -3,10 +3,15 @@
 import { EYE_M, RIM_M, riseTo, taller } from './horizon.js';
 import { LIGHT } from './light.js';
 
-/** So many directions; the rings begin under the built land and end where the mountains begin, each so many times as wide as the one before. */
+/**
+ * So many directions; the rings begin under the built land and end where the mountains begin, each so many times as wide as the one before, and at least so many metres wider. The child may have
+ * gone LOOK_AGAIN_M (horizon.js) from their middle and look back over it: the built land that ends before it then has to end over the first ring, or the sky is seen through the gap.
+ */
 export const WAYS = 480;
-const FROM_M = 300, TO_M = 18_500, WIDER = 1.05;
-export const RINGS = (() => { const all = [FROM_M]; while (all.at(-1) < TO_M) all.push(all.at(-1) * WIDER); return all; })();
+const FROM_M = 80, TO_M = 18_500, WIDER = 1.05, APART_M = 34;
+export const RINGS = (() => { const all = [FROM_M]; while (all.at(-1) < TO_M) all.push(Math.max(all.at(-1) * WIDER, all.at(-1) + APART_M)); return all; })();
+/** Where the boxes of a slice part (slices.js) no ring is wider than the one before by more than this share. */
+export const RING_SHARE = 0.1;
 /** Up to the rim of the built land it is as high as that; from there on it turns by and by into the far country, whose hills are painted taller. */
 const FAR_FROM_M = 2600;
 /** The light on a slope, asked over so many metres to either side, and drawn so many times as steep. */

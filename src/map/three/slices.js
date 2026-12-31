@@ -20,6 +20,9 @@ export function mayBeSeen(corners, planes, x, y, z) {
     return planes.every(({ normal, constant }) => corners.some((one) => normal.x * (one[0] + x) + normal.y * (one[1] + y) + normal.z * (one[2] + z) + constant >= 0));
 }
 
+/** Whether all of what lies between the corners is nearer than this to a place, on the map; x, y: from the middle of the slices. */
+export const isUnder = (corners, x, y, near) => corners.every((one) => Math.hypot(one[0] - x, one[1] - y) < near);
+
 /** Seen from far above, a box as long as a whole slice reaches from under the eye to the far side of the world. So each has one for what is near and others for what is farther, up to these distances, metres. */
 const BANDS_M = [420, 640, 1000, 1700, 4000, Infinity];
 

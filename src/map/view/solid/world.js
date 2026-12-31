@@ -277,7 +277,7 @@ export function createWorld(scene, { skins, sheet, relief, still }) {
         around(x, y, camera, open) {
             const eye = camera.position;
             edges.setFromProjectionMatrix(sight.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-            country.look(edges.planes);
+            country.look(edges.planes, eye);
             afar.look(edges.planes);
             for (const mesh of [land, landDepth]) lay(mesh, Math.round(x / NET_M) * NET_M, Math.round(y / NET_M) * NET_M, NET_M);
             for (const { picture, body, meshes, edging, house } of up.values()) {
