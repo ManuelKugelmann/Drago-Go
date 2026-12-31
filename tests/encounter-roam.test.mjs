@@ -6,7 +6,7 @@ import { hangBubble } from '../src/encounter/lay.js';
 import { lightOf, weathered } from '../src/encounter/light.js';
 import { FAIR, WEATHERS } from '../src/map/weather.js';
 import { begin, next } from '../src/encounter/roam.js';
-import { hopAt, secondsAlong } from '../src/encounter/way.js';
+import { goAlong, secondsAlong } from '../src/encounter/way.js';
 import { facingOn } from '../src/scene3d/facing.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { LIGHTS } from '../src/data/light.js';
@@ -58,11 +58,13 @@ test('every line it may say is written', () => {
     for (const key of ['hello', 'back', 'hides', 'found', 'ask']) assert.ok(MEETING_LINES[key]?.length > 0, key);
 });
 
-test('hops start and end on the ground, and it looks where it goes', () => {
+test('its ways start and end on the ground, and it looks where it goes', () => {
     const from = [0, 0, 0], to = [2, 0, -3];
-    assert.deepEqual(hopAt(from, to, 0), from);
-    assert.ok(hopAt(from, to, 1).every((value, i) => Math.abs(value - to[i]) < 1e-9));
-    assert.ok(hopAt(from, to, 0.5)[1] >= 0);
+    for (const leaps of [false, true]) {
+        assert.deepEqual(goAlong([from, to], 0, leaps), from);
+        assert.ok(goAlong([from, to], 1, leaps).every((value, i) => Math.abs(value - to[i]) < 1e-9));
+        assert.equal(goAlong([from, to], 0.5, leaps)[1] > 0.5, leaps);
+    }
     assert.ok(secondsAlong([from, to]) > secondsAlong([from, [0.1, 0, 0]]));
     const ways = { right: [3, 0, 0], left: [-2, 0, 1], front: [0.5, 0, 5], back: [0.7, 0, -7.5], backRight: to, backLeft: [-2, 0, -2] };
     for (const [facing, spot] of Object.entries(ways)) assert.equal(facingOn(from, spot), facing);

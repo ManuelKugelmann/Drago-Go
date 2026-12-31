@@ -8,8 +8,9 @@ import { createTurning } from '../../scene3d/turning.js';
 
 /** Its picture in tiles, and how far down in it the feet stand. The dragon in it is as tall as the still one. */
 export const LIVING = { wide: 2.4, tall: 1.6, floor: 0.91 };
+const FIGURE = 0.85; // how much of its picture's height a grown one takes
 // ms between two pictures at least: standing still it costs little. calm: for a device that shows less (src/fidelity.js). Its steps go by
-// the clock, so fewer pictures do not slow its legs: six or seven of a foot in the air are left. Under 100 ms, or its breath would slow down.
+// its way, so fewer pictures do not slow its legs: six or seven of a foot in the air are left. Under 100 ms, or its breath would slow down.
 const GAPS = { full: { stands: 50, moves: 14 }, calm: { stands: 90, moves: 50 } };
 const BUSY = { turn: 500, cheer: 1600, wave: 1800 }; // ms it moves quickly for that
 const LEVEL_RESTS = 1000; // ms
@@ -18,6 +19,7 @@ const LEVEL_RESTS = 1000; // ms
  * root: the level's screen. paint(): the dragon looks different, the level has to be drawn again. place: what the painting throws back on it, of thrownBack() in ../light.js. few: fewer pictures of it a second. -> {
  *   fit(tile)       CSS px of a tile where it stands
  *   go(from, to)    it walks from tile to tile, looking that way
+ *   went(tiles)     so far it has come since the last picture: its legs go as fast
  *   stay(side)      it stands and looks to a side ('left', 'right'), so the child sees its face; without one: as it looked before
  *   cheer(), wave()
  *   slow()          from now on fewer pictures of it a second (calm)
@@ -57,13 +59,14 @@ export function createWalker(root, friend, paint, place, few = false) {
         go(from, to) {
             if (to.x !== from.x) side = to.x > from.x ? 'right' : 'left';
             turn(facingOn([from.x, 0, from.y], [to.x, 0, to.y], facing), to.y < from.y);
-            if (!walks) { stir(); live.action('walk'); }
+            if (!walks) stir();
             walks = true;
         },
+        went(tiles) { live.went(tiles / (LIVING.tall * FIGURE)); },
         stay(to = side) {
             side = to;
             turn(side);
-            if (walks) { live.action('stand'); stir(BUSY.turn + (turns.turning ? TURN_SECONDS * 1000 : 0)); } // until it has turned round
+            if (walks) stir(BUSY.turn + (turns.turning ? TURN_SECONDS * 1000 : 0)); // until it has turned round
             walks = false;
         },
         cheer() { stir(BUSY.cheer); live.action('happy'); },

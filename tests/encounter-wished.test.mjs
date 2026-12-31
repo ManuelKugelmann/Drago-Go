@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { PLACES, STAGE } from '../src/data/meetings.js';
 import { frameFor, isLow } from '../src/encounter/frame.js';
 import { wayRound } from '../src/encounter/room.js';
-import { hopAlong, pieceOf } from '../src/encounter/way.js';
+import { goAlong, pieceOf } from '../src/encounter/way.js';
 import { TURNED, facingOn } from '../src/scene3d/facing.js';
 import { wishedRoom, wishedRow } from '../src/encounter/wished.js';
 import { gapBetween } from '../src/space/gap.js';
@@ -117,7 +117,7 @@ test('in every place and window nothing stands in that room, and the dragon stan
             for (const [from, goal] of [...now.hiding.flatMap((spot) => [[[0, 0, 0], spot], [spot, [0, 0, 0]], [STAGE.far, spot]]), [STAGE.far, [0, 0, 0]], [[0, 0, 0], STAGE.far]]) {
                 const way = wayRound(from, goal, now.around, GROWN);
                 for (let n = 0; n <= 40; n++) {
-                    const at = hopAlong(way, n / 40), piece = Math.min(way.length - 2, pieceOf(way, n / 40));
+                    const at = goAlong(way, n / 40), piece = Math.min(way.length - 2, pieceOf(way, n / 40));
                     assert.ok(gapBetween(posed(GROWN, [at[0], 0, at[2]], HEADINGS[facingOn(way[piece], way[piece + 1])]), [kept]) >= 0, `${name}: on its way at ${at.map((value) => value.toFixed(1))}`);
                 }
             }

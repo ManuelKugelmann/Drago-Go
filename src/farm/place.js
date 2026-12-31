@@ -17,6 +17,7 @@ import { pathMesh, rowsBetween, stepped, tuftsAlong } from './ground.js';
 import { HEAPED, heapOfEarth } from './heaped.js';
 import { basketAt, fieldIn, plantsIn, sitesAt } from './layout.js';
 import { layLight, litArts } from './lit.js';
+import { isOpen } from './open-way.js';
 import { createPoured } from './poured.js';
 import { signOf } from './stake.js';
 import { LIT, TUFT, TURF, turfRow } from './turf.js';
@@ -52,6 +53,7 @@ const ARTS = [...WALL_ARTS, 'farm/soil', 'farm/soil-hard', PATH.art, ...TURF, ED
  *   behind()               whether such things stand behind the beds
  *   rear(id)               whether a bed or such a thing lies so far back that a question above the dragon would hide it
  *   dragonAt(id)           where the dragon stands when it works there, px, as for stand(); null: beside the first bed, before anything is chosen
+ *   go(from, to, tells)    it goes there; resolves when it has come
  *   basket()               where the basket stands, px: { x, y }
  *   painted(now) */
 export async function createFarmPlace(canvas, { light, lost, rubble = [], bees = false, turned }) {
@@ -67,6 +69,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
     const { stage, height, picture } = place.land;
     const poured = createPoured({ stage, floor: (bed, x, z) => height(bed.x + x, bed.z + z) + heapAt(bed.high, bed, x, z), can: () => picture('farm/can'), light: light.things });
 
+    const standOf = (id) => (at.sites.get(id) ?? at.beds.get(id ?? BEDS[0])).stand;
     function shape(hill, seen, low, ends) {
         field = fieldIn(seen, low);
         return { height: stepped(hill, field.steps), step: NET, rowsAt: rowsBetween(field.steps, { ...ends, step: NET }) };
@@ -176,9 +179,11 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
             return { x: low.x - wide / 2, y: low.y - tall, width: wide, height: tall };
         },
         dragonAt(id) {
-            const [x, z] = (at.sites.get(id) ?? at.beds.get(id ?? BEDS[0])).stand, { x: left, y, unit } = place.land.pxOf([x, height(x, z), z]);
+            const [x, z] = standOf(id), { x: left, y, unit } = place.land.pxOf([x, height(x, z), z]);
             return { x: left, y, tall: DRAGON * unit };
         },
+        /** The dragon goes from one bed or thing to another, on foot where nothing lies before it. tells: { heads, went }, see go() of the hill */
+        go(from, to, tells) { return place.go(this.dragonAt(to), { ...tells, leaps: !isOpen(standOf(from), standOf(to), [...at.beds.values()].map((bed) => roomOf(bed, bed.seed)), height) }); },
         basket: () => { const { x, y, unit } = place.land.pxOf(at.basket); return { x, y: y - BASKET * 0.55 * unit }; },
         /** Whether something falls or springs up now, and wants more pictures than a still field. */
         moves: () => springs.size > 0 || rising.size > 0 || poured.falls(),

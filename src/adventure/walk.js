@@ -26,7 +26,11 @@ export function createWalk(canvas, scene, { at, step, draw, rested = () => {}, g
             step(next);
             progress = 0;
         }
-        if (progress < 1) progress = Math.min(1, progress + dt / pace);
+        if (progress < 1) {
+            const before = progress, here = at();
+            progress = Math.min(1, progress + dt / pace);
+            scene.walker?.went((progress - before) * Math.hypot(here.x - from.x, here.y - from.y));
+        }
         if (progress >= 1 && !route.length) {
             const more = onward();
             if (more) route.push(more);
