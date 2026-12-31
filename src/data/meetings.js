@@ -105,7 +105,7 @@ export const PLACES = {
         dark: '48 74 116', // blue, as the shadows painted on the snow
         forms: { deep: 0.8, sheen: 0.4, gloss: 9 },
         wide: true,
-        hides: [{ art: 'adventure/snow-bush', x: -1.15, z: -2.4, height: 1.9 }, { art: 'adventure/snow-rock', x: 1.25, z: -3, height: 1.9 }],
+        hides: [{ art: 'adventure/snow-bush', x: -1.15, z: -2.4, height: 1.6 }, { art: 'adventure/snow-rock', x: 1.25, z: -3, height: 1.6 }], // no larger: there is just room for both between the walls of ice
         cards: [tuft(1, 'adventure/snow-rock-2', 0.44), byFeet(-0.46, 'adventure/snow-rock-3', 0.3), byFeet(0.2, 'adventure/snow-rock-2', 0.16)],
         flat: [seam(-1, 'adventure/snow-rock-3', 0.6, 1.3), seam(1, 'adventure/snow-bush', 0.4, 1.3), seam(1, 'adventure/snow-rock-2', 2.5, 0.7), { art: 'adventure/snow-fir', x: 2.7, z: -6, height: 5.6 }, { art: 'adventure/snow-fir', x: -3.4, z: -8, height: 5.6 }],
     },

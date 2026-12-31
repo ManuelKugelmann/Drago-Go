@@ -1,9 +1,9 @@
 // Upright pictures and bodies must not cut through each other: a bush that a rock wall goes through shows its edge as a jagged line. Finds where they
 // would, and a place near by where they do not. Pure.
 
-const INSIDE = 0.86; // so much of the width of a picture is filled, more or less; its corners are empty
+const INSIDE = 0.97; // so much of the width of a picture is filled; its corners are empty
 const FOOT = 0.1, HEAD = 0.92; // from so high up to so high: at its foot everything stands in something
-const CUT = 0.06; // a line shorter than this share of the picture's height is no cut
+const CUT = 0.01; // a line shorter than this share of the picture's height is no cut
 const STEP = 0.1, ASIDE = 1.2, DEEPER = [0, -0.4, -0.8, -1.2, -1.6, -2, 0.4, 0.8]; // world units: so far it may be moved, to a side and along the way of the eye
 const COST = { deeper: 0.5, outwards: 0.3 }; // a step along the way of the eye is seen less, and in the middle of the picture there is more room
 
