@@ -40,9 +40,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         <div class="sort-place"><div class="sort-bins"></div><div class="sort-dragon"></div><p class="sort-word"></p></div>`;
     const place = board.querySelector('.sort-place');
     for (const shape of SHAPES) {
-        const { art, wide, high } = FORK_MEADOW[shape];
+        const { art, wide, high, start: home } = FORK_MEADOW[shape];
         place.style.setProperty(`--${shape}-art`, artUrl(art));
         place.style.setProperty(`--${shape}-ratio`, wide / high);
+        place.style.setProperty(`--${shape}-start`, home[1]);
     }
     place.style.setProperty('--near', artUrl('deep/meadow-near'));
     for (const [name, art] of [['sign', 'sort/sign'], ['board', 'sort/word']]) place.style.setProperty(`--${name}`, artUrl(art));

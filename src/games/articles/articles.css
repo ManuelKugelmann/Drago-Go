@@ -14,13 +14,16 @@
    Every place in it is a share of the picture (--x, --y), so things stand where they are painted to stand. */
 .sort-place {
     --ratio: var(--upright-ratio);
+    --start: var(--upright-start);
     --hang: 0.5;
     --meadow: var(--upright-art);
     --front: var(--near); /* the grass nearest to the eye, over the upright meadow */
     --w: max(100 * var(--vw), 100 * var(--vh) * var(--ratio));
     --h: calc(var(--w) / var(--ratio));
     --left: calc((100 * var(--vw) - var(--w)) / 2);
-    --top: calc((100 * var(--vh) - var(--h)) * var(--hang));
+    --word: min(220px, 84 * var(--vw), 42 * var(--vh)); /* the board with the word; on a short window it leaves more of the dragon behind it in sight */
+    /* where the dragon's feet (--start) would lie behind that board, the painting hangs higher, down to its lower edge */
+    --top: max(100 * var(--vh) - var(--h), min((100 * var(--vh) - var(--h)) * var(--hang), 100 * var(--vh) - 0.41 * var(--word) + 4px - var(--start) * var(--h)));
     --lit: brightness(calc(0.2 + 0.8 * var(--light, 1))); /* wood and dragon in the light of the hour, as the signs of every screen */
     --good-rim: drop-shadow(0 0 2px #2f8f2f) drop-shadow(0 0 7px #b9f58e);
     position: absolute;
@@ -116,7 +119,7 @@
 /* The word to sort stands on a board with two posts, in front of the dragon: in a short window it hides its feet, never the dragon the word. */
 .sort-word {
     z-index: 4;
-    --bw: min(220px, 84 * var(--vw), 42 * var(--vh)); /* on a short window it leaves more of the dragon behind it in sight */
+    --bw: var(--word);
     position: absolute;
     left: 50%;
     bottom: 6px;
@@ -146,7 +149,7 @@
     .game:has(.sort) > .game-stage { max-width: none; }
     .sort { align-items: flex-start; }
     .game .game-count .lights.sort-dots { --lamp: 11px; } /* ten of them in the narrow bubble */
-    .sort-place { --ratio: var(--across-ratio); --hang: 1; --meadow: var(--across-art); --front: none; }
+    .sort-place { --ratio: var(--across-ratio); --start: var(--across-start); --hang: 1; --meadow: var(--across-art); --front: none; }
     .game .sort-bin, .sort-dragon { --x: var(--across-x); --y: var(--across-y); }
     .sort-dragon { --tall: calc(25 * var(--vh)); --small: var(--across-small, 1); }
     .sort-word { --bw: min(200px, 34 * var(--vw)); left: max(var(--bw) / 2 + 8px, 50% - 190px); bottom: 4px; font-size: min(clamp(18px, 4 * var(--vw), 28px), 0.122 * var(--bw)); }
