@@ -5,9 +5,9 @@ import { SCENE } from '../data/garden.js';
 import { circle, each, ellipse, line, rect } from './shapes/svg.js';
 
 export const BACKDROP = backdropOf('garden');
-/** Behind the wall, far to near: `top` and `height` of the layer, its picture (public/art/), or those that stand at its left and right end. */
+/** Behind the wall, far to near: `top` and `height` of the layer, its picture (public/art/), or those that stand at its left and right end; still: it does not move up and down and fills all that is above. */
 export const BEHIND = [
-    { id: 'sky', art: BACKDROP.far, speed: 0.1, top: 0, height: 400 },
+    { id: 'sky', art: BACKDROP.far, speed: 0.1, top: 0, height: 400, still: true },
     { id: 'walls', ends: BACKDROP.walls, speed: 0.42, top: -210, height: 478 },
     { id: 'trees', art: 'garden/trees', speed: 0.74, top: -68, height: 336 },
 ];

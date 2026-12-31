@@ -3,6 +3,7 @@
 // two colours and flat hills.
 import { artPath } from '../art.js';
 import { BEHIND, SKIES } from '../data/land.js';
+import { pieceOf, sunlight } from '../parallax/valleySun.js';
 import { carried, drop, inLight, plain } from './tiles.js';
 
 const WAVES = [[[190, 26], [67, 9]], [[130, 20], [41, 7]]]; // of the hills without a picture: [px long, px high]
@@ -26,11 +27,19 @@ function grassOf(tile, colour, strong) {
     return { sheet, pattern: pen.createPattern(sheet, 'repeat') };
 }
 
+/** Lays the light of the magic sun on the sky once and for all; by day it lies in the painting already, and the sky is the painting itself. */
+function sunOn(sky, painting, magic) {
+    const { sun, through } = BEHIND.sky, light = sunlight(painting, sun, magic * through), { left, top, width, height } = pieceOf(sun);
+    if (!light) return;
+    sky.getContext('2d').drawImage(light, left * sky.width, top * sky.height, width * sky.width, height * sky.height);
+    drop(light);
+}
+
 /**
- * time: 'day', 'dusk' or 'night'; light: [r, g, b] of the hour, the painted pictures are of the day; changed(): a picture has come.
+ * time: 'day', 'dusk' or 'night'; light: [r, g, b] of the hour, the painted pictures are of the day; magic: how much the sun of the valley shines by itself (data/light.js); changed(): a picture has come.
  * -> draw(pen, { wide, high, view, cell }); draw.drop(): the land is left
  */
-export function createBehind({ time, light, changed }) {
+export function createBehind({ time, light, magic, changed }) {
     const pictures = {};
     const lit = (hex) => `rgb(${[1, 3, 5].map((at, i) => Math.round(parseInt(hex.slice(at, at + 2), 16) * light[i])).join(' ')})`;
     let under = null, grass = null, blades = null, gone = false; // under: the colour at the lawn's lower edge: it goes on below it, as grass
@@ -43,6 +52,7 @@ export function createBehind({ time, light, changed }) {
         image.onload = () => {
             if (gone) return;
             pictures[name] = plain(light) ? image : inLight(image, light);
+            if (name === 'sky' && pictures.sky !== image) sunOn(pictures.sky, image, magic); // only on a sheet of its own: the painting itself is the day, and has no pen
             if (name === 'lawn') { // its lowest row is one colour
                 const spot = sheetOf(1, 1).getContext('2d');
                 spot.drawImage(pictures.lawn, -(image.width >> 1), 2 - image.height);

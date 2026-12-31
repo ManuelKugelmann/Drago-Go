@@ -86,13 +86,13 @@ export const PLUMES = {
     spear: [[62, 0.13, 0], [-62, 0.13, 0], [34, 0.17, 0], [-34, 0.17, 0], [0, 0.26, 0]],
 };
 /** Behind its joints. [part, from its joint, to the next one, share of the way, long, lean: degrees towards the paw] */
-export const SPURS = {
+const SPURS = {
     heels: [['hind', 2, 3, 0.8, 0.09, 10]],
     joints: [['hind', 2, 3, 0.75, 0.09, 10], ['fore', 2, 3, 0.05, 0.085, -20]],
     fringe: [['hind', 2, 3, 0.15, 0.075, 35], ['hind', 2, 3, 0.5, 0.085, 35], ['hind', 2, 3, 0.85, 0.075, 35], ['fore', 2, 3, 0.0, 0.08, 30], ['fore', 2, 3, 0.3, 0.075, 30], ['fore', 2, 3, 0.6, 0.06, 30]],
 };
 /** Rings round a part of it. [from its joint, to the next one, share of the way, how many on one side, long, lean: degrees along the way of the part, up to so many degrees round it, counted from its back] */
-export const SKIRTS = {
+const SKIRTS = {
     ruff: [['neck1', 'neck2', 0.95, 10, 0.16, 60, 175]],
     ruffs: [['neck1', 'neck2', 1.08, 9, 0.13, 58, 175], ['neck1', 'neck2', 0.84, 10, 0.17, 62, 175]],
     collar: [['neck1', 'neck2', 1.05, 10, 0.24, -34, 138]],

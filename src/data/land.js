@@ -119,12 +119,13 @@ export const BLOCKS = {
 /**
  * Behind the land: the valley that lies behind the garden (data/backdrops.js), the garden's two rows of trees and its lawn with the wall. slow: how much of the land's way a row goes along; tall: cells;
  * foot: cells its lower edge lies under the lawn's level; squeeze: of its width, so the two rows never repeat together.
+ * through: so much of the sun's own light by night: it stands behind the trees here, and all of it would be white patches in the gaps between them.
  * lawn: a strip of the garden's wall and lawn that repeats; behind: the row whose feet it covers; edge: the share of its height above its wall;
  * over: cells the wall's top stands over that row's foot; below it its lowest colour goes on, as grass: the light and dark of a tile in that colour,
  * wide: px, strong: how much of its light and dark is left, fades: px under the strip over which it comes.
  */
 export const BEHIND = {
-    sky: { art: backdropOf('land').far },
+    sky: { art: backdropOf('land').far, sun: backdropOf('land').sun, through: 0.4 },
     far: { art: 'garden/trees-far', slow: 0.1, tall: 4.2, foot: 0.4, squeeze: 0.8 },
     near: { art: 'garden/trees', slow: 0.22, tall: 6, foot: 1.2 },
     rows: ['far', 'near'],

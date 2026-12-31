@@ -10,6 +10,7 @@ import { createLean } from '../encounter/lean.js';
 import { hopAt } from '../encounter/way.js';
 import { fidelity } from '../fidelity.js';
 import { varied } from '../kit/varied.js';
+import { pieceOf, sunlight } from '../parallax/valleySun.js';
 import { letGo, sizeOf, unpacked } from '../unpacked.js';
 import { driftAt } from './drifts.js';
 import { fitted } from './fitted.js';
@@ -20,6 +21,7 @@ import { createStage } from './stage.js';
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
 const LOW_PX = 480; // a window this low shows only the slope
 const HOP_SECONDS = 0.8;
+const BEFORE_FAR = 0.1, OF_ITS_OWN = [1, 1, 1]; // the light of the magic sun hangs so far before the painting, and no hour changes it
 
 const NEAR = 4.5, BEYOND = 6; // the ground reaches from here to so far behind the crest
 const smooth = hill(HILL);
@@ -46,7 +48,7 @@ function softSpot(tint) {
 
 /**
  * canvas: where it is drawn; light: of the hour and the weather (data/light.js, encounter/light.js); plants: [{ art, x, z, height, built: it does not grow }], each gets a look of its own (kit/varied.js); arts: more pictures the scene needs;
- * far: what hangs behind the crest, as FAR in data/schoolway.js, else the sky and the hills there;
+ * far: what hangs behind the crest, as FAR in data/schoolway.js, with a sun of its own as in data/backdrops.js, else the sky and the hills there;
  * shape(height, seen, low, { near, far }): the hill in another form, laid anew for every size of the window -> { height(x, z), step: of its net, rowsAt: as for groundMesh }; low: only the slope is seen;
  * middle(): px from the left of what the eye stands straight before, else the middle of the window; laid(land): called whenever the window has got its size: now the scene lays its own things; lost(): it cannot be shown any longer.
  * -> null where there is no WebGL or a picture is missing, else {
@@ -74,7 +76,7 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
     stage.light(light.place);
     const size = fitted(canvas), lean = createLean(), shadow = softSpot('28 34 16');
     let planted = new Set(); // keys of what grows there as the window is now
-    let height = smooth, seen = null, unitPx = 1, dragon = null, below = 0.09, at = null, tall = 1, walk = null, drawnAt = 0;
+    let height = smooth, seen = null, unitPx = 1, sunny = null, dragon = null, below = 0.09, at = null, tall = 1, walk = null, drawnAt = 0;
 
     const airAt = (x, y, away) => [AIR.left + x * (AIR.right - AIR.left), AIR.top - y * (AIR.top - AIR.bottom), 0].map((one, i) => EYE[i] + ((one - EYE[i]) * away) / EYE[2]);
     const air = hangInDepth(stage, light.motes ? BY_NIGHT : MOVING, { pointAt: airAt, depth: (x, y) => EYE[2] - seenAt(smooth, { eye: EYE, window: AIR }, x, y)[2], across: (AIR.right - AIR.left) / EYE[2] });
@@ -120,6 +122,9 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
             return layFar();
         }
         stage.panel('far', [[left, foot, z], [right, foot, z], [left, foot + high, z], [right, foot + high, z]], pictures.get(art), [0, 0, 1, part]);
+        if (!far.sun || !(sunny ??= sunlight(pictures.get(art), far.sun, light.magic))) return;
+        const piece = pieceOf(far.sun), tallest = high / part;
+        stage.sheet('sun', { at: [left + (piece.left + piece.width / 2) * wide, foot + high - (piece.top + piece.height) * tallest, z + BEFORE_FAR], width: piece.width * wide, height: piece.height * tallest, picture: sunny, light: OF_ITS_OWN, shared: true });
     }
 
     function leave() {
