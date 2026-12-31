@@ -14,6 +14,7 @@ import { bedMesh, edgeMeshes, heapAt, roomOf, spotIn, turfMesh } from './bed.js'
 import { beePicture, beesAt } from './bees.js';
 import { layBuilding } from './buildings.js';
 import { pathMesh, rowsBetween, stepped, tuftsAlong } from './ground.js';
+import { HEAPED, heapOfEarth } from './heaped.js';
 import { basketAt, fieldIn, plantsIn, sitesAt } from './layout.js';
 import { layLight, litArts } from './lit.js';
 import { createPoured } from './poured.js';
@@ -27,6 +28,7 @@ const FINGER = 48, LOW_PX = 480, SPROUT = 0.42; // px; units high
 const RISING_MS = 900, SPRING_MS = 720, APART_MS = 45, SETTLED_MS = GONE_AFTER * 1000 + 60; // a plant shoots up, one after the other; until everything at a bed stands still again
 const LOOKS = { whole: '', cracked: '-cracked', gone: '-rest' };
 const HANGS = { high: 0.84, wide: 1.06, pale: [1.02, 0.94, 0.76, 0.22] }; // a thirsty plant
+const HEAP = { plant: 0.8, least: 0.3, most: 0.52, lit: { dry: 1.02, wet: 1.22 } }; // the earth round the foot of a plant: how wide by the width of the plant, units at least and at most; as light as the bed, whose clods the sun strikes
 const DRAGON = 1.9, BASKET = 0.8, STAKE = 0.72; // units high
 
 /** From small to full size, a little beyond it and back. t: 0..1 */
@@ -57,6 +59,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
     const tufts = [...new Set(Object.values(FIELDS).flatMap((one) => one.tufts).map(({ art }) => art))];
     const arts = [...ARTS, ...tufts, ...litArts(light), ...rubble.flatMap((kind) => Object.values(LOOKS).map((end) => `clear/${kind}${end}`))];
     const onEarth = { dry: blend(light.place, [...light.things, 0], 0.5), wet: blend(light.place, [...light.things, 0], 0.12) }; // and by night dry earth and wet earth would look the same: what is dry is pale
+    const heaps = new Map(); // earth round a foot: which piece -> its picture
     let field = null, turf = null, at = null, laidFor = null, drawn = new Map(); // drawn: bed -> keys of its sheets
     const place = await createHillside(canvas, { light, plants: FIELD_PLANTS, arts: [...new Set(arts)], far: farBehind('field'), shape, laid, lost });
     if (!place) return null;
@@ -111,18 +114,22 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
         drawn.set(id, keys);
     }
     function sheets(id, look, bed, keys, now) {
-        const { stage: on, height: ground, picture: art } = laidFor, since = springs.get(id);
-        const put = (key, { x, z, high, wide = 1, name, turned = false, own = null, image = art(name) }) => {
+        const { stage: on, height: ground, picture: art } = laidFor, since = springs.get(id), damp = look.dry ? 'dry' : 'wet', earth = onEarth[damp].map((one, i) => one * (i < 3 ? EARTH[damp][i] * HEAP.lit[damp] : 1));
+        const put = (key, { x, z, high, wide = 1, name, turned = false, own = null, image = art(name), heaped = 0 }) => {
             const [w, h] = sizeOf(image), width = (high * w * wide) / h, px = bed.x + x, pz = bed.z + z;
             keys.push(key);
             on.sheet(key, { at: [px, ground(px, pz) + 0.02 + heapAt(heapOf(look, bed), bed, x, z), pz], width: turned ? -width : width, height: high, below: 0.02, picture: image, onTop: true, foot: high * 0.05, tufts: true, shared: true, ...(own ? { light: own } : {}) });
+            if (!heaped) return;
+            const round = Math.max(HEAP.least, Math.min(HEAP.most, width * heaped)), piece = turned ? 1 : 2;
+            keys.push(`${key}-earth`);
+            on.sheet(`${key}-earth`, { at: [px, ground(px, pz) + 0.02 + heapAt(heapOf(look, bed), bed, x, z), pz + 0.01], width: turned ? -round : round, height: round * HEAPED.shape, below: HEAPED.below, picture: heaps.get(piece) ?? heaps.set(piece, heapOfEarth(art('farm/soil'), piece)).get(piece), onTop: true, shared: true, light: earth });
         };
         const plant = plantOf(look);
         if (plant) {
             const pale = light.place.map((one, i) => (i === 3 ? Math.max(one, HANGS.pale[3]) : one * HANGS.pale[i])), thirsty = look.dry && look.stage !== 'ripe';
             plantsIn(bed, plant.count, bed.seed).forEach(({ x, z, size, turned }, i) => {
                 const come = since === undefined ? 1 : shoots(Math.max(0.05, Math.min(1, (now - since - i * APART_MS) / SPRING_MS))), high = plant.high * size * (0.74 + 0.26 * look.grown) * come;
-                put(`plant-${id}-${i}`, { x, z, high: high * (thirsty ? HANGS.high : 1), wide: thirsty ? HANGS.wide : 1, name: plant.art, turned, ...(thirsty && { own: pale }) });
+                put(`plant-${id}-${i}`, { x, z, high: high * (thirsty ? HANGS.high : 1), wide: thirsty ? HANGS.wide : 1, name: plant.art, turned, heaped: HEAP.plant, ...(thirsty && { own: pale }) });
             });
         }
         for (const { id: piece, kind, at: [x, z], state } of look.pieces ?? []) {
@@ -132,7 +139,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
             const spot = spotIn(bed, x, z);
             put(`piece-${piece}`, { x: spot.x + shaken(seconds) * high, z: spot.z, high: ((high * whole[0]) / whole[1]) * (h / w) * part, wide: 1 / part, name });
         }
-        if (look.weeds) for (const [i, [x, z]] of WEED.at.entries()) put(`weed-${id}-${i}`, { ...spotIn(bed, x, z), high: WEED.high * (1 + 0.2 * Math.sin(bed.seed * 3 + i)), name: WEED.art, turned: i % 2 === 1 });
+        if (look.weeds) for (const [i, [x, z]] of WEED.at.entries()) put(`weed-${id}-${i}`, { ...spotIn(bed, x, z), high: WEED.high * (1 + 0.2 * Math.sin(bed.seed * 3 + i)), name: WEED.art, turned: i % 2 === 1, heaped: HEAP.plant });
         if (look.crop) { const sign = signOf(look.crop, art(CROPS[look.crop].sign ?? CROPS[look.crop].fruit)); put(`sign-${id}`, { ...spotIn(bed, Math.sign(bed.x) * 0.36, 0.36), high: STAKE, image: sign, own: light.mates }); }
     }
 
