@@ -14,7 +14,7 @@ export const SURROUNDINGS = {
     'cave-fire': { above: [1.07, 1.0, 0.88], behind: [1.17, 0.97, 0.77], below: [1.17, 0.97, 0.78], gives: 1.0 },
     'cave-ice': { above: [0.89, 1.03, 1.1], behind: [0.91, 1.03, 1.07], below: [0.92, 1.02, 1.07], gives: 1.11 },
     'cave-water': { above: [1.05, 1.01, 0.85], behind: [1.03, 1.02, 0.89], below: [1.04, 1.02, 0.85], gives: 1.06 },
-    'cave-desert': { above: [1.11, 0.98, 0.84], behind: [1.09, 1.0, 0.83], below: [1.11, 0.99, 0.8], gives: 1.08 },
+    'cave-desert': { above: [1.11, 0.98, 0.84], behind: [1.09, 1.0, 0.83], below: [1.11, 0.99, 0.8], gives: 1.07 },
     'cave-forest': { above: [1.06, 1.01, 0.83], behind: [1.06, 1.01, 0.84], below: [1.08, 1.01, 0.8], gives: 1.0 },
     'cave-mountain': { above: [1.02, 0.99, 0.98], behind: [1.04, 0.98, 0.98], below: [1.04, 1.01, 0.88], gives: 1.06 },
     nests: { above: [1.05, 1.02, 0.82], behind: [1.06, 1.01, 0.83], below: [1.08, 1.03, 0.75], gives: 1.0 },

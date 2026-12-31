@@ -39,10 +39,10 @@ const flight = ({ eye, fov, horizon }) => ({
 });
 // The cavern of one kind of dragons (KIN in data/base.js). HOLLOWS: the eye of a painting with hollows to lie in at both sides of the way.
 const HOLLOWS = [0, 2.6, 4.4], ABOVE = 0.58; // and how steeply it looks up to the painting's upper edge
-// two nests in front, two far off, and two dragons on the way between them; nests: [x, lip, half] of the front left, front right, far right and far left one
-const homesBy = (nests) => {
+// two nests in front, two far off, and two dragons on the way between them; nests: [x, lip, half] of the front left, front right, far right and far left one; way: x of the nearer and of the farther one on it
+const homesBy = (nests, [near, far] = [0.465, 0.56]) => {
     const [left, right, farRight, farLeft] = nests.map(([x, lip, half]) => ({ x, lip, half }));
-    return [left, right, { x: 0.465, tall: 0.11 }, farRight, farLeft, { x: 0.56, tall: 0.075 }];
+    return [left, right, { x: near, tall: 0.11 }, farRight, farLeft, { x: far, tall: 0.075 }];
 };
 const lamp = (at, color, strength, reach) => ({ at, color, strength, reach });
 // the colours of what shines by itself inside the earth, and of the last sun and the moon that fall in from above
@@ -52,10 +52,10 @@ const DEEP_NIGHT = { things: [0.6, 0.68, 0.84, 0.12] };
 // the evening at the pool, in both rooms that have this painting
 const POOLSIDE = { dusk: [0.72, 0.82, 0.86, 0.24], there: { dusk: DUSK_THINGS.cool, night: DEEP_NIGHT } }, POOL_LAMPS = { dusk: [lamp([2, 5, -25], POOL, 0.5, 7), lamp([-6, 11, -26], SUNK, 0.7, 12)], night: [lamp([0.6, 7, -20], POOL, 0.45, 6)] };
 const hollow = (art, deep, horizon) => ({ art, deep, eye: HOLLOWS, fov: 58, horizon, sides: [[12, 0], [18, 1], [24, 40]], wall: -34 });
-const cave = ({ art, deep, horizon, nests, ...own }) => ({
+const cave = ({ art, deep, horizon, nests, way, ...own }) => ({
     picture: hollow(art, deep, horizon),
     flight: flight(hollow(art, deep, horizon)),
-    homes: homesBy(nests),
+    homes: homesBy(nests, way),
     ...own,
 });
 
@@ -90,12 +90,12 @@ export const WORLDS = {
     }),
     'cave-desert': cave({
         art: 'cave-desert', deep: 'cave-desert', horizon: 0.509, air: [0.82, 0.73, 0.6], light: { dusk: [0.87, 0.78, 0.76, 0.36], night: [0.44, 0.45, 0.6, 0.55], there: { night: DEEP_NIGHT } },
-        glows: { dusk: [lamp([0, 8, -20], SUNK, 0.5, 11), lamp([0.5, 1, -26], POOL, 0.35, 6)], night: [lamp([0, 8, -20], MOON, 0.5, 11)] },
-        nests: [[0.225, 0.711, 0.11], [0.802, 0.728, 0.103], [0.717, 0.561, 0.047], [0.325, 0.567, 0.048]],
+        glows: { dusk: [lamp([2, 8, -20], SUNK, 0.5, 11), lamp([2.8, 1, -26], POOL, 0.35, 6)], night: [lamp([2, 8, -20], MOON, 0.5, 11)] },
+        nests: [[0.215, 0.711, 0.11], [0.786, 0.728, 0.103], [0.835, 0.561, 0.047], [0.443, 0.567, 0.048]], way: [0.55, 0.679], // it winds (scripts/bend-canyon.py)
         stands: { 'toy-dig': { x: 1.2, y: 0.8, size: 'toy', aside: true }, 'nature-seeds': { x: -0.18, y: 0.79, size: 'toys', aside: true } }, sideLamps: { right: lamp([4.4, 0.9, -3.4], LANTERN, 0.9, 6) }, ends: 0.05,
         things: [
             byFeet(-0.52, 'encounter/rock-sand-2', 0.13), byFeet(0.12, 'encounter/rock-sand', 0.2),
-            grows('plants/dry-shrub', -1.8, -12, 0.95), grows('adventure/desert-bush-empty-2', 2, -10.5, 0.8), grows('plants/dry-shrub-2', -1.35, -2.6, 0.55), lantern(4.45, -3.95, 0.6),
+            grows('plants/dry-shrub', -1.6, -12, 0.95), grows('adventure/desert-bush-empty-2', 2.75, -10.5, 0.8), grows('plants/dry-shrub-2', -1.35, -2.6, 0.55), lantern(4.45, -3.95, 0.6),
         ],
     }),
     'cave-forest': cave({
