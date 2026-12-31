@@ -15,5 +15,6 @@ export const SUNS_BEHIND = { world: { at: [0.5, 0.46], reach: [0.534, 0.42] } };
 
 export const backdropOf = (place) => BACKDROPS[LIES_IN[place]];
 const FOOT = -6.9; // it hangs so low there that the magic sun stands over the crest and under the upper edge of every window
+const ASIDE = 0.07; // of the window: so far to the right the picture hangs there, or its sun would stand exactly over the middle with the same mountain on both sides
 /** The same as what hangs behind the crest of a hill (scene3d/hillside.js): all of the picture. */
-export const farBehind = (place) => { const { far, wide, sun } = backdropOf(place); return { ...FAR, sun, paintings: [{ art: far, wide }], part: 1, foot: FOOT }; };
+export const farBehind = (place) => { const { far, wide, sun } = backdropOf(place); return { ...FAR, sun, paintings: [{ art: far, wide }], part: 1, foot: FOOT, aside: ASIDE }; };

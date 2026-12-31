@@ -7,6 +7,7 @@ import { addArea } from './area.js';
 import { addRound, curved, junctionsOf } from './bends.js';
 import { STRIPS, addBorder, shoresOf } from './borders.js';
 import { createBuilder } from './builder.js';
+import { forksOf } from './forks.js';
 import { signedArea, widened, wound } from './rings.js';
 import { STREAM_M, WAY_M } from './scale.js';
 import { REPEAT_M, SURFACE } from './surfaces.js';
@@ -163,13 +164,18 @@ export function groundOf(things) {
     const roads = ways.filter((one) => WAY_ORDER.includes(one.class)).sort((a, b) => WAY_ORDER.indexOf(a.class) - WAY_ORDER.indexOf(b.class));
     // grass hangs over the rim of a square
     for (const { line } of shoresOf(squares, roads, WAY_M)) border(line, { off: 0, wide: BORDER.lawn, own: 1, strip: STRIPS.grass, color: COLORS.grass });
-    // first the edges of all of them, then all their middles: so crossings stay open
+    // first the edges of all of them, then all their middles: so crossings stay open; where a trail parts from another way the corner is worn
+    const forks = forksOf(roads.filter((one) => one.props.brunnel !== 'bridge').flatMap((one) => one.parts.map((line) => ({ line, width: WAY_M[one.class], trail: EARTHY.has(one.class) }))));
     for (const one of roads) {
         // a bridge (bridges.js) has walls
         if (one.props.brunnel === 'bridge') continue;
         const look = EARTHY.has(one.class) ? { wide: BORDER.path, strip: STRIPS.crumbs, color: COLORS.path } : { wide: BORDER.road, strip: STRIPS.cobbles, color: COLORS.road };
         for (const line of bent(one)) for (const side of [1, -1]) border(line, { ...look, off: (side * WAY_M[one.class]) / 2, own: -side });
     }
+    for (const { edge } of forks) border(edge, { wide: BORDER.path, strip: STRIPS.crumbs, color: COLORS.path, off: 0, own: -1 });
+    pour(SURFACE.gravel, () => {
+        for (const { middle, edge } of forks) { const [first, ...rest] = [middle, ...edge].map(([x, y]) => builder.vertex(x, y, 0, 0, 0, ...COLORS.path)); rest.slice(1).forEach((spot, i) => builder.triangle(first, rest[i], spot)); }
+    });
     for (const one of roads) {
         const [color, surface] = EARTHY.has(one.class) ? [COLORS.path, one.class === 'track' ? SURFACE.earth : SURFACE.gravel] : [COLORS.road, SURFACE.paving];
         pour(surface, () => { for (const line of bent(one)) ribbon(line, WAY_M[one.class], { color }); });

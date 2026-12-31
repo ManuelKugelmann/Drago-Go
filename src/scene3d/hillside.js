@@ -114,9 +114,9 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
         for (const key of before) if (!planted.has(key)) for (const one of [key, `shadow-${key}`]) stage.remove(one); // a window of another shape has other plants
     }
 
-    // what is far away: in the middle of the window, a wide window gets a wide painting
+    // what is far away: in the middle of the window or a share of it aside, a wide window gets a wide painting
     async function layFar() {
-        const { z, foot, part } = far, middle = (seen.left + seen.right) / 2 / enlarge(z), { art, wide, tall: high } = farFor(seen.right - seen.left, far), left = middle - wide / 2, right = middle + wide / 2;
+        const { z, foot, part, aside = 0 } = far, middle = ((seen.left + seen.right) / 2 + (seen.right - seen.left) * aside) / enlarge(z), { art, wide, tall: high } = farFor(seen.right - seen.left, far), left = middle - wide / 2, right = middle + wide / 2;
         if (!pictures.has(art)) { // the window has become wide
             const picture = await unpacked(artPath(art)).catch(() => null);
             if (!stage || !picture || pictures.has(art)) return letGo(picture);

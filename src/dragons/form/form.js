@@ -285,12 +285,12 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         },
         /** How low it is seen when it rests like that ('sit', 'lie') or stands, heights from where it is put; heading: of its body, up: what is up in the picture, [x, y, z] */
         low(action, heading, up) { // one that turns asks for every angle: measured every few degrees, in between out of the two beside it
-            const at = (step) => (lows[`${action} ${step}`] ??= Math.min(...Object.values(lowest(poseOf(rest, action, 0, { ...STILL, near: Math.cos(step * TURNS), side: Math.cos(step * TURNS) < -0.1 ? -1 : 1 }), up, step * TURNS))));
+            const at = (step) => (lows[`${action} ${step} ${up[2]}`] ??= Math.min(...Object.values(lowest(poseOf(rest, action, 0, { ...STILL, near: Math.cos(step * TURNS), side: Math.cos(step * TURNS) < -0.1 ? -1 : 1 }), up, step * TURNS))));
             const step = Math.floor(heading / TURNS), share = heading / TURNS - step;
             return at(step) * (1 - share) + (share && at(step + 1) * share);
         },
-        /** How much room it takes in this pose of moves.js, turned like that -> { left, right, top }, heights from where it is put */
-        room: (pose, heading) => lowest.room(pose, heading),
+        /** How much room it takes in this pose of moves.js, turned like that, up: what is up in the picture -> { left, right, top }, heights from where it is put */
+        room: (pose, heading, up) => lowest.room(pose, heading, up),
         /** place: from the bone of its head, heights -> the same Vector3, in the world */
         from: (bone, place) => bones[bone].localToWorld(place),
         shadow(on) { shadow.visible = on; },

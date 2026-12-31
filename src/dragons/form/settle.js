@@ -19,7 +19,7 @@ function cornersOf(index, many) {
 /**
  * list: [{ key, up, at }], net: { positions, held, weights, index: only corners in there are seen } with four bones to a corner, large: how much larger its head is than at rest.
  * -> lowest(pose, up = [0, 1, 0], heading = 0, only: 'tail', with all that grows on it) -> { head, chin: the front half of that, arms, wings, feet, tail, chest, rump, trunk: the lower one of these two }: the lowest corner of each part along that way, heights;
- *    lowest.room(pose, heading) -> { left, right, top }: how much room it takes with all that grows on it, from where it stands
+ *    lowest.room(pose, heading, up = [0, 1, 0]) -> { left, right, top }: how much room it takes with all that grows on it, from where it stands; top: along that way, wherever it turns to
  */
 export function measureOf(list, { positions, held, weights, rough, index }, large = 1) {
     const numbers = list.map((_, i) => i), up = list.map((bone) => list.findIndex(({ key }) => key === bone.up)), world = numbers.map(() => new Matrix4()), step = new Matrix4(), turn = new Quaternion(), place = new Vector3(), euler = new Euler(), sum = new Vector3();
@@ -66,9 +66,9 @@ export function measureOf(list, { positions, held, weights, rough, index }, larg
         each(only ? (tails ??= all.filter((i) => strongest(i) === only)) : body, pose, heading, (part, { x, y, z }, i) => { const deep = x * way[0] + y * way[1] + z * way[2]; low[part] = Math.min(low[part], deep); if (part === 'head' && positions[i * 3] > front) low.chin = Math.min(low.chin, deep); });
         return { ...low, trunk: Math.min(low.chest, low.rump) };
     }
-    lowest.room = (pose, heading) => {
+    lowest.room = (pose, heading, way = [0, 1, 0]) => {
         const room = { left: 0, right: 0, top: 0 };
-        each(all, pose, heading, (_, { x, y }) => { room.left = Math.max(room.left, -x); room.right = Math.max(room.right, x); room.top = Math.max(room.top, y); });
+        each(all, pose, heading, (_, { x, y, z }) => { room.left = Math.max(room.left, -x); room.right = Math.max(room.right, x); room.top = Math.max(room.top, y * way[1] + (way[2] && Math.hypot(x, z) * Math.abs(way[2]))); });
         return room;
     };
     return lowest;
