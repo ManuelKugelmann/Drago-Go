@@ -8,16 +8,16 @@
         var(--ground, #0d2833);
     background-blend-mode: multiply, saturation, normal, normal, normal;
 }
-/* A box as large as the painting that covers its host, and behind all that is in there: by night the light of the magic sun lies in it (place.js).
-   --ratio: width by height of the painting; --aside, --low: which part of it stays in sight, as in the host's background-position. */
-.game-sun {
+/* Behind all that is in a host: a box as large as the painting that covers it, by night the light of the magic sun lies in it (place.js).
+   --ratio: width by height of the painting; --aside, --low: which part of it stays in sight, as in the host's background-position.
+   What of the painting reaches over the host is cut here: the page at the end of a round would scroll by it otherwise. */
+.game-sun { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.game-sun > div {
     --wide: max(100 * var(--vw), 100 * var(--vh) * var(--ratio));
     position: absolute;
-    z-index: -1;
     left: calc((100 * var(--vw) - var(--wide)) * var(--aside, 0.5));
     top: calc((100 * var(--vh) - var(--wide) / var(--ratio)) * var(--low, 0.5));
     width: var(--wide);
     aspect-ratio: var(--ratio);
-    pointer-events: none;
 }
-.game-sun > canvas { position: absolute; }
+.game-sun canvas { position: absolute; }

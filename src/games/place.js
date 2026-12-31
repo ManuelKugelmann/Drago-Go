@@ -62,9 +62,9 @@ const SUNS = { 'bridge/far': GORGE }; // paintings with the magic sun in them: w
 
 /** A box that lies on such a painting (hour.css), with the light of its sun. much: how much that shines by itself (magicAt in hour.js) */
 export function sunOver(art, much) {
-    const { sun, far: [wide, high] } = SUNS[art], box = Object.assign(document.createElement('div'), { className: 'game-sun' });
+    const { sun, far: [wide, high] } = SUNS[art], box = Object.assign(document.createElement('div'), { className: 'game-sun' }), painting = box.appendChild(document.createElement('div'));
     box.style.setProperty('--ratio', wide / high);
-    sunIn(art, sun, much).then((light) => light && box.append(light), (error) => console.warn(error));
+    sunIn(art, sun, much).then((light) => light && painting.append(light), (error) => console.warn(error));
     return box;
 }
 
