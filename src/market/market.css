@@ -94,6 +94,7 @@
 
 /* buying: the goods at the back of the table, the tray, the coins in their places, and what settles it */
 .market-goods { left: 3cqw; right: 3cqw; top: -2.4cqh; height: 15.4cqh; display: flex; justify-content: center; } /* their upper edge is under the words of the price */
+.market:not(.across) .market-table[data-shows='sell'] > .market-goods { top: 4cqh; } /* nothing else lies there: farther in than its far edge */
 .market .market-piece { flex: 0 1 46px; min-width: 0; height: 100%; padding: 0; }
 .market-piece > img { height: 100%; max-width: none; margin-left: 50%; translate: -50% 0; filter: var(--light-things, brightness(1)) drop-shadow(0 3px 2px rgb(30 16 8 / 0.5)); }
 .market-tray { left: 50%; top: 14cqh; height: 32cqh; aspect-ratio: 440 / 190; max-width: 96cqw; translate: -50% 0; background: url(/art/market/tray.webp) center / 100% 100% no-repeat; }
