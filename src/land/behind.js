@@ -31,9 +31,7 @@ function grassOf(tile, colour, strong) {
 function sunOn(sky, painting, magic) {
     const { sun, through } = BEHIND.sky, light = sunlight(painting, sun, magic * through), { left, top, width, height } = pieceOf(sun);
     if (!light) return;
-    const pen = sky.getContext('2d');
-    pen.globalCompositeOperation = 'source-over'; // inLight() leaves its pen cutting out
-    pen.drawImage(light, left * sky.width, top * sky.height, width * sky.width, height * sky.height);
+    sky.getContext('2d').drawImage(light, left * sky.width, top * sky.height, width * sky.width, height * sky.height);
     drop(light);
 }
 
@@ -54,7 +52,7 @@ export function createBehind({ time, light, magic, changed }) {
         image.onload = () => {
             if (gone) return;
             pictures[name] = plain(light) ? image : inLight(image, light);
-            if (name === 'sky') sunOn(pictures.sky, image, magic);
+            if (name === 'sky' && pictures.sky !== image) sunOn(pictures.sky, image, magic); // only on a sheet of its own: the painting itself is the day, and has no pen
             if (name === 'lawn') { // its lowest row is one colour
                 const spot = sheetOf(1, 1).getContext('2d');
                 spot.drawImage(pictures.lawn, -(image.width >> 1), 2 - image.height);

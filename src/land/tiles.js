@@ -21,6 +21,7 @@ export function inLight(image, light) {
     pen.fillRect(0, 0, sheet.width, sheet.height);
     pen.globalCompositeOperation = 'destination-in'; // what was clear stays clear
     pen.drawImage(image, 0, 0);
+    pen.globalCompositeOperation = 'source-over'; // whoever paints on it later paints, and does not cut out
     return sheet;
 }
 
