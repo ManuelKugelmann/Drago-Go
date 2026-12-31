@@ -6,43 +6,67 @@ export const END_MARK_NAMES = ['Punkt', 'Fragezeichen', 'Ausrufezeichen'];
 export const END_MARKS = [
     ...grouped('Punkt', 'Die Katze schläft auf dem Sofa|Im Winter ist es kalt|Mein Bruder heißt Tom|Wir essen heute Nudeln|Der Bus fährt um acht Uhr|Im Garten blühen Tulpen|Oma liest die Zeitung|Der Igel frisst Käfer|'
         + 'Am Montag haben wir Sport|Das Buch liegt im Regal|Der Mond ist rund|Lena malt ein Bild|Die Kuh steht auf der Weide|Papa kocht eine Suppe|Das Auto ist blau|Morgen kommt mein Onkel|Im Teich schwimmen Fische|'
-        + 'Die Blätter fallen vom Baum|Mein Hund heißt Bello|Wir wohnen im zweiten Stock'),
+        + 'Die Blätter fallen vom Baum|Mein Hund heißt Bello|Wir wohnen im zweiten Stock'
+        + '|Die Maus frisst Käse|Am Abend wird es dunkel|Der Frosch sitzt im Gras|Meine Oma wohnt in Ulm|Das Brot liegt auf dem Tisch|Im Herbst werden die Blätter bunt|Der Zug hält am Bahnhof|Wir lernen das ABC|Nina hat braune Haare'
+        + '|Der Hase hat lange Ohren|Mein Rad steht im Keller|Am Sonntag schlafen wir lange|Bienen machen Honig|Die Schere liegt in der Schublade|Das Pferd frisst Heu|Ben geht in die zweite Klasse|Im Zoo leben Affen|Mama trinkt eine Tasse Tee'
+        + '|Der Schnee ist weiß|Unsere Katze hat drei Junge'),
     ...grouped('Fragezeichen', 'Wie heißt du|Wo wohnst du|Wann kommt der Bus|Was isst du gern|Wer hat den Ball|Kommst du mit|Hast du einen Hund|Warum lachst du|Wie spät ist es|Darf ich mitspielen|Wohin geht ihr|'
-        + 'Magst du Äpfel|Ist das dein Heft|Welche Farbe magst du|Woher kommst du|Wie alt ist dein Bruder|Kannst du schon schwimmen|Regnet es draußen|Habt ihr Hunger|Wem gehört der Schuh'),
+        + 'Magst du Äpfel|Ist das dein Heft|Welche Farbe magst du|Woher kommst du|Wie alt ist dein Bruder|Kannst du schon schwimmen|Regnet es draußen|Habt ihr Hunger|Wem gehört der Schuh'
+        + '|Wo ist mein Schuh|Wer klopft da|Was machst du heute|Wann gibt es Essen|Kannst du mir helfen|Hast du gut geschlafen|Warum ist das Eis kalt|Wie geht es dir|Welcher Tag ist heute|Gehst du gern zur Schule|Wie viele Beine hat ein Käfer'
+        + '|Ist die Suppe noch heiß|Was steht auf dem Schild|Bist du fertig|Wen hast du getroffen|Darf ich das Fenster öffnen|Schmeckt dir der Kuchen|Wo schläft der Igel im Winter|Was frisst ein Reh|Soll ich dir etwas vorlesen'),
     ...grouped('Ausrufezeichen', 'Hilfe|Achtung, ein Auto|Au, das tut weh|Halt, bleib stehen|Juhu, wir haben gewonnen|Pass auf|Hurra, Ferien|Alles Gute zum Geburtstag|Vorsicht, heiß|Igitt, so ein klebriges Zeug|'
-        + 'Los, schnell weg hier|Ruhe jetzt|Oh nein, mein Eis|Psst, seid leise|Stopp, es ist rot|Toll gemacht|Frohe Weihnachten|Komm sofort her|Juhu, es schneit|Was für ein Glück'),
+        + 'Los, schnell weg hier|Ruhe jetzt|Oh nein, mein Eis|Psst, seid leise|Stopp, es ist rot|Toll gemacht|Frohe Weihnachten|Komm sofort her|Juhu, es schneit|Was für ein Glück'
+        + '|Hurra, es gibt Eis|Igitt, wie das stinkt|Halt, nicht anfassen|Bravo, gut gemacht|Aua, mein Finger|Guten Appetit|Gute Besserung|Viel Glück|Schau mal, ein Regenbogen|Los, lauf|Nicht so laut|Frohe Ostern|Huch, eine Spinne'
+        + '|Juhu, wir fahren ans Meer|Herzlichen Glückwunsch|Vorsicht, der Boden ist nass|Hör sofort auf|Warte auf mich|Schnell, der Bus kommt|Willkommen zu Hause'),
 ];
 
 // Short names: "Aufforderungssatz" is too long for a gate or a sign in the games; the lesson says the whole ones, too.
 export const SENTENCE_KIND_NAMES = ['Aussage', 'Frage', 'Aufforderung', 'Ausruf'];
 export const SENTENCE_KINDS = [
     ...grouped('Aussage', 'Der Drache schläft in seinem Nest.|Im Herbst fallen die Blätter.|Meine Schwester spielt Flöte.|Der Zug hält in Augsburg.|Bienen sammeln Nektar.|Am Samstag backen wir Brot.|'
-        + 'Ich weiß, wo der Schlüssel liegt.|Tom fragt nach dem Weg.|Der Film beginnt um acht.|Eulen jagen in der Nacht.|Das Wasser im See ist warm.|Wir gehen heute ins Museum.|Sie wollte wissen, wie spät es ist.|Auf dem Berg liegt Schnee.'),
+        + 'Ich weiß, wo der Schlüssel liegt.|Tom fragt nach dem Weg.|Der Film beginnt um acht.|Eulen jagen in der Nacht.|Das Wasser im See ist warm.|Wir gehen heute ins Museum.|Sie wollte wissen, wie spät es ist.|Auf dem Berg liegt Schnee.'
+        + '|Die Fähre legt um neun Uhr ab.|Ich frage mich, ob es morgen schneit.|Der Bäcker hat sonntags geschlossen.|Meine Tante lernt gerade Italienisch.|Er bittet uns, leise zu sein.|Wale sind keine Fische.|Niemand weiß, wem der Schirm gehört.'
+        + '|Im Keller riecht es nach Äpfeln.|Der Arzt rät ihr, viel zu trinken.|Gestern habe ich mein Heft vergessen.'),
     ...grouped('Frage', 'Wo ist mein Rucksack?|Hast du das Fenster zugemacht?|Wie lange dauert der Film?|Wer kommt heute zu Besuch?|Könnt ihr mich schon sehen?|Fährt dieser Bus zum Bahnhof?|Warum ist der Himmel blau?|'
-        + 'Darf ich mir ein Heft leihen?|Wie weit ist es bis zum See?|Welches Tier schläft im Winter?|Weißt du, wo Lena ist?|Seit wann spielst du Geige?|Ist noch Kuchen da?|Wessen Jacke ist das?'),
+        + 'Darf ich mir ein Heft leihen?|Wie weit ist es bis zum See?|Welches Tier schläft im Winter?|Weißt du, wo Lena ist?|Seit wann spielst du Geige?|Ist noch Kuchen da?|Wessen Jacke ist das?'
+        + '|Wem gehört der Schirm?|Warum hat der Laden heute zu?|Wie viele Kinder sind in deiner Klasse?|Haben alle Spinnen acht Beine?|Womit schreibst du am liebsten?|Bleibt ihr noch zum Essen?|Von wem ist der Brief?|Hat es heute Nacht geregnet?'
+        + '|Wozu braucht man einen Kompass?|Magst du lieber Berge oder das Meer?'),
     ...grouped('Aufforderung', 'Mach bitte das Licht aus!|Räum dein Zimmer auf!|Gib mir bitte das Salz.|Kommt alle herein!|Lies den Text noch einmal!|Stell das Rad in die Garage!|Hör gut zu!|Nimm einen Schirm mit!|'
-        + 'Vergiss deine Brotzeit nicht!|Wartet hier auf mich!|Schreib den Satz ab!|Gieß bitte die Blumen.|Zieh deine Schuhe an!|Teilt euch den Kuchen!'),
+        + 'Vergiss deine Brotzeit nicht!|Wartet hier auf mich!|Schreib den Satz ab!|Gieß bitte die Blumen.|Zieh deine Schuhe an!|Teilt euch den Kuchen!'
+        + '|Halte bitte die Tür auf!|Bring morgen dein Sportzeug mit!|Lass die Schuhe vor der Tür stehen!|Frag doch deine Lehrerin!|Schneide das Brot in Scheiben.|Rechne die Aufgabe noch einmal nach!|Geht bei Rot nicht über die Straße!'
+        + '|Setzt euch bitte hin!|Ruf mich heute Abend an!|Falte das Blatt in der Mitte.'),
     ...grouped('Ausruf', 'Wie schön du singst!|Was für ein tolles Tor!|Ist das kalt hier!|So ein Glück!|Wie groß du geworden bist!|Was für eine Überraschung!|Wie herrlich das schmeckt!|Was für ein Lärm!|'
-        + 'Welch ein Sonnenuntergang!|Wie schnell die Zeit vergeht!|War das ein Spaß!|Was bist du mutig!|Ist der Welpe süß!|So ein Pech!'),
+        + 'Welch ein Sonnenuntergang!|Wie schnell die Zeit vergeht!|War das ein Spaß!|Was bist du mutig!|Ist der Welpe süß!|So ein Pech!'
+        + '|Wie gut das riecht!|Was für ein langer Tag!|Hast du es gut!|Wie die Sterne funkeln!|So eine Frechheit!|Was für ein schöner Drache!|Ist das ein Durcheinander!|Welch eine Freude!|Wie still es hier ist!|Was du alles kannst!'),
 ];
 
 // Direct speech: one mark is missing. A row's rule says where who speaks is named, or how it is said.
 const spoken = (rule, right, wrong, from, sentences) => sentences.split('|').map((text) => ({ text, forms: [right, ...wrong], rule, from }));
 export const QUOTE_MARKS = [
-    ...spoken('quoteBefore', 'Doppelpunkt', ['Komma', 'Punkt'], 3, 'Nele ruft ___ „Der Bus kommt!“|Paul fragt ___ „Ist noch Suppe da?“|Opa meint ___ „Bald wird es warm.“|Ida kichert ___ „Das kitzelt.“|Die Ärztin sagt ___ „Tief einatmen, bitte.“|Emil staunt ___ „So viele Sterne!“|'
+    ...spoken('quoteBefore', 'Doppelpunkt', ['Komma', 'Punkt'], 3, 'Nele ruft ___ „Der Bus kommt!“|Paul fragt ___ „Ist noch Suppe da?“|Opa meint ___ „Bald wird es warm.“|Ida sagt ___ „Das kitzelt.“|Die Ärztin sagt ___ „Tief einatmen, bitte.“|Emil ruft ___ „So viele Sterne!“|'
         + 'Mia sagt ___ „Ich habe Hunger.“|Tom fragt ___ „Wo ist mein Heft?“|Der Lehrer ruft ___ „Kommt bitte herein!“|Oma erzählt ___ „Hier war einmal ein See.“|Lena flüstert ___ „Da sitzt ein Reh.“|'
-        + 'Papa antwortet ___ „Das Essen ist fertig.“|Das Kind jubelt ___ „Gewonnen!“|Der Drache brummt ___ „Ich bin müde.“|Jana fragt ___ „Wann fährt der Bus?“|Der Trainer sagt ___ „Morgen spielen wir.“|Ben murmelt ___ „Ich weiß es nicht.“|Mama bittet ___ „Hilf mir tragen.“'),
+        + 'Papa antwortet ___ „Das Essen ist fertig.“|Das Kind ruft ___ „Gewonnen!“|Der Drache brummt ___ „Ich bin müde.“|Jana fragt ___ „Wann fährt der Bus?“|Der Trainer sagt ___ „Morgen spielen wir.“|Ben murmelt ___ „Ich weiß es nicht.“|Mama bittet ___ „Hilf mir tragen.“'
+        + '|Der Pilot sagt ___ „Wir landen gleich.“|Nina will wissen ___ „Wer spielt mit?“|Der Förster warnt ___ „Bleibt auf dem Weg!“|Emil gesteht ___ „Ich habe es vergessen.“|Die Kellnerin fragt ___ „Noch etwas Tee?“'
+        + '|Im Buch steht ___ „Es war einmal ein König.“|Mein Bruder prahlt ___ „Ich war Erster.“|Auf dem Zettel steht ___ „Bin gleich da.“|Der Arzt rät ___ „Schlaf dich aus.“|Opa meint ___ „Das glaubt mir keiner.“'),
     ...spoken('quoteAfter', 'Komma', ['Doppelpunkt', 'Punkt'], 3, '„Der Kuchen ist im Ofen“ ___ sagt Oma.|„Ich kann schon tauchen“ ___ erzählt Ida.|„Das schaffen wir“ ___ meint Mia.|„Es riecht nach Regen“ ___ brummt der Drache.|„Ich war das nicht“ ___ beteuert Tom.|'
         + '„Ich habe Hunger“ ___ sagt Mia.|„Da sitzt ein Reh“ ___ flüstert Lena.|„Das Essen ist fertig“ ___ sagt Papa.|„Ich bin müde“ ___ brummt der Drache.|„Morgen schneit es“ ___ meint Opa.|'
-        + '„Das Heft gehört mir“ ___ sagt Tom.|„Wir fahren ans Meer“ ___ erzählt Jana.|„Ich weiß es nicht“ ___ murmelt Ben.|„Hier war ich schon“ ___ sagt Emil.|„Das war knapp“ ___ lacht Nele.|„Mein Fuß tut weh“ ___ klagt Paul.|„Der Zug kommt gleich“ ___ sagt Ida.'),
+        + '„Das Heft gehört mir“ ___ sagt Tom.|„Wir fahren ans Meer“ ___ erzählt Jana.|„Ich weiß es nicht“ ___ murmelt Ben.|„Hier war ich schon“ ___ sagt Emil.|„Das war knapp“ ___ lacht Nele.|„Mein Fuß tut weh“ ___ klagt Paul.|„Der Zug kommt gleich“ ___ sagt Ida.'
+        + '|„Der Schlüssel ist weg“ ___ klagt Opa.|„Wale sind keine Fische“ ___ erklärt Nele.|„Ich bleibe heute hier“ ___ sagt Ben.|„Das Eis trägt noch nicht“ ___ warnt Papa.|„Der Laden hat schon zu“ ___ seufzt Mia.'
+        + '|„Ich habe es vergessen“ ___ gesteht Emil.|„Wir landen gleich“ ___ sagt der Pilot.|„Die Milch ist sauer“ ___ stellt Jana fest.|„Mir ist kalt“ ___ jammert Ida.|„Du bist dran“ ___ sagt Paul.'),
     ...spoken('quoteAsked', 'Fragezeichen', ['Punkt', 'Komma'], 3, '„Wo ist mein Heft ___“, fragt Tom.|„Kommst du mit ___“, fragt Mia.|„Wann fährt der Bus ___“, will Jana wissen.|„Wer hat gewonnen ___“, fragt Opa.|„Schläfst du schon ___“, flüstert Lena.|'
         + '„Was kostet das Eis ___“, fragt Emil.|„Darf ich mitspielen ___“, fragt Nele.|„Wie heißt dein Hund ___“, fragt Paul.|„Hast du Hunger ___“, fragt Papa.|„Warum lachst du ___“, fragt Ida.|'
-        + '„Ist hier noch frei ___“, fragt Ben.|„Wo wohnt der Igel ___“, fragt Lena.|„Was liest du da ___“, fragt Oma.|„Hast du mein Rad gesehen ___“, fragt Tom.|„Wie tief ist der See ___“, fragt Mia.'),
+        + '„Ist hier noch frei ___“, fragt Ben.|„Wo wohnt der Igel ___“, fragt Lena.|„Was liest du da ___“, fragt Oma.|„Hast du mein Rad gesehen ___“, fragt Tom.|„Wie tief ist der See ___“, fragt Mia.'
+        + '|„Wem gehört der Schirm ___“, fragt Nele.|„Gibt es noch Karten ___“, fragt Jana.|„Wie lange dauert es ___“, will Ben wissen.|„Regnet es noch ___“, fragt Opa.|„Wohin fährt der Zug ___“, fragt Ida.'
+        + '|„Habt ihr das gehört ___“, flüstert Emil.|„Wer spielt mit ___“, fragt Lena.|„Ist die Suppe scharf ___“, fragt Tom.|„Bist du schon wach ___“, fragt Mama.|„Womit fange ich an ___“, überlegt Paul.'),
     ...spoken('quoteCalled', 'Ausrufezeichen', ['Punkt', 'Komma'], 3, '„Pass auf ___“, ruft Mia.|„Hilfe ___“, schreit Tom.|„Wir haben gewonnen ___“, jubelt Nele.|„Halt, stehen bleiben ___“, ruft der Polizist.|„Kommt schnell her ___“, ruft Lena.|'
         + '„Juhu, es schneit ___“, ruft Ben.|„Achtung, ein Auto ___“, warnt Opa.|„Lass das ___“, schimpft Paul.|„Seid leise ___“, zischt Ida.|'
-        + '„Juhu, Ferien ___“, jubelt Ida.|„Vorsicht, Stufe ___“, warnt Papa.|„Stopp, es ist rot ___“, ruft Oma.|„Komm sofort runter ___“, ruft Mama.|„Oh nein, mein Eis ___“, ruft Emil.'),
+        + '„Juhu, Ferien ___“, jubelt Ida.|„Vorsicht, Stufe ___“, warnt Papa.|„Stopp, es ist rot ___“, ruft Oma.|„Komm sofort runter ___“, ruft Mama.|„Oh nein, mein Eis ___“, ruft Emil.'
+        + '|„Los, beeil dich ___“, ruft Jana.|„Frohe Ostern ___“, ruft Oma.|„Zu Tisch ___“, ruft der Koch.|„Halt dich fest ___“, ruft Papa.|„Tor, Tor ___“, jubelt Ben.|„Runter vom Eis ___“, ruft der Wärter.'
+        + '|„Autsch, das tut weh ___“, schreit Paul.|„Weg da ___“, brüllt der Fahrer.|„Bravo ___“, ruft Nele.|„Zu Hilfe ___“, schreit Emil.'),
     ...spoken('quoteSplit', 'Komma', ['Doppelpunkt', 'Punkt'], 5, '„Ich komme“, sagt Mia ___ „aber erst später.“|„Bei Regen“, sagt Opa ___ „bleiben wir hier.“|„Das ist“, sagt Tom ___ „mein neues Rad.“|„Gestern“, erzählt Ida ___ „war ich im Zoo.“|'
-        + '„Ich glaube“, sagt Ben ___ „da kommt jemand.“|„Wir fahren“, sagt Papa ___ „erst am Abend.“|„Heute“, ruft Lena ___ „gibt es Eis!“|„Bleib hier“, rät Oma ___ „wenn es regnet.“|„Der Hund“, erklärt Nele ___ „heißt Bello.“'),
+        + '„Ich glaube“, sagt Ben ___ „da kommt jemand.“|„Wir fahren“, sagt Papa ___ „erst am Abend.“|„Heute“, ruft Lena ___ „gibt es Eis!“|„Bleib hier“, rät Oma ___ „wenn es regnet.“|„Der Hund“, erklärt Nele ___ „heißt Bello.“'
+        + '|„Wenn du magst“, sagt Tom ___ „helfe ich dir.“|„Früher“, erzählt Opa ___ „war hier ein See.“|„Der Zug“, sagt Jana ___ „kommt später.“|„Ich hoffe“, sagt Emil ___ „dass es klappt.“|„Morgen“, sagt Papa ___ „gehen wir baden.“'
+        + '|„Dieser Turm“, sagt Ida ___ „ist sehr alt.“|„Zum Glück“, sagt Lena ___ „ist alles gut.“|„Ohne Helm“, sagt Mama ___ „fährst du nicht.“|„Ich mag Eis“, sagt Ben ___ „aber kein Brot.“|„Dort oben“, sagt Mia ___ „wohnt der Drache.“'),
 ];
 
 // Which word joins the two parts: neither of the two others makes sense there.

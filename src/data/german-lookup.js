@@ -49,14 +49,23 @@ export const FIELD_WORDS = FIELDS.flatMap(([tip, fields]) => {
 // Where a word is parted at the end of a line: the right way, then two wrong ones.
 const parted = (rule, from, rows) => rows.split(' ').map((row) => { const forms = row.split('/').map((form) => form.replace('0', 'gar nicht')); return { word: (forms[0] === 'gar nicht' ? forms[1] : forms[0]).replace('-', ''), forms, rule, from }; });
 export const PARTED = [
-    ...parted('breakVowel', 3, 'Na-se/Nas-e/N-ase Blu-me/Blum-e/Bl-ume Re-gen/Reg-en/0 Vo-gel/Vog-el/0 Schu-le/Schul-e/Sch-ule Ho-se/Hos-e/H-ose Ta-fel/Taf-el/0 Le-ben/Leb-en/L-eben'),
-    ...parted('breakDouble', 3, 'Kis-sen/Ki-ssen/Kiss-en Was-ser/Wa-sser/Wass-er But-ter/Bu-tter/Butt-er Son-ne/So-nne/Sonn-e Tel-ler/Te-ller/Tell-er Ham-mer/Ha-mmer/Hamm-er Kof-fer/Ko-ffer/Koff-er Sup-pe/Su-ppe/Supp-e Bag-ger/Ba-gger/Bagg-er'),
-    ...parted('breakLast', 3, 'Gar-ten/Ga-rten/Gart-en Win-ter/Wi-nter/Wint-er Lam-pe/La-mpe/Lamp-e Wol-ke/Wo-lke/Wolk-e Bir-ne/Bi-rne/Birn-e Ker-ze/Ke-rze/Kerz-e Pin-sel/Pi-nsel/Pins-el Karp-fen/Kar-pfen/Karpf-en Erb-se/Er-bse/Erbs-e'),
-    ...parted('breakSt', 3, 'Fens-ter/Fen-ster/Fenst-er Kis-te/Ki-ste/Kist-e Wes-te/We-ste/West-e Kas-ten/Ka-sten/Kast-en Schwes-ter/Schwe-ster/Schwest-er Meis-ter/Mei-ster/Meist-er Lis-te/Li-ste/List-e Pflas-ter/Pfla-ster/Pflast-er Küs-te/Kü-ste/Küst-e'),
-    ...parted('breakCk', 3, 'Zu-cker/Zuc-ker/Zuck-er Ja-cke/Jac-ke/Jack-e Bä-cker/Bäc-ker/Bäck-er De-cke/Dec-ke/Deck-e Brü-cke/Brüc-ke/Brück-e Schne-cke/Schnec-ke/Schneck-e Glo-cke/Gloc-ke/Glock-e So-cke/Soc-ke/Sock-e Mü-cke/Müc-ke/Mück-e'),
-    ...parted('breakCh', 3, 'Kü-che/Küc-he/Küch-e Wo-che/Woc-he/Woch-e Dra-che/Drac-he/Drach-e Ta-sche/Tas-che/Tasch-e Fla-sche/Flas-che/Flasch-e Du-sche/Dus-che/Dusch-e Kir-sche/Kirs-che/Kirsch-e Ku-chen/Kuc-hen/Kuch-en Stro-phe/Strop-he/Stroph-e'),
+    ...parted('breakVowel', 3, 'Na-se/Nas-e/N-ase Blu-me/Blum-e/Bl-ume Re-gen/Reg-en/0 Vo-gel/Vog-el/0 Schu-le/Schul-e/Sch-ule Ho-se/Hos-e/H-ose Ta-fel/Taf-el/0 Le-ben/Leb-en/L-eben'
+        + ' Ra-be/Rab-e/R-abe Ha-se/Has-e/H-ase Wa-gen/Wag-en/0 Bo-den/Bod-en/0 Fe-der/Fed-er/0 Ku-gel/Kug-el/0 Lö-we/Löw-e/L-öwe Na-del/Nad-el/0'),
+    ...parted('breakDouble', 3, 'Kis-sen/Ki-ssen/Kiss-en Was-ser/Wa-sser/Wass-er But-ter/Bu-tter/Butt-er Son-ne/So-nne/Sonn-e Tel-ler/Te-ller/Tell-er Ham-mer/Ha-mmer/Hamm-er Kof-fer/Ko-ffer/Koff-er Sup-pe/Su-ppe/Supp-e Bag-ger/Ba-gger/Bagg-er'
+        + ' Pup-pe/Pu-ppe/Pupp-e Kan-ne/Ka-nne/Kann-e Mut-ter/Mu-tter/Mutt-er Klas-se/Kla-sse/Klass-e Wel-le/We-lle/Well-e Him-mel/Hi-mmel/Himm-el Schlit-ten/Schli-tten/Schlitt-en'),
+    ...parted('breakLast', 3, 'Gar-ten/Ga-rten/Gart-en Win-ter/Wi-nter/Wint-er Lam-pe/La-mpe/Lamp-e Wol-ke/Wo-lke/Wolk-e Bir-ne/Bi-rne/Birn-e Ker-ze/Ke-rze/Kerz-e Pin-sel/Pi-nsel/Pins-el Karp-fen/Kar-pfen/Karpf-en Erb-se/Er-bse/Erbs-e'
+        + ' Kat-ze/Ka-tze/Katz-e Müt-ze/Mü-tze/Mütz-e Tul-pe/Tu-lpe/Tulp-e Fin-ger/Fi-nger/Fing-er En-te/E-nte/Ent-e Kar-te/Ka-rte/Kart-e Pfer-de/Pfe-rde/Pferd-e'),
+    ...parted('breakSt', 3, 'Fens-ter/Fen-ster/Fenst-er Kis-te/Ki-ste/Kist-e Wes-te/We-ste/West-e Kas-ten/Ka-sten/Kast-en Schwes-ter/Schwe-ster/Schwest-er Meis-ter/Mei-ster/Meist-er Lis-te/Li-ste/List-e Pflas-ter/Pfla-ster/Pflast-er Küs-te/Kü-ste/Küst-e'
+        + ' Wüs-te/Wü-ste/Wüst-e Gäs-te/Gä-ste/Gäst-e Nes-ter/Ne-ster/Nest-er Mus-ter/Mu-ster/Must-er'),
+    ...parted('breakCk', 3, 'Zu-cker/Zuc-ker/Zuck-er Ja-cke/Jac-ke/Jack-e Bä-cker/Bäc-ker/Bäck-er De-cke/Dec-ke/Deck-e Brü-cke/Brüc-ke/Brück-e Schne-cke/Schnec-ke/Schneck-e Glo-cke/Gloc-ke/Glock-e So-cke/Soc-ke/Sock-e Mü-cke/Müc-ke/Mück-e'
+        + ' Rü-cken/Rüc-ken/Rück-en De-ckel/Dec-kel/Deck-el Lo-cke/Loc-ke/Lock-e Stre-cke/Strec-ke/Streck-e'),
+    ...parted('breakCh', 3, 'Kü-che/Küc-he/Küch-e Wo-che/Woc-he/Woch-e Dra-che/Drac-he/Drach-e Ta-sche/Tas-che/Tasch-e Fla-sche/Flas-che/Flasch-e Du-sche/Dus-che/Dusch-e Kir-sche/Kirs-che/Kirsch-e Ku-chen/Kuc-hen/Kuch-en Stro-phe/Strop-he/Stroph-e'
+        + ' Be-cher/Bec-her/Bech-er Kno-chen/Knoc-hen/Knoch-en Mu-schel/Mus-chel/Musch-el Bü-cher/Büc-her/Büch-er'),
     ...parted('breakJoint', 4, 'Haus-tür/Hau-stür/Haust-ür Schul-hof/Schu-lhof/Schulh-of Fuß-ball/Fu-ßball/Fußb-all Hand-tuch/Han-dtuch/Handt-uch Schnee-mann/Schne-emann/Schneem-ann Bahn-hof/Bah-nhof/Bahnh-of Zahn-arzt/Zah-narzt/Zahna-rzt '
-        + 'Eis-bär/Ei-sbär/Eisb-är Mond-licht/Mon-dlicht/Mondl-icht Brief-kasten/Brie-fkasten/Briefk-asten'),
-    ...parted('breakSingle', 4, '0/A-bend/Ab-end 0/O-fen/Of-en 0/I-gel/Ig-el 0/E-sel/Es-el 0/U-fer/Uf-er 0/O-ma/Om-a'),
-    ...parted('breakOne', 3, '0/Ba-um/Bau-m 0/Her-bst/Herb-st 0/Fre-und/Freu-nd 0/Str-umpf/Strum-pf 0/Fru-cht/Fruch-t 0/Schn-ee/Schne-e'),
+        + 'Eis-bär/Ei-sbär/Eisb-är Mond-licht/Mon-dlicht/Mondl-icht Brief-kasten/Brie-fkasten/Briefk-asten'
+        + ' Tisch-bein/Ti-schbein/Tischb-ein Brot-dose/Bro-tdose/Brotd-ose Sand-burg/San-dburg/Sandb-urg Obst-baum/Ob-stbaum/Obstb-aum Wind-rad/Win-drad/Windr-ad Stern-bild/Ster-nbild/Sternb-ild Berg-see/Ber-gsee/Bergs-ee'),
+    ...parted('breakSingle', 4, '0/A-bend/Ab-end 0/O-fen/Of-en 0/I-gel/Ig-el 0/E-sel/Es-el 0/U-fer/Uf-er 0/O-ma/Om-a'
+        + ' 0/I-dee/Id-ee 0/A-der/Ad-er 0/E-cke/Eck-e 0/Ü-bung/Üb-ung 0/O-pa/Op-a'),
+    ...parted('breakOne', 3, '0/Ba-um/Bau-m 0/Her-bst/Herb-st 0/Fre-und/Freu-nd 0/Str-umpf/Strum-pf 0/Fru-cht/Fruch-t 0/Schn-ee/Schne-e'
+        + ' 0/Bro-t/Br-ot 0/Mo-nd/Mon-d 0/Fis-ch/Fi-sch 0/Ste-rn/Ster-n 0/Hu-nd/Hun-d 0/Pfe-rd/Pfer-d'),
 ];
