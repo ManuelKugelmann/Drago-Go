@@ -48,7 +48,7 @@ export function bodyOf(dragon, { growth = 0.3, fed = FED } = {}) {
     const built = statureOf(dragon.look), left = 1 - GROWN_OUT * older, neck = JUVENILE.neck * older + left * built.neck, legs = JUVENILE.legs * older + left * built.legs;
     return {
         belly: full * (full > 0 ? ROUND : SLIM) + built.belly, head: NEARER + YOUNG_HEAD * hatchlingOf(growth) + GROWN_HEAD * (1 - young) - JUVENILE.head * older + built.head, short: Math.min(SHORTEST, YOUNG_LEGS * young - legs),
-        neck, wings: 1 + JUVENILE.wings * older, drawn: (built.size * PAINTED) / Math.max(PAINTED, PAINTED + neck + legs), pace: built.pace, tuck: tuckOf(seeded((dragon.seed ^ hashText('tuck')) >>> 0)()),
+        neck, wings: 1 + JUVENILE.wings * older, drawn: (built.size * PAINTED) / Math.max(PAINTED, PAINTED + neck + legs), pace: built.pace, fours: dragon.look?.gait === 'four', tuck: tuckOf(seeded((dragon.seed ^ hashText('tuck')) >>> 0)()),
         spots: partly(JUVENILE.spots, older).concat(partly(FIRST_SKULL.spots, FIRST_SKULL.painted * hatchlingOf(growth, FIRST_SKULL.until)), built.spots ?? NONE),
     };
 }

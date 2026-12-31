@@ -356,7 +356,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         notePlaced(canvas, Boolean(is.figures && current.place));
         glows = shines() ? mirrored(figure.glows, moment.flip) : [];
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
-        if (own.cell === 'stand' && !own.joy && !own.hop && !own.bow && !own.walk && !own.fly) standing = { ...head, solid: Boolean(is.figures) }; // the painted figure that is seen until its form is there holds its head elsewhere
+        if (own.cell === 'stand' && !own.joy && !own.hop && !own.bow && !own.walk && !own.fly && !own.posture) standing = { ...head, solid: Boolean(is.figures) }; // the painted figure that is seen until its form is there holds its head elsewhere
         spots = figure.spots ?? null;
         const placeRests = current.onPaint?.(ms, true) || 0;
         if (work) return 0;

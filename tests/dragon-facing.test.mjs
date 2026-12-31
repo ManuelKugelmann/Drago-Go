@@ -2,12 +2,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { POSED } from '../src/data/dragonPostures.js';
 import { headingOf, movesOf } from '../src/dragons/form/moves.js';
 import { bonesOf } from '../src/dragons/form/rig.js';
 import { createMotion, frameOf, letPuff, letTurn, loopFrame, step, stillFrame } from '../src/dragons/painted/motion.js';
 import { HALF_FRONT, headingFor, STANDS, turnedFor, wayTo } from '../src/dragons/painted/turned.js';
 import { seeded } from '../src/dragons/random.js';
 
+POSED.shown = false; // a posture has an angle of its own (dragon-postures.test.mjs)
 const HALF = Math.PI / 2, apart = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 /** Its motion after so many seconds; its 3D form is there, and so it is seen from all sides. */
 function after(look, seconds, motion = createMotion(look, seeded(4))) {
