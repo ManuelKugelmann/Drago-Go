@@ -1,21 +1,23 @@
 // Vocabulary in chapters: which words belong together, and which chapters a grade has reached. Pure.
 // A chapter of words is closed until the school year or the child has come to it (src/storage/chapters.js keeps that). Its id stands in the same list as the topics (topics.js).
 import { MORE_WORDS } from '../data/english.js';
+import { THEMES } from '../data/englishThemes.js';
 import { UNITS } from '../data/units.js';
 import { isAdult, wordsClass } from './school.js';
 
 const SIZE = 12; // words of a later chapter, about
 const FIRST_LATER = 5;
 
-/** The words that start in a grade, cut into chapters of about the same length: the nouns first, then the verbs, then what they are like. */
+/** The words that start in a grade and belong to no theme, cut into chapters of about the same length: the nouns first, then the verbs, then what they are like. */
 function cut(grade) {
-    const words = MORE_WORDS.flat().filter((word) => (word.from ?? FIRST_LATER) === grade), many = Math.max(1, Math.round(words.length / SIZE));
+    const words = MORE_WORDS.flat().filter((word) => !word.theme && (word.from ?? FIRST_LATER) === grade), many = Math.max(1, Math.round(words.length / SIZE));
     return Array.from({ length: words.length ? many : 0 }, (_, n) => {
         const own = words.slice(Math.round((n * words.length) / many), Math.round(((n + 1) * words.length) / many));
         return { id: `later-${grade}-${n + 1}`, grade, name: `Neue Wörter ${n + 1}`, words: own.map(({ de }) => de) };
     });
 }
-const LATER = Array.from({ length: 14 - FIRST_LATER }, (_, i) => cut(FIRST_LATER + i)).flat();
+const themesOf = (grade) => THEMES.filter((theme) => theme.grade === grade).map(({ id, name, words }) => ({ id, grade, name, words: words.map(({ de }) => de) }));
+const LATER = Array.from({ length: 14 - FIRST_LATER }, (_, i) => FIRST_LATER + i).flatMap((grade) => [...themesOf(grade), ...cut(grade)]);
 
 /** Task kind -> its chapters. */
 const OF_KIND = { words: UNITS, italianWords: UNITS, moreWords: LATER, upperWords: LATER };

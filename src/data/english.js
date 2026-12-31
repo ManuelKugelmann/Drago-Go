@@ -1,6 +1,7 @@
 // Content for the English tasks from grade 5 on, written for this game (nothing taken from a book
 // or a site). The first words are in src/data/words.js.
 
+import { THEMES } from './englishThemes.js';
 import { UPPER_GAPS } from './englishUpper.js';
 
 // More words, by kind, so the wrong choices are words of the same kind. `from`: the grade from which a word is asked
@@ -77,7 +78,6 @@ export const MORE_WORDS = [
         { de: 'Rede', en: 'speech', from: 10 },
         { de: 'Schlagzeile', en: 'headline', from: 10 },
         { de: 'Rundfunk', en: 'broadcasting', from: 10, also: { en: ['broadcast'] } },
-        { de: 'Zeitschrift', en: 'magazine', from: 10 },
         { de: 'Verlag', en: 'publisher', from: 10 },
         { de: 'Dürre', en: 'drought', from: 10 },
         { de: 'Überschwemmung', en: 'flood', from: 10 },
@@ -90,17 +90,13 @@ export const MORE_WORDS = [
         { de: 'Forscher', en: 'researcher', from: 10 },
         { de: 'Entdeckung', en: 'discovery', from: 10 },
         { de: 'Gerät', en: 'device', from: 10 },
-        { de: 'Bildschirm', en: 'screen', from: 10 },
-        { de: 'Datei', en: 'file', from: 10 },
         { de: 'Netzwerk', en: 'network', from: 10 },
-        { de: 'Künstler', en: 'artist', from: 10 },
         { de: 'Gemälde', en: 'painting', from: 10 },
         { de: 'Ausstellung', en: 'exhibition', from: 10 },
         { de: 'Bühne', en: 'stage', from: 10 },
         { de: 'Aufführung', en: 'performance', from: 10 },
         { de: 'Drehbuch', en: 'screenplay', from: 10 },
         { de: 'Regisseur', en: 'director', from: 10 },
-        { de: 'Schauspieler', en: 'actor', from: 10 },
         { de: 'Bewusstsein', en: 'awareness', from: 11 },
         { de: 'Wahrnehmung', en: 'perception', from: 11, also: { en: ['awareness'] } },
         { de: 'Vorstellungskraft', en: 'imagination', from: 11 },
@@ -192,7 +188,6 @@ export const MORE_WORDS = [
         { de: 'Wissen', en: 'knowledge', from: 7 },
         { de: 'Armut', en: 'poverty', from: 8 },
         { de: 'Wirtschaft', en: 'economy', from: 8 },
-        { de: 'Werbung', en: 'advertising', from: 8 },
         { de: 'Entwicklung', en: 'development', from: 8 },
         { de: 'Beziehung', en: 'relationship', from: 8 },
         { de: 'Verantwortung', en: 'responsibility', from: 8 },
@@ -217,14 +212,10 @@ export const MORE_WORDS = [
         { de: 'Krankheit', en: 'illness', from: 8 },
         { de: 'Verletzung', en: 'injury', from: 8 },
         { de: 'Medikament', en: 'medicine', from: 8 },
-        { de: 'Rezept', en: 'recipe', from: 8 },
         { de: 'Zutat', en: 'ingredient', from: 8 },
         { de: 'Geschmack', en: 'taste', from: 8 },
         { de: 'Geräusch', en: 'noise', from: 8 },
         { de: 'Stille', en: 'silence', from: 8 },
-        { de: 'Trainer', en: 'coach', from: 8 },
-        { de: 'Zuschauer', en: 'spectator', from: 8 },
-        { de: 'Schiedsrichter', en: 'referee', from: 8 },
         { de: 'Niederlage', en: 'defeat', from: 8, also: { en: ['failure'] } },
         { de: 'Sieg', en: 'victory', from: 8, also: { en: ['win', 'success'] } },
         { de: 'Ausrüstung', en: 'equipment', from: 8 },
@@ -611,9 +602,7 @@ export const MORE_WORDS = [
         { de: 'beeinflussen', en: 'influence', from: 8 },
         { de: 'überzeugen', en: 'convince', from: 8 },
         { de: 'ersetzen', en: 'replace', from: 8 },
-        { de: 'überqueren', en: 'cross', from: 8 },
         { de: 'sich beschweren', en: 'complain', from: 8 },
-        { de: 'sich entschuldigen', en: 'apologise', from: 8 },
         { de: 'streiten', en: 'argue', from: 8 },
         { de: 'gehorchen', en: 'obey', from: 8 },
         { de: 'belohnen', en: 'reward', from: 8 },
@@ -639,7 +628,6 @@ export const MORE_WORDS = [
         { de: 'annehmen', en: 'accept', from: 7 },
         { de: 'unterstützen', en: 'support', from: 7, also: { en: ['help'] } },
         { de: 'ermutigen', en: 'encourage', from: 7 },
-        { de: 'warnen', en: 'warn', from: 7 },
         { de: 'ausbeuten', en: 'exploit', from: 12 },
         { de: 'bekämpfen', en: 'combat', from: 12 },
         { de: 'lindern', en: 'alleviate', from: 12, also: { en: ['reduce'] } },
@@ -674,6 +662,7 @@ export const MORE_WORDS = [
         { de: 'gestalten', en: 'shape', from: 13 },
         { de: 'auslösen', en: 'trigger', from: 13, also: { en: ['cause', 'prompt'] } },
     ],
+    ...THEMES.map(({ words }) => words),
 ];
 
 // Grammar: a sentence with a gap; the fitting word first, then two that do not fit.
