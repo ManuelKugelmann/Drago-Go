@@ -86,7 +86,7 @@ import { FOODS } from '../data/foods.js';
 import { createView as createBlank } from './view/blank.js';
 import { createView } from './view/solid.js';
 import { dragonPoints } from './three/eye.js';
-import { isPhone } from './three/scale.js';
+import { isPhone, VIEW } from './three/scale.js';
 
 /** Dragons are shown up to this distance. */
 const VIEW_RADIUS_M = 350;
@@ -565,7 +565,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
 
     /** The wild ones go to bed first: when they are tired they sleep already (care/bedtime.js). For a child without a dragon they stay up: whoever begins in the evening finds the first one, too. By and by, or all at once: also the oldest. */
     const sleepsNow = (growth) => friends.length > 0 && sleepinessNow(grade, growth) !== 'awake', allSleep = () => sleepsNow(1);
-    const lookOf = ({ dragon, asleep }) => (asleep ? { mood: 'sleepy', pose: 'lie' } : { mood: natureOf(dragon) });
+    const lookOf = ({ dragon, asleep }) => ({ ...(asleep ? { mood: 'sleepy', pose: 'lie' } : { mood: natureOf(dragon) }), above: ((90 - (land.vault ? VIEW.vaulted : VIEW.pitch)) * Math.PI) / 180 }); // seen as steeply as the land it stands on
     /** Evening has come, or morning: it lies down where it is, or gets up. */
     function turnIn(entry) {
         const { dragon, stood } = entry;
