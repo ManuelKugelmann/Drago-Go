@@ -61,7 +61,7 @@ export const RULES = {
         worden: 'Nach ist oder war und dem Partizip steht „worden“.',
         sameTense: 'Die Zeit bleibt gleich: baute – wurde gebaut.',
         withModal: 'Nach muss, kann, darf und soll: Partizip und „werden“.',
-        actOrState: 'Es geschieht: eine Form von „werden“. Es ist schon fertig: eine von „sein“.',
+        actOrState: 'Es geschieht: eine Form von „werden“. Es ist fertig: eine von „sein“.',
         beInPast: 'Zu „worden“ gehört immer eine Form von „sein“.',
         dativeStays: 'Was im Aktiv im Dativ steht, bleibt im Passiv im Dativ.',
         insteadOfPassive: 'Für „kann gelöst werden“: lässt sich lösen, ist zu lösen, ist lösbar.',
