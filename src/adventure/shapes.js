@@ -13,5 +13,5 @@ export function box(ctx, x, y, w, h, r, color) {
     ctx.roundRect(x, y, w, h, r);
     ctx.fill();
 }
-/** What stands on a tile throws this on its ground. px, py: the tile's corner; T: its size. */
-export const shadow = (ctx, px, py, T, wide = 0.36) => ellipse(ctx, px + T / 2, py + T * 0.86, T * wide, T * 0.11, 'rgb(40 60 40 / 0.26)');
+/** What stands on a tile throws this on its ground. px, py: the tile's corner; T: its size; dark: its colour in that land (look.js). */
+export const shadow = (ctx, px, py, T, wide = 0.36, dark = '40 60 40') => ellipse(ctx, px + T / 2, py + T * 0.86, T * wide, T * 0.11, `rgb(${dark} / 0.26)`);

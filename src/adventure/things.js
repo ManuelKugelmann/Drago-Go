@@ -9,7 +9,7 @@ import { drawStanding } from './art.js';
 import { buildsOf } from './builds.js';
 import { SEAT } from './farewell.js';
 import { drawFunkel } from './funkel.js';
-import { ellipse } from './look.js';
+import { ellipse, lookOf } from './look.js';
 import { wellLevel, WELL_LEVELS } from './rules.js';
 import { INK, STONE, STONE_DARK, STONE_LIT, box, shadow } from './shapes.js';
 import { drawShrine, drawWell, sockets } from './shrine.js';
@@ -285,8 +285,8 @@ function stones(ctx, images, px, py, T, turned) {
     });
 }
 
-function leftover(ctx, image, px, py, T, { size, dx, low = 1, flip = false }) {
-    if (low === 1) shadow(ctx, px + T * dx, py, T, 0.42 * size);
+function leftover(ctx, image, px, py, T, dark, { size, dx, low = 1, flip = false }) {
+    if (low === 1) shadow(ctx, px + T * dx, py, T, 0.42 * size, dark);
     ctx.save();
     ctx.translate(px + T * (0.5 + dx), py + T * 0.96);
     ctx.scale(flip ? -1 : 1, low);
@@ -299,7 +299,7 @@ function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under,
     if (strewn) return stones(ctx, strewn, px, py, T, view.turned);
     if (leftovers) {
         if (view.needs === 'fire') puddle(ctx, px, py, T);
-        for (const piece of leftovers) leftover(ctx, image, px, py, T, piece);
+        for (const piece of leftovers) leftover(ctx, image, px, py, T, view.dark, piece);
         return;
     }
     if (lies) { // part of the ground: no shadow, and the dragon walks over its middle
@@ -329,7 +329,7 @@ function drawPainted(ctx, kind, px, py, T, view, { image, size, dx, lies, under,
         ctx.restore();
         return;
     }
-    shadow(ctx, px + T * dx, py, T, 0.4 * size);
+    shadow(ctx, px + T * dx, py, T, 0.4 * size, view.dark);
     if (kind === 'secret' && !view.done) glow(ctx, px + T / 2, py + T * 0.42, T * 0.42);
     drawStanding(ctx, image, px + T * dx, py, T, size);
     if (kind === 'shrine') {
@@ -350,7 +350,7 @@ export function drawThing(ctx, island, state, thing, T, art, left = false, ringe
     const look = buildsOf(island).get(thing.id), well = island.well && thing.kind === 'shrine'; // the well has no picture yet: it is drawn
     const view = {
         art, left, ringed, build: look?.build,
-        done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, run: island.run, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', theme: island.theme, needs: thing.needs,
+        done: Boolean(state.done[thing.id]), steps: state.steps[thing.id] ?? 0, run: island.run, placed: state.placed, wanted: island.gems, cave: island.theme === 'cave', theme: island.theme, dark: lookOf(island).dark, needs: thing.needs,
         turned: island.tiles[thing.y][thing.x - 1] === 'river',
         full: well ? wellLevel(island, state) / WELL_LEVELS : null,
     };

@@ -138,7 +138,7 @@ export function createDeep(scene, { lost, ready, inSight }) {
         if (look.closed) laid('shade-wall', HEIGHT.high, shadePicture(layerOf(walled, around, true), around, 'rgb(12 14 30 / 0.75)', 0.6));
         for (const thing of island.things.filter(LYING)) stage.mesh(thing.id, across(thing), plain, { soft: true }); // their pictures come with the things; here they get their turn, under ring and shadow
         stage.mesh('ring', lying(0.72), ringPicture(), { soft: true });
-        stage.mesh('shadow', lying(0.95), shadowPicture(), { soft: true });
+        stage.mesh('shadow', lying(0.95), shadowPicture(look.dark), { soft: true });
         smallLook = small.length ? smallPicture(smallKinds, look, scene.art) : null;
         standSmall();
         dressStanding();
