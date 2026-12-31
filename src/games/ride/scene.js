@@ -129,7 +129,7 @@ function plants(ctx, scene, track, lane, x0, x1) {
             const size = Math.min((16 + hash(i * 5 + k * 3 + lane) * 24) * (lane ? 0.8 : 1), room / PLANT_TALL);
             if (size < PLANT_LEAST) continue;
             const y = heightAt(track, lane, x) + size * BEHIND;
-            if (scene.painter) scene.painter.plant(ctx, x, y, size, lane, i * 7 + k);
+            if (scene.painter) scene.painter.plant(ctx, x, y, size, lane, i * 3 + k); // of four kinds: those of one place and the first of the next are all different
             else tree(ctx, x, y, size);
         }
     }

@@ -552,7 +552,8 @@ test('the row a ride starts with is another one nearly every time, and a picked 
 });
 
 test('what grows on the slope: enough different ones that no two near each other are alike', () => {
-    for (const [land, { look: { strewn } }] of Object.entries(THEMES)) {
+    for (const [land, { look: { strewn, plants } }] of Object.entries(THEMES)) {
+        assert.equal(new Set(plants).size, plants.length, `${land}: one stands on the crest twice`);
         assert.equal(new Set(strewn).size, strewn.length, `${land}: one stands there twice`);
         assert.ok(!strewn.length || strewn.length >= 5, `${land}: scene.js goes on by one from place to place and by three from row to row`); // nothing grows on burnt ground
     }
