@@ -1,7 +1,7 @@
 # Briefing for parallel sessions
 
 Read `CLAUDE.md` first. This file says who builds what, and the contracts between the parts.
-State: 2026-12-30. **Code is English** (identifiers, file names, comments); **UI text is German**.
+State: 2026-12-31. **Code is English** (identifiers, file names, comments); **UI text is German**.
 
 ## How to work in parallel
 
@@ -32,7 +32,16 @@ State: 2026-12-30. **Code is English** (identifiers, file names, comments); **UI
 | Natural junctions | "More natural trail junctions" | coder (maze, map game), artist (letters on the meadow), map session (ways on the map: `src/map/three/forks.js`) | built |
 | Not too symmetric | "Not too symmetric landscaoes and scenes" | everybody, rule in `docs/one-look.md` | built: start hill (`scripts/bend-hill.py`), farm, upright meetings; the wide meetings wait for the answer on terrains |
 | Terrains put together by code | "Composeable terrains, procedural paintings ?" | artist | a sample is with the owner; nothing is built before the answer |
-| Water, wind, clouds, weather | "Water animated. Reflections, shadows ?"; "Wind and clouds animated"; "Weather effects" | coder (`src/scene3d/living.js`) | the river meeting as a sample, clips are with the owner; still where the device asks for calm; the pond with the waterfall would be next |
+| Water, wind, clouds, weather | "Water animated. Reflections, shadows ?"; "Wind and clouds animated"; "Weather effects" | coder (`src/scene3d/living.js`) | built for river, meadow, field, mountain, town, pond with falls and forest; still where the device asks for calm; open: mirror images in water, rings of rain on it |
+| Depth in the cavern's walls | "3d drpth of cavern wall layers ? Parallax. 3d mesh with prohected pajnting texture ?" | map session | built: whoever moves the picture walks along it, near rock passes far rock (`walkIn` in `src/base/hollow/window.js`, `scripts/round-relief.py`) |
+| Seams in steps | "More hoirizontalky staggered seams in cavern" | map session | built: `scripts/stagger-joints.py` |
+| The market's table in the scene | "Market: paynentzkne integrated and uoomsbke." | map session | built: the table is a thing on the square, the eye glides to it and back (`src/market/layout.js`, `scripts/build-market-table.py`) |
+| Zooming as the way to move about | "Generalky favor miro style zoom in/out navigation ir panning" | map session | the market is the sample, films are with the owner; kitchen, station, library and the row of stalls seen as a whole wait for the answer |
+| Walls in the garden | "Wall in garden not natural enough. Weathetjng and shading" | artist | built: `scripts/dry_stone.py`, in garden, farm, well and Drachenland |
+| Dragons that walk | "Walking snim for dragons" | techartist | built: map, cavern and garden |
+| Moving backgrounds | "Bg anims" (to the coder) | coder | the start hill comes next, then the adventure places; at most about 100 kB a place, 600 kB in all; paintings behind games stay as they are |
+| Poses and headings | "More various dragon poses ... not all sude frontal with hanging paws ... natural oruentation and pose variety. 3d mesh offers options for free roation and free posing" (to the techartist) | techartist | a sample first |
+| Scenes seen from above at a slant | "Top diagonal down  scenes for variety ... just adjust 3d dragon orientation" (to the techartist) | techartist | in work: the dragon is seen from as high up as the ground it stands on (field, well, first meadow, Rechenhöhle) |
 
 ## The owner's answers of 2026-12-30, evening (these go first now)
 
