@@ -22,7 +22,7 @@
 //   stands – [{ on, x, y, high }]: the dragon stands there in the game's picture (company.js, stand.js); a game with neither, as its board is seen from above, shows it at the end of the round only;
 //   quiet – nothing moves in the painting behind it (data/ambient.js): it paints its own place, or needs quick eyes;
 //   homeLand – it plays in the home of the dragon's kind: the painting of that land (data/scenes.js) hangs behind it and behind the end of the round, instead of the game's own;
-//   water – its painting is water where the dragon stands at the end of the round: it gets a flat stone there (shell.css);
+//   water – its painting is water where the dragon stands at the end of the round: it gets a flat stone there (shell.css); in a homeLand the land says so itself (`stone`);
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
 // As a leg of a way (data/legs.js) a game gets `leg: true` and plays one short piece. finish(true) then shows no end page: the dragon says where the way goes on, and the
 //   shell closes by itself with { there: true }; finish(false) starts the piece again, as often as the child likes; the way out closes with { there: false }.
@@ -67,7 +67,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         frame.className = 'game-window';
         frame.dataset.game = game.id; // how much of it are tasks (src/between.js)
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
-        const art = (options.homeLand && SCENES[friend.category]?.art) || game.art;
+        const land = options.homeLand ? SCENES[friend.category] : null, art = land?.art || game.art, water = land?.art ? land.stone === 'always' : Boolean(options.water);
         const time = darkNow(), white = snowLies({ ...game, art });
         const around = placeOfGame({ ...game, art }, time), onDragon = hourOnDragon({ ...game, art, white }, time); // the colours the picture throws back on the dragons before it, and the light of the hour on them
         lightGame(overlay, { ...game, art, white }, time);
@@ -104,7 +104,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         const words = $('.game-say');
         overlay.classList.toggle('game-apart', Boolean(options.ownDragon));
         overlay.classList.toggle('game-sky', Boolean(game.sky)); // a wide window shows the picture's lower band (shell.css)
-        overlay.classList.toggle('game-water', Boolean(options.water));
+        overlay.classList.toggle('game-water', water);
         overlay.style.setProperty('--grown', tallOf(friend.growth).toFixed(2));
         overlay.classList.toggle('game-strips', Boolean(options.strips)); // held sideways: strips at top and bottom, no column (shell.css)
         const write = (text) => {
