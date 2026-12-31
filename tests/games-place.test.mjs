@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
 registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) });
 const { paintingFor, snowedOf } = await import('../src/games/place.js');
 const { GAMES } = await import('../src/games/games.js');
+const { placeOfGame } = await import('../src/games/hour.js');
 const { PLACES } = await import('../src/data/meetings.js');
 
 test('a wide window shows the wide painting of a place, an upright one the upright painting', () => {
@@ -53,4 +54,18 @@ test('what has no wide painting stays as it is', () => {
 test('every game has its painting for both shapes of window', () => {
     for (const { id, art } of GAMES.filter((game) => game.art)) for (const [width, height] of [[390, 780], [844, 390]])
         assert.ok(existsSync(new URL(`../public/art/${paintingFor(art, width, height).art}.webp`, import.meta.url)), `${id} ${width}x${height}`);
+});
+
+test('where a board is seen from above, the dragon stands before another painting at the end, upright and wide, with a light of its own', () => {
+    const ends = GAMES.filter((game) => game.end);
+    assert.ok(ends.length);
+    for (const game of ends) {
+        for (const [width, height] of [[390, 780], [844, 390]]) {
+            const { art, near } = paintingFor(game.end, width, height);
+            for (const name of [art, near].filter(Boolean)) assert.ok(existsSync(new URL(`../public/art/${name}.webp`, import.meta.url)), `${game.id}: ${name}`);
+        }
+        assert.notEqual(paintingFor(game.end, 844, 390).art, game.end, `${game.id}: a band of the upright one`);
+        assert.ok(placeOfGame({ ...game, art: game.end }, 0), `${game.id}: nothing is thrown back on it`);
+        assert.doesNotMatch(readFileSync(new URL(`../src/games/${game.id}/${game.id}.js`, import.meta.url), 'utf8'), /homeLand: true/, `${game.id}: its end is in the land of the dragon already`);
+    }
 });

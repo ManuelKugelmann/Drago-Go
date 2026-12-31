@@ -12,6 +12,7 @@ import { mirrored, PAINTED_SUN, together } from '../painted/rig/light.js';
 import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
 import { compiled, deskOf, filesOf, isFine, putAway, stay } from './desk.js';
+import { eyeFrom } from './eye.js';
 import { createForm } from './form.js';
 import { FLYING, placeInFlight } from './flight.js';
 import { createMorsel } from './morsel.js';
@@ -21,11 +22,11 @@ import { ribbonTone } from './ribbon.js';
 import { coloursReady } from './tint.js';
 import { inTurn, takePlace } from './turns.js';
 
-const EYE = 0.16, FAR = 4000; // so far from above it is seen, radians; px the eye is away
+const FAR = 4000; // px the eye is away
 const SIZE = 0.86; // how large it is against a painted one, which was painted without its long horns
 const ROOM = 2.3, FLOOR = 0.76; // side of its square in its own heights, and where its feet stand in there
 const ON_GROUND = 1.7; // on a painted ground its shadow is so much stronger
-const SOLES = 0.01; // of its height: seen from above its near foot lies so much below the middle one, and that one stands on the line
+const SOLES = 0.01; // of its height, seen from LEVEL (eye.js): seen from above its near foot lies so much below the middle one, and that one stands on the line
 const SUN = PAINTED_SUN, INK = 1 / 175, FINER = 0.3, LEAST = 0.55; // px of its contour: a share of its height, so much less where it flies away (it is seen shortened), and at least
 const SKULL = 0.34, HEAD = [0.07, 0.05, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle from the bone of the head, and where a collar sits, from that of the neck, heights
 const MORSEL = 0.08, LANDS = 0.3, BOW = 0.16, TUMBLES = -2.4, ASKEW = -0.05, SHADED = 0.42; // heights: how large half of its food is, how far before its mouth that lies on the ground, how high it flies; radians it turns over on its way and is turned out of the picture; its shade
@@ -34,9 +35,10 @@ const CLEAR_FROM = 130; // px of its height
 const WIND = 0.7; // heights in a second that the air goes by in flight
 const REACH = 1.04; // so high it stands with its horns
 const AIR = { small: { aside: 0.56, up: 1.05 }, large: { aside: 0.61, up: 1.05 } }, WINGS_UP = 0.25, WINGS_OUT = 0.75; // the same in flight, in square pictures (COMPACT and SQUARE there); when in a beat its wings are highest and reach farthest aside
-const COMPACT_ROOM = { aside: 0.57, up: 1.07 }; // of `height`, in a picture it fills (COMPACT in painted/canvas.js): what has a long tail or a high cap is a little smaller there
+const BOBS = 0.03; // of `height`: so far it rises with every step, seen from above
+const COMPACT_ROOM = { aside: 0.57, up: 1.07, down: 0.055 }; // of `height`, in a picture it fills (COMPACT in painted/canvas.js): what has a long tail or a high cap is a little smaller there
 const fits = new WeakMap(); // form -> { way to stand or rest: how much smaller it is drawn }
-const towards = new Vector3(0, Math.sin(EYE), Math.cos(EYE)), up = [0, Math.cos(EYE), -Math.sin(EYE)], spot = new Vector3();
+const towards = new Vector3(), spot = new Vector3();
 
 let odd = '1.';
 /** For measuring (src/dev/tempo.js): from now on their programs differ by a hair nobody sees from all that were made before. So none comes out of a store of the browser or of the graphics driver, as on a first visit. share: 0..1, by chance */
@@ -101,11 +103,12 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
     return draw;
 
     /** The same for every picture of a way to stand or rest, moving or not. */
-    function fitOf(form, { cell, flip }) {
+    function fitOf(form, { cell, flip }, eye) {
         const way = actionOf(cell), known = fits.get(form) ?? fits.set(form, {}).get(form);
-        return (known[way] ??= (() => {
-            const heading = headingOf({ flip }), { left, right, top } = form.room(movesOf(form.rest, stillFrame({ pose: way }), Math.cos(heading), nature).pose, heading), size = SIZE * form.drawn;
-            return Math.min(1, COMPACT_ROOM.aside / (Math.max(left, right) * size), COMPACT_ROOM.up / (top * size));
+        return (known[eye.lifts ? `${way} ${eye.lifts}` : way] ??= (() => {
+            const heading = headingOf({ flip }), size = SIZE * form.drawn, roomOf = (view, heads) => form.room(movesOf(form.rest, { ...stillFrame({ pose: way }), view, lifts: eye.lifts }, Math.cos(heads), nature).pose, heads, eye.lifts ? eye.up : undefined);
+            const { left, right, top: beside } = roomOf('side', heading), top = eye.lifts ? Math.max(beside, roomOf('back', headingOf({ view: 'back' })).top) : beside; // going away it holds its head higher
+            return Math.min(1, COMPACT_ROOM.aside / (Math.max(left, right) * size), (COMPACT_ROOM.up - (eye.lifts && shortOf(form, heading, eye) + SOLES * eye.sinks + BOBS)) / (top * size));
         })());
     }
 
@@ -128,22 +131,25 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         return { group: morsel.group, at };
     }
 
-    function draw(ctx, frame, x, floor, { ground = false, shadowed = true, lit = null, place = null, ms } = {}) {
-        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = headingOf(frame), meal = frame.meal && form.grasp(MORSEL), moves = movesOf(form.rest, frame, Math.cos(facing), nature, meal), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, aloft = fly ? flightOf(form, facing) : null, px = whole * SIZE * form.drawn * (fly ? FLYING.size * aloft.fit : small ? fitOf(form, frame) : 1), flip = frame.flip < 0 ? -1 : 1;
+    function draw(ctx, frame, x, floor, { ground = false, shadowed = true, lit = null, place = null, above, ms } = {}) {
+        const eye = eyeFrom(above);
+        towards.set(...eye.towards);
+        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = headingOf(frame), meal = frame.meal && form.grasp(MORSEL), moves = movesOf(form.rest, eye.lifts ? { ...frame, lifts: eye.lifts } : frame, Math.cos(facing), nature, meal), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, aloft = fly ? flightOf(form, facing) : null, px = whole * SIZE * form.drawn * (fly ? FLYING.size * aloft.fit : small ? fitOf(form, frame, eye) : 1), flip = frame.flip < 0 ? -1 : 1;
         air.uniforms.fresh.value = FRESH + (frame.mood.colour ?? 0) * 0.6;
         air.uniforms.bright.value = clear + (frame.mood.light ?? 0);
         form.shadow(shadowed && !frame.fly);
-        group.position.set(fly ? aloft.ahead * px * Math.sin(moves.heading + Math.PI / 2) : 0, (fly ? -FLYING.lower * px : frame.slide === undefined ? SOLES * height : 0) + frame.hop * height, 0);
+        group.position.set(fly ? aloft.ahead * px * Math.sin(moves.heading + Math.PI / 2) : 0, (fly ? -FLYING.lower * px : frame.slide === undefined ? SOLES * eye.sinks * height : 0) + frame.hop * height, 0);
         group.scale.set(px * (1 + 0.3 * moves.squash), px * (1 - moves.squash), px * (1 + 0.3 * moves.squash));
         group.rotation.y = facing;
         const behind = fly ? Math.max(0, Math.sin(facing)) : 0;
         group.rotation.x = FLYING.above * behind;
         group.position.y += FLYING.higher * behind * px;
-        const lies = restsAt(form, frame) * px; // what is nearer to the eye is seen lower: it rests so much farther back that all of it is above the line its feet stand on
+        const lies = restsAt(form, frame, eye.up) * eye.further * px; // what is nearer to the eye is seen lower: it rests so much farther back that all of it is above the line its feet stand on
         group.position.y += lies;
+        if (small && !fly) group.position.y += shortOf(form, facing, eye) * height;
         form.rests({ ground: lies, much: ground ? ON_GROUND : 1 });
         Object.assign(camera, { left: -side / 2, right: side / 2, top: side / 2, bottom: -side / 2 });
-        const middle = (FLOOR - 0.5) * side;
+        const middle = (FLOOR - 0.5) * side * eye.further; // its feet stay on the same line
         camera.position.set(0, middle, 0).addScaledVector(towards, FAR);
         camera.lookAt(0, middle, 0);
         camera.updateMatrixWorld();
@@ -174,8 +180,11 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
 /** Where its parts are seen, px of the canvas. side: which one is nearer. */
 const spotsOf = (seen, side) => Object.fromEntries([...Object.entries(FORM_SPOTS), ...Object.entries(FORM_SPOTS_NEAR).map(([part, [bone, at]]) => [part, [bone + side, at]])].map(([part, [bone, at]]) => [part, seen(at, bone)]));
 
+/** From above its near paws are seen below the others. How much higher it is drawn in a picture it fills, so that they are not cut off, shares of `height`. */
+const shortOf = (form, heading, { up, sinks, further, lifts }) => (lifts ? Math.max(0, -form.low('stand', heading, up) * SIZE * form.drawn - SOLES * sinks - COMPACT_ROOM.down) * further : 0);
+
 /** How much higher it is drawn when it rests, heights. */
-function restsAt(form, { cell, morph, fly, slide, view, flip, turned }) {
+function restsAt(form, { cell, morph, fly, slide, view, flip, turned }, up) {
     if (fly || slide !== undefined) return 0;
     const goal = headingOf({ view, flip, turned }), above = (kind) => (actionOf(kind) === 'stand' ? 0 : form.low('stand', goal, up) - form.low(actionOf(kind), goal, up));
     return morph ? above(morph.from) * (1 - morph.t) + above(morph.to) * morph.t : above(cell);

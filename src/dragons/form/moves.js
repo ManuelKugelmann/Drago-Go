@@ -53,12 +53,12 @@ function fromBehind(turns, stride) {
  */
 export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature = 'calm', grasp = null) {
     const stance = STANCES[nature] ?? STANCES.calm;
-    const { cell, morph, mood, breath = 0, wag = 0, swing = 1, joy = 0, wave = 0, waved = 0, bow = 0, draws = 0, puff = 0, walk = 0, stride = 0, fly = 0, lean = 0, gaze, tilt = 0, view = 'side', over = 0, to = 1, carry = 0 } = frame;
+    const { cell, morph, mood, breath = 0, wag = 0, swing = 1, joy = 0, wave = 0, waved = 0, bow = 0, draws = 0, puff = 0, walk = 0, stride = 0, fly = 0, lean = 0, gaze, tilt = 0, view = 'side', over = 0, to = 1, carry = 0, lifts = 0 } = frame;
     const heads = headingOf(frame), sideways = view === 'side', hand = frame.flip < 0 ? -1 : 1, side = !sideways ? 1 : frame.spins || (Math.cos(heads) < 0 ? -1 : 1), headY = gaze.head[1], [eyeX, eyeY] = gaze.eye;
     const ahead = Number(frame.ahead ?? 0), glance = Math.max(0, eyeX - 0.7 * HOME) * GLANCES; // from the child to something else, and back
     const look = lookOf({ ...frame, view }, heads) + carry, child = lookOf({ view: 'side', ahead: true, gaze: { head: [HOME] } }, heads);
     const up = SAME[morph ? morph.to : cell] === 'lie' ? 0 : 1; // one that lies does so on the ground, whatever its mood
-    const own = { look: sideways ? mix(look, child, wave) : look, nod: -headY * UP * (1 - 0.5 * ahead) - (mood.nod ?? 0) * 0.7 * up, breath, wag, swing, near, arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side, behind: !sideways && view !== 'front' };
+    const own = { look: sideways ? mix(look, child, wave) : look, nod: -headY * UP * (1 - 0.5 * ahead) - (mood.nod ?? 0) * 0.7 * up + lifts * (1 - Math.max(0, Math.sin(heads))) * up, breath, wag, swing, near, arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side, behind: !sideways && view !== 'front' };
     if (frame.slide !== undefined) { // on its belly .. in the air, for a slider (slider.js): its belly stays where it is
         const down = poseOf(rest, 'slide', 0, { ...own, spread: 0.35 * frame.wing }), up = poseOf(rest, 'fly', Math.asin(frame.wing) / TAU, own);
         up.turns.hip[0] += ROLL;
