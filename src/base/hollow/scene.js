@@ -39,6 +39,7 @@ const LAMP = 150, CORE = { day: 0.25, dusk: 0.42, night: 0.5 }; // a lantern: ho
 const SET_DOWN = { nook: { at: [0.4047, 0.6413], size: 62 } }; // a lantern that is there with the things beside an opening: where in the painting, how wide its light is
 const LAMP_IN = { size: 1.5, much: { day: 0.25, dusk: 0.5, night: 0.75 } }; // the light a child has chosen for a cavern: how large it is seen in the opening, shares of its height, and how bright beside the light of the hour
 const FIRES = { pantry: '#ffb458', 'cave-fire': '#ff8a3e' }; // these caverns shine by themselves, at every hour
+const POOL = { wide: 4.4, high: 1.15, room: 2, up: 0.4, before: 30, hides: 0.75, much: { day: 0.15, dusk: 0.55, night: 0.9 } }; // the light of a fire on the rock before it, where no slopes are lit: in shares of its opening, units before it, how much of the blue of the night it hides, how much there is of it
 const DARK = '#1a1213';
 const FORMS = { sun: LIGHTS.day.sun, deep: 1, sheen: 0.04, gloss: 14 }; // the rock keeps the light it was painted in, at every hour: no sun comes in; what its slopes take on is the light of the lamps
 const LOOKED_INTO = 0.3; // so much of an opening's shade lies on what is seen through it: one shall see where it leads
@@ -169,6 +170,7 @@ export async function createHollowScene(canvas) {
         }
     }
     const rich = detail('scene') < PLAIN_FROM, thrown = () => shines.get('thrown') ?? shines.set('thrown', pictureOf({ kind: 'shine', hangs: true }, 160)).get('thrown');
+    const poolOf = (tint) => shines.get(`pool ${tint}`) ?? shines.set(`pool ${tint}`, pictureOf({ kind: 'shine', tint, hangs: true, room: POOL.room }, 128)).get(`pool ${tint}`);
     const goldShine = () => shines.get('#ffc65a') ?? shines.set('#ffc65a', shineOf('#ffc65a')).get('#ffc65a');
 
     const shades = new Map(); // room id and how it is -> picture
@@ -296,9 +298,10 @@ export async function createHollowScene(canvas) {
     }
 
     const lanternBeat = (seconds, index, still) => (still ? 1 : 0.96 + 0.04 * Math.sin(seconds * (0.8 + 0.07 * (index % 5)) + index * 2.3)); // it swells and sinks, slowly, each in its own time
+    const glows = ({ id, state }) => Boolean(FIRES[id]) && (state !== 'rock' || id === 'cave-fire');
     /** All that throws light on the rock. */
     function burning(seconds, still) {
-        const fires = openings.filter(({ id, state }) => FIRES[id] && (state !== 'rock' || id === 'cave-fire')), lit = openings.filter(({ id, light: chosen }) => chosen && !FIRES[id]);
+        const fires = openings.filter(glows), lit = openings.filter(({ id, light: chosen }) => chosen && !FIRES[id]);
         return [
             ...world.lanterns.map((at, index) => lanternAt(at, lamps, lanternBeat(seconds, index, still))),
             ...Object.entries(SET_DOWN).filter(([id]) => pieces.has(id)).map(([, { at: [u, v] }]) => lanternAt(placeOf(world, u, v, farAt(relief, u, v)), lamps)),
@@ -318,6 +321,11 @@ export async function createHollowScene(canvas) {
             stage.sheet(`dragon-${id}`, { at: [x, y + up, z], width: left ? -size : size, height: size * breath, below: 1 - STILL.floor, picture: way?.picture ?? drawn, haze: airAt(z), light: asleep ? light.mates : light.dragon }); // one that sleeps lies in the shade, not in the light that falls on who is awake
             if (way?.changed) stage.repaint(`dragon-${id}`);
             if (way && !way.grounded) stage.remove(`under-${id}`); else shadeUnder(`under-${id}`, [x, y, z], size * 0.62);
+        }
+        if (!rich) for (const one of openings) {
+            if (!glows(one)) { stage.remove(`pool-${one.id}`); continue; }
+            const { at: [x, y, z], high } = world.doors[one.id], tall = high * POOL.high, warm = blend(lamps, (name) => POOL.much[name]);
+            stage.sheet(`pool-${one.id}`, { at: [x, y + high * POOL.up - tall / 2, z + POOL.before], width: high * POOL.wide, height: tall, picture: poolOf(FIRES[one.id]), glow: 1 - POOL.hides * warm, haze: [0, 0, 0, 1 - warm], shared: true });
         }
         const wide = LAMP * ROOM, { much } = lampLight(lamps);
         for (const [index, [x, y, z]] of world.lanterns.entries()) { // what it throws down the wall through the air is calm
