@@ -1,5 +1,5 @@
 """The lawn of the garden, public/art/garden/lawn.webp, in the hand of our own meadow painting: broad light and shade, tufts and strokes out of it (by_example.py) after a plan made for this garden,
-earth where dragons stand about, and ivy that hangs over the old wall. Nothing a child can build lies in it: no way, no bed, no shade of a thing.
+earth where dragons stand about, and ivy that hangs over an old wall of field stones (dry_stone.py). Nothing a child can build lies in it: no way, no bed, no shade of a thing.
 
   python scripts/paint-lawn.py <folder with lawn-wash.webp, the wall and the first wash of the lawn, and meadow-bare.png, the meadow without its flowers in front>
 """
@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image
 
 from by_example import painted
+from dry_stone import noise, painted as laid, tuft
 from joinery import ART
 from tone import to_lab, to_rgb
 
@@ -28,6 +29,9 @@ WORN = (((200, 790, 440, 960), 212, 512, 1.35, 0.72), ((215, 870, 440, 990), 90,
 IVY = ((30, 250, 50, 96), (352, 120, 24, 60), (655, 330, 38, 84), (985, 80, 12, 34), (1290, 250, 28, 58), (1752, 340, 48, 92), (2110, 220, 34, 80))  # px: middle, width, how far the mass and how far its strands hang
 LEAVES = np.float32([(52, 84, 76), (78, 114, 82), (112, 146, 88), (150, 176, 102), (188, 202, 126)])  # its greens, those of the trees behind the wall
 HEART = np.float32([(0, 0), (0.55, -0.28), (0.95, 0.08), (0.72, 0.62), (0, 1.25), (-0.72, 0.62), (-0.95, 0.08), (-0.55, -0.28)])
+FALLEN = ((228, 84, 38, 33), (1500, 118, 56, 31))                                                         # px: where stones have fallen out of the wall and lie at its foot: middle, width, how deep the gap is at the wall's own size, which heap
+TUFTS = ((58, 1.2), (196, 0.8), (418, 1), (520, 0.7), (742, 0.8), (905, 0.55), (1115, 0.6), (1392, 0.7), (1588, 0.9), (1668, 0.75), (1893, 1), (2030, 1.3), (2128, 1))  # of grass that grows up the wall: middle, size
+TALL, OVER = 216, 40                                                                             # px: so high the wall is laid, and the room over it for stones that stand out
 FINE = 3                                                                                         # single leaves and blades are drawn so much larger
 
 folder, rng = Path(sys.argv[1]), np.random.default_rng(5)
@@ -118,6 +122,54 @@ def green(light, x):
     return (LEAVES[first] * (1 - share) + LEAVES[first + 1] * share) * (np.float32((0.88, 0.93, 1.06)) * (1 - sun) + np.float32((1.07, 1.02, 0.92)) * sun)
 
 
+def walled(picture):
+    """picture: RGBA, the first wash. The wall anew (dry_stone.py), along the same line, in the light of the old one: it comes towards us at both sides, so its stones grow."""
+    line, across, own = foot + TOP, np.arange(W), np.random.default_rng(12)
+    grown = TALL / (line - top(across))
+    reach = np.concatenate([[0], np.cumsum(grown)])
+    long = int(np.ceil(reach[-1]))
+    crown = np.clip(TALL + 8 * noise(own, (1, long), 150)[0] + 7 * noise(own, (1, long), 40)[0], TALL - 22, TALL + 24)
+    for middle, wide, deep, _ in FALLEN: crown -= deep * step(1, 0.35, np.abs(np.interp(np.arange(long), reach[:-1], across) - middle) / wide * 2)
+    stones = laid(long, TALL + OVER, crown, seed=12, small=1.6, damp=40)
+    fine = lambda field: cv2.resize(field.astype(np.float32), (W * FINE, H * FINE))
+    u, v = np.broadcast_to((reach[:-1] + reach[1:]) / 2 - 0.5, (H, W)), TALL + OVER - (line - np.arange(H)[:, None]) * grown - 0.5
+    wall = cv2.remap(np.dstack([stones[..., :3] * stones[..., 3:] / 255, stones[..., 3]]), fine(u), fine(v), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    wall = cv2.resize(wall, (W, H), interpolation=cv2.INTER_AREA)
+    old = soft(np.stack([picture[int(top(x)) + 14:int(line[x]) - 22, x, :3].mean(0) for x in across])[None], 130, 1)[0]
+    far = (1 - step(1.5, 2.6, grown.max() / grown))[:, None] * 0.24                 # and the air before it, where it is far away
+    there = wall[..., 3:] / 255
+    wall = wall[..., :3] * (old / stones[stones[..., 3] > 200][:, :3].mean(0)) ** 0.8
+    bright = np.maximum(wall.mean(-1, keepdims=True), 1)
+    wall *= 1 - np.maximum(bright - 178 * there, 0) * 0.6 / bright                                   # no stone is white in the sun
+    wall += (np.minimum(old * 1.12, 235) * there - wall) * far
+    ground = picture[..., 3:] / 255 * (np.arange(H)[:, None] >= line - 1)[..., None]
+    whole = there + ground * (1 - there)
+    return np.dstack([(wall + picture[..., :3] * ground * (1 - there)) / np.maximum(whole, 1e-3), whole * 255])
+
+
+def fallen(picture):
+    """Little heaps at the foot of the gaps, laid like the wall, with their shade on the grass; and the tufts."""
+    for middle, wide, _, seed in FALLEN:
+        size = (foot[middle] + TOP - top(middle)) / TALL
+        w, h = 200, 120
+        heap = laid(w, h, np.full(w, h - 20), seed, small=1.5, damp=22, green=0.7, loose=True)
+        light = picture[int(top(middle)) + 60:int(foot[middle]) + TOP - 12, middle - 60:middle + 60, :3].mean((0, 1)) / heap[heap[..., 3] > 200][:, :3].mean(0)
+        heap = cv2.resize(np.dstack([heap[..., :3] * light, heap[..., 3]]), None, fx=size, fy=size, interpolation=cv2.INTER_AREA)
+        h, w = heap.shape[:2]
+        x0, y1 = middle - w // 2, int(foot[middle] + TOP + 12)
+        at = (slice(y1 - h, y1), slice(x0, x0 + w))
+        there = np.zeros((H, W), np.float32)
+        there[at] = heap[..., 3] / 255
+        shade = np.roll(soft(there, 9, 4), (3, 7), (0, 1)) * (1 - there) * 0.5
+        picture[..., :3] *= 1 - shade[..., None] * np.float32((0.62, 0.5, 0.5))
+        picture[at] = picture[at] * (1 - there[at][..., None]) + np.dstack([heap[..., :3], np.full((h, w), 255.0)]) * there[at][..., None]
+    own, big = np.random.default_rng(7), cv2.resize(picture, (W * FINE, H * FINE), interpolation=cv2.INTER_CUBIC).clip(0, 255)
+    spots = [*TUFTS, *((middle + side * wide * 0.7, 0.6) for middle, wide, *_ in FALLEN for side in (-1, 1))]
+    for middle, size in spots:
+        tuft(big, middle, lambda x: np.interp(x, np.arange(W), foot) + TOP, size, lambda light, x: green(np.float32(light), x), own, FINE)
+    return cv2.resize(big, (W, H), interpolation=cv2.INTER_AREA)
+
+
 def ivy_mass(leaves):
     """Boughs of our trees as one mass over the edge of the wall. -> how much of it is where, its colours"""
     there, leaf, deep = [np.zeros((H, W), np.float32) for _ in range(3)]
@@ -183,9 +235,10 @@ def overgrown(picture):
 if __name__ == '__main__':
     lawn = np.asarray(Image.open(folder / 'lawn-wash.webp').convert('RGBA')).astype(np.float32).copy()
     ground, seen = washed(meadow()), at_the_wall()[..., None]
-    lawn[TOP:, :, :3] = lawn[TOP:, :, :3] * (1 - seen) + ground * seen
+    lawn = walled(lawn)
+    lawn[TOP:, :, :3], lawn[TOP:, :, 3:] = lawn[TOP:, :, :3] * (1 - seen) + ground * seen, np.maximum(lawn[TOP:, :, 3:], seen * 255)
     file = ART / 'garden/lawn.webp'
-    Image.fromarray(overgrown(lawn).clip(0, 255).round().astype(np.uint8), 'RGBA').save(file, quality=80, method=6)
+    Image.fromarray(overgrown(fallen(lawn)).clip(0, 255).round().astype(np.uint8), 'RGBA').save(file, quality=80, method=6)
     notes = Path(__file__).resolve().parent / 'one-tone.json'
     notes.write_text(json.dumps(json.loads(notes.read_text()) | {'garden/lawn': hashlib.sha1(file.read_bytes()).hexdigest()}, indent=1, sort_keys=True) + '\n')
     print(file.name, file.stat().st_size // 1000, 'KB')

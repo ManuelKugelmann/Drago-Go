@@ -11,11 +11,11 @@ import { heapBefore, heapInside, lampInside, pieceBehind, vistaBehind } from '..
 import { FEET, LEDGE, LEDGES } from '../src/data/heaps.js';
 import { STONES } from '../src/data/heapStones.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
-import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isBehind, isCut, isSeen, lookFor, placeBefore, standsAt } from '../src/base/hollow/window.js';
+import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isBehind, isCut, isSeen, lookFor, placeBefore, standsAt, walkIn, walkedPast } from '../src/base/hollow/window.js';
 import { FLOORS } from '../src/data/hollowFloors.js';
 import { SPILLS } from '../src/data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
-import { farAt, knotAt, netMesh, placeOf, unpackFar } from '../src/kit/net.js';
+import { farAt, knotAt, netMesh, placeOf, trianglesOf, unpackFar } from '../src/kit/net.js';
 import { cameraBetween, eyeOn, gripped, nearShot, pointAt, within } from '../src/kit/pan.js';
 import { project, windowCamera } from '../src/scene3d/maths.js';
 
@@ -376,4 +376,20 @@ test('the light of a cavern hangs in its opening, before what is seen through it
         const behind = vistaBehind(HOLLOW, id, 2).corners[0][2];
         assert.ok(z > behind && z < behind + 5, `${id}: ${z}, ${behind}`);
     }
+});
+
+test('whoever moves the picture of the cavern walks along it: in the middle all is where it was painted, far things lag behind beside it, near ones hurry ahead', () => {
+    const seen = hollowOn(360, 780), look = firstLook(seen, 360, 780), walk = walkIn(seen, look, 360, 780), past = (x, z) => walkedPast(walk, look, look.x + x, look.y, z)[0];
+    assert.ok(walk[0] > 0 && walk[0] <= 1 && walk[1] > 0 && walk[1] <= walk[0]);
+    assert.equal(Math.abs(past(0, -300)), 0);
+    assert.ok(past(100, -300) < 0 && past(-100, -300) > 0, 'what lies far back is seen nearer to the middle');
+    assert.ok(past(100, 200) > 0, 'what stands before the wall farther from it');
+    const wide = hollowOn(1920, 1080), aside = (all, view, width, height) => (walkIn(all, view, width, height)[0] * width) / 2 / all.unit / view.zoom;
+    assert.ok(aside(wide, firstLook(wide, 1920, 1080), 1920, 1080) <= 130.001 && aside(seen, look, 360, 780) <= 130.001, 'never so far that much more is seen than was painted');
+});
+
+test('a cell of the relief is cut along the edge of near rock, not through it', () => {
+    const cut = (far) => trianglesOf((i, j) => far[j][i]).slice(0, 3).map(String);
+    assert.deepEqual(cut([[1, 9], [1, 1]]), ['0,0', '0,1', '1,1'], 'the far corner is alone in its triangle');
+    assert.deepEqual(cut([[9, 1], [1, 1]]), ['0,0', '0,1', '1,0']);
 });

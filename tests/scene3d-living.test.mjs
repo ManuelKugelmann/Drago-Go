@@ -17,7 +17,7 @@ test('the angles of a living painting go round: always within one turn, also aft
 
 test('under the vault of the hollow world there are no clouds and only a draught; without sun no cloud throws a shadow', () => {
     const [, wind, shade, billow] = livingAt(5).air, inside = livingAt(5, { open: false }).air;
-    assert.ok(wind === 1 && shade > 0 && billow === 1);
+    assert.ok(Math.abs(wind - 1) < 1e-9 && shade > 0 && billow === 1);
     assert.ok(inside[1] > 0 && inside[1] < 0.5 && inside[2] === 0 && inside[3] === 0);
     assert.equal(livingAt(5, { sun: 0 }).air[2], 0);
     assert.ok(livingAt(5, { sun: 0.5 }).air[2] < shade);
@@ -30,4 +30,11 @@ test('every place that is said to live has the picture of what moves in it, for 
         assert.ok(['behind', 'near'].includes(layer), `${place}: ${layer}`);
         assert.ok(there(`${place}-${layer}`) && there(`${place}-${layer}-living`), `${place}-${layer}`);
     }
+});
+
+test('what stands sways with the weather: hardly in the still air of a fog, about twice as far in the wind of a rainy day', () => {
+    const fair = livingAt(5).air[1], fog = livingAt(5, { wind: 0 }).air[1], rain = livingAt(5, { wind: 0.5 }).air[1];
+    assert.ok(fog > 0 && fog < 0.5 * fair, `${fog}`);
+    assert.ok(rain > 1.5 * fair && rain < 2.5 * fair, `${rain}`);
+    assert.equal(livingAt(5, { open: false, wind: 0.5 }).air[1], livingAt(5, { open: false, wind: 0 }).air[1]);
 });

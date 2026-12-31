@@ -43,6 +43,12 @@ test('a hatchling is not shown tiny, and an old one no taller than its room', ()
     assert.equal(standOf(box(0, 400, 412, 100), { x: 0.5, high: 120 }, words, room, 1, box(20, 150, 380, 20)).between, true); // no tail through them
 });
 
+test('it never stands before what the child picks up: there it stays away', () => {
+    const floor = box(0, 0, 1280, 800), at = { x: 0.4, y: 0.7, high: 200 }, clearOf = (crates) => standOf(floor, at, words, { ...room, right: 1280 }, 1, null, 0.55, crates);
+    assert.ok(clearOf(box(30, 570, 530, 90)) && clearOf(box(30, 400, 300, 200)) && clearOf(box(700, 100, 500, 600))); // below its feet, behind it, before it
+    assert.equal(clearOf(box(30, 500, 530, 200)), null);
+});
+
 test('it stays within the window with its wings, and none stands below its lower edge', () => {
     const middleOf = (x, behind) => { const spot = standOf(box(0, 400, 412, 100), { x, high: 200 }, words, room, 1, null, behind); return spot.left + spot.width / 2; };
     for (const [species, look] of [['frostling'], ['farnfluegel'], ['skystorm', { wings: 'large' }]]) assert.ok(middleOf(0.02, behindOf(species, look)) - 200 * behindOf(species, look) >= 0);

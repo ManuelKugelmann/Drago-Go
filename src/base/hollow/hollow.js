@@ -28,7 +28,7 @@ import { createHollowScene } from './scene.js';
 import { boardBox } from './signs.js';
 import { createTravellers } from './travellers.js';
 import { vistaOf } from './vista.js';
-import { SIGNS_END, doorAt, hollowOn, isBehind, isSeen, lookFor, lookOver, standsAt } from './window.js';
+import { SIGNS_END, doorAt, hollowOn, isBehind, isSeen, lookFor, lookOver, standsAt, walkIn, walkedPast } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
 const BESIDE_EACH = [0, -0.75, 0.75]; // where they stand on a flat painting, in shares of their size
@@ -40,7 +40,7 @@ const SHARP = 160; // px: a small dragon is painted no larger
 const GAP = 83, ON_THE_WAY = 42; // ms from picture to picture: it moves on twos, as a drawn film does; twice as often while a dragon is on its way
 const TRAVELLERS = [2, 2, 1, 0]; // so many are on the way at once at most, for each step of detail
 const TAPPED = 26; // px round a dragon on its way that a finger finds
-const ASIDE = 24, ABOVE = 14, PANNED = 40; // units the eye moves to a side and up when the phone is tilted, and to a side at the edge of the picture: near rock passes what lies behind it
+const ASIDE = 24, ABOVE = 14; // units the eye moves to a side and up when the phone is tilted: near rock passes what lies behind it, as it does when the picture is moved (walkIn in window.js)
 const SWAY = 3, SWAY_SECONDS = 16;
 
 /**
@@ -99,6 +99,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
         await furnished;
     });
 
+    const walkOf = (view) => (calm() ? [0, 0, HOLLOW.away] : walkIn(now, view, ...size()));
     const loop = createLoop((at, anew) => {
         if (!scene || !now) return GAP;
         const moves = camera || at - held < 200, seconds = pacer.due(at, moves ? 0 : away.size && detail('scene') < PLAIN_FROM ? ON_THE_WAY : GAP);
@@ -108,7 +109,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
         travel(anew ? 0 : seconds);
         if (still && !anew && state === shown && !away.size) return moves ? 0 : 400; // nothing has changed
         shown = state;
-        scene.draw({ camera: from, aside: [asideOf(now, from) * PANNED + moved * ASIDE + sway, still ? 0 : lean.up() * ABOVE], seconds: at / 1000, still });
+        scene.draw({ camera: from, walk: walkOf(from), aside: [moved * ASIDE + sway, still ? 0 : lean.up() * ABOVE], seconds: at / 1000, still });
         return moves ? 0 : gap;
     }, () => resting || document.hidden);
 
@@ -125,7 +126,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
     function travellerAt(x, y) {
         const [px, py] = pointAt(look, [x, y], ...size());
         for (const [id, { at: [ax, ay, az], tall }] of away) {
-            const share = (HOLLOW.away / (HOLLOW.away - az)) * now.unit, foot = [now.middle[0] + ax * share, now.middle[1] - ay * share], high = tall * share, reach = TAPPED / look.zoom;
+            const share = (HOLLOW.away / (HOLLOW.away - az)) * now.unit, at = [now.middle[0] + ax * share, now.middle[1] - ay * share], past = walkedPast(walkOf(look), look, ...at, az), foot = at.map((px, i) => px + past[i]), high = tall * share, reach = TAPPED / look.zoom;
             if (Math.abs(px - foot[0]) < Math.max(reach, high * 0.6) && Math.abs(py - foot[1] + high / 2) < Math.max(reach, high * 0.6)) return id;
         }
         return null;
@@ -141,10 +142,21 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
         const { x, y, zoom } = look, [width, height] = size();
         signs.style.transform = `translate(${width / 2 - x * zoom}px, ${height / 2 - y * zoom}px) scale(${zoom})`;
         signs.style.setProperty('--near', zoom);
+        passBy();
         hideBehind();
         if (!scene) flat();
         held = performance.now();
         loop.wake();
+    }
+    /** What a finger finds of an opening lies where the opening is seen, not where it was painted. */
+    function passBy() {
+        const walk = scene ? walkOf(look) : [0, 0, HOLLOW.away], past = (x, y, z) => walkedPast(walk, look, x, y, z);
+        for (const [id, door] of doors) {
+            const box = now.doors[id];
+            door.past = past(box.x + box.width / 2, box.y + box.height / 2, HOLLOW.doors[id].at[2]);
+            door.button.style.translate = `${door.past[0]}px ${door.past[1]}px`;
+        }
+        marketWays.passBy(past);
     }
     const letGrip = gripPicture(node, {
         may: () => Boolean(now) && !camera && !resting,
@@ -238,7 +250,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
     /** What hangs behind the signs at the upper edge or the things in the lower corners is not shown until the picture is moved. */
     function hideBehind() {
         const [width, height] = size();
-        for (const [id, { x, y, lift }] of thoughts) doors.get(id).need.classList.toggle('base-behind', isBehind((x - look.x) * look.zoom + width / 2, (y - look.y) * look.zoom + height / 2 - lift, width, height));
+        for (const [id, { x, y, lift }] of thoughts) { const { need, past: [aside, up] = [0, 0] } = doors.get(id); need.classList.toggle('base-behind', isBehind((x + aside - look.x) * look.zoom + width / 2, (y + up - look.y) * look.zoom + height / 2 - lift, width, height)); }
         for (const door of doors.values()) if (door.speaks) placeWords(door);
     }
     /** Where a dragon is seen in the scene, px as in hollowOn(); aside: how far to the right of its middle its head is, as a share of its width. */
@@ -270,7 +282,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
             one.node.style.cssText = `left:${foot.x - x + (plain ? BESIDE_EACH[one.place] * size : 0)}px;top:${foot.y - y - size}px;width:${size}px;height:${size}px`;
         }
         marketWays.place(now);
-        if (look) hideBehind();
+        if (look) { passBy(); hideBehind(); }
     }
 
     return {

@@ -56,7 +56,8 @@
     .tidy > * { grid-column: 1; }
     .game.game-counts:has(.tidy) { --count-high: 0px; --count-wide: 100%; --count-foot: -22px; } /* ten lamps: under the head, in the row kept free for them; the bubble is too narrow */
     .game:has(.tidy) .game-count .lights { --lamp: 12px; }
-    .tidy-floor { grid-row: 3; align-self: end; margin-bottom: calc(6 * var(--vh)); } /* well in front on the floor of the store, nearer than the barrel */
+    .tidy-floor { grid-row: 3; align-self: end; width: 100%; margin-bottom: calc(6 * var(--vh)); column-gap: 5px; } /* well in front on the floor of the store, nearer than the barrel */
+    .game .loose { min-width: clamp(48px, (100 * var(--vw) - var(--board) - 2 * var(--game-side) - 30px) / 5, 58px); } /* up to five lie in one row, so the place of the dragon behind them stays free */
     .tidy > :is(.tidy-wall, .tidy-floor) { pointer-events: auto; }
     .tidy > .tidy-wall { grid-area: 1 / 2 / -1 / 3; align-items: center; }
 }

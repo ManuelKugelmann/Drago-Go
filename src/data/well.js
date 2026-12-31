@@ -36,7 +36,7 @@ export const YARDS = {
         steps: [{ z: -3.1, high: 0.7, sway: [0.16, 0.8, 1.1] }],
         path: [[-0.5, 4.4], [-0.35, 3.1], [0.1, 2], [0.3, 0.9], [0.55, -0.3], [0.78, -1.3], [0.8, -1.8]], // it ends behind the foot of the well
         plants: [
-            { art: 'farm/sunflowers', x: -1.75, z: -2.75, height: 1.9 }, { art: 'farm/beans', x: 1.2, z: 2.4, height: 1.2 }, { art: 'encounter/grass', x: -0.45, z: -2.8, height: 0.36 }, { art: 'encounter/flowers', x: 2.1, z: -2.6, height: 0.5 },
+            { art: 'farm/sunflowers', x: -1.75, z: -2.75, height: 1.9 }, { art: 'farm/beans', x: 1.2, z: 2.4, height: 1.2 }, { art: 'encounter/grass', x: -0.45, z: -2.8, height: 0.36 }, { art: 'encounter/flowers', x: 2.1, z: -2.6, height: 0.5 }, { art: 'farm/fallen-1', x: 0.02, z: -2.72, height: 0.3 },
             { art: 'encounter/flowers', x: -1.85, z: 1.9, height: 0.5 }, { art: 'garden/plant-2', x: -1.45, z: 3.1, height: 0.9 }, { art: 'encounter/grass', x: 0.75, z: 3.3, height: 0.36 },
         ],
     },
@@ -46,7 +46,7 @@ export const YARDS = {
         path: [[-3.2, 4.4], [-2.5, 3.2], [-1.6, 2.3], [-0.4, 2], [1.4, 2.4], [3.4, 2.5], [5.4, 1.6], [8, 1.2], [11, 1.2]],
         plants: [
             { art: 'farm/sunflowers', x: -5.6, z: -0.7, height: 2 }, { art: 'farm/beans', x: 5.7, z: -0.5, height: 1.5 }, { art: 'farm/sunflowers', x: 7.7, z: -0.2, height: 1.7 }, { art: 'encounter/bush', x: -7.4, z: -0.4, height: 1.3 },
-            { art: 'encounter/grass', x: -2.7, z: -0.9, height: 0.36 }, { art: 'encounter/flowers', x: 0.6, z: -0.8, height: 0.5 }, { art: 'encounter/grass', x: 3.6, z: -0.8, height: 0.4 },
+            { art: 'encounter/grass', x: -2.7, z: -0.9, height: 0.36 }, { art: 'encounter/flowers', x: 0.6, z: -0.8, height: 0.5 }, { art: 'encounter/grass', x: 3.6, z: -0.8, height: 0.4 }, { art: 'farm/fallen-2', x: 2.2, z: -0.88, height: 0.32 },
             { art: 'encounter/flowers', x: -5.4, z: 2.6, height: 0.5 }, { art: 'garden/plant-2', x: -6.4, z: 1.7, height: 0.9 }, { art: 'encounter/grass', x: 4.2, z: 3.4, height: 0.36 }, { art: 'encounter/flowers', x: 6.8, z: 2.9, height: 0.5 },
         ],
     },

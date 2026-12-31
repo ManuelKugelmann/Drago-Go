@@ -77,7 +77,7 @@ const shapeOf = (picture) => { const [wide, tall] = sizeOf(picture); return wide
 const shaded = ([r, g, b, faded = 0], [red, green, blue]) => [r * red, g * green, b * blue, faded];
 
 /**
- * canvas: where it is drawn. id: of data/scenes.js. vaulted: in the hollow world (data/vault.js). frame: of frame.js. light: of LIGHTS. lost(): the phone cannot show it any longer.
+ * canvas: where it is drawn. id: of data/scenes.js. vaulted: in the hollow world (data/vault.js). frame: of frame.js. light: of LIGHTS. wind: of the weather (map/weather.js), for what sways in the painting. lost(): the phone cannot show it any longer.
  * season: how much of each there is (seasonMix() of map/three/seasons.js), nothing where there is none: what grows in the place turns with it.
  * growth: of the dragon, 0 .. 1: a small one takes less room; pose: how it stands, for extentsOf().
  * -> null where there is no WebGL or no painting, else {
@@ -94,7 +94,7 @@ const shaded = ([r, g, b, faded = 0], [red, green, blue]) => [r * red, g * green
  *   leave()
  * }
  */
-export async function createMeetingStage(canvas, { id, vaulted = false, frame, light = LIGHTS.day, season = SUMMER, bare, lost, growth = 1, pose = 'stand' }) {
+export async function createMeetingStage(canvas, { id, vaulted = false, frame, light = LIGHTS.day, season = SUMMER, wind = 0.2, bare, lost, growth = 1, pose = 'stand' }) {
     const scene = vaulted ? { ...SCENES[id], sky: VAULT_SKY } : SCENES[id], place = PLACES[id];
     if (!scene?.art || visit.tooSlow) return null;
     let stage = null;
@@ -375,7 +375,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             // the small things that move in the painting: in their own slow beat, and only in the pictures that are drawn anyway
             const held = calm() ? null : (Math.floor(now / beat) * beat) / 1000;
             backdrop.ambient(held);
-            stage.alive(held === null || white > 0 ? null : livingAt(held, { open: !vaulted, sun: direct })); // water, wind and clouds of the painting itself, in the same beat; under snow it lies still
+            stage.alive(held === null || white > 0 ? null : livingAt(held, { open: !vaulted, sun: direct, wind })); // water, wind and clouds of the painting itself, in the same beat; under snow it lies still
             stage.look(view);
             stage.draw(plain);
             props.follow(view); // the words and tap areas of the things in front go along with the eye

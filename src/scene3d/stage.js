@@ -18,11 +18,17 @@ const FINE = `
 #define FINE mediump
 #endif`;
 
-const SURFACE_VERTEX = `
+// A picture is seen as it was painted in the middle of the window only, as by somebody who walks along it: what is nearer than u_walk.z leans outwards beside the middle, what lies farther back
+// inwards, the more the farther aside. u_walk.xy: how much of that, across and up; 0: the eye stands still.
+const WALKED = `
+uniform vec3 u_walk;
+vec4 walked(vec4 at) { at.xy *= 1.0 - u_walk.xy * (1.0 - u_walk.z / at.w); return at; }`;
+
+const SURFACE_VERTEX = `${WALKED}
 attribute vec3 a_position;
 uniform mat4 u_matrix, u_projector;
 varying vec4 v_seen;
-void main() { gl_Position = u_matrix * vec4(a_position, 1.0); v_seen = u_projector * vec4(a_position, 1.0); }`;
+void main() { gl_Position = walked(u_matrix * vec4(a_position, 1.0)); v_seen = u_projector * vec4(a_position, 1.0); }`;
 
 // The picture is thrown onto the surface from where the resting camera stands, like a slide projector:
 // The light on a picture. u_light = red, green, blue, and how much of the picture's own colour is lost in it, as in the night.
@@ -48,7 +54,7 @@ void main() {
     gl_FragColor = vec4(lit(color, color.rgb), color.a);
 }`;
 
-const SHEET_VERTEX = `
+const SHEET_VERTEX = `${WALKED}
 attribute vec2 a_corner; // x: from the left edge to the right one; y: 0 its lower edge, 0.5 the line of its feet, 1 its upper edge
 uniform mat4 u_matrix;
 uniform vec3 u_at, u_right;
@@ -61,7 +67,7 @@ void main() {
     vec3 place = u_at + u_right * a_corner.x * u_size.x + vec3(0.0, 1.0, 0.0) * (up - u_size.z) * u_size.y;
     // Seen in the same spot, but a little over what the thing stands on instead of in it: that does not cover its shadow and its toes.
     if (u_lies.w > 0.5 && a_corner.y < 0.25 && u_size.z > 0.0) place = u_lies.xyz + (place - u_lies.xyz) * (u_lies.y - u_at.y - 0.03) / (u_lies.y - place.y);
-    gl_Position = u_matrix * vec4(place, 1.0);
+    gl_Position = walked(u_matrix * vec4(place, 1.0));
     v_uv = vec2(a_corner.x + 0.5, 1.0 - up);
     v_at = place;
 }`;
@@ -108,12 +114,12 @@ void main() {
     gl_FragColor = vec4(min(shown + lamps, color.a), color.a * (1.0 - u_glow));
 }`;
 
-const PANEL_VERTEX = `
+const PANEL_VERTEX = `${WALKED}
 attribute vec3 a_position;
 attribute vec2 a_uv;
 uniform mat4 u_matrix;
 varying vec2 v_uv;
-void main() { gl_Position = u_matrix * vec4(a_position, 1.0); v_uv = a_uv; }`;
+void main() { gl_Position = walked(u_matrix * vec4(a_position, 1.0)); v_uv = a_uv; }`;
 
 // A panel has hard edges: what is clearly see-through is left out, so it can hide what lies behind it and holes stay holes.
 const PANEL_FRAGMENT = `${FINE}
@@ -123,7 +129,7 @@ ${LIT}
 varying FINE vec2 v_uv;
 void main() { vec4 color = texture2D(u_picture, v_uv); if (color.a < 0.5) discard; gl_FragColor = vec4(lit(color, color.rgb), color.a); }`;
 
-const MESH_VERTEX = `
+const MESH_VERTEX = `${WALKED}
 attribute vec3 a_position;
 attribute vec2 a_uv;
 attribute vec4 a_color;
@@ -133,7 +139,7 @@ varying vec2 v_uv;
 varying vec4 v_color;
 varying float v_far;
 varying vec3 v_at;
-void main() { v_at = a_position + u_move; gl_Position = u_matrix * vec4(v_at, 1.0); v_uv = a_uv; v_color = a_color; v_far = gl_Position.w; }`;
+void main() { v_at = a_position + u_move; gl_Position = walked(u_matrix * vec4(v_at, 1.0)); v_uv = a_uv; v_color = a_color; v_far = gl_Position.w; }`;
 
 // What is painted has a form: light spots stand out, dark ones lie deep. Its slope gives the normal of a spot (pictures are painted upright and
 // face the child, so right and up in the picture are right and up in the world); the sides towards the sun are lighter, and what is smooth shines
@@ -172,7 +178,8 @@ uniform vec4 u_field;
 uniform vec3 u_mist;
 uniform float u_solid; // what is more see-through than this is not there
 uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
-// A painting lives (living.js): u_moves says what of it moves, red water, green what the wind moves, blue sky (scripts/living-places.py). u_waves:
+// A painting lives (living.js): u_moves says what of it moves, red water, green what the wind moves, blue sky, red and blue at once water that
+// falls (scripts/living-places.py). u_waves:
 // angles that go round, two for the ripples, the sway of what stands, the gusts; u_airs: the angle of the clouds' shadows, how strong the wind is,
 // how dark those shadows are, how much the clouds billow; u_dot: one dot of the painting. What does not move itself is never pulled along: a shore, a trunk, a rock stay.
 uniform sampler2D u_moves;
@@ -190,10 +197,13 @@ varying vec3 v_at;
 void main() {
     FINE vec2 uv = v_uv;
     vec3 moves = vec3(0.0);
-    float crest = 0.0;
+    float crest = 0.0, falls = 0.0;
     if (u_living > 0.5) {
         moves = texture2D(u_moves, uv).rgb;
         FINE vec2 px = uv / u_dot; // where this spot lies, in dots of the painting
+        float fall = min(moves.r, moves.b);
+        moves.rb -= fall;
+        falls = fall * sin(px.y * 0.05 - 5.0 * u_waves.x + 2.3 * sin(px.x * 0.37) + 1.7 * sin(px.x * 0.113)); // bands of light run down it, every thread of it for itself
         FINE float ripple = sin(px.y * 0.21 + u_waves.x + 1.7 * sin(px.x * 0.013 + u_waves.y)), swell = sin(px.y * 0.083 - px.x * 0.017 - u_waves.y);
         float gust = 0.55 + 0.45 * sin(u_waves.w - v_at.x * 0.9 - v_at.z * 0.5);
         FINE vec2 off = moves.r * vec2(2.2 * ripple + 1.6 * swell, 0.5 * swell)
@@ -215,6 +225,7 @@ void main() {
     }
     if (u_living > 0.5) { // light on the crests, in the colour of the hour; and the shadows of the clouds, which drift over all that is not sky
         seen += crest * 0.09 * u_light.rgb * color.a;
+        seen *= 1.0 + 0.08 * falls;
         seen *= 1.0 - u_airs.z * (1.0 - moves.b) * smoothstep(0.25, 0.9, 0.5 + 0.5 * sin(v_at.x * 0.5 + v_at.z * 0.35 - u_airs.x)) * (0.5 + 0.5 * sin(v_at.x * 0.21 - v_at.z * 0.47 + 1.3));
     }
     vec2 reach = mix(u_air, u_mist.xy, smoothstep(0.0, u_mist.z, length(max(max(u_field.xy - v_at.xz, v_at.xz - u_field.zw), 0.0))));
@@ -225,6 +236,7 @@ const NO_PICTURE = ['round', 'tint'];
 const BLADES = 24; // of grass before the foot of a thing, on each of the world's units
 const NO_FORMS = [0, 0, 0, 0], STEP_PX = 1.5; // how far apart in the picture two spots are that make a slope
 const EVEN = Object.fromEntries(['up', 'down', 'left', 'right'].map((side) => [side, [1, 1, 1]]));
+const STANDS = [0, 0, 0]; // view.walk of an eye that stands still
 const PLAIN = [1, 1, 1, 0], lightFrom = ([r, g, b, faded = 0]) => [r, g, b, faded];
 
 // Orders a program and asks nothing about it: the graphics card builds it beside the game, and all that are ordered together are built
@@ -270,7 +282,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
 /**
  * -> the stage, or null where WebGL is missing. patient: nothing is asked of the graphics card that the page would have to wait for, until ready()
  * has been waited for or the first picture is drawn; without it the stage is checked at once and throws where it cannot be built.
- *   look(view)                       the camera (maths.js, camera)
+ *   look(view)                       the camera (maths.js, camera); view.walk: [across, up, distance], see WALKED
  *   rest(view)                       the camera at rest: from now on upright sheets keep the facing they have under it, however the camera turns later
  *                                    (plain quads with a place and a facing, nothing sways when the eye moves a little); null: they turn with the camera again
  *   light([r, g, b, faded])          the light that lies on everything; [1, 1, 1] shows the pictures as they are painted;
@@ -378,6 +390,7 @@ export function createStage(canvas, { patient = false } = {}) {
         if (!meshes.size) return;
         gl.useProgram(meshProgram.made);
         gl.uniformMatrix4fv(meshProgram.uniform('u_matrix'), false, view.matrix);
+        gl.uniform3fv(meshProgram.uniform('u_walk'), view.walk ?? STANDS);
         gl.uniform3f(meshProgram.uniform('u_haze'), ...air.color);
         gl.uniform2f(meshProgram.uniform('u_air'), ...air.reach);
         gl.uniform4f(meshProgram.uniform('u_field'), ...(air.mist?.field ?? [0, 0, 0, 0]));
@@ -434,6 +447,7 @@ export function createStage(canvas, { patient = false } = {}) {
     function drawSurfaces() {
         gl.useProgram(surfaceProgram.made);
         gl.uniformMatrix4fv(surfaceProgram.uniform('u_matrix'), false, view.matrix);
+        gl.uniform3fv(surfaceProgram.uniform('u_walk'), view.walk ?? STANDS);
         gl.uniform4f(surfaceProgram.uniform('u_light'), ...light);
         gl.depthMask(true);
         gl.enable(gl.DEPTH_TEST);
@@ -454,6 +468,7 @@ export function createStage(canvas, { patient = false } = {}) {
     function drawPanels() {
         gl.useProgram(panelProgram.made);
         gl.uniformMatrix4fv(panelProgram.uniform('u_matrix'), false, view.matrix);
+        gl.uniform3fv(panelProgram.uniform('u_walk'), view.walk ?? STANDS);
         gl.depthMask(true);
         gl.enable(gl.DEPTH_TEST);
         const position = panelProgram.attribute('a_position'), uv = panelProgram.attribute('a_uv');
@@ -473,6 +488,7 @@ export function createStage(canvas, { patient = false } = {}) {
     function drawSheets(bare) {
         gl.useProgram(sheetProgram.made);
         gl.uniformMatrix4fv(sheetProgram.uniform('u_matrix'), false, view.matrix);
+        gl.uniform3fv(sheetProgram.uniform('u_walk'), view.walk ?? STANDS);
         // upright sheets turn towards the camera around their own foot, unless they keep the facing of the camera at rest (sheetAcross)
         const across = levelRight(view);
         gl.bindBuffer(gl.ARRAY_BUFFER, corners);

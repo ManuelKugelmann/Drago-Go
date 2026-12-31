@@ -3,4 +3,14 @@
 export const LIVING = {
     'river': ['behind', 'near'],
     'river-wide': ['behind'],
+    'meadow': ['behind', 'near'],
+    'meadow-wide': ['behind'],
+    'field': ['behind', 'near'],
+    'field-wide': ['behind'],
+    'mountain': ['behind'],
+    'mountain-wide': ['behind'],
+    'town': ['behind'],
+    'town-wide': ['behind'],
+    'water': ['behind'],
+    'water-wide': ['behind'],
 };

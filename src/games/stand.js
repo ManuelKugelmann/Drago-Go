@@ -14,13 +14,15 @@ export function paintedBox({ left, top, right, bottom }, [wide, high]) {
 /**
  * All in px of the game. on: the box of what it stands on; at: { x: share of that box's width, y: of its height (0: on its upper edge), high: how tall a grown dragon is at the most, part: or as this share of the box's height, if that is more }; grown: how tall this one is beside a grown one (tallOf);
  * behind: how far it reaches to the left, of its height (behindOf() in dragons/extents.js); words: the box of the bubble; room: the box of the window; hangs: the box of what else hangs in the picture; only what is over it takes room from it.
+ * clear: the box of what the child picks up: it never stands before that.
  * -> { left, top, width of its picture, between: whether that hangs between it and the words }, or null where it has no room
  */
-export function standOf(on, { x, y = 0, high, part = 0 }, words, room, grown = 1, hangs = null, behind = 0.55) {
+export function standOf(on, { x, y = 0, high, part = 0 }, words, room, grown = 1, hangs = null, behind = 0.55, clear = null) {
     const middle = on.left + on.width * x, feet = on.top + on.height * y, wants = Math.max(LEAST, Math.max(high, on.height * part) * grown);
     const under = (box) => (box && middle + wants * HALF > box.left && middle - wants * HALF < box.right ? box.bottom : room.top);
     const top = Math.max(under(words), under(hangs)) + AIR, tall = Math.min(wants, feet - top);
     if (tall < LEAST || feet > room.bottom - EDGE) return null;
     const picture = tall / grown / HIGH, stands = Math.min(room.right - EDGE - tall * AHEAD, Math.max(room.left + EDGE + tall * behind, middle));
+    if (clear && stands + tall * AHEAD > clear.left && stands - tall * behind < clear.right && feet > clear.top && feet - tall < clear.bottom) return null;
     return { left: stands - (picture * ASPECT) / 2, top: feet - picture * FLOOR, width: picture * ASPECT, between: under(hangs) > room.top };
 }
