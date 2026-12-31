@@ -39,8 +39,3 @@ export function* loopFrames(d, count, seconds) {
     }
     d.rng = chance; d.clock = clock; d.br = breath; d.flapPh = flap; // the next loop starts where this one did
 }
-
-/** All poses of the loop at once: calls show(index) at each. */
-export function eachLoopFrame(d, count, seconds, show) {
-    for (const index of loopFrames(d, count, seconds)) show(index);
-}

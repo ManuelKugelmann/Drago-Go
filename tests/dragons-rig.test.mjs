@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { SPECIES } from '../src/data/dragons.js';
 import { createDragon, props, setFacing, setMood, setPose, settling } from '../src/dragons/rig/dragon.js';
 import { drawDragon, drawShadow } from '../src/dragons/rig/draw.js';
-import { eachLoopFrame } from '../src/dragons/rig/loop.js';
+import { loopFrames } from '../src/dragons/rig/loop.js';
 import { cheer, startEating, update } from '../src/dragons/rig/update.js';
 import { fitView } from '../src/dragons/rig/view.js';
 
@@ -173,8 +173,8 @@ test('the idle loop comes round: the frame after the last one is the first again
             // where the dragon is, without how fast its springs move
             const places = () => [...d.tail, d.head, ...d.fr.body].flatMap((point) => [point.x, point.d, point.h]);
             const poses = [];
-            eachLoopFrame(d, 8, 2.4, () => poses.push(places()));
-            eachLoopFrame(d, 8, 2.4, (index) => { if (index === 0) poses.push(places()); });
+            for (const _ of loopFrames(d, 8, 2.4)) poses.push(places());
+            for (const index of loopFrames(d, 8, 2.4)) if (index === 0) poses.push(places());
             assert.equal(poses.length, 9);
             assert.ok(poses.flat().every(Number.isFinite), species.id);
             const apart = (a, b) => Math.max(...a.map((value, i) => Math.abs(value - b[i])));
