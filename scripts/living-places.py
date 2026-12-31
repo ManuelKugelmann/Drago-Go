@@ -35,7 +35,17 @@ PLACES = {
     'start': 'water wind sky', 'start-dusk': 'water wind sky', 'start-night': 'water wind sky',  # the hill of the start screen by its hours; its seasons are the same hill
 }
 VIEWS = ('start', 'start-dusk', 'start-night')  # seen from a hill, down into a valley: there is no picture of their faces (view_far(), view_near())
-LANDS = ('four-stones',)  # places of the adventure whose water moves
+LANDS = ('four-stones', 'sea', 'cavern', 'crystal', 'forest', 'snow', 'oasis', 'summit')  # places of the adventure whose water moves
+# Where water falls in them, seen by eye: boxes [left, top, right, bottom] in shares of the painting, down to where the foam of the pool begins. The painter
+# did not put the falls where the relief is steep, and by colour alone they are not told from snow. The threads of the oasis and of the summit are a few
+# dots wide on a phone and stay as painted.
+FALLS = {
+    'four-stones': [(.480, .322, .520, .390), (.486, .410, .518, .455), (.508, .495, .554, .545), (.525, .617, .571, .671), (.550, .733, .575, .820)],
+    'crystal': [(.484, .467, .565, .672), (.430, .770, .475, .812), (.415, .845, .470, .905)],
+    'cavern': [(.257, .510, .297, .658), (.465, .750, .520, .835)],
+    'forest': [(.468, .354, .516, .392), (.446, .424, .480, .455), (.443, .500, .489, .571), (.466, .681, .516, .716), (.471, .776, .532, .824), (.446, .876, .509, .915)],
+    'snow': [(.487, .310, .529, .345), (.510, .376, .552, .405), (.525, .448, .575, .505), (.696, .619, .743, .678), (.807, .571, .848, .690)],
+}
 CHANNELS = ('water', 'wind', 'sky', 'fall')  # 'leaves' or 'crowns' beside them: the leaves of the place sway with the wind, and its trunks hold (leafy(), ROUGH)
 STANDS = ('water', 'water-wide', 'forest')  # places whose near layer does not sway: lily pads lie on water, the forest's is a mossy trunk with its boughs
 
@@ -66,6 +76,8 @@ SEA_HUES = (140, 235)  # degrees: sea, lake and river of a place of the adventur
 SEA_SAT = 0.2
 SEA_FOAM = (0.3, 0.7)  # so pale and so light the foam on it is
 SEA_LEAST = 0.0006     # of the picture: a smaller level blue spot is a puddle of paint
+FALL_LAND = (0.05, 0.5)  # in such a box water that falls has at least so much colour and is so light: rock is darker, grass is not blue
+FALL_WHITE = (0.2, 0.65)  # or it is white: at most so much colour, and so light
 LEVEL_LAND = 0.13      # metres up for a metre across: water lies more level than that, a meadow does not
 GROUND_MOST = 0.8      # so much of the most a blade of the far layer moves: it is farther away than what stands near
 GROWN = 0.25           # so much of a thing of the near layer is green if it grows: a flower with its leaves is, a fence is not
@@ -182,10 +194,10 @@ def view_far(picture, numbers):
     return np.dstack([cv2.erode(river, np.ones((SHORE, SHORE), np.uint8)).astype(np.float32), none, sky.astype(np.float32), none])
 
 
-def land_water(picture, numbers, land):
+def land_water(picture, numbers, land, falls):
     """A place of the adventure, seen from above: its water is what lies level in its relief and is blue in the painting, with the foam on
-    it. Water that falls stays as it is painted: the painter did not put it where the relief is steep, and by its colour alone it is not
-    told from snow. picture: as large as the picture that is made."""
+    it. Water falls where somebody has seen it do so (falls: boxes of FALLS), in all of the box that is blue or white and light.
+    picture: as large as the picture that is made."""
     height, width = picture.shape[:2]
     packed = np.frombuffer(base64.b64decode(numbers['far']), np.uint8).astype(np.float32)
     far = ((packed[0::2] + 256 * packed[1::2]) / numbers['scale']).reshape(numbers['rows'] + 1, numbers['columns'] + 1)
@@ -203,8 +215,12 @@ def land_water(picture, numbers, land):
     level = ((steep < LEVEL_LAND) & ~sky & ((blue > 0) | foam)).astype(np.uint8) & cv2.dilate(blue, np.ones((7, 7), np.uint8))
     count, labels, sizes, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(level, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)), connectivity=8)
     water = np.isin(labels, [one for one in range(1, count) if sizes[one][4] > SEA_LEAST * height * width and blue[labels == one].mean() > 0.5]).astype(np.uint8)
+    seen = np.zeros((height, width), np.float32)
+    for left, top, right, bottom in falls: seen[round(top * height):round(bottom * height), round(left * width):round(right * width)] = 1
+    blue = between(colour[..., 0], *SEA_HUES) & (colour[..., 1] > FALL_LAND[0]) & (colour[..., 2] > FALL_LAND[1])
+    fall = cv2.blur(seen, (SHORE, SHORE)) * (blue | ((colour[..., 1] < FALL_WHITE[0]) & (colour[..., 2] > FALL_WHITE[1])))
     none = np.zeros((height, width), np.float32)
-    return np.dstack([cv2.erode(water, np.ones((SHORE, SHORE), np.uint8)).astype(np.float32), none, none, none])
+    return np.dstack([cv2.erode(water, np.ones((SHORE, SHORE), np.uint8)) * (1 - seen), none, none, fall])
 
 
 def view_near(picture):
@@ -245,7 +261,7 @@ def main():
         if place.startswith('place-'):
             picture = np.asarray(Image.open(DEEP / f'{place}.webp').convert('RGB'))
             small = cv2.resize(picture, (picture.shape[1] // SMALLER, picture.shape[0] // SMALLER), interpolation=cv2.INTER_AREA)
-            write(place, cv2.GaussianBlur(land_water(small, numbers, lands[place[6:]]), (0, 0), 0.5), place[6:] in LANDS, picture, folder)
+            write(place, cv2.GaussianBlur(land_water(small, numbers, lands[place[6:]], FALLS.get(place[6:], [])), (0, 0), 0.5), place[6:] in LANDS, picture, folder)
             continue
         for layer in ('behind', 'near'):
             file = DEEP / f'{place}-{layer}.webp'
