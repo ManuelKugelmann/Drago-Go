@@ -41,10 +41,13 @@ const isBush = (name) => name.includes('bush');
 /** The shadows of a drawn thing; its painted picture has none. */
 const shadowsOf = (svg) => (svg.match(/<ellipse[^>]*>/g) ?? []).filter((one) => one.includes(SHADOW)).join('');
 
+const APIECE = new Set(['stones']); // what lies there piece by piece: in the painting they lie elsewhere than in the drawing, so each has its shade at its own foot (FEET)
+
 /** The shade of a painted thing: right under it as its drawing has it, and what it casts to the right, for the light comes from the upper left. What hangs in the tree casts none of its own. */
 function shadeOf(step, drawn) {
     const [x, , width, height] = GARDEN_ART[step.id], tall = FLAT.has(step.shape) || (step.area === 'tree' && step.id !== 'tree') ? 0 : height;
-    return shadowsOf(drawn) + (tall ? shade(x + width / 2 + tall * 0.16, 3, width * 0.42 + tall * 0.12, 3 + tall * 0.05) : '');
+    const under = APIECE.has(step.id) ? FEET[step.id].map(([from, to, y]) => shade((from + to) / 2, y - 1, (to - from) * 0.46, 4)).join('') : shadowsOf(drawn);
+    return under + (tall ? shade(x + width / 2 + tall * 0.16, 3, width * 0.42 + tall * 0.12, 3 + tall * 0.05) : '');
 }
 
 /** A finished step in a look: painted when art, the address of its picture, is given, else drawn. */
