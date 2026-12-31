@@ -32,6 +32,13 @@ test('in every window all three places can be tapped, none lies on the other or 
     }
 });
 
+test('the sun hangs in sight, over the houses', () => {
+    for (const [width, height] of WINDOWS.filter(([, high]) => high >= 400)) { // in lower ones only its light is seen
+        const painting = WAY_PAINTINGS[width > height ? 'wide' : 'tall'], view = paintingIn(painting, painting.wide / painting.high, width, height), { x, y } = view.at(painting.sun.at);
+        assert.ok(x > 0 && x < width && y > 24 && y < view.at([0, painting.horizon]).y, `${width}x${height}`);
+    }
+});
+
 test('the dragon walks from where it stands to the place, and is smaller there', () => {
     for (const painting of Object.values(WAY_PAINTINGS)) for (const { way } of Object.values(painting.places)) {
         const spots = [painting.stand, ...way], view = paintingIn(painting, painting.wide / painting.high, 390, 780);
