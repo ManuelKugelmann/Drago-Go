@@ -47,7 +47,7 @@ const TOLD = `go: We ___ to the zoo last Sunday.
     spend: We ___ a week in Scotland last year.
     throw: He ___ the ball over the fence yesterday.
     win: Our team ___ the match last Friday.
-    understand: I ___ nothing in the lesson yesterday.
+    understand: I ___ nothing at school yesterday.
     hold: I ___ a baby rabbit yesterday.
     sell: They ___ their old car last month.
     get: I ___ a letter from Canada yesterday.
