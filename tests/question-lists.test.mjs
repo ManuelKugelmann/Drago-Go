@@ -30,7 +30,7 @@ test('a language task is on the page, with its answer and its class, whichever i
 });
 
 test('all maths questions in words are among the samples', () => {
-    const bare = (text) => text.replace(/\u00a0/g, ' ').replace(/\d+/g, '#'), asked = new Set([...rows].filter(([list]) => list.subject === 'math' && !list.whole).flatMap(([, own]) => own.map((row) => bare(row.question))));
+    const bare = (text) => text.replace(/\u00a0/g, ' ').replace(/\u2011/g, '-').replace(/\d+/g, '#'), asked = new Set([...rows].filter(([list]) => list.subject === 'math' && !list.whole).flatMap(([, own]) => own.map((row) => bare(row.question))));
     for (const { text } of [...Object.values(KNOWN).flat(), ...STORIES]) assert.ok(asked.has(bare(text.replace(/\{\w\}/g, '1'))), text);
 });
 
