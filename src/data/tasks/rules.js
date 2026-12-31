@@ -18,7 +18,7 @@ export const RULES = {
         togetherFixed: 'Das ist zu einem einzigen Wort zusammengewachsen.',
         togetherParticle: 'Der erste Teil wird betont: Dann ist es ein einziges Wort.',
         apartBe: 'Vor „sein“ wird immer getrennt.',
-        apartPair: 'Das sind immer zwei Wörter.',
+        apartPair: 'Das schreibt man immer getrennt.',
         quoteBefore: 'Wer spricht, steht vorn. Danach kommt ein Doppelpunkt.',
         quoteAfter: 'Wer spricht, steht dahinter. Davor kommt ein Komma.',
         quoteSplit: 'Wer spricht, steht mittendrin. Davor und dahinter ist ein Komma.',
