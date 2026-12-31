@@ -27,9 +27,10 @@ PLACES = {
     'mountain': 'wind sky', 'mountain-wide': 'wind sky',
     'town': 'sky', 'town-wide': 'sky',  # the roses on its walls hang on stone
     'water': 'water fall', 'water-wide': 'water fall',
+    'forest': 'wind leaves', 'forest-wide': 'wind leaves',  # the light between its trunks is as flat as sky
 }
-CHANNELS = ('water', 'wind', 'sky', 'fall')
-AFLOAT = ('water', 'water-wide')  # places whose near layer lies on water: lily pads do not sway
+CHANNELS = ('water', 'wind', 'sky', 'fall')  # 'leaves' beside them: the crowns of the place sway with the wind, and its trunks hold (leafy())
+STANDS = ('water', 'water-wide', 'forest')  # places whose near layer does not sway: lily pads lie on water, the forest's is a mossy trunk with its boughs
 
 FLAT = 5               # of 255: a spot that faces neither right nor up is sky
 LEVEL = ((108, 136), (135, 146))  # of 255, to the right and up: so a spot under the horizon faces if it is level water, which mirrors what is far; the foot of a rock faces any way
@@ -44,6 +45,11 @@ IN_WATER = 0.35        # what grows in the water or on a stone in it is more col
 PLANT_HUES = (36, 150) # degrees of what grows, from ripe grain to dark leaves
 PLANT_SAT = 0.22
 BLADE = 0.05           # of the height: a blade or a stalk moves most so far above where it stands
+UPRIGHT = 0.1          # of the height: so far up a trunk is looked along
+ROUGH = (5, 11)        # of 255 a row: where the facing changes less along the upright, a trunk, a rock or a hill stands; where it changes more, all is leaves
+DRAWN = (3, 9)         # of 255: so much the light changes from stroke to stroke where leaves are drawn; in haze and inside a dark trunk less
+FADE = 9               # px of the faces' picture: so far before a trunk the leaves come to rest
+LEAVES_MOST = 0.5      # so much of the most a crown of the far layer moves: all of it goes at once, not blade by blade
 GROUND_MOST = 0.8      # so much of the most a blade of the far layer moves: it is farther away than what stands near
 GROWN = 0.25           # so much of a thing of the near layer is green if it grows: a flower with its leaves is, a fence is not
 BLOOM = (0.3, 0.85)    # so colourful a small thing is that is a flower head, or so light: a pebble is neither
@@ -72,7 +78,18 @@ def above_foot(solid, reach):
     return high
 
 
-def far_layer(picture, shape, horizon):
+def leafy(shape, grey):
+    """Leaves and fronds face any way; a trunk, a rock, a hill face one way all the way up. And leaves are drawn with many strokes: the haze
+    between the trunks is not. Towards what stands it fades out, or a trunk would be torn where a leaf beside it moves. -> 0 (it stands) .. 1 (leaves)"""
+    faces = shape[..., :2].astype(np.float32)
+    change = np.abs(np.diff(faces, axis=0, append=faces[-1:])).sum(2)
+    rough = np.clip((cv2.blur(change, (3, max(5, int(shape.shape[0] * UPRIGHT)) | 1)) - ROUGH[0]) / (ROUGH[1] - ROUGH[0]), 0, 1)
+    strokes = cv2.blur(np.sqrt(np.maximum(cv2.blur(grey * grey, (7, 7)) - cv2.blur(grey, (7, 7)) ** 2, 0)), (9, 9))
+    drawn = rough * np.clip((strokes - DRAWN[0]) / (DRAWN[1] - DRAWN[0]), 0, 1)
+    return cv2.blur(cv2.erode(drawn, np.ones((FADE, FADE), np.uint8)), (FADE, FADE))
+
+
+def far_layer(picture, shape, horizon, leaves=False):
     height, width = picture.shape[:2]
     rows = np.arange(height)[:, None] / height
     colour = hsv(picture)
@@ -94,6 +111,9 @@ def far_layer(picture, shape, horizon):
     stands = grows & (thin > 0.25)
     nearer = np.clip((rows - horizon) / (1 - horizon), 0, 1) ** 0.7
     wind = above_foot(stands, max(2, BLADE * height)) * np.clip(thin * 1.6, 0, 1) * (0.35 + 0.65 * nearer) * GROUND_MOST
+    if leaves:
+        rough = leafy(shape, grey)
+        wind = np.maximum(wind * np.clip(rough * 3, 0, 1), rough * (rows < horizon) * ~sky * LEAVES_MOST)  # the edge of a trunk is a thin upright stroke, too
     pale = between(colour[..., 0], *FALL_HUES) & (colour[..., 1] < FALL_PALE) & (colour[..., 2] > FALL_LIGHT) & ~sky & (water == 0)
     fall = cv2.morphologyEx(cv2.morphologyEx(pale.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)), cv2.MORPH_OPEN, np.ones((max(3, int(height * FALL_RUN)), 1), np.uint8))
     return np.dstack([water.astype(np.float32), wind * (water == 0), cv2.erode(sky.astype(np.uint8), np.ones((SHORE, SHORE), np.uint8)).astype(np.float32), cv2.erode(fall, np.ones((SHORE, 1), np.uint8)).astype(np.float32)])
@@ -144,11 +164,11 @@ def main():
             half = picture[::2, ::2]  # as large as the picture of the faces
             if layer == 'behind':
                 shape = np.asarray(Image.open(DEEP / f'{place}-behind-shape.webp').convert('RGB').resize((half.shape[1], half.shape[0])))
-                mask = far_layer(np.ascontiguousarray(half[..., :3]), shape, numbers['horizon'])
+                mask = far_layer(np.ascontiguousarray(half[..., :3]), shape, numbers['horizon'], 'leaves' in PLACES.get(place, 'leaves').split())
             else:
                 mask = near_layer(half)
             mask = cv2.resize(cv2.GaussianBlur(mask, (0, 0), 1.0), (picture.shape[1] // SMALLER, picture.shape[0] // SMALLER), interpolation=cv2.INTER_AREA)
-            if place in PLACES: mask = mask * np.array([name in PLACES[place].split() and not (layer == 'near' and place in AFLOAT) for name in CHANNELS], np.float32)
+            if place in PLACES: mask = mask * np.array([name in PLACES[place].split() and not (layer == 'near' and place in STANDS) for name in CHANNELS], np.float32)
             made, moves = DEEP / f'{place}-{layer}-living.webp', mask.reshape(-1, 4).mean(0)
             stored = np.dstack([mask[..., 0] + mask[..., 3], mask[..., 1] * (1 - mask[..., 3]), mask[..., 2] + mask[..., 3]])  # what falls is water and sky at once: a picture has three colours
             if place in PLACES and moves.max() >= LEAST: Image.fromarray((np.round(stored.clip(0, 1) * (STEPS - 1)) * (255 / (STEPS - 1))).astype(np.uint8)).save(made, lossless=True, method=6)
