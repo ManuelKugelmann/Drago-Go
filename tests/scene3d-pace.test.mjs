@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SPELL_MS as RUN_MS } from '../src/map/quality.js';
+import { COUNTS_MS, MIN_FRAMES, SPELL_MS as RUN_MS } from '../src/map/quality.js';
 import { SOON_MS, WARM_MS, createPace } from '../src/scene3d/pace.js';
 
 /** Feeds the same gap for `ms` of time. -> after how many ms the pace said "too slow", or null. */
@@ -14,11 +14,27 @@ test('a phone that keeps up is never called slow', () => {
     assert.equal(feed(createPace(), 30, 60000), null);
 });
 
-test('a slow phone is found out after the start and two runs, however few pictures it manages', () => {
-    for (const gap of [50, 120, 300]) {
+test('a slow phone is found out after the start and two runs', () => {
+    for (const gap of [50, 60, 70]) {
         const after = feed(createPace(), gap, 60000) - WARM_MS;
         assert.ok(after >= 2 * RUN_MS && after < 2 * RUN_MS + 3 * gap + 1, `${gap} ms: ${after}`);
     }
+});
+
+test('a far too slow phone is found out after one run, however few pictures it manages: at 8, 5, 3, 2.5 and 2 a second', () => {
+    for (const gap of [120, 200, 333, 400, 500]) {
+        const after = feed(createPace(), gap, 60000), warm = Math.ceil(WARM_MS / gap) * gap; // the picture that ends the start is not counted yet
+        const pictures = Math.max(MIN_FRAMES, Math.ceil(RUN_MS / Math.min(gap, COUNTS_MS)));
+        assert.equal(after, warm + pictures * gap, `${gap} ms`);
+    }
+    assert.ok(feed(createPace(), 500, 60000) <= WARM_MS + 4500, 'two pictures a second: told within five seconds after the start');
+});
+
+test('a rest between two walks is no slow picture, and a second and a half of nothing does not make a spell slow', () => {
+    const pace = createPace();
+    feed(pace, 16, WARM_MS);
+    for (let walk = 0; walk < 40; walk++) { assert.equal(pace.add(1500), false); for (let n = 0; n < 12; n++) assert.equal(pace.add(16), false); }
+    assert.equal(createPace().add(2000), false);
 });
 
 test('a slow start says nothing: a scene that then keeps up is never called slow', () => {
