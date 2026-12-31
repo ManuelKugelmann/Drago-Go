@@ -39,7 +39,7 @@ import { lampsIn } from './lamps.js';
 import { createLean } from './lean.js';
 import { facingOn } from '../scene3d/facing.js';
 import { createTurning } from '../scene3d/turning.js';
-import { coversFeet, dragonBody, feetOf, lowestUnder, gapMiddle, growsThere, inSnow, pastBloom, roleOf, roomFor, wayRound, wishedOf } from './room.js';
+import { coversFeet, dragonBody, feetOf, lowestUnder, gapMiddle, growsThere, inSnow, pastBloom, rememberedRoom, roleOf, wayRound, wishedOf } from './room.js';
 import { wishedRoom } from './wished.js';
 import { hopAlong, pieceOf, secondsAlong } from './way.js';
 import { letGo, pointsOf, sizeOf, unpacked } from '../unpacked.js';
@@ -188,7 +188,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     const stoneBodies = slabs.map((slab) => box([slab.at[0], 0, slab.at[1]], [slab.across, slab.high, slab.deep]));
     const blank = SHOWS_BODIES && Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
     if (blank) { const ctx = blank.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 2, 2); }
-    const body = dragonBody(extentsOf(growth, pose), TALL), stance = extentsOf(growth, pose).rump * TALL * STANCE;
+    const body = dragonBody(extentsOf(growth, pose), TALL), stance = extentsOf(growth, pose).rump * TALL * STANCE, roomIn = rememberedRoom(body);
     let inWay = [];
     /** Where the ground carries nothing a flat stone lies under a hiding place, too. -> it, as slabMesh says */
     function restOn([x, , z], i) {
@@ -208,7 +208,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         // the room is laid out on the level: the painted ground under a spot lifts what is drawn there, not its body
         const feet = [spots.front, spots.far].flatMap(([x, , z]) => posed(feetOf(TALL), [x, standsAt(slabs, x, z), z]));
         const kept = wished && wishedRoom(wished, wished.row, STAGE.eye), fixed = kept ? [...stoneBodies, box(kept.at, kept.size)] : stoneBodies;
-        const wanted = wishes.filter(Boolean), room = roomFor(wanted, [...fixed, ...feet], body), hides = wanted.flatMap(({ role, wide: own }, i) => (role === 'hide' ? [{ ...room.spots[i], wide: own }] : []));
+        const wanted = wishes.filter(Boolean), room = roomIn(wanted, [...fixed, ...feet]), hides = wanted.flatMap(({ role, wide: own }, i) => (role === 'hide' ? [{ ...room.spots[i], wide: own }] : []));
         if (!stones.length && hides.length === 2) spots.far = farSpot(gapMiddle(hides, deep, back)); // its stone, where there is one, stays where it lies
         room.hiding.forEach((spot, i) => { spots[`hide${i}`] = spot; });
         if (footing) rests = room.hiding.map(restOn);
@@ -311,6 +311,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         fit(next, { stays = false, seconds = RESIZE_SECONDS } = {}) {
             const aim = change?.to ?? shown;
             if (stays && close && ['unit', 'x', 'y'].every((key) => aim[key] === next[key])) return; // it is on its way there already
+            if (!stays && !close && JSON.stringify(framed) === JSON.stringify(next)) return; // and the place is laid out for it
             change = { from: shown, to: next, since: null, seconds };
             close = stays;
             if (stays) return;
