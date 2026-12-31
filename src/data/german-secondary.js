@@ -199,8 +199,8 @@ export const COMMAS = [
         ['Das ist Rom die Hauptstadt Italiens.', 'Rom', 'ist', 'die'], ['Sie mag Obst besonders Äpfel.', 'Obst', 'mag', 'Sie'],
         ['Er liest viel vor allem Krimis.', 'viel', 'liest', 'vor'], ['Das ist Frau Berg unsere Nachbarin.', 'Berg', 'Frau', 'ist'],
         ['Wir treffen Max den Sohn des Bäckers.', 'Max', 'treffen', 'Sohn'], ['Hier wohnt Lena meine beste Freundin.', 'Lena', 'wohnt', 'meine'],
-        ['Ich besuche Wien die Hauptstadt Österreichs.', 'Wien', 'besuche', 'die'], ['Sie mag Gemüse zum Beispiel Lauch.', 'Gemüse', 'mag', 'zum'],
-        ['Das ist Bello unser Hund.', 'Bello', 'ist', 'unser'], ['Gestern kam Herr Klein der neue Lehrer.', 'Klein', 'Herr', 'neue'],
+        ['Ich mag Wien Österreichs Hauptstadt.', 'Wien', 'mag', 'Ich'], ['Sie mag Gemüse zum Beispiel Lauch.', 'Gemüse', 'mag', 'zum'],
+        ['Das ist Bello unser Hund.', 'Bello', 'ist', 'unser'], ['Hier kommt Herr Klein unser Lehrer.', 'Klein', 'Herr', 'unser'],
         ['Sie liebt Sport vor allem Tennis.', 'Sport', 'liebt', 'vor'], ['Morgen kommt Emma die Schwester von Tom.', 'Emma', 'kommt', 'die'],
     ]),
     ...comma(8, 13, 'address', [
