@@ -84,7 +84,7 @@ const shaded = ([r, g, b, faded = 0], [red, green, blue]) => [r * red, g * green
  *   stand(spot, peeps)      puts the dragon there at once
  *   go(spot, { turn, views, heads })  it hops there; turn(facing) with every way it has to look, one after the other where it turns round (views: it has pictures from the front and from behind);
  *                           heads({ x, z } | null), if given: it is told where it goes instead and turns by itself. Resolves when it is there.
- *   fit(frame)              the place lies differently on the screen, e.g. because a task has come up
+ *   fit(frame, { stays, seconds }) the place lies differently on the screen, e.g. because a task has come up; stays: all that stands in it keeps its spot, only the eye comes nearer, for a moment that says nothing about how fast the device is
  *   painted(now, glows)     to be called whenever the dragon has painted itself: draws the picture; glows: what shines on the dragon (dragons/canvas.js)
  *   lights()                what shines near the dragon right now, as dragons/canvas.js wants it
  *   moving()                it is on its way
@@ -241,7 +241,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right', shows = null; // facing: where it is to look; shows(facing): gives the dragon its picture for it
     const turns = createTurning(TURNS.each);
     let at = spots.front, walk = null, peeps = false, peepsSince = 0, ducks = 0; // ducks: how much lower it is right now, as a share of its height
-    let shown = frame, framed = frame, change = null, drawnAt = 0, rested = false, drawn = null; // drawn: how it stood in the last picture of the scene
+    let shown = frame, framed = frame, change = null, close = false, drawnAt = 0, rested = false, drawn = null; // drawn: how it stood in the last picture of the scene
     placeCards(frame);
 
     const settled = () => { const done = walk?.done; walk = null; done?.(); };
@@ -287,7 +287,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     // as it will be once the place has moved to its new frame, and with the eye in the middle
     if (!await stage.ready()) { leave(); return null; } // the graphics card has taken everything: the first picture makes nobody wait
     backdrop.handedOver(); // so the page need not hold the painting too
-    const atRest = () => windowCamera({ eye: STAGE.eye, window: change?.to.window ?? shown.window, near: 0.1, far: 100 });
+    const atRest = () => { const { window, back: near } = change?.to ?? shown; return windowCamera({ eye: [0, up, back * near], window, near: 0.1, far: 100 }); };
 
     return {
         show(canvasNow, floor) { dragon = canvasNow; below = 1 - floor; },
@@ -308,8 +308,12 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
                 } };
             });
         },
-        fit(next) {
-            change = { from: shown, to: next, since: null };
+        fit(next, { stays = false, seconds = RESIZE_SECONDS } = {}) {
+            const aim = change?.to ?? shown;
+            if (stays && close && ['unit', 'x', 'y'].every((key) => aim[key] === next[key])) return; // it is on its way there already
+            change = { from: shown, to: next, since: null, seconds };
+            close = stays;
+            if (stays) return;
             framed = next; // the frame the place was last laid out for
             const wider = backdrop.widen(seesIn(next));
             if (wider) rehung(wider);
@@ -328,13 +332,13 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             if (drawnAt && !rested) {
                 noteGap(gap);
                 // step by step with fewer pixels; flat only where the last step did not help
-                if (pace.add(gap, stepsSoon()) && !stepDown()) { visit.tooSlow = true; leave(); lost(); return 0; }
+                if (!close && pace.add(gap, stepsSoon()) && !stepDown()) { visit.tooSlow = true; leave(); lost(); return 0; }
             }
             drawnAt = now;
             let moves = Boolean(change) || Boolean(walk);
             if (change) {
                 change.since ??= now;
-                const t = Math.min(1, (now - change.since) / 1000 / RESIZE_SECONDS);
+                const t = Math.min(1, (now - change.since) / 1000 / change.seconds);
                 shown = betweenFrames(change.from, change.to, t);
                 if (t === 1) change = null;
             }
@@ -349,7 +353,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
             drawn = moves ? stands : { ...stands, leant: was.leant, raised: was.raised }; // a lean too small to be seen adds up until it is
             const aside = drawn.leant * Math.min(leanMost, leans * Math.min(WIDEST, shown.window.right - shown.window.left));
             const lifted = drawn.raised * (drawn.raised > 0 ? RISES.up : RISES.down) * (leans / STAGE.lean.deep);
-            const view = windowCamera({ eye: plain ? [0, up, back] : [aside, up + lifted, back], window: shown.window, near: 0.1, far: 100 });
+            const view = windowCamera({ eye: plain ? [0, up, back] : [aside, up + lifted, back * shown.back], window: shown.window, near: 0.1, far: 100 });
             if (live?.width) {
                 const tall = TALL / FIGURE;
                 stage.sheet('dragon', { at: spot, width: tall * LIVE_ASPECT * (1 + ducks * PEEP.wider), height: tall * (1 - ducks), below, picture: live, onTop: true, always: true, lies: onStone(spot[0], spot[2]), light: (plain ? LIGHTS.day : light).dragon, form: tintFor(live) });

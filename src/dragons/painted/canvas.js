@@ -229,7 +229,7 @@ export function covered(canvas, top = topScreenLately()) {
 export function mountPainted(container, dragon, options, onFail, solid = null) {
     berryReady();
     const pacer = createPacer();
-    let current = { ...options }, figure = null, still = null, poses = null, asked = null, parts = null, turns = null, dressing = [], formed = false, glows = [], head = null, spots = null, finger = null, where = null, rests = false, watched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = 0, shown = null, figures = null, work = null, again = false, is = null, waits = true; // spare: room for a leap; shown: what was painted last; work: the pieces of its next figure, again: it is old before it is ready, is: what the one it has is made of; waits: for its parts
+    let current = { ...options }, figure = null, still = null, poses = null, asked = null, parts = null, turns = null, dressing = [], formed = false, glows = [], head = null, standing = null, spots = null, finger = null, where = null, rests = false, watched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = 0, shown = null, figures = null, work = null, again = false, is = null, waits = true; // spare: room for a leap; shown: what was painted last; work: the pieces of its next figure, again: it is old before it is ready, is: what the one it has is made of; waits: for its parts
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
@@ -352,6 +352,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         notePlaced(canvas, Boolean(is.figures && current.place));
         glows = shines() ? mirrored(figure.glows, moment.flip) : [];
         head = { x: figure.head.x / wide, y: figure.head.y / tall, size: figure.head.size / tall };
+        if (own.cell === 'stand' && !own.joy && !own.hop && !own.bow && !own.walk && !own.fly) standing = head;
         spots = figure.spots ?? null;
         const placeRests = current.onPaint?.(ms, true) || 0;
         if (work) return 0;
@@ -486,6 +487,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         },
         glows: () => glows,
         head: () => head,
+        standingHead: () => standing ?? head,
         action(name, options) {
             if (options?.food) berryReady(options.food);
             if (name === 'play' || name === 'spin') { plays = true; fetchTurns(); }

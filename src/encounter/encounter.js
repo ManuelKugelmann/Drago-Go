@@ -10,6 +10,7 @@ import { fillWishes, fitWords } from '../base/world/bubbles.js';
 import { PROPOSE } from '../data/wishes.js';
 import { START_FOOD, useFood } from '../care/food.js';
 import { favouriteOf, useTreat } from '../care/treats.js';
+import { calm } from '../calm.js';
 import { CATEGORIES } from '../data/dragons.js';
 import { EXPLORE_TEXT, exploreLine } from '../data/explore.js';
 import { LIGHTS } from '../data/light.js';
@@ -22,6 +23,7 @@ import { sightsOf } from '../motion-steps.js';
 import { extentsOf, standOf } from '../dragons/extents.js';
 import { speak } from '../dragons/speech.js';
 import { emit } from '../events.js';
+import { LAST_DETAIL, detail } from '../fidelity.js';
 import { blendLight } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
 import { SUMMER } from '../map/three/seasons.js';
@@ -41,8 +43,8 @@ import { sayTo } from '../storage/players.js';
 import { load, update } from '../storage/storage.js';
 import { inTurn } from '../tasks/chance.js';
 import { cameraSwitch } from './cameraSwitch.js';
-import { TALL, frameFor, isWide } from './frame.js';
-import { TAIL, floorOf, hangBubble, standLive } from './lay.js';
+import { TALL, closeFrame, frameFor, isWide, overFace } from './frame.js';
+import { TAIL, TO_HEAD, faceOf, floorOf, hangBubble, standLive } from './lay.js';
 import { letFall } from './falling.js';
 import { lightOf, weathered } from './light.js';
 import { nearPlace } from './near.js';
@@ -58,6 +60,8 @@ import { createTaskPanel } from './taskPanel.js';
 const PRAISE = ['Richtig!', 'Super!', 'Genau!', 'Toll gemacht!'];
 const GOES_ON = ['Und die nächste!', 'Weiter geht es!', 'Gleich noch eine!']; // the next task of the run comes by itself
 const PRAISE_MS = 900; // the right answer is seen before the next task comes
+// it hops for joy before the eye comes near, ms; how long that takes; sharp: so many times the points it has at rest are painted of it then, by step of detail (fidelity.js)
+const CLOSE_UP = { after: 1100, seconds: 1.1, sharp: [1.8, 1.5, 1.2, 1] };
 const EAT_MS = 3400, WIDE = 0.9; // how far it opens its mouth for a berry
 const PEEK_EVERY_MS = 4600; // a hidden dragon stretches and looks about
 const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does with its body when it says that
@@ -65,6 +69,9 @@ const FOUND_BY_ITSELF_MS = 14000; // a dragon that nobody finds comes by itself
 const VEIL = 16; // px of the dark veil under the name on which a bubble may lie
 const FORCED_PLACE = new URLSearchParams(location.search).get('place'); // ?place=meadow: every meeting there, for a look; hollow-meadow: in the hollow world
 
+/** Where little movement is wanted, and on a device that is hard put to it, the last picture of the glide is simply there. */
+const glideSeconds = () => (calm() || detail('scene') >= LAST_DETAIL ? 0.01 : CLOSE_UP.seconds);
+const pause = (ms) => new Promise((go) => { setTimeout(go, ms); });
 const one = (list) => list[Math.floor(Math.random() * list.length)];
 
 /**
@@ -80,7 +87,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
     const { id, vaulted } = [FORCED_PLACE, scene].map(placeOf).find((each) => SCENES[each.id]) ?? { id: 'meadow' };
     return new Promise((done) => {
         let progress = startProgress(), state = null, stage = null, live = null, frame = null;
-        let berries = basket, fed = false, busy = true, playing = false, asking = false, joined = false, closed = false, waiting = 0, peeking = 0, run = 0;
+        let berries = basket, fed = false, busy = true, playing = false, asking = false, joined = false, face = null, closed = false, waiting = 0, peeking = 0, run = 0;
         const nextOf = inTurn(Math.random); // of lines that come again and again
         const tall = Math.min(1, extentsOf(dragon.growth ?? 0).tall); // also one on four legs gets up when it is happy
         let speech = 0; // px of the bubble while it asks; it only grows, so the dragon does not jump with every word
@@ -127,15 +134,17 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
         function measure() {
             const width = sheet.clientWidth, height = sheet.clientHeight;
             if (!width || !height) return;
-            if (width !== sized[0] || height !== sized[1]) { sized = [width, height]; near.whole(); } // another window: the place as it lies at rest
+            const turned = width !== sized[0] || height !== sized[1];
+            if (turned) { sized = [width, height]; near.whole(); } // another window: the place as it lies at rest
             const box = asking ? { width: width - panel.node.offsetLeft, height: panel.node.offsetHeight } : null;
             speech = asking ? Math.max(speech, bubble.offsetHeight + TAIL) : 0;
-            frame = frameFor({ width, height, panel: box, speech, top: named() });
+            frame = face ? closeFrame({ width, height, top: named(), face }) : frameFor({ width, height, panel: box, speech, top: named() });
             // what it wishes for stands where the place lies with nothing over it: that room is the same with a task open, and kept free from the start
-            const plain = asking ? frameFor({ width, height, top: named() }) : frame;
+            const plain = asking || face ? frameFor({ width, height, top: named() }) : frame;
             frame.wished = { unit: plain.unit, window: plain.window, row: wishedRow({ width, height, feet: plain.y }) };
-            standLive(holder, frame);
-            if (stage) stage.fit(frame); else standOn(place, frame); // the flat place only while it is the one that is seen: each window has a painting of its own to fetch
+            standLive(holder, face ? { ...frame, unit: Math.min(frame.unit, plain.unit * CLOSE_UP.sharp[detail('scene')]) } : frame);
+            if (stage && face && turned) stage.fit({ ...plain, wished: frame.wished }); // first the place as it lies at rest in this window, then near again
+            if (stage) stage.fit(frame, face ? { stays: true, seconds: glideSeconds() } : {}); else standOn(place, frame); // the flat place only while it is the one that is seen: each window has a painting of its own to fetch
             lay();
         }
         /** The dragon on the screen: the middle of its feet and how high it is, px. */
@@ -145,7 +154,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (!frame) return;
             const { x, y, height } = standing();
             const width = sheet.clientWidth;
-            hangBubble(bubble, { x, y, height, tall, top: named(), right: asking && isWide(width, sheet.clientHeight) ? panel.node.offsetLeft : width });
+            hangBubble(bubble, { x: face ? x + (face.x / TALL - TO_HEAD) * height : x, y, height, tall: face ? overFace(face) / TALL : tall, top: named(), right: asking && isWide(width, sheet.clientHeight) ? panel.node.offsetLeft : width });
             const { left, top, words, picture, letters } = frame.wished.row;
             sheet.classList.toggle('encounter-low', words > 0); // beside the dragon: the words stand over the things (encounter.css)
             row.style.left = `${left}px`;
@@ -339,13 +348,28 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             joined = true;
             panel.lock(true); // the run is over: nothing more is answered
             putAway();
+            const told = () => { if (returning) say(exploreLine('found', dragon.name), { told: true }); else say('Ich mag dich und komme mit!'); };
+            if (stage && !withCamera()) comeNear().then(told); else told();
             live?.action('happy');
             showHearts(tap);
-            if (returning) say(exploreLine('found', dragon.name), { told: true }); else say('Ich mag dich und komme mit!');
             $('.encounter-close').hidden = true;
             $('.encounter-done').hidden = false;
             $('.encounter-done').focus();
             lay();
+        }
+
+        /** It has hopped for joy: the eye comes near, and what it says then it says with its face large in the picture. */
+        async function comeNear() {
+            const rests = faceOf(holder, live?.standingHead(), tall); // one on four legs rears up for joy: its face is where it was before
+            sheet.classList.add('encounter-moving'); // until then nothing is said
+            await pause(CLOSE_UP.after);
+            if (stage && !closed) {
+                face = rests;
+                live?.set({ mood: 'happy' });
+                measure();
+                await pause(glideSeconds() * 1000);
+            }
+            sheet.classList.remove('encounter-moving');
         }
 
         // ---------- coming and going ----------
@@ -393,7 +417,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             canvas.hidden = true;
             sheet.classList.remove('encounter-deep');
             live?.set({ shadow: true }); // no ground of the place lies under it any more
-            if (!closed) { standOn(place, frame); still(); }
+            face = null; // the flat place is only seen as a whole
+            if (!closed) { measure(); still(); }
         };
         const deep = createMeetingStage(canvas, { id, vaulted, frame, light, season, bare: () => withCamera(), lost: flatNow, growth: dragon.growth ?? 0, pose: standOf(dragon.look) });
         const placed = deep.catch((error) => { console.warn(error); return null; }).then((made) => {

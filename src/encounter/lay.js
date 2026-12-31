@@ -3,10 +3,18 @@ import { TALL } from './frame.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
 export const EDGE = 8; // px that stay free around the bubbles
+export const TO_HEAD = 0.12; // so far before its feet most of them have their head, times their height
+const TURNED = 0.6; // it turns to the child when it speaks: then its head is so much nearer over its feet than from the side
 export const TAIL = 12; // px between a bubble and the head below it
 
 /** How far down its canvas the live dragon in `holder` stands, 0 to 1. */
 export const floorOf = (holder) => parseFloat(holder.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
+
+/** The middle of its head over its feet, world units (frame.js: closeFrame). head: of dragons/canvas.js, or null: about where most of them have it. tall: its height, share of a grown one's */
+export function faceOf(holder, head, tall) {
+    const high = TALL / FIGURE;
+    return head ? { x: (head.x - 0.5) * high * LIVE_ASPECT * TURNED, y: (floorOf(holder) - head.y) * high } : { x: TO_HEAD * TALL * tall, y: 0.8 * TALL * tall };
+}
 
 /** Puts the live dragon where the frame (frame.js) has its feet. */
 export function standLive(holder, { x, y, unit }) {
@@ -20,7 +28,7 @@ export function standLive(holder, { x, y, unit }) {
 export function hangBubble(bubble, { x, y, height, tall = 1, top, right }) {
     const half = bubble.offsetWidth / 2, middle = Math.max(half + EDGE, Math.min(right - half - EDGE, x));
     bubble.style.left = `${middle}px`;
-    bubble.style.setProperty('--tail', `${Math.max(24, Math.min(2 * half - 36, x - middle + half + height * 0.12))}px`);
+    bubble.style.setProperty('--tail', `${Math.max(24, Math.min(2 * half - 36, x - middle + half + height * TO_HEAD))}px`);
     bubble.style.setProperty('--mouth-far', `${Math.max(26, Math.min(70, height * 0.3))}`); // kit/speaks.js: the tail of a small dragon's bubble is short
     bubble.style.top = `${Math.max(top, y - height * tall - 10 - bubble.offsetHeight)}px`;
 }
