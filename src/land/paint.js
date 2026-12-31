@@ -7,8 +7,10 @@ import { createBehind } from './behind.js';
 import { createBuilt } from './built/draw.js';
 import { cellAt, isGround, isSoil } from './cells.js';
 import { createClods, maskOf, outlinesOf } from './clods.js';
+import { carriedIn } from './footing.js';
 import { chance } from './ground.js';
 import { createHollows } from './hollows.js';
+import { lipsIn } from './lips.js';
 import { createPainted } from './painted.js';
 import { createSheets } from './sheets.js';
 import { createStood } from './stood.js';
@@ -16,6 +18,7 @@ import { createStrands } from './strands.js';
 import { swayOf, unswayed } from './sway.js';
 import { drawLadder, drawLamp, glow } from './things.js';
 import { createTiles } from './tiles.js';
+import { drawTurf } from './turf.js';
 
 const SHARP = { full: 2, light: 1.5 }; // px of the sheet for one of the screen, at most
 const RANKS = { deep: 1, clay: 2, earth: 3 }; // what lies under what: a kind is drawn under all of a higher rank too, so no gap shows between them
@@ -184,7 +187,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
     /**
      * Where a built piece meets natural ground, the ground reaches up to the net's line: its material fills what the piece's clod takes of the
      * ground's own square. So no gap shows under a wall that stands on the uneven lawn, and a stone keeps its four sides.
-     * Right under a piece the ground fills the top of its own square too (FOOT): its rounded shoulder beside a hole would let the sky through.
+     * Right under a piece the ground fills the top of its own square too (FOOT), as far as there is ground (footing.js): its uneven upper edge would let the sky through.
      * Both reach in under the piece itself, which is drawn over them: two edges that end on the same line would let a hair of the sky through.
      */
     function bedding(at, cells) {
@@ -212,8 +215,9 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
             pen.fill();
             pen.restore();
             pen.beginPath();
-            for (const [x, y] of feet) {
-                [[0, -UNDER], [0.5, -UNDER], [1, -UNDER], [1, FOOT], [0.5, FOOT], [0, FOOT]].forEach(([u, v], n) => { const [px, py] = spotOf(x + u, y + v); if (n) pen.lineTo(px, py); else pen.moveTo(px, py); });
+            for (const [x, y] of feet) for (const [from, to] of carriedIn(x, y, (u, v) => field.at(shown, u, v))) {
+                const middle = (from + to) / 2;
+                [[from, -UNDER], [middle, -UNDER], [to, -UNDER], [to, FOOT], [middle, FOOT], [from, FOOT]].forEach(([u, v], n) => { const [px, py] = spotOf(x + u, y + v); if (n) pen.lineTo(px, py); else pen.moveTo(px, py); });
                 pen.closePath();
             }
             pen.fill();
@@ -371,6 +375,13 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
                 stood.shine(pen, land.things, spotOf);
             }
         }
+        /** The turf at the edges of open holes: only where the ground beside the hole has grass. */
+        function turf() {
+            for (const lip of lipsIn({ from: box.left, to: box.right, lawnAt: ground.lawnAt, farAt: (x, y) => field.at(land, x, y) })) {
+                const beside = lip.x - lip.side * 0.3, column = Math.floor(beside), row = ground.lawnAt(column);
+                if (isLawn(column, row)) drawTurf(pen, { looks, seed, at: [spotOf(lip.x, row)[0], footOf(beside, row)[1]], lip });
+            }
+        }
         const layers = [under, whole, over], still = digs && sheets.steady([land.cells, land.hits, land.things, left, top, near, canvas.width, canvas.height, pictures]);
         if (still) sheets.make(layers); else if (!digs) sheets.drop();
         const lay = (n) => (still ? sheets.lay(n) : layers[n]());
@@ -387,6 +398,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
         pen.clip(earthly);
         hollows.edge(pen, left, top);
         pen.restore();
+        turf();
         lay(2);
 
         if (ghost?.things) stood.held(pen, ghost, footOf, { wide, high });
