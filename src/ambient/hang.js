@@ -8,7 +8,7 @@ import { LAST_DETAIL, detail, fidelity } from '../fidelity.js';
 import { createLoop } from '../loop.js';
 import { drawKind } from './kinds.js';
 import { lit } from './now.js';
-import { BEAT_MS, comesSoftly, coverOf, inSight, momentOf, placesIn } from './timing.js';
+import { BEAT_MS, comesSoftly, coverOf, inSight, momentOf, placesIn, whereStill } from './timing.js';
 
 const PAINTED = [768, 1344]; // px, all paintings that have some
 const SHARP = 1.5, MOST = { lamp: 192, shine: 192 }; // px of a little canvas per px of the page: these things are soft; and px at the most for the softest
@@ -19,12 +19,12 @@ const CALM_MS = 2000; // who wants less movement is asked again after so long
  * size: px, only its shape counts. sight(): for a host that is wider than the window: [left, right] of what is to be seen of it now, in shares; only there something new begins.
  */
 export function hangAmbient(host, name, { size = PAINTED, sight = null } = {}) {
-    const lines = typeof name === 'string' ? AMBIENT[name] : name;
-    if (!lines || detail('scene') >= LAST_DETAIL) return () => {};
+    const lines = lit((typeof name === 'string' ? AMBIENT[name] : name) ?? []), last = detail('scene') >= LAST_DETAIL;
+    if (!lines.length) return () => {};
     const layer = document.createElement('div');
     layer.setAttribute('aria-hidden', 'true');
     layer.style.cssText = 'position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none';
-    const hung = lit(lines).map((thing) => {
+    const hung = lines.map((thing) => {
         const canvas = layer.appendChild(document.createElement('canvas'));
         canvas.style.cssText = 'position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity';
         return { thing, here: null, canvas, cell: null, shown: 0 }; // here: the thing with those of its places that are in the window
@@ -48,10 +48,10 @@ export function hangAmbient(host, name, { size = PAINTED, sight = null } = {}) {
     const show = (one, much) => { if (much !== one.shown) one.canvas.style.opacity = one.shown = much; };
     const loop = createLoop((now) => {
         if (!place) return CALM_MS;
-        const beat = BEAT_MS[fidelity()], still = calm(), time = (Math.floor(now / beat) * beat) / 1000;
+        const beat = BEAT_MS[fidelity()], still = last || calm(), time = (Math.floor(now / beat) * beat) / 1000;
         for (const one of hung) {
             if (sight && !one.shown) { const next = inSight(one.thing, sight()); one.here = next && comesSoftly(next, time) ? next : null; }
-            const moment = still || !one.here ? null : momentOf(one.here, time);
+            const moment = !one.here ? null : still ? whereStill(one.here) : momentOf(one.here, time);
             show(one, moment ? Math.round(moment.show * 50) / 50 : 0);
             if (!one.shown) continue;
             if (moment.cell !== one.cell) drawKind(one.canvas, one.thing, one.cell = moment.cell);

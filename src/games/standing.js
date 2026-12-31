@@ -3,7 +3,7 @@ import { dragonStripSteps } from '../dragons/canvas.js';
 import { inHour } from './hour.js';
 import { zoomOf } from './zoom.js';
 
-const FRAMES = 8, PATIENT_MS = 10000; // from behind there is no picture of its 3D form, only an old painting that looks like another dragon: so long nobody stands there rather than that one
+const FRAMES = 8;
 const laidOver = (canvas, picture) => { const ctx = canvas.getContext('2d'); ctx.globalCompositeOperation = 'copy'; ctx.drawImage(picture, 0, 0); };
 export const FEET = 0.86; // where its feet stand in its square picture, from above (SQUARE in src/dragons/painted/canvas.js)
 
@@ -16,7 +16,7 @@ export const FEET = 0.86; // where its feet stand in its square picture, from ab
 export function placeDragon(box, friend, { view = 'back', light = null, place = null } = {}) {
     let made = 0, coming = null;
     function make(size) {
-        const strip = dragonStripSteps(friend, size, { view, frames: FRAMES, mood: 'happy', growth: friend.growth, larger: zoomOf(box), sharp: true, place, ...(view === 'back' && { patient: PATIENT_MS }) });
+        const strip = dragonStripSteps(friend, size, { view, frames: FRAMES, mood: 'happy', growth: friend.growth, larger: zoomOf(box), sharp: true, place });
         coming = strip;
         const paint = () => { // one picture at a time
             if (!box.isConnected || coming !== strip) return;

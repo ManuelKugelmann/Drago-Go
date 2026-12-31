@@ -46,7 +46,7 @@ export function dragonImage(dragon, size, options) {
  * shadow: false: none under its feet. place: { name, much }: the painted place it is seen in, as for mountDragon.
  * view: 'side' (default, looking right), 'halfFront' (half to who looks at it, a painting from the side), 'front', 'halfBack' (going away to the right) or 'back', for idling, 'walk' and 'fly';
  * larger: how many times its size it is shown (a game that is enlarged, games/zoom.js). sharp: as many pixels as the screen has, for the one dragon that is looked at (twice as much memory); a weak device leaves that out.
- * patient: ms its 3D form is waited for before the painting stands in, for who can do without it a little longer (2500).
+ * patient: ms its 3D form is waited for before the painting stands in, for who can do without it for longer than usual (2.5 s for one that rests, 10 s for one that moves or is seen from behind).
  * mirror 'side' and 'halfBack' for the left. From high above, 'back' laid flat on the ground reads as seen from the top.
  * solid: false: from its painting, even if its kind has a 3D form; `stride` is right once next() has said that all are painted.
  * action 'fly': it flies level, looking right, one beat of the wings in 0.8 seconds. roomy: smaller in its square (ROOMY in painted/canvas.js), so that no long tail or wing is cut off at its edge.

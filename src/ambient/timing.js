@@ -58,6 +58,9 @@ export function momentOf(one, time) {
     return { at: [x + way[0] * share + off[0], y + way[1] * share + off[1]], size, turn, cell: cell % CELLS[kind], show };
 }
 
+/** The same where nothing moves: a lamp and the light round it are there all the same, all else is not. */
+export const whereStill = (one) => (one.kind === 'lamp' || one.kind === 'shine' ? momentOf(one, 0) : null);
+
 /** The places of a line of AMBIENT that are to be seen there: a tall window cuts off the sides of a painting, a wide one its top and foot. A thing on its way counts from halfway. */
 export function placesIn({ kind, at, way = [0, 0], size }, [wide, tall], { scale, left, top }, width, height) {
     const reach = kind === 'lamp' || kind === 'shine' ? size * wide * scale * 0.35 : 0; // its light is seen when the lantern is not

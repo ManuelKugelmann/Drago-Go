@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AMBIENT } from '../src/data/ambient.js';
-import { ROOM, brightAt, shineOf, shinePixels, thicknessOf, withShine } from '../src/ambient/shine.js';
-import { momentOf } from '../src/ambient/timing.js';
+import { ROOM, atStep, brightAt, shineOf, shinePixels, thicknessOf, withShine } from '../src/ambient/shine.js';
+import { momentOf, whereStill } from '../src/ambient/timing.js';
 
 const LOOKS = [{}, { hangs: true }, { thick: 1 }, { hangs: true, thick: 1 }];
 
@@ -47,6 +47,18 @@ test('every lamp gets its light under it, which stands still; nothing else chang
             assert.deepEqual(momentOf(one, 3), momentOf(one, 8.4));
         }
     }
+});
+
+test('a device that draws less keeps the light of its fires, at the last step nothing else, and that lies still', () => {
+    for (const [name, lines] of Object.entries(AMBIENT)) {
+        const all = withShine(lines, () => shineOf('night')), fires = lines.filter(({ burns }) => burns).flatMap(({ at }) => at).length, kinds = (step) => atStep(all, step).map(({ kind }) => kind);
+        assert.deepEqual([atStep(all, 0), atStep(all, 1)], [all, all]);
+        assert.equal(kinds(2).filter((kind) => kind === 'shine').length, fires, name);
+        assert.equal(kinds(2).filter((kind) => kind !== 'shine').length, all.filter(({ kind }) => kind !== 'shine').length, name);
+        assert.deepEqual(kinds(3), Array(fires).fill(['shine', 'lamp']).flat(), name);
+        for (const one of all) assert.equal(Boolean(whereStill(one)), one.kind === 'lamp' || one.kind === 'shine');
+    }
+    assert.ok(Object.values(AMBIENT).flat().some(({ burns }) => burns));
 });
 
 test('its picture is warm all through and clear at its corners', () => {
