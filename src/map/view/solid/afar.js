@@ -7,7 +7,7 @@ import { CLOUDS, CUT, FAR, HAZE, PLACE, SKIN, skinned } from './materials.js';
 
 /** It takes so many metres until one is gone, and what is painted afar grows: twice as large so far away (country.js). */
 const GOING_M = 260, TWICE_M = 6000;
-/** Walls and trunks reach this far into the ground: the country is a coarse net. */
+/** Walls reach this far into the ground: the country is a coarse net. */
 const CELLAR_M = 4;
 /** What stands afar is painted larger by this at most (THERE), and that far a house or a crown stands out over the slice it belongs to, metres. */
 const LARGEST = 2.5, OVER_M = 50;
@@ -77,8 +77,13 @@ function house() {
     return { points, faces, indices };
 }
 
-/** The clumps are domes with a few bulges: at so many heights so wide, and so many corners around. */
-const DOME = [[0, 0.62], [0.36, 1], [0.70, 0.86], [0.93, 0.46]], AROUND = 7;
+/** The clumps are domes with a few bulges: at so many heights so wide, and so many corners around. From the lowest ring to the next there is no crown but the shade on the ground, soft at its edge. */
+const DOME = [[0, 1.3], [0.2, 0.9], [0.55, 1], [0.88, 0.6]], AROUND = 7;
+/** The same rings of a conifer: at what height, and how wide beside those of the dome. It is higher by so much. */
+const CONE = [[0, 0.9], [0.14, 0.86], [0.5, 0.46], [0.84, 0.27]], CONE_TALL = 1.3;
+const ringOf = CONE.map(([high, wide], i) => `position.z < ${(DOME[i][0] + 0.01).toFixed(2)} ? vec2(${high.toFixed(2)}, ${wide.toFixed(2)})`).join(' : ');
+/** Dabs of light on the crowns: half of them where the clumps begin, none any more at so many times that distance: far crowns are calm. */
+const CALM = 3.5;
 /** 1: a broadleaved tree, 0: a conifer. */
 const BROAD = 'step(0.30, fract(vOwn * 7.3))';
 
@@ -92,11 +97,11 @@ function clumpMaterial(skins, up) {
                 vOwn = fract(sin(dot(spot.xy, vec2(0.71, 1.93))) * 437.5); float around = atan(position.y, position.x + 0.0001) + 6.2832 * vOwn;
                 float bulge = 1.0 + (0.17 * sin(3.0 * around + 9.0 * vOwn) + 0.10 * sin(5.0 * around + 4.0 * position.z + 21.0 * vOwn)) * step(position.z, 0.95);
                 // conifers are cones, and higher
-                float cone = 1.0 - ${BROAD}, slim = position.z < 0.36 ? 1.29 - 1.52 * position.z : 0.74 - 0.80 * (position.z - 0.36), tall = size.y * mix(1.0, 1.3, cone);
-                vec2 off = mat2(cos(6.2832 * vOwn), sin(6.2832 * vOwn), -sin(6.2832 * vOwn), cos(6.2832 * vOwn)) * position.xy * bulge * mix(1.0, slim, cone) * 0.5 * size.x * high;
+                float cone = 1.0 - ${BROAD}, tall = size.y * mix(1.0, ${CONE_TALL}, cone); vec2 ring = mix(vec2(position.z, 1.0), ${ringOf} : vec2(1.0), cone);
+                vec2 off = mat2(cos(6.2832 * vOwn), sin(6.2832 * vOwn), -sin(6.2832 * vOwn), cos(6.2832 * vOwn)) * position.xy * bulge * ring.y * 0.5 * size.x * high;
                 vOut = normalize(vec3(off / size.x * 2.0, 0.15 + 1.1 * position.z)); vUp = position.z;
                 vAt = spot.xy + off * times;
-                vec3 place = vec3(vAt, modelMatrix[3].z + spot.z * up + (position.z * tall * (0.92 + 0.16 * sin(2.0 * around + 5.0 * vOwn)) * high - ${CELLAR_M}.0 * step(position.z, 0.01)) * times); ${PLACE}
+                vec3 place = vec3(vAt, modelMatrix[3].z + spot.z * up + ring.x * tall * (0.92 + 0.16 * sin(2.0 * around + 5.0 * vOwn)) * high * times); ${PLACE}
                 // the leaves lie on it as they are seen: across, and up and away
                 vOn = vec2(dot(vAt, right), place.z + dot(vAt, vec2(-right.y, right.x)) * 0.6);
             }`,
@@ -106,11 +111,18 @@ function clumpMaterial(skins, up) {
                 // no edge of a crown is smooth: where it turns away the leaves end in dabs
                 float facing = dot(out_, normalize(cameraPosition - vec3(vAt, 0.0)));
                 float broad = ${BROAD}, bare = season.w * broad;
+                if (vUp < ${DOME[1][0]}) {
+                    float shade = 0.7 * smoothstep(0.0, ${DOME[1][0]}, vUp) * (1.0 - 0.6 * bare);
+                    if (shade < 0.12) discard;
+                    gl_FragColor = vec4(hazed(mix(vec3(0.16, 0.26, 0.24), vec3(0.50, 0.58, 0.66), weather.w)), shade);
+                    return;
+                }
+                float dabs = 0.31 * (1.0 - smoothstep(ends.x, ${CALM} * ends.x, length(vSeen)));
                 if (facing < 0.75 * (by.b - 0.24)) discard;
                 // the land shines through bare twigs, most of all at the edge, where there are few
                 float held = mix(1.0, smoothstep(-0.10, 0.75, facing) * (0.62 + 0.36 * smoothstep(0.24, 0.66, by.b)), bare);
                 if (held < 0.2) discard;
-                float tone = 0.24 + 0.46 * dot(out_, sunAt) + 0.62 * (by.b - 0.36) - 0.16 * (1.0 - smoothstep(0.0, 0.5, vUp)); tone = mix(tone, 0.5, 0.6 * bare);
+                float tone = 0.24 + 0.46 * dot(out_, sunAt) + dabs * (by.b - 0.36) - 0.16 * (1.0 - smoothstep(0.2, 0.6, vUp)); tone = mix(tone, 0.5, 0.6 * bare);
                 vec3 warm = mix(vec3(1.0), vec3(1.10, 1.0, 0.84), step(0.76, vOwn));
                 vec3 c = mix(vec3(0.15, 0.29, 0.26), vec3(0.27, 0.42, 0.28), smoothstep(0.24, 0.46, tone));
                 c = woodIn(mix(c, vec3(0.52, 0.64, 0.38), smoothstep(0.50, 0.82, tone)) * warm, broad, fract(vOwn * 13.7)) * mix(vec3(1.0), vec3(0.70, 0.82, 0.88), season.w * (1.0 - broad));
@@ -160,7 +172,7 @@ function boxesOf(x, y, kinds) {
     for (const { spots, sizes } of kinds) {
         const wide = sizes.length / (spots.length / 4);
         for (let i = 0; i < spots.length / 4; i++) {
-            const tall = wide === 4 ? sizes[i * 4 + 2] + sizes[i * 4 + 3] : sizes[i * 2 + 1] * 1.1, land = spots[i * 4 + 2];
+            const tall = wide === 4 ? sizes[i * 4 + 2] + sizes[i * 4 + 3] : sizes[i * 2 + 1] * 1.1 * CONE_TALL, land = spots[i * 4 + 2];
             boxes.add(spots[i * 4] - x, spots[i * 4 + 1] - y, land - CELLAR_M * LARGEST, land + tall * LARGEST);
         }
     }
