@@ -240,7 +240,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *   move(key, [x, y, z])             puts a mesh somewhere else; null takes it out of the picture
  *   remove(key)                      what hangs under that key is gone (a sheet, a panel, a mesh); a picture others may show stays
  *   forget(picture)                  nothing shows that picture any more: the graphics card gives it back
- *   lightOn(key, [r, g, b, faded])   a light of its own on one mesh, instead of the one that lies on everything; null: that one again
+ *   lightOn(key, [r, g, b, faded])   a light of its own on one mesh or panel, instead of the one that lies on everything; null: that one again
  *   air([r, g, b], near, far, mist)  what is farther than `near` fades into this colour, and is gone at `far` (meshes only; sheets have `haze`);
  *                                    mist: { field: [x0, z0, x1, z1], near, far, soft } – outside that field the air is nearer, and sheets
  *                                    without a haze of their own take the air as the ground under them does
@@ -391,11 +391,11 @@ export function createStage(canvas, { patient = false } = {}) {
     function drawPanels() {
         gl.useProgram(panelProgram.made);
         gl.uniformMatrix4fv(panelProgram.uniform('u_matrix'), false, view.matrix);
-        gl.uniform4f(panelProgram.uniform('u_light'), ...light);
         gl.depthMask(true);
         gl.enable(gl.DEPTH_TEST);
         const position = panelProgram.attribute('a_position'), uv = panelProgram.attribute('a_uv');
         for (const one of panels.values()) {
+            gl.uniform4f(panelProgram.uniform('u_light'), ...(one.light ?? light));
             gl.bindTexture(gl.TEXTURE_2D, one.texture);
             gl.bindBuffer(gl.ARRAY_BUFFER, one.buffer);
             gl.enableVertexAttribArray(position);
@@ -472,7 +472,7 @@ export function createStage(canvas, { patient = false } = {}) {
             const buffer = panels.get(key)?.buffer ?? gl.createBuffer();
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flatMap((point, i) => [...point, ...uvs[i]])), gl.STATIC_DRAW);
-            panels.set(key, { buffer, texture: textureOf(picture) });
+            panels.set(key, { buffer, texture: textureOf(picture), light: panels.get(key)?.light ?? null });
         },
         mesh(key, { positions, uvs, colors }, picture, { soft = false, edges = false, front = false, back = false, glow = false, shape = null } = {}) {
             if (!gathers && !meshProved) { proved(gl, meshProgram); meshProved = true; }
@@ -489,7 +489,7 @@ export function createStage(canvas, { patient = false } = {}) {
             meshes.set(key, { step: [STEP_PX / wide, STEP_PX / tall], shape: shape && sharedOf(shape), buffer, count, soft, edges, front, back, glow, at: known?.at ?? [0, 0, 0], light: known?.light ?? null, texture: sharedOf(picture) });
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
-        lightOn(key, colour) { const one = meshes.get(key); if (one) one.light = colour && lightFrom(colour); },
+        lightOn(key, colour) { const one = meshes.get(key) ?? panels.get(key); if (one) one.light = colour && lightFrom(colour); },
         air(color, near, far, mist = null) { air = { color, reach: [near, far], mist }; },
         sheet(key, { at, width, height, below = 0, picture, onTop = false, always = false, haze = [0, 0, 0, 0], glow = 0, foot = 0, cut = 0, tufts = false, soft = 0.7, light: own = null, shared = false, form = null, over = false, turn = null, turns = false, outside = false, grown = null, lies = false }) {
             const known = sheets.get(key);

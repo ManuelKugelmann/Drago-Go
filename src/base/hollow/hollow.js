@@ -218,7 +218,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     function fill() {
         turn += 1;
         if (!now) return undefined;
-        const furnished = scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, vista: vistaOf(room.view, seasonNow(), isWinter(skyOutside())), state: room.state, left, light }))).catch((error) => console.warn(error));
+        const furnished = scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, view: room.view, vista: vistaOf(room.view, seasonNow(), isWinter(skyOutside())), state: room.state, left, light }))).catch((error) => console.warn(error));
         scene?.signs([...doors.values()].filter((door) => door.name).map(({ room, name, cost, button }) => ({ id: room.id, text: name, cost, ready: button.classList.contains('base-ready') }))).catch((error) => console.warn(error));
         bringIn();
         paint(turn).catch((error) => console.warn(error));

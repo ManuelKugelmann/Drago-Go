@@ -15,6 +15,9 @@ export const sharesOf = (tint) => [1, 3, 5].map((from) => parseInt(tint.slice(fr
 /** door: of data/hollow.js; tint: '#rrggbb' */
 export const fireIn = ({ at: [x, y, z], high }, tint, dark, beat = 1) => ({ at: [x, y + high * FIRE.high, z], color: sharesOf(tint), strength: FIRE.strength * much(dark) * beat, reach: FIRE.reach });
 
+/** The light on what is seen through an opening: that of the main cavern falls in, and where it is brighter inside, as by a fire at night, that is seen. around, inside: [r, g, b, how faded] as in data/light.js */
+export const seenInside = (around, inside) => [...[0, 1, 2].map((i) => Math.max(around[i], inside[i])), Math.min(around[3] ?? 0, inside[3] ?? 0)];
+
 /** Those nearest to the middle of what is seen, as many as a stage has. One that has to give way to another has gone out by then: none is lit or put out at once. window: { left, right, bottom, top }, units */
 export function lampsNear(lamps, { left, right, bottom, top }, most = LAMPS) {
     const middle = [(left + right) / 2, (bottom + top) / 2], half = Math.max(right - left, top - bottom) / 2;
