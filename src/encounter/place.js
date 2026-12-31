@@ -1,7 +1,7 @@
 // Which painted place stands behind a dragon that is met on the map: one like the surroundings there. Lava, ice caves and deserts are
 // not among them, those belong to the caverns; only in the hollow world ice, sand and the ground of a mountain of fire are lands of their own. Pure – gets the map features under a point (OpenMapTiles schema: layer + class), topmost first.
 import { VAULT } from '../data/vault.js';
-import { categoryFromTerrain } from '../map/terrain.js';
+import { aboveRock, categoryFromTerrain } from '../map/terrain.js';
 import { createFrame } from '../map/tiles/frame.js';
 
 const OPEN = { grass: 'meadow', farmland: 'field' };
@@ -44,11 +44,15 @@ export function sceneOf(here, near = [], below = false) {
     return own ?? around.reduce((most, scene) => (often(scene) > often(most) ? scene : most), around[0] ?? 'meadow');
 }
 
+/** The same place in the hollow world: under its vault where the painting shows a sky. */
+export const inHollow = (scene) => (VAULT[scene] ? BELOW + scene : scene);
+
 /** view: under(lat, lon) says what lies there, see src/map/view/. below: in the hollow world. -> for startEncounter; placeOf() reads it */
 export function sceneAt(view, lat, lon, below = false) {
     const frame = createFrame({ lat, lon }), around = Array.from({ length: ROUND }, (_, i) => (i / ROUND) * 2 * Math.PI).map((turn) => frame.toPlace(NEAR_M * Math.cos(turn), NEAR_M * Math.sin(turn)));
-    const scene = sceneOf(view.under(lat, lon), around.map((spot) => view.under(spot.lat, spot.lon)), below);
-    return below && VAULT[scene] ? BELOW + scene : scene;
+    const under = (spot) => { const pile = view.under(spot.lat, spot.lon); return below ? aboveRock(pile) : pile; };
+    const scene = sceneOf(under({ lat, lon }), around.map(under), below);
+    return below ? inHollow(scene) : scene;
 }
 
 /** What sceneAt says -> { id: of data/scenes.js, vaulted: the vault of the hollow world stands over it } */

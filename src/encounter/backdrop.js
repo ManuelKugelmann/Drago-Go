@@ -32,8 +32,9 @@ const leanOf = (sees, deep) => (deep ? STAGE.lean.deep : STAGE.lean.flat) * sees
 const covered = (known, sees) => coverWith(known.map(({ least, edges }) => ({ ...least, shift: shiftAtEdge(edges, STAGE.eye, sees.bottom, reachOf(sees)) })), sees.wide, leanOf(sees, true));
 
 const SUMMERTIME = { light: {}, season: SUMMER };
-/** What moves in a painting (data/ambient.js); the birds of its sky do not fly under the vault, petals fall only while something blooms, and over snow nothing flies that belongs to summer. */
-export const movesIn = (name, vaulted, now = SUMMERTIME) => (AMBIENT[name] ?? []).filter(({ kind, petal }) => !(vaulted && kind === 'bird') && !(petal && fadedIn(now) > 0.5) && !(isWinter(now.light) && SUMMERLY.includes(kind)));
+const HEAVENLY = ['bird', 'star'];
+/** What moves in a painting (data/ambient.js); the birds and stars of its sky are not there under the vault, petals fall only while something blooms, and over snow nothing flies that belongs to summer. */
+export const movesIn = (name, vaulted, now = SUMMERTIME) => (AMBIENT[name] ?? []).filter(({ kind, petal }) => !(vaulted && HEAVENLY.includes(kind)) && !(petal && fadedIn(now) > 0.5) && !(isWinter(now.light) && SUMMERLY.includes(kind)));
 
 // The paintings of a place as numbers: the one for a window held upright first, then the one for tablets and desktops.
 async function paintingsOf(id) {

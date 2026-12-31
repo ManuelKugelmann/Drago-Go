@@ -125,6 +125,7 @@
 /* the shopping list (errand/sheet.js) hangs beside what is said */
 .market.errands { --list: min(25vw, 15vh, 130px); }
 .market.errands > .errand-sheet { z-index: 2; right: 5px; top: calc(var(--at-top) + 50px); width: var(--list); aspect-ratio: 1; }
+.market.errands.across > .errand-sheet { z-index: 4; } /* the tail of the seller's words goes behind it */
 .market.errands:not(.across) > .market-says { left: calc((100% - var(--list)) / 2); width: min(340px, calc(100% - var(--list) - 24px)); }
 .market.across > .market-header { right: 48%; }
 .market.across.errands { --list: min(12vw, 24vh); }

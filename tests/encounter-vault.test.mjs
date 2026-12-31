@@ -15,7 +15,7 @@ const met = (view, below) => placeOf(sceneAt(view, 48, 11, below));
 
 test('in the hollow world ice and sand are lands of their own, everything else is met where it would be outside', () => {
     assert.deepEqual(met(on('landcover', 'ice'), true), { id: 'ice', vaulted: false }); // the ice cave shows no sky
-    assert.deepEqual(met(on('landcover', 'ember'), true), { id: 'fire', vaulted: false });
+    assert.deepEqual(met(on('landcover', 'ember'), true), { id: 'fire', vaulted: true });
     assert.deepEqual(met(on('landcover', 'sand'), true), { id: 'desert', vaulted: true });
     assert.deepEqual(met(on('landcover', 'ice'), false), { id: 'mountain', vaulted: false });
     assert.deepEqual(met(on('landcover', 'sand'), false), { id: 'meadow', vaulted: false });
@@ -29,11 +29,19 @@ test('in the hollow world ice and sand are lands of their own, everything else i
     assert.equal(placeOf(undefined).id, undefined);
 });
 
-test('no bird of the sky flies under the vault, everything else moves on', () => {
+test('the rock under the whole hollow world makes no mountain of a meadow that lies on it', () => {
+    const cover = (...names) => ({ under: () => names.map((name) => ({ layer: 'landcover', class: name })) });
+    for (const [covers, id] of [[['grass', 'rock'], 'meadow'], [['farmland', 'grass', 'rock'], 'field'], [['wood', 'grass', 'rock'], 'forest'], [['rock', 'grass', 'rock'], 'mountain'], [['rock'], 'mountain']]) assert.equal(met(cover(...covers), true).id, id, covers.join(' on '));
+    assert.equal(met(cover('grass', 'rock'), false).id, 'mountain', 'outside a meadow on rock lies in the mountains');
+    assert.equal(met({ under: () => [{ layer: 'transportation', class: 'path' }, { layer: 'landcover', class: 'rock' }] }, true).id, 'mountain', 'a way through the rock');
+    assert.equal(met({ under: () => null }, true).id, 'meadow', 'nothing known yet');
+});
+
+test('no bird flies and no star shines under the vault, everything else moves on', () => {
     for (const id of Object.keys(VAULT)) for (const name of [`encounter-${id}`, `encounter-${id}-wide`]) {
         const all = AMBIENT[name] ?? [], below = movesIn(name, true);
         assert.deepEqual(movesIn(name, false), all);
-        assert.ok(below.every(({ kind }) => kind !== 'bird') && below.length === all.length - all.filter(({ kind }) => kind === 'bird').length, name);
+        assert.deepEqual(below, all.filter(({ kind }) => kind !== 'bird' && kind !== 'star'), name);
     }
 });
 

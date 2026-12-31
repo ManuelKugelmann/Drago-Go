@@ -66,7 +66,7 @@ import { needLine, needing } from './needs.js';
 import { between, callsOf } from '../care/calls.js';
 import { createPortalCall } from './portal-call.js';
 import { isTag, mixSeed, saltFor, tagOf } from './tag.js';
-import { categoryFromTerrain, followsTerrain } from './terrain.js';
+import { aboveRock, categoryFromTerrain, followsTerrain } from './terrain.js';
 import { tellSky } from './outdoors.js';
 import { FAIR, WEATHERS } from './weather.js';
 import { watchWeather } from './watch-weather.js';
@@ -481,7 +481,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const spot = standingPlace(view, spawn.lat, spawn.lon, { others });
         // Without a map (no network) the dragons still come; their place cannot be checked then.
         if (spot === null) return mapMissing ? { species: pickSpecies(spawn.roll, undefined, kindsHere()), lat: spawn.lat, lon: spawn.lon } : null;
-        const kind = followsTerrain(spawn.seed) ? homeOf(spawn)?.lives ?? categoryFromTerrain(spot.under) : null;
+        const kind = followsTerrain(spawn.seed) ? homeOf(spawn)?.lives ?? categoryFromTerrain(land.vault ? aboveRock(spot.under) : spot.under) : null;
         const sky = skyDragon(spawn, { time: timeNow(), weather: skyNow, free: !kind && !land.vault, rise: view.rise(spawn.lat, spawn.lon) });
         const species = known?.species ?? (sky ? SPECIES.find(({ id }) => id === sky) : pickSpecies(spawn.roll, kind, kindsHere()));
         const home = spot.lat === undefined ? false : { species, lat: spot.lat, lon: spot.lon };

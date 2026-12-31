@@ -66,7 +66,7 @@ export const WORKS = {
         ]),
     },
     sky: {
-        name: 'Windmühle', at: [152, -168], scene: 'sky',
+        name: 'Windmühle', at: [152, -168], scene: 'meadow',
         wish: 'Die Winddrachen wünschen sich eine Windmühle!', where: 'Kommst du auf die Wiese?',
         stands: 'Die Windmühle steht! Bei jedem Wind mahlt sie Mehl.', ground: [],
         steps: grown('sky', [

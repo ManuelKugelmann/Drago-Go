@@ -13,8 +13,17 @@ export function titleSign(text) {
     return { node, name, stars };
 }
 
-/** A line of two parts for a sign: too long for the board it goes on in a second row, and only between the two. */
-export const signLine = (one, other) => [one, other].map((part) => part.replaceAll(' ', '\u00a0')).join('\u00a0· ');
+/** Writes a line of two parts on a row of the sign in a header, with a dot between them; one that is too long for the sign goes on in a second row between the two, and there is no dot then. */
+export function signLine(row, one, other) {
+    const parts = [one, other].map((part) => part.replaceAll(' ', '\u00a0')), words = document.createRange();
+    const lay = () => {
+        row.textContent = parts.join('\u00a0· ');
+        words.selectNodeContents(row);
+        if (new Set([...words.getClientRects()].map(({ top }) => Math.round(top))).size > 1) row.textContent = parts.join('\n');
+    };
+    lay();
+    new ResizeObserver(lay).observe(row.parentElement.parentElement); // the header: as wide as the window
+}
 
 /** The signs of a screen hang in the light of the hour. time: of darkNow() or timeNow() in sunset.js */
 export const lightSigns = (screen, time) => screen.style.setProperty('--light', blend(time, (name) => LIGHTS[name].signs));

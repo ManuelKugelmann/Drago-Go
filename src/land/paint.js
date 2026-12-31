@@ -7,15 +7,19 @@ import { createBehind } from './behind.js';
 import { createBuilt } from './built/draw.js';
 import { cellAt, isGround, isSoil } from './cells.js';
 import { createClods, maskOf, outlinesOf } from './clods.js';
+import { carriedIn } from './footing.js';
 import { chance } from './ground.js';
 import { createHollows } from './hollows.js';
+import { lawnOn } from './lawn.js';
+import { lipsIn } from './lips.js';
 import { createPainted } from './painted.js';
 import { createSheets } from './sheets.js';
 import { createStood } from './stood.js';
-import { createStrands } from './strands.js';
+import { createStrands, LINE, strandOn } from './strands.js';
 import { swayOf, unswayed } from './sway.js';
 import { drawLadder, drawLamp, glow } from './things.js';
 import { createTiles } from './tiles.js';
+import { drawTurf } from './turf.js';
 
 const SHARP = { full: 2, light: 1.5 }; // px of the sheet for one of the screen, at most
 const RANKS = { deep: 1, clay: 2, earth: 3 }; // what lies under what: a kind is drawn under all of a higher rank too, so no gap shows between them
@@ -28,7 +32,7 @@ const AROUND = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy]));
 const FOOT = 0.3, UNDER = 0.1; // of a cell: so far down the ground under a built piece fills its own square, and so far it reaches up under the piece
 const BEYOND = 2; // cells round the window that are drawn too: there the outlines close, out of sight
 const isPiece = ({ kind }) => SOFT.includes(kind) || OPEN.includes(kind); // drawn on the net of cells
-const BLADES = { many: 9, tall: [5, 20], lean: 7, wide: 1.8 }; // of grass on a cell of lawn; px
+const GROWN = 400; // cells of lawn whose grass is remembered
 const WHOLE = [[0, 0], [0.5, 0], [1, 0], [1, 0.5], [1, 1], [0.5, 1], [0, 1], [0, 0.5]];
 
 const parts = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
@@ -48,7 +52,7 @@ const rgb = (colour) => `rgb(${colour.map(Math.round).join(' ')})`;
  *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top }, { things, not: garden things held over their places } (stood.js) or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }], digs: whether the shovel is at work: only the hole changes from picture to picture }
  */
 export function createPainter(canvas, { ground, field, seed, time, light, changed }) {
-    const pen = canvas.getContext('2d'), push = swayOf(seed), clods = createClods(seed), knots = new Map();
+    const pen = canvas.getContext('2d'), push = swayOf(seed), clods = createClods(seed), knots = new Map(), grown = new Map();
     const inLight = (colour) => rgb(shade(colour, light.things)); // every colour in the light of the hour
     const looks = Object.fromEntries(Object.entries(LOOKS).map(([kind, look]) => [kind, Object.fromEntries(Object.entries(look).map(([part, colour]) => [part,
         part === 'glow' || part === 'tile' || part === 'fringe' ? colour : Array.isArray(colour) ? colour.map(inLight) : inLight(colour)]))]));
@@ -184,7 +188,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
     /**
      * Where a built piece meets natural ground, the ground reaches up to the net's line: its material fills what the piece's clod takes of the
      * ground's own square. So no gap shows under a wall that stands on the uneven lawn, and a stone keeps its four sides.
-     * Right under a piece the ground fills the top of its own square too (FOOT): its rounded shoulder beside a hole would let the sky through.
+     * Right under a piece the ground fills the top of its own square too (FOOT), as far as there is ground (footing.js): its uneven upper edge would let the sky through.
      * Both reach in under the piece itself, which is drawn over them: two edges that end on the same line would let a hair of the sky through.
      */
     function bedding(at, cells) {
@@ -212,8 +216,9 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
             pen.fill();
             pen.restore();
             pen.beginPath();
-            for (const [x, y] of feet) {
-                [[0, -UNDER], [0.5, -UNDER], [1, -UNDER], [1, FOOT], [0.5, FOOT], [0, FOOT]].forEach(([u, v], n) => { const [px, py] = spotOf(x + u, y + v); if (n) pen.lineTo(px, py); else pen.moveTo(px, py); });
+            for (const [x, y] of feet) for (const [from, to] of carriedIn(x, y, (u, v) => field.at(shown, u, v))) {
+                const middle = (from + to) / 2;
+                [[from, -UNDER], [middle, -UNDER], [to, -UNDER], [to, FOOT], [middle, FOOT], [from, FOOT]].forEach(([u, v], n) => { const [px, py] = spotOf(x + u, y + v); if (n) pen.lineTo(px, py); else pen.moveTo(px, py); });
                 pen.closePath();
             }
             pen.fill();
@@ -226,20 +231,27 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
         pieces.building(Object.fromEntries(kinds.map((kind) => [kind, of[kind]])), kindAt, (kind) => ({ look: looks[kind], body: tiles(kind, 0, 0) ?? looks[kind].fill, gleam }), left, top);
     }
 
-    /** Grass on the cells of lawn: blades of several greens and heights, the same ones every time. */
+    /** Grass on the cells of lawn (lawn.js). The paths of a cell stay as long as the ground beside it does: they lie round the land's nought. */
     function blades(cells) {
-        const paths = looks.lawn.blades.map(() => new Path2D()), [least, most] = BLADES.tall;
+        pen.save();
+        pen.translate(left, top);
+        pen.lineWidth = LINE;
+        pen.strokeStyle = looks.lawn.rim;
         for (const [x, y] of cells) {
-            for (let n = 0; n < BLADES.many; n++) {
-                const which = x * BLADES.many + n, [px, py] = footOf(x + (n + chance(seed, 83, which, y)) / BLADES.many, y), foot = py - GRASS + 2;
-                const path = paths[Math.floor(chance(seed, 89, which, y) * paths.length)];
-                path.moveTo(px - BLADES.wide, foot);
-                path.lineTo(px + (chance(seed, 97, which, y) - 0.5) * BLADES.lean, foot - least - (most - least) * chance(seed, 101, which, y) ** 2);
-                path.lineTo(px + BLADES.wide, foot);
-                path.closePath();
+            const key = [x, y, ...[-1, 0, 1].map((aside) => isSoil(cellAt(ground, shown, x + aside, y)))].join(' ');
+            let paths = grown.get(key);
+            if (!paths) {
+                paths = looks.lawn.blades.map(() => new Path2D());
+                for (const { at, blade } of lawnOn(x, y, seed)) {
+                    const [px, py] = footOf(x + at, y), moved = ([u, v]) => [px - left + u, py - top + v];
+                    strandOn(paths[Math.floor(blade.tone * paths.length)], { root: blade.root.map(moved), bend: blade.bend.map(moved), tip: moved(blade.tip) });
+                }
+                if (grown.size > GROWN) grown.clear();
+                grown.set(key, paths);
             }
+            paths.forEach((path, n) => { pen.fillStyle = looks.lawn.blades[n]; pen.fill(path); pen.stroke(path); });
         }
-        paths.forEach((path, n) => { pen.fillStyle = looks.lawn.blades[n]; pen.fill(path); });
+        pen.restore();
     }
 
     /** Small spots in the cells of a natural ground that has no painting (yet). */
@@ -371,6 +383,13 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
                 stood.shine(pen, land.things, spotOf);
             }
         }
+        /** The turf at the edges of open holes: only where the ground beside the hole has grass. */
+        function turf() {
+            for (const lip of lipsIn({ from: box.left, to: box.right, lawnAt: ground.lawnAt, farAt: (x, y) => field.at(land, x, y) })) {
+                const beside = lip.x - lip.side * 0.3, column = Math.floor(beside), row = ground.lawnAt(column);
+                if (isLawn(column, row)) drawTurf(pen, { looks, seed, at: [spotOf(lip.x, row)[0], footOf(beside, row)[1]], lip });
+            }
+        }
         const layers = [under, whole, over], still = digs && sheets.steady([land.cells, land.hits, land.things, left, top, near, canvas.width, canvas.height, pictures]);
         if (still) sheets.make(layers); else if (!digs) sheets.drop();
         const lay = (n) => (still ? sheets.lay(n) : layers[n]());
@@ -387,6 +406,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
         pen.clip(earthly);
         hollows.edge(pen, left, top);
         pen.restore();
+        turf();
         lay(2);
 
         if (ghost?.things) stood.held(pen, ghost, footOf, { wide, high });
