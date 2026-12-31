@@ -5,6 +5,7 @@ import { artPath } from '../art.js';
 import { awayNow } from '../care/exploring.js';
 import { growthOf } from '../care/growth.js';
 import { gather } from '../care/materials.js';
+import { IN_ICE } from '../data/doors.js';
 import { ISLANDS } from '../data/islands.js';
 import { emit } from '../events.js';
 import { earnStars, earnedStars } from '../garden/earn.js';
@@ -127,8 +128,8 @@ export async function createDoors({ tag, reach, walkTo, toast, friends, asleep, 
         /** The look for view.stand(). */
         look(place) {
             here.set(place.key, place);
-            const land = landAt(place), game = gameAt(place);
-            return { kind: 'door', ...(land ? sight(`things/behind-${land.id}`) : marketAt(place) ? sight(...MARKET_VIEW) : sight(game.art, `things/toy-${game.id}`, homeOf(place)?.lives === 'ice' ? game : null)), turn: chanceOf(tag(place.key)) % 7 };
+            const land = landAt(place), game = gameAt(place), icy = homeOf(place)?.lives === 'ice';
+            return { kind: 'door', ...(land ? sight(`things/behind-${land.id}`) : marketAt(place) ? sight(...MARKET_VIEW) : sight((icy && IN_ICE[game.id]) || game.art, `things/toy-${game.id}`, icy && !IN_ICE[game.id] ? game : null)), turn: chanceOf(tag(place.key)) % 7 };
         },
         name: (place) => `Zauberportal: ${landAt(place)?.name ?? (marketAt(place) ? 'Markt' : gameAt(place).name)}`,
         /** Whether the dragons have been through this one today, or none has woken yet. */

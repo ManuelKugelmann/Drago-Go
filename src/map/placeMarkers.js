@@ -26,7 +26,7 @@ const STEPS_M = 12;
 export async function createPlaceMarkers(view, { viewRadius, standAt, reach, walkTo, tag, tagBefore = null, onFood, askAt, toast, categories, own }) {
     /** Place key -> { place: with the spot it stands on, stood: null when there is no room for it } */
     const shown = new Map();
-    let places = [], towers = [];
+    let places = [], meets = [], towers = [];
     let me = null;
     // Bushes picked a moment ago: tag -> time they have berries again. Pruned; old entries with a plain key go.
     const fresh = (all, now) => Object.fromEntries(Object.entries(all).filter(([key, until]) => isTag(key) && until > now));
@@ -136,7 +136,7 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
         }
         paint();
     }
-    const lures = () => [...places.filter((p) => p.kind === 'lure' || (p.kind === 'work' && p.distance <= viewRadius && own.work.sleeps(p))), ...towers]; // what is built in a valley draws its dragons
+    const lures = () => [...meets, ...places.filter((p) => p.kind === 'work' && p.distance <= viewRadius && own.work.sleeps(p)), ...towers]; // what is built in a valley draws its dragons
     const markers = {
         refresh(position, news = false) {
             me = position;
@@ -149,7 +149,9 @@ export async function createPlaceMarkers(view, { viewRadius, standAt, reach, wal
             if (pois) {
                 const portals = placesAround(pois, me, viewRadius, doorKind);
                 const built = [...own.work.around(me), ...own.sign.around(me)]; // the signpost knows gates and springs, too
-                places = [...portals, ...built, ...placesAround(pois, me, viewRadius, findKind), ...beside(placesAround(pois, me, viewRadius), [...portals, ...built], distanceMeters)];
+                const others = placesAround(pois, me, viewRadius);
+                places = [...portals, ...built, ...placesAround(pois, me, viewRadius, findKind), ...beside(others, [...portals, ...built], distanceMeters)];
+                meets = others.filter((p) => p.kind === 'lure'); // dragons meet there, whether there is room for a signpost or not
                 towers = placesAround(pois, me, viewRadius, towerKind);
                 from = me;
             }

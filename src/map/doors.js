@@ -45,7 +45,7 @@ export function companion(friends, tag, likes) {
     return who[chanceOf(tag) % who.length] ?? null;
 }
 
-/** Bushes so near a portal, metres, give way to it: both would stand on the same spot beside the way. */
+/** Bushes and signposts so near a portal, metres, give way to it: they would stand on the same spot beside the way, a signpost right in front of it. */
 const ROOM_M = 40;
-/** The places without the bushes that a portal is in the way of. */
-export const beside = (places, doors, distance) => places.filter((place) => place.kind !== 'bush' || doors.every((door) => distance(place, door) > ROOM_M));
+/** The places without those that a portal is in the way of. */
+export const beside = (places, doors, distance) => places.filter((place) => doors.every((door) => distance(place, door) > ROOM_M));

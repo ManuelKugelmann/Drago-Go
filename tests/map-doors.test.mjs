@@ -73,10 +73,11 @@ test('who likes the game comes along, else another one', () => {
     assert.equal(companion([], tag, () => true), null);
 });
 
-test('portals are far apart, and a bush does not stand in one', () => {
-    const pois = [at(0, 'library'), at(60, 'bakery'), at(20, 'shop'), at(200, 'shop')], doors = placesAround(pois, HOLLOW.start, 900, doorKind);
-    assert.ok(doors.length >= 1 && doors.length <= 2 && doors[0].class);
+test('portals are far apart, and neither a bush nor a signpost stands in one', () => {
+    const pois = [at(0, 'library'), at(60, 'bakery'), at(20, 'shop'), at(200, 'shop'), at(700, 'playground')], doors = placesAround(pois, HOLLOW.start, 900, doorKind);
+    assert.ok(doors.length >= 1 && doors.length <= 3 && doors.some((door) => door.class === 'playground'));
     const left = beside(placesAround(pois, HOLLOW.start, 900), doors, distanceMeters);
+    assert.ok(!left.some(({ kind }) => kind === 'lure')); // at a playground dragons meet beside the portal
     for (const bush of left) for (const door of doors) assert.ok(distanceMeters(bush, door) > 40);
     assert.ok(left.length);
     assert.deepEqual(findsAt({ class: 'bakery' }), { wood: 2 });
