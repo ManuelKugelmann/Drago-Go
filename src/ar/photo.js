@@ -70,7 +70,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         asSignpost(back);
 
         let place = { ...START_PLACE }, own = null /* where the child has put it, and in how large a window */, camera = null, shown = null, facing = 'right';
-        const live = mountDragon(holder, dragon, { mood: PHOTO_LOOKS[0].mood, pose: PHOTO_LOOKS[0].pose, facing, growth });
+        const live = mountDragon(holder, dragon, { mood: PHOTO_LOOKS[0].mood, pose: PHOTO_LOOKS[0].pose, facing, growth, patient: true }); // looked at closely: never first with the face of another age
 
         function layout() {
             holder.style.left = `${place.x * 100}%`;
@@ -89,7 +89,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         const shelf = element('div', 'photo-shelf');
         const looks = PHOTO_LOOKS.map(({ label, pose, mood }, index) => {
             const look = button('photo-look', '');
-            look.append(dragonImage(dragon, SMALL, { pose, mood, growth, compact: true, larger: zoomOf(tools) }), element('span', '', label));
+            look.append(dragonImage(dragon, SMALL, { pose, mood, growth, compact: true, patient: true, larger: zoomOf(tools) }), element('span', '', label));
             look.setAttribute('aria-pressed', String(index === 0));
             look.addEventListener('click', () => {
                 live.set({ pose, mood });

@@ -437,7 +437,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
     };
     if (solid) {
         const own = isOwn(dragon, current.growth), itself = own ? ownStill(dragon, current.growth, wayOf(cellFor(current)).in) : isLikeItsKind(dragon, current.growth) && standInsOf(dragon, cellFor(current)); // a promise
-        const waiting = [setTimeout(meanwhile, FORM_MS), itself && setTimeout(async () => { const pictures = await itself; if (pictures) standsIn(pictures); }, formSeen ? OWN_MS : 0)];
+        const waiting = [setTimeout(meanwhile, options.patient ? PATIENT_MS : FORM_MS), itself && setTimeout(async () => { const pictures = await itself; if (pictures) standsIn(pictures); }, formSeen ? OWN_MS : 0)];
         solid().then((made) => {
             formSeen = true;
             waiting.forEach(clearTimeout);
