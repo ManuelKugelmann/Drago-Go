@@ -2,7 +2,7 @@
 // stage.mesh (see scene3d/ground.js). Which steps where: data/farmFields.js.
 const BANK = 0.12, LEVEL = 1.25, LEVELS_OUT = 0.9; // how deep the bank behind a wall is; so far before and behind it the ground is flatter than the hill; so long it takes a wall to run out; units
 const PIECE = 0.2, LIP = 0.07; // one piece of a wall, and how far its stones look over the ground they hold
-const TRODDEN = [[-1, 0], [-0.8, 0.9], [0, 1], [0.8, 0.9], [1, 0]]; // across the path, and how much of it covers the grass
+const TRODDEN = [-1, -0.5, 0, 0.5, 1], WAY = { beside: 1.22, long: 2.8 }; // across the path; its picture (scripts/tread-way.py): so much wider than the way it is, frayed and see-through at both edges, and so many units long
 const RIM = 0.01; // the picture is repeated: at its very edge the lower stones would shine through over the upper ones
 const TUFTS = { apart: 0.62, wide: [0.2, 0.4], shape: 0.94, out: 0.9, foot: 0.5 }; // along a path: units between them, how wide they are, their height against that, how far from the middle of the path against its half, over how much of their height they go over into the ground
 export const OVER = 0.03; // units: so far over the ground lies what goes over into it, else the ground would hide the part that is see-through and leave a hard line
@@ -59,15 +59,15 @@ export function wallLine(height, { at, high }, left, right) {
     return Array.from({ length: many + 1 }, (_, i) => { const x = left + ((right - left) * i) / many, z = at(x); return { x, z: z + 0.02, top: height(x, z - BANK) + LIP - (high(x) < 0.06 ? 0.3 : 0) }; });
 }
 
-/** The trodden path along a line of [x, z], for a soft mesh with farm/way. half: units; colour(x, z): [r, g, b] */
+/** The trodden path along a line of [x, z], for a soft mesh with farm/way. half: units; colour: [r, g, b] */
 export function pathMesh(height, line, { half, colour }) {
     let way = 0;
     return quads(line.flatMap(([x, z], i) => {
         const [ax, az] = line[Math.max(0, i - 1)], [bx, bz] = line[Math.min(line.length - 1, i + 1)], long = Math.hypot(bx - ax, bz - az) || 1;
         if (i) way += Math.hypot(x - ax, z - az);
-        return TRODDEN.map(([k, alpha]) => {
-            const reach = k * half * (1 + 0.16 * Math.sin(way * 2.3 + k * 2) + 0.1 * Math.sin(way * 5.9 + k)), px = x - ((bz - az) / long) * reach, pz = z + ((bx - ax) / long) * reach;
-            return { at: [px, height(px, pz) + OVER, pz], uv: [way / 3.2, k * half / 1.4], colour: [...colour.map((one) => one * alpha), alpha] };
+        return TRODDEN.map((k) => {
+            const reach = k * half * WAY.beside * (1 + 0.16 * Math.sin(way * 2.3 + k * 2) + 0.1 * Math.sin(way * 5.9 + k)), px = x - ((bz - az) / long) * reach, pz = z + ((bx - ax) / long) * reach;
+            return { at: [px, height(px, pz) + OVER, pz], uv: [way / WAY.long, 0.5 + k * (0.5 - RIM)], colour: [...colour, 1] };
         });
     }), TRODDEN.length);
 }

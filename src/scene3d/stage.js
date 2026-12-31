@@ -264,7 +264,7 @@ const LONGEST_MS = 4000; // a patient stage waits no longer for its programs wit
  *                                    soft: see-through, laid over everything solid in the order they were made;
  *                                    edges: solid, with soft edges; front: these stand before all the rest: only they cover sheets that are `onTop`;
  *                                    back: the far layer of a painting. Nothing in it has an outline of its own, so it covers nobody: who reaches into it is seen whole;
- *                                    glow: the picture is light, for soft ones; shape: a picture of which way every spot of it faces
+ *                                    glow: the picture is light, for soft ones; plain: it keeps the light it was painted in, no form is made out of it: at a see-through edge that would look like a step; shape: a picture of which way every spot of it faces
  *   move(key, [x, y, z])             puts a mesh somewhere else; null takes it out of the picture
  *   remove(key)                      what hangs under that key is gone (a sheet, a panel, a mesh); a picture others may show stays
  *   forget(picture)                  nothing shows that picture any more: the graphics card gives it back
@@ -506,7 +506,7 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points.flatMap((point, i) => [...point, ...uvs[i]])), gl.STATIC_DRAW);
             panels.set(key, { buffer, texture: textureOf(picture), light: panels.get(key)?.light ?? null });
         },
-        mesh(key, { positions, uvs, colors }, picture, { soft = false, edges = false, front = false, back = false, glow = false, shape = null } = {}) {
+        mesh(key, { positions, uvs, colors }, picture, { soft = false, edges = false, front = false, back = false, glow = false, plain = false, shape = null } = {}) {
             if (!gathers && !meshProved) { proved(gl, meshProgram); meshProved = true; }
             const count = positions.length / 3, all = new Float32Array(count * 9);
             for (let n = 0, to = 0; n < count; n++) {
@@ -518,7 +518,7 @@ export function createStage(canvas, { patient = false } = {}) {
             gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
             gl.bufferData(gl.ARRAY_BUFFER, all, gl.STATIC_DRAW);
             const [wide, tall] = sizeKnown(picture);
-            meshes.set(key, { step: [STEP_PX / wide, STEP_PX / tall], shape: shape && sharedOf(shape), buffer, count, soft, edges, front, back, glow, at: known?.at ?? [0, 0, 0], light: known?.light ?? null, texture: sharedOf(picture) });
+            meshes.set(key, { step: plain ? [0, 0] : [STEP_PX / wide, STEP_PX / tall], shape: shape && sharedOf(shape), buffer, count, soft, edges, front, back, glow, at: known?.at ?? [0, 0, 0], light: known?.light ?? null, texture: sharedOf(picture) });
         },
         move(key, at) { const one = meshes.get(key); if (one) one.at = at; },
         lightOn(key, colour) { const one = meshes.get(key) ?? panels.get(key); if (one) one.light = colour && lightFrom(colour); },

@@ -1,5 +1,5 @@
-"""The grass of the farm and of the hill of the first questions, public/art/farm/field.webp, and the way trodden into it, way.webp: in the hand of the garden's lawn (paint-lawn.py), as sheets that go
-on over all their edges. The broad light and shade of a slope is no part of them, or one would see where they repeat; it comes from the ground (src/scene3d/drifts.js).
+"""The grass of the farm and of the hill of the first questions, public/art/farm/field.webp: in the hand of the garden's lawn (paint-lawn.py), as a sheet that goes
+on over all its edges (the way trodden into it: tread-way.py). The broad light and shade of a slope is no part of it, or one would see where it repeats; it comes from the ground (src/scene3d/drifts.js).
 
   python scripts/paint-field.py <folder with meadow-bare.png, as for paint-lawn.py>
 """
@@ -15,8 +15,7 @@ from by_example import cut, painted
 from joinery import ART
 from tone import to_rgb
 
-FIELD, WAY, OVER = (1024, 1024), (256, 1024), 150               # px high and wide, powers of two; so far a sheet is painted on beyond its edge
-EARTH = np.float32(((168, 134, 92), (196, 164, 116), (216, 187, 138), (229, 204, 158)))  # of the garden's way, from its shaded strokes to the light
+FIELD, OVER = (1024, 1024), 150               # px high and wide, a power of two; so far the sheet is painted on beyond its edge
 spec = importlib.util.spec_from_file_location('lawn', Path(__file__).with_name('paint-lawn.py'))
 lawn = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(lawn)
@@ -54,20 +53,6 @@ def field():
     return to_rgb((sheet * (1, 1, 0.88) - (3, 0, 0)) / 100).clip(0, 1) * 255
 
 
-def way():
-    place = 2.1 + 0.42 * drift(WAY, 60, 14) + 0.2 * drift(WAY, 14, 4)
-    for _ in range(34):                                          # flat strokes of shade, as where the ground dips a little
-        x, y, half, deep, much = rng.uniform(0, WAY[1]), rng.uniform(0, WAY[0]), rng.uniform(26, 90), rng.uniform(3, 8), rng.uniform(0.5, 1.1)
-        down, across = np.mgrid[:WAY[0], :WAY[1]].astype(np.float32)
-        aside, off = (across - x + WAY[1] / 2) % WAY[1] - WAY[1] / 2, (down - y + WAY[0] / 2) % WAY[0] - WAY[0] / 2
-        place -= much * step(1.1, 0.8, np.hypot(aside / half, (off - 3 * np.sin(aside / half * 2 + x)) / deep))
-    place = np.clip(place, 0, 2.99)
-    first = place.astype(int)
-    share = step(0.2, 0.8, place - first)[..., None]
-    return EARTH[first] * (1 - share) + EARTH[first + 1] * share
-
-
-for name, picture, quality in (('field', field(), 78), ('way', way(), 80)):
-    file = ART / f'farm/{name}.webp'
-    Image.fromarray(picture.round().astype(np.uint8)).save(file, quality=quality, method=6)
-    print(name, file.stat().st_size // 1000, 'KB')
+file = ART / 'farm/field.webp'
+Image.fromarray(field().round().astype(np.uint8)).save(file, quality=78, method=6)
+print(file.stat().st_size // 1000, 'KB')
