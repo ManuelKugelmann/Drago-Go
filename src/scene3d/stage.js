@@ -172,7 +172,8 @@ uniform vec4 u_field;
 uniform vec3 u_mist;
 uniform float u_solid; // what is more see-through than this is not there
 uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
-// A painting lives (living.js): u_moves says what of it moves, red water, green what the wind moves, blue sky (scripts/living-places.py). u_waves:
+// A painting lives (living.js): u_moves says what of it moves, red water, green what the wind moves, blue sky, red and blue at once water that
+// falls (scripts/living-places.py). u_waves:
 // angles that go round, two for the ripples, the sway of what stands, the gusts; u_airs: the angle of the clouds' shadows, how strong the wind is,
 // how dark those shadows are, how much the clouds billow; u_dot: one dot of the painting. What does not move itself is never pulled along: a shore, a trunk, a rock stay.
 uniform sampler2D u_moves;
@@ -190,10 +191,13 @@ varying vec3 v_at;
 void main() {
     FINE vec2 uv = v_uv;
     vec3 moves = vec3(0.0);
-    float crest = 0.0;
+    float crest = 0.0, falls = 0.0;
     if (u_living > 0.5) {
         moves = texture2D(u_moves, uv).rgb;
         FINE vec2 px = uv / u_dot; // where this spot lies, in dots of the painting
+        float fall = min(moves.r, moves.b);
+        moves.rb -= fall;
+        falls = fall * sin(px.y * 0.05 - 5.0 * u_waves.x + 2.3 * sin(px.x * 0.37) + 1.7 * sin(px.x * 0.113)); // bands of light run down it, every thread of it for itself
         FINE float ripple = sin(px.y * 0.21 + u_waves.x + 1.7 * sin(px.x * 0.013 + u_waves.y)), swell = sin(px.y * 0.083 - px.x * 0.017 - u_waves.y);
         float gust = 0.55 + 0.45 * sin(u_waves.w - v_at.x * 0.9 - v_at.z * 0.5);
         FINE vec2 off = moves.r * vec2(2.2 * ripple + 1.6 * swell, 0.5 * swell)
@@ -215,6 +219,7 @@ void main() {
     }
     if (u_living > 0.5) { // light on the crests, in the colour of the hour; and the shadows of the clouds, which drift over all that is not sky
         seen += crest * 0.09 * u_light.rgb * color.a;
+        seen *= 1.0 + 0.08 * falls;
         seen *= 1.0 - u_airs.z * (1.0 - moves.b) * smoothstep(0.25, 0.9, 0.5 + 0.5 * sin(v_at.x * 0.5 + v_at.z * 0.35 - u_airs.x)) * (0.5 + 0.5 * sin(v_at.x * 0.21 - v_at.z * 0.47 + 1.3));
     }
     vec2 reach = mix(u_air, u_mist.xy, smoothstep(0.0, u_mist.z, length(max(max(u_field.xy - v_at.xz, v_at.xz - u_field.zw), 0.0))));
