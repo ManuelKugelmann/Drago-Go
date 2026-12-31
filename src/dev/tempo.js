@@ -10,11 +10,12 @@ import { LAST_DETAIL, detail } from '../fidelity.js';
 import { drawn } from '../kit/appear.js';
 import { visit } from '../scene3d/pace.js';
 import { pretend } from '../storage/storage.js';
+import { chipTime } from './chip-time.js';
 import { firstLine, paceOf, placeLine } from './pace-note.js';
 
-const SETTLE_MS = 1500, MEASURE_MS = 4000, MOST_MS = 20000, LOOK_MS = 100; // a place that needs longer than MOST_MS is measured as it is then
+const SETTLE_MS = 1500, MEASURE_MS = 4000, CHIP_MS = 2500, MOST_MS = 20000, LOOK_MS = 100; // a place that needs longer than MOST_MS is measured as it is then
 const SMOOTH = 36, JUDGES_MS = 12000; // pictures a second; with fewer it is looked at again until the game has found its step: none taken for so long, there comes no more
-const HELD = new URLSearchParams(location.search).has('detail'); // it stays at the step in the address
+const HELD = new URLSearchParams(location.search).has('detail'); // it stays at the step in the address, and how long the chip draws is measured, too
 const FIRST_MS = 60000, COMES_MS = 3000; // so long it waits for the first 3D dragon, whose programs are made anew for it as on a first visit; so long after that it looks how smoothly it came
 const STORED_MS = 600000; // so long it waits for the newest version to be on the device: what is fetched meanwhile would be measured, too
 const RENEWS_MS = 3000; // the page loads itself anew for it (update.js) and then begins here again
@@ -132,7 +133,10 @@ export async function openTempo() {
             }
             await wait(SETTLE_MS);
             const step = stepNow(part), found = paceOf(await gapsFor(MEASURE_MS), []);
-            lines.push(placeLine(name, after, found, step, HELD ? null : await settled(part, step, found?.rate ?? 0)));
+            const later = HELD ? null : await settled(part, step, found?.rate ?? 0), flat = visit.tooSlow;
+            const chip = HELD ? await chipTime(async () => (await gapsFor(CHIP_MS)).length) : null; // only where the step is held: it slows the game down, which would look for a lower one
+            visit.tooSlow = flat;
+            lines.push(placeLine(name, after, found, step, later, chip));
         } catch (error) { lines.push(`${name}: ging nicht (${error.message})`); }
         if (!map) await leaveAll();
     }
