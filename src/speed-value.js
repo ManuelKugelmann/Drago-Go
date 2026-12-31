@@ -1,5 +1,6 @@
 // How smoothly the game runs on this device, as small numbers per screen. Pure; speed.js keeps them.
 // A row: { ms, pictures, late, longest, gaps }. gaps[n]: how many pictures came n ms after the one before.
+import { AWAY_MS } from './map/quality.js';
 
 /** The screens that measure themselves, as an adult reads them. No other name is ever kept. */
 export const SCREENS = {
@@ -10,7 +11,6 @@ export const SCREENS = {
 export const partOf = (screen) => (['meet', 'visit', 'adventure'].includes(screen) ? 'scene' : screen);
 export const WARM_MS = 1500; // at the start of a screen: it is still being loaded and painted
 export const LATE = 34;      // ms: a picture that comes later than this is seen as a jerk
-const AWAY = 400;            // ms: a longer gap is no picture, the game was out of sight
 const MOST = 120;            // ms: longer gaps are counted together
 const ENOUGH = 60;           // pictures a row needs before it says anything
 
@@ -18,7 +18,7 @@ export const newRow = () => ({ ms: 0, pictures: 0, late: 0, longest: 0, gaps: []
 
 /** Counts one gap between two pictures (ms) into the row. */
 export function count(row, gap) {
-    if (!(gap > 0) || gap >= AWAY) return;
+    if (!(gap > 0) || gap >= AWAY_MS) return; // as long as that it is no picture, the game was out of sight
     row.ms += gap;
     row.pictures += 1;
     if (gap > LATE) row.late += 1;

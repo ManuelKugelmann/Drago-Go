@@ -268,7 +268,7 @@ test('sounds: every tune stays inside the scale and is shorter than a second', (
 });
 
 import { LAST_DETAIL } from '../src/fidelity.js';
-import { MIN_FRAMES, SLOW_FRAME_MS, STEPS, WINDOW, isSlow, watchPictures } from '../src/map/quality.js';
+import { AWAY_MS, SLOW_FRAME_MS, STEPS, WINDOW, isFarTooSlow, isSlow, watchPictures } from '../src/map/quality.js';
 
 test('quality: steady slow frames count as stutter, smooth frames and single long gaps do not', () => {
     assert.equal(isSlow(Array(WINDOW).fill(16.7)), false);
@@ -282,7 +282,7 @@ test('quality: steady slow frames count as stutter, smooth frames and single lon
     assert.equal(isSlow(Array(5).fill(125)), false, 'too few to judge');
 });
 
-test('quality: two slow spells in a row are one step down, and at the last step nobody asks any more', () => {
+test('quality: two slow spells in a row, or one that is far too slow, are one step down, and at the last step nobody asks any more', () => {
     const steps = (each, seconds, from = 0) => {
         let step = from, asked = 0;
         const add = watchPictures(() => { asked += 1; return ++step; }, from);
@@ -295,8 +295,16 @@ test('quality: two slow spells in a row are one step down, and at the last step 
     assert.equal(steps(45, 6), 1);
     assert.equal(steps(45, 60), LAST_DETAIL);
     assert.equal(steps(45, 60, LAST_DETAIL), 0);
-    assert.equal(steps(390, MIN_FRAMES), 1, 'three pictures a second count as well');
-    assert.equal(steps(500, 60), 0, 'the app was away');
+    assert.equal(steps(60, 4), 0, 'too slow, but it may be over in a moment');
+    assert.equal(steps(90, 4), 0, 'one heavy moment costs a good phone nothing');
+    assert.equal(steps(90, 4, 1), 1, 'far too slow, and not the first step: one spell is enough');
+    assert.equal(steps(90, 11), LAST_DETAIL, 'ten seconds down to the last step');
+    for (const each of [390, 500, 1000]) assert.equal(steps(each, 40), LAST_DETAIL, `one picture in ${each} ms counts as well`);
+    assert.equal(steps(AWAY_MS, 60), 0, 'the app was away');
+    const calls = [], add = watchPictures(() => calls.push(1));
+    for (let i = 0; i < 400; i++) add(i % 50 ? 17 : 1500);
+    assert.equal(calls.length, 0, 'a smooth phone that stumbles now and then');
+    assert.ok(isFarTooSlow(Array(8).fill(100)) && !isFarTooSlow(Array(8).fill(60)));
 });
 
 test('quality: there is a step for every level of detail, and none shows more than the one before', () => {

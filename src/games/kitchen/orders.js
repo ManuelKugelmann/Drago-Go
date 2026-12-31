@@ -62,10 +62,10 @@ const listed = (random, a, b, set, goods = GOODS.all) => { const one = goodFor(r
 const CORE = [2, 5, 10];
 const factor = (random) => integer(random, 3, 9);
 const counted = (target, ask, how, set = 'pieces') => ({ unit: 'pieces', target, ask, how, set });
-const paired = (all, there) => counted(all - there, `${there} sind schon drin, ${all} sollen es sein`, pairWhy(there, all), all > 20 ? 'pieces' : 'few');
+const paired = (all, there) => ({ there, ...counted(all - there, `${there} sind schon drin, ${all} sollen es sein`, pairWhy(there, all), all > 20 ? 'pieces' : 'few') });
 const oneOf = (random, count, price) => buys(price * 100, `${count} ${pick(random, GOODS.dear)} kosten ${euros(count * price * 100)}. Was kostet eins davon?`, divideWhy(count * price, count), 'euros');
 
-// kind -> { unit, target, ask: what is to be worked out, how: the way to it (how.js), set: the scoops where it is not those of the unit, plain: nothing to work out }
+// kind -> { unit, target, ask: what is to be worked out, how: the way to it (how.js), set: the scoops where it is not those of the unit, plain: nothing to work out, there: what the words say is in the pot already }
 const KINDS = {
     pieces: (random, { most }) => { const target = integer(random, 6, Math.min(20, most)); return { unit: 'pieces', target, ask: whole(target), set: 'few', plain: true }; },
     // number pairs: what is there and what is missing

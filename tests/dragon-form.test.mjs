@@ -209,6 +209,7 @@ test('dev pages: how smoothly something ran', () => {
     assert.equal(paceLine('1 Drache', found), '1 Drache: 91 Bilder/s, 5 % zu spät, 2,0 bis 2,0 ms');
     assert.equal(paceLine('1 Drache', paceOf([20, 20], [])), '1 Drache: 50 Bilder/s, 0 % zu spät');
     assert.equal(placeLine('Karte', 1234, paceOf([20, 20], []), 1), 'Karte: nach 1,2 s da, 50 Bilder/s, 0 % zu spät, längstes 20 ms, Stufe 1');
+    assert.equal(placeLine('Küche', 800, paceOf([100, 100], []), 0, { after: 14100, found: paceOf([25, 25], []), step: '2' }), 'Küche: nach 0,8 s da, 10 Bilder/s, 0 % zu spät, längstes 100 ms, Stufe 0; 14 s später Stufe 2: 40 Bilder/s');
     assert.equal(firstLine(240.4), 'Als er kam, stand das Bild höchstens 240 ms');
     assert.equal(firstLine(0), 'Er kam nicht');
     assert.equal(placeLine('Karte', 1234, null, 0), 'Karte: nach 1,2 s da, kein Bild, Stufe 0');
