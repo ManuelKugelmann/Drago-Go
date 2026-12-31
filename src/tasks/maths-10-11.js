@@ -39,6 +39,10 @@ const arc = ([, top, bottom]) => `${top > 1 ? top : ''}π${bottom > 1 ? `/${bott
 export function radians(random) {
     const at = integer(random, 0, ARCS.length - 1), right = ARCS[at], near = [at - 1, at + 1, at + 2, at - 2].filter((one) => ARCS[one]).map((one) => ARCS[one]);
     const why = right[0] % 180 ? `180° sind π. Und ${right[0]}/180 = ${right[1]}/${right[2]}.` : `180° sind π, 360° sind 2π.`;
+    if (!integer(random, 0, 2)) { // how long the arc over that angle is
+        const [degrees, top, bottom] = right, times = integer(random, 1, Math.floor(24 / bottom)), radius = bottom * times;
+        return typed(`Radius ${radius}${GAP}cm, Winkel ${degrees}°.  Bogen = ? · π cm`, top * times, `${degrees}° sind im Bogenmaß ${arc(right)}. Der Bogen ist Winkel mal Radius: ${arc(right)} · ${radius} = ${top * times === 1 ? '' : top * times}π.`);
+    }
     if (integer(random, 0, 1)) return tapped(random, `${right[0]}° im Bogenmaß = ?`, arc(right), near.map(arc), why);
     return tapped(random, `${arc(right)} in Grad = ?`, `${right[0]}°`, near.map(([degrees]) => `${degrees}°`), why);
 }

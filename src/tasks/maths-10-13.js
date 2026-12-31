@@ -3,7 +3,7 @@
 import { SIGNIFICANCE } from '../data/tasks/maths-significance.js';
 import { tapped, typed } from './answers.js';
 import { integer, pick, shuffled } from './chance.js';
-import { MINUS } from './notation.js';
+import { MINUS, whole } from './notation.js';
 import { derivedFigure } from './written-figures.js';
 
 const GAP = '\u00a0', HIGH = '⁰¹²³⁴⁵⁶⁷⁸⁹', many = (number) => (number > 1 ? number : ''), signed = (one) => (one < 0 ? `${MINUS}${-one}` : `${one}`);
@@ -11,7 +11,9 @@ const GAP = '\u00a0', HIGH = '⁰¹²³⁴⁵⁶⁷⁸⁹', many = (number) => (
 const PERIODS = { 1: '2π', 2: 'π', 3: '2π/3', 4: 'π/2' };
 export function waves(random) {
     const a = integer(random, 2, 9), b = integer(random, 1, 4), up = integer(random, 0, 9), f = `f(x) = ${a} · sin(${many(b)}x)`;
-    if (integer(random, 0, 1)) return typed(`${f}${up ? ` + ${up}` : ''};  größter Wert`, a + up, `Der Sinus wird höchstens 1: ${a} · 1${up ? ` + ${up}` : ''} = ${a + up}.`);
+    const way = integer(random, 0, 3), moved = `${f}${up ? ` + ${up}` : ''}`;
+    if (way === 0) return tapped(random, `${moved};  kleinster Wert = ?`, whole(up - a), up ? [whole(-a), whole(up + a), whole(-up - a)] : ['0', whole(a), `${MINUS}1`], `Der Sinus ist mindestens ${MINUS}1: ${a} · (${MINUS}1)${up ? ` + ${up}` : ''} = ${whole(up - a)}.`);
+    if (way === 1) return typed(`${moved};  größter Wert`, a + up, `Der Sinus wird höchstens 1: ${a} · 1${up ? ` + ${up}` : ''} = ${a + up}.`);
     return tapped(random, `${f};  Periode = ?`, PERIODS[b], shuffled(random, ['4π', ...Object.values(PERIODS)].filter((one) => one !== PERIODS[b])), b === 1 ? 'Der Sinus wiederholt sich alle 2π. Die Zahl davor ändert nur die Höhe.' : `Mit ${b}x läuft er ${b}-mal so schnell: 2π geteilt durch ${b}.`);
 }
 

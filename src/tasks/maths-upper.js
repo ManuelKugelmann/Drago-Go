@@ -1,6 +1,6 @@
 // Maths of the Gymnasium from grade 7 up, as far as it fits a quick answer. Each generator takes (random)
 // and returns a task. Where a topic sits in the LehrplanPLUS is noted in src/data/curriculum.js.
-import { integer, pick } from './chance.js';
+import { integer, pick, shuffled } from './chance.js';
 import { typed, tapped } from './answers.js';
 import { MINUS, whole, decimal } from './notation.js';
 import { areaFigure, slopeFigure, squareFigure, turnFigure, valueFigure } from './graph-figures.js';
@@ -107,10 +107,11 @@ export function rightTriangleRatio(random) {
     return tapped(random, `Gegenkathete ${opposite}, Ankathete ${adjacent}, Hypotenuse ${hypotenuse}.  ${name} α = ?`, ratios[name], Object.values(ratios), `${{ sin: 'sin = Gegenkathete : Hypotenuse', cos: 'cos = Ankathete : Hypotenuse', tan: 'tan = Gegenkathete : Ankathete' }[name]}, also ${ratios[name]}.`, sidesFigure([adjacent, opposite], [`${adjacent}`, `${opposite}`, `${hypotenuse}`, 'α']));
 }
 
-// 16 hoch ½, 27 hoch ⅓: a root written as a power. 8 hoch ⅔: that root, and then squared.
+// 16 hoch ½, 27 hoch ⅓: a root written as a power. 8 hoch ⅔: that root, and then squared. 16 hoch −½: one divided by the root.
 export function rootPower(random) {
     const [base, sign, parts, root, times = 1] = pick(random, ROOT_POWERS), found = Array(parts).fill(root).join(' · '), question = `${whole(base)} hoch ${sign} = ?`;
     if (times > 1) return tapped(random, question, whole(root ** times), [root, root * times, base / parts, root ** times + 1].filter(Number.isInteger).map(whole), `Erst die ${parts}. Wurzel: ${found} = ${whole(base)}, also ${root}. Dann hoch ${times}: ${Array(times).fill(root).join(' · ')} = ${whole(root ** times)}.`);
+    if (root <= 12 && !integer(random, 0, 2)) return tapped(random, `${whole(base)} hoch ${MINUS}${sign} = ?`, `1/${root}`, shuffled(random, [whole(-root), `1/${base}`, `1/${root + 1}`]).slice(0, 2), `Hoch ${sign} ist die ${parts}. Wurzel, also ${root}. Das Minus stellt sie unter den Bruchstrich: 1/${root}.`);
     const wrong = [base / parts, root + 1, root * 2, root - 1].filter((each) => Number.isInteger(each) && each > 0);
     return tapped(random, question, whole(root), wrong.map(whole), `Hoch ${sign} heißt: die ${parts}. Wurzel. ${found} = ${whole(base)}, also ${root}.`, parts === 2 ? rootFigure(root, whole(base)) : null);
 }

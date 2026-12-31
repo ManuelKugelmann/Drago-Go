@@ -181,7 +181,8 @@ export function vertexFirst(random) {
 // by the quarters of a wave it is ahead of sin(x)
 const STARTS = ['Höhe, Mitte, Länge und der Wert bei x = 0 verraten den Term.', 'Und bei x = 0? Dort ist sie ganz oben. Bei sin(x) wäre sie dort in der Mitte.', 'Rechts von x = 0 geht sie zuerst nach unten. Bei sin(x) ginge es dort nach oben.', 'Und bei x = 0? Dort ist sie ganz unten. Bei sin(x) wäre sie dort in der Mitte.'];
 export function highMiddleLong(random) {
-    const [one, last] = shuffled(random, WAVES), wrong = ({ term }) => shuffled(random, WAVES.filter((other) => other.term !== term)).slice(0, 2).map((other) => other.term), [high, fast, up, ahead] = one.numbers;
+    const [one, last] = shuffled(random, WAVES.filter(({ term }) => term !== 'sin(x)')), // that one the others are compared with
+        wrong = ({ term }) => shuffled(random, WAVES.filter((other) => other.term !== term)).slice(0, 2).map((other) => other.term), [high, fast, up, ahead] = one.numbers;
     return {
         key: one.term,
         steps: [

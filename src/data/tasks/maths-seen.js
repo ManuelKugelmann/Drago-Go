@@ -45,18 +45,14 @@ export const STICKS = [{ form: 'squares', first: 4, more: 3 }, { form: 'triangle
 export const NETS = ['#.../####/#...', '#.../####/.#..', '#.../####/..#.', '#.../####/...#', '.#../####/.#..', '.#../####/..#.', '###../..###', '##../.###/.#..', '##../.###/..#.', '##../.###/...#', '##../.##./..##'];
 export const NOT_NETS = ['#..../#####', '.#.../#####', '..#../#####', '#.#./####', '#..#/####', '#../###/#.#', '###./#.##', '##.../.####'];
 
+/** By the quarters of a wave a curve is ahead of sin(x): its sign, its name, what is to be seen at x = 0. */
+const STARTS = [['', 'sin', 'geht es aus der Mitte hinauf'], ['', 'cos', 'ist sie ganz oben'], ['−', 'sin', 'geht es aus der Mitte hinunter'], ['−', 'cos', 'ist sie ganz unten']];
+const HEIGHTS = [[1, 0], [1, 1], [1, 2], [1, -1], [1, -2], [2, 0], [2, 1], [2, -1], [3, 0]]; // how high, how far moved up: never further than 3 from the axis; one that goes so far is never fast, too: it would leave no room for the numbers beside it
+const LONGEST_TERM = 15; // letters, for a choice
+const signed = (number) => `${number < 0 ? '−' : ''}${Math.abs(number)}`;
 /** Sine curves (tasks/maths-curves.js); numbers: how high, how fast, moved up, quarters of a wave ahead. */
-export const WAVES = [
-    { term: '2 · sin(x)', numbers: [2, 1, 0, 0], why: 'Sie schwingt zwischen −2 und 2, und eine Welle ist 2π lang' }, { term: '3 · sin(x)', numbers: [3, 1, 0, 0], why: 'Sie schwingt zwischen −3 und 3, und eine Welle ist 2π lang' },
-    { term: 'sin(2 · x)', numbers: [1, 2, 0, 0], why: 'Sie schwingt zwischen −1 und 1, und eine Welle ist nur π lang' }, { term: 'cos(x)', numbers: [1, 1, 0, 1], why: 'Bei x = 0 ist sie ganz oben, und eine Welle ist 2π lang' },
-    { term: 'sin(x) + 2', numbers: [1, 1, 2, 0], why: 'Sie schwingt zwischen 1 und 3, ist also um 2 nach oben verschoben' }, { term: 'sin(x) + 1', numbers: [1, 1, 1, 0], why: 'Sie schwingt zwischen 0 und 2, ist also um 1 nach oben verschoben' },
-    { term: 'sin(x) − 1', numbers: [1, 1, -1, 0], why: 'Sie schwingt zwischen −2 und 0, ist also um 1 nach unten verschoben' },
-    { term: 'sin(x) − 2', numbers: [1, 1, -2, 0], why: 'Sie schwingt zwischen −3 und −1, ist also um 2 nach unten verschoben' }, { term: '2 · cos(x)', numbers: [2, 1, 0, 1], why: 'Bei x = 0 ist sie ganz oben, und sie schwingt zwischen −2 und 2' },
-    { term: '3 · cos(x)', numbers: [3, 1, 0, 1], why: 'Bei x = 0 ist sie ganz oben, und sie schwingt zwischen −3 und 3' }, { term: 'cos(2 · x)', numbers: [1, 2, 0, 1], why: 'Bei x = 0 ist sie ganz oben, und eine Welle ist nur π lang' },
-    { term: 'cos(x) + 1', numbers: [1, 1, 1, 1], why: 'Bei x = 0 ist sie ganz oben, und sie schwingt zwischen 0 und 2' }, { term: 'cos(x) − 1', numbers: [1, 1, -1, 1], why: 'Bei x = 0 ist sie ganz oben, und sie schwingt zwischen −2 und 0' },
-    { term: '−sin(x)', numbers: [1, 1, 0, 2], why: 'Sie schwingt zwischen −1 und 1 und geht von x = 0 an zuerst nach unten' }, { term: '−cos(x)', numbers: [1, 1, 0, 3], why: 'Bei x = 0 ist sie ganz unten, und sie schwingt zwischen −1 und 1' },
-    { term: '2 · sin(x) + 1', numbers: [2, 1, 1, 0], why: 'Sie schwingt zwischen −1 und 3: Die Mitte liegt bei 1, und von dort geht es 2 hoch und 2 tief' },
-    { term: '2 · sin(x) − 1', numbers: [2, 1, -1, 0], why: 'Sie schwingt zwischen −3 und 1: Die Mitte liegt bei −1, und von dort geht es 2 hoch und 2 tief' },
-    { term: '2 · sin(2 · x)', numbers: [2, 2, 0, 0], why: 'Sie schwingt zwischen −2 und 2, und eine Welle ist nur π lang' }, { term: 'sin(2 · x) + 1', numbers: [1, 2, 1, 0], why: 'Sie schwingt zwischen 0 und 2, und eine Welle ist nur π lang' },
-    { term: 'sin(2 · x) − 1', numbers: [1, 2, -1, 0], why: 'Sie schwingt zwischen −2 und 0, und eine Welle ist nur π lang' },
-];
+export const WAVES = STARTS.flatMap(([sign, name, there], ahead) => HEIGHTS.flatMap(([high, up]) => (high + Math.abs(up) > 2 ? [1] : [1, 2]).map((fast) => ({
+    term: `${sign}${high > 1 ? `${high} · ` : ''}${name}(${fast > 1 ? `${fast} · ` : ''}x)${up ? ` ${up < 0 ? '−' : '+'} ${Math.abs(up)}` : ''}`,
+    numbers: [high, fast, up, ahead],
+    why: `Sie schwingt zwischen ${signed(up - high)} und ${signed(up + high)}, eine Welle ist ${fast > 1 ? 'nur π' : '2π'} lang, und bei x = 0 ${there}`,
+})))).filter(({ term }) => term.length <= LONGEST_TERM);
