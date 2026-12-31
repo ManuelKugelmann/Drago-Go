@@ -8,6 +8,7 @@ import { LIGHTS } from '../data/light.js';
 import { BOARD_Z } from '../data/schoolway.js';
 import { fitWords } from '../fit-words.js';
 import { greeter } from '../greeter.js';
+import { appear } from '../kit/appear.js';
 import { signsFor } from '../kit/grounded.js';
 import { speaks } from '../kit/speaks.js';
 import { blendLight } from '../map/three/sunlit.js';
@@ -16,6 +17,7 @@ import { createMeadow } from './meadow.js';
 import { asSignpost } from '../signpost.js';
 import { darkNow } from '../sunset.js';
 
+const PATIENCE_MS = 2500; // for the place and the dragon, before the question comes without them
 const PLACE_RESTS = 33; // ms from picture to picture while the dragon only breathes
 const TUFT_Z = 3; // the grass at the foot of the wall stands nearer than the wall itself
 const BESIDE = '(min-width: 480px) and (max-height: 480px), (min-aspect-ratio: 5/4) and (min-height: 481px)'; // wider than high, as in asking.css
@@ -46,7 +48,8 @@ export function openAsking() {
     const spot = panel.querySelector('.asking-dragon'), bubble = panel.querySelector('.asking-say'), $world = () => panel.querySelector('.asking-world');
     const refit = new ResizeObserver(() => fitWords(bubble));
     refit.observe(bubble);
-    let live = null, place = null;
+    let live = null, place = null, placed;
+    const lies = new Promise((go) => { placed = go; }); // how the place can be shown is known
     document.body.append(panel);
 
     /** Where the dragon stands while it asks: on top of the wall, or beside it where the window is wider than high. px of its feet, its height, and what it stands on. */
@@ -64,7 +67,7 @@ export function openAsking() {
         return [x + tall * 0.12 - left, y - tall * 0.62 - top];
     });
 
-    function goFlat() { place = null; panel.classList.remove('deep', 'waits'); for (const thing of panel.querySelectorAll('.asking-wall, .asking-tufts')) thing.style.translate = ''; }
+    function goFlat() { place = null; placed(); panel.classList.remove('deep', 'waits'); for (const thing of panel.querySelectorAll('.asking-wall, .asking-tufts')) thing.style.translate = ''; }
     createMeadow(panel.querySelector('.asking-place'), { light, column: () => { const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = $world(); return { left, top, width, height }; }, lost: goFlat, turned: () => place?.stand(...home()) }).then((made) => {
         if (!made) return goFlat();
         if (!panel.isConnected) return made.leave();
@@ -75,6 +78,7 @@ export function openAsking() {
         panel.classList.add('deep');
         panel.classList.remove('waits');
         balloon.again();
+        placed();
     }).catch((error) => { console.warn(error); goFlat(); });
 
     /** Draws the place; the things that lie over it move with the eye like everything at their distance. -> for how many ms it wants no new picture */
@@ -84,12 +88,14 @@ export function openAsking() {
         return PLACE_RESTS;
     }
     // the question can be answered without the dragon, too
-    Promise.all([greeter(), import('../dragons/canvas.js')]).then(([{ dragon, growth }, { mountDragon }]) => {
+    const comes = Promise.all([greeter(), import('../dragons/canvas.js')]).then(([{ dragon, growth }, { mountDragon }]) => {
         if (!panel.isConnected) return;
         live = mountDragon(spot, dragon, { mood: 'happy', growth, ground: true, look: 'child', place: { name: 'meadow', much: light.thrown }, onPaint: painted });
         live.action('talk', { seconds: 2 });
         balloon.again(); // only now it is known where its mouth is
     }).catch((error) => console.warn(error));
+    // what was seen before stays until all is there; when that takes too long, the answers are there without the place, which comes under them later
+    appear(panel, Promise.race([Promise.all([lies, comes]), new Promise((go) => { setTimeout(go, PATIENCE_MS); })]).then(() => panel.classList.remove('waits')));
 
     const say = (hint) => {
         bubble.querySelector('p').textContent = hint;
