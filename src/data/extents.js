@@ -52,6 +52,7 @@ export const EXTENTS = {
     'encounter/barley-low': plant(thin(0.72, 0.45)),
     'encounter/poppies': plant(thin(0.7)),
     'encounter/grass': plant(thin(0.54)),
+    'base/hang-1': plant({ foot: 0.5, deep: 0.3, tall: 1, sunk: 0, runs: 0, shade: 0, soft: 0.5 }), // it hangs, and has no foot
     'encounter/flowers': plant(thin(0.65)),
     'plants/fern': shrub(0.75), 'plants/fern-2': shrub(0.8),
     'plants/dwarf-pine': shrub(0.54), 'plants/heather': shrub(0.8), 'plants/heather-2': shrub(0.8),
@@ -59,6 +60,8 @@ export const EXTENTS = {
     'plants/dry-shrub': plant(thin(0.5, 0.9)), 'plants/dry-shrub-2': plant(thin(0.5, 0.9)),
     'plants/frost-grass': plant(thin(0.54)),
     'plants/anemones': plant(thin(0.64, 0.5)),
+    'sprites/clover': shrub(0.76), 'sprites/fern': shrub(0.7), 'adventure/spot-leaf-tangle': shrub(0.66), 'sprites/grass-seed': plant(thin(0.46)), 'sprites/grass-tall': plant(thin(0.46)),
+    'sprites/valley-mushroom': plant(thin(0.66, 0.8)), 'sprites/valley-mushrooms': plant(thin(0.85, 0.8)),
     'adventure/berry-bush-empty-2': shrub(0.86), 'adventure/snow-bush-empty-2': shrub(0.86), 'adventure/desert-bush-empty-2': plant({ ...built, foot: 0.12, deep: 1, tall: 0.9, shade: 0.7 }),
     'garden/plant-1': plant(thin(0.57)),
     'garden/plant-2': plant(thin(0.71)),

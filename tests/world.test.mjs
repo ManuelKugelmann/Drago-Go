@@ -171,7 +171,7 @@ test('it leaps out of its nest over the rim, is as tall as its place wants on bo
 test('close up nothing stands in the way of the dragon but something small before its toes', () => {
     for (const { id, world: { flight, things } } of ALL) for (const thing of things) {
         const byFeet = thing.close && thing.height < 0.4 && thing.z > flight.front[2] && thing.z < flight.front[2] + 0.4;
-        assert.ok(byFeet || Math.abs(thing.x) > 1.2, `${id}: ${thing.art} stands on the way`);
+        assert.ok(byFeet || Math.abs(thing.x) > 1.2 || thing.y > 2 * TALL, `${id}: ${thing.art} stands on the way`);
     }
 });
 
@@ -194,6 +194,12 @@ test('at home it looks towards the middle, before the child to the right, on its
     assert.ok(comes.x < 0 && comes.z > 0 && leaves.x > 0 && leaves.z < 0);
     const near = { at: [2, 0, front[2] + 1], tall: 1 };
     assert.ok(wayOn(near, front, 1.6, true).z > 0); // from behind the front, too, it shows the child its face
+});
+
+test('a cavern that is another one inside than seen from outside has the same rock, and its dragons and things the same places', () => {
+    const inside = ROOMS.filter((room) => room.inside);
+    assert.equal(new Set(inside.map((room) => room.inside)).size, inside.length); // no two look alike
+    for (const { id, view, inside: within } of inside) for (const part of ['picture', 'flight', 'homes', 'stands']) assert.equal(WORLDS[within]?.[part], WORLDS[view][part], `${id}: ${part}`);
 });
 
 test('to a dragon in bed the camera comes on the line on which the painter saw it, shows it as low as one that has come, and nothing beyond the painting', () => {

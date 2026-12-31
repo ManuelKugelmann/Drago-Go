@@ -536,7 +536,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             const keeps = id === EGG_PLACE.room && hatchery.lies();
             const next = await visitCavern({
                 host: screen, overview: hollow, from: hollow.camera, to: () => nearShot(doors[id], ...size()),
-                sign, world: keeps ? brooding(WORLDS[room.view], EGG_PLACE) : WORLDS[room.view], name: room.name, dark, onPick: (friend) => tapDragon(friend), onThing: useThing,
+                sign, world: keeps ? brooding(WORLDS[room.view], EGG_PLACE) : WORLDS[room.inside ?? room.view], name: room.name, dark, onPick: (friend) => tapDragon(friend), onThing: useThing,
                 onLook: () => learnt('look'), onLeave: stepBack,
             });
             if (!next) { way.hidden = false; showLedge(); return false; }

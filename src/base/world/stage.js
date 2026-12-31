@@ -152,7 +152,7 @@ export async function createWorldStage(canvas, world, arrival) {
             const image = pictures.get(thing.art);
             if (!image || Boolean(thing.close) !== near) continue;
             if (!share) { stage.remove(`shadow${index}`); stage.remove(`thing${index}`); continue; }
-            const height = thing.height * share, width = height * shapeOf(image), at = [thing.x, 0, thing.z];
+            const height = thing.height * share, width = height * shapeOf(image), at = [thing.x, thing.y ?? 0, thing.z];
             const { shade, sheet } = rootedIn(thing.art, height);
             if (shade) stage.sheet(`shadow${index}`, shadowSheet({ at, width, height, sun: FROM_ABOVE, shade }));
             stage.sheet(`thing${index}`, { ...sheet, at, width, height, picture: image, light: thing.light ?? null, onTop: true, form: deep && fidelity() !== 'light' ? formOfPicture(image, thing.art) : null, haze: hazeAt(thing.z) });
