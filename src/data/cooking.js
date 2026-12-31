@@ -12,7 +12,7 @@ export const FIRES = [
 export const WATERS = [
     { from: 2, chapter: 'math:times', each: [2, 3, 4, 5] },
     { from: 3, chapter: 'math:litres', ml: [[500, 250], [400, 200], [600, 200], [300, 100], [400, 100], [750, 250], [450, 150]] },
-    { from: 4, chapter: 'math:everydayFractions', ml: [[500, 250], [750, 250], [250, 125], [500, 125]], said: [['½ Liter', '¼ Liter'], ['¾ Liter', '¼ Liter'], ['¼ Liter', '⅛ Liter'], ['½ Liter', '⅛ Liter']] },
+    { from: 4, chapter: 'math:everydayFractions', ml: [[500, 250], [750, 250], [1000, 250], [1000, 500]], said: [['½ Liter', '¼ Liter'], ['¾ Liter', '¼ Liter'], ['1 Liter', '¼ Liter'], ['1 Liter', '½ Liter']] }, // no eighths: the curriculum names halves and quarters
     { from: 5, chapter: 'math:divide', ml: [[600, 200], [750, 250], [800, 200], [900, 300], [500, 125]], said: [['0,6 Liter', '0,2 Liter'], ['0,75 Liter', '0,25 Liter'], ['0,8 Liter', '0,2 Liter'], ['0,9 Liter', '0,3 Liter'], ['0,5 Liter', '0,125 Liter']] },
 ];
 
