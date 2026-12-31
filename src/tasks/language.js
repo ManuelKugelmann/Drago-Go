@@ -43,7 +43,7 @@ const meansOf = new Map(Object.entries(MEANS).map(([id, words]) => [LANGUAGE_KIN
 ])]));
 const rules = Object.assign({}, ...Object.values(RULES));
 const large = (word) => word[0].toUpperCase() + word.slice(1);
-const numbersOf = new Map([LANGUAGE_KINDS.numberWord, LANGUAGE_KINDS.italianNumber].map((kind) => [kind, new Map(kind.items.filter(({ said }) => !said).map(({ word, forms }) => [Number(forms[0]), word]))]));
+const numbersOf = new Map([LANGUAGE_KINDS.numberWord, LANGUAGE_KINDS.italianNumber].map((kind) => [kind, new Map(kind.items.filter(({ asks }) => !asks).map(({ word, forms }) => [Number(forms[0]), word]))]));
 // What the lines about an answer are filled in with.
 function factsOf(kind, item, answer) {
     const text = item.text ?? '';
@@ -112,6 +112,15 @@ function evenly(random, kind, items) {
     return items.filter((item) => item.group === group);
 }
 
+// The other way round (kind.turned): the group is named, and one of three words belongs to it. The two beside it come out of two other groups, and neither belongs to this one as well.
+function wordOfGroup(random, kind, items, item) {
+    const foreign = shuffled(random, items.filter(({ group, also }) => group !== item.group && !also?.includes(item.group)));
+    const wrong = [foreign[0], foreign.find(({ group }) => group !== foreign[0].group)], more = foreign.filter((each) => !wrong.includes(each));
+    const task = dealt(random, filled(kind.turned, item), item.text, [...wrong, ...more].map(({ text }) => text)), said = (text) => meansOf.get(kind).get(text);
+    const beside = task.choices.filter((text) => text !== item.text).map((text) => `${text} = ${said(text)}`);
+    return { ...task, why: `${item.text} = ${said(item.text)}. Die anderen: ${beside.join(', ')}.`, hint: `Eins davon heißt auf Deutsch „${said(item.text)}“.` };
+}
+
 const SHAPES = {
     gap: { pool: bandOf, task: fromForms },
     pick: { pool: bandOf, task: fromForms },
@@ -119,6 +128,7 @@ const SHAPES = {
         pool: bandOf,
         task(random, kind, items) {
             const item = pick(random, kind.even ? evenly(random, kind, items) : items);
+            if (kind.turned && random() < HALF) return wordOfGroup(random, kind, items, item);
             const question = filled(kind.question, item), why = explained(kind, item, item.group);
             // a group that is right for this item, too (item.also), counts as right where all groups are shown,
             // and is never dealt as a wrong answer where only some are

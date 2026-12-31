@@ -183,7 +183,7 @@ const ABROAD = `Apfel | apple | mela
     Zitrone | lemon | limone
     Milch | milk | latte
     +Pilz | mushroom | fungo
-    +Zwiebel | onion | cipolla
+    Zwiebel | onion | cipolla
     +Pfanne | pan | padella
     Birne | pear | pera
     +Waage | - | bilancia
@@ -227,8 +227,8 @@ const ABROAD = `Apfel | apple | mela
     Kartoffel | potato | patata
     Tomate | tomato | pomodoro
     Orange | - | arancia
-    +Pflaume | plum | prugna
-    +Pfirsich | peach | pesca
+    Pflaume | plum | prugna
+    Pfirsich | peach | pesca
     +Brezel | pretzel | -
     +Schürze | apron | grembiule
     +Kessel | kettle | bollitore

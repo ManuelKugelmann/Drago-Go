@@ -35,18 +35,19 @@ function itemRows(kind, id, grades) {
     if (kind.shape === 'translate') {
         return kind.lists.flat().map((word) => ({ ref: `${id}/${word.de}`, question: filled(kind.question, word), right: word[kind.field], wrong: [], also: word.also?.[kind.field] ?? [], grades: asked(word) }));
     }
-    return kind.items.map((item) => {
+    const turned = kind.turned ? kind.items.map((item) => ({ ref: `${id}/turned/${item.text}`, question: filled(kind.turned, item), right: item.text, wrong: [], also: [], grades: asked(item) })) : [];
+    return [...turned, ...kind.items.map((item) => {
         const question = questionOf(kind, item), row = { ref: `${id}/${item.asks ? question : nameOf(item)}`, question, also: item.also ?? [], grades: asked(item) };
         if (kind.shape === 'sort') return { ...row, right: item.group, hint: hinted(kind, item, item.group), why: explained(kind, item, item.group), wrong: kind.groups.filter((group) => group !== item.group && !row.also.includes(group)) };
         const [right, ...wrong] = item.forms;
         if (kind.shape === 'picture') row.picture = item.picture;
         return { ...row, right, hint: hinted(kind, item, right), why: explained(kind, item, right), wrong: [...wrong, ...(MORE[id]?.get(item.word ?? item.text) ?? [])] };
-    });
+    })];
 }
 
 const languageLists = LANGUAGES.flatMap((subject) => Object.entries(LANGUAGE_KINDS).map(([id, kind]) => ({ id, kind, grades: gradesOf(subject, id) })).filter(({ grades }) => grades.length).map(({ id, kind, grades }) => ({
     id, subject, whole: true, name: KIND_NAMES[id], source: kind.source,
-    note: { translate: 'Falsch daneben stehen andere Wörter derselben Liste.', picture: 'Falsch daneben steht oft auch das Wort zu einem anderen Bild.' }[kind.shape] ?? '',
+    note: { translate: 'Falsch daneben stehen andere Wörter derselben Liste.', picture: 'Falsch daneben steht oft auch das Wort zu einem anderen Bild.' }[kind.shape] ?? (kind.turned ? 'Steht ein Wort als Antwort da, so stehen falsch daneben Wörter aus zwei anderen Gruppen.' : ''),
     rows: () => itemRows(kind, id, grades),
 })));
 

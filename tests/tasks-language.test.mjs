@@ -48,6 +48,7 @@ function rightAnswer(question, subject) {
         for (const sentence of TENSE_SENTENCES) for (const key in sentence) if (sentence[key] === quoted(question)) return [kind, names[key]];
     }
     if (question.startsWith('Welches Wort ist richtig geschrieben?')) return ['spelling', null];
+    if (question.startsWith('Welches Wort gehört zu')) return [subject === 'italian' ? 'italianTopic' : 'topic', null];
     if (question.startsWith('Welches Wort passt?')) {
         const german = CASE_GAPS.find((entry) => entry.text === afterGap(question));
         if (german) return ['caseGap', german.forms[0]];
@@ -71,6 +72,7 @@ function kindsIn(subject, grade) {
         assertChoiceTask(task);
         const [kind, answer] = rightAnswer(task.question, subject);
         if (kind === 'spelling') assert.ok(SPELLINGS.some((entry) => entry.forms[0] === task.answer && entry.from <= grade && (entry.from > 4 || grade <= entry.from + 2)), task.answer);
+        else if (answer === null) assert.equal(LANGUAGE_KINDS[kind].items.find(({ text }) => text === task.answer).group, quoted(task.question), task.answer);
         else assert.equal(task.answer, answer, task.question);
         kinds.add(kind);
     }

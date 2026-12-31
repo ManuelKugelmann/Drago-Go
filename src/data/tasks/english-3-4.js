@@ -5,6 +5,7 @@
 // congratulating, hobbies), 4.4 Einkaufen (shopping, quantities, money, likes and dislikes) – and that known words are
 // read and simple structures are used. The binding word list is not part of the plan page (it is in the service
 // area), so which single words are asked is our choice within those topics. Rows are our own wording.
+import { nextNumbers, sumsInWords, timesInWords } from './counting.js';
 import { colourDayBack, nextAndBefore, numbersBack } from './turned.js';
 import { PICTURES_ENGLISH, SENTENCES_ENGLISH } from '../pictures.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../words.js';
@@ -46,7 +47,7 @@ export const KINDS = {
     englishPicture: { shape: 'picture', question: 'What is this?', items: PICTURES_ENGLISH, source: FROM_PROFILE },
     englishSentence: { shape: 'picture', question: 'What is true?  {text}', items: SENTENCES_ENGLISH, source: FROM_PROFILE },
     topic: {
-        shape: 'sort', question: 'Wozu gehört „{text}“?', groups: ['Familie', 'Tiere', 'Schule', 'Freizeit', 'Feste', 'Einkaufen'], even: true,
+        shape: 'sort', question: 'Wozu gehört „{text}“?', turned: 'Welches Wort gehört zu „{group}“?', groups: ['Familie', 'Tiere', 'Schule', 'Freizeit', 'Feste', 'Einkaufen'], even: true,
         items: [
             ...topic('Tiere', 'dog cat bird fish horse mouse cow duck sheep pig frog bee lion monkey snake rabbit hen goat donkey elephant tiger bear wolf fox hedgehog squirrel butterfly spider penguin crocodile giraffe kangaroo', { spider: ['Feste'], dog: ['Familie'], cat: ['Familie'], fish: ['Einkaufen', 'Freizeit'], horse: ['Freizeit'] }),
             ...topic('Familie', 'mother father brother sister grandma grandpa baby aunt uncle cousin parents grandparents mum dad son daughter husband wife twins'),
@@ -74,7 +75,7 @@ export const KINDS = {
     },
     numberWord: {
         shape: 'pick', question: 'Welche Zahl ist „{word}“?',
-        items: [...NUMBERS, ...numbersBack('english', NUMBERS)],
+        items: [...NUMBERS, ...numbersBack('english', NUMBERS), ...nextNumbers('english', 4), ...sumsInWords('english'), ...timesInWords('english', 4)],
         source: FROM_PROFILE,
     },
     phrase: {

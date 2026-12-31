@@ -294,7 +294,7 @@ test('every subject has enough to ask, in texts a phone can show', () => {
             for (let i = 0; i < 1500; i++) {
                 const set = newGates({ subject, grade, random, fresh });
                 assert.ok(set.gates.every((text) => text.length <= LONGEST_ANSWER) && set.question.length <= LONGEST_QUESTION);
-                assert.ok(!set.question.endsWith('= ?'), `${subject} ${grade} fell back to a sum`);
+                assert.ok(!/\d.*= \?$/.test(set.question), `${subject} ${grade} fell back to a sum`); // "six + two = ?" is one of the language
                 assert.ok(set.solution.length <= LONGEST_QUESTION + 20 && !set.solution.includes('___'), set.solution);
                 assert.notEqual(set.question + set.gates[set.right], before);
                 before = set.question + set.gates[set.right];

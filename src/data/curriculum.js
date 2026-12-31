@@ -61,7 +61,7 @@ export const LANGUAGE_BY_GRADE = {
         { from: 12, kinds: { spelling: 1, tense: 1, comma: 2, clauseKind: 1, passive: 1, foreignWord: 3, figure: 1, subjunctive: 2, term: 6, styleDevice: 2, register: 2, nominalisation: 2 } },
     ],
     english: [
-        { from: 3, kinds: { words: 3, englishPicture: 2, topic: 2, colourDay: 1, numberWord: 1, phrase: 1 } },
+        { from: 3, kinds: { words: 3, englishPicture: 1.5, topic: 2, colourDay: 1, numberWord: 1.5, phrase: 1 } },
         { from: 4, kinds: { words: 3, englishPicture: 1, englishSentence: 2, topic: 2, colourDay: 1, numberWord: 1, phrase: 2 } },
         { from: 5, kinds: { words: 1, moreWords: 3, grammar: 4, irregularPast: 2 } },
         { from: 6, kinds: { moreWords: 3, grammar: 5, irregularPast: 2, participle: 2 } },
@@ -70,7 +70,7 @@ export const LANGUAGE_BY_GRADE = {
         { from: 11, kinds: { moreWords: 1, upperWords: 4, grammar: 6, irregularPast: 1, participle: 1 } },
     ],
     italian: [
-        { from: 3, kinds: { italianWords: 3, italianPicture: 2, italianTopic: 1, italianColourDay: 1, italianNumber: 1 } },
+        { from: 3, kinds: { italianWords: 3, italianPicture: 1.5, italianTopic: 1.5, italianColourDay: 1, italianNumber: 1.5 } },
         { from: 4, kinds: { italianWords: 3, italianPicture: 1, italianSentence: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2 } },
         { from: 5, kinds: { italianWords: 3, italianPicture: 1, italianSentence: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2, italianArticle: 2 } },
         { from: 6, kinds: { italianWords: 3, italianPicture: 1, italianSentence: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 2, italianPlural: 2, italianVerb: 2 } },
