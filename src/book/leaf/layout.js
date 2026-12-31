@@ -20,7 +20,7 @@ export function leafLayout(land, count, width, height) {
     const box = wide ? { left: width < 900 ? 72 : 88, top: 16, right: width - beside - side, bottom: sheet - FOOT - tag } : { left: side + 6, top: head, right: width - side - 6, bottom: sheet - FOOT - text };
     const broad = box.right - box.left, high = box.bottom - box.top;
     const words = wide ? { left: box.right + 22, top: 64, width: width - side - box.right - 32, height: sheet - FOOT - 72 } : { left: box.left + 2, top: box.bottom + tag + 6, width: broad - 4, height: text - tag - 10 };
-    const written = words.width > 300 ? WRITTEN.large : WRITTEN.plain, left = words.height - written, foot = wide && left > 70 ? { left: words.left, bottom: words.top + words.height, width: words.width, height: Math.min(250, left - 10) } : null;
+    const written = words.width > 300 ? WRITTEN.large : WRITTEN.plain, left = words.height - written, foot = wide && left > 70 ? { left: words.left, bottom: words.top + words.height, width: words.width, height: Math.min(500, left - 24) } : null;
     if (foot) words.height = written;
     const { largest, feet } = (wide ? besides : land.lives.length > 4 ? tiers : rows)(land.lives, broad, high, tag, names);
     const places = feet.map(({ x, ground, y, size, hides = x }, at) => {
