@@ -16,6 +16,7 @@ import { createWalker } from './walker.js';
 import { boxOf } from '../zoom.js';
 import { attachInput } from './input.js';
 import { createHints } from './hints.js';
+import { landInside } from '../../map/outdoors.js';
 import { hourOfPlace, placeOfLand } from '../hour.js';
 import { forQuickEyes } from '../hour-colour.js';
 import { placeOf, themeFor, themeInHour } from './themes.js';
@@ -45,8 +46,8 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     const root = document.createElement('div');
     root.className = 'ride';
     stage.append(root);
-    const theme = themeFor(friend.category), hour = forQuickEyes(hourOfPlace(placeOf(friend.category), time, true), time); // one light on hill, plants and the painting behind
-    const painting = createPainter(theme, hour), ratio = pixelsPerUnit(stage.closest('.game') ?? stage), around = placeOfLand(placeOf(friend.category), time), slider = createSlider(friend, tallFor(friend), { ratio, place: around });
+    const land = landInside(friend.category), theme = themeFor(land), hour = forQuickEyes(hourOfPlace(placeOf(land), time, true), time); // one light on hill, plants and the painting behind
+    const painting = createPainter(theme, hour), ratio = pixelsPerUnit(stage.closest('.game') ?? stage), around = placeOfLand(placeOf(land), time), slider = createSlider(friend, tallFor(friend), { ratio, place: around });
     const walker = createWalker(friend, tallFor(friend), ratio, around);
     const warm = () => { if (root.isConnected && (slider.next() || walker.next())) requestAnimationFrame(warm); }; // one of its pictures a frame, so nothing stops
     requestAnimationFrame(warm);

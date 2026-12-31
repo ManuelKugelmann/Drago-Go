@@ -10,6 +10,7 @@ export function tellSky(weather) { sky = weather; }
 
 const ICY = { ...FAIR, white: 1 };
 let lives = null, home = false;
+const icy = () => lives === 'ice' && !home;
 
 /** Who lives in the valley of the hollow world the child is in on the map (data/hollowWorld.js), null outside. */
 export function tellValley(kind) { lives = kind; }
@@ -17,4 +18,7 @@ export function tellValley(kind) { lives = kind; }
 export function tellHome(is) { home = is; }
 
 /** Where garden, field, market, station and all games lie: in the hollow world, where no season and no weather from outside comes in. Only among the ice dragons snow lies, always: where a game behind a portal there can be white, it is (games/in-snow.js). */
-export const skyInside = () => (lives === 'ice' && !home ? ICY : FAIR);
+export const skyInside = () => (icy() ? ICY : FAIR);
+
+/** kind: of a dragon. -> in whose land a game lies that shows the land of the dragon that goes along: behind a portal of the ice dragons in theirs, whoever goes along. */
+export const landInside = (kind) => (icy() ? 'ice' : kind);

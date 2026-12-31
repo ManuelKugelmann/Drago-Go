@@ -1,5 +1,5 @@
 // A land of the flight behind a portal in the land of the ice dragons, where snow lies on everything. Its snowy pictures are worked out once (kit/snowy.js), best while the child still solves the tasks before the flight.
-// The flight never waits for them: until they are there it stays green, and the next one is white.
+// The flight never waits for them: until they are there, and where a land has no winter, it goes over the land of ice.
 import { artPath } from '../../art.js';
 import { RACE_GROUPS } from '../../data/raceGroups.js';
 import { RACE_LANDS } from '../../data/raceLands.js';
@@ -62,12 +62,12 @@ export async function prepareWhite(kind) {
     made.set(key, pictures);
 }
 
-/** -> { land, pictures } in white, or null: no snow lies, the land has no winter, or its pictures are not there yet (they are for the next flight) */
+/** -> { land, pictures: those worked out, or null where all of them are white already }, or null: no snow lies */
 export function whiteLand(kind) {
     const land = RACE_LANDS[kind];
-    if (!land?.snow || !isWinter(skyInside())) return null;
+    if (!isWinter(skyInside())) return null;
     const pictures = made.get(`${kind} ${wideNow()}`);
-    if (!pictures) { prepareWhite(kind).catch(() => {}); return null; }
+    if (!pictures) { prepareWhite(kind).catch(() => {}); return { land: { ...RACE_LANDS.ice, place: 'ice' }, pictures: null }; }
     const { foot, ...colours } = land.snow;
     return { land: { ...land, sheets: { ...land.sheets, ...colours }, foot, sky: RACE_LANDS.ice.sky, place: 'ice' }, pictures }; // ice: the light of the hour on snow, and ivy in frost
 }

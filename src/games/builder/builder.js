@@ -30,6 +30,7 @@ import { placeOf, themeFor } from './themes.js';
 import { LEAD, backFor, createTrain, followTrain, isStill, isUp, loadPlaces, reload } from './train.js';
 import { weightFor } from './weight.js';
 import { advanceTumble, createTumble, fadeOut, spill } from './tumble.js';
+import { landInside } from '../../map/outdoors.js';
 import { hourOfPlace } from '../hour.js';
 import { createView, spotOf, tileOf, toX, toY } from './view.js';
 import { boxOf, liesSideways, zoomOf } from '../zoom.js';
@@ -162,7 +163,8 @@ function play(root, { friend, grade, random, say, finish, count: inBubble = () =
         const size = Math.round(dragonSize(view.cell));
         wanted = { size, sharp: `${size} ${zoomOf(canvas)}` }; // the dragon is painted for the size it is shown at: anew when the window or its enlargement has changed (frame)
         if (!scene) {
-            scene = createScene(themeFor(friend.category), looks.strips(size), tallOf(friend.growth), hourOfPlace(placeOf(friend.category), time));
+            const land = landInside(friend.category);
+            scene = createScene(themeFor(land), looks.strips(size), tallOf(friend.growth), hourOfPlace(placeOf(land), time));
             stripped = wanted.sharp;
         }
         if (!model.train.afoot) model.train.lead = Math.max(LEAD, 2 + (0.3 * scene.tall * dragonSize(view.cell)) / view.cell); // a dragon that is large beside a small wagon stands further in front of it

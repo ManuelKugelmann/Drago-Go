@@ -31,6 +31,7 @@
 // Every game is shown larger as a whole on a larger window (zoom.js): it asks for sizes with `@container game (…)`, --vw and --vh (shell.css).
 import { LEG } from '../data/legs.js';
 import { SCENES } from '../data/scenes.js';
+import { landInside } from '../map/outdoors.js';
 import { darkNow } from '../sunset.js';
 import { artPath } from '../art.js';
 import { hourOf, hourOnDragon, lightGame, magicAt, placeOfGame } from './hour.js';
@@ -68,7 +69,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         frame.className = 'game-window';
         frame.dataset.game = game.id; // how much of it are tasks (src/between.js)
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
-        const land = options.homeLand ? SCENES[friend.category] : null, water = land?.art ? land.stone === 'always' : Boolean(options.water), time = darkNow();
+        const land = options.homeLand ? SCENES[landInside(friend.category)] : null, water = land?.art ? land.stone === 'always' : Boolean(options.water), time = darkNow();
         const board = seenIn(land?.art || game.art), stands = game.end ? seenIn(game.end) : board; // where it is played, and where the dragon stands large: a board seen from above is no ground for one seen from the side
         const { art, white, around, onDragon } = board;
         frame.setAttribute('role', 'dialog');

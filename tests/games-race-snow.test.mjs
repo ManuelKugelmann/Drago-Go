@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { RACE_LANDS } from '../src/data/raceLands.js';
-import { tellSky } from '../src/map/outdoors.js';
+import { tellSky, tellValley } from '../src/map/outdoors.js';
 import { WEATHERS } from '../src/map/weather.js';
 
 registerHooks({ load: (url, context, next) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context)) });
@@ -39,10 +39,20 @@ test('the snow on the way goes on over the ends of its picture', () => {
     for (let across = 0; across < 1.8; across += 0.1) assert.ok(Math.abs(blownOver(across, 0) - blownOver(across, 1)) < 1e-9);
 });
 
-test('without snow outside, and in lands without a winter, the flight is as always', () => {
+test('snow from outside changes nothing about the flight; behind a portal of the ice dragons it goes over the land of ice where a land has no winter', () => {
+    for (const weather of [WEATHERS.rain, WEATHERS.snow]) {
+        tellSky(weather);
+        for (const kind of Object.keys(RACE_LANDS)) assert.equal(whiteLand(kind), null, kind);
+    }
     tellSky(WEATHERS.rain);
-    for (const kind of Object.keys(RACE_LANDS)) assert.equal(whiteLand(kind), null, kind);
-    tellSky(WEATHERS.snow);
-    for (const kind of Object.keys(RACE_LANDS)) if (!RACE_LANDS[kind].snow) assert.equal(whiteLand(kind), null, kind);
-    tellSky(WEATHERS.rain);
+    globalThis.window = { innerWidth: 390, innerHeight: 780 };
+    tellValley('ice');
+    for (const kind of Object.keys(RACE_LANDS)) if (!RACE_LANDS[kind].snow) {
+        const { land, pictures } = whiteLand(kind);
+        assert.equal(land.painting, RACE_LANDS.ice.painting, kind);
+        assert.equal(land.place, 'ice', kind);
+        assert.equal(pictures, null, kind);
+    }
+    tellValley(null);
+    delete globalThis.window;
 });
