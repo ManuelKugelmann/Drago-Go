@@ -186,7 +186,8 @@ button:disabled { opacity: 0.7; }
     background:
         url(/art/school/rope.webp) 14.6% calc(var(--rope) - 73px) / 5px 80px no-repeat, url(/art/school/rope.webp) 85.6% calc(var(--rope) - 73px) / 5px 80px no-repeat,
         linear-gradient(rgb(38 24 20 / 0.34), rgb(38 24 20 / 0.05) 40%, transparent 70%) 50% 100% / calc(100% - 5px) calc(100% - var(--rope) - 1px) no-repeat,
-        url(/art/school/name-sign.webp) 0 100% / 100% calc(100% - var(--rope)) no-repeat;
+        url(/art/school/name-sign.webp) 0 100% / 100% calc(100% - var(--rope)) no-repeat,
+        linear-gradient(#b99873, #a98863) 50% calc(100% - 8px) / calc(100% - 20px) calc(100% - var(--rope) - 16px) no-repeat; /* the board while its painting is on the way */
     color: #33200f;
     line-height: 34px;
     text-shadow: 0 1px 0 rgb(255 236 206 / 0.6);
