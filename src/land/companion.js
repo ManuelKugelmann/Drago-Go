@@ -7,7 +7,7 @@ import { CELL_PX } from '../data/land.js';
 import { mountDragon, tallOf, walkOf } from '../dragons/canvas.js';
 import { LIVE } from '../dragons/painted/canvas.js';
 import { touched } from '../dragons/touched.js';
-import { inSight, settled, wayBeside, wayInto } from './roam.js';
+import { asideAt, inSight, settled, wayBeside, wayInto } from './roam.js';
 
 const YOUNG = 2; // cells: a young dragon is a metre high (data/sizes.js), and a cell is half a metre
 const ASPECT = 1.5; // of a live dragon's picture, wide to high
@@ -36,7 +36,8 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, far = () =
     host.append(node);
 
     let at = settled(what, start, tall), seen = { x: at.x, y: at.y, lift: 0 }, legs = [], began = 0, frame = 0, walks = false; // at: where it is going; seen: where it is drawn
-    const footOf = (at) => spotOf(at.x + 0.5, at.y + 1), between = ([ax, ay], [bx, by], share) => [ax + (bx - ax) * share, ay + (by - ay) * share];
+    // at.aside: how far beside the middle of a cell, on its way from one place to the next; standing, as the ground is just now (roam.js)
+    const footOf = (at) => spotOf(at.x + 0.5 + (at.aside ?? asideAt(what, at.x, at.y)), at.y + 1), between = ([ax, ay], [bx, by], share) => [ax + (bx - ax) * share, ay + (by - ay) * share];
     function place() {
         const [x, y] = seen.over ? between(footOf(seen.over.from), footOf(seen.over.to), seen.over.share) : footOf(seen), by = nearOf(); // as small or as large as everything
         node.style.transform = `translate(${(x - (wide / 2) * by).toFixed(1)}px, ${(y - (LIVE.floor * high + (seen.lift + rise(seen.x + 0.5, Math.round(seen.y))) * CELL_PX) * by).toFixed(1)}px)${by === 1 ? '' : ` scale(${by.toFixed(3)})`}`;
@@ -48,6 +49,7 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, far = () =
     }
     function rest() {
         frame = 0;
+        if (!seen.over) seen = { x: seen.x, y: seen.y, lift: 0 }; // it stands: where exactly in its cell follows from the ground as it is now
         if (walks) live?.action('stand');
         walks = false;
         live?.set({ look: 'child' });
@@ -58,7 +60,8 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, far = () =
         if (!leg) return rest();
         began ||= now;
         const share = Math.min(1, (now - began) / leg.ms), soft = leg.flies ? share * share * (3 - 2 * share) : share;
-        seen = { x: leg.from.x + (leg.to.x - leg.from.x) * soft, y: leg.from.y + (leg.to.y - leg.from.y) * soft, lift: Math.sin(share * Math.PI) * (leg.flies ? ARC : leg.to.y === leg.from.y ? 0 : HOP), over: leg.flies && share < 1 ? { ...leg, share: soft } : null }; // in the air it goes straight, whatever floors lie under it
+        const [fromEdge, toEdge] = leg.asides ??= [leg.from, leg.to].map((each) => asideAt(what, each.x, each.y));
+        seen = { aside: fromEdge + (toEdge - fromEdge) * soft, x: leg.from.x + (leg.to.x - leg.from.x) * soft, y: leg.from.y + (leg.to.y - leg.from.y) * soft, lift: Math.sin(share * Math.PI) * (leg.flies ? ARC : leg.to.y === leg.from.y ? 0 : HOP), over: leg.flies && share < 1 ? { ...leg, share: soft } : null }; // in the air it goes straight, whatever floors lie under it
         place();
         if (share >= 1) { legs.shift(); began = 0; tint(); if (legs[0]) begin(legs[0]); }
         frame = requestAnimationFrame(move);

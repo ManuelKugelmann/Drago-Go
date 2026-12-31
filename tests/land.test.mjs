@@ -243,6 +243,22 @@ test('the ground under a seed is fixed: the same lumps of the same kinds in the 
     assert.ok(count('vein') >= 2, 'the farm needs two crystals once');
 });
 
+test('at the edge of a hole the dragon stands a little towards the ground, so no foot is over the hole; nowhere else it leaves the middle of its cell', async () => {
+    const { asideAt } = await import('../src/land/roam.js');
+    // a level lawn at row 0, a step up of one cell from column 4 on, a pit three deep and three wide at columns 8 to 10, a wall four high at column 14, a single stone to stand on at column 20 with holes at both sides
+    const filled = (x, y) => (x >= 8 && x <= 10 ? y >= 3 : x === 14 ? y >= -4 : x === 19 || x === 21 ? y >= 5 : x >= 4 ? y >= -1 : y >= 0), solid = (x, y) => (filled(x, y) ? 'ground' : 'air');
+    assert.equal(asideAt(solid, 0, -1), 0, 'on the lawn');
+    assert.equal(asideAt(solid, 3, -1), 0, 'beside a step up: nothing to fall into');
+    assert.ok(asideAt(solid, 7, -2) < 0, 'the pit lies to its right: to the left');
+    assert.ok(asideAt(solid, 11, -2) > 0, 'the pit lies to its left: to the right');
+    assert.equal(asideAt(solid, 7, -2), -asideAt(solid, 11, -2));
+    assert.ok(Math.abs(asideAt(solid, 7, -2)) < 0.5, 'it stays in its cell');
+    assert.equal(asideAt(solid, 9, 2), 0, 'on the floor of the pit, walls at both sides');
+    assert.equal(asideAt(solid, 13, -2), 0, 'against a wall');
+    assert.equal(asideAt(solid, 20, -2), 0, 'holes at both sides: it stays in the middle');
+    assert.equal(asideAt((x, y) => (x === 1 && y === -1 ? 'open' : solid(x, y)), 0, -1), 0, 'a thing beside it is no hole');
+});
+
 test('the dragon stays in sight: where the window leaves it behind it comes to the nearest place in it that has room, and stays where there is none', async () => {
     const { inSight, windowOf } = await import('../src/land/roam.js');
     const cellOf = (x, y) => [Math.floor((x - 195) / 48), Math.floor((y - 390) / 48)]; // a window of 390x780 with the land's nought in its middle
