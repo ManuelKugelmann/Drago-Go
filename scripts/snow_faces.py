@@ -2,6 +2,7 @@
 
   python scripts/snow_faces.py      mountain and forest: closes the small holes flowers, ferns and roots left in public/art/deep/<place>-behind-shape.webp and -wide-;
                                     on the leaves at the lake snow lies as a painter would lay it (laden), on the rocks there along their upper edges (capped), on those of the mountain in streaks (streaked);
+                                    in the town it gets an edge (edged);
                                     the upright meadow: writes meadow-behind-shape.webp and meadow-near-shape.webp out of its painting
 The wide meadow's is written by carry_on.py (faces); field and river bank take theirs from the meadow. No painting run. Runs after leaf_crowns.py.
 """
@@ -16,6 +17,7 @@ from leaf_crowns import ART, UPRIGHT, lab
 
 BEFORE = 'a5e9817a8'  # the commit with the shapes of mountain and forest as shape-places.py made them
 BEFORE_LAKE = 'cddb101ef'  # the same for the lake
+BEFORE_TOWN = '341b403ed'  # and for the town
 ROCKS, SHORE = {'mountain-wide': 0.565}, {'water-wide': 0.525, 'water': 0.525}  # the row down to which rocks stand bare, and leaves hang, as a share of the height; the upright mountain has enough snow without
 MOSS = {'water-wide': ((1532, 504, 46, 58), (1540, 74, 32, 54)), 'water': ((464, 502, 30, 62), (452, 64, 36, 74))}  # green spots on bare rock, no leaves: left, top, width, height, px of the painting
 HOLES = {'mountain-wide': (0.50, 61), 'mountain': (0.50, 45), 'forest-wide': (0.55, 61), 'forest': (0.55, 45)}  # from which row on, as a share of the height; so large a hole is closed, px
@@ -108,6 +110,14 @@ def streaked(shape, painting, what, most, reach=26):
     out = shape.astype(np.float32); out[..., 1] = out[..., 1] * (1 - m) + (np.minimum(out[..., 1], 146) * (1 - lies) + 222 * lies) * m; return out.clip(0, 255).round().astype(np.uint8)
 
 
+def edged(shape, painting):
+    """The same snow, but with an edge: where it lay like mist it follows the leaves and tiles that are drawn there."""
+    h, w = shape.shape[:2]; k = h / 672; up = shape[..., 1].astype(np.float32); lies = np.clip((up / 127.5 - 1.3) / 0.45, 0, 1); own = cv2.GaussianBlur(grain(painting, (w, h)), (0, 0), 0.8 * k); own /= own.std() + 1e-3
+    lies = np.clip((cv2.GaussianBlur(lies, (0, 0), 1.2 * k) + 0.07 * np.clip(own, -2, 2) - 0.46) / 0.13 + 0.5, 0, 1)
+    _, parts, stats, _ = cv2.connectedComponentsWithStats(np.uint8(lies > 0.5)); lies[np.isin(parts, 1 + np.flatnonzero(stats[1:, 4] < 40 * k * k))] = 0
+    out = shape.astype(np.float32); out[..., 1] = np.minimum(up, 146) * (1 - lies) + np.maximum(up, 222) * lies; return out.clip(0, 255).round().astype(np.uint8)
+
+
 def rocks(painting, shape, ground):
     """1 where bare rock stands against the sky, which has no shape. ground: the row under which stones lie in the grass and have their cover already, as a share."""
     size = shape.shape[1::-1]; L, a, b = np.moveaxis(lab(cv2.resize(painting, size, interpolation=cv2.INTER_AREA)), 2, 0); solid = np.abs(shape[..., :2].astype(np.float32) - 128).sum(2) > 12
@@ -186,6 +196,9 @@ def main():
         was = subprocess.run(['git', 'show', f'{BEFORE_LAKE}:public/art/deep/{name}-behind-shape.webp'], cwd=ART, capture_output=True, check=True).stdout; shape = np.asarray(Image.open(io.BytesIO(was)).convert('RGB'))
         painting = np.asarray(Image.open(ART / f'deep/{name}-behind.webp').convert('RGB')); leaf = leaves(painting, shape.shape[1::-1], shore, MOSS[name])
         Image.fromarray(laden(capped(shape, painting, leaf, shore), painting, leaf, 0.62, (7, 4))).save(ART / f'deep/{name}-behind-shape.webp', quality=80, method=6)
+    for name in ('town-wide', 'town'):
+        was = subprocess.run(['git', 'show', f'{BEFORE_TOWN}:public/art/deep/{name}-behind-shape.webp'], cwd=ART, capture_output=True, check=True).stdout
+        Image.fromarray(edged(np.asarray(Image.open(io.BytesIO(was)).convert('RGB')), np.asarray(Image.open(ART / f'deep/{name}-behind.webp').convert('RGB')))).save(ART / f'deep/{name}-behind-shape.webp', quality=80, method=6)
     behind, near = (np.asarray(Image.open(ART / f'deep/meadow-{part}.webp').convert(mode)) for part, mode in (('behind', 'RGB'), ('near', 'RGBA')))
     for part, shape in (('behind', faces(behind, (384, 672), ground=0.49)), ('near', before(near, (384, 672), UPRIGHT))): Image.fromarray(shape).save(ART / f'deep/meadow-{part}-shape.webp', quality=80, method=6)
 
