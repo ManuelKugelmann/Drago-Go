@@ -42,6 +42,7 @@ export function createMarketWays({ host, onWay }) {
         boxes: (now) => [...buttons.keys()].map((id) => partOn(now, WAY_THINGS[thingOf(id)].box)),
         /** What stands on their boards, for signs() of the scene. */
         signs: () => [...buttons.keys()].map((id) => ({ id: thingOf(id), text: WAYS[id].name, cost: 0, ready: false })),
+        names: () => [...buttons.values()].map(({ sign }) => sign),
         buttonOf: (id) => buttons.get(id)?.button,
     };
 }

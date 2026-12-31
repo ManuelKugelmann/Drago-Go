@@ -127,11 +127,12 @@ export function lookFor(ids, seen, width, height) {
     return clearest(around(look, ids[0], seen, width, height), seen, width, height);
 }
 const ROUND = 12; // px that stay free beside what is looked at
-/** All of these at once, as near as the window allows, under the signs. boxes: [{ x, y, width, height }], px as in hollowOn() */
+/** All of these at once, as near as the window allows, under the signs and, if there is room, beside what stands in the right lower corner. boxes: [{ x, y, width, height }], px as in hollowOn() */
 export function lookOver(boxes, seen, width, height) {
     const left = Math.min(...boxes.map(({ x }) => x)), right = Math.max(...boxes.map((one) => one.x + one.width)), top = Math.min(...boxes.map(({ y }) => y)), foot = Math.max(...boxes.map((one) => one.y + one.height));
     const zoom = Math.max(1, Math.min(seen.first, (width - 2 * ROUND) / (right - left), (height - SIGNS_END - 2 * ROUND) / (foot - top)));
-    return within(seen, { x: (left + right) / 2, y: (top + foot) / 2 - SIGNS_END / 2 / zoom, zoom }, width, height);
+    const middle = Math.min(left + (width / 2 - ROUND) / zoom, Math.max((left + right) / 2, right - (width / 2 - STANDS[0]) / zoom));
+    return within(seen, { x: middle, y: (top + foot) / 2 - SIGNS_END / 2 / zoom, zoom }, width, height);
 }
 /** Where one comes in: at its foot, a little higher or lower if a board would hang behind the signs there. */
 export function firstLook(seen, width, height) {

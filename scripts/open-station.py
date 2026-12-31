@@ -19,7 +19,7 @@ FROM, TO = -.5, .02273            # shares of the main painting: where the wing 
 INSIDE = (960, 1850)              # px of the wing: a point in the dark
 DARK, RIM = 44, 26                # how bright the dark is at most; px: so far in the shade of the rim goes
 STANDS = (.862, 640, 1000)        # share of the painting: where one stands on the ledge before it; px of the wing: from there to there it is level
-MIDDLE, LEANS = (788, 2236), -.25  # px of the wing: the middle of the board; how much it goes up to the right
+MIDDLE, LEANS = (740, 2231), -.25  # px of the wing: the middle of the board; how much it goes up to the right
 UNIT, AWAY = 1560, 1150
 
 

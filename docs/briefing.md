@@ -26,7 +26,7 @@ State: 2026-12-30. **Code is English** (identifiers, file names, comments); **UI
 | --- | --- | --- | --- |
 | Ways to the market in the cavern | "Zum Markt choice via cavern: train station, oath ,rutsch, ..." | map session | built: stairs, slide, cart and station round one ledge |
 | Train and cart unlocked | "Unlock train and karren ," | map session | built: on foot first, then the cart, then the train; whoever has them keeps them |
-| Rockfalls and views in the cavern | "Painted fill in viewport contents and blockers in cavern" | map session | rockfalls built (`scripts/shut-openings.py`), views in work |
+| Rockfalls and views in the cavern | "Painted fill in viewport contents and blockers in cavern" | map session | built: `scripts/shut-openings.py`, `scripts/cut-views.py` |
 | No seams in the cavern | "Seamless cavern. No vertical seamlike extension points" | map session | built (`scripts/join-wings.py`) |
 | One eye for dragon and ground | "Cirrect perspective of dragon abd background. Top down, frontal, eye height, ..." | techartist | one sample first |
 | Natural junctions | "More natural trail junctions" | coder (maze, map game), artist (letters on the meadow), map session (ways on the map) | in work |

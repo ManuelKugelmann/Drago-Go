@@ -24,6 +24,7 @@ WAYS = {
                  board=[(269, 833), (472, 851), (471, 909), (267, 890)], opens=(262, 625, 500, 912)),
 }
 SOFT = 7       # px of the tile: a piece ends this softly
+WOOD = (172, 138, 100)  # the boards as light and warm as the others of the cavern, so that their names are read as well
 SAME = 26      # of 255: rock that differs less from the painting is the same rock, only in another light
 
 
@@ -34,9 +35,15 @@ def in_its_light(tile, there):
     return tile + away
 
 
+def warmed(tile, board):
+    mask = Image.new('L', tile.shape[1::-1]); ImageDraw.Draw(mask).polygon(board, fill=255); wood = np.asarray(mask.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.5)))[..., None] / 255
+    return tile + (tile * (np.float32(WOOD) / tile[wood[..., 0] > .9].mean(0)) - tile) * wood
+
+
 def main():
     there = np.asarray(Image.open(DEEP / 'home-left.webp').convert('RGB').crop((LEFT, TOP, LEFT + WIDE, TOP + WIDE)).resize((1024, 1024), Image.LANCZOS)).astype(np.float32)
     tile = in_its_light(np.asarray(Image.open(sys.argv[1]).convert('RGB')).astype(np.float32), there); scale = 1024 / WIDE; rows = ''; look = Image.fromarray(there.clip(0, 255).astype(np.uint8))
+    for way in WAYS.values(): tile = warmed(tile, way['board'])
     for name, way in WAYS.items():
         mask = Image.new('L', (1024, 1024)); draw = ImageDraw.Draw(mask)
         for part in way['parts']: draw.polygon(part, fill=255)

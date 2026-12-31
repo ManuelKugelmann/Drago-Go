@@ -198,15 +198,15 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
     const speakerOf = ({ speaks }) => stands.get(speaks.by);
     const headOf = (door, seen) => seen.left + seen.width * (scene ? 0.5 + placed(speakerOf(door)).aside : 0.5);
     const speakerIn = (door) => { const seen = speakerOf(door)?.node.getBoundingClientRect(); return seen?.width ? seen : null; };
-    /** Where the caverns' names are to be read, px of the window: [[left, top, right, bottom]] */
-    const namesIn = (all) => [...doors.values()].filter(({ name }) => name).map(({ sign }) => sign.getBoundingClientRect()).filter((box) => box.width).map((box) => [box.left - all.left, box.top - all.top, box.right - all.left, box.bottom - all.top]);
+    /** Where the names of the caverns and of the ways are to be read, px of the window: [[left, top, right, bottom]] */
+    const namesIn = (all) => [...[...doors.values()].filter(({ name }) => name).map(({ sign }) => sign), ...marketWays.names()].map((sign) => sign.getBoundingClientRect()).filter((box) => box.width).map((box) => [box.left - all.left, box.top - all.top, box.right - all.left, box.bottom - all.top]);
     /** What one calls hangs over its head, beside the names, neither over the edge of the window nor behind the signs at the top; also while the picture is moved. Is the dragon out of sight, so are its words. */
     function placeWords(door) {
         const { need } = door, all = node.getBoundingClientRect(), dragon = speakerIn(door), [wide, high] = [need.offsetWidth, need.offsetHeight]; // writing stays as large as it is when the picture comes nearer (base.css)
         const { left: from, top } = door.button.getBoundingClientRect(), middle = from + (need.offsetLeft * look.zoom), over = top + need.offsetTop * look.zoom, left = middle - wide / 2;
-        const lift = dragon ? dragon.top - OVER - over - high : 0, spot = dragon && wordsAt([headOf(door, dragon) - all.left, dragon.top - OVER + OVER_HEAD - all.top], [wide, high], [all.width], SIGNS_END, namesIn(all), LEAN);
+        const spot = dragon && wordsAt([headOf(door, dragon) - all.left, dragon.top - OVER + OVER_HEAD - all.top], [wide, high], [all.width], SIGNS_END, namesIn(all), LEAN);
         const aside = spot && spot.tip !== null ? all.left + spot.left - left : Math.max(0, all.left + BESIDE - left) - Math.max(0, left + wide - all.right + BESIDE);
-        need.style.translate = `calc(-50% + ${aside / look.zoom}px) ${Math.max(lift, all.top + SIGNS_END - over) / look.zoom}px`;
+        need.style.translate = `calc(-50% + ${aside / look.zoom}px) ${Math.max(spot ? all.top + spot.top - over : 0, all.top + SIGNS_END - over) / look.zoom}px`;
         need.classList.toggle('base-unseen', Boolean(dragon) && !isSeen(dragon.left + dragon.width / 2 - all.left, dragon.top + dragon.height / 2 - all.top, all.width, all.height));
     }
 
