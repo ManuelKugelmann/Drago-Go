@@ -12,6 +12,7 @@ import { fitted } from '../scene3d/fitted.js';
 import { windowCamera } from '../scene3d/maths.js';
 import { createPace } from '../scene3d/pace.js';
 import { unpackLayer } from '../scene3d/relief.js';
+import { livingAt } from '../scene3d/living.js';
 import { createStage } from '../scene3d/stage.js';
 import { mixed } from './painting.js';
 import { EYE, acrossOf, depthAt, distanceAt, pointOn, shiftOf, windowOn } from './window.js';
@@ -24,18 +25,19 @@ const EDGE = 4; // px: nothing that stands on the hill moves nearer to the edge 
 const WIDEST = 2.6; // a wider window does not make the eye move farther, world units
 
 /** The two layers of the hill; between two paintings they are laid over each other. */
-async function painted([one, other], part, relief) {
-    const [first, second] = await Promise.all([one, other].map((art) => art && bodyPictures(art, false, relief)));
+async function painted([one, other], part, relief, lives) {
+    const [first, second] = await Promise.all([one, other].map((art, n) => art && bodyPictures(art, false, relief, lives && !n))); // what moves in them is the same for both
     if (!first || !second) return first;
     const near = mixed(first.near, second.near, part);
     await new Promise(requestAnimationFrame); // each takes a slow phone about a tenth of a second
     return { ...first, near, behind: mixed(first.behind, second.behind, part) };
 }
 
-/** screen: the start screen. art, arts, part, relief, top: of hillAt() (between.js). dragon: the element the dragon stands in; things: what else stands on the hill. -> { rest(on): nothing moves while something else needs the phone, leave() }; null where it cannot be shown. It goes with its screen */
-export async function createHill(screen, { art, arts = [art], part = 0, relief = art, top, dragon, things }) {
+/** screen: the start screen. art, arts, part, relief, top, season, sun: of hillAt() (between.js). dragon: the element the dragon stands in; things: what else stands on the hill. -> { rest(on): nothing moves while something else needs the phone, leave() }; null where it cannot be shown. It goes with its screen */
+export async function createHill(screen, { art, arts = [art], part = 0, relief = art, top, season, sun = 1, dragon, things }) {
     if (calm() || fidelity() === 'light') return null;
-    const [numbers, pictures] = await Promise.all([bodyNumbers(relief), painted(arts, part, relief)]), canvas = document.createElement('canvas');
+    const lives = season !== 'winter'; // under snow no blade sways, and the picture of what moves was made of the summer's hill
+    const [numbers, pictures] = await Promise.all([bodyNumbers(relief), painted(arts, part, relief, lives)]), canvas = document.createElement('canvas');
     canvas.className = 'start-hill';
     let stage = null;
     try { stage = numbers && pictures && screen.isConnected ? createStage(canvas) : null; } catch (error) { console.warn(error); }
@@ -96,6 +98,7 @@ export async function createHill(screen, { art, arts = [art], part = 0, relief =
         drawnFor = [aside, above, beat];
         size.fit();
         ambient((beat * HELD) / 1000);
+        stage.alive(lives ? livingAt((beat * HELD) / 1000, { sun }) : null); // its river, its clouds and the blades on the hill, in the same beat
         stage.look(windowCamera({ eye: [aside, EYE[1] + above, EYE[2]], window, near: 0.1, far: 100 }));
         stage.draw();
         for (const { one, distance, room: [least, most] } of stands) one.style.translate = `${Math.max(least, Math.min(most, shiftOf(aside, distance) / unit)).toFixed(2)}px ${(-shiftOf(above, distance) / unit).toFixed(2)}px`; // with the ground under its feet

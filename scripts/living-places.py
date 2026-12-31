@@ -7,9 +7,10 @@ Needs no model: it looks at the two layers in public/art/deep/, at the place's n
 of the painting: red = water, green = what the wind moves (0 at feet, trunks, rocks and shores, most at the tips), blue = sky, red and blue
 at once = water that falls. And
 src/data/living.js: the places that have such pictures, so nothing is asked for in vain. --look: the same laid over the paintings, for the eye.
+The hill of the start screen (VIEWS) has no picture of the faces: its sky comes from its numbers, its river from its colours.
 Without places it makes all of PLACES anew. A place that is not in PLACES is only looked at (--look), nothing is written for it.
 """
-import json, sys
+import base64, json, sys
 from pathlib import Path
 import cv2, numpy as np
 from PIL import Image
@@ -28,7 +29,9 @@ PLACES = {
     'town': 'sky', 'town-wide': 'sky',  # the roses on its walls hang on stone
     'water': 'water fall', 'water-wide': 'water fall',
     'forest': 'wind leaves', 'forest-wide': 'wind leaves',  # the light between its trunks is as flat as sky
+    'start': 'water wind sky', 'start-dusk': 'water wind sky', 'start-night': 'water wind sky',  # the hill of the start screen by its hours; its seasons are the same hill
 }
+VIEWS = ('start', 'start-dusk', 'start-night')  # seen from a hill, down into a valley: there is no picture of their faces (view_far(), view_near())
 CHANNELS = ('water', 'wind', 'sky', 'fall')  # 'leaves' beside them: the crowns of the place sway with the wind, and its trunks hold (leafy())
 STANDS = ('water', 'water-wide', 'forest')  # places whose near layer does not sway: lily pads lie on water, the forest's is a mossy trunk with its boughs
 
@@ -50,6 +53,10 @@ ROUGH = (5, 11)        # of 255 a row: where the facing changes less along the u
 DRAWN = (3, 9)         # of 255: so much the light changes from stroke to stroke where leaves are drawn; in haze and inside a dark trunk less
 FADE = 9               # px of the faces' picture: so far before a trunk the leaves come to rest
 LEAVES_MOST = 0.5      # so much of the most a crown of the far layer moves: all of it goes at once, not blade by blade
+RIVER_HUES = (185, 235)  # degrees: a river seen from above
+RIVER_SAT = 0.3
+RIVER_UNLIKE = (60, 1.6)  # so many degrees it is away from the colour of the land around it, or so many times lighter
+RIVER_LEAST = 0.004    # of the picture: a smaller blue spot is a roof or a window
 GROUND_MOST = 0.8      # so much of the most a blade of the far layer moves: it is farther away than what stands near
 GROWN = 0.25           # so much of a thing of the near layer is green if it grows: a flower with its leaves is, a fence is not
 BLOOM = (0.3, 0.85)    # so colourful a small thing is that is a flower head, or so light: a pebble is neither
@@ -78,6 +85,12 @@ def above_foot(solid, reach):
     return high
 
 
+def upright(grey):
+    """Blades and stalks are thin and upright: much changes beside them, little above and below them. -> 0..1"""
+    across = np.abs(grey - cv2.blur(grey, (5, 1))) - 0.7 * np.abs(grey - cv2.blur(grey, (1, 5)))
+    return cv2.blur(np.clip(across / 6, 0, 1), (3, 5))
+
+
 def leafy(shape, grey):
     """Leaves and fronds face any way; a trunk, a rock, a hill face one way all the way up. And leaves are drawn with many strokes: the haze
     between the trunks is not. Towards what stands it fades out, or a trunk would be torn where a leaf beside it moves. -> 0 (it stands) .. 1 (leaves)"""
@@ -95,10 +108,8 @@ def far_layer(picture, shape, horizon, leaves=False):
     colour = hsv(picture)
     flat = (np.abs(shape[..., 0].astype(int) - 128) < FLAT) & (np.abs(shape[..., 1].astype(int) - 128) < FLAT)
     sky = flat & (rows < horizon + 0.08)
-    # blades and stalks are thin and upright: much changes beside them, little above and below them
     grey = cv2.cvtColor(picture, cv2.COLOR_RGB2GRAY).astype(np.float32)
-    across = np.abs(grey - cv2.blur(grey, (5, 1))) - 0.7 * np.abs(grey - cv2.blur(grey, (1, 5)))
-    thin = cv2.blur(np.clip(across / 6, 0, 1), (3, 5))
+    thin = upright(grey)
     green = between(colour[..., 0], *PLANT_HUES)
     reeds = cv2.dilate((green & (colour[..., 1] > IN_WATER) & (thin > 0.25)).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0  # what stands in the water does not ripple: a reed sways, the moss on a stone lies still
     faces = between(shape[..., 0], *LEVEL[0]) & between(shape[..., 1], *LEVEL[1]) & ~flat & (rows > horizon) & ~reeds
@@ -141,6 +152,33 @@ def near_layer(picture):
     return np.dstack([np.zeros_like(wind), wind * ~trunk, np.zeros_like(wind), np.zeros_like(wind)])
 
 
+def view_far(picture, numbers):
+    """The far layer of a place seen from a hill, of which there is no picture of the faces: the sky is what its relief has farthest, a net's
+    piece away from every roof and ridge. Its river is blue and, by day, unlike the land in colour; in the evening all is blue, and the river
+    is where the light still lies on it: only there it glitters."""
+    height, width = picture.shape[:2]
+    near = np.frombuffer(base64.b64decode(numbers['behind']), np.uint8).reshape(numbers['rows'] + 1, numbers['columns'] + 1)
+    far = cv2.resize((near <= near.min() + 1).astype(np.uint8), (width, height), interpolation=cv2.INTER_NEAREST)
+    piece = 2 * int(np.ceil(width / numbers['columns'])) + 1
+    sky = cv2.erode(far, np.ones((piece, piece), np.uint8))
+    colour = hsv(picture)
+    land = (np.arange(height)[:, None] / height > numbers['horizon']) & (far == 0)
+    hue, light = np.median(colour[..., 0][land]), np.median(colour[..., 2][land])
+    blue = between(colour[..., 0], *RIVER_HUES) & (colour[..., 1] > RIVER_SAT) & land & ((np.abs(colour[..., 0] - hue) > RIVER_UNLIKE[0]) | (colour[..., 2] > RIVER_UNLIKE[1] * light))
+    count, labels, sizes, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(blue.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), connectivity=8)
+    river = np.isin(labels, [one for one in range(1, count) if sizes[one][4] > RIVER_LEAST * height * width]).astype(np.uint8)
+    none = np.zeros((height, width), np.float32)
+    return np.dstack([cv2.erode(river, np.ones((SHORE, SHORE), np.uint8)).astype(np.float32), none, sky.astype(np.float32), none])
+
+
+def view_near(picture):
+    """The near layer of such a place is the ground one stands on: its blades sway, the hill under them does not."""
+    solid = picture[..., 3] > 127
+    thin = upright(cv2.cvtColor(np.ascontiguousarray(picture[..., :3]), cv2.COLOR_RGB2GRAY).astype(np.float32)) * solid
+    none = np.zeros(solid.shape, np.float32)
+    return np.dstack([none, above_foot(thin > 0.25, max(2, BLADE * solid.shape[0])) * np.clip(thin * 1.6, 0, 1), none, none])
+
+
 def look(folder, name, picture, mask):
     """The mask over its painting: water blue, wind red, sky white, falling water pink."""
     base = picture[..., :3].astype(np.float32) * (picture[..., 3:4] / 255 if picture.shape[2] == 4 else 1)
@@ -162,7 +200,9 @@ def main():
             if not file.exists(): continue
             picture = np.asarray(Image.open(file).convert('RGBA'))
             half = picture[::2, ::2]  # as large as the picture of the faces
-            if layer == 'behind':
+            if place in VIEWS:
+                mask = view_far(np.ascontiguousarray(half[..., :3]), numbers) if layer == 'behind' else view_near(half)
+            elif layer == 'behind':
                 shape = np.asarray(Image.open(DEEP / f'{place}-behind-shape.webp').convert('RGB').resize((half.shape[1], half.shape[0])))
                 mask = far_layer(np.ascontiguousarray(half[..., :3]), shape, numbers['horizon'], 'leaves' in PLACES.get(place, 'leaves').split())
             else:
