@@ -74,7 +74,7 @@ export const PLACES = {
         cards: [tuft(-1, 'garden/plant-2', 1.2), tuft(1, 'encounter/flowers'), byFeet(-0.44, 'encounter/flowers', 0.34), byFeet(0.18, 'encounter/grass', 0.28)],
         flat: [{ art: 'sprites/tree-apple', x: 2.7, z: -6.5, height: 5.4 }, { art: 'sprites/tree-blossom', x: -4.4, z: -8, height: 5.4 }],
     },
-    field: { // a track between ripe barley (scripts/build-field.py): the painting's field goes on in what stands there
+    field: { // a track that winds between ripe barley and stubble (scripts/build-field.py): the painting's field goes on in what stands there
         wide: true,
         tufts: true,
         hides: [{ art: 'encounter/barley', x: -1.2, z: -2.4, height: 1.8 }, { art: 'encounter/haystack', x: 1.25, z: -3, height: 1.7 }],
