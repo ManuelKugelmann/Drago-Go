@@ -59,7 +59,7 @@ export const SPOTS = {
     'cave-fire': [{ x: 0.56, tall: 0.11 }, { x: 0.48, tall: 0.18 }],
     'cave-ice': [{ x: 0.55, tall: 0.12 }, { x: 0.47, tall: 0.16 }],
     'cave-water': [{ x: 0.54, tall: 0.12 }, { x: 0.47, tall: 0.16 }],
-    'cave-desert': [{ x: 0.55, tall: 0.1 }, { x: 0.59, tall: 0.16 }],
+    'cave-desert': [{ x: 0.64, tall: 0.1 }, { x: 0.6, tall: 0.14 }],
     'cave-forest': [{ x: 0.55, tall: 0.11 }, { x: 0.5, tall: 0.17 }],
     'cave-mountain': [{ x: 0.56, tall: 0.1 }, { x: 0.6, tall: 0.14 }],
     nests: [{ x: 0.5, tall: 0.1 }, { x: 0.57, tall: 0.16 }],
