@@ -1,7 +1,7 @@
 // Lines and parabolas in their axes, the square of a sum, the circle of sine and cosine, for graph-drawing.js. Pure. A curve is a list of its coefficients: [start, slope, square, …].
 //   { kind: 'graph', curves, x: [from, to], y: [from, to], point: [x, y], says: { x, y, at } }   says: below the point on the x axis, beside it on the y axis, at the point itself; what is not said is not drawn
 //   { kind: 'graph', …, legs: [[x, y], [x, y]], says: { across, up } }                           the triangle between two points of a line
-//   { kind: 'graph', …, to, says: { x, area } }                                                  the area below the curve from 0 to there
+//   { kind: 'graph', …, from, to, says: { x, from, area } }                                      the area below the curve between the two; from: only said where it is not 0
 //   { kind: 'square', says: [a, ab, bb] }                                                        (x + a)², cut into its four parts
 //   { kind: 'turn', degrees, name: 'sin' | 'cos', says }
 // hint: as in figures.js
@@ -37,9 +37,9 @@ export function turningFigure(start, steep, at) {
     const curve = [start, -2 * steep * at, steep], end = valueOf(curve, at), other = -end * 0.4, says = (x) => ({ x: `x = ${x}` });
     return { kind: 'graph', curves: [curve], x: [0, 2.2 * at], y: [Math.min(0, end, other), Math.max(start, end, other)], point: [at, end], says: says(at), hint: { says: says('?') } };
 }
-export function areaFigure(power, steep, to, area) {
-    const curve = Array.from({ length: power + 1 }, (_, n) => (n === power ? steep : 0)), far = to * 1.2;
-    return { kind: 'graph', curves: [curve], x: [0, far], y: [0, valueOf(curve, far)], to, says: { x: `${to}`, area: `${area}` }, hint: { says: { x: `${to}`, area: '?' } } };
+export function areaFigure(curve, from, to, area) {
+    const far = to * 1.2, high = Math.max(valueOf(curve, far), 1.4 * valueOf(curve, to * 0.8)), ends = { x: `${to}`, ...(from && { from: `${from}` }) };
+    return { kind: 'graph', curves: [curve], x: [0, far], y: [0, high], from, to, says: { ...ends, area: `${area}` }, hint: { says: { ...ends, area: '?' } } };
 }
 export const squareFigure = (a) => ({ kind: 'square', says: [`${a}`, `${a}x`, `${a * a}`], hint: { says: [`${a}`, '?', '?'] } });
 export const turnFigure = (degrees, name, value) => ({ kind: 'turn', degrees, name, says: `${name} = ${value}`, hint: { says: `${name} = ?` } });

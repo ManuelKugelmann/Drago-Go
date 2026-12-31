@@ -6,10 +6,10 @@ import { MINUS, whole, decimal } from './notation.js';
 import { areaFigure, slopeFigure, squareFigure, turnFigure, valueFigure } from './graph-figures.js';
 import { rootFigure, sharePartFigure, sidesFigure } from './shape-figures.js';
 import { derivedFigure, growFigure, stepsFigure } from './written-figures.js';
-import { DIE_EVENTS, URN_COLOURS, ANGLE_VALUES, ROOT_POWERS, TANGENT_VALUES, TRIANGLE_PLACES, TRIPLES } from '../data/maths-upper.js';
+import { DIE_EVENTS, URN_COLOURS, ANGLE_VALUES, ROOT_ANGLES, ROOT_POWERS, TANGENT_VALUES, TRIANGLE_PLACES, TRIPLES } from '../data/maths-upper.js';
 
-const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴'];
-const LOG_BASES = [['₂', 2, 8], ['₃', 3, 4], ['₄', 4, 4], ['₅', 5, 3], ['₁₀', 10, 4]]; // sign, base, highest exponent
+const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴'], SUBSCRIPT = ['₀', '₁', '₂'];
+const LOG_BASES = [['₂', 2, 10], ['₃', 3, 5], ['₄', 4, 5], ['₅', 5, 4], ['₆', 6, 3], ['₇', 7, 3], ['₁₀', 10, 4]]; // sign, base, highest exponent
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 const fraction = (top, bottom) => `${top / gcd(top, bottom)}/${bottom / gcd(top, bottom)}`;
 const share = (top, bottom) => (gcd(top, bottom) > 1 ? `${top}/${bottom} = ${fraction(top, bottom)}` : `${top}/${bottom}`);
@@ -43,6 +43,10 @@ export function laplace(random) {
 }
 
 export function squareRoot(random) {
+    if (!integer(random, 0, 3)) { // √0,49 and √2,25: tenths times tenths are hundredths
+        const tenths = pick(random, [2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15]), square = tenths * tenths, side = decimal(tenths * 10);
+        return tapped(random, `√${decimal(square)} = ?`, side, [decimal(tenths), decimal(tenths * 10 + 10)], `${tenths} · ${tenths} = ${square}. Zehntel mal Zehntel sind Hundertstel: ${side} · ${side} = ${decimal(square)}.`, rootFigure(tenths, decimal(square), side));
+    }
     const at = integer(random, 2, 28), root = at <= 20 ? at : (at - 18) * 10, square = whole(root * root), small = root / 10; // 2 to 20, then 30, 40 ... 100
     return typed(`√${square}`, root, at <= 20 ? `Welche Zahl mal sich selbst ist ${square}? ${root} · ${root} = ${square}.` : `${small} · ${small} = ${small * small}, also ${root} · ${root} = ${square}.`, rootFigure(root, square));
 }
@@ -78,8 +82,13 @@ export function quadraticValue(random) {
         : typed(`f(x) = x² + ${ofX(b)};  f(${x})`, x * x + b * x, `Setz ${x} für x ein: ${x} · ${x} = ${x * x} und ${b} · ${x} = ${b * x}. Zusammen ${x * x + b * x}.`, valueFigure([0, b, 1], x));
 }
 
-// sin, cos, tan as ratios of the sides.
+// sin, cos, tan as ratios of the sides; and a side found with such a ratio.
 export function rightTriangleRatio(random) {
+    if (integer(random, 0, 1)) {
+        const [p, q, long] = pick(random, TRIPLES.filter((one) => one[2] <= 17 && gcd(one[0], one[1]) === 1)), times = integer(random, 2, Math.floor(100 / long)), [up, along] = integer(random, 0, 1) ? [p, q] : [q, p];
+        const [name, ratio, given, by, asked, answer] = pick(random, [['sin', up, 'Hypotenuse', long, 'Gegenkathete', up], ['cos', along, 'Hypotenuse', long, 'Ankathete', along], ['tan', up, 'Ankathete', along, 'Gegenkathete', up]]);
+        return typed(`${name} α = ${ratio}/${by}, ${given} ${by * times}\u00a0cm;  ${asked} in cm`, answer * times, `${name} α = ${asked} : ${given}. Die ${given} ist ${times} · ${by}, also ist die ${asked} ${times} · ${ratio} = ${answer * times}.`);
+    }
     const [a, b, hypotenuse] = pick(random, TRIPLES.filter(([p, q, r]) => gcd(gcd(p, q), r) === 1));
     const [opposite, adjacent] = integer(random, 0, 1) ? [a, b] : [b, a];
     const ratios = { sin: `${opposite}/${hypotenuse}`, cos: `${adjacent}/${hypotenuse}`, tan: `${opposite}/${adjacent}` };
@@ -96,9 +105,10 @@ export function rootPower(random) {
 }
 
 export function logValue(random) {
-    const [sign, base, highest] = pick(random, LOG_BASES);
-    const exponent = integer(random, 0, highest);
-    return typed(`log${sign} ${whole(base ** exponent)}`, exponent, `Frag: ${base} hoch wie viel ist ${whole(base ** exponent)}? Hoch ${exponent}.`, growFigure(1, base, exponent, { counted: true }));
+    const [sign, base, highest] = pick(random, LOG_BASES), way = integer(random, 0, 3), exponent = integer(random, way > 1 ? 1 : 0, highest), power = whole(base ** exponent), below = whole(-exponent);
+    if (way === 3) return tapped(random, `log${sign} (1/${power}) = ?`, below, [whole(exponent), whole(-exponent - 1)], `${base} hoch ${exponent} ist ${power}. Unter dem Bruchstrich wird die Hochzahl negativ: 1/${power} ist ${base} hoch ${below}.`);
+    if (way === 2) return typed(`log${sign} x = ${exponent};  x`, base ** exponent, `Der Logarithmus ist die Hochzahl: x = ${base} hoch ${exponent} = ${power}.`, growFigure(1, base, exponent));
+    return typed(`log${sign} ${power}`, exponent, `Frag: ${base} hoch wie viel ist ${power}? Hoch ${exponent}.`, growFigure(1, base, exponent, { counted: true }));
 }
 
 export function growth(random) {
@@ -109,9 +119,15 @@ export function growth(random) {
     return typed(`Start ${start}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start * factor ** hours, `In ${hours} Stunden wird es ${factor ** hours}\u2011mal so viel: ${start} · ${factor ** hours} = ${start * factor ** hours}.`, growFigure(start, factor, hours));
 }
 
-// sin and cos at the angles with the values 0, ±0,5 and ±1; tan where it is 0 or ±1; and the angle that belongs to ±0,5 in one quarter of the circle.
+// sin and cos at the angles with the values 0, ±0,5 and ±1, and with ½√2 and ½√3; tan where it is 0 or ±1; and the angle that belongs to ±0,5 in one quarter of the circle.
 export function angleValue(random) {
-    const show = (halves) => (halves < 0 ? '−' : '') + decimal(Math.abs(halves) * 50), way = integer(random, 0, 6);
+    const show = (halves) => (halves < 0 ? '−' : '') + decimal(Math.abs(halves) * 50), way = integer(random, 0, 9);
+    if (way > 6) {
+        const [name, degrees, root, sign] = pick(random, ROOT_ANGLES), show = (one, minus) => `${minus < 0 ? MINUS : ''}½√${one}`, axis = name === 'sin' ? 'y' : 'x', right = show(root, sign);
+        return tapped(random, `${name} ${degrees}° = ?`, right, [show(5 - root, sign), show(root, -sign), `${sign < 0 ? MINUS : ''}0,5`], root === 2
+            ? `Bei ${degrees}° sind x und y auf dem Einheitskreis gleich lang, nämlich ½√2. Der ${axis}-Wert ist ${right}.`
+            : `Zeichne ein halbes gleichseitiges Dreieck in den Einheitskreis: Seiten 1, 0,5 und ½√3. Der ${axis}-Wert ist ${right}.`, turnFigure(degrees, name, right));
+    }
     if (way === 0) {
         const [degrees, value, seen] = pick(random, TANGENT_VALUES);
         return tapped(random, `tan ${degrees}° = ?`, whole(value), [-value, 0, 1, -1].map(whole), `tan ist y geteilt durch x. Bei ${degrees}° ${seen}: ${whole(value)}.`);
@@ -161,11 +177,11 @@ export function expectedValue(random) {
     return typed(`Binomialverteilt mit n = ${n}, p = ${decimal(tenths * 10)};  Erwartungswert`, (n * tenths) / 10, `Erwartungswert = n · p = ${n} · ${decimal(tenths * 10)} = ${(n * tenths) / 10}.`);
 }
 
-// The area under a·xⁿ from 0 to a whole number; a is chosen so that the result is whole.
+// The area under a curve or a line, from 0 or from further on; its antiderivative has whole numbers: 2x³ + 5x.
 export function integral(random) {
-    const power = integer(random, 1, 3);
-    const a = (power + 1) * integer(random, 1, 3);
-    const to = integer(random, 1, 3);
-    return typed(`∫₀${SUPERSCRIPT[to]} ${a}x${power > 1 ? SUPERSCRIPT[power] : ''} dx`, (a / (power + 1)) * to ** (power + 1),
-        `Stammfunktion: ${ofX(a / (power + 1))}${SUPERSCRIPT[power + 1]}. Bei ${to} ist sie ${(a / (power + 1)) * to ** (power + 1)}, bei 0 ist sie 0.`, areaFigure(power, a, to, (a / (power + 1)) * to ** (power + 1)));
+    const power = integer(random, 1, 3), many = integer(random, 1, power > 2 ? 2 : 4), off = integer(random, 0, 1) && integer(random, 1, 9), from = integer(random, 0, 1) && integer(random, 1, 2), to = integer(random, from + 1, power > 2 ? 3 : 4);
+    const steep = many * (power + 1), term = `${steep}x${power > 1 ? SUPERSCRIPT[power] : ''}`, at = (x) => many * x ** (power + 1) + off * x, [upper, lower] = [at(to), at(from)];
+    return typed(`∫${SUBSCRIPT[from]}${SUPERSCRIPT[to]} ${off ? `(${term} + ${off})` : term} dx`, upper - lower,
+        `Stammfunktion: ${ofX(many)}${SUPERSCRIPT[power + 1]}${off ? ` + ${ofX(off)}` : ''}. Bei ${to} ist sie ${upper}, bei ${from} ist sie ${lower}${from ? `: ${upper} − ${lower} = ${upper - lower}` : ''}.`,
+        areaFigure([off, ...Array(power - 1).fill(0), steep], from, to, upper - lower));
 }

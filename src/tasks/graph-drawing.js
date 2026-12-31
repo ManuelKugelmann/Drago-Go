@@ -4,7 +4,7 @@ import { valueOf } from './graph-figures.js';
 
 const LEFT = 40, TOP = 8, ACROSS = 160, HIGH = 72, BELOW = 20, PIECES = 24; // px; a curve is drawn in so many pieces
 
-export function drawGraph({ curves, x: [x0, x1], y: [y0, y1], point, legs, to: upTo, says }) {
+export function drawGraph({ curves, x: [x0, x1], y: [y0, y1], point, legs, from: since = 0, to: upTo, says }) {
     const to = ([x, y]) => [LEFT + ((x - x0) / (x1 - x0)) * ACROSS, TOP + ((y1 - y) / (y1 - y0)) * HIGH], join = (points) => `M${points.map((one) => to(one).map(at).join(' ')).join('L')}`;
     const [zero, ground] = to([0, 0]), end = LEFT + ACROSS + 8;
     const axes = path(`M${LEFT - 6} ${at(ground)}H${end}m-5 -3l5 3l-5 3M${at(zero)} ${TOP + HIGH + 4}V2m-3 5l3 -5l3 5`, 'axis');
@@ -15,8 +15,8 @@ export function drawGraph({ curves, x: [x0, x1], y: [y0, y1], point, legs, to: u
         const [a, b] = legs.map(to);
         marks.push(path(`M${a.map(at).join(' ')}H${at(b[0])}V${at(b[1])}`, 'jump'), text((a[0] + b[0]) / 2, a[1] + 14, says.across, 'jump-name'), text(b[0] + 6, (a[1] + b[1]) / 2 + 5, says.up, 'side found'));
     } else if (says.area) {
-        const [edge] = to([upTo, 0]), [over, above] = to([upTo * 0.6, valueOf(curves[0], upTo * 0.6)]);
-        marks.push(path(`${join([...pointsOf(curves[0], 0, upTo), [upTo, 0], [0, 0]])}Z`, 'shade'), text(edge, ground + 16, says.x), text(over - 6, above - 8, says.area, 'end found'));
+        const middle = since + (upTo - since) * 0.6, [edge] = to([upTo, 0]), [over, above] = to([middle, valueOf(curves[0], middle)]);
+        marks.push(path(`${join([...pointsOf(curves[0], since, upTo), [upTo, 0], [since, 0]])}Z`, 'shade'), says.from ? text(to([since, 0])[0], ground + 16, says.from) : '', text(edge, ground + 16, says.x), text(over - 6, above - 8, says.area, 'end found'));
     } else {
         const [px, py] = to(point);
         if (says.x) marks.push(path(`M${at(px)} ${at(py)}V${at(ground)}`, 'ghost'), text(px, py > ground + 1 ? ground - 6 : ground + 16, says.x, says.y ? '' : 'found'));

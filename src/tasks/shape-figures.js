@@ -29,7 +29,7 @@ export const pieFigure = (part, says) => ({ kind: 'pie', part, says, ...asking(s
 export const sidesFigure = (legs, says, asked = -1) => ({ kind: 'sides', legs, says, ...asking(says, asked) });
 export const kiteFigure = (e, f, at, says, asked = -1) => ({ kind: 'kite', e, f, at, says, ...asking(says, asked) });
 /** What is inside the square is known, its side is asked. */
-export const rootFigure = (side, inside) => flatFigure('rectangle', { a: side, h: side }, { a: String(side), h: String(side), inside }, { sides: true });
+export const rootFigure = (side, inside, says = String(side)) => flatFigure('rectangle', { a: side, h: side }, { a: says, h: says, inside }, { sides: true });
 export const solidFigure = (form, says) => ({ kind: 'solid', form, says });
 export const treeFigure = (names, says) => ({ kind: 'tree', names, says, hint: { says: ['?', '?'] } });
 export const stripFigure = (part, says, found) => ({ kind: 'strip', part, says, found, ...open });

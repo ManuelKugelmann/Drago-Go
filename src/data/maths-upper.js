@@ -39,6 +39,11 @@ export const ANGLE_VALUES = [
     ['sin', 0, 0], ['sin', 30, 1], ['sin', 90, 2], ['sin', 150, 1], ['sin', 180, 0], ['sin', 210, -1], ['sin', 270, -2], ['sin', 330, -1], ['sin', 360, 0],
     ['cos', 0, 2], ['cos', 60, 1], ['cos', 90, 0], ['cos', 120, -1], ['cos', 180, -2], ['cos', 240, -1], ['cos', 270, 0], ['cos', 300, 1], ['cos', 360, 2],
 ];
+// sin and cos at 30°, 45° and 60° and their mirror images: function, angle, the number under the root of ½√2 or ½√3, its sign.
+export const ROOT_ANGLES = [
+    ['sin', 45, 2, 1], ['sin', 135, 2, 1], ['sin', 225, 2, -1], ['sin', 315, 2, -1], ['cos', 45, 2, 1], ['cos', 135, 2, -1], ['cos', 225, 2, -1], ['cos', 315, 2, 1],
+    ['sin', 60, 3, 1], ['sin', 120, 3, 1], ['sin', 240, 3, -1], ['sin', 300, 3, -1], ['cos', 30, 3, 1], ['cos', 150, 3, -1], ['cos', 210, 3, -1], ['cos', 330, 3, 1],
+];
 // tan where it is 0, 1 or −1: angle in degrees, the value, what is to be seen of y and x on the unit circle there.
 export const TANGENT_VALUES = [
     [0, 0, 'ist y gleich 0'], [180, 0, 'ist y gleich 0'], [45, 1, 'sind y und x gleich groß'], [225, 1, 'sind y und x gleich, beide negativ'],

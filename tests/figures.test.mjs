@@ -128,6 +128,9 @@ test('fractions and graphs show what the task says', () => {
         assert.ok(cross.figure.point[0] === at && cross.figure.curves.every((curve) => Math.abs(value(curve, at) - cross.figure.point[1]) < 1e-9), cross.question);
         const slope = MATHS_GENERATORS.slope(random), [a, b] = slope.figure.legs;
         assert.ok((b[1] - a[1]) / (b[0] - a[0]) === Number(slope.answer) && [a, b].every(([x, y]) => Math.abs(value(slope.figure.curves[0], x) - y) < 1e-9), slope.question);
+        const { question, figure: { from, to, curves: [curve], says } } = MATHS_GENERATORS.integral(random), [, low, high] = /^∫(.)(.)/.exec(question);
+        assert.deepEqual([from, to, says.from, says.x], ['₀₁₂'.indexOf(low), '⁰¹²³⁴'.indexOf(high), from ? String(from) : undefined, String(to)], question);
+        assert.ok(question.includes(`${curve.at(-1)}x`) && (question.includes(`+ ${curve[0]})`) || curve[0] === 0), question);
     }
 });
 
@@ -168,7 +171,7 @@ test('again and again the same: every number is the one before times that, and t
         if (!figure) continue;
         const numbers = figure.numbers.map(number), [sign, by] = figure.by.split(' ');
         for (const [index, one] of numbers.slice(1).entries()) assert.equal(one, sign === ':' ? numbers[index] / by : numbers[index] * by, question);
-        assert.equal(kind === 'logValue' ? numbers.length - 1 : question.endsWith('hoch ?') ? numbers.length : numbers.at(-1), Number(answer), question);
+        assert.equal(kind === 'logValue' && !question.includes('x') ? numbers.length - 1 : question.endsWith('hoch ?') ? numbers.length : numbers.at(-1), Number(answer), question);
     }
     for (let n = 0; n < 200; n++) {
         const { question, answer, figure } = MATHS_GENERATORS.stages(random), [a, b, c, d] = figure.says.flatMap((one) => one.split('/')).map(Number), [top, bottom] = answer.split('/');
