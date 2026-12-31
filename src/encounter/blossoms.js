@@ -16,11 +16,14 @@ export const goneOf = (spots, share) => spots.filter((_, i) => share > i / spots
  *  picture takes its place; as it was where nothing blooms in it, and where what lies over it is missing or late */
 export function blossomsOf(art, now) {
     const share = fadedIn(now), coming = share && BARE.includes(art) ? unpacked(artPath(`${art}-bare`)).catch(() => null) : null;
-    if (share && PICKED[art]) return async (painting) => redrawn(painting, (pen) => pick(pen, goneOf(PICKED[art], share)));
+    if (share && PICKED[art] && !coming) return async (painting) => redrawn(painting, (pen) => pick(pen, goneOf(PICKED[art], share)));
     return async (painting) => {
         const cover = coming && await Promise.race([coming, new Promise((late) => { setTimeout(late, PATIENCE, null); })]);
         if (!cover) { coming?.then(letGo); return painting; }
-        const canvas = redrawn(painting, (pen, width, height) => { pen.globalAlpha = share; pen.drawImage(cover, 0, 0, width, height); });
+        const canvas = redrawn(painting, (pen, width, height) => {
+            if (PICKED[art]) { pick(pen, goneOf(PICKED[art], share)); pen.clip(); pen.globalCompositeOperation = 'lighter'; } else pen.globalAlpha = share; // in the circles, so that nothing shows at their rims
+            pen.drawImage(cover, 0, 0, width, height);
+        });
         letGo(cover);
         return canvas;
     };
@@ -34,6 +37,7 @@ function redrawn(painting, change) {
     return canvas;
 }
 
+/** Leaves the circles as the pen's path. */
 function pick(pen, spots) {
     pen.globalCompositeOperation = 'destination-out';
     pen.beginPath();
