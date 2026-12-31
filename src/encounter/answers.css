@@ -1,5 +1,6 @@
 /* The answers to a task (taskPanel.js): words the child can say, in balloons (kit/reply.js), and in the place itself pebbles with numbers.
    scripts/paint-stones.py paints the pebbles; without the pictures they are plain. */
+.encounter-line { display: block; }
 .encounter-task {
     position: absolute;
     inset: auto 0 0;

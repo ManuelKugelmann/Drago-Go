@@ -65,6 +65,13 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
             if (key) press(key);
         });
     }
+    /** What is asked and the sentence it is about, each by itself: only so the browser gives each its lines of about the same length, and no last word stands alone. */
+    const write = (text) => question.replaceChildren(...text.split('\n').flatMap((words) => {
+        const line = document.createElement('span');
+        line.className = 'encounter-line';
+        line.textContent = words;
+        return [line, ' '];
+    }));
     /** What the question is about, below its words: a painted thing, or something drawn. */
     const showSeen = (solved) => question.append(...(task.picture ? [pictureOf(task.picture)] : []), ...(task.seen ? [seenOf(task.seen, solved)] : []));
     /** Words that help or explain, below the question; beside a painted thing, if it asks about one: below that the bubble would take the room of the dragon that speaks. */
@@ -96,7 +103,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
             recent = remembered(recent, task);
             [written, locked, solved] = [task.entry && blank(task.entry), false, false];
             const isChoice = !task.entry;
-            question.textContent = questionText(task);
+            write(questionText(task));
             showSeen(false);
             node.classList.remove('encounter-explained');
             $('.encounter-on').hidden = true;
@@ -154,8 +161,9 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
             const tip = practice.missed(task.chapter, dayOf(Date.now()), task), why = document.createElement('span'), on = $('.encounter-on'), choices = $('.encounter-choices');
             why.className = 'encounter-why';
             why.textContent = whyText(task);
-            question.textContent = answeredText(task);
-            question.classList.toggle('wordy', question.textContent.length > 36);
+            const text = answeredText(task);
+            write(text);
+            question.classList.toggle('wordy', text.length > 36);
             showSeen(true);
             addWords(why);
             if (task.figure) question.append(figureOf(task.figure));
