@@ -4,7 +4,8 @@ const BANK = 0.12, LEVEL = 1.25, LEVELS_OUT = 0.9; // how deep the bank behind a
 const PIECE = 0.2, LIP = 0.07; // one piece of a wall, and how far its stones look over the ground they hold
 const TRODDEN = [[-1, 0], [-0.8, 0.9], [0, 1], [0.8, 0.9], [1, 0]]; // across the path, and how much of it covers the grass
 const RIM = 0.01; // the picture is repeated: at its very edge the lower stones would shine through over the upper ones
-const TUFTS = { apart: 0.62, wide: [0.2, 0.4], shape: 0.94, out: 0.9 }; // along a path: units between them, how wide they are, their height against that, how far from the middle of the path against its half
+const TUFTS = { apart: 0.62, wide: [0.2, 0.4], shape: 0.94, out: 0.9, foot: 0.5 }; // along a path: units between them, how wide they are, their height against that, how far from the middle of the path against its half, over how much of their height they go over into the ground
+export const OVER = 0.03; // units: so far over the ground lies what goes over into it, else the ground would hide the part that is see-through and leave a hard line
 const LIGHT = [-0.45, 0.9]; // where the light on a wall comes from, across and towards the child
 
 const soft = (t) => { const inside = Math.max(0, Math.min(1, t)); return inside * inside * (3 - 2 * inside); };
@@ -66,7 +67,7 @@ export function pathMesh(height, line, { half, colour }) {
         if (i) way += Math.hypot(x - ax, z - az);
         return TRODDEN.map(([k, alpha]) => {
             const reach = k * half * (1 + 0.16 * Math.sin(way * 2.3 + k * 2) + 0.1 * Math.sin(way * 5.9 + k)), px = x - ((bz - az) / long) * reach, pz = z + ((bx - ax) / long) * reach;
-            return { at: [px, height(px, pz) + 0.03, pz], uv: [way / 3.2, k * half / 1.4], colour: [...colour.map((one) => one * alpha), alpha] };
+            return { at: [px, height(px, pz) + OVER, pz], uv: [way / 3.2, k * half / 1.4], colour: [...colour.map((one) => one * alpha), alpha] };
         });
     }), TRODDEN.length);
 }
@@ -79,9 +80,10 @@ export function tuftsAlong(height, line, half, tint) {
         const [ax, az] = line[i - 1], [bx, bz] = line[i], long = Math.hypot(bx - ax, bz - az) || 1;
         for (way += long; next < way; next += TUFTS.apart * (0.5 + chance(n)), n++) {
             const share = 1 - (way - next) / long, side = n % 2 ? 1 : -1, reach = side * half * (TUFTS.out + 0.25 * chance(n + 50)), x = ax + (bx - ax) * share - ((bz - az) / long) * reach, z = az + (bz - az) * share + ((bx - ax) / long) * reach;
-            const wide = TUFTS.wide[0] + (TUFTS.wide[1] - TUFTS.wide[0]) * chance(n + 90), y = height(x, z) - 0.03, [from, to] = chance(n + 30) < 0.5 ? [0, 1] : [1, 0];
-            const corner = (u, v) => ({ at: [x + (u - 0.5) * wide, y + v * wide * TUFTS.shape, z], uv: [from + (to - from) * u, 1 - v] }), [a, b, c, d] = [corner(0, 0), corner(1, 0), corner(0, 1), corner(1, 1)];
-            for (const knot of [a, b, c, b, d, c]) { positions.push(...knot.at); uvs.push(...knot.uv); colors.push(...tint, 1); }
+            const wide = TUFTS.wide[0] + (TUFTS.wide[1] - TUFTS.wide[0]) * chance(n + 90), y = height(x, z) + OVER, [from, to] = chance(n + 30) < 0.5 ? [0, 1] : [1, 0];
+            const corner = (u, v) => ({ at: [x + (u - 0.5) * wide, y + v * wide * TUFTS.shape, z], uv: [from + (to - from) * u, 1 - v], colour: v ? [...tint, 1] : [0, 0, 0, 0] });
+            const [a, b, c, d, e, f] = [0, TUFTS.foot, 1].flatMap((v) => [corner(0, v), corner(1, v)]);
+            for (const knot of [a, b, c, b, d, c, c, d, e, d, f, e]) { positions.push(...knot.at); uvs.push(...knot.uv); colors.push(...knot.colour); }
         }
     }
     return { positions, uvs, colors };

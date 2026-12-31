@@ -1,11 +1,11 @@
 // A bed of dug earth in the hill: a heap with furrows, in any form between a long bow and a round hill. Pure, for stage.mesh (see scene3d/ground.js).
 // bed: { x, z: its middle, wide, deep, bend: so far its ends lie behind its middle, turn: radians, round: 0 with corners .. 1 without, high }, units
 import { facing } from '../scene3d/ground.js';
-import { shadeAlong, stonesAlong } from './ground.js';
+import { OVER, shadeAlong, stonesAlong } from './ground.js';
 
 const ACROSS = 28, DOWN = 28, RIDGES = 4, FURROW = 0.05, RUNS_OUT = 0.9, CORNER = 0.34, ENDS = 0.62; // ENDS: from there on (share of half its width) it falls gently to its two ends
 const LIGHT = [-0.45, 0.8, 0.4], SHEET = [3.2, 1.4], STEEP = 0.66, STEPS = 24; // units across and down that the picture of the earth covers where it lies flat, with its RIDGES, and down where it stands upright; pieces of a slope
-const BLADES = { across: 4, up: [0, 0.34, 1], rim: 0.02 }; // the net of one tuft: see-through at its foot and its two sides; rim: of its picture, which goes on over its edges
+const BLADES = { across: 4, up: [0, 0.5, 1], rim: 0.02 }; // the net of one tuft: see-through at its foot and its two sides; rim: of its picture, which goes on over its edges
 const EDGE = { from: 0.24, most: 0.3, many: 26, sinks: 0.13 }, TURF = { apart: 0.17, wide: [0.5, 0.85], out: 0.95, sway: 0.07, less: 0.5, beside: 0.2, round: [-0.02, 1.02] }; // the stones before it: from its right side round to its left one, further round the wider the bed is against its depth, for they are not to run away from the child (shares of half a turn); at both ends they sink into the ground. The grass: units between its tufts, how wide they are, how much narrower at its ends, how far (of that) they stand beside it there
 
 /** A place in the bed, across and down from -0.5 to 0.5. -> { x, z } from its middle, units */
@@ -87,7 +87,7 @@ export function turfMesh(height, bed, { seed, tall, long, tint = [1, 1, 1], part
     for (const { x, z, wide, high, at } of tufts) {
         const knot = (column, row) => {
             const share = column / BLADES.across, up = BLADES.up[row], seen = row && column % BLADES.across ? 1 : 0, px = x + (share - 0.5) * wide;
-            return { at: [px, height(px, z) - 0.02 + up * high * (0.5 + 0.5 * Math.sin(Math.PI * share)), z], uv: [at + (share * wide) / long, 1 - BLADES.rim - (1 - 2 * BLADES.rim) * up], colour: [...tint.map((one) => one * seen), seen] };
+            return { at: [px, height(px, z) + OVER + up * high * (0.5 + 0.5 * Math.sin(Math.PI * share)), z], uv: [at + (share * wide) / long, 1 - BLADES.rim - (1 - 2 * BLADES.rim) * up], colour: [...tint.map((one) => one * seen), seen] };
         };
         for (let row = 1; row < BLADES.up.length; row++) for (let column = 1; column <= BLADES.across; column++) {
             const [a, b, c, d] = [knot(column - 1, row - 1), knot(column, row - 1), knot(column - 1, row), knot(column, row)];

@@ -157,10 +157,10 @@ test('grass stands before a bed and beside it, not in it; the path lies on the g
     assert.ok(sound(path));
     for (let k = 0; k < path.positions.length; k += 3) assert.ok(Math.abs(path.positions[k + 1] - height(path.positions[k], path.positions[k + 2]) - 0.03) < 1e-9);
     const tufts = tuftsAlong(height, FIELDS.wide.path, 0.2, [1, 1, 1]);
-    assert.ok(sound(tufts) && tufts.positions.length / 18 > 8);
-    for (let k = 0; k < tufts.positions.length; k += 18) { // both feet of every tuft stand in the ground, at the edge of the path
+    assert.ok(sound(tufts) && tufts.positions.length / 36 > 8);
+    for (let k = 0; k < tufts.positions.length; k += 36) { // both feet of every tuft stand on the ground, at the edge of the path, and are see-through there
         const [ax, ay, z, bx, by] = tufts.positions.slice(k), x = (ax + bx) / 2, near = Math.min(...FIELDS.wide.path.map(([px, pz]) => Math.hypot(px - x, pz - z)));
-        assert.ok(ay === by && Math.abs(ay - height(x, z)) < 0.05 && near < 3, `${x} ${z}`);
+        assert.ok(ay === by && Math.abs(ay - height(x, z)) < 0.05 && ay > height(x, z) && near < 3 && !tufts.colors[(k / 3) * 4 + 3], `${x} ${z}`);
     }
 });
 
