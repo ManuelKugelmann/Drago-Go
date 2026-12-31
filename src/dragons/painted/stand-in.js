@@ -40,10 +40,21 @@ export const isLikeItsKind = ({ look, ribbon }, growth) => !ribbon && Object.key
 /** The way it rests that is shown for this cell: one there is a picture of. */
 const shownFor = (pictures, cell) => (pictures[wayOf(cell).in] ? wayOf(cell) : Object.values(WAYS).find((way) => pictures[way.in]));
 
+const SMALL = [72, 48], tops = new WeakMap(); // px in which is looked for its upper edge
+/** How high over its feet the drawn dragon ends in this picture, a share of that. */
+function topOf(picture) {
+    if (tops.has(picture)) return tops.get(picture);
+    const [width, height] = SMALL, ctx = Object.assign(document.createElement('canvas'), { width, height }).getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(picture, 0, 0, width, height);
+    const { data } = ctx.getImageData(0, 0, width, height), first = data.findIndex((value, i) => i % 4 === 3 && value > 40), top = DRAWN.floor - Math.floor(first / 4 / width) / height;
+    tops.set(picture, top);
+    return top;
+}
+
 /** A figure like that of createFigure (figure.js), which can only breathe, and bob where that hops: its legs do not bend, in the air it would float. Where that walks it hops along and rocks from one foot to the other. pictures: of standInsOf() or ownStill() */
 export function createStandIn(pictures, { height, growth, fills = false }) {
     const tall = height * (fills ? 1 : tallOf(growth)), high = tall / (DRAWN.height * tallOf(pictures.growth ?? DRAWN.growth)), wide = (high * DRAWN.wide) / DRAWN.high;
-    draw.reaches = [];
+    draw.reaches = [() => (!fills && pictures.standing ? high * topOf(pictures.standing) : 0)];
     draw.glows = [];
     draw.head = { x: 0, y: 0, size: HEAD * tall };
     return draw;

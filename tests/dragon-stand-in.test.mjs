@@ -28,6 +28,17 @@ test('in a picture it fills it is as large at every age, as the dragon itself is
     assert.ok(highAt(0, false) < highAt(1, false));
 });
 
+test('it knows how high it reaches with its tail, so a grown one is not cut off either', () => {
+    const picture = {}, before = globalThis.document, tip = 7; // the first line of 48 in which something is seen
+    globalThis.document = { createElement: () => ({ getContext: () => ({ drawImage() {}, getImageData: (x, y, width, height) => ({ data: Uint8ClampedArray.from({ length: width * height * 4 }, (_, i) => (i % 4 === 3 && i >= tip * width * 4 + 80 ? 255 : 0)) }) }) }) };
+    try {
+        const [reach] = createStandIn({ standing: picture }, { height: 100, growth: 1 }).reaches, high = 100 / (DRAWN.height * tallOf(DRAWN.growth));
+        assert.ok(Math.abs(reach() - high * (DRAWN.floor - tip / 48)) < 1e-9);
+        assert.equal(createStandIn({ standing: picture }, { height: 100, growth: 1, fills: true }).reaches[0](), 0);
+        assert.equal(createStandIn({ lying: picture }, { height: 100, growth: 1 }).reaches[0](), 0);
+    } finally { globalThis.document = before; }
+});
+
 test('it stands on the floor, as tall as the dragon will be, and only breathes', () => {
     const drawn = [], scales = [], moved = [], ctx = new Proxy({ createRadialGradient: () => ({ addColorStop() {} }), drawImage: (...all) => drawn.push(all), scale: (...all) => scales.push(all), translate: (...all) => moved.push(all) }, { get: (own, key) => own[key] ?? (() => {}), set: () => true });
     for (const growth of [0, 0.35, 1]) {

@@ -27,8 +27,11 @@ import { measureOf, settled, STILL, tailLiftOf } from '../src/dragons/form/settl
 import { eyesOf, tintOf } from '../src/dragons/form/tint.js';
 import { formFor, isUnpainted } from '../src/dragons/form/which.js';
 import { SIDES } from '../src/dragons/form/shade.js';
+import { eyeFrom } from '../src/dragons/form/eye.js';
 import { headingOf, movesOf } from '../src/dragons/form/moves.js';
-import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, step } from '../src/dragons/painted/motion.js';
+import { fitted } from '../src/dragons/painted/headroom.js';
+import { DRAWN } from '../src/dragons/painted/stand-in.js';
+import { act, createMotion, frameOf, letLookAhead, letMorph, letTurn, step, stillFrame } from '../src/dragons/painted/motion.js';
 import { seeded } from '../src/dragons/random.js';
 import { firstLine, paceLine, paceOf, placeLine } from '../src/dev/pace-note.js';
 
@@ -395,6 +398,26 @@ test('3D form: a long tail is carried up instead of far back, so no picture cuts
         }
     }
     assert.ok(lifted > 5);
+});
+
+test('3D form: turned to who looks at it, no tail is higher than the picture, not even that of an old one', () => {
+    const { up } = eyeFrom(), room = DRAWN.floor / DRAWN.height; // as a live one stands (LIVE in painted/canvas.js)
+    let high = 0;
+    for (const [species, name] of Object.entries(KIND_FORMS)) {
+        const rig = rigOf(`${name}-coarse`), raw = readFileSync(file(`${name}-coarse.bin`)), surface = surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
+        for (const growth of [1, 2]) {
+            const dragon = { species, seed: 3, look: {} }, net = reshaped(rig, surface, dragon, { growth, fed: 1, colours: tintOf(dragon) }), lowest = measureOf(net.bones, net, 1 + net.body.head);
+            const rest = { at: Object.fromEntries(net.bones.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, wings: rig.wings }, { drawn = 1 } = net.body;
+            rest.lift = tailLiftOf(rest, lowest, drawn);
+            const topAt = (heading) => lowest.tailTop(movesOf(rest, stillFrame({ pose: 'stand' }), Math.cos(heading)).pose, heading, up), tail = 0.86 * drawn * topAt(-Math.PI / 2);
+            for (const heading of [0, -0.5, -1, 0.5]) assert.ok(topAt(heading) <= topAt(-Math.PI / 2) + 0.01, `${name} ${growth} ${heading}`); // seen from there it is highest
+            const { figure: size } = fitted((height) => ({ reaches: [() => height * tail * 0.98], height }), 1, room);
+            assert.ok(size.height * tail < room, `${name} ${growth}: ${(size.height * tail).toFixed(3)}`);
+            assert.ok(size.height > 0.9, `${name} ${growth} is hardly smaller: ${size.height.toFixed(3)}`);
+            if (tail > room) high++;
+        }
+    }
+    assert.ok(high > 2);
 });
 
 test('3D form: every nature stands its own way, on the same ground, and walks like the others', () => {

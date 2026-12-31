@@ -33,7 +33,7 @@ const MORSEL = 0.08, LANDS = 0.3, BOW = 0.16, TUMBLES = -2.4, ASKEW = -0.05, SHA
 const BERRY = { colour: '#97303a', inside: '#cf7275' };
 const CLEAR_FROM = 130; // px of its height
 const WIND = 0.7; // heights in a second that the air goes by in flight
-const REACH = 1.04; // so high it stands with its horns
+const REACH = 1.04, TAILS = 0.98; // so high it stands with its horns; so much of what its tail reaches counts: of the room that is left for a leap (headroom.js) its swinging takes half
 const AIR = { small: { aside: 0.56, up: 1.05 }, large: { aside: 0.61, up: 1.05 } }, WINGS_UP = 0.25, WINGS_OUT = 0.75; // the same in flight, in square pictures (COMPACT and SQUARE there); when in a beat its wings are highest and reach farthest aside
 const BOBS = 0.03; // of `height`: so far it rises with every step, seen from above
 const COMPACT_ROOM = { aside: 0.57, up: 1.07, down: 0.055 }; // of `height`, in a picture it fills (COMPACT in painted/canvas.js): what has a long tail or a high cap is a little smaller there
@@ -96,7 +96,7 @@ function morselOf({ morsels, form: { lights }, air }, food) {
 
 function figure(bodyNow, dragon, { height, tall, larger, small }) {
     const element = dragon.look?.element, nature = natureOf(dragon), clear = brightOf(dragon.species), whole = height * tall, side = Math.ceil(whole * ROOM);
-    draw.reaches = [() => whole * REACH];
+    draw.reaches = [() => whole * Math.max(REACH, tailOf(bodyNow().form) * TAILS)];
     draw.stride = () => { const { form } = bodyNow(); return form.stride * form.drawn * SIZE * tall; }; // of `height`, in one round of steps
     draw.glows = [];
     draw.head = { x: 0, y: 0, size: 0 };
@@ -110,6 +110,12 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
             const { left, right, top: beside } = roomOf('side', heading), top = eye.lifts ? Math.max(beside, roomOf('back', headingOf({ view: 'back' })).top) : beside; // going away it holds its head higher
             return Math.min(1, COMPACT_ROOM.aside / (Math.max(left, right) * size), (COMPACT_ROOM.up - (eye.lifts && shortOf(form, heading, eye) + SOLES * eye.sinks + BOBS)) / (top * size));
         })());
+    }
+
+    /** So high its tail reaches while it stands turned to who looks at it: it is behind it then, and what is farther away is seen higher. */
+    function tailOf(form) {
+        const known = fits.get(form) ?? fits.set(form, {}).get(form);
+        return (known.tail ??= SIZE * form.drawn * form.tailTop(movesOf(form.rest, stillFrame({ pose: 'stand' }), 0, nature).pose, -Math.PI / 2, eyeFrom().up));
     }
 
     /** Its place in flight, seen from there. -> { fit, ahead } */

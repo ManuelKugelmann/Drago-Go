@@ -122,7 +122,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         if (!pictures) return flat();
         stands = true;
         standing += 1;
-        createStandIn(pictures, { height: place.height * pixels, growth: options.growth, fills: !!options.compact })(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
+        fitted((height) => createStandIn(pictures, { height, growth: options.growth, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
         const copy = Object.assign(document.createElement('canvas'), { width: pixels, height: pixels });
         copy.style.cssText = canvas.style.cssText;
         copy.getContext('2d').drawImage(canvas, 0, 0);
