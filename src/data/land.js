@@ -132,7 +132,7 @@ export const BEHIND = {
     far: { art: 'garden/trees-far', slow: 0.1, tall: 4.2, foot: 0.4, squeeze: 0.8 },
     near: { art: 'garden/trees', slow: 0.22, tall: 6, foot: 1.2 },
     rows: ['far', 'near'],
-    lawn: { art: 'land/garden-wall', behind: 'near', slow: 0.22, tall: 3.4, edge: 0.0125, over: 2.3, grass: { art: 'map/ground/meadow', wide: 320, strong: 0.5, fades: 80 } },
+    lawn: { art: 'land/garden-wall', behind: 'near', slow: 0.22, tall: 3.55, edge: 0.054, over: 2.3, grass: { art: 'map/ground/meadow', wide: 320, strong: 0.5, fades: 80 } },
 };
 /** How deep the ground gets darker, and by how much at most. */
 export const DEPTH = { rows: 40, dark: 0.34 };

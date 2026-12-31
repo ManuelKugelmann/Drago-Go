@@ -1,7 +1,7 @@
 // How the farm lies on its hill, for the three shapes of a window: an upright phone, a wide window, a phone held sideways. Units of the hill (data/schoolway.js: x to the right,
 // z towards the child), for a window that shows `across` units in the plane z = 0; a wider or narrower one stretches it from side to side (farm/layout.js).
 // steps: walls of field stones that hold the ground behind them (farm/ground.js), from, to: where they run out into the slope.
-// path: trodden from the child up to what is built behind; tufts: what grows at the foot and on top of the walls and near the child: x, z, height.
+// path: trodden from the child up to what is built behind; tufts: what grows, and stones that have fallen, at the foot and on top of the walls and near the child: x, z, height.
 // beds: in the order of data/crops.js. bend: so far its ends lie behind its middle; turn: radians; round: 0 with corners .. 1 without; high: of the heap; edged: stones hold it in front;
 // stand: x, z where the dragon works at it, never in a bed and before what the question hides; rear: so far back that the question hangs below the dragon instead of above it; in a low window it stands before all of them.
 /** The colour of the path over the grey picture of the ground: the same earth as in the beds, trodden dry. */
@@ -15,7 +15,7 @@ export const FIELDS = {
         tufts: [
             { art: 'encounter/grass', x: -1.95, z: -0.08, height: 0.4 }, { art: 'encounter/flowers', x: -1.3, z: 0.02, height: 0.42 }, { art: 'encounter/grass', x: 0.95, z: -0.72, height: 0.3 },
             { art: 'encounter/flowers', x: 2.1, z: 0.35, height: 0.5 }, { art: 'encounter/grass', x: 0.75, z: -2.82, height: 0.34 }, { art: 'encounter/flowers', x: 2.6, z: -2.2, height: 0.44 },
-            { art: 'garden/plant-2', x: -1.72, z: 3.5, height: 0.95 }, { art: 'encounter/grass', x: 0.05, z: 3.3, height: 0.36 },
+            { art: 'garden/plant-2', x: -1.72, z: 3.5, height: 0.95 }, { art: 'encounter/grass', x: 0.05, z: 3.3, height: 0.36 }, { art: 'farm/fallen-1', x: -0.42, z: -0.1, height: 0.22 },
         ],
         beds: [
             { x: -1.4, z: -1.3, wide: 1.62, deep: 1.3, round: 0.9, high: 0.42, edged: true, stand: [-0.5, 0.35] },
@@ -33,6 +33,7 @@ export const FIELDS = {
         tufts: [
             { art: 'encounter/grass', x: -4.6, z: -0.32, height: 0.44 }, { art: 'encounter/flowers', x: -3.4, z: -0.2, height: 0.5 }, { art: 'encounter/grass', x: -1.9, z: -1.02, height: 0.32 }, { art: 'encounter/flowers', x: 1.5, z: -1.1, height: 0.4 },
             { art: 'encounter/grass', x: 0.6, z: -4.4, height: 0.4 }, { art: 'encounter/poppies', x: 3.4, z: -3.55, height: 0.7 }, { art: 'encounter/grass', x: 5.4, z: -3.6, height: 0.42 },
+            { art: 'farm/fallen-1', x: -2.4, z: -0.3, height: 0.26 }, { art: 'farm/fallen-2', x: 4.5, z: -3.7, height: 0.3 },
             { art: 'garden/plant-2', x: -5, z: 3.5, height: 1.2 }, { art: 'encounter/flowers', x: 2.1, z: 3.2, height: 0.55 }, { art: 'encounter/grass', x: 1.5, z: 2.6, height: 0.4 }, { art: 'encounter/flowers', x: 5.3, z: 2.4, height: 0.6 },
         ],
         beds: [
@@ -48,7 +49,7 @@ export const FIELDS = {
         across: 20.6, most: 1,
         steps: [{ z: -0.55, high: 0.6, sway: [0.16, 0.5, 1.2], from: -7, to: 8.5 }],
         path: [[-14, 2.5], [-9, 2.7], [-4, 2.55], [1, 2.75], [6, 2.6], [14, 2.8]],
-        tufts: [{ art: 'encounter/grass', x: -5.9, z: -0.2, height: 0.44 }, { art: 'encounter/flowers', x: -0.1, z: -0.15, height: 0.5 }, { art: 'encounter/grass', x: 5.8, z: -0.2, height: 0.44 }],
+        tufts: [{ art: 'encounter/grass', x: -5.9, z: -0.2, height: 0.44 }, { art: 'encounter/flowers', x: -0.1, z: -0.15, height: 0.5 }, { art: 'encounter/grass', x: 5.8, z: -0.2, height: 0.44 }, { art: 'farm/fallen-1', x: -2.9, z: -0.24, height: 0.28 }, { art: 'farm/fallen-2', x: 2.9, z: -0.24, height: 0.3 }],
         beds: [
             { x: -7.4, z: 1.2, wide: 2.2, deep: 1.75, round: 0.9, high: 0.44, edged: true },
             { x: -4.45, z: 1.1, wide: 2.8, deep: 1.4, bend: -0.24, round: 0.3, high: 0.32 },

@@ -1,7 +1,7 @@
 // The ground of the farm: the hill with steps in it, each held by a wall of field stones that winds along it and runs out into the slope. Pure, for scene3d/hillside.js and
 // stage.mesh (see scene3d/ground.js). Which steps where: data/farmFields.js.
 const BANK = 0.12, LEVEL = 1.25, LEVELS_OUT = 0.9; // how deep the bank behind a wall is; so far before and behind it the ground is flatter than the hill; so long it takes a wall to run out; units
-const PIECE = 0.2, LIP = 0.07; // one piece of a wall, and how far its stones look over the ground they hold
+const PIECE = 0.2, LIP = 0.12; // one piece of a wall, and how far its picture looks over the ground it holds; the stones a little less
 const TRODDEN = [-1, -0.5, 0, 0.5, 1], WAY = { beside: 1.22, long: 2.8 }; // across the path; its picture (scripts/tread-way.py): so much wider than the way it is, frayed and see-through at both edges, and so many units long
 const RIM = 0.01; // the picture is repeated: at its very edge the lower stones would shine through over the upper ones
 const TUFTS = { apart: 0.62, wide: [0.2, 0.4], shape: 0.94, out: 0.9, foot: 0.5 }; // along a path: units between them, how wide they are, their height against that, how far from the middle of the path against its half, over how much of their height they go over into the ground
@@ -72,13 +72,13 @@ export function pathMesh(height, line, { half, colour }) {
     }), TRODDEN.length);
 }
 
-/** Tufts of grass at both edges of such a path, all as one mesh with `edges` of a picture of one tuft; every one stands upright towards the child. tint: as for stonesAlong */
-export function tuftsAlong(height, line, half, tint) {
+/** Tufts of grass at both edges of such a path or along the foot of a wall, all as one mesh with `edges` of a picture of one tuft; every one stands upright towards the child. tint: as for stonesAlong; apart: units between them */
+export function tuftsAlong(height, line, half, tint, apart = TUFTS.apart) {
     const positions = [], uvs = [], colors = [], chance = (n) => { const far = Math.sin(n * 127.1 + 9.7) * 43758.5453; return far - Math.floor(far); };
     let way = 0, next = 0, n = 0;
     for (let i = 1; i < line.length; i++) {
         const [ax, az] = line[i - 1], [bx, bz] = line[i], long = Math.hypot(bx - ax, bz - az) || 1;
-        for (way += long; next < way; next += TUFTS.apart * (0.5 + chance(n)), n++) {
+        for (way += long; next < way; next += apart * (0.5 + chance(n)), n++) {
             const share = 1 - (way - next) / long, side = n % 2 ? 1 : -1, reach = side * half * (TUFTS.out + 0.25 * chance(n + 50)), x = ax + (bx - ax) * share - ((bz - az) / long) * reach, z = az + (bz - az) * share + ((bx - ax) / long) * reach;
             const wide = TUFTS.wide[0] + (TUFTS.wide[1] - TUFTS.wide[0]) * chance(n + 90), y = height(x, z) + OVER, [from, to] = chance(n + 30) < 0.5 ? [0, 1] : [1, 0];
             const corner = (u, v) => ({ at: [x + (u - 0.5) * wide, y + v * wide * TUFTS.shape, z], uv: [from + (to - from) * u, 1 - v], colour: v ? [...tint, 1] : [0, 0, 0, 0] });
