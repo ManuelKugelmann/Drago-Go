@@ -38,8 +38,8 @@ const artOf = (crop, stage) => `farm/${crop}-${stage}`;
 /** What of a crop is seen: null where there is only earth. */
 const plantOf = ({ crop, stage }) => {
     if (['stones', 'bare', 'sown'].includes(stage)) return null;
-    const { high, count, art } = CROPS[crop].plants;
-    return { art: stage === 'sprout' ? 'farm/sprout' : art?.[stage] ?? artOf(crop, stage), high: stage === 'sprout' ? SPROUT : high[stage], count: stage === 'sprout' ? [3, 4] : count };
+    const { high, count, art, foot } = CROPS[crop].plants;
+    return { art: stage === 'sprout' ? 'farm/sprout' : art?.[stage] ?? artOf(crop, stage), high: stage === 'sprout' ? SPROUT : high[stage], count: stage === 'sprout' ? [3, 4] : count, foot: foot?.[stage] ?? 0 };
 };
 const ARTS = [...WALL_ARTS, 'farm/soil', 'farm/soil-hard', PATH.art, ...TURF, EDGE.art, 'things/basket', 'farm/can', WEED.art, 'farm/sprout', ...Object.values(BUILDS).map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit }]) => [sign, ...['leaves', 'tall', 'ripe'].map((stage) => plantOf({ crop, stage }).art)])];
 
@@ -115,21 +115,22 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
     }
     function sheets(id, look, bed, keys, now) {
         const { stage: on, height: ground, picture: art } = laidFor, since = springs.get(id), damp = look.dry ? 'dry' : 'wet', earth = onEarth[damp].map((one, i) => one * (i < 3 ? EARTH[damp][i] * HEAP.lit[damp] : 1));
-        const put = (key, { x, z, high, wide = 1, name, turned = false, own = null, image = art(name), heaped = 0 }) => {
+        const put = (key, { x, z, high, wide = 1, name, turned = false, own = null, image = art(name), heaped = 0, foot = 0 }) => {
             const [w, h] = sizeOf(image), width = (high * w * wide) / h, px = bed.x + x, pz = bed.z + z;
             keys.push(key);
-            on.sheet(key, { at: [px, ground(px, pz) + 0.02 + heapAt(heapOf(look, bed), bed, x, z), pz], width: turned ? -width : width, height: high, below: 0.02, picture: image, onTop: true, foot: high * 0.05, tufts: true, shared: true, ...(own ? { light: own } : {}) });
+            const y = ground(px, pz) + 0.02 + heapAt(heapOf(look, bed), bed, x, z);
+            on.sheet(key, { at: [px, y + foot * high, pz], width: turned ? -width : width, height: high, below: 0.02, picture: image, onTop: true, foot: high * 0.05, cut: Math.max(0, -foot), tufts: true, shared: true, ...(own ? { light: own } : {}) });
             if (!heaped) return;
             const round = Math.max(HEAP.least, Math.min(HEAP.most, width * heaped)), piece = turned ? 1 : 2;
             keys.push(`${key}-earth`);
-            on.sheet(`${key}-earth`, { at: [px, ground(px, pz) + 0.02 + heapAt(heapOf(look, bed), bed, x, z), pz + 0.01], width: turned ? -round : round, height: round * HEAPED.shape, below: HEAPED.below, picture: heaps.get(piece) ?? heaps.set(piece, heapOfEarth(art('farm/soil'), piece)).get(piece), onTop: true, shared: true, light: earth });
+            on.sheet(`${key}-earth`, { at: [px, y, pz + 0.01], width: turned ? -round : round, height: round * HEAPED.shape, below: HEAPED.below, picture: heaps.get(piece) ?? heaps.set(piece, heapOfEarth(art('farm/soil'), piece)).get(piece), onTop: true, shared: true, light: earth });
         };
         const plant = plantOf(look);
         if (plant) {
             const pale = light.place.map((one, i) => (i === 3 ? Math.max(one, HANGS.pale[3]) : one * HANGS.pale[i])), thirsty = look.dry && look.stage !== 'ripe';
             plantsIn(bed, plant.count, bed.seed).forEach(({ x, z, size, turned }, i) => {
                 const come = since === undefined ? 1 : shoots(Math.max(0.05, Math.min(1, (now - since - i * APART_MS) / SPRING_MS))), high = plant.high * size * (0.74 + 0.26 * look.grown) * come;
-                put(`plant-${id}-${i}`, { x, z, high: high * (thirsty ? HANGS.high : 1), wide: thirsty ? HANGS.wide : 1, name: plant.art, turned, heaped: HEAP.plant, ...(thirsty && { own: pale }) });
+                put(`plant-${id}-${i}`, { x, z, high: high * (thirsty ? HANGS.high : 1), wide: thirsty ? HANGS.wide : 1, name: plant.art, turned, foot: plant.foot, heaped: HEAP.plant, ...(thirsty && { own: pale }) });
             });
         }
         for (const { id: piece, kind, at: [x, z], state } of look.pieces ?? []) {
