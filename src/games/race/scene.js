@@ -4,7 +4,7 @@ import { RACE_LANDS } from '../../data/raceLands.js';
 import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
 import { sharpnessOf } from '../zoom.js';
-import { blend } from '../../map/three/sunlit.js';
+import { blend, blendLight } from '../../map/three/sunlit.js';
 import { hourOfPlace, inHour, placeOfLand } from '../hour.js';
 import { lightOf } from '../../encounter/light.js';
 import { forQuickEyes, hexInHour } from '../hour-colour.js';
@@ -106,7 +106,7 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     const surface = createSurface(lightGround(levels, hour), haze, home.leafy && home.sheets && quality > SMOOTH ? prepareDapples(blend(time, (name) => DAPPLED[name])) : null);
     if (surface) for (const { canvas } of levels) canvas.width = 0; // the graphics card has them now: 11 MB, 5 of the coarse ones
     await breather();
-    const dragonLight = blend(time, (name) => (name === 'day' ? { own: null, others: null } : { own: lightOf(place, name).things, others: lightOf(place, name).mates }));
+    const lightOn = (part) => blendLight(time, (name) => (name === 'day' ? null : lightOf(place, name)[part])), dragonLight = { own: lightOn('things'), others: lightOn('mates') };
     const veiled = { ...land, haze }, arches = new Map(); // a far gate fades into the haze of the hour
     for (const count of new Set(counts)) { arches.set(count, prepareGate(veiled, GATE_PIXELS, count)); await breather(); }
     return {

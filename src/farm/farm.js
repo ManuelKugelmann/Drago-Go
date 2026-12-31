@@ -22,7 +22,7 @@ import { appear } from '../kit/appear.js';
 import { speaks } from '../kit/speaks.js';
 import { helper } from '../greeter.js';
 import { createLoop } from '../loop.js';
-import { blend, nameOf } from '../map/three/sunlit.js';
+import { blendLight, nameOf } from '../map/three/sunlit.js';
 import { cornersOf, turnPage } from '../page-turn.js';
 import { darkNow } from '../sunset.js';
 import { hangLights } from '../parallax/light.js';
@@ -60,7 +60,7 @@ export async function openFarm({ friend, grade }) {
         speaks(says);
         header.append(title, back);
         asSignpost(back);
-        const dark = darkNow(), time = nameOf(dark), light = blend(dark, (name) => LIGHTS[name]);
+        const dark = darkNow(), time = nameOf(dark), light = blendLight(dark, (name) => LIGHTS[name]);
         lightSigns(screen, dark);
         hangLights(screen, { place: light.place, dragon: light.dragon });
         const buttons = new Map(BEDS.map((id) => {

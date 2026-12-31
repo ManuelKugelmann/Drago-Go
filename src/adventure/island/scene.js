@@ -8,7 +8,7 @@ import { LIGHTS } from '../../data/light.js';
 import { netMesh, placeOf, unpackFar } from '../../kit/net.js';
 import { eyeOn, pixelsAcross } from '../../kit/pan.js';
 import { shadow } from '../../kit/soft.js';
-import { blend, nameOf } from '../../map/three/sunlit.js';
+import { blend, blendLight, nameOf } from '../../map/three/sunlit.js';
 import { fitted, sceneRatio } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
@@ -31,7 +31,7 @@ export async function createIslandScene(canvas, dark) {
     let stage = createStage(canvas, { patient: true });
     if (!stage) return null;
     const onScreen = fitted(canvas), shade = shadow();
-    const hour = blend(dark, (name) => LIGHTS[name].place), lit = (share) => hour.map((part, i) => part + (SHINING[i] - part) * share), onDragon = lit(blend(dark, (name) => LIT[name]));
+    const hour = blendLight(dark, (name) => LIGHTS[name].place), lit = (share) => hour.map((part, i) => part + (SHINING[i] - part) * share), onDragon = lit(blend(dark, (name) => LIT[name]));
     stage.light(hour);
     let numbers = null, hanging = null, hung = false, ambient = null, there = new Set();
 

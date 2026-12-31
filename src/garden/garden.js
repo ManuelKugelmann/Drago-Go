@@ -20,7 +20,7 @@ import { appear, pictures } from '../kit/appear.js';
 import { kitMark } from '../kit/kit.js';
 import { openLand } from '../land/land.js';
 import { toMarket } from '../errand/errand.js';
-import { blend, nameOf } from '../map/three/sunlit.js';
+import { blendLight, nameOf } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
@@ -78,7 +78,7 @@ export async function openGarden() {
         title.id = 'garden-title';
         header.append(sign, back);
         asSignpost(back);
-        const dark = darkNow(), time = nameOf(dark), light = blend(dark, (name) => LIGHTS[name]);
+        const dark = darkNow(), time = nameOf(dark), light = blendLight(dark, (name) => LIGHTS[name]);
         lightSigns(screen, dark);
         screen.style.setProperty('--garden-far', artUrl(BACKDROP.far));
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');

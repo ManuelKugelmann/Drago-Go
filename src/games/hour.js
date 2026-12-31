@@ -6,11 +6,11 @@ import { LIGHTS, NIGHTS } from '../data/light.js';
 import { SURROUNDINGS } from '../data/surroundings.js';
 import { lightOf } from '../encounter/light.js';
 import { winterLight } from '../kit/winter.js';
-import { blend } from '../map/three/sunlit.js';
+import { blend, blendLight } from '../map/three/sunlit.js';
 import { lightSigns } from '../signpost.js';
 
 /** game: of games.js; white: snow lies on its picture (snowLies in in-snow.js), and golden light would make sand of it. -> what its picture is multiplied with, [r, g, b, faded], or null where it stays as painted. Pure. */
-export const hourOf = (game, time) => blend(time, (name) => lightBehind(game, name));
+export const hourOf = (game, time) => blendLight(time, (name) => lightBehind(game, name));
 function lightBehind({ art, inside, sky, white }, time) {
     if (!art || inside || time === 'day') return null;
     if (white) return winterLight(time).place;
@@ -22,7 +22,7 @@ function lightBehind({ art, inside, sky, white }, time) {
 const EASED = 0.5; // so much of the night is taken off a dragon in a game: it is small there, and a dark one has to be found, and its face read
 
 /** The light on a dragon that stands in that picture: [r, g, b] or [r, g, b, faded], by night brighter than at a meeting; null wherever the picture stays as painted. */
-export const hourOnDragon = (game, time) => blend(time, (name) => lightBefore(game, name));
+export const hourOnDragon = (game, time) => blendLight(time, (name) => lightBefore(game, name));
 function lightBefore(game, time) {
     if (!lightBehind(game, time)) return null;
     const place = game.art.match(/^encounter-(\w+)$/)?.[1], light = (game.white ? winterLight(time) : place ? lightOf(place, time) : LIGHTS[time]).dragon;

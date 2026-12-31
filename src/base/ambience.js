@@ -1,9 +1,9 @@
 // The small life of the home: the time of day, and rest while nobody looks.
 import { LIGHTS } from '../data/light.js';
-import { blend, nameOf } from '../map/three/sunlit.js';
+import { blendLight, nameOf } from '../map/three/sunlit.js';
 
 /** The light of the hour as a colour for the style sheets, to multiply a painted place with. dark: of darkNow() in sunset.js, or a name */
-export const hourColour = (dark) => `rgb(${blend(dark, (name) => LIGHTS[name].place).slice(0, 3).map((part) => Math.round(part * 255)).join(' ')})`;
+export const hourColour = (dark) => `rgb(${blendLight(dark, (name) => LIGHTS[name].place).slice(0, 3).map((part) => Math.round(part * 255)).join(' ')})`;
 
 /** Shows the time of day on the home: the rock in front darkens with the world behind it, the lanterns carry the light. */
 export function showTime(screen, dark) {

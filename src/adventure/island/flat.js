@@ -3,7 +3,7 @@ import { artPath } from '../../art.js';
 import { ISLAND } from '../../data/island.js';
 import { LIGHTS } from '../../data/light.js';
 import { eyeOn } from '../../kit/pan.js';
-import { blend } from '../../map/three/sunlit.js';
+import { blendLight } from '../../map/three/sunlit.js';
 import { project, windowCamera } from '../../scene3d/maths.js';
 import { unpacked } from '../../unpacked.js';
 import { drawPlace } from './marks.js';
@@ -56,7 +56,7 @@ export function createFlatIsland(canvas, dark, spots) {
             all.filter((sheet) => !shines(sheet)).forEach(put);
             // the light of the hour on everything but the dragon and what shines by itself
             ctx.globalCompositeOperation = 'multiply';
-            ctx.fillStyle = `rgb(${blend(dark, (name) => LIGHTS[name].place).slice(0, 3).map((part) => Math.round(part * 255)).join(' ')})`;
+            ctx.fillStyle = `rgb(${blendLight(dark, (name) => LIGHTS[name].place).slice(0, 3).map((part) => Math.round(part * 255)).join(' ')})`;
             ctx.fillRect(0, 0, width, height);
             all.filter(shines).forEach(put);
             ctx.globalCompositeOperation = 'source-over';
