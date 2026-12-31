@@ -3,6 +3,8 @@
 // art: the painted picture behind the game (public/art/), where one exists; without it the plain ground shows. A game that paints its own
 //   place over the whole window (Zahlenmauer, Wörter sortieren, Buchstaben-Brücke, Satz-Baumeister) names the painting of that place: it
 //   hangs behind the end of the round and is what a portal shows; a wide window gets the wide one (ACROSS in place.js).
+// end: a painting at the height of the eye, for a game whose board is seen from above: before it the dragon stands large, at the end of a round and when it asks about
+//   leaving. A dragon seen from the side on a ground seen from above would stand in two pictures at once.
 // sky: the picture has sky over its ground; a wide window, which shows only a band of it, shows the lower one (shell.css).
 // inside: a room, a cave, the page of a book: it does not follow the hour outside (hour.js).
 // parts: the name with | where it may break on a narrow phone.
@@ -18,21 +20,21 @@ export const GAMES = [
     { id: 'articles', art: 'sort/meadow', sky: true, name: 'Wörter sortieren', parts: 'Wörter sor|tieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
     { id: 'trio', art: 'encounter-desert', name: 'Rechen-Trio', subjects: ['math'], fromGrade: 1, load: () => import('./trio/trio.js') },
     { id: 'clock', art: 'game-clock', sky: true, name: 'Uhrenturm', parts: 'Uhren|turm', subjects: ['math'], fromGrade: 1, load: () => import('./clock/clock.js') },
-    { id: 'gems', art: 'ground-temple', inside: true, name: 'Drachensteine', parts: 'Drachen|steine', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 2, load: () => import('./gems/gems.js') },
-    { id: 'pairs', art: 'game-pairs', inside: true, name: 'Drachen-Paare', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./pairs/pairs.js') },
-    { id: 'path', art: 'game-path', name: 'Zahlenweg', parts: 'Zahlen|weg', subjects: ['math'], fromGrade: 1, load: () => import('./path/path.js') },
+    { id: 'gems', art: 'ground-temple', end: 'cave-mountain', inside: true, name: 'Drachensteine', parts: 'Drachen|steine', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 2, load: () => import('./gems/gems.js') },
+    { id: 'pairs', art: 'game-pairs', end: 'cave-play', inside: true, name: 'Drachen-Paare', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./pairs/pairs.js') },
+    { id: 'path', art: 'game-path', end: 'encounter-water', name: 'Zahlenweg', parts: 'Zahlen|weg', subjects: ['math'], fromGrade: 1, load: () => import('./path/path.js') },
     { id: 'maze', art: 'cave-mountain', inside: true, name: 'Rechenhöhle', parts: 'Rechen|höhle', subjects: ['math'], fromGrade: 1, load: () => import('./maze/maze.js') },
     { id: 'kitchen', art: 'cave-pantry', inside: true, name: 'Drachenküche', parts: 'Drachen|küche', subjects: ['math'], fromGrade: 1, load: () => import('./kitchen/kitchen.js') },
-    { id: 'sudoku', art: 'ground-moss', name: 'Sudoku', subjects: ['math'], fromGrade: 1, load: () => import('./sudoku/sudoku.js') },
+    { id: 'sudoku', art: 'ground-moss', end: 'encounter-forest', name: 'Sudoku', subjects: ['math'], fromGrade: 1, load: () => import('./sudoku/sudoku.js') },
     { id: 'bridge', art: 'bridge/far', sky: true, name: 'Buchstaben-Brücke', parts: 'Buch|staben-Brücke', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./bridge/bridge.js') },
     { id: 'sentence', art: 'encounter-mountain', sky: true, name: 'Satz-Baumeister', parts: 'Satz-Bau|meister', subjects: ['german', 'english', 'italian'], fromGrade: 2, fromGradeFor: { english: 5, italian: 6 }, load: () => import('./sentence/sentence.js') },
-    { id: 'story', art: 'ground-page', inside: true, name: 'Drachengeschichten', parts: 'Drachen|geschich|ten', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./story/story.js') },
+    { id: 'story', art: 'ground-page', end: 'deep/library-behind', inside: true, name: 'Drachengeschichten', parts: 'Drachen|geschich|ten', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./story/story.js') },
     { id: 'builder', art: 'game-bridge', name: 'Brückenbauer', parts: 'Brücken|bauer', subjects: ['math', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./builder/builder.js') },
     { id: 'ride', art: 'game-ride', sky: true, name: 'Reihen-Rutsch', subjects: ['math'], fromGrade: 2, load: () => import('./ride/ride.js') },
     { id: 'race', art: 'game-ride', name: 'Drachenflug', parts: 'Drachen|flug', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./race/race.js') },
     { id: 'ember', art: 'game-ember', name: 'Funkenfluss', parts: 'Funken|fluss', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./ember/ember.js') },
-    { id: 'treasure', art: 'ground-beach', name: 'Schatzkarte', parts: 'Schatz|karte', subjects: ['math'], fromGrade: 1, load: () => import('./treasure/treasure.js') },
-    { id: 'hike', art: 'ground-moss', name: 'Wanderkarte', parts: 'Wander|karte', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./hike/hike.js') },
+    { id: 'treasure', art: 'ground-beach', end: 'cave-desert', name: 'Schatzkarte', parts: 'Schatz|karte', subjects: ['math'], fromGrade: 1, load: () => import('./treasure/treasure.js') },
+    { id: 'hike', art: 'ground-moss', end: 'encounter-meadow', name: 'Wanderkarte', parts: 'Wander|karte', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./hike/hike.js') },
     { id: 'double', art: 'encounter-ice', name: 'Schneeball-Doppel', parts: 'Schnee|ball-Doppel', subjects: ['math'], fromGrade: 1, load: () => import('./double/double.js') },
     { id: 'dig', art: 'start', name: 'Steinschatz', parts: 'Stein|schatz', subjects: ['math'], fromGrade: 1, load: () => import('./dig/dig.js') },
     { id: 'tidy', art: 'game-tidy', sky: true, inside: true, name: 'Aufräumhöhle', parts: 'Aufräum|höhle', subjects: ['math'], fromGrade: 1, load: () => import('./tidy/tidy.js') },

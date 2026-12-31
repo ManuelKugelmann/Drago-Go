@@ -16,6 +16,9 @@ const ACROSS = {
     'game-pairs': { art: 'game-pairs-wide', near: null, moves: 'game-pairs-wide' }, // the same den, its floor wide (scripts/build-den.py)
     'game-path': { art: 'game-path-wide', near: null, moves: 'game-path-wide' }, // the pond reaches both ends of the window, so every stone lies in it (scripts/build-pond.py)
     'cave-mountain': { art: 'deep/cave-mountain-wide-behind', near: 'deep/cave-mountain-wide-near', moves: 'deep/cave-mountain-wide-behind' }, // the cavern of the home
+    'cave-desert': { art: 'deep/cave-desert-wide-behind', near: 'deep/cave-desert-wide-near', moves: 'deep/cave-desert-wide-behind' },
+    'cave-play': { art: 'deep/cave-play-wide-behind', near: null, moves: 'deep/cave-play-wide-behind' },
+    'deep/library-behind': { art: 'deep/library-wide-behind', near: null, moves: 'deep/library-wide-behind' },
     'game-tidy': { art: 'game-tidy-wide', near: null, moves: 'game-tidy-wide' }, // the store with its rooms at both sides (scripts/build-store-wide.py)
     'game-market': { art: 'game-market-wide', near: null, moves: 'game-market-wide' }, // the same three stalls on the wide painting of the square (scripts/build-market-picture.py)
     'ground-temple': { art: 'ground-temple-wide', near: null, moves: 'ground-temple-wide' }, // grounds seen from above, their middle carried on (scripts/widen-grounds.py)

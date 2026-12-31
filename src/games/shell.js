@@ -32,9 +32,10 @@
 import { LEG } from '../data/legs.js';
 import { SCENES } from '../data/scenes.js';
 import { darkNow } from '../sunset.js';
+import { artPath } from '../art.js';
 import { hourOf, hourOnDragon, lightGame, placeOfGame } from './hour.js';
 import { snowLies } from './in-snow.js';
-import { hangPainting } from './place.js';
+import { hangPainting, paintingFor } from './place.js';
 import { appear, drawn, pictures } from '../kit/appear.js';
 import { reply } from '../kit/reply.js';
 import { speaks } from '../kit/speaks.js';
@@ -67,10 +68,9 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         frame.className = 'game-window';
         frame.dataset.game = game.id; // how much of it are tasks (src/between.js)
         overlay.className = 'game moves'; // moves: buttons give under the finger (motion.css)
-        const land = options.homeLand ? SCENES[friend.category] : null, art = land?.art || game.art, water = land?.art ? land.stone === 'always' : Boolean(options.water);
-        const time = darkNow(), white = snowLies({ ...game, art });
-        const around = placeOfGame({ ...game, art }, time), onDragon = hourOnDragon({ ...game, art, white }, time); // the colours the picture throws back on the dragons before it, and the light of the hour on them
-        lightGame(overlay, { ...game, art, white }, time);
+        const land = options.homeLand ? SCENES[friend.category] : null, water = land?.art ? land.stone === 'always' : Boolean(options.water), time = darkNow();
+        const board = seenIn(land?.art || game.art), stands = game.end ? seenIn(game.end) : board; // where it is played, and where the dragon stands large: a board seen from above is no ground for one seen from the side
+        const { art, white, around, onDragon } = board;
         frame.setAttribute('role', 'dialog');
         frame.setAttribute('aria-modal', 'true');
         frame.setAttribute('aria-labelledby', 'game-title');
@@ -94,10 +94,10 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
                 <button type="button" class="game-more secondary" hidden></button>
                 <button type="button" class="game-done">Fertig</button>
             </div>`;
-        if (onDragon) hangLights(overlay, { dragon: onDragon });
         const $ = (selector) => overlay.querySelector(selector);
         const answers = [...overlay.querySelectorAll('.game-leave button, .game-end button')].map((button) => reply(button));
-        const painting = hangPainting(overlay, art, options.quiet);
+        let painting = null, before = null, wanted = null, gone = false; // what hangs behind the game, and which of the two that is and is to be
+        hang(board);
         const memory = {};
         const stopGrowing = growWithWindow(frame);
         let asking = false, explaining = false, said = ''; // while the child is asked about leaving, or the game explains itself, what the game says waits in `said`
@@ -198,7 +198,8 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         let cheering = null;
         let made = null; // what the last round that was played to its end has made (finish)
         function cheer(won, asks = false) {
-            cheering = mountDragon($('.game-cheer'), friend, { mood: won ? 'happy' : 'curious', growth: friend.growth, look: 'child', place: around });
+            hang(stands);
+            cheering = mountDragon($('.game-cheer'), friend, { mood: won ? 'happy' : 'curious', growth: friend.growth, look: 'child', place: stands.around });
             if (!asks) cheering.action(won ? 'happy' : 'wave');
             const skin = document.createElement('div'); // it feels the child's finger, down to the board it stands on
             skin.className = 'game-skin';
@@ -212,6 +213,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         }
 
         function close(won, ended = false, there = false) { // ended: the round was played to its end; there: a leg was done
+            gone = true;
             keepShown();
             hush();
             hand.stop();
@@ -285,6 +287,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             $('.game-cheer').hidden = true;
             calmDown();
             overlay.classList.remove('game-over');
+            hang(board);
             company.come();
             $('.game-close').hidden = false;
             $('.game-stage').replaceChildren();
@@ -308,7 +311,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             $('.game-close').hidden = asking;
             $('.game-cheer').hidden = !asking;
             calmDown();
-            if (asking) company.go(); else company.come();
+            if (asking) company.go(); else { hang(board); company.come(); }
             if (asking) { cheer(false, true); arrive([...$('.game-leave').children], 1); }
             show(asking ? 'Willst du aufhören? Dann fängt das Spiel beim nächsten Mal von vorn an.' : said);
             if (asking) $('.game-stay').focus();
@@ -322,6 +325,28 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         $('.game-go').addEventListener('click', () => close(false));
         $('.game-again').addEventListener('click', round);
         document.body.append(frame);
-        appear(frame, Promise.all([painting.ready, round()]).then(drawn)).then(() => pictures(ANSWERED));
+        appear(frame, Promise.all([painting.ready, round()]).then(drawn)).then(() => {
+            pictures(ANSWERED);
+            if (stands !== board) for (const name of layersOf(stands)) Object.assign(new Image(), { src: artPath(name) }); // only fetched: unpacked, two paintings of one game take too much room on a small phone
+        });
+
+        function layersOf({ art }) { const { art: far, near } = paintingFor(art, window.innerWidth, window.innerHeight); return [far, near].filter(Boolean); }
+        /** What a painting does with the game before it. -> { art, white: snow lies on it, around: the colours it throws back on the dragons, onDragon: the light of the hour on them } */
+        function seenIn(art) {
+            const white = snowLies({ ...game, art });
+            return { art, white, around: placeOfGame({ ...game, art }, time), onDragon: hourOnDragon({ ...game, art, white }, time) };
+        }
+        /** Hangs one of the two behind the game, in the light of the hour. Until it can be seen, the other one stays. */
+        async function hang(next) {
+            wanted = next;
+            if (next === before) return;
+            if (before) await pictures(layersOf(next));
+            if (next !== wanted || next === before || gone) return;
+            painting?.stop();
+            before = next;
+            painting = hangPainting(overlay, next.art, options.quiet);
+            lightGame(overlay, { ...game, ...next }, time);
+            if (next.onDragon) hangLights(overlay, { dragon: next.onDragon });
+        }
     });
 }
