@@ -1,15 +1,13 @@
-"""The top of the table on the market, seen from straight above: public/art/market/table.webp, by code.
+"""The boards of the table on the market, seen from straight above, by code: scripts/build-market-table.py joins the table out of them.
 
-Usage: python scripts/draw-table.py
-Broad boards that lie from left to right, their ends staggered; it goes on without a seam on every side. The page lays it flat before the eye (market.css), so it is kept
-flatter than it is wide: shown as a square. Light from the upper left, calm enough for things and numbers that lie on it.
+Broad boards that lie from left to right, their ends staggered; they go on without a seam on every side. Light from the upper left, calm enough for things and numbers that lie on it.
 """
 import cv2
 import numpy as np
 from PIL import Image
 
 from dabs import dabbed
-from joinery import ART, LINE
+from joinery import LINE
 
 SIZE, KEPT, FINE = 1200, (1600, 1000), 2  # how large the square is it is drawn as; px of the picture
 WOOD, WORN, DIRT = np.float32((133, 95, 63)), np.float32((186, 148, 106)), np.float32((58, 40, 32))
@@ -65,7 +63,3 @@ def table():
         y += broad
     return Image.fromarray(cv2.resize(whole, KEPT, interpolation=cv2.INTER_AREA).clip(0, 255).round().astype(np.uint8))
 
-
-if __name__ == '__main__':
-    assert sum(ROWS) == SIZE
-    out = ART / 'market/table.webp'; table().save(out, quality=72, method=6); print(out.name, out.stat().st_size)

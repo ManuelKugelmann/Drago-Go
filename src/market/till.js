@@ -7,7 +7,6 @@ import { coinThing } from '../games/coins.js';
 import { euros } from '../tasks/money.js';
 
 const MOST = 12; // pieces that lie on the tray
-const FEW = 4; // so many kinds leave room on the table for the child's own basket behind them
 
 const NOTE = 1.6; // a note is larger beside the coins than in one's hand, so its number can be read
 
@@ -23,15 +22,14 @@ function money(cents, className) {
 /** kinds: what lies in the till, cents. onSell(good), onHelp(), onPay(laid), onBack(): a piece of what is bought is put back.
  *  -> { node, basket({ [good]: many }, money), sell(good, many): what is being sold lies there, wait(): nothing does, weigh(money): the scales (balance.js) stand there, pay(good, many): the tray for buying, count(lies): money that only lies there, lay(cents), clear(), laid(): [cents], lock(on), goodsBox() } */
 export function createTill({ kinds, onSell, onHelp, onPay, onBack }) {
-    const node = element('div', 'market-table'), top = element('div', 'market-top'), basket = element('div', 'market-basket'), purse = element('p', 'market-money'), tray = element('div', 'market-tray'), lies = element('div', 'market-laid');
+    const node = element('div', 'market-table'), basket = element('div', 'market-basket'), purse = element('p', 'market-money'), tray = element('div', 'market-tray'), lies = element('div', 'market-laid');
     const goods = element('div', 'market-goods'), box = element('div', 'market-till'), done = Object.assign(element('button', 'market-pay'), { type: 'button', textContent: MARKET.pay });
     let laid = [], locked = false;
-    top.append(element('i', ''));
     tray.append(lies);
     box.append(...kinds.map((cents) => { const button = money(cents, 'market-coin'); button.addEventListener('click', () => { if (!locked) lay(cents); }); return button; }));
     box.style.setProperty('--columns', kinds.length / 2);
     done.addEventListener('click', () => { if (!locked && laid.length) onPay(laid); });
-    node.append(top, purse, basket, goods, tray, box, done);
+    node.append(purse, basket, goods, tray, box, done);
 
     function show() {
         lies.replaceChildren(...laid.map((cents, at) => {
@@ -70,9 +68,8 @@ export function createTill({ kinds, onSell, onHelp, onPay, onBack }) {
             board.append(...[200, 1000, 100].map((one) => { const { element: coin, wide, high } = coinThing(one); coin.style.cssText += `;--wide:${wide};--high:${high}`; return coin; }));
             help.append(board, element('b', '', MARKET.help));
             help.addEventListener('click', onHelp);
-            basket.classList.toggle('few', things.length <= FEW);
             basket.classList.toggle('none', !things.length);
-            basket.replaceChildren(...(things.length <= FEW ? [thingPicture('things/basket', 'market-creel')] : []), help, ...things);
+            basket.replaceChildren(thingPicture('things/basket', 'market-creel'), help, ...things);
         },
         pay(good, many) {
             stage('pay');
