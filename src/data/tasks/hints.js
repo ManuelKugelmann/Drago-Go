@@ -64,6 +64,12 @@ export const HINTS = {
 
 // By rule (data/tasks/rules.js), where the rule itself would name the answer: a question that leads to it.
 export const RULE_HINTS = {
+    sameTense: 'In welcher Zeit steht der erste Satz? Such dieselbe Zeit im Passiv.',
+    withModal: 'Vorn steht ein Modalverb. Welche zwei Wörter braucht das Passiv danach?',
+    actOrState: 'Geschieht es noch, oder ist es schon fertig?',
+    beInPast: 'Am Ende steht „worden“. Zu welchem Hilfsverb gehört das?',
+    dativeStays: 'Frag im ersten Satz: Wem? Dieser Fall ändert sich nicht.',
+    insteadOfPassive: 'Es heißt so viel wie „kann“ oder „muss … werden“, nur ohne „werden“.',
     werdenLast: 'Vorn steht ein Modalverb. Welche Form steht dann ganz am Ende?',
     worden: 'Vorn steht eine Form von „sein“. Wie heißt das Partizip von „werden“ im Passiv?',
     spLonger: 'Mach das Wort länger. Welchen Buchstaben hörst du dann?',
