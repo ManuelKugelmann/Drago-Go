@@ -8,7 +8,7 @@ import { turning } from '../scene3d/season.js';
 import { blossomsOf } from './blossoms.js';
 
 const PAVED = ['town']; // where snow lies on stone and roofs, not on green
-const BLOOMING = ['meadow', 'river', 'mountain', 'town', 'field']; // where flowers grow in the flat painting: the layers of the place in depth hang there in its place, for theirs can fade (blossoms.js)
+const BLOOMING = ['meadow', 'river', 'mountain', 'town', 'field', 'water']; // where flowers grow in the flat painting: the layers of the place in depth hang there in its place, for theirs can fade (blossoms.js)
 const MEADOW = [0.2, 0.1]; // so far above the line one stands on, as shares of the picture, the meadow begins, and all is meadow
 
 /** make(picture): what is made out of it once its blossoms are gone. -> a promise of its address */

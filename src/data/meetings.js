@@ -47,11 +47,15 @@ export const IN_SNOW = {
 export const STRAW = ['encounter/grass', 'encounter/reeds', 'encounter/reeds-2', 'garden/things/reeds-green']; // straw-coloured then, with a little snow at the foot
 /** After summer, without snow: grass where something was in blossom, a bush where the corn stood (its picture has a poppy in it). */
 export const PAST_BLOOM = { ...Object.fromEntries(Object.keys(IN_SNOW).filter((art) => !IN_SNOW[art]).map((art) => [art, 'encounter/grass'])), 'encounter/barley': 'encounter/bush' };
-/** Paintings with blossoms in them: from autumn on the picture of the same name and `-bare` lies over those (encounter/blossoms.js, scripts/after-bloom.py). */
-export const BARE = ['meadow-wide', 'mountain-wide', 'river-wide', 'town-wide', 'town', 'field-wide', 'field'].map((name) => `deep/${name}-behind`);
+/** Paintings with blossoms in them: from autumn on the picture of the same name and `-bare` lies over those (encounter/blossoms.js, scripts/after-bloom.py, after-lilies.py). */
+export const BARE = [...['meadow-wide', 'mountain-wide', 'river-wide', 'town-wide', 'town', 'field-wide', 'field', 'water-wide'].map((name) => `deep/${name}-behind`), 'deep/water-near', 'deep/water-wide-near'];
 const NEAREST = [[76, 1164, 34], [142, 1192, 32], [66, 1247, 38], [165, 1239, 30], [525, 1206, 32], [657, 1186, 29], [714, 1161, 34], [619, 1241, 36], [696, 1258, 38]];
-/** Blossoms that are cut out for themselves in a near layer, circles in points of the picture [x, y, how far]: they are taken out, the meadow goes on behind them. */
-export const PICKED = { 'deep/meadow-near': NEAREST, 'deep/river-near': NEAREST };
+/** Blossoms that are cut out for themselves in a near layer, circles in points of the picture [x, y, how far]: they are taken out, the meadow goes on behind them. What is in BARE, too, has something else in the same circles: pads and stems where water lilies were. */
+export const PICKED = {
+    'deep/meadow-near': NEAREST, 'deep/river-near': NEAREST,
+    'deep/water-near': [[60, 1096, 74], [163, 1006, 64], [130, 1064, 24], [57, 872, 18], [6, 1002, 20], [218, 914, 30], [594, 944, 46], [532, 1000, 36], [650, 1098, 78]],
+    'deep/water-wide-near': [[1149, 1088, 66], [1248, 998, 54], [798, 980, 24], [976, 1002, 16], [1034, 1001, 19], [1141, 872, 17], [1086, 1008, 12], [2606, 1065, 26]],
+};
 export const PAINTED_SUN = [-0.45, 0.6, 0.66], FORMS = { deep: 0.8, sheen: 0.04, gloss: 10 };
 export const PLACES = {
     forest: {
