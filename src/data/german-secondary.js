@@ -1,5 +1,6 @@
 // Rows for the German task kinds of grades 5–8 (wired up in tasks/german-5-13.js), written for this game:
 // nothing is taken from a schoolbook or a site. `forms`: the right one first, then two wrong ones.
+import { MORE_OTHERS, MORE_TERMS } from './germanTerms.js';
 
 const sorted = (group, texts, from) => texts.map((text) => ({ text, group, ...(from ? { from } : {}) }));
 // A part in [ ] stays on one line.
@@ -520,11 +521,12 @@ const DESCRIBED = [
         'Wort, das unter ein allgemeineres fällt/Unterbegriff/Oberbegriff/Fremdwort', 'Barock: Alles auf der Welt vergeht/Vanitas/Carpe diem/Kanon',
         'Barock: Nutze den Tag!/Carpe diem/Vanitas/Kanon', 'Zeitabschnitt mit ähnlichen Werken/Epoche/Gattung/Kanon', 'Epik, Lyrik oder Dramatik/Gattung/Epoche/Kanon',
     ].join('|')),
+    ...MORE_TERMS
 ];
 // Terms that are only offered as wrong answers.
 const OTHER_TERMS = {
     Märchen: 'Geschichte, in der gezaubert wird', Roman: 'lange Erzählung, ein ganzes Buch', Verbalstil: 'Stil mit vielen Verben',
-    Jugendsprache: 'wie junge Leute untereinander reden', Vergleich: 'Bild mit dem Wort „wie“'
+    Jugendsprache: 'wie junge Leute untereinander reden', Vergleich: 'Bild mit dem Wort „wie“', ...MORE_OTHERS
 };
 const meaning = new Map([...DESCRIBED.map(({ word, forms }) => [forms[0], word]), ...Object.entries(OTHER_TERMS)]);
 /** other, otherIs: the wrong answer it is told apart from after a miss. */
