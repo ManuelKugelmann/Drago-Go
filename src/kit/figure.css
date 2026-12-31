@@ -22,8 +22,8 @@
 .figure .point { fill: var(--ink); }
 .figure text { font-size: 14px; font-weight: 700; text-anchor: middle; fill: var(--ink); }
 .figure .jump-name { fill: #a34a33; }
-.figure .side { font-size: 13px; text-anchor: start; }
-.figure .end { font-size: 13px; text-anchor: end; }
+.figure .side { text-anchor: start; }
+.figure .end { text-anchor: end; }
 .figure .found { fill: #a34a33; }
 .figure .sign { font-size: 13px; }
 .figure .next { fill: #47788f; }
