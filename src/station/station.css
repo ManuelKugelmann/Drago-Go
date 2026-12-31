@@ -27,6 +27,8 @@
 .station-post { position: absolute; left: 50%; bottom: 0; width: calc(0.34 * var(--metre)); height: 58%; translate: -50% 0; background: url(/art/market/clock.webp) 50% 100% / calc(0.75 * var(--metre)) auto no-repeat; }
 .station-face { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; }
 .station-face > img:first-child { position: absolute; inset: 0; width: 100%; height: 100%; }
+.station-face > .clock-face { position: absolute; inset: 0; width: 100%; height: 100%; } /* the drawn one (board.js) */
+.station .clock-ghost { display: none; }
 .station .station-hand { position: absolute; max-width: none; filter: drop-shadow(0 1px 1px rgb(30 16 8 / 0.4)); }
 .station:is([data-time='dusk'], [data-time='night']) .station-clock { filter: none; }
 .station:is([data-time='dusk'], [data-time='night']) .station-face { border-radius: 50%; box-shadow: 0 0 calc(0.5 * var(--metre)) rgb(255 214 140 / 0.55); }

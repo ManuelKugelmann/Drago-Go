@@ -6,15 +6,16 @@ import { kitCss } from './layout.js';
 
 let started = false;
 
-/** Fetches the kit's description and switches the painted pieces on. Without the kit nothing changes. */
+/** Fetches the kit and switches the painted pieces on. Without it nothing changes. */
 export async function startKit() {
     if (started) return;
     started = true;
     try {
         const answer = await fetch(`${import.meta.env.BASE_URL}art/kit/kit.json`);
         if (!answer.ok) return;
-        const css = kitCss(await answer.json(), artPath);
+        const kit = await answer.json(), css = kitCss(kit, artPath);
         if (!css) return;
+        await Object.assign(new Image(), { src: artPath(kit.sheet.file) }).decode(); // where the marks do not arrive the written ones stay
         const style = document.createElement('style');
         style.textContent = css;
         document.head.append(style);

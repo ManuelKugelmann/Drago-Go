@@ -3,7 +3,7 @@
 //   { sheet: { file, width, height },                       one picture with all small marks
 //     marks: { star: { x, y, width, height }, ... } }       where each mark lies on it, in its pixels
 // The painted frames of panels and buttons are plain style sheets: --frame-... in style.css.
-// Everything hangs on the class `kit-on` (set once the description has arrived), so without the kit every screen
+// Everything hangs on the class `kit-on` (set once description and sheet have arrived), so without the kit every screen
 // keeps what it draws itself.
 
 const NAME = /^[a-z][a-z0-9-]*$/;
