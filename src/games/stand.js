@@ -5,6 +5,12 @@ const AHEAD = 0.5; // of its height all of it reaches to the right, where it loo
 export const LEAST = 84; // px, its own height: a hatchling is shown as large as that, and where there is less room there is none until the round is over
 const AIR = 12, EDGE = 4; // px between the words and its head, and to the edges of the window
 
+/** The box of a painting that covers this window from its middle; size: [width, height] of the painting. What stands on its floor keeps its place there in a window of any shape. */
+export function paintedBox({ left, top, right, bottom }, [wide, high]) {
+    const scale = Math.max((right - left) / wide, (bottom - top) / high), width = wide * scale, height = high * scale;
+    return { left: (left + right - width) / 2, top: (top + bottom - height) / 2, width, height };
+}
+
 /**
  * All in px of the game. on: the box of what it stands on; at: { x: share of that box's width, y: of its height (0: on its upper edge), high: how tall a grown dragon is at the most, part: or as this share of the box's height, if that is more }; grown: how tall this one is beside a grown one (tallOf);
  * behind: how far it reaches to the left, of its height (behindOf() in dragons/extents.js); words: the box of the bubble; room: the box of the window; hangs: the box of what else hangs in the picture; only what is over it takes room from it.

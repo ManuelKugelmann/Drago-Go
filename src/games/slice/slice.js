@@ -23,7 +23,13 @@ const MOVED = 7;         // px a finger goes before it cuts; less is a tap
 const CHEERS = ['', '', 'Zwei auf einen Schnitt!', 'Drei auf einen Schnitt!', 'Was für ein Schnitt!'];
 const ON_BRANCH = 0.24, ROOM = 104; // where on its branch the dragon stands, a share of the width; with less room over it, px, it stands there only at the end
 
-export const options = { strips: true, stands: [{ on: '.slice-room:not([hidden])', x: ON_BRANCH, y: 1, high: 0, part: 0.86 }, { on: '.slice:not(.slice-hangs) > .slice-view', x: 0.26, y: 0.8, high: 105, part: 0.24, slow: true }] }; // where nothing flies: on the lower branch
+const ON_FLOOR = { on: '.slice:not(.slice-hangs) > .slice-view', y: 0.8, high: 105, part: 0.24, slow: true };
+
+export const options = { strips: true, stands: [
+    { on: '.slice-room:not([hidden])', x: ON_BRANCH, y: 1, high: 0, part: 0.86 }, // where nothing flies: on the lower branch
+    { ...ON_FLOOR, painted: false, x: 0.26 },
+    { ...ON_FLOOR, painted: [2048, 1344], x: 0.386 }, // on the stones beside the fire (deep/cave-pantry-wide-behind)
+] };
 
 export function start(stage, { friend, grade, random, fresh, say, glad = () => {}, nod = () => {}, watch = () => {}, finish, count, teach = NO_TEACH, fruits = null }) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

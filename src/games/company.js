@@ -4,7 +4,8 @@ import { mountDragon, tallOf } from '../dragons/canvas.js';
 import { behindOf } from '../dragons/extents.js';
 import { fidelity } from '../fidelity.js';
 import { LOOK_REACH, lookAt, sightsOf } from '../motion-steps.js';
-import { standOf } from './stand.js';
+import { isWide } from './place.js';
+import { paintedBox, standOf } from './stand.js';
 import { boxOf, isSideways, pointOn } from './zoom.js';
 
 const GAP = { full: 50, light: 120 }, SLOW = 2.6; // ms between two pictures of it: the game needs the device more; so many times as long where fruit flies
@@ -13,7 +14,7 @@ const WIDE = 1.5; // its picture, width by height
 const NEARBY = 280; // px: from farther away its balloon does not point at it
 const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 
-/** overlay: the game (shell.js); stands: [{ on: selector (left out: the whole window), x, y, high, part (stand.js), sideways: only so, or only upright (false), under: selector of what else hangs over it, slow: the game itself needs quick pictures }], the first that has room is taken; place: what the picture throws back on it; placed(): called when it stands somewhere else, or is gone. -> { come(), go(), live(): the dragon while it stands there, else null, mouth(), watch(thing) } */
+/** overlay: the game (shell.js); stands: [{ on: selector (left out: the whole window), x, y, high, part (stand.js), sideways: only so, or only upright (false), painted: only where the wide painting hangs (place.js), whose size this is; x, y and part are shares of it then; false: only where the upright one hangs, under: selector of what else hangs over it, slow: the game itself needs quick pictures }], the first that has room is taken; place: what the picture throws back on it; placed(): called when it stands somewhere else, or is gone. -> { come(), go(), live(): the dragon while it stands there, else null, mouth(), watch(thing) } */
 export function createCompany(overlay, friend, stands = [], place, placed = () => {}) {
     const node = overlay.querySelector('.game-dragon'), words = overlay.querySelector('.game-say');
     let live = null, looking = 0, here = false, between = false;
@@ -25,14 +26,14 @@ export function createCompany(overlay, friend, stands = [], place, placed = () =
 
     function settle() {
         due = 0;
-        const all = boxOf(overlay), lies = isSideways(all.width, all.height);
+        const all = boxOf(overlay), lies = isSideways(all.width, all.height), wide = isWide(all.width, all.height);
         let spot = null, at = null;
         for (const each of here ? stands : []) {
             const on = each.on ? overlay.querySelector(each.on) : overlay;
-            if (!on || (each.sideways ?? lies) !== lies) continue;
+            if (!on || (each.sideways ?? lies) !== lies || Boolean(each.painted ?? wide) !== wide) continue;
             sizes.observe(on);
             const hangs = each.under && overlay.querySelector(each.under);
-            spot = standOf(boxOf(on), each, boxOf(words), all, grown, hangs && boxOf(hangs), behind);
+            spot = standOf(each.painted ? paintedBox(all, each.painted) : boxOf(on), each, boxOf(words), all, grown, hangs && boxOf(hangs), behind);
             if (spot) { at = each; break; }
         }
         node.hidden = !spot;
