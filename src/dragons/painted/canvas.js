@@ -51,7 +51,7 @@ const OWN_MS = 250, KEEP_MS = 3000; // one that shows the dragon itself does so 
 let formSeen = false; // whether there has been a form in this page: the next ones are there soon
 const KEEP_APART = 1500, KEEP_WIDE = 400; // ms between two such pictures, for each takes a moment; px: one that is seen larger than that is kept as it rests here, too, not only standing
 const PATIENT_MS = 5000; // `patient`, one nobody has seen yet: that rather comes a little later than as another one of its kind, without its own horns, wings and colours, that changes a moment later
-const STRIP_MS = 2500; // so long moving pictures wait for it: then the painting is taken for all of them, as one loop is never of two kinds. When the form is there after all, they are all painted anew and changed in one go
+const STRIP_MS = { rests: 2500, moves: 10000 }; // so long moving pictures wait for it: then the still picture of the form stands in for one that rests, and for one that moves or is seen from behind its painting, which looks like another dragon: that has more time. One loop is never of two kinds. When the form is there after all, they are all painted anew and changed in one go
 const PATIENCE_MS = 1500; // so long the painting waits for its parts before it is shown without them
 const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
 const WATCH_MS = 1600, FOLLOWS = 1.7; // so long it keeps looking where a finger was; half its own picture away it has turned to it fully
@@ -144,7 +144,7 @@ export function walkOf(dragon, { mood = natureOf(dragon), growth, fed, runs } = 
 }
 
 /** next() paints one picture of the loop; while the pictures are still loading it paints nothing and says there is more to come. */
-export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, larger = 1, sharp = false, patient = STRIP_MS, ...options } = {}, onFail, solid = null) {
+export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, larger = 1, sharp = false, patient, ...options } = {}, onFail, solid = null) {
     const walk = action === 'walk' ? walkOf(dragon, options) : null, body = bodyOf(dragon, options);
     if (walk) options.mood ??= natureOf(dragon);
     const canvas = document.createElement('canvas'), pixels = Math.round(size * Math.min(larger * (window.devicePixelRatio || 1), sharp && !littleRoom() && detail('scene') < PLAIN_FROM ? STILL_RATIO : STRIP_RATIO));
@@ -152,18 +152,17 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
     canvas.width = pixels * frames;
     canvas.height = pixels;
     canvas.style.cssText = `display:block;width:${size * frames}px;height:${size}px`;
-    const cell = (place.height * pixels) / STAND, view = !options.view || options.view === 'halfFront' ? 'side' : options.view;
+    const cell = (place.height * pixels) / STAND, view = !options.view || options.view === 'halfFront' ? 'side' : options.view, rests = !action && (view === 'side' || view === 'front');
     let figure = null, at = 0, instead = null, found = null, still = null, dressing = [], dressed = 0, waits = true, figures = null, chests = [], told = null, stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
     const flat = (last = true) => Promise.all([paintingsOf(dragon, { pose: cellFor(options), view, cell }), dressingOf(dragon, options.growth)]).then(([paintings, grown]) => { if (figures || (!paintings && !last)) return; found = paintings; dressing = grown; waits = false; });
-    // For one that rests and is not seen from behind the still picture of its form stands in, and only without one its painting, which looks like another dragon.
     const meanwhile = async (last = false) => {
-        const pictures = !action && (view === 'side' || view === 'front') ? await ownStill(dragon, options.growth, wayOf(cellFor(options)).in) ?? await standInsOf(dragon, cellFor(options)) : null;
+        const pictures = rests ? await ownStill(dragon, options.growth, wayOf(cellFor(options)).in) ?? await standInsOf(dragon, cellFor(options)) : null;
         if (figures) return;
         if (!pictures) { await flat(last); return; }
         still = pictures;
         waits = false;
     };
-    const late = solid && !solid.alone && setTimeout(meanwhile, patient);
+    const late = solid && !solid.alone && setTimeout(meanwhile, patient ?? STRIP_MS[rests ? 'rests' : 'moves']);
     const paint = (onto, shape, i, marks) => {
         const ctx = onto.getContext('2d');
         ctx.save();

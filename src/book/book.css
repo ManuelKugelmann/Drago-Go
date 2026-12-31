@@ -66,6 +66,7 @@
 .book-air { position: absolute; left: -33.3%; bottom: -46.7%; width: 166.7%; height: 166.7%; overflow: hidden; pointer-events: none; filter: var(--light-dragon, none); }
 .book-air-turned { scale: -1 1; }
 .book-air-shade { position: absolute; left: 14%; top: calc(97% + var(--high, 0px)); width: 72%; height: 9%; background: radial-gradient(closest-side, rgb(30 20 25 / 0.42), rgb(30 20 25 / 0.2) 55%, transparent); pointer-events: none; }
+.book-air-shade:has(+ .book-air:empty) { visibility: hidden; } /* no shade without its dragon */
 .book-rests .book-air > canvas { animation-play-state: paused !important; }
 @keyframes book-beat { to { transform: translateX(-100%); } }
 
