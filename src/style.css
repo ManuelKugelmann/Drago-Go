@@ -224,7 +224,7 @@ button:disabled { opacity: 0.7; }
     font-size: clamp(16px, 5.8vw, 24px);
     text-shadow: var(--inked);
 }
-.top-signs > .sign-board > .sign-row:not(.status-rows) { font-size: max(12px, 0.66em); font-style: italic; font-weight: 600; text-shadow: var(--breath); }
+.top-signs > .sign-board > .sign-row:not(.status-rows) { font-size: max(14px, 0.66em); font-style: italic; font-weight: 600; text-shadow: var(--breath); }
 /* much to read, as how a dragon is doing, stands in a box of paper with an ink line, the caption of such a page */
 .top-signs > .sign-board:has(> .status-rows) { isolation: isolate; padding: calc(var(--rope) + 3px) 14px 9px 16px; overflow: visible; filter: var(--light-signs, brightness(calc(0.2 + 0.8 * var(--light, 1)))); color: var(--ink); font-size: clamp(14px, 4.6vw, 19px); text-shadow: none; }
 .top-signs > .sign-board:has(> .status-rows)::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--rope) - 4px) 0 0; border-radius: 3px; background: var(--paper); box-shadow: var(--boxed); }
