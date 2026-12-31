@@ -26,7 +26,7 @@ import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 import { hourIn } from '../world/hours.js';
-import { fireIn, lampsNear, lanternAt, seenInside } from './lamps.js';
+import { airBeside, fireIn, lampsNear, lanternAt, seenInside } from './lamps.js';
 import { groupPictures, heapPictures, lying } from './heap.js';
 import { heapBefore, heapBox, heapInside, lampInside, pieceBehind, shadeInside, stonesAt, vistaBehind } from './relief.js';
 import { shadePicture } from './shade.js';
@@ -283,8 +283,9 @@ export async function createHollowScene(canvas) {
     /** What is seen through an opening is warm by night where a fire burns in there. The light a child has chosen for a cavern shines in it. */
     function lightCaverns() {
         if (!stage || !world) return;
-        for (const { id, view, light: chosen } of openings) {
-            stage.lightOn(`vista-${id}`, WORLDS[view] ? seenInside(light.place, hourIn(WORLDS[view], lamps).place) : null);
+        for (const { id, view, inside, light: chosen } of openings) {
+            const seen = WORLDS[view] && seenInside(light.place, hourIn(WORLDS[view], lamps).place), air = inside ? airBeside(WORLDS[inside], WORLDS[view]) : [1, 1, 1];
+            stage.lightOn(`vista-${id}`, seen ? seen.map((part, i) => part * (air[i] ?? 1)) : null);
             if (!chosen) { stage.remove(`lamp-${id}`); continue; }
             if (!shines.has(chosen)) shines.set(chosen, shineOf(chosen));
             stage.mesh(`lamp-${id}`, lampInside(world, id, world.doors[id].high * LAMP_IN.size, blend(lamps, (name) => LAMP_IN.much[name])), shines.get(chosen), { soft: true, glow: true });
