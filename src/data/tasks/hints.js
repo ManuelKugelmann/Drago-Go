@@ -82,6 +82,7 @@ export const RULE_HINTS = {
     quoteAsked: 'Lies nur, was gesagt wird. Wird da erzählt, gefragt oder gerufen?',
     quoteCalled: 'Lies nur, was gesagt wird. Wird da erzählt, gefragt oder gerufen?',
     whoWhich: 'Geht es um einen Menschen oder um ein Ding?',
+    perfectOrPast: 'Steht da, wann es war? Oder reicht es bis heute?',
     sinceFor: 'Ist es der Anfang, eine Dauer, oder wird zurückgezählt?',
     doQuestion: 'Um wen geht es? Bei he, she und it ändert sich das Hilfsverb.',
     doNot: 'Um wen geht es? Bei he, she und it ändert sich das Hilfsverb.',

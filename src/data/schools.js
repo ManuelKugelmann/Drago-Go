@@ -58,7 +58,7 @@ const never = (...kinds) => Object.fromEntries(kinds.map((kind) => [kind, null])
 export const RULES_COME_IN = {
     mittelschule: {
         progressive: 6, objectForm: 6, canYou: 6, will: 6, comparative: 6, goodBetter: 6, asAs: 6, forbidden: 7, participle: 7, neverEver: 7, already: 7, haveHas: 7, longComparative: 7, should: 7, ownPronoun: 7,
-        manyMuch: 7, whoWhich: 8, goingTo: 8, sinceFor: 8, timetable: 8, self: 8, adverb: 8, hard: 8, well: 8, pastProgressive: 9, ifWill: 9, might: 9, gerundAfter: 9, gerundPreposition: 9,
+        manyMuch: 7, whoWhich: 8, goingTo: 8, sinceFor: 8, perfectOrPast: 8, timetable: 8, self: 8, adverb: 8, hard: 8, well: 8, pastProgressive: 9, ifWill: 9, might: 9, gerundAfter: 9, gerundPreposition: 9,
         ifWould: 10, ifWouldHave: 10, pastPerfect: 10, perfectProgressive: 10, perfectSince: 10, moreAdverb: 10, passive: 10, passiveNow: 10, reported: 10, whether: 10, told: 10, usedTo: 10, infinitiveAfter: 10, whose: 10,
         ...never('tag', 'although', 'gerundSubject', 'commaWho', 'whichAll', 'wouldOften', 'participleIng', 'participleThird', 'emphaticDo', 'toPreposition', 'rememberTo', 'indirectOrder', 'tasteGood', 'adverbBefore',
             'unless', 'tooTo'),

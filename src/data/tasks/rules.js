@@ -148,6 +148,7 @@ export const RULES = {
         will: 'Was man vermutet oder gerade beschließt: will.',
         participle: 'Nach have, has, had und having steht das Partizip.',
         haveHas: 'Bis jetzt: have, bei he, she und it has, dann das Partizip.',
+        perfectOrPast: 'Zu yesterday, last, ago: Vergangenheit. Bis heute: have oder has.',
         sinceFor: 'since nennt den Anfang, for die Dauer, ago zählt zurück.',
         neverEver: 'never heißt nie, ever heißt je, yet heißt schon oder noch.',
         already: 'already heißt schon; yet steht in Fragen und nach not.',

@@ -2,6 +2,7 @@
 // or a site). The first words are in src/data/words.js.
 
 import { THEMES } from './englishThemes.js';
+import { LOWER_GAPS } from './englishLower.js';
 import { UPPER_GAPS } from './englishUpper.js';
 
 // More words, by kind, so the wrong choices are words of the same kind. `from`: the grade from which a word is asked
@@ -1221,5 +1222,6 @@ export const GRAMMAR_GAPS = [
     { from: 5, text: 'My sister was born ___ 2014.', forms: ['in', 'on', 'at'], rule: 'timeWords' },
     { from: 5, text: 'You ___ late again!', forms: ['are', 'do', 'have'], rule: 'toBeLate' },
     { from: 5, text: 'The train ___ ten minutes late.', forms: ['is', 'does', 'has'], rule: 'toBeLate' },
+    ...LOWER_GAPS,
     ...UPPER_GAPS
 ];
