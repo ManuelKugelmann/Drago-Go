@@ -1,10 +1,12 @@
 // Before a meal it is cooked, in the kitchen of the errand (pantry.js): as many logs as the soup needs are laid into the fire, then as many jugs of water are drawn from the well, and what the garden gave goes in, if that is what is eaten. What is laid there is the answer; a tap on it takes one back.
 import './cook.css';
+import { artUrl } from '../art.js';
 import { element } from '../base/dom.js';
 import { calm } from '../calm.js';
 import { thingPicture } from '../clear/material.js';
 import { createSettle, lines, tellIn } from '../clear/settle.js';
 import { COOKING, MOST_LAID } from '../data/cooking.js';
+import { FOODS } from '../data/foods.js';
 import { GOODS } from '../data/market.js';
 import { emit } from '../events.js';
 import { wellPictures } from '../farm/well-picture.js';
@@ -20,8 +22,8 @@ import { cookIn } from './layout.js';
 const SEEN_MS = 1500, TURN_MS = 640; // the soup is looked at so long; so long a bucket takes to the top of the well
 const STEPS = { fire: 'wood', water: 'water', greens: 'garden' }; // what it is taken from
 
-/** pantry: the scene, with place(): of layoutOf(); guests: how many eat; speaker(): the box of the dragon that says it; greens: a row of the meal whose vegetables go into the pot, or null; onAnswer(right). -> { lay(): the window has another size, done: a promise, true when the soup is ready, stop() } */
-export function createCooking({ screen, place, guests, speaker, greens = null, grade, onAnswer }) {
+/** pantry: the scene, with place(): of layoutOf(); guests: how many eat; speaker(): the box of the dragon that says it; good: what the meal is of, greens: a row of it whose vegetables go into the pot, or null; onAnswer(right). -> { lay(): the window has another size, done: a promise, true when the soup is ready, stop() } */
+export function createCooking({ screen, place, guests, speaker, good, greens = null, grade, onAnswer }) {
     const stage = element('div', 'cook'), pot = element('div', 'cook-pot'), laid = element('button', 'cook-laid'), says = element('p', 'world-bubble market-says cook-says'), go = element('button', 'cook-go'), sources = {};
     const flames = element('div', 'cook-flames');
     let well = null, turned = null, wanted = 0; // the pictures of the well; when its crank began to turn, and how many more buckets are to come up
@@ -32,6 +34,12 @@ export function createCooking({ screen, place, guests, speaker, greens = null, g
     for (const button of [laid, go]) button.type = 'button';
     flames.append(...Array.from({ length: 3 }, () => thingPicture('things/flame')));
     pot.append(flames, thingPicture('things/embers', 'cook-embers'), thingPicture('things/pot-empty', 'cook-kettle'), element('i', 'cook-water'), thingPicture('things/pot', 'cook-soup'));
+    const tone = FOODS[greens?.good ?? good]?.inside; // berries have none: theirs is the soup that is painted
+    if (tone) {
+        const broth = pot.appendChild(element('i', 'cook-soup cook-broth'));
+        broth.style.setProperty('--liquid', artUrl('things/pot-soup'));
+        broth.style.setProperty('--tone', tone);
+    }
     for (const id of ['wood', 'water', ...(greens ? ['garden'] : [])]) {
         sources[id] = Object.assign(element('button', `cook-source cook-${id}`), { type: 'button' });
         sources[id].addEventListener('click', add);

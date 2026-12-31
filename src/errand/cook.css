@@ -6,6 +6,8 @@
 .cook-kettle, .cook-soup { left: 0; bottom: 9%; width: 100%; }
 .cook-soup { opacity: 0; transition: opacity 0.6s; }
 .cook.cooked .cook-soup { opacity: 1; }
+/* the soup that is painted, once more without a colour of its own (scripts/clear-liquids.py), in the colour of what is cooked */
+.cook-broth { aspect-ratio: 230 / 186; background: var(--liquid) center / 100% 100% no-repeat var(--tone); background-blend-mode: multiply; mask: var(--liquid) center / 100% 100% no-repeat; }
 .cook-embers { left: 8%; bottom: 0; width: 84%; z-index: 1; }
 .cook-pot::before { content: ''; position: absolute; left: -6%; right: -6%; bottom: -5%; height: 24%; border-radius: 50%; background: radial-gradient(closest-side, rgb(20 12 8 / 0.62), transparent); }
 .cook-pot::after { content: ''; position: absolute; z-index: -1; inset: 10% -45% -40%; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 164 74 / 0.42), transparent); opacity: calc(0.25 + 0.75 * var(--burns, 0)); transition: opacity 0.5s; }

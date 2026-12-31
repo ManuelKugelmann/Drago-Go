@@ -106,7 +106,7 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
         /** The soup is cooked, while up to four of them stand there; greens: a row whose vegetables go into it, or null. -> whether it is ready: the child may go before */
         async cook(eaters, good, greens) {
             this.invite({ good, eaters: eaters.slice(0, MOST_GUESTS), each: 0 });
-            cooking = createCooking({ screen, place: () => place, guests: Math.min(MOST_GUESTS, eaters.length), speaker: () => guests.at(-1)?.spot, greens, grade, onAnswer(right) { for (const { live } of guests) live.action(right ? 'happy' : 'think'); if (right) learned(); } });
+            cooking = createCooking({ screen, place: () => place, guests: Math.min(MOST_GUESTS, eaters.length), speaker: () => guests.at(-1)?.spot, good, greens, grade, onAnswer(right) { for (const { live } of guests) live.action(right ? 'happy' : 'think'); if (right) learned(); } });
             return cooking.done; // the pot is gone from the floor before the food is shared out
         },
         /** Fruit is cut instead, by `cut` -> whether it was done. -> the same */

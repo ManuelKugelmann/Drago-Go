@@ -48,7 +48,8 @@ export async function openStation({ friend, grade, load = 0 }) {
         title.id = 'station-title';
         says.hidden = ticket.hidden = true;
         header.append(title, back);
-        speaks(says);
+        let afar = false; // the eye goes along the wagons, and whoever speaks is out of sight
+        speaks(says, () => (afar ? null : undefined));
         asSignpost(back);
         const dark = darkNow(), time = nameOf(dark), light = blendLight(dark, (name) => LIGHTS[name]);
         lightSigns(screen, dark);
@@ -109,10 +110,11 @@ export async function openStation({ friend, grade, load = 0 }) {
         /** The eye goes along the wagons and back, and they are counted. */
         function count() {
             const far = move.along(), takes = alongTakes(far) * 1000;
+            afar = far > 0;
             counts.forEach((one, i) => later((takes * 0.62 * (i + 0.6)) / counts.length, () => { one.classList.add('told'); arrive([one]); emit('kitchen:right'); }));
             says.textContent = STATION.wagons(wagons.length);
             later(takes * 0.62, () => { says.hidden = false; });
-            later(takes + COUNTED_MS, () => { says.hidden = true; then(); });
+            later(takes + COUNTED_MS, () => { says.hidden = true; afar = false; then(); });
         }
         /** The sparks fly into the train, it begins to shine, and all get in. */
         function trainFilled() {
