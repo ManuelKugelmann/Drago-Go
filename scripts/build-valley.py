@@ -40,6 +40,7 @@ ALONE = ((683, 402, 1.66, True), (660, 417, 1.36, False), (640, 432, 1.1, False)
 SKY = np.float32([94, -1, 13])  # Lab, over the hills
 SUN = 1481, 412, 760, 430  # where it hangs, px, and how far its warm light reaches to the side and down
 WARM, COOL, MUCH = np.float32([95, -2, 19]), np.float32([91, -6, 7]), .24  # Lab: the air near it and far from it, and how much of the air lies over all
+MIST = np.float32([88, -4, 12]), (640, 742), (LEFT + 20, LEFT + 238)  # Lab: at the feet of the firs in the lower left, where the slope's painting ends: from where to where it thickens, px down, and thins out again, px to the right: before GATE
 DARK = np.float32([4, -7, -5])  # what the dark woods get: cooler and greener, not brown
 QUALITY = 80
 GATE = (930, 0, 2032, 896), 800  # the piece seen through the gate, px: left, top, right, bottom; how wide it is there
@@ -165,6 +166,7 @@ for foot_x, foot_y, k, turned in ALONE:
     tree, there = laid(piece[:, ::-1] if turned else piece, (foot_x - piece.shape[1] / 2 * k, foot_y - piece.shape[0] * k), k, shape[:, ::-1] if turned else shape)
     whole += (tree + (3, 0, 1) - whole) * there[..., None]
 whole += DARK * rise(72, 38, soft(whole[..., 0], 1.5))[..., None]
+whole += (MIST[0] - whole) * (rise(*MIST[1], y + 26 * clouds) * rise(*MIST[2][::-1], x))[..., None]
 warm = np.exp(-np.hypot((x - SUN[0]) / SUN[2], (y - SUN[1]) / SUN[3]) ** 2)[..., None]
 whole += (COOL + (WARM - COOL) * warm - whole) * MUCH
 picture = (np.clip(cv2.cvtColor(np.float32(whole), cv2.COLOR_LAB2RGB), 0, 1) * 255).round().astype(np.uint8)
