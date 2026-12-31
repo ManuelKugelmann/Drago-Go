@@ -14,6 +14,8 @@
     filter: drop-shadow(0 5px 5px rgb(40 34 10 / 0.4));
 }
 .page > .page-corner { --corner-paper: #dccfa9; margin: 0 -14px -14px -29px; } /* where the painted sheet ends */
+.page > .page-corner::after { content: ''; position: absolute; inset: 0 -12px -12px; } /* a finger finds it on the frame, too */
+.page-line { position: relative; z-index: 1; } /* before the corner: the last line is tapped to its end */
 .page h3 { flex: none; margin: 0; padding: 0 6px 4px; font: 700 calc(20 / 18 * var(--pen))/1.3 var(--lettering); color: #7a3d2a; text-align: left; }
 .page-lines { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; column-gap: 16px; font-size: var(--pen); }
 .page-number { flex: none; height: var(--pen); font: 500 calc(14 / 18 * var(--pen))/var(--pen) var(--lettering); font-variant-numeric: lining-nums; color: #7a6a52; text-align: center; }
