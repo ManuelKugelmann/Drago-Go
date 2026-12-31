@@ -9,6 +9,7 @@
 .market.well > .market-says > :is(span, b) { display: block; text-wrap: balance; }
 .market.well > .market-says > b { font-weight: 800; }
 .market.well.across > .market-says { left: auto; right: max(8px, env(safe-area-inset-right)); width: min(600px, 52%); translate: none; }
+@media (min-width: 661px) { .market.well.across > .market-says { right: 26%; width: min(600px, max(300px, 40%)); } } /* over the well, near the dragon that asks */
 .market.well:not(.across) > .market-says::after { left: 24%; } /* at the dragon, which stands at the left of the well */
 .well .well-go { position: absolute; z-index: 3; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); min-width: 180px; min-height: 60px; translate: -50% 0; font-size: 22px; white-space: nowrap; }
 .well.across .well-go { left: auto; right: max(8px, 3%, env(safe-area-inset-right)); bottom: 10%; min-width: 150px; translate: none; } /* beside the two rows of buckets, which are counted */

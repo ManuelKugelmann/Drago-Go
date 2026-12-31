@@ -1,7 +1,7 @@
 // Where the bubble hangs on the farm (src/farm/bubble.js).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bubbleAt } from '../src/farm/bubble.js';
+import { loweredTo, bubbleAt } from '../src/farm/bubble.js';
 
 const dragon = (x, tall = 66) => ({ x, y: 290, tall }), box = (x, width = 115) => ({ x, width });
 
@@ -21,6 +21,11 @@ test('elsewhere it hangs over them, and its tip points at the dragon', () => {
         assert.ok(left >= 8 && left + width <= wide - 8);
         assert.ok(Math.abs(left + tail + 7 - x) < 20, `${wide}: ${left + tail + 7} for ${x}`);
     }
+});
+
+test('what it only says comes down to its head, but never lies on it, and never hangs higher than the others', () => {
+    assert.equal(loweredTo(68, 360, 50) + 50, 304);
+    assert.equal(loweredTo(68, 160, 50), 68);
 });
 
 test('what the dragon only says hangs away from the middle, where the price signs are', () => {
