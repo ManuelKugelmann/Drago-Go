@@ -46,7 +46,7 @@ import { besideOf, drawn, letGo, setOut, walked, wayTo } from './stroll.js';
 import { createTill } from './till.js';
 import { createWeighing } from './weighing.js';
 
-const DAY = 864e5, AN_ORDER = 500, TRIES = 3, LAY_MS = 420, BYE_MS = 2200, STILL_MS = 66, HOLDS = 0.2, FAR = 0.18; // cents for what was weighed; tries until a way to pay is shown; from coin to coin then; seconds a finger holds still until the dragon stands; how much of a step the square moves
+const DAY = 864e5, AN_ORDER = 500, TRIES = 3, LAY_MS = 420, BYE_MS = 2200, STILL_MS = 66, FAR = 0.18; // cents for what was weighed; tries until a way to pay is shown; from coin to coin then; how much of a step the square moves
 const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x}px;top:${y}px;width:${width}px;height:${height}px`; };
 
 /** friend: the dragon that came along, with its `growth`, or null; grade: the child's; list: what is to be bought (errand/list.js), or null: then money for it comes along, and what is had of it is stored.
@@ -234,7 +234,7 @@ export async function openMarket({ friend, grade, list = null }) {
         }
 
         // ---------- the place ----------
-        let place = null, stopMoving = () => {}, at = ROW[name].at, walk = null; // at: metres along the row, where the eye is; walk: of stroll.js, with { to, stall } on the way to the neighbour
+        let place = null, stopMoving = () => {}, at = ROW[name].at, walk = null; // at: metres along the row, where the eye is; walk: of stroll.js, on the way to the neighbour with { to, stall, trod: how far the dragon has gone of it, faces }
         const free = () => !over && !ask.at() && !deal && !weighing.busy();
         function walkOver(to) {
             if (!free() || walk) return;
@@ -245,14 +245,13 @@ export async function openMarket({ friend, grade, list = null }) {
         function startFor(to) {
             const next = setUp(to);
             scene.rest();
-            walk = { ...setOut(), to, stall: next, held: 0 };
+            walk = { ...setOut(), to, stall: next, trod: 0 };
             says.hidden = true;
             stall.node.after(next.node);
             px(next.node, place.stall);
             next.node.style.setProperty('--scale', place.scale);
             next.node.style.translate = `${(ROW[to].at - at) * place.unit}px 0`;
-            live?.set({ facing: ROW[to].at < at ? 'left' : 'right' });
-            live?.action('walk');
+            live?.set({ facing: walk.faces = ROW[to].at < at ? 'left' : 'right' });
         }
         function arrive() {
             stall.stop();
@@ -260,7 +259,6 @@ export async function openMarket({ friend, grade, list = null }) {
             at = ROW[name].at;
             walk = null;
             lay();
-            live?.action('stand');
             live?.set({ facing: toStall() });
             rest();
         }
@@ -270,7 +268,6 @@ export async function openMarket({ friend, grade, list = null }) {
             at = ROW[name].at;
             walk = null;
             spot.style.marginLeft = '';
-            live?.action('stand');
             live?.set({ facing: toStall() });
             says.hidden = !says.textContent;
         }
@@ -283,8 +280,7 @@ export async function openMarket({ friend, grade, list = null }) {
                 if (!walk) return;
                 const next = drawn(walk, moved, wayTo(name, walk.to));
                 if (next.share < 0) return turnBack();
-                if (walk.held > HOLDS) live?.action('walk');
-                walk = { ...next, held: 0 };
+                walk = next;
             },
             released(speed) { if (walk?.hand) walk = { ...walk, ...letGo(walk, (speed[0] * 1000) / place.unit, wayTo(name, walk.to)) }; },
         });
@@ -316,11 +312,14 @@ export async function openMarket({ friend, grade, list = null }) {
         }
         /** On the way: the eye goes along the row, and the own dragon to its side of the next stall. */
         function go(passed) {
-            walk = { ...walked(walk, passed), held: walk.held + passed };
-            const a = place.friend.x, b = layoutOf(screen.clientWidth, screen.clientHeight, walk.to).friend.x;
+            walk = walked(walk, passed);
+            const a = place.friend.x, b = layoutOf(screen.clientWidth, screen.clientHeight, walk.to).friend.x, far = (walk.share - walk.trod) * (wayTo(name, walk.to) * place.unit + b - a), faces = far < 0 ? 'left' : 'right';
+            walk.trod = walk.share;
+            if (far) live?.went(Math.abs(far) / place.friend.tall); // its legs go as fast as the row passes, also under a finger
+            if (far && faces !== walk.faces) live?.set({ facing: walk.faces = faces });
             at = ROW[name].at + wayTo(name, walk.to) * walk.share;
             spot.style.marginLeft = `${(b - a) * walk.share}px`;
-            if (walk.hand) { if (walk.held > HOLDS && walk.held - passed <= HOLDS) live?.action('stand'); } else if (walk.gone < 1) return;
+            if (!walk.hand && walk.gone < 1) return;
             if (walk.share === 1) { spot.style.marginLeft = ''; arrive(); } else if (!walk.hand) turnBack();
         }
         const lean = createLean();
