@@ -1,6 +1,8 @@
 // Content for the English tasks from grade 5 on, written for this game (nothing taken from a book
 // or a site). The first words are in src/data/words.js.
 
+import { UPPER_GAPS } from './englishUpper.js';
+
 // More words, by kind, so the wrong choices are words of the same kind. `from`: the grade from which a word is asked
 // (our own grading by how common the word is; not from a plan).
 export const MORE_WORDS = [
@@ -817,7 +819,7 @@ export const GRAMMAR_GAPS = [
     { from: 10, text: 'The results ___ announced tomorrow.', forms: ['will be', 'will', 'are been'], rule: 'passive' },
     { from: 10, text: 'The road is ___ repaired at the moment.', forms: ['being', 'been', 'be'], rule: 'passiveNow' },
     { from: 10, text: 'If I had known, I ___ have called you.', forms: ['would', 'will', 'had'], rule: 'ifWouldHave' },
-    { from: 10, text: 'If she ___ harder, she will pass.', forms: ['works', 'worked', 'will work'], rule: 'ifWill' },
+    { from: 10, text: 'If the sun ___ tomorrow, we’ll swim.', forms: ['shines', 'shone', 'will shine'], rule: 'ifWill' },
     { from: 10, text: 'If we ___ a car, we would drive there.', forms: ['had', 'have', 'would have'], rule: 'ifWould' },
     { from: 10, text: 'She said she ___ the book the week before.', forms: ['had read', 'has read', 'reads'], rule: 'reported' },
     { from: 10, text: 'He asked me ___ I had seen the film.', forms: ['whether', 'that', 'what'], rule: 'whether' },
@@ -1148,8 +1150,8 @@ export const GRAMMAR_GAPS = [
     { from: 9, text: 'I don’t know what time ___.', forms: ['it is', 'is it', 'it has'], rule: 'indirectOrder' },
     { from: 10, text: 'Unless it ___, we’ll go swimming.', forms: ['rains', 'will rain', 'rained'], rule: 'unless' },
     { from: 10, text: 'Don’t call me unless it ___ urgent.', forms: ['is', 'will be', 'was'], rule: 'unless' },
-    { from: 10, text: 'The box is ___ heavy to lift.', forms: ['too', 'so', 'very'], rule: 'tooTo' },
-    { from: 10, text: 'It’s ___ cold to swim today.', forms: ['too', 'so', 'very'], rule: 'tooTo' },
+    { from: 10, text: 'The box was ___ heavy to move at all.', forms: ['too', 'so', 'very'], rule: 'tooTo' },
+    { from: 10, text: 'It was ___ cold to stay any longer.', forms: ['too', 'so', 'very'], rule: 'tooTo' },
     { from: 11, text: '___ being no milk, we drank tea.', forms: ['There', 'It', 'That'], rule: 'thereBeing' },
     { from: 11, text: '___ being nothing to do, he went home.', forms: ['There', 'It', 'That'], rule: 'thereBeing' },
     { from: 12, text: 'I wish you ___ here.', forms: ['were', 'are', 'will be'], rule: 'wish' },
@@ -1230,4 +1232,5 @@ export const GRAMMAR_GAPS = [
     { from: 5, text: 'My sister was born ___ 2014.', forms: ['in', 'on', 'at'], rule: 'timeWords' },
     { from: 5, text: 'You ___ late again!', forms: ['are', 'do', 'have'], rule: 'toBeLate' },
     { from: 5, text: 'The train ___ ten minutes late.', forms: ['is', 'does', 'has'], rule: 'toBeLate' },
+    ...UPPER_GAPS
 ];
