@@ -118,7 +118,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             return stone ? [
                 { on: clue, line: 'Hier steht, welches Wort die Brücke braucht.' }, // in words, or as a painted thing
                 { on: planks, line: 'Wo ein Brett fehlt, fehlt ein Buchstabe.' },
-                { on: stone, line: 'Tippe die Steine an, einen nach dem anderen.', way: tapOn(stone) },
+                { on: stone, line: 'Tippe die Bretter an, eins nach dem anderen.', way: tapOn(stone) },
             ] : [];
         });
     }

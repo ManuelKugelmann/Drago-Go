@@ -71,7 +71,7 @@ export function start(stage, { friend, random, say, nod, grade, finish, count: i
         teach.steps(() => (item.mode === 'set' ? [
             { on: slip, line: item.ask ? 'Rechne: Welche Uhrzeit kommt heraus?' : 'Auf dem Zettel steht eine Uhrzeit.' },
             { on: face, line: 'Dreh den langen Zeiger, bis die Uhr sie zeigt.', way: turn },
-            { on: $('.clock-done'), line: 'Stimmt die Uhr? Dann tippe auf Fertig.', way: tapOn($('.clock-done')) },
+            { on: $('.clock-done'), line: 'Stimmt die Uhr? Dann tippe auf „Fertig“.', way: tapOn($('.clock-done')) },
         ] : [
             { on: face, line: item.ask ? 'Lies die Uhr ab und rechne von da aus.' : 'Schau auf die Uhr: Wie spät ist es?' },
             { line: item.ask ? 'Tippe die Zeit an, die herauskommt.' : 'Tippe die Zeit an, die sie zeigt.', way: tapOn(...$('.clock-choices').children) }, // one of them
