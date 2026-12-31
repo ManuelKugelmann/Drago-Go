@@ -261,7 +261,7 @@ button:disabled { opacity: 0.7; }
 body:has(> [role='dialog']:not(.arriving, .arrived)) .map-screen { visibility: hidden; }
 /* a screen that opens is not seen before its first picture is there (kit/appear.js) */
 .arriving { opacity: 0; }
-.arriving * { pointer-events: none !important; } /* a second tap meets nothing that cannot be seen */
+.arriving::after { content: ''; position: fixed; inset: 0; z-index: 2147483647; } /* a second tap meets nothing that cannot be seen (a rule for everything in it would have the style of all of it worked out twice more) */
 .arrived { animation: arrive 0.25s ease-out; }
 @keyframes arrive { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .arrived { animation: none; } }
@@ -516,6 +516,7 @@ body:has(> [role='dialog']) { overflow: hidden; }
 
 /* What lies under another screen holds still: nobody sees it, and it empties the battery. covered.js sets the class; the loops in code do the same (topScreen in back.js). */
 .covered *, .covered ::before, .covered ::after { animation-play-state: paused !important; }
+.unseen { content-visibility: hidden; } /* one that fills the window lies over it: not even its style is worked out until it is seen again */
 
 @media (prefers-reduced-motion: reduce) {
     .start-emoji,
