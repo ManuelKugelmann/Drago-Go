@@ -57,7 +57,7 @@ function tableOf(fresh) {
     table.innerHTML = timesTable({ known, returning: practice.returns, fresh });
     table.setAttribute('role', 'img');
     table.setAttribute('aria-label', LESSON_TEXT.tableSaid(known.length, TABLE.length));
-    return [table, element('p', 'lessons-step', known.length === TABLE.length ? LESSON_TEXT.tableFull : LESSON_TEXT.table)];
+    return [table, element('p', 'lessons-step', known.some(practice.returns) ? LESSON_TEXT.tablePale : known.length === TABLE.length ? LESSON_TEXT.tableFull : LESSON_TEXT.table)];
 }
 
 /** What a chapter page says, as pieces that run on over pages. */

@@ -4,6 +4,7 @@ export const LESSON_TEXT = {
     onward: 'Weiter',
     practise: 'Üben',
     table: 'Was du auswendig kannst, steht in der Tafel. „Üben“ fragt nach den Lücken.',
+    tablePale: 'Was du auswendig kannst, steht in der Tafel. Die blassen Zahlen üben wir noch einmal.',
     tableFull: 'Die Tafel ist voll: Du kannst das ganze Einmaleins auswendig!',
     tableSaid: (many, all) => `Einmaleinstafel: ${many} von ${all} Aufgaben kannst du auswendig.`,
     firstYou: 'Jetzt du! Ich helfe dir.',
