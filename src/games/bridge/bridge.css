@@ -29,10 +29,10 @@
     --scene:
         var(--rock-left) calc(var(--reach) - var(--left-end) * var(--px)) var(--rock-top) / calc(var(--left-wide) * var(--px)) auto no-repeat,
         var(--rock-right) calc(100 * var(--vw) - var(--reach) - (var(--right-wide) - var(--right-end)) * var(--px)) var(--rock-top) / calc(var(--right-wide) * var(--px)) auto no-repeat,
-        var(--far) 53% 50% / cover no-repeat,
+        var(--far) calc(var(--aside) * 100%) 50% / cover no-repeat,
         linear-gradient(#77858a, #566267) 0 0 / var(--reach) 100% no-repeat,
         linear-gradient(#77858a, #566267) 100% 0 / var(--reach) 100% no-repeat,
-        linear-gradient(#8fc7ea 0 40%, #b9cf8f calc(var(--shore) * 100% - 8%), #6d9dbb calc(var(--shore) * 100%), #3f6f93);
+        linear-gradient(#f4efdc 0 40%, #b9cf8f calc(var(--shore) * 100% - 8%), #6d9dbb calc(var(--shore) * 100%), #3f6f93);
     position: absolute;
     inset: 0;
     z-index: 0;
@@ -44,6 +44,18 @@
     background: linear-gradient(var(--hour) 0 0), linear-gradient(rgb(128 128 128 / var(--hour-faded)) 0 0), var(--scene);
     background-blend-mode: multiply, saturation, normal, normal, normal, normal, normal, normal;
 }
+
+/* the painting of the far land once more as a box, for the light of its sun by night (parallax/valleySun.js) */
+.bridge-far {
+    --wide: max(100 * var(--vw), 100 * var(--vh) * var(--far-wide) / var(--far-high));
+    position: absolute;
+    left: calc((100 * var(--vw) - var(--wide)) * var(--aside));
+    top: calc((100 * var(--vh) - var(--wide) * var(--far-high) / var(--far-wide)) / 2);
+    width: var(--wide);
+    aspect-ratio: var(--far-wide) / var(--far-high);
+    pointer-events: none;
+}
+.bridge-far > canvas { position: absolute; }
 
 /* The bridge: its planks hang on ropes that sag (--sag) towards the middle; --at says how far along a plank hangs (bridge.js). */
 .bridge-deck {
@@ -73,8 +85,8 @@
     -webkit-text-size-adjust: none;
     text-size-adjust: none;
 }
-/* a plank that is still missing: the plank itself, pale and with a rim of light, as the things in the garden that can be built */
-.bridge-place:not(.given, .filled) { margin-inline: 2px; opacity: 0.6; filter: saturate(0.45) brightness(1.45) drop-shadow(0 0 1px #fff6d6); }
+/* a plank that is still missing: the plank itself, pale; its rim is dark, for the sky behind it is pale, too */
+.bridge-place:not(.given, .filled) { margin-inline: 2px; opacity: 0.62; filter: saturate(0.6) brightness(1.24) drop-shadow(0 0 1px #5d3f22); }
 /* the article before the word, written over the planks at the left end */
 .bridge-lead {
     position: absolute;

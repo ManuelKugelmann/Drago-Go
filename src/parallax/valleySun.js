@@ -1,5 +1,7 @@
 // The magic sun of the hollow world by night: round it the far painting (data/backdrops.js) keeps the light of the day, softer and softer to all sides. So it is one more
 // picture, a piece of the painting with see-through edges, that lies over the painting in the light of the hour.
+import { artPath } from '../art.js';
+
 const SHARP = 0.75; // px of it for one of the painting: soft as it is, and small in the memory
 const STEPS = 16; // of its edge from the middle outwards
 
@@ -25,4 +27,14 @@ export function sunlight(painting, sun, much) {
     pen.fillStyle = soft;
     pen.fillRect(-1, -1, 2, 2);
     return canvas;
+}
+
+/** The same for a painting by its name. -> the canvas, placed in a box that lies on the painting as large as that; null where nothing shines */
+export async function sunIn(art, sun, much) {
+    if (!much) return null;
+    const painting = Object.assign(new Image(), { src: artPath(art) });
+    await painting.decode();
+    const light = sunlight(painting, sun, much);
+    for (const [side, share] of Object.entries(pieceOf(sun))) light.style[side] = `${100 * share}%`;
+    return light;
 }

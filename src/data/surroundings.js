@@ -27,7 +27,7 @@ export const SURROUNDINGS = {
     'game-pairs': { above: [1.22, 0.96, 0.73], behind: [1.24, 0.95, 0.68], below: [1.2, 0.96, 0.75], gives: 1.0 },
     'game-path': { above: [0.79, 1.09, 1.09], behind: [0.73, 1.09, 1.21], below: [0.77, 1.09, 1.13], gives: 1.0 },
     'ground-moss': { above: [1.04, 1.04, 0.78], behind: [1.03, 1.06, 0.73], below: [1.02, 1.07, 0.71], gives: 1.0 },
-    'bridge/far': { above: [0.79, 1.07, 1.17], behind: [0.93, 1.03, 1.01], below: [0.93, 1.05, 0.95], gives: 1.0 },
+    'bridge/far': { above: [1.02, 1.01, 0.93], behind: [1.02, 1.02, 0.91], below: [0.95, 1.05, 0.93], gives: 1.0 },
     'ground-page': { above: [1.06, 1.0, 0.87], behind: [1.05, 1.01, 0.87], below: [1.06, 1.01, 0.87], gives: 1.14 },
     'game-bridge': { above: [0.81, 1.03, 1.26], behind: [0.99, 1.01, 0.99], below: [1.01, 1.01, 0.95], gives: 1.06 },
     'game-ride': { above: [0.84, 1.03, 1.21], behind: [0.84, 1.03, 1.21], below: [0.9, 1.01, 1.16], gives: 1.0 },
