@@ -22,7 +22,7 @@ const FINE = `
 // inwards, the more the farther aside. u_walk.xy: how much of that, across and up; 0: the eye stands still.
 const WALKED = `
 uniform vec3 u_walk;
-vec4 walked(vec4 at) { at.xy *= 1.0 - u_walk.xy * (1.0 - u_walk.z / at.w); return at; }`;
+vec4 walked(vec4 at) { at.xy *= 1.0 - u_walk.xy * (1.0 - u_walk.z / max(at.w, 0.1 * u_walk.z + 0.001)); return at; }`;
 
 const SURFACE_VERTEX = `${WALKED}
 attribute vec3 a_position;
