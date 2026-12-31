@@ -95,7 +95,7 @@ export async function createHollowScene(canvas) {
         return (coming ??= fetchRock());
     }
     /** Which way every spot of a painting faces (scripts/shape-hollow.py), half as large; null: not known, or not for this device. */
-    const shapeOf = async (name, most) => (rich ? loadPicture(`deep/${name}-shape`, most / 2) : null);
+    const shapeOf = async (name, most) => (rich() ? loadPicture(`deep/${name}-shape`, most / 2) : null);
     const nothing = Object.assign(document.createElement('canvas'), { width: 1, height: 1 });
     /** Meshes are drawn in the order they were made: what is still on its way keeps its place under what comes sooner and lies on it. */
     const keepPlace = (key) => stage.mesh(key, { positions: new Float32Array(), uvs: new Float32Array() }, nothing, { edges: true });
@@ -169,7 +169,8 @@ export async function createHollowScene(canvas) {
             stage.sheet(`gleam-${id}`, { at: [x, y - size / 2, z], width: size, height: size, picture: goldShine(), glow: much, shared: true });
         }
     }
-    const rich = detail('scene') < PLAIN_FROM, thrown = () => shines.get('thrown') ?? shines.set('thrown', pictureOf({ kind: 'shine', hangs: true }, 160)).get('thrown');
+    const rich = () => detail('scene') < PLAIN_FROM; // asked anew for every picture: a phone may take a step down in a cavern, and this scene is still there when it comes back
+    const thrown = () => shines.get('thrown') ?? shines.set('thrown', pictureOf({ kind: 'shine', hangs: true }, 160)).get('thrown');
     const poolOf = (tint) => shines.get(`pool ${tint}`) ?? shines.set(`pool ${tint}`, pictureOf({ kind: 'shine', tint, hangs: true, room: POOL.room }, 128)).get(`pool ${tint}`);
     const goldShine = () => shines.get('#ffc65a') ?? shines.set('#ffc65a', shineOf('#ffc65a')).get('#ffc65a');
 
@@ -322,15 +323,17 @@ export async function createHollowScene(canvas) {
             if (way?.changed) stage.repaint(`dragon-${id}`);
             if (way && !way.grounded) stage.remove(`under-${id}`); else shadeUnder(`under-${id}`, [x, y, z], size * 0.62);
         }
-        if (!rich) for (const one of openings) {
-            if (!glows(one)) { stage.remove(`pool-${one.id}`); continue; }
+        const lights = rich();
+        for (const one of openings) {
+            if (lights || !glows(one)) { stage.remove(`pool-${one.id}`); continue; }
             const { at: [x, y, z], high } = world.doors[one.id], tall = high * POOL.high, warm = blend(lamps, (name) => POOL.much[name]);
             stage.sheet(`pool-${one.id}`, { at: [x, y + high * POOL.up - tall / 2, z + POOL.before], width: high * POOL.wide, height: tall, picture: poolOf(FIRES[one.id]), glow: 1 - POOL.hides * warm, haze: [0, 0, 0, 1 - warm], shared: true });
         }
         const wide = LAMP * ROOM, { much } = lampLight(lamps);
         for (const [index, [x, y, z]] of world.lanterns.entries()) { // what it throws down the wall through the air is calm
             const size = LAMP * lanternBeat(seconds, index, still);
-            if (rich) stage.sheet(`thrown${index}`, { at: [x, y - wide / 2, z + 12], width: wide, height: wide, picture: thrown(), glow: 1, haze: [0, 0, 0, 1 - much], shared: true });
+            if (!lights) stage.remove(`thrown${index}`);
+            else stage.sheet(`thrown${index}`, { at: [x, y - wide / 2, z + 12], width: wide, height: wide, picture: thrown(), glow: 1, haze: [0, 0, 0, 1 - much], shared: true });
             stage.sheet(`light${index}`, { at: [x, y - size / 2, z + 13], width: size, height: size, picture: goldShine(), glow: 1, haze: [0, 0, 0, 1 - blend(lamps, (name) => CORE[name])], shared: true });
         }
         for (const [id, { at: [u, v], size }] of Object.entries(SET_DOWN)) {
