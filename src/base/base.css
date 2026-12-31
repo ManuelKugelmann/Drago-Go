@@ -29,6 +29,7 @@
 }
 .base-sign:empty { display: none; }
 .base-market { border-radius: 12px; }
+.base-market .base-sign { display: grid; place-items: center; padding: 0; border: 0; background: none; box-shadow: none; translate: none; } /* the letters alone: its board is painted */
 .base-market-piece { position: absolute; background: center / 100% 100% no-repeat; pointer-events: none; }
 .hollow-in-space .base-market-piece { display: none; } /* it hangs in the scene */
 .base-door .base-need { bottom: auto; z-index: 4; }

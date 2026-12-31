@@ -16,7 +16,7 @@ export function createMarketWays({ host, onWay }) {
     function build(id) {
         const button = element('button', `base-door base-market base-market-${id}`), painted = element('span', 'base-market-piece'), sign = element('span', 'base-sign', WAYS[id].name);
         button.type = 'button';
-        painted.style.backgroundImage = `url("${artUrl(`deep/things/${thingOf(id)}`)}")`;
+        painted.style.backgroundImage = artUrl(`deep/things/${thingOf(id)}`);
         button.append(painted, sign);
         button.addEventListener('click', (event) => { event.stopPropagation(); onWay(id); });
         host.append(button);
