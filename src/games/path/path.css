@@ -4,6 +4,13 @@
     flex-direction: column;
     align-items: center;
     gap: 8px;
+    /* its stones and the wreath: others where snow lies (games/in-snow.js) */
+    --step-1: url(/art/boards/step-1.webp);
+    --step-2: url(/art/boards/step-2.webp);
+    --step-3: url(/art/boards/step-3.webp);
+    --step-4: url(/art/boards/step-4.webp);
+    --step-5: url(/art/boards/step-5.webp);
+    --goal: url(/art/boards/step-goal.webp);
 }
 
 .path-dots { display: flex; justify-content: center; } /* as high as its lamps */
@@ -48,16 +55,16 @@
     border: 0;
     border-image: none;
     border-radius: 42%;
-    --step: url(/art/boards/step-1.webp);
+    --step: var(--step-1);
     --plain: #cfc8b8;
     background: radial-gradient(closest-side, var(--plain) 72%, transparent 74%);
     color: #2a1a00;
     font-size: clamp(20px, 6 * var(--vw), 26px);
 }
-.game .path-cell[data-step='2'] { --step: url(/art/boards/step-2.webp); }
-.game .path-cell[data-step='3'] { --step: url(/art/boards/step-3.webp); }
-.game .path-cell[data-step='4'] { --step: url(/art/boards/step-4.webp); }
-.game .path-cell[data-step='5'] { --step: url(/art/boards/step-5.webp); }
+.game .path-cell[data-step='2'] { --step: var(--step-2); }
+.game .path-cell[data-step='3'] { --step: var(--step-3); }
+.game .path-cell[data-step='4'] { --step: var(--step-4); }
+.game .path-cell[data-step='5'] { --step: var(--step-5); }
 /* the stone is one picture for every state; its colour (--tint, what the grey stone is multiplied with, and --lift where it has to be lighter
    than it was painted, --under for what lies under water) is only added while it is drawn, so no second picture of it is ever unpacked */
 .game .path-cell::before {
@@ -78,7 +85,7 @@
     content: '';
     position: absolute;
     inset: -1%;
-    background: url(/art/boards/step-goal.webp) center / 100% 100% no-repeat, radial-gradient(closest-side, transparent 80%, #8fae5d 82% 88%, transparent 90%);
+    background: var(--goal) center / 100% 100% no-repeat, radial-gradient(closest-side, transparent 80%, #8fae5d 82% 88%, transparent 90%);
     pointer-events: none;
 }
 .game .path-cell.off { outline: 4px double var(--ring); outline-offset: -9px; }

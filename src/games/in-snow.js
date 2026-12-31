@@ -19,9 +19,29 @@ function capped(picture) {
     ctx.putImageData(all, 0, 0);
     return canvas;
 }
-/** cap: see above; straw: grass at a foot, dry, with snow on its blades and round them; all others are of kit/snowy.js */
-const HERE = { cap: capped, straw: (picture) => snowOn(picture, true, true) };
-const address = (art, how) => (HERE[how] ? snowyAddress(`${how} ${art}`, () => madeOf(art, HERE[how]), artPath(art)) : addressIn(art, how));
+const SWEPT = { from: 0.8, wide: 0.07, top: 0.1, waves: [[3, 0.03], [5, 0.022], [11, 0.012]] }; // snow begins there on the way from the middle of a stone to its edge, and lies wholly so much further on; so much nearer the middle at its upper side; how its edge goes in and out: [how often around, how far]
+const TURNS = 180; // so many directions the edge of a stone is measured in
+/** A stone with a number on it, seen from above (boards/step-…): snow round the edge of its top, its middle swept. */
+function swept(picture, art) {
+    const { canvas, ctx, width, height, all: { data }, all } = copyOf(picture), reach = new Float32Array(TURNS), turn = art.charCodeAt(art.length - 1);
+    const each = (paint) => {
+        for (let y = 0, i = 0; y < height; y++) for (let x = 0; x < width; x++, i += 4) {
+            if (data[i + 3] < 200 || data[i] < 120 || data[i] < data[i + 2] - 8) continue; // its dark side, and the water round it
+            const [right, down] = [x - width / 2, y - height / 2], angle = Math.atan2(down, right);
+            paint(i, Math.hypot(right, down), angle, Math.floor((angle / (2 * Math.PI) + 0.5) * TURNS) % TURNS);
+        }
+    };
+    each((i, far, angle, at) => { reach[at] = Math.max(reach[at], far); });
+    each((i, far, angle, at) => {
+        const wave = SWEPT.waves.reduce((sum, [often, much], n) => sum + much * Math.sin(angle * often + turn * (n + 2)), 0), from = SWEPT.from + wave + SWEPT.top * Math.sin(angle);
+        snowPoint(data, i, -1, Math.max(0, Math.min(1, (far / reach[at] - from) / SWEPT.wide)));
+    });
+    ctx.putImageData(all, 0, 0);
+    return canvas;
+}
+/** cap, swept: see above; straw: grass at a foot, dry, with snow on its blades and round them; all others are of kit/snowy.js */
+const HERE = { cap: capped, swept, straw: (picture) => snowOn(picture, true, true) };
+const address = (art, how) => (HERE[how] ? snowyAddress(`${how} ${art}`, () => madeOf(art, (picture) => HERE[how](picture, art)), artPath(art)) : addressIn(art, how));
 
 /** things: as in data/winterGames.js. -> a promise of [[name, address or null], …] */
 const worked = (things) => Promise.all(Object.entries(things).map(async ([name, thing]) => [name, thing && await address(...thing)]));
@@ -36,9 +56,11 @@ export const snowLies = (game) => isWinter(skyInside()) && turnsWhite(game);
 export async function prepareSnow(game, friend = null) {
     if (game.id === 'race') return friend && (await import('./race/white.js')).prepareWhite(friend.category);
     if (!snowLies(game)) return;
-    if (game.id in WINTER_GAMES) { await worked(seenIn(game.id, window.innerWidth > window.innerHeight)); return; }
-    const { art, near, how } = snowedOf(paintingFor(game.art, window.innerWidth, window.innerHeight));
-    await Promise.all([art, near].map((layer) => layer && addressIn(layer, how)));
+    if (game.id in WINTER_GAMES) await worked(seenIn(game.id, window.innerWidth > window.innerHeight));
+    for (const art of [game.art, game.end].filter(Boolean)) { // the one behind the game first
+        const behind = snowedOf(paintingFor(art, window.innerWidth, window.innerHeight));
+        if (behind) await Promise.all([behind.art, behind.near].map((layer) => layer && addressIn(layer, behind.how)));
+    }
 }
 
 /**

@@ -38,12 +38,12 @@ test('where a wide painting has a nearer layer, it hangs there, too', () => {
     }
 });
 
-test('snow lies on the town and the meadow behind a game, in layers whose form is known', () => {
-    for (const art of ['encounter-town', 'encounter-meadow']) for (const [width, height] of [[390, 780], [844, 390]]) {
+test('snow lies on the places under the open sky behind a game, in layers whose form is known', () => {
+    for (const art of ['encounter-town', 'encounter-forest', 'encounter-meadow', 'encounter-mountain', 'encounter-water', 'deep/field-behind']) for (const [width, height] of [[390, 780], [844, 390]]) {
         const snowed = snowedOf(paintingFor(art, width, height));
         for (const layer of [snowed.art, snowed.near].filter(Boolean)) for (const file of [layer, `${layer}-shape`]) assert.ok(existsSync(new URL(`../public/art/${file}.webp`, import.meta.url)), file);
     }
-    for (const art of ['deep/field-behind', 'cave-mountain', 'encounter-desert', 'game-clock']) assert.equal(snowedOf(paintingFor(art, 390, 780)), null, art);
+    for (const art of ['cave-mountain', 'encounter-desert', 'game-clock']) assert.equal(snowedOf(paintingFor(art, 390, 780)), null, art);
 });
 
 test('what has no wide painting stays as it is', () => {
