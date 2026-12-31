@@ -15,9 +15,8 @@ ART = Path(__file__).resolve().parent.parent / 'public' / 'art'
 # mirrored, which part of the night sky (left, top, right, bottom), how far down it reaches (share of the height), how strong,
 # where there is sky for certain (share of the height, in the middle). No two games have the same stars at the same place.
 SKIES = {
-    'game-pyramid': (False, (0, 0.14, 1, 1), 0.62, 0.9, 0.03), 'game-compare': (True, (0.22, 0.3, 1, 1), 0.6, 0.9, 0.03),
-    'game-articles': (False, (0.3, 0, 0.95, 0.8), 0.72, 0.8, 0.03), 'game-bridge': (True, (0.1, 0.05, 0.75, 0.7), 0.6, 0.7, 0.03),
-    'game-sentence': (True, (0, 0.24, 0.72, 0.95), 0.66, 0.9, 0.03), 'game-ride': (False, (0.12, 0.34, 1, 1), 0.58, 1.0, 0.03),
+    'game-bridge': (True, (0.1, 0.05, 0.75, 0.7), 0.6, 0.7, 0.03),
+    'game-ride': (False, (0.12, 0.34, 1, 1), 0.58, 1.0, 0.03),
     'game-clock': (True, (0.2, 0, 0.8, 0.75), 0.8, 0.9, 0.3),
 }
 CORNER = (0.8, 0.24)  # a cloud is cut off there in the night picture, up on the right: it fades away
