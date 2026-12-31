@@ -25,6 +25,7 @@ const TRIAL = 128;        // px of the small picture that tells how much of its 
 const MIST = 0.85;        // how thick the mist lies on a dragon that is still being painted
 const OUT = 12;           // pictures of the game in which the painted one comes out of it
 const PITCH = 0.16;       // so much more of its back is seen in a climb, and less in a dive
+const PATIENT = 60000;    // ms a dragon's 3D form is waited for before its painting stands in, which looks like another dragon: most of a flight. Until the form is there the flight has its own stand-ins, a shadow, a shape in the mist and the drawn dragon, out of which the form then comes
 
 /** Has the paintings of this dragon fetched, before its flier is made. */
 export function expectFlier(dragon) {
@@ -41,7 +42,7 @@ function orderPainted(flier, kind, span, place) {
         if (!views) { flier.awaited = false; return; }
         const tall = tallOf(dragon.growth), size = Math.ceil(span / (PAINTED.wide * tall) / Math.min(2, window.devicePixelRatio || 1));
         flier.tall = tall;
-        flier.coming = dragonStripSteps(dragon, size, { view: 'back', action: 'fly', level: LEVEL, frames: BEATS, growth: dragon.growth, mood: 'happy', place });
+        flier.coming = dragonStripSteps(dragon, size, { view: 'back', action: 'fly', level: LEVEL, frames: BEATS, growth: dragon.growth, mood: 'happy', place, patient: PATIENT });
     }).catch(() => { flier.awaited = false; }); // it flies as it is drawn
 }
 
@@ -63,7 +64,8 @@ export function paintOne(fliers) {
     if (!flier || flier.coming.next()) return;
     const { coming } = flier, take = () => { flier.painted = trimmed(coming.canvas, flier.light); };
     take();
-    coming.renewed(take);
+    // a flight keeps the look it began with: a form that comes when the dragon has been seen is not taken any more, the next flight has it from the start
+    coming.renewed(() => { if (flier.out) coming.canvas.width = 0; else take(); });
     flier.coming = null;
     flier.awaited = false;
 }
