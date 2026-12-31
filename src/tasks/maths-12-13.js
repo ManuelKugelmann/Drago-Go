@@ -45,11 +45,17 @@ export function choose(random) {
     return typed(way === 1 ? `Du ziehst ${k} von ${n} Karten auf einmal: Wie viele Möglichkeiten?` : `Binomial\u00adkoeffizient: ${n} über ${k}`, top / by, why);
 }
 
+const SIZES = [20, 25, 40, 50, 80, 100, 150, 200, 250, 300, 400, 500];
 const EVEN = [[16, 50], [25, 20], [25, 80], [36, 50], [64, 50], [100, 10], [100, 20], [100, 50], [100, 80], [100, 90], [150, 40], [150, 60], [225, 20], [400, 10], [400, 20], [400, 50], [600, 40], [900, 10], [900, 50]]; // n and p in hundredths, whose variance is a square
 export function spread(random) {
-    const [n, p] = pick(random, EVEN), variance = (n * p * (100 - p)) / 1e4, root = Math.sqrt(variance), way = `Varianz = n · p · (1 ${MINUS} p) = ${n} · ${decimal(p)} · ${decimal(100 - p)} = ${variance}.`;
-    if (integer(random, 0, 2) === 0) return typed(`Binomialverteilt mit n = ${n}, p = ${decimal(p)};  Varianz`, variance, way);
-    return typed(`Binomialverteilt mit n = ${n}, p = ${decimal(p)};  Standard\u00adabweichung`, root, `${way} Die Wurzel daraus ist ${root}.`);
+    const way = integer(random, 0, 4);
+    if (way < 2) { // the variance alone has to be whole, not its root
+        const p = 10 * integer(random, 1, 9), n = pick(random, SIZES.filter((many) => (many * p * (100 - p)) % 1e4 === 0)), variance = (n * p * (100 - p)) / 1e4, middle = (n * p) / 100, rest = decimal(100 - p);
+        if (way === 0) return typed(`Binomialverteilt: Erwartungswert ${middle}, p = ${decimal(p)};  Varianz`, variance, `Varianz = n · p · (1 ${MINUS} p), und n · p ist der Erwartungswert: ${middle} · ${rest} = ${variance}.`);
+        return typed(`Binomialverteilt mit n = ${n}, p = ${decimal(p)};  Varianz`, variance, `Varianz = n · p · (1 ${MINUS} p) = ${n} · ${decimal(p)} · ${rest} = ${variance}.`);
+    }
+    const [n, p] = pick(random, EVEN), variance = (n * p * (100 - p)) / 1e4, root = Math.sqrt(variance);
+    return typed(`Binomialverteilt mit n = ${n}, p = ${decimal(p)};  Standard\u00adabweichung`, root, `Varianz = n · p · (1 ${MINUS} p) = ${n} · ${decimal(p)} · ${decimal(100 - p)} = ${variance}. Die Wurzel daraus ist ${root}.`);
 }
 
 const LENGTHS = [[1, 2, 2, 3], [2, 1, 2, 3], [2, 4, 4, 6], [2, 3, 6, 7], [6, 2, 3, 7], [1, 4, 8, 9], [4, 7, 4, 9], [2, 6, 9, 11], [7, 6, 6, 11], [3, 4, 12, 13], [4, 12, 6, 14], [2, 10, 11, 15], [5, 2, 14, 15]]; // three numbers and the root of their squares

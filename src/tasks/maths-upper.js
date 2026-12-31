@@ -6,15 +6,16 @@ import { MINUS, whole, decimal } from './notation.js';
 import { areaFigure, slopeFigure, squareFigure, turnFigure, valueFigure } from './graph-figures.js';
 import { rootFigure, sharePartFigure, sidesFigure } from './shape-figures.js';
 import { derivedFigure, growFigure, stepsFigure } from './written-figures.js';
-import { DIE_EVENTS, URN_COLOURS, ANGLE_VALUES, ROOT_ANGLES, ROOT_POWERS, TANGENT_VALUES, TRIANGLE_PLACES, TRIPLES } from '../data/maths-upper.js';
+import { DIE_EVENTS, EXPECTED, URN_COLOURS, ANGLE_VALUES, ROOT_ANGLES, ROOT_POWERS, TANGENT_VALUES, TRIANGLE_PLACES, TRIPLES } from '../data/maths-upper.js';
 
 const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴'], SUBSCRIPT = ['₀', '₁', '₂'];
 const LOG_BASES = [['₂', 2, 10], ['₃', 3, 5], ['₄', 4, 5], ['₅', 5, 4], ['₆', 6, 3], ['₇', 7, 3], ['₁₀', 10, 4]]; // sign, base, highest exponent
+const DICE = ['Einsen', 'Zweien', 'Dreien', 'Vieren', 'Fünfen', 'Sechsen'];
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
 const fraction = (top, bottom) => `${top / gcd(top, bottom)}/${bottom / gcd(top, bottom)}`;
 const share = (top, bottom) => (gcd(top, bottom) > 1 ? `${top}/${bottom} = ${fraction(top, bottom)}` : `${top}/${bottom}`);
 
-// (x + 3)², (x − 3)², (x + 3) · (x − 3)
+// (x + 3)², (x − 3)², (x + 3) · (x − 3), (2x + 3)²; turned round: x² + 6x + 9 = (x + ?)²; and reckoned with: 47 · 53 = 50² − ?
 export function binomial(random) {
     const a = integer(random, 2, 9);
     const [double, square] = [2 * a, a * a];
@@ -22,7 +23,15 @@ export function binomial(random) {
         () => tapped(random, `(x + ${a})² = ?`, `x² + ${double}x + ${square}`, [`x² + ${square}`, `x² + ${a}x + ${square}`, `x² + ${double}x + ${double}`], `(a + b)² = a² + 2ab + b². Hier: 2 · ${a} = ${double} und ${a} · ${a} = ${square}.`, squareFigure(a)),
         () => tapped(random, `(x − ${a})² = ?`, `x² − ${double}x + ${square}`, [`x² − ${square}`, `x² + ${double}x + ${square}`, `x² − ${double}x − ${square}`], `(a − b)² = a² − 2ab + b². Hier: 2 · ${a} = ${double} und ${a} · ${a} = ${square}.`),
         () => tapped(random, `(x + ${a}) · (x − ${a}) = ?`, `x² − ${square}`, [`x² + ${square}`, `x² − ${double}x + ${square}`, `x² − ${double}`], `(a + b) · (a − b) = a² − b². Hier: ${a} · ${a} = ${square}.`),
-    ][integer(random, 0, 2)]();
+        () => {
+            const x = integer(random, 2, 3), b = pick(random, [1, 2, 3, 4, 5].filter((one) => gcd(one, x) === 1)), sign = integer(random, 0, 1) ? '+' : MINUS, [first, middle, last] = [x * x, 2 * x * b, b * b];
+            return tapped(random, `(${x}x ${sign} ${b})² = ?`, `${first}x² ${sign} ${middle}x + ${last}`, [`${x}x² ${sign} ${middle}x + ${last}`, `${first}x² ${sign} ${middle / 2}x + ${last}`],
+                `(a ${sign} b)² = a² ${sign} 2ab + b². Hier: ${x}x · ${x}x = ${first}x², 2 · ${x}x · ${b} = ${middle}x und ${b} · ${b} = ${last}.`);
+        },
+        () => { const sign = integer(random, 0, 1) ? '+' : MINUS; return typed(`x² ${sign} ${double}x + ${square} = (x ${sign} ?)²`, a, `Am Ende steht b², also ${square} = ${a} · ${a}. In der Mitte steht 2 · ${a} · x = ${double}x. Das passt.`); },
+        () => typed(`x² − ${square} = (x + ?) · (x − ?)`, a, `a² − b² = (a + b) · (a − b). Zweimal dieselbe Zahl: ${a} · ${a} = ${square}.`),
+        () => { const tens = 10 * integer(random, 2, 9), off = integer(random, 1, 9); return typed(`${tens - off} · ${tens + off} = ${tens}² − ?`, off * off, `(a − b) · (a + b) = a² − b². Hier ist a = ${tens} und b = ${off}: ${off} · ${off} = ${off * off}.`); },
+    ][integer(random, 0, 6)]();
 }
 
 // One throw of a die, or one ball out of a bag: favourable by possible.
@@ -174,9 +183,10 @@ export function dotProduct(random) {
 }
 
 export function expectedValue(random) {
-    const n = pick(random, [10, 20, 50, 100]);
-    const tenths = integer(random, 1, 9);
-    return typed(`Binomialverteilt mit n = ${n}, p = ${decimal(tenths * 10)};  Erwartungswert`, (n * tenths) / 10, `Erwartungswert = n · p = ${n} · ${decimal(tenths * 10)} = ${(n * tenths) / 10}.`);
+    const p = pick(random, [5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90]), n = pick(random, [10, 20, 40, 50, 60, 80, 100, 120, 200, 300, 400].filter((many) => (many * p) % 100 === 0)), found = (n * p) / 100, way = integer(random, 0, 3);
+    if (way === 0) { const throws = 6 * integer(random, 2, 25), face = pick(random, DICE); return typed(`${throws} Würfe mit einem Würfel.  ${face} im Mittel`, throws / 6, `Jede Seite kommt mit der Wahrscheinlichkeit 1/6. n · p = ${throws} : 6 = ${throws / 6}.`); }
+    if (way === 1) return typed(`Binomialverteilt mit p = ${decimal(p)}, Erwartungswert ${found};  n`, n, `Erwartungswert = n · p, also n = ${found} : ${decimal(p)} = ${n}.`);
+    return typed(way === 2 ? pick(random, EXPECTED.filter(({ most }) => p <= most)).says(n, decimal(p)) : `Binomialverteilt mit n = ${n}, p = ${decimal(p)};  Erwartungswert`, found, `Erwartungswert = n · p = ${n} · ${decimal(p)} = ${found}.`);
 }
 
 // The area under a curve or a line, from 0 or from further on; its antiderivative has whole numbers: 2x³ + 5x.

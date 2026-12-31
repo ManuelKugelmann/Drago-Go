@@ -39,6 +39,13 @@ export const ANGLE_VALUES = [
     ['sin', 0, 0], ['sin', 30, 1], ['sin', 90, 2], ['sin', 150, 1], ['sin', 180, 0], ['sin', 210, -1], ['sin', 270, -2], ['sin', 330, -1], ['sin', 360, 0],
     ['cos', 0, 2], ['cos', 60, 1], ['cos', 90, 0], ['cos', 120, -1], ['cos', 180, -2], ['cos', 240, -1], ['cos', 270, 0], ['cos', 300, 1], ['cos', 360, 2],
 ];
+// Where something happens n times, each time with the probability p: how often on average? most: how large p may be there, in per cent
+export const EXPECTED = [
+    { most: 50, says: (n, p) => `Ein Glücksrad gewinnt mit p = ${p}.  Gewinne im Mittel bei ${n} Drehungen` },
+    { most: 20, says: (n, p) => `Ein Teil ist mit p = ${p} fehlerhaft.  Fehler im Mittel bei ${n} Teilen` },
+    { most: 100, says: (n, p) => `Ein Samen keimt mit p = ${p}.  Keimlinge im Mittel aus ${n} Samen` },
+    { most: 100, says: (n, p) => `Ein Wurf trifft mit p = ${p}.  Treffer im Mittel bei ${n} Würfen` },
+];
 // sin and cos at 30°, 45° and 60° and their mirror images: function, angle, the number under the root of ½√2 or ½√3, its sign.
 export const ROOT_ANGLES = [
     ['sin', 45, 2, 1], ['sin', 135, 2, 1], ['sin', 225, 2, -1], ['sin', 315, 2, -1], ['cos', 45, 2, 1], ['cos', 135, 2, -1], ['cos', 225, 2, -1], ['cos', 315, 2, 1],

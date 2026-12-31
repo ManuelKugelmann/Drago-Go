@@ -75,7 +75,13 @@ function solveUpper(question) {
         return m[1] * power * m[4] ** (power - 1) + (m[3] === '' ? 1 : Number(m[3] ?? 0));
     }
     if ((m = /^\((\d+)\|(\d+)\|(\d+)\) ∘ \((\d+)\|(\d+)\|(\d+)\)$/.exec(plain))) return m[1] * m[4] + m[2] * m[5] + m[3] * m[6];
-    if ((m = /^Binomialverteilt mit n = (\d+), p = 0,(\d);  Erwartungswert$/.exec(plain))) return (m[1] * m[2]) / 10;
+    if ((m = /^Binomialverteilt mit n = (\d+), p = 0,(\d+);  Erwartungswert$/.exec(plain))) return m[1] * `0.${m[2]}`;
+    if ((m = /^Binomialverteilt mit p = 0,(\d+), Erwartungswert (\d+);  n$/.exec(plain))) return m[2] / `0.${m[1]}`;
+    if ((m = /^(\d+) Würfe mit einem Würfel\.  \S+en im Mittel$/.exec(plain))) return m[1] / 6;
+    if ((m = /^Ein \S+ \S+ (?:mit )?(?:mit )?p = 0,(\d+)(?: fehlerhaft)?\.  \S+ im Mittel (?:bei|aus) (\d+) \S+$/.exec(plain))) return m[2] * `0.${m[1]}`;
+    if ((m = /^x² ([+−]) (\d+)x \+ (\d+) = \(x ([+−]) \?\)²$/.exec(plain))) { assert.ok(m[1] === m[4] && m[2] ** 2 === 4 * m[3], question); return m[2] / 2; }
+    if ((m = /^x² − (\d+) = \(x \+ \?\) · \(x − \?\)$/.exec(plain))) return Math.sqrt(m[1]);
+    if ((m = /^(\d+) · (\d+) = (\d+)² − \?$/.exec(plain))) return m[3] ** 2 - m[1] * m[2];
     if ((m = /^∫([₀₁₂])([¹²³⁴]) \(?(\d+)x([²³]?)(?: \+ (\d+)\))? dx$/.exec(plain))) { // cut into thin strips, each as high as in its middle
         const [from, to, power] = ['₀₁₂'.indexOf(m[1]), SUPER.indexOf(m[2]), m[4] ? SUPER.indexOf(m[4]) : 1], strips = 20000, wide = (to - from) / strips;
         let area = 0;
@@ -96,7 +102,7 @@ function solveUpper(question) {
 }
 
 // (x + 3)² and the like: the one choice that is the same term, tried at two places.
-const termAt = (term, x) => Function('x', `return ${term.replace(/−/g, '-').replace(/\)²/g, ')**2').replace(/x²/g, '(x*x)').replace(/(\d)x/g, '$1*x').replace(/ · /g, '*')}`)(x);
+const termAt = (term, x) => Function('x', `return ${term.replace(/−/g, '-').replace(/\)²/g, ')**2').replace(/(\d)x/g, '$1*x').replace(/x²/g, '(x*x)').replace(/ · /g, '*')}`)(x);
 function assertBinomial(task) {
     const question = task.question.replace(' = ?', '');
     const right = task.choices.filter((choice) => [3, 7].every((x) => termAt(choice, x) === termAt(question, x)));
@@ -130,7 +136,7 @@ function assertTask(task) {
     if (isQuantity(task)) return assertQuantity(task);
     assert.ok(/( = \?|\.)$/.test(task.question), `${text}: a tapped question is shown as it is`);
     if (task.answer.includes('Rest')) return assertRemainder(task);
-    if (task.question.startsWith('(x ')) return assertBinomial(task);
+    if (/^\(\d?x /.test(task.question)) return assertBinomial(task);
     const result = solve(task.question);
     const right = task.choices.filter((choice) => same(value(choice), result));
     assert.deepEqual(right, [task.answer], `${text}: exactly one choice may be right (${task.choices})`);
