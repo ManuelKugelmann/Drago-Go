@@ -151,7 +151,7 @@ const COUNTRY = `uniform sampler2D cover, realm; uniform vec3 coverAt;
         float grove = sin(at.x / 330.0 + 1.7 * sin(at.y / 410.0)) * sin(at.y / 290.0 + 1.3 * sin(at.x / 370.0));
         vec3 stone = mix(mix(vec3(0.33, 0.37, 0.39), vec3(0.50, 0.51, 0.49), smoothstep(0.36, 0.50, stroke)), vec3(0.66, 0.65, 0.57), smoothstep(0.52, 0.66, stroke));
         vec3 moss = mix(vec3(0.25, 0.38, 0.27), vec3(0.45, 0.56, 0.31), smoothstep(0.38, 0.62, small.b));
-        vec2 on = clamp((at - vault.xy + 60.0 * (by.gb - 0.5)) / vault.z * vec2(0.5, -0.5) + 0.5, 0.004, 0.996);
+        vec2 on = clamp((at - vault.xy + 60.0 * (by.rb - 0.5)) / vault.z * vec2(0.5, -0.5) + 0.5, 0.004, 0.996);
         vec3 lies = textureLod(realm, vec2(on.x, 0.5 * on.y), 0.0).rgb * (0.94 + 0.12 * smoothstep(0.42, 0.58, by.b));
         return mix(lies, mix(stone, moss, smoothstep(0.44, 0.62, 0.35 * by.b + 0.65 * small.b + 0.12 * grove + 0.26 * exp(-max(past, 0.0) / 380.0) - 0.07)), smoothstep(0.0, 110.0, past));
     }
@@ -177,7 +177,7 @@ const COUNTRY = `uniform sampler2D cover, realm; uniform vec3 coverAt;
         c = inSeason(c * (1.0 + dab * vec3(0.56, 0.44, 0.24)));
         // crowns, some of them warmer; the wide dabs make groves of them, and between them the ground shows: the trees near by stand loosely, too
         float lit = clamp(by.b * 1.25 - 0.18 + 0.9 * dab, 0.0, 1.0);
-        c = mix(c, woodIn(mix(vec3(0.23, 0.38, 0.27), vec3(0.42, 0.55, 0.30), lit), smoothstep(0.10, 0.75, 0.6 * lit + 0.4 * small.g), clamp(2.0 * small.r - 0.5, 0.0, 1.0)), there.x * (0.66 + 0.34 * smoothstep(0.42, 0.54, by.g)));
+        c = mix(c, woodIn(mix(vec3(0.23, 0.38, 0.27), vec3(0.42, 0.55, 0.30), lit), smoothstep(0.10, 0.75, 0.6 * lit + 0.4 * small.g), clamp(2.0 * small.r - 0.5, 0.0, 1.0)), there.x * (0.66 + 0.34 * smoothstep(0.42, 0.54, by.b)));
         // snow lies on the tops of a wood, and between them the twigs show
         return mix(c, vec3(0.93, 0.96, 1.0) * (0.80 + 0.2 * (1.0 - there.x)), 0.93 * weather.w * (1.0 - there.x * mix(0.62, 0.12, smoothstep(0.30, 0.62, lit))));
     }`;

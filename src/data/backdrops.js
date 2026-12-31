@@ -10,6 +10,9 @@ export const BACKDROPS = {
     forest: { far: 'backdrops/valley-far', wide: 2944 / 896, sun: { at: [1481 / 2944, 412 / 896], reach: [0.2, 0.42] }, walls: ['backdrops/valley-left', 'backdrops/valley-right'], drawn: { haze: '#cfdcc0', rock: '#8fa48c', light: '#f6f6dc' } },
 };
 
+/** Opening of the main cavern -> the magic sun in what is seen through it: base/view-world is the middle of the same painting. */
+export const SUNS_BEHIND = { world: { at: [0.5, 0.46], reach: [0.534, 0.42] } };
+
 export const backdropOf = (place) => BACKDROPS[LIES_IN[place]];
 const FOOT = -6.9; // it hangs so low there that the magic sun stands over the crest and under the upper edge of every window
 /** The same as what hangs behind the crest of a hill (scene3d/hillside.js): all of the picture. */

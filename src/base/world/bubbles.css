@@ -73,7 +73,7 @@
     margin-top: 2px;
     color: #fff4dc;
     font-family: var(--lettering);
-    font-size: var(--word, 0.94em);
+    font-size: var(--word, max(14px, 0.94em));
     text-shadow: var(--breath);
     text-wrap: balance;
 }

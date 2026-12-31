@@ -22,6 +22,19 @@ export function vistaBehind(world, id, aspect) {
     return { corners: [corner(from, foot), corner(to, foot), corner(from, foot - down), corner(to, foot - down)], uv: [at(from), 1 - tall, at(to), 1] };
 }
 
+/** A piece of that picture once more, right before it, as the light of the sun in it: laid over it and under all the rock. piece: { left, top, width, height } in shares of the picture (parallax/valleySun.js);
+ * much: 0 .. 1, how much of it is seen. -> a mesh for stage.mesh, soft */
+export function pieceBehind(world, id, aspect, piece, much) {
+    const { corners: [foot, , , top], uv: [u0, v0, u1, v1] } = vistaBehind(world, id, aspect), sides = [Math.max(u0, piece.left), Math.min(u1, piece.left + piece.width)], ends = [Math.max(v0, piece.top), Math.min(v1, piece.top + piece.height)];
+    const spots = [[0, 1], [1, 1], [0, 0], [1, 0]].map(([i, j]) => [sides[i], ends[j]]), order = [0, 1, 2, 2, 1, 3], nearer = (BEYOND - 1) / BEYOND;
+    const at = ([u, v]) => [foot[0] + ((u - u0) / (u1 - u0)) * (top[0] - foot[0]), top[1] + ((v - v0) / (v1 - v0)) * (foot[1] - top[1])];
+    return {
+        positions: order.flatMap((i) => { const [x, y] = at(spots[i]), z = foot[2]; return [x * nearer, y * nearer, world.away - (world.away - z) * nearer]; }),
+        uvs: order.flatMap((i) => [(spots[i][0] - piece.left) / piece.width, (spots[i][1] - piece.top) / piece.height]),
+        colors: order.flatMap(() => [much, much, much, much]),
+    };
+}
+
 /** How far away the farthest rock is round about a piece of the painting. */
 function deepest(relief, across, down) {
     const [c0, c1, r0, r1] = knotsRound(relief, across, down);
