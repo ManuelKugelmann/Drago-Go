@@ -208,14 +208,18 @@ void main() {
         float fall = min(moves.r, moves.b);
         moves.rb -= fall;
         falls = fall * sin(px.y * 0.05 - 5.0 * u_waves.x + 2.3 * sin(px.x * 0.37) + 1.7 * sin(px.x * 0.113)); // bands of light run down it, every thread of it for itself
-        FINE float ripple = sin(px.y * 0.21 + u_waves.x + 1.7 * sin(px.x * 0.013 + u_waves.y)), swell = sin(px.y * 0.083 - px.x * 0.017 - u_waves.y);
+        // No two crests are alike: they lie unevenly far apart, bend in long and in short waves, and each is a row of short strokes that taper,
+        // other ones in every row. On calm water without strokes of its own they were ruled lines else.
+        FINE float rows = px.y * 0.21 + 2.3 * sin(px.y * 0.033 + 1.3) + 1.1 * sin(px.y * 0.071 - px.x * 0.004);
+        FINE float ripple = sin(rows + u_waves.x + 1.7 * sin(px.x * 0.013 + u_waves.y) + 0.9 * sin(px.x * 0.047 - px.y * 0.023 - u_waves.y)), swell = sin(px.y * 0.083 - px.x * 0.017 - u_waves.y);
+        FINE float stroke = sin(px.x * 0.041 + 5.0 * sin(rows * 0.37 + 0.6) + u_waves.y) * (0.6 + 0.4 * sin(px.x * 0.0173 - 3.0 * sin(rows * 0.23) - u_waves.y));
         float gust = 0.55 + 0.45 * sin(u_waves.w - v_at.x * 0.9 - v_at.z * 0.5);
         FINE vec2 off = moves.r * vec2(2.2 * ripple + 1.6 * swell, 0.5 * swell)
             + moves.g * u_airs.y * vec2((1.5 + 5.0 * gust) * sin(u_waves.z + v_at.x * 1.7 + px.y * 0.006) + 3.0 * gust, 0.0)
             + moves.b * u_airs.w * 1.6 * vec2(sin(px.y * 0.027 + u_waves.w), cos(px.x * 0.021 - u_waves.w));
         vec3 there = texture2D(u_moves, uv + off * u_dot).rgb;
         uv += off * u_dot * min(1.0, (there.r + there.g + there.b) / max(0.02, moves.r + moves.g + moves.b));
-        crest = moves.r * pow(max(0.0, ripple), 6.0);
+        crest = moves.r * pow(max(0.0, ripple), 6.0) * smoothstep(0.0, 0.55, stroke);
     }
     vec4 color = texture2D(u_picture, uv) * v_color;
     if (color.a < u_solid) discard;
