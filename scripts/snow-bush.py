@@ -4,6 +4,7 @@
   python scripts/snow-bush.py bush writes public/art/encounter/bush-snow.webp out of the green bush of the meeting places
   python scripts/snow-bush.py tub  writes public/art/encounter/berry-tub-snow.webp: the tub of the town with the finished snow bush in it
   python scripts/snow-bush.py well writes public/art/encounter/well-snow.webp: the well of the town (town-things.py) with snow on its roof and its rim, none inside
+  python scripts/snow-bush.py hay  writes public/art/encounter/haystack-snow.webp: the haystack of meadow and field under a cap of snow, its straw paler
   python scripts/snow-bush.py rock writes public/art/encounter/rock-snow.webp: the mossy boulder of the meeting places under a cap of snow
 """
 import sys
@@ -28,6 +29,10 @@ WELL = (
     dict(upper=((147, 43), (222, 24), (318, 98)), lower=((147, 45), (248, 130), (252, 130), (318, 99.5)), hangs=(0.5, 5), shows=0.3),
     dict(upper=((117, 13), (206, -1.5), (222, 15)), lower=((117, 16), (143, 37), (223, 18)), hangs=(1, 3), shows=0.3),
     dict(upper=((1, 105), (37, 80), (57, 65), (80, 48), (97, 32), (117, 13)), lower=((1, 108), (37, 88), (57, 73), (80, 55), (97, 40), (117, 17)), hangs=(1, 3)),
+)
+HAY = (  # soft: px over which its edges are rounded
+    dict(upper=((50, 101), (72, 78), (94, 55), (116, 36), (140, 20), (170, 9), (200, 4), (232, 6), (262, 17), (290, 35), (318, 60), (342, 84), (358, 106)),
+         lower=((50, 103), (72, 104), (94, 86), (116, 94), (140, 84), (170, 72), (200, 88), (232, 94), (262, 76), (290, 90), (318, 98), (342, 108), (358, 108)), hangs=(0, 11), shows=0.36, soft=7),
 )
 WHITE, SHADE = np.array([0.985, -0.002, -0.004]), np.array([0.84, -0.012, -0.04])  # OKLab: snow in the light, and where it turns away
 
@@ -84,13 +89,15 @@ def heaped(lab, seen, upper, lower, wave, shows=0.0):
     return lab, np.maximum(seen, np.maximum(lies, line * 0.8))
 
 
-def well():
-    above = 8; whole = np.pad(np.asarray(Image.open(ART / 'encounter/well.webp').convert('RGBA'), float) / 255, ((above, 0), (0, 0), (0, 0))); lab, seen = to_lab(whole[..., :3]), whole[..., 3]; x = np.arange(whole.shape[1]).astype(float)
-    for part in WELL:
-        row = lambda points: np.interp(x, *zip(*points), left=-99, right=-99) + above
+def under(name, heaps, paler=1.0):
+    """A thing of the meeting places with heaps of snow on it, one after the other. paler: how much of its colour it keeps."""
+    above = 8; whole = np.pad(np.asarray(Image.open(ART / f'encounter/{name}.webp').convert('RGBA'), float) / 255, ((above, 0), (0, 0), (0, 0))); lab, seen = to_lab(whole[..., :3]), whole[..., 3]; x = np.arange(whole.shape[1]).astype(float)
+    lab = lab * [1, paler, paler]
+    for part in heaps:
+        inside = (x >= part['upper'][0][0]) & (x <= part['upper'][-1][0]); row = lambda points: ndi.gaussian_filter1d(np.interp(x, *zip(*points)), part['soft'], mode='nearest') + above if 'soft' in part else np.interp(x, *zip(*points)) + above
         (least, more), wave = part['hangs'], 0.5 + 0.3 * np.sin(x * 0.19 + 0.6) + 0.2 * np.sin(x * 0.43 + 2); ends = np.clip(np.minimum(x - part['upper'][0][0], part['upper'][-1][0] - x) / 9, 0, 1)
-        upper = row(part['upper']); lab, seen = heaped(lab, seen, upper, np.where(upper > 0, row(part['lower']) + (least + more * wave) * ends, -99), np.sin(x * 0.1), part.get('shows', 0))
-    Image.fromarray((np.dstack([np.clip(to_rgb(lab), 0, 1), seen]) * 255 + 0.5).astype(np.uint8)).save(ART / 'encounter/well-snow.webp', quality=86, method=6)
+        upper = row(part['upper']); lab, seen = heaped(lab, seen, upper, np.where(inside, row(part['lower']) + (least + more * wave) * ends, -99), np.sin(x * 0.1), part.get('shows', 0))
+    Image.fromarray((np.dstack([np.clip(to_rgb(lab), 0, 1), seen]) * 255 + 0.5).astype(np.uint8)).save(ART / f'encounter/{name}-snow.webp', quality=86, method=6)
 
 
 def rock():
@@ -108,7 +115,8 @@ def rock():
 
 if __name__ == '__main__' and sys.argv[1:] == ['tub']: tub()
 elif __name__ == '__main__' and sys.argv[1:] == ['rock']: rock()
-elif __name__ == '__main__' and sys.argv[1:] == ['well']: well()
+elif __name__ == '__main__' and sys.argv[1:] == ['well']: under('well', WELL)
+elif __name__ == '__main__' and sys.argv[1:] == ['hay']: under('haystack', HAY, 0.72)
 elif __name__ == '__main__' and sys.argv[1:] == ['bush']: green()
 elif __name__ == '__main__':
     bush = SourceFileLoader('pick', str(HERE / 'pick-berries.py')).load_module()
