@@ -18,28 +18,35 @@ const inItsSeason = (art, now, floor) => dressed(now.season.map((share) => share
     return inBands(picture, (points, i, _, down) => turn(points, i, Math.max(0, Math.min(1, (down - floor + MEADOW[0]) / (MEADOW[0] - MEADOW[1])))));
 });
 
-/** What hangs there now, the nearest first: promises of addresses. id: of data/scenes.js; broad: in a wide window; none: it stays as it was painted. */
+const inSnow = (id, art, now, how = PAVED.includes(id) ? 'place' : 'land') => dressed(`bare ${how}`, art, now, (picture) => snowedOn(picture, art, how));
+const isPlain = (now) => !isWinter(now.light) && !now.season.some(Boolean); // it stays as it was painted
+
+/** What hangs there now, the nearest first: promises of addresses. id: of data/scenes.js; broad: in a wide window, where what stands near hangs by itself. */
 function hangings(id, broad, now) {
     const { art, floor, wide } = SCENES[id], layers = (broad ? ['wide-behind'] : ['near', 'behind']).map((name) => `deep/${id}-${name}`);
-    if (isWinter(now.light)) {
-        const how = PAVED.includes(id) ? 'place' : 'land';
-        return layers.map((name) => dressed(`bare ${how}`, name, now, (picture) => snowedOn(picture, name, how)));
-    }
-    const [spring, autumn, winter] = now.season;
-    if (!(spring + autumn + winter)) return [];
-    return (broad || (BLOOMING.includes(id) && spring < 0.5) ? layers : [art]).map((name) => inItsSeason(name, now, broad ? wide.floor : floor));
+    if (isWinter(now.light)) return layers.map((name) => inSnow(id, name, now));
+    return (broad || (BLOOMING.includes(id) && now.season[0] < 0.5) ? layers : [art]).map((name) => inItsSeason(name, now, broad ? wide.floor : floor));
 }
 
 /** sheets: the element for what lies over the painting. now: { light: of weathered(), season: of seasonMix() }. */
 export function dressPlace(sheets, id, broad, now) {
-    const all = hangings(id, broad, now);
-    if (!all.length) return;
+    if (isPlain(now)) return;
+    comeOver(hangings(id, broad, now), (sheet) => sheets.prepend(sheet));
+    const near = broad && SCENES[id].wide.near && sheets.querySelector('.encounter-near'), art = `deep/${id}-wide-near`;
+    if (!near) return;
+    near.classList.add('encounter-dressed', 'is-there'); // it goes as the other one comes: what faded must not show through
+    comeOver([isWinter(now.light) ? inSnow(id, art, now) : inItsSeason(art, now, SCENES[id].wide.floor)], (sheet) => near.after(sheet), near);
+}
+
+/** Pictures come softly into sight on a sheet of their own once they are ready; leaves: what they take the place of. */
+function comeOver(all, hang, leaves = null) {
     const sheet = Object.assign(document.createElement('div'), { className: 'encounter-dressed' }), since = performance.now();
-    sheets.prepend(sheet);
+    hang(sheet);
     Promise.all(all).then(async (addresses) => {
         await Promise.all(addresses.map((src) => Object.assign(new Image(), { src }).decode())); // it is unpacked before it comes into sight
-        sheet.classList.toggle('at-once', performance.now() - since < 60);
+        for (const one of [sheet, leaves]) one?.classList.toggle('at-once', performance.now() - since < 60);
         sheet.style.backgroundImage = addresses.map((src) => `url("${src}")`).join(', ');
         sheet.classList.add('is-there');
+        leaves?.classList.remove('is-there');
     }).catch((error) => console.warn(error)); // then it stays as it was painted
 }
