@@ -2,7 +2,7 @@
 // public/art/<picture>.webp | word | as one says it | two words that look like it when they are written. A * before the word: it could be said of other pictures, too, so it is
 // never a wrong answer to them. A ~ before it: many people have a second word for it (Möhre, Flagge), so it can be picked out of three, but not asked for without them (`clear`). A + before it: from class 2 on. Signs behind it all: things that share one could be taken for each other (the honey is in a pot) and never stand side by side.
 const ROWS = `goods/apple | Apfel | ein Apfel | Ampel Affe | 4
-    goods/bread | Brot | ein Brot | Brett Boot
+    things/food-bread | Brot | ein Brot | Brett Boot
     goods/butter | Butter | Butter | Mutter Futter | 3
     goods/carrot | ~Karotte | eine Karotte | Krawatte Karte
     goods/cherry | Kirschen | Kirschen | Kirchen Kissen | 2
@@ -17,7 +17,7 @@ const ROWS = `goods/apple | Apfel | ein Apfel | Ampel Affe | 4
     goods/balance | Waage | eine Waage | Wagen Nase | 1
     things/basket | Korb | ein Korb | Kopf Korn | 1
     things/bell | Glocke | eine Glocke | Locke Flocke
-    things/book-red | Buch | ein Buch | Tuch Bach | 7
+    school/book-german | ~Buch | ein Buch | Tuch Bach | 7
     things/bowl | ~Schüssel | eine Schüssel | Schlüssel Rüssel | 1
     things/lantern | ~Laterne | eine Laterne | Leiter Latte
     things/map | Karte | eine Karte | Katze Kasten | 9
@@ -30,8 +30,8 @@ const ROWS = `goods/apple | Apfel | ein Apfel | Ampel Affe | 4
     things/supply-honey | Honig | Honig | König Hose | 1
     things/supply-pumpkin | Kürbis | ein Kürbis | Kübel Küche
     things/ice | *~Eis | Eis | Ei Reis | 6
-    things/flame | *~Feuer | Feuer | Feder Fenster
-    things/log | *~Holz | Holz | Hals Hose
+    things/toy-ember | *~Feuer | Feuer | Feder Fenster
+    things/material-wood | *~Holz | Holz | Hals Hose
     things/wagon-wheel | Rad | ein Rad | Bad Rabe
     things/stone-1 | *~Stein | ein Stein | Stern Bein
     things/slate | Tafel | eine Tafel | Gabel Tanne
