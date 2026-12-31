@@ -23,7 +23,10 @@ const TOO_OLD = 6; // grade: from here on a room is nobody's business
 const SMALL = 11; // px a place: narrower, the things in a crate are not drawn one by one
 const element = (tag, className, text) => { const node = document.createElement(tag); node.className = className; if (text != null) node.textContent = text; return node; };
 
-export const options = { stands: [{ on: '.tidy-shelf', x: 0.2, y: 0.03, high: 170 }] };
+export const options = { stands: [
+    { on: '.tidy-shelf', x: 0.2, y: 0.03, high: 170 },
+    { painted: [2048, 1344], x: 0.4, y: 0.735, high: 150, part: 0.25, clear: '.tidy-floor' }, // in the light of the lantern, beside the shelf (game-tidy-wide)
+] };
 
 export function start(stage, { friend, grade, random, fresh, say, glad, nod, watch, finish, count, teach }) {
     const round = newRound({ grade, random, closed: closed() }), things = fresh.take(random, TIDY_THINGS, round.length), way = lights(ALL);
