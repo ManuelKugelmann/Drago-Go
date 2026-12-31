@@ -5,6 +5,7 @@
 //   hangs behind the end of the round and is what a portal shows; a wide window gets the wide one (ACROSS in place.js).
 // end: a painting at the height of the eye, for a game whose board is seen from above: before it the dragon stands large, at the end of a round and when it asks about
 //   leaving. A dragon seen from the side on a ground seen from above would stand in two pictures at once.
+//   Both follow the hour, or neither: when the other one is hung up (shell.js), it does not take away the light the first one had.
 // sky: the picture has sky over its ground; a wide window, which shows only a band of it, shows the lower one (shell.css).
 // inside: a room, a cave, the page of a book: it does not follow the hour outside (hour.js).
 // parts: the name with | where it may break on a narrow phone.
