@@ -14,6 +14,7 @@ import { beesAt } from '../src/farm/bees.js';
 import { flatBed } from '../src/farm/flat.js';
 import { pathMesh, rowsBetween, stepOf, stepped, stonesAlong, tuftsAlong, wallLine } from '../src/farm/ground.js';
 import { basketAt, fieldIn, plantsIn, signsApart, sitesAt } from '../src/farm/layout.js';
+import { isOpen } from '../src/farm/open-way.js';
 import { pouring, POURED } from '../src/farm/pour.js';
 import { heightBefore } from '../src/farm/turf.js';
 import { hill } from '../src/scene3d/ground.js';
@@ -233,4 +234,12 @@ test('the earth heaped round a foot is highest near its middle, runs out at its 
         assert.ok(Math.min(...heap.slice(6, 15)) > Math.max(heap[1], heap[19]), `seed ${seed}: the middle is higher than the sides`);
     }
     assert.notDeepEqual(heapedAt(0.4, 1), heapedAt(0.4, 2));
+});
+
+test('the dragon walks along the strip between the beds, and leaps where a bed or a wall lies before it', () => {
+    const waysIn = (size) => { const seen = seenIn(size), { beds, steps } = fieldIn(seen, seen.low), rooms = roomsIn(beds), height = stepped(hill(HILL), steps); return (a, b) => isOpen(beds[a].stand, beds[b].stand, rooms, height); };
+    const upright = waysIn([390, 780]), low = waysIn([780, 360]);
+    for (const [a, b] of [[0, 1], [1, 2], [2, 3], [0, 3], [4, 5]]) assert.ok(upright(a, b) && upright(b, a), `beds ${a} and ${b}`);
+    for (const near of [0, 1, 2, 3]) for (const rear of [4, 5]) assert.ok(!upright(near, rear), `the wall between ${near} and ${rear}`);
+    for (const a of [0, 1, 2, 3, 4]) assert.ok(low(a, a + 1), 'in a low window it goes along before all of them');
 });

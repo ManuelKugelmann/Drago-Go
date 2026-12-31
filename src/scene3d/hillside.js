@@ -1,4 +1,4 @@
-// A hill in the meadow as a place in depth: the slope with its plants, the sky and the far hills behind its crest, and one live dragon that stands or hops on it.
+// A hill in the meadow as a place in depth: the slope with its plants, the sky and the far hills behind its crest, and one live dragon that stands or walks on it.
 // The eye only moves a little to the sides, so near things pass far ones. What lies on it is up to the scene (storage/meadow.js, farm/place.js);
 // the hill itself is described in data/schoolway.js.
 import { hangInDepth } from '../ambient/deep.js';
@@ -7,7 +7,7 @@ import { artPath } from '../art.js';
 import { calm } from '../calm.js';
 import { AIR, BY_NIGHT, EYE, FAR as OUTSIDE, FORMS, GRASS, HILL, MOVING, TALL, farFor, leanOn } from '../data/schoolway.js';
 import { createLean } from '../encounter/lean.js';
-import { hopAt } from '../encounter/way.js';
+import { goAlong } from '../encounter/way.js';
 import { fidelity } from '../fidelity.js';
 import { varied } from '../kit/varied.js';
 import { pieceOf, sunlight } from '../parallax/valleySun.js';
@@ -22,7 +22,7 @@ const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how muc
 /** How wide the live dragon's canvas is, CSS px, so that it is painted just as large as it is shown where it stands `tall` px high. */
 export const canvasWide = (tall) => Math.ceil((tall / FIGURE) * LIVE_ASPECT);
 const LOW_PX = 480; // a window this low shows only the slope
-const HOP_SECONDS = 0.8;
+const PACE = 1.8, LEAST_SECONDS = 0.6; // how many of its heights it gets on in a second; how long a way takes at least
 const BEFORE_FAR = 0.1, OF_ITS_OWN = [1, 1, 1]; // the light of the magic sun hangs so far before the painting, and no hour changes it
 
 const NEAR = 4.5, BEYOND = 6; // the ground reaches from here to so far behind the crest
@@ -56,7 +56,7 @@ function softSpot(tint) {
  * -> null where there is no WebGL or a picture is missing, else {
  *   land                      what laid() gets, see below
  *   stand({ x, y, tall }, on) where the dragon stands: px of its feet and its height; on: 'ground', or the z of a thing it stands on
- *   hop({ x, y, tall }, on)   it hops there; resolves when it has come
+ *   go({ x, y, tall }, { on, leaps, heads, went })   it walks there, or leaps over what lies before it; heads(way): turns it to where it goes; went(far, leaps): so many of its heights since the last picture; resolves when it has come
  *   show(dragon, floor)       dragon(): its canvas now; floor: the floor in it (0 top .. 1 bottom)
  *   painted(now)              whenever the dragon has painted itself: draws the picture. -> how many px a thing at z moves with the eye: shift(z)
  *   leave()
@@ -151,10 +151,14 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
     return {
         land,
         stand(spot, on = 'ground') { walk?.done(); walk = null; ({ place: at, tall } = spotOf(spot, on)); },
-        hop(spot, on = 'ground') {
+        go(spot, { on = 'ground', leaps = false, heads = null, went = null } = {}) {
             const { place, tall: then } = spotOf(spot, on);
             walk?.done();
-            return new Promise((resolve) => { walk = { from: at, to: place, tall: [tall, then], since: null, done: resolve }; });
+            return new Promise((resolve) => { 
+                const way = { x: place[0] - at[0], z: place[2] - at[2] }, far = Math.hypot(way.x, way.z) / then;
+                heads?.(way);
+                walk = { from: at, to: place, tall: [tall, then], leaps, foot: on === 'ground' && !leaps, went, since: null, seconds: calm() ? 0.01 : Math.max(LEAST_SECONDS, far / PACE), done: () => { heads?.(null); resolve(); } };
+            });
         },
         show(canvasNow, floor) { dragon = canvasNow; below = 1 - floor; },
         painted(now = performance.now()) {
@@ -164,9 +168,11 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
             size.fit();
             if (walk) {
                 walk.since ??= now;
-                const t = Math.min(1, (now - walk.since) / 1000 / HOP_SECONDS);
-                at = hopAt(walk.from, walk.to, t);
+                const t = Math.min(1, (now - walk.since) / 1000 / walk.seconds), before = at;
+                at = goAlong([walk.from, walk.to], t, walk.leaps);
+                if (walk.foot) at[1] = height(at[0], at[2]);
                 tall = walk.tall[0] + (walk.tall[1] - walk.tall[0]) * t;
+                walk.went?.(Math.hypot(at[0] - before[0], at[2] - before[2]) / tall, walk.leaps);
                 if (t === 1) { walk.done(); walk = null; }
             }
             const aside = lean.at(gap) * leanOn(seen.right - seen.left), live = dragon?.();

@@ -25,6 +25,7 @@ const byFeet = (x, art = 'encounter/grass', height = 0.3) => ({ art, x, z: 0.22,
 // far: the depth it runs off to, where something is painted at the one of STAGE.
 // sees: in thick fog one sees at least so far in the upright painting, where near trunks would else stand before a blank wall (encounter/light.js).
 // footing: the ground carries nothing; what the dragon wishes for stands on flat stones of its own (scene3d/props.js), like the first of `stones`.
+// leaps: spots of the dragon's (encounter/roam.js) it does not come to on foot, for there is water, glowing rock or air before them: it leaps there, and from there. With `footing` it leaps everywhere.
 // To stand on: the painting of a flat stone, laid down as a real one (scene3d/slab.js). x, z: the middle of its upper side; wide: at its front
 // edge; top: so much of the painting's height, from above, shows the upper side.
 const stone = (x, z) => ({ art: 'encounter/stone-flat', x, z, wide: 1.7, top: 0.7 });
@@ -86,6 +87,7 @@ export const PLACES = {
         tufts: true,
         hides: [{ art: 'encounter/reeds', x: -1.45, z: -1.5, height: 1.9 }, { art: 'encounter/rock', x: 1.45, z: -3.2, height: 1.35, wet: true }], // the reeds on the land, the rock at its edge
         stones: [stone(STAGE.far[0], STAGE.far[2])],
+        leaps: ['hide1', 'far'], // the rock and the flat stone stand in the water
         drift: { art: 'encounter/waterline', at: ['encounter/stone-flat'], high: 0.32, wide: 1.25, aside: 0 },
         cards: [tuft(-1), tuft(1, 'garden/plant-3', 1.1), byFeet(-0.44, 'encounter/grass', 0.26), byFeet(0.18, 'encounter/flowers', 0.3)],
         flat: [seam(-1, 'encounter/reeds', 0.8, 1.2), seam(1, 'encounter/rock-2', 0.4, 0.7), { art: 'sprites/tree-poplar', x: 3, z: -7, height: 6 }],
@@ -115,6 +117,7 @@ export const PLACES = {
         // the lake of lava behind, and glowing cracks to both sides
         glows: [{ at: [0.4, 0.9, -4.5], color: [1, 0.4, 0.1], strength: 1.1, reach: 4.5 }, { at: [-2.4, 0.1, 0.6], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }, { at: [2.6, 0.1, 0.8], color: [1, 0.32, 0.08], strength: 0.7, reach: 2.2 }],
         hides: [{ art: 'encounter/rock-fire', x: -1.2, z: -2.4, height: 1.45 }, { art: 'encounter/spikes-fire-slim', x: 1.25, z: -3, height: 2 }], // narrow: upright the rocks of the painting reach far in
+        leaps: ['far'], // over the glowing pool
         cards: [tuft(1, 'encounter/rock-fire-2', 0.42), byFeet(-0.46, 'encounter/rock-fire-3', 0.26), byFeet(0.2, 'encounter/rock-fire-2', 0.15)],
         flat: [seam(-1, 'encounter/spikes-fire', -0.4, 1.4), seam(-1, 'encounter/rock-fire-3', 1.8, 1), seam(1, 'encounter/rock-fire', 0.4, 1.1), seam(1, 'encounter/spikes-fire', 2.2, 0.9), { art: 'encounter/spikes-fire', x: -3, z: -6.5, height: 2.8 }],
     },
@@ -138,6 +141,7 @@ export const PLACES = {
         light: { night: NIGHTS.white },
         dark: '92 104 160', // as the shaded side of the clouds
         hides: [{ art: 'encounter/cloud-high', x: -1.2, z: -2.4, height: 1.5 }, { art: 'encounter/cloud-wide', x: 1.25, z: -3, height: 1.3 }],
+        leaps: ['hide0', 'hide1', 'far'], // from cloud to cloud
         cards: [seam(-1, 'encounter/cloud-high', 0.6, 1.2), seam(1, 'encounter/cloud-wide', 0.4, 1.1), seam(1, 'encounter/cloud-high', 2.4, 0.9), tuft(1, 'encounter/cloud-wide', 0.7)],
         flat: [{ art: 'encounter/cloud-high', x: -3.2, z: -6.5, height: 3.4 }, { art: 'encounter/cloud-wide', x: 3.2, z: -7.5, height: 3 }],
     },

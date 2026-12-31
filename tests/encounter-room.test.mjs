@@ -6,7 +6,7 @@ import { PLACES, STAGE } from '../src/data/meetings.js';
 import { EXTENTS } from '../src/data/extents.js';
 import { extentsOf } from '../src/dragons/extents.js';
 import { bodyOf, coversFeet, dragonBody, lowestUnder, feetOf, gapMiddle, inSnow, roleOf, wayRound } from '../src/encounter/room.js';
-import { hopAlong, hopAt, pieceOf, secondsAlong } from '../src/encounter/way.js';
+import { goAlong, pieceOf, secondsAlong } from '../src/encounter/way.js';
 import { facingOn } from '../src/scene3d/facing.js';
 import { gap, gapBetween } from '../src/space/gap.js';
 import { box, posed } from '../src/space/solids.js';
@@ -107,10 +107,10 @@ test('the dragon goes round what stands between, not through it, and looks where
             assert.deepEqual([way[0], way.at(-1)], [from, goal]);
             // from one hide to the other it may find no way, long as it is, and goes straight then
             const straight = (at) => free(at, facingOn(from, goal)) || Math.hypot(at[0] - from[0], at[2] - from[2]) <= TURNS || Math.hypot(at[0] - goal[0], at[2] - goal[2]) <= TURNS;
-            if (way.length === 2 && from !== front && goal !== front && from !== STAGE.far && !Array.from({ length: 59 }, (_, n) => hopAlong(way, (n + 1) / 60)).every(straight)) { none++; continue; }
+            if (way.length === 2 && from !== front && goal !== front && from !== STAGE.far && !Array.from({ length: 59 }, (_, n) => goAlong(way, (n + 1) / 60)).every(straight)) { none++; continue; }
             // every spot of the way, as it looks on that piece of it; but for where it sets out and arrives, there it turns
             for (let n = 1; n < 60; n++) {
-                const at = hopAlong(way, n / 60), piece = pieceOf(way, n / 60);
+                const at = goAlong(way, n / 60), piece = pieceOf(way, n / 60);
                 if (Math.hypot(at[0] - from[0], at[2] - from[2]) > TURNS && Math.hypot(at[0] - goal[0], at[2] - goal[2]) > TURNS) assert.ok(free(at, facingOn(way[piece], way[piece + 1])), `${name}: in something at ${at.map((value) => value.toFixed(2))}`);
             }
             if (way.length === 2) continue;
@@ -123,10 +123,10 @@ test('the dragon goes round what stands between, not through it, and looks where
     assert.ok(none <= 3, `from hide to hide without a way: ${none}`);
     assert.ok(snoutFirst > 4, `between the hides it goes with its snout or its tail ahead: ${snoutFirst}`);
     assert.deepEqual(wayRound([0, 0, 0], [3, 0, 0], [], GROWN), [[0, 0, 0], [3, 0, 0]], 'straight where nothing stands');
-    assert.ok(Math.hypot(...hopAlong([[0, 0, 0], [1, 0, 0], [1, 0, 2]], 1).map((value, i) => value - [1, 0, 2][i])) < 1e-9, 'it arrives');
-    assert.ok(Math.abs(hopAlong([[0, 0, 0], [1, 0, 0], [1, 0, 2]], 1 / 3)[0] - 1) < 1e-9, 'a third of the way is the corner');
+    assert.ok(Math.hypot(...goAlong([[0, 0, 0], [1, 0, 0], [1, 0, 2]], 1).map((value, i) => value - [1, 0, 2][i])) < 1e-9, 'it arrives');
+    assert.ok(Math.abs(goAlong([[0, 0, 0], [1, 0, 0], [1, 0, 2]], 1 / 3)[0] - 1) < 1e-9, 'a third of the way is the corner');
     assert.deepEqual([0.1, 0.3, 0.34, 0.9, 1].map((t) => pieceOf([[0, 0, 0], [1, 0, 0], [1, 0, 2]], t)), [0, 0, 1, 1, 1]);
-    for (const t of [0, 0.2, 0.5, 0.77, 1]) assert.ok(Math.hypot(...hopAt([0, 0, 0], [3, 0, -4], t).map((value, i) => value - [3 * t, Math.abs(Math.sin(t * 5 * Math.PI)) * 0.3, -4 * t][i])) < 1e-9, 'a straight way is hopped as ever: five hops over five units');
+    for (const t of [0, 0.2, 0.5, 0.77, 1]) assert.ok(Math.hypot(...goAlong([[0, 0, 0], [3, 0, -4]], t).map((value, i) => value - [3 * t, 0, -4 * t][i])) < 1e-9, 'on foot it stays on the ground');
     // long and narrow: between two walls 1 apart it fits with its snout ahead, not sideways
     const walls = [box([0, 0, -0.9], [6, 2, 0.8]), box([0, 0, 0.9], [6, 2, 0.8])];
     assert.ok(gapBetween(posed(GROWN, [0, 0, 0], 0), walls) > 0 && gapBetween(posed(GROWN, [0, 0, 0], Math.PI / 2), walls) < 0);

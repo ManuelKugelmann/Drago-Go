@@ -10,7 +10,7 @@ import { lights } from '../../kit/lights.js';
 import { fidelity } from '../../fidelity.js';
 import { fly } from '../../motion.js';
 import { letGo, unpacked } from '../../unpacked.js';
-import { mountDragon } from '../../dragons/canvas.js';
+import { heightsIn, mountDragon } from '../../dragons/canvas.js';
 import { CAVES, MAZE_TEXT as TEXT, SHINE, seenBehind } from '../../data/maze.js';
 import { WALL, WAYS_IN } from '../../data/mazeWalls.js';
 import { closed } from '../../storage/learned.js';
@@ -18,13 +18,14 @@ import { chapterOf as chapterIn } from '../../tasks/chapters.js';
 import { pick } from '../../tasks/chance.js';
 import { boxOf } from '../zoom.js';
 import { whole } from '../../tasks/notation.js';
-import { EYE, GROUND, ROCK, SHEET, START, doorRoom, doorsAt, onGround, rocksAt, signsAt, sizeAt, stopsAt, trail, waysIn } from './layout.js';
+import { EYE, GROUND, ROCK, SHEET, START, doorRoom, doorsAt, farOver, onGround, rocksAt, signsAt, sizeAt, stopsAt, trail, waysIn } from './layout.js';
 import { seeded } from '../../dragons/random.js';
 import { dragOver, tapOn } from '../hand.js';
 import { drawMoss, drawShine } from './draw-ground.js';
 import { drawTrail } from './draw-trail.js';
 import { NEEDED, TUNNELS, chapterOf, isWon, newRound, reckoned, signText, sumOf } from './rules.js';
 
+const WIDE = 168; // of the dragon's picture where it starts, in the measure of the sheet (.maze-dragon)
 const LEG = { right: 520, wrong: 1250 }; // ms from sign to sign; slowly where the child has to see why
 const READ = 550; // ms more at every sign after a miss
 const IN = 620; // ms through the opening
@@ -94,7 +95,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         const time = still ? 0 : ms;
         if (Math.abs(to[0] - place[0]) > TURNS) facing = to[0] < place[0] ? 'left' : 'right';
         live.set({ gap: GAP.moves, facing });
-        live.action('walk');
+        live.setsOff(heightsIn(farOver(place, to), WIDE), time / 1000);
         place = to;
         walker.style.cssText = `${at(to)};--size:${sizeAt(to[1])};transition-duration:${time}ms`;
         after(Math.max(time, still ? 250 : 0), then);
@@ -102,12 +103,11 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
     /** Along points of the sheet within ms, at an even pace. */
     function follow(points, ms, then) {
         if (still) return go(points.at(-1), ms, then);
-        const far = points.map(([x, y], index) => { const [fromX, fromY] = points[index - 1] ?? place; return Math.hypot(x - fromX, y - fromY); }), whole = far.reduce((sum, one) => sum + one, 0);
+        const far = points.map((point, index) => farOver(points[index - 1] ?? place, point)), whole = far.reduce((sum, one) => sum + one, 0);
         const leg = (index) => go(points[index], ms * far[index] / whole, index + 1 < points.length ? () => leg(index + 1) : then);
         leg(0);
     }
     function stand() {
-        live.action('stand');
         live.set({ gap: GAP.stands });
     }
 

@@ -48,7 +48,7 @@ const SHADE = { wide: 1.1, deep: 0.62, dragon: 1.25 }; // squares: the shade on 
 const TONE = { share: 0.12, px: 64 }; // so much of the colour of the painted ground under it a thing takes on; the painting made so small, on its shorter side, to ask it
 const KIND = { wide: 1.7, lift: 0.6, strong: [[0, 0.62], [0.5, 0.5], [0.78, 0.2], [1, 0]], up: [[0, 0.58], [0.05, 0.34], [0.12, 0.12], [0.22, 0]] }; // squares: the light on the ground at a spot that waits for a kind of dragon, in its colour; so much of LIFT nearer the ground than a shade; how strong from its middle to its rim; up: and on the thing itself, from its foot upwards, shares of its picture
 const DRAGON = 1.7; // squares, the still picture
-const HOP = { still: 0.14, living: 0.05 }; // squares it hops from one to the next: a dragon that moves its legs needs it less
+const HOP = 0.14; // squares one that is a still picture hops from one to the next
 const WORDS_MS = 250; // ms between two looks at where the words begin, at the end of a place
 const OWN = [1, 1, 1, 0]; // the light on the dragon: it keeps all of its colours
 const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: squares a second; a longer gap between two pictures counts as this many seconds
@@ -78,7 +78,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
     let tones = null, net = null, farthest = null, dusk = null, flies = null;
     let hung = false, size = null, seen = null, look = null, view = null, free = 0, named = 0, under = 0, drawn = null, last = null, dressed = null;
     let wordsAt = null, wordsSeen = -1e9; // where the last words of a finished place begin, px from the window's top, and when that was looked up
-    let byHand = false, rests = RESTS, chosen = 1, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, sighted = false;
+    let byHand = false, rests = RESTS, chosen = 1, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, made = 0, sighted = false;
     let glides = null, touched = 0; // glides: { from, began, seconds } while the camera comes down to the dragon; touched: a finger has ended that, and its tap means what it saw
     let held = null, release = null, pressed = 0, dragged = false, hintAt = 0, waits = 0;
 
@@ -207,7 +207,11 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
         const shrine = island.things.find(({ kind }) => kind === 'shrine'), way = asideAt(scene.ending.seconds);
         const moved = (who, { x, y }) => ({ x: who.x + x * way, y: who.y + y * way }), goes = dragonAside(dragon, shrine);
         if (way === 1) scene.walker?.stay('right');
-        else if (way && goes.x) scene.walker?.go(dragon, { x: dragon.x + goes.x, y: dragon.y });
+        else if (way && goes.x) {
+            scene.walker?.go(dragon, { x: dragon.x + goes.x, y: dragon.y });
+            scene.walker?.went((way - made) * Math.abs(goes.x));
+        }
+        made = way;
         if (!waved && scene.ending.seconds > WAVES) { waved = true; scene.walker?.wave(); }
         return { ...dragon, ...moved(dragon, goes), facing: 1, hop: goes.x ? Math.sin(way * Math.PI) : 0 };
     }
@@ -233,13 +237,13 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
         const at = before(foot, NEARER.dragon), living = scene.walker?.picture();
         lie('dragon shade', foot, SHADE.dragon, SHADE.deep, shade, 1.5);
         if (living?.width) {
-            stage.sheet('dragon', { at: above(at, dragon.hop * HOP.living * cell), width: LIVING.wide * cell, height: LIVING.tall * cell, below: 1 - LIVING.floor - 0.04, picture: living, light: OWN });
+            stage.sheet('dragon', { at, width: LIVING.wide * cell, height: LIVING.tall * cell, below: 1 - LIVING.floor - 0.04, picture: living, light: OWN });
             stage.repaint('dragon');
             return;
         }
         const { picture } = scene, wide = picture.width || picture.naturalWidth, high = picture.height || picture.naturalHeight;
         if (!wide || !high) return; // the fallback picture is still loading
-        stage.sheet('dragon', { at: above(at, dragon.hop * HOP.still * cell), width: DRAGON * cell * dragon.facing, height: (DRAGON * cell * high) / wide, below: 0.06, picture, light: OWN });
+        stage.sheet('dragon', { at: above(at, dragon.hop * HOP * cell), width: DRAGON * cell * dragon.facing, height: (DRAGON * cell * high) / wide, below: 0.06, picture, light: OWN });
         stage.repaint('dragon'); // it may have painted itself since
     }
 

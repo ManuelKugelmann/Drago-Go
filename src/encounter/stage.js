@@ -42,7 +42,7 @@ import { facingOn } from '../scene3d/facing.js';
 import { createTurning } from '../scene3d/turning.js';
 import { coversFeet, dragonBody, feetOf, lowestUnder, gapMiddle, growsThere, inSnow, pastBloom, rememberedRoom, roleOf, wayRound, wishedOf } from './room.js';
 import { wishedRoom } from './wished.js';
-import { hopAlong, pieceOf, secondsAlong } from './way.js';
+import { goAlong, pieceOf, secondsAlong } from './way.js';
 import { letGo, pointsOf, sizeOf, unpacked } from '../unpacked.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas, and how much of its height the dragon fills
@@ -242,7 +242,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     }
     let leant = 0, lamps = [], dragon = null, below = 0.09, facing = 'right', shows = null; // facing: where it is to look; shows(facing): gives the dragon its picture for it
     const turns = createTurning(TURNS.each);
-    let at = spots.front, walk = null, peeps = false, peepsSince = 0, ducks = 0; // ducks: how much lower it is right now, as a share of its height
+    let at = spots.front, on = 'front', walk = null, peeps = false, peepsSince = 0, ducks = 0; // ducks: how much lower it is right now, as a share of its height
     let shown = frame, framed = frame, change = null, close = false, drawnAt = 0, rested = false, drawn = null; // drawn: how it stood in the last picture of the scene
     placeCards(frame);
 
@@ -257,7 +257,9 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         if (walk) {
             walk.since ??= now;
             const t = Math.min(1, (now - walk.since) / 1000 / walk.seconds);
-            at = hopAlong(walk.way, t);
+            const before = at;
+            at = goAlong(walk.way, t, walk.leaps);
+            walk.went?.(Math.hypot(at[0] - before[0], at[2] - before[2]) / TALL, walk.leaps);
             // it looks where it goes, on every piece of its way anew; it begins to turn a little before the corner
             const piece = pieceOf(walk.way, Math.min(1, t + TURNS.early / walk.seconds));
             if (piece !== walk.piece) {
@@ -293,14 +295,16 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
 
     return {
         show(canvasNow, floor) { dragon = canvasNow; below = 1 - floor; },
-        stand(spot, waits = false) { settled(); at = spots[spot]; peeps = waits; peepsSince = performance.now(); turns.reset(facing = 'right'); }, // it is simply there, looking to the right
-        go(spot, { turn, views = true, heads = null, peeps: waits = false }) {
+        stand(spot, waits = false) { settled(); at = spots[on = spot]; peeps = waits; peepsSince = performance.now(); turns.reset(facing = 'right'); }, // it is simply there, looking to the right
+        go(spot, { turn, views = true, heads = null, went = null, peeps: waits = false }) {
             settled();
+            const leaps = Boolean(place.footing) || [on, spot].some((one) => place.leaps?.includes(one)); // over water it does not walk
+            on = spot;
             const to = spots[spot], from = [at[0], 0, at[2]], way = wayRound(from, to, inWay, body); // round what stands between, not through it
             peeps = false;
             return new Promise((done) => {
                 // where little movement is wanted it is simply there
-                walk = { way, turn, views, heads, piece: -1, seconds: calm() ? 0.01 : secondsAlong(way), done: () => {
+                walk = { way, turn, views, heads, went, leaps, piece: -1, seconds: calm() ? 0.01 : secondsAlong(way), done: () => {
                     // where it waits or talks it looks to the middle of the place
                     heads?.(null);
                     look(to[0] > 0.1 ? 'left' : 'right', { turn, views, heads }, performance.now());

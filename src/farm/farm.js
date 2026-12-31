@@ -144,7 +144,7 @@ export async function openFarm({ friend, grade }) {
             if (!place) return;
             for (const [id, button] of [...buttons, ...(yard.hidden ? [] : sites)]) { const { x, y, width, height } = place.boxOf(id); button.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`; }
             place.stand(place.dragonAt(here));
-            spot.style.width = `${canvasWide(Math.max(...[...BEDS, ...sites.keys()].map((id) => place.dragonAt(id).tall)))}px`; // as large as it is anywhere here: it stays the same when it hops
+            spot.style.width = `${canvasWide(Math.max(...[...BEDS, ...sites.keys()].map((id) => place.dragonAt(id).tall)))}px`; // as large as it is anywhere here: it stays the same when it walks
             point();
             hangPrices();
         }
@@ -176,10 +176,11 @@ export async function openFarm({ friend, grade }) {
         }
         async function goTo(id) {
             if (here === id) return;
+            const from = here;
             here = id;
             point();
-            live?.action('happy');
-            await place?.hop(place.dragonAt(id));
+            if (!place) live?.action('happy');
+            await place?.go(from, id, { heads: (way) => live?.set({ way }), went: (far, leaps) => live?.went(far, leaps) });
         }
         function say(text) { says.textContent = heldNumbers(text); says.hidden = false; seeds.hidden = true; ask.close(); point(); live?.action('talk', { seconds: 1.6 }); }
         const quiet = () => { says.hidden = seeds.hidden = true; ask.close(); point(); };

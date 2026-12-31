@@ -169,6 +169,7 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
             way.at = Math.min(1, way.at + seconds / way.seconds);
             const before = stands, share = way.at * way.at * (3 - 2 * way.at);
             stands = way.from + (way.to - way.from) * share;
+            walker?.went(Math.abs(stands - before) / TALL);
             if (Math.abs(stands - way.turned) > TURNS) turnAhead();
             if (!flight) { // where the island is larger than the window the eye goes along
                 const to = atDragon(look.zoom), near = Math.min(1, seconds * 5);

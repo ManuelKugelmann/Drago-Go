@@ -45,6 +45,12 @@ export function onGround([x, y]) {
     return [(x - SHEET.wide / 2) / near, GROUND.deep - GROUND.away * (1 / near - 1)];
 }
 
+/** How far it is over the ground from one point of the sheet to another, as long as it looks where the dragon starts. */
+export function farOver(from, to) {
+    const [[x, y], [toX, toY]] = [from, to].map(onGround);
+    return (Math.hypot(toX - x, toY - y) * (START[1] + EYE)) / (SHEET.high + EYE);
+}
+
 const STEPS = 10; // points of the trail from one stop to the next
 const shares = Array.from({ length: STEPS + 1 }, (_, step) => step / STEPS);
 /** From one point of the sheet to another, upright at both ends, so that no corner is seen where two pieces meet: the point at the share t of its height. */

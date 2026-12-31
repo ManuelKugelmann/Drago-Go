@@ -48,7 +48,7 @@ const REAR = 0.33; // tiles: so far back in the way out's tile it seems to stand
 const THROUGH = 0.06; // tiles the dragon stands in front of the arch of the way out when it has stepped into it: its feet lie lower than the arch's foot
 const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is behind it: tiles a second; a longer gap between two pictures counts as this many seconds
 const SWAY = { aside: 0.35, up: 0.25 }; // tiles the eye goes with the phone's tilt or the mouse
-const HOP = { still: 0.14, living: 0.05 }; // how high it hops from tile to tile: a dragon that moves its legs needs it less
+const HOP = 0.14; // how high one that is a still picture hops from tile to tile
 const OWN = [1, 1, 1, 0]; // the light on the dragon: it keeps all of its colours
 const AROUND = ['wall', 'wall-beyond', 'wall-side']; // the wood or rock around a level: its light can differ from the level's (fadeOf)
 const LYING = (thing) => thing.kind === 'bridge' || (thing.kind === 'power' && (thing.needs === 'ice' || thing.needs === 'water' || thing.needs === 'sky')); // on the water, or a gap in the ground
@@ -79,7 +79,7 @@ export function createDeep(scene, { lost, ready, inSight }) {
     const smallKinds = ['high', 'low'].flatMap((how) => (SMALL_ART[island.theme]?.[how] ?? []).map((kind) => ({ ...kind, lie: how, ground: how === 'high' ? look.floor : look.low })));
     const small = smallKinds.length ? smallOf(island, ground, standing, speck, SMALL[fidelity()]).map((thing) => ({ ...thing, kind: smallKinds.indexOf(kindFor(smallKinds.filter(({ lie: how }) => how === thing.lie), thing)) })).filter(({ kind }) => kind >= 0).map((thing) => { const [x, , z] = spot(thing.x, 0, thing.z); return { ...thing, x, z }; }).sort((a, b) => a.z - b.z) : [];
     let waits = setTimeout(() => { waits = null; ready(); }, PATIENCE);
-    let waved = false, aside = 0, stepped = 0, size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
+    let waved = false, made = 0, aside = 0, stepped = 0, size = null, view = null, drawn = null, dressed = null; // drawn: the state in the picture; dressed: the pictures the ground was made with
     let taken = null; // null: nothing was hung yet; false: the graphics card is still taking what was hung first; true: it can be drawn
     let stoodFor = ''; // the eye the upright pictures were last given their height for
     const lean = createLean();
@@ -196,7 +196,11 @@ export function createDeep(scene, { lost, ready, inSight }) {
             if (aside.x) stand(key, moved({ x: tree.x + tree.aside, y: tree.y }, aside), upright.get(key).picture, true, tree.grown);
         }
         if (way === 1) scene.walker?.stay('right');
-        else if (way && goes.x) scene.walker?.go(dragon, { x: dragon.x + goes.x, y: dragon.y });
+        else if (way && goes.x) {
+            scene.walker?.go(dragon, { x: dragon.x + goes.x, y: dragon.y });
+            scene.walker?.went((way - made) * Math.abs(goes.x));
+        }
+        made = way;
         if (!waved && scene.ending.seconds > WAVES) { waved = true; scene.walker?.wave(); }
         return { ...dragon, ...moved(dragon, goes), facing: 1, hop: goes.x ? Math.sin(way * Math.PI) : 0 };
     }
@@ -222,12 +226,12 @@ export function createDeep(scene, { lost, ready, inSight }) {
         stage.move('shadow', spot(dragon.x + 0.5, y + LIFT * 2, dragon.y + 0.72 - REAR * near));
         const living = scene.walker?.picture();
         if (living?.width) {
-            stage.sheet('dragon', { at: [x, y + lift + dragon.hop * HOP.living, z], width: LIVING.wide, height: uprightTall(view, [x, y, z], LIVING.tall), below: 1 - LIVING.floor - 0.04, picture: living, light: OWN });
+            stage.sheet('dragon', { at: [x, y + lift, z], width: LIVING.wide, height: uprightTall(view, [x, y, z], LIVING.tall), below: 1 - LIVING.floor - 0.04, picture: living, light: OWN });
             stage.repaint('dragon');
             return;
         }
         if (!wide || !high) return; // the fallback picture is still loading
-        stage.sheet('dragon', { at: [x, y + lift + dragon.hop * HOP.still, z], width: DRAGON * dragon.facing, height: uprightTall(view, [x, y, z], DRAGON * high / wide), below: 0.06, picture, light: OWN });
+        stage.sheet('dragon', { at: [x, y + lift + dragon.hop * HOP, z], width: DRAGON * dragon.facing, height: uprightTall(view, [x, y, z], DRAGON * high / wide), below: 0.06, picture, light: OWN });
         stage.repaint('dragon'); // it may have painted itself since
     }
 

@@ -50,7 +50,6 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, far = () =
     function rest() {
         frame = 0;
         if (!seen.over) seen = { x: seen.x, y: seen.y, lift: 0 }; // it stands: where exactly in its cell follows from the ground as it is now
-        if (walks) live?.action('stand');
         walks = false;
         live?.set({ look: 'child' });
         tint();
@@ -60,15 +59,16 @@ export function createCompanion(host, friend, { what, spotOf, nearOf, far = () =
         if (!leg) return rest();
         began ||= now;
         const share = Math.min(1, (now - began) / leg.ms), soft = leg.flies ? share * share * (3 - 2 * share) : share;
-        const [fromEdge, toEdge] = leg.asides ??= [leg.from, leg.to].map((each) => asideAt(what, each.x, each.y));
+        const before = seen, [fromEdge, toEdge] = leg.asides ??= [leg.from, leg.to].map((each) => asideAt(what, each.x, each.y));
         seen = { aside: fromEdge + (toEdge - fromEdge) * soft, x: leg.from.x + (leg.to.x - leg.from.x) * soft, y: leg.from.y + (leg.to.y - leg.from.y) * soft, lift: Math.sin(share * Math.PI) * (leg.flies ? ARC : leg.to.y === leg.from.y ? 0 : HOP), over: leg.flies && share < 1 ? { ...leg, share: soft } : null }; // in the air it goes straight, whatever floors lie under it
+        live?.went((Math.hypot(seen.x - before.x, seen.y - before.y) * CELL_PX) / (LIVE.height * high), Boolean(leg.flies));
         place();
         if (share >= 1) { legs.shift(); began = 0; tint(); if (legs[0]) begin(legs[0]); }
         frame = requestAnimationFrame(move);
     }
     function begin(leg) {
         if (leg.to.x !== leg.from.x) live?.set({ facing: leg.to.x > leg.from.x ? 'right' : 'left' });
-        if (leg.flies) { if (walks) live?.action('stand'); walks = false; live?.action('pounce'); } else if (!walks) { walks = true; live?.action('walk'); }
+        walks = !leg.flies;
     }
     /** It goes over these places, one after the other. */
     function go(way) {
