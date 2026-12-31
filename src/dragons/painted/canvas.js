@@ -133,7 +133,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         formed = true;
         if (stands) standing -= 1;
         canvas.getContext('2d').clearRect(0, 0, pixels, pixels);
-        try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, lit: options.sun && { sun: options.sun, lights: [] } }); } finally { figures.drop(); }
+        try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above, lit: options.sun && { sun: options.sun, lights: [] } }); } finally { figures.drop(); }
     })).catch((error) => { clearTimeout(late); formed = false; console.warn(error); return meanwhile(); }) : flat();
     if (drawn) stills.set(canvas, drawn);
     return canvas;
@@ -172,7 +172,7 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
         ctx.rect(i * pixels, 0, pixels, pixels);
         ctx.clip();
         ctx.clearRect(i * pixels, 0, pixels, pixels);
-        shape(ctx, loopFrame(i / frames, { ...options, action }, body), (i + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place });
+        shape(ctx, loopFrame(i / frames, { ...options, action }, body), (i + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above });
         ctx.restore();
         if (shape.chest) marks.push([shape.chest[0] / pixels - i, shape.chest[1] / pixels]);
     };
@@ -349,7 +349,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, wide, tall);
         const began = performance.now(), moment = { ...own, hop: leapIn(own.hop, spare), aside }, lit = is.figures || shines() ? { sun: current.sun, lights: current.lights } : null; // a 3D form has its light at every step: it costs nothing there, and the dragon looks the same on every device
-        figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, shadowed: current.shadow !== false, lit, place: current.place, ms: anew ? undefined : ms });
+        figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, shadowed: current.shadow !== false, lit, place: current.place, above: current.above, ms: anew ? undefined : ms });
         breath.add(began, performance.now() - began);
         notePlaced(canvas, Boolean(is.figures && current.place));
         glows = shines() ? mirrored(figure.glows, moment.flip) : [];
