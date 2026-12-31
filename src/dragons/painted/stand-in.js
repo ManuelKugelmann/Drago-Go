@@ -22,6 +22,9 @@ export function restingFrame(cell) {
     return { ...stillFrame(look), mood: { ...MOODS[look.mood], blush: 0 }, ahead: awake, ...(awake && { gaze: { eye: [HOME, 0], head: [HOME, 0] } }), sign: null };
 }
 const HEAD = 0.3, BREATHES = 0.012, SHADE = { high: 0.05, much: 0.5 }, FILLS = 0.86; // how much smaller it is where a picture has little room beside it
+const FLATTER = 0.18;
+/** How much smaller one of this age sits and lies than the one that was drawn: a grown one has a smaller head and lies flatter. Measured on all kinds and manes: 0.88 for the oldest, the young ones as drawn. */
+const restsAt = (growth = DRAWN.growth) => 1 - FLATTER * Math.max(0, growth - DRAWN.growth);
 
 const MANED = new Map(Object.values(MANED_KINDS).flat().map(({ look }) => [look.element, look]));
 /** The still pictures of this dragon: { name, ways: those there are }. One with a mane has its own, which stand or lie: it looks like no other of the kind it is built on. */
@@ -45,13 +48,13 @@ export function createStandIn(pictures, { height, growth, fills = false }) {
     return draw;
 
     function draw(ctx, { cell = 'stand', breath = 0, squash = 0, flip = 1 }, x, floor, { shadowed = true } = {}) {
-        const side = flip < 0 ? -1 : 1, { in: way, head, wide: shade } = shownFor(pictures, cell);
-        if (shadowed) shadeOn(ctx, x, floor, shade * tall, SHADE.high * tall, SHADE.much);
+        const side = flip < 0 ? -1 : 1, { in: way, head, wide: shade } = shownFor(pictures, cell), less = way === 'standing' ? 1 : restsAt(growth) / restsAt(pictures.growth), own = tall * less;
+        if (shadowed) shadeOn(ctx, x, floor, shade * own, SHADE.high * own, SHADE.much);
         ctx.save();
         ctx.translate(x, floor);
-        ctx.scale(side * (1 + squash / 2), 1 + BREATHES * breath - squash);
+        ctx.scale(side * less * (1 + squash / 2), less * (1 + BREATHES * breath - squash));
         ctx.drawImage(pictures[way], -wide / 2, -DRAWN.floor * high, wide, high);
         ctx.restore();
-        Object.assign(draw.head, { x: x + side * head[0] * tall, y: floor - head[1] * tall });
+        Object.assign(draw.head, { x: x + side * head[0] * own, y: floor - head[1] * own });
     }
 }

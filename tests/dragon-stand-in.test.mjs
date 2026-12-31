@@ -37,4 +37,8 @@ test('it stands on the floor, as tall as the dragon will be, and only breathes',
     assert.deepEqual(moved.at(-1), [50, 90], 'its feet stay down where the dragon hops');
     assert.ok(scales.at(-1)[1] < 0.95);
     for (const [cell, picture] of [['stand', 'stands'], ['blink', 'stands'], ['sleep', 'lies'], ['sit', 'stands']]) { draw(ctx, { cell }, 50, 90, { shadowed: false }); assert.equal(drawn.at(-1)[0], picture, cell); }
+    const wideAt = (growth, cell, pictures = { standing: 'stands', lying: 'lies' }) => { createStandIn(pictures, { height: 100, growth })(ctx, { cell }, 50, 90, { shadowed: false }); return scales.at(-1)[0]; };
+    assert.deepEqual([wideAt(0, 'sleep'), wideAt(0.35, 'sleep'), wideAt(1, 'stand'), wideAt(undefined, 'sleep')], [1, 1, 1, 1]);
+    assert.ok(wideAt(1, 'sleep') > 0.85 && wideAt(1, 'sleep') < 0.92, 'a grown one lies flatter');
+    assert.equal(wideAt(1, 'sleep', { standing: 'stands', lying: 'lies', growth: 1 }), 1, 'its own picture shows it at its age');
 });
