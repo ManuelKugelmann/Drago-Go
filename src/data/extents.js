@@ -17,7 +17,7 @@ const shrub = (foot) => plant({ ...round(foot), sunk: 0.07 });
 
 export const EXTENTS = {
     'encounter/well': { ...built, foot: 0.72, deep: 1, tall: 0.9 }, 'encounter/well-snow': { ...built, foot: 0.72, deep: 1, tall: 0.9 },
-    'encounter/haystack': { ...built, foot: 0.69, deep: 1, tall: 0.9, shade: 0.7 },
+    'encounter/haystack': { ...built, foot: 0.69, deep: 1, tall: 0.9, shade: 0.7 }, 'encounter/haystack-snow': { ...built, foot: 0.69, deep: 1, tall: 0.9, shade: 0.7 },
     'encounter/cactus': plant({ ...built, foot: 0.25, deep: 1, tall: 0.9, shade: 0.7 }),
     'encounter/bush': shrub(0.82),
     'encounter/bush-snow': shrub(0.82),
