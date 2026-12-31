@@ -5,7 +5,7 @@ import { RACE_GROUPS } from '../../data/raceGroups.js';
 import { turnLeaves } from './autumn.js';
 import { growTogether } from './together.js';
 
-const WAIT_MS = 6000; // a race never waits longer than this for its pictures (as long as for the child's own dragon, OWN_MOST in scene.js): what is missing then stays drawn for the whole flight
+const WAIT_MS = 6000, LATE_MS = 250; // a flight never waits longer than this for all its pictures together (as long as for the child's own dragon, OWN_MOST in scene.js): what is missing then stays drawn for the whole flight; one asked for after that still gets a moment, it may lie ready on the device
 const SIZES = [192, 88, 36]; // px, for near, middle and far
 const VEIL = [0, 0.2, 0.46]; // how much haze lies over each of them
 const SUNK = 0.1; // of its height, what stands in water has under it (look 'sunk')
@@ -14,9 +14,9 @@ const SUNK = 0.1; // of its height, what stands in water has under it (look 'sun
 export const breather = () => new Promise((done) => setTimeout(done));
 
 const loaded = new Map();
-let snowy = null;
-/** pictures: { name: address } of those that are white in this flight (white.js), or null. */
-export const dress = (pictures) => { snowy = pictures; };
+let snowy = null, until = 0;
+/** pictures: { name: address } of those that are white in this flight (white.js), or null. A flight begins with it: from here on its pictures are waited for. */
+export const dress = (pictures) => { snowy = pictures; until = performance.now() + WAIT_MS; };
 
 /** The picture, however long it takes; null if it cannot be had. */
 export function arriving(name) {
@@ -30,8 +30,11 @@ export function arriving(name) {
     return loaded.get(src);
 }
 
-/** The picture, or null if it is not there after WAIT_MS: then code draws in its place for this flight. */
-export const picture = (name) => Promise.race([arriving(name), new Promise((done) => setTimeout(done, WAIT_MS, null))]);
+/** Asks for pictures at once, as soon as a flight begins: the far painting, the ground and all that grows then come side by side, and none is asked for only when another is there. names: pictures or groups (raceGroups.js). */
+export const askFor = (names) => { for (const name of names) for (const [part] of RACE_GROUPS[name]?.parts ?? [[name]]) arriving(part); };
+
+/** The picture, or null if it is not there WAIT_MS after the flight began (dress()): then code draws in its place for this flight. The far painting, the ground and the plants are asked for one after the other, and wait together no longer than that. */
+export const picture = (name) => Promise.race([arriving(name), new Promise((done) => setTimeout(done, Math.max(LATE_MS, until - performance.now()), null))]);
 
 /** '#rrggbb' -> [r, g, b] */
 export const channels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));

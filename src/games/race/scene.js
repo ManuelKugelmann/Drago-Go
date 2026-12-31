@@ -8,7 +8,7 @@ import { blend, blendLight } from '../../map/three/sunlit.js';
 import { hourOfPlace, inHour, placeOfLand } from '../hour.js';
 import { lightOf } from '../../encounter/light.js';
 import { forQuickEyes, hexInHour } from '../hour-colour.js';
-import { breather, dress, picture, preparePlants } from './art.js';
+import { askFor, breather, dress, picture, preparePlants } from './art.js';
 import { whiteLand } from './white.js';
 import { prepareGround } from './ground.js';
 import { createSurface } from './surface.js';
@@ -95,6 +95,7 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
     const hour = forQuickEyes(hourOfPlace(place, time), time);
     dress(white?.pictures ?? null);
     const behind = (window.innerWidth > window.innerHeight && home.painting.wide) || home.painting;
+    askFor([behind.art, ...(home.sheets ? [home.sheets.way, home.sheets.ground] : [home.ground.art, home.way.art]), home.row[0], ...[home.plants, home.far, home.rim ?? []].flat().map(([name]) => name), ...(home.wood ?? []).flatMap((row) => row.kinds.map(([name]) => name))]);
     // far ground and far things fade into the painting's own light; the near ground is painted while the painting still loads
     const far = picture(behind.art), light = far.then((image) => hazeOf(image, behind) ?? home.haze);
     const coming = Promise.all([prepareGround(home, light, quality <= SMOOTH), light.then((haze) => preparePlants({ ...home, haze })), home.wood && loadWood(home.wood)]);
