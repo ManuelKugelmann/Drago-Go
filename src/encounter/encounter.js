@@ -143,7 +143,8 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             // what it wishes for stands where the place lies with nothing over it: that room is the same with a task open, and kept free from the start
             const plain = asking || face ? frameFor({ width, height, top: named() }) : frame;
             frame.wished = { unit: plain.unit, window: plain.window, row: wishedRow({ width, height, feet: plain.y }) };
-            standLive(holder, face ? { ...frame, unit: Math.min(frame.unit, plain.unit * CLOSE_UP.sharp[detail('scene')]) } : frame);
+            const large = face || (joined && stage && !withCamera()); // painted larger as soon as it comes along: when the eye sets off nothing may stop it
+            standLive(holder, large ? { ...frame, unit: Math.min(face ? frame.unit : Infinity, plain.unit * CLOSE_UP.sharp[detail('scene')]) } : frame);
             if (stage && face && turned) stage.fit({ ...plain, wished: frame.wished }); // first the place as it lies at rest in this window, then near again
             if (stage) stage.fit(frame, face ? { stays: true, seconds: glideSeconds() } : {}); else standOn(place, frame); // the flat place only while it is the one that is seen: each window has a painting of its own to fetch
             lay();
