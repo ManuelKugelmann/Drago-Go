@@ -148,7 +148,7 @@ function strewn(ctx, scene, track, x0, x1, bottom) {
         const x = (i + (row % 2) / 2 + hash(seed + 1) * 0.8) * every, down = from + (row + hash(seed + 2) * 0.7) * apart, side = 30 + down * 0.13;
         if (inChasm(track, 0, x)) continue;
         const y = heightAt(track, 0, x) + down + side * 0.6;
-        if (y - side < bottom) scene.painter.small(ctx, x, y, Math.min(84, side), seed + 3);
+        if (y - side < bottom) scene.painter.small(ctx, x, y, Math.min(84, side), i + row * 3); // no two beside each other are alike
     }
 }
 

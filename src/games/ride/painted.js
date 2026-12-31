@@ -4,6 +4,7 @@
 import { bladeOn } from '../../kit/grass.js';
 import { hash } from '../hash.js';
 import { artPath } from '../../art.js';
+import { EXTENTS } from '../../data/extents.js';
 import { lineTone } from '../line-tone.js';
 import { inHour } from '../hour.js';
 import { paintingFor } from '../place.js';
@@ -17,7 +18,7 @@ const HORIZON = 0.5, AT = 0.38; // where a painting's horizon is, and where it c
 const SPARE = 1.25; // so many times wider than the picture is the painting
 const FAR = 0.04; // how far it moves with the slope, at first
 const TILE = 300; // world units one piece of ground covers
-const PLANT = 104, ROCK = 78, SMALL = 84; // world units they are high and wide at most: what grows behind the crest, what lies in the way, what grows on the slope
+const PLANT = 104, ROCK = 78, SMALL = 84, FOOT = 7; // world units they are high and wide at most: what grows behind the crest, what lies in the way, what grows on the slope, and the room under its foot
 const DISC = 38; // half a number's picture, world units; its disc is 30
 // Bands of light and shade on a route's ground: so far under its edge, so thick (world units), and how much light (or, below zero, shade).
 const BANDS = [{ at: 50, thick: 44, light: 0.22 }, { at: 128, thick: 70, light: -0.16 }, { at: 226, thick: 84, light: 0.14 }, { at: 350, thick: 120, light: -0.2 }];
@@ -58,6 +59,28 @@ function standing(image, side, scale, look = '') {
     const { canvas, ctx } = sheet(side, side, scale), grown = side / Math.max(image.naturalWidth, image.naturalHeight);
     if (look) ctx.filter = look;
     ctx.drawImage(image, (side - image.naturalWidth * grown) / 2, side - image.naturalHeight * grown, image.naturalWidth * grown, image.naturalHeight * grown);
+    return canvas;
+}
+
+/** One that grows on the slope: its foot goes over into the ground and lies in a soft shade; name: of its picture; heap: what has been blown against it, or null. */
+function rooted(image, name, scale, { tone, heap }) {
+    const { canvas, ctx } = sheet(SMALL, SMALL, scale), grown = (SMALL - FOOT) / Math.max(image.naturalWidth, image.naturalHeight), wide = image.naturalWidth * grown, high = image.naturalHeight * grown, half = ((EXTENTS[name]?.foot ?? 0.7) * wide) / 2;
+    ctx.drawImage(image, (SMALL - wide) / 2, SMALL - FOOT - high, wide, high);
+    if (image === heap) return canvas;
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = shade(ctx, SMALL - FOOT - high * 0.13, SMALL - FOOT, 'rgb(0 0 0 / 0)', 'rgb(0 0 0 / 0.9)');
+    ctx.fillRect(0, 0, SMALL, SMALL);
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.translate(SMALL / 2, SMALL - FOOT - 1);
+    ctx.scale(1, (FOOT - 1) / half);
+    const dark = ctx.createRadialGradient(0, 0, half * 0.3, 0, 0, half);
+    dark.addColorStop(0, `${tone}66`);
+    dark.addColorStop(1, `${tone}00`);
+    ctx.fillStyle = dark;
+    ctx.fillRect(-half, -half, 2 * half, 2 * half);
+    ctx.setTransform(canvas.width / SMALL, 0, 0, canvas.height / SMALL, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    if (heap) { const broad = Math.min(SMALL, half * 2.9), tall = (broad * heap.naturalHeight) / heap.naturalWidth; ctx.drawImage(heap, (SMALL - broad) / 2, SMALL - tall * 0.92, broad, tall); }
     return canvas;
 }
 
@@ -155,11 +178,11 @@ function flag(scale, light, dark) { // a pennant 56 wide, 35 high
  * -> resolves to the painter once the pictures are there, or to null.
  */
 export async function createPainter(theme, hour = null) {
-    const { far, horizon, goesOn, ground, back, plants, rock, strewn, warmth, ridge = 'drift' } = theme.look, edge = EDGES[ridge];
+    const { far, horizon, goesOn, ground, back, plants, rock, strewn, heaped, warmth, ridge = 'drift' } = theme.look, edge = EDGES[ridge];
     // the land far behind: its painting for this shape of window, and what stands nearer in it over that
     let land = paintingFor(far, window.innerWidth, window.innerHeight), stale = false;
     const layersOf = async ({ art, near }) => (await Promise.all([art, near].filter(Boolean).map(picture))).filter(Boolean);
-    const [first, floor, floorBack, stone, ...grown] = await Promise.all([layersOf(land), ...[ground, back, rock, ...plants, ...strewn].map(picture)]), trees = grown.slice(0, plants.length), small = grown.slice(plants.length);
+    const [first, heap, floor, floorBack, stone, ...grown] = await Promise.all([layersOf(land), heaped ? picture(heaped) : null, ...[ground, back, rock, ...plants, ...strewn].map(picture)]), trees = grown.slice(0, plants.length), small = grown.slice(plants.length);
     let layers = first;
     if (!layers.length || !floor || !floorBack || !stone || grown.some((one) => !one)) return null;
     const lit = themeInHour(theme, hour), deep = lit.look.shade ?? lineTone(lit.ink, 0.35);
@@ -189,7 +212,7 @@ export async function createPainter(theme, hour = null) {
         made = {
             k, width, high, wide, behind: inHour(behind.canvas, hour), floors: [tile(floor, 0), tile(floorBack, 1)],
             plants: [trees.map((tree) => inHour(standing(tree, PLANT, k), hour)), trees.map((tree) => inHour(standing(tree, PLANT, k, pale), hour))], // the rock in the way stays bright: it has to be seen
-            small: small.map((one) => inHour(standing(one, SMALL, k), hour)),
+            small: small.map((one, i) => inHour(rooted(one, strewn[i], k, { tone: theme.look.shade ?? theme.ink, heap }), hour)),
             rocks: [standing(stone, ROCK, k), standing(stone, ROCK, k, pale)],
             ridges: ridge === 'grass' ? ridgePieces(k, lit.look.cap, lit.ink) : null,
             disc: disc(k), coin: coin(k), boards: [signboard(k, false), signboard(k, true)],
@@ -271,8 +294,8 @@ export async function createPainter(theme, hour = null) {
             const kinds = made.plants[lane], side = Math.min(PLANT, s * 2.6);
             ctx.drawImage(kinds[Math.floor(hash(seed) * kinds.length)], x - side / 2, y - side + 3, side, side);
         },
-        /** What grows on the slope; on burnt ground nothing does. */
-        small(ctx, x, y, side, seed) { if (made.small.length) ctx.drawImage(made.small[Math.floor(hash(seed) * made.small.length)], x - side / 2, y - side, side, side); },
+        /** What grows on the slope; on burnt ground nothing does. nth: any whole number, neighbours have another one. */
+        small(ctx, x, y, side, nth) { const { length } = made.small; if (length) ctx.drawImage(made.small[((nth % length) + length) % length], x - side / 2, y - side, side, side); },
         rock(ctx, x, y, lane) { const side = lane ? ROCK * 0.88 : ROCK; ctx.drawImage(made.rocks[lane], x - side / 2, y - side + side * 0.2, side, side); },
         number(ctx, x, y, size) { const side = (DISC * 2 + 8) * size; ctx.drawImage(made.disc, x - DISC * size, y - (DISC + 4) * size, side, side); },
         coin(ctx, x, y, size, turn) { ctx.drawImage(made.coin, x - 9 * size * turn, y - 9 * size, 18 * size * turn, 18 * size); },
