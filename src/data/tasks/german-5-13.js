@@ -5,9 +5,10 @@
 import { FOREIGN_MORE } from '../foreignWords.js';
 import {
     WORD_KINDS_MORE, WORDS_BY_KIND, SENTENCE_PART_NAMES_MORE, SENTENCE_PARTS_MORE, COMMAS, CLAUSE_NAMES, CLAUSES, PASSIVES, DAS_DASS,
-    SUBJUNCTIVES, FOREIGN_WORDS, FIGURE_NAMES, FIGURES, TERMS, DEVICE_NAMES, DEVICES, REGISTER_NAMES, REGISTERS, NOMINALISATIONS,
+    SUBJUNCTIVES, FOREIGN_WORDS, FIGURE_NAMES, FIGURES, TERMS, DEVICE_NAMES, DEVICES, NOMINALISATIONS,
 } from '../german-secondary.js';
 import { APART_OR_NOT, ARGUMENT_NAMES, ARGUMENTS, ATTRIBUTES, PROVERBS, RELATIVES, TEXT_KIND_NAMES, TEXT_KINDS } from '../german-usage.js';
+import { REGISTER_NAMES, REGISTERS } from '../registers.js';
 
 export const KINDS = {
     wordKindMore: {
@@ -53,7 +54,7 @@ export const KINDS = {
     },
     register: {
         shape: 'sort', question: 'Welche Sprache ist das?  „{text}“', groups: REGISTER_NAMES, even: true, items: REGISTERS,
-        source: 'Gym Deutsch 10, 4.1: Register (Fachsprache, Dialekt, Jugendsprache)',
+        source: 'Gym Deutsch 10, 4.1: Register (Fachsprache, Dialekt, Jugendsprache); the other two are the game\'s own',
     },
     nominalisation: { shape: 'pick', question: 'Welches Nomen gehört zu „{word}“?', items: NOMINALISATIONS, source: 'Gym Deutsch 10, 4.2: Nominalisierungen' },
 };

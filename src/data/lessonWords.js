@@ -89,4 +89,6 @@ export const REGISTER_SIGNS = { // [where it is heard, the help]
     Fachsprache: ['Dieses Wort gehört zu einem Fach und bedeutet dort etwas ganz Genaues.', 'Man hört es zum Beispiel im Unterricht, im Labor oder beim Arzt.'],
     Jugendsprache: ['Das sagt man gerade jetzt unter Freunden. In zehn Jahren klingt es vielleicht alt.', 'Würden deine Großeltern so sprechen?'],
     Dialekt: ['Das klingt nach einer Gegend: nach Küste, nach Bergen oder nach einer Stadt.', 'Ein paar hundert Kilometer weiter sagt man es anders.'],
+    Amtsdeutsch: ['So steht es auf Formularen und in Briefen vom Amt: genau, aber umständlich.', 'Wie würdest du dasselbe beim Essen sagen? Viel kürzer!'],
+    'gehobene Sprache': ['Das klingt feierlich, wie in einem alten Gedicht oder bei einer Rede.', 'Im Alltag sagt man dafür ein schlichteres Wort.'],
 };

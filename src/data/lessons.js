@@ -211,7 +211,7 @@ export const LESSONS = {
     subjunctive: ['Konjunktiv I gibt wieder, was jemand sagt: Er sagt, er sei krank.', 'Konjunktiv II sagt, was nur gedacht ist: Wenn ich Zeit hätte, käme ich. Auch Bitten klingen damit höflicher.'],
     term: ['Ein Fachbegriff bezeichnet in einem Fach etwas ganz genau. Lern ihn mit einem Beispiel.'],
     styleDevice: ['Beginnen Wörter gleich? Beginnen Sätze gleich? Stehen Gegensätze da? Wird übertrieben? Das verrät das Stilmittel.', 'Bei der Ironie ist das Gegenteil gemeint. Bei der Ellipse fehlen Teile des Satzes.'],
-    register: ['Frag dich, wer so spricht: Leute in einem Fach, Jugendliche oder Leute aus einer Gegend?'],
+    register: ['Frag dich, wer so spricht: Leute in einem Fach, Jugendliche oder Leute aus einer Gegend?', 'Klingt es nach einem Formular? Das ist Amtsdeutsch. Klingt es feierlich? Dann ist es gehobene Sprache.'],
     nominalisation: ['Aus einem Verb wird ein Nomen: entscheiden, die Entscheidung. Man schreibt es dann groß.'],
     alphabet: ['Das ABC hat 26 Buchstaben, immer in derselben Reihenfolge. Sag es laut auf: A, B, C, D, E, F, G …', 'Du musst nicht vorn anfangen: Sag nur das Stück um den Buchstaben herum.'],
     dictionary: ['Im Wörterbuch stehen alle Wörter in der Reihenfolge des ABC: erst A, dann B, zuletzt Z.', 'Fangen zwei Wörter gleich an, schau auf den nächsten Buchstaben: Hase steht vor Hund, denn a kommt vor u.'],

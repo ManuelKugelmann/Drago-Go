@@ -99,7 +99,9 @@ export const WHY = {
     register: {
         Fachsprache: 'So spricht man in einem Fach oder Beruf: Fachsprache.',
         Jugendsprache: 'So reden Jugendliche untereinander: Jugendsprache.',
-        Dialekt: 'So spricht man in einer Gegend: Dialekt.'
+        Dialekt: 'So spricht man in einer Gegend: Dialekt.',
+        Amtsdeutsch: 'So schreiben Ämter und Behörden: Amtsdeutsch.',
+        'gehobene Sprache': 'So klingt es feierlich oder dichterisch: gehobene Sprache.'
     },
     nominalisation: 'Zu „{word}“ gehört „{answer}“. {rule}',
     alphabet: 'Im ABC kommt es so: {row}.',

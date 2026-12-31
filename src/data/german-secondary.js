@@ -585,16 +585,6 @@ export const DEVICES = [
         'Vorne ist es hell, hinten ist es dunkel.', 'Der eine gibt, der andere nimmt.', 'Reden ist Silber, Schweigen ist Gold.', 'Klein ist das Kind, groß ist sein Mut.']),
 ].map((item) => (FITS_TOO[item.text] ? { ...item, also: FITS_TOO[item.text] } : item));
 
-export const REGISTER_NAMES = ['Fachsprache', 'Jugendsprache', 'Dialekt'];
-export const REGISTERS = [
-    ...sorted('Fachsprache', ['die Fotosynthese', 'der Quotient', 'das Substantiv', 'die Diagnose', 'der Algorithmus', 'die Hypotenuse', 'das Sediment', 'die Legislative', 'das Prädikat', 'die Osmose', 'der Vektor', 'das Molekül', 'die Symbiose', 'die Inflation',
-        'der Kehrwert', 'der Katalysator', 'die Zellteilung', 'das Plusquamperfekt', 'die Kontinentaldrift', 'der Koeffizient', 'die Kondensation', 'das Bruttogewicht']),
-    ...sorted('Jugendsprache', ['voll cringe', 'Digga', 'chillen', 'lost sein', 'Das ist safe.', 'krass', 'abhängen', 'Läuft bei dir.', 'mega nice', 'No front, aber …', 'voll wild', 'Ey, echt jetzt?', 'gönn dir', 'Was geht ab?',
-        'Ich feier das!', 'Chill mal!', 'Bro', 'voll der Hype', 'Das ist so random.', 'mega lit', 'Kein Plan, ey.', 'Das juckt nicht.']),
-    ...sorted('Dialekt', ['I mog di.', 'a bisserl', 'Moin', 'Pfiat di', 'Ick bin’s.', 'Mädle', 'Wat is dat?', 'Servus mitanand', 'Des passt scho.', 'so a Schmarrn', 'Host mi?', 'Nu kiek mal!', 'Dat glöv ik nich.', 'Büble',
-        'Griaß di', 'Schau ma moi.', 'Kimm eina!', 'Wos is los?', 'Grüezi', 'Wo bisch du?', 'Dat is mi egal.', 'a Brezn']),
-];
-
 // The noun that belongs to a verb or an adjective, by the rule for its ending (tasks/rules.js); the wrong ones are not words.
 export const NOMINALISATIONS = Object.entries({
     nounUng: 'entscheiden/Entscheidung/Entscheidnis/Entscheidheit|hoffen/Hoffnung/Hoffheit/Hoffnis|verändern/Veränderung/Veränderheit/Veränderkeit|beobachten/Beobachtung/Beobachtnis/Beobachtheit|erfinden/Erfindung/Erfindnis/Erfindheit|erzählen/Erzählung/Erzählnis/Erzählheit|retten/Rettung/Rettnis/Rettheit|prüfen/Prüfung/Prüfnis/Prüfheit|wandern/Wanderung/Wandernis/Wanderheit|ordnen/Ordnung/Ordnis/Ordheit|bewegen/Bewegung/Bewegnis/Bewegheit|üben/Übung/Übnis/Übheit|sammeln/Sammlung/Sammelnis/Sammelheit|verbinden/Verbindung/Verbindnis/Verbindheit|warnen/Warnung/Warnnis/Warnheit|landen/Landung/Landnis/Landheit|begegnen/Begegnung/Begegkeit/Begegheit',
