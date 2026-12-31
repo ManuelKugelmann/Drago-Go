@@ -70,11 +70,11 @@ export function start(stage, { friend, grade, random, fresh, say, finish, teach 
     const glances = () => live.set({ sights: sightsOf(boxOf($('.kitchen-dragon')), [potView, scoops].map(boxOf)) }); // at the pot and at what lies on the table
 
     function showPot() {
-        const { unit, step, scoops: ready } = order();
+        const { unit, step, scoops: ready, there } = order();
         // what goes into the soup is gone; money lies in the bowl, and the hourglasses stand by the fire
         $('.kitchen-laid').replaceChildren(...(step === 'measure' ? [] : pot.map((scoop) => scoopThing(unit, ready.indexOf(scoop), scoop))));
         $('.kitchen-laid').style.setProperty('--many', pot.length);
-        $('.kitchen-in').textContent = pot.length ? pot.map((scoop) => amount(unit, scoop)).join(' + ') : TEXT.empty[step];
+        $('.kitchen-in').textContent = pot.length ? pot.map((scoop) => amount(unit, scoop)).join(' + ') : there ? TEXT.nothingMore : TEXT.empty[step];
         $('.kitchen-in').classList.toggle('none', !pot.length);
         potView.classList.toggle('filled', pot.length > 0);
         $('.kitchen-back').disabled = $('.kitchen-stir').disabled = busy || !pot.length;

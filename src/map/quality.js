@@ -26,8 +26,12 @@ export const SPELL_MS = 2500;
 /** A spell with fewer frames than this says nothing (the app was just coming to the front). */
 export const MIN_FRAMES = 8;
 export const MAX_LEVEL = STEPS.length - 1;
-/** A gap as long as this is none: the app was away. */
-const AWAY_MS = 400;
+/** So slow that one spell says enough: under about 14 pictures a second. */
+const FAR_MS = 72;
+/** A gap as long as this is none: the app was away. What is shorter counts: a phone at two pictures a second has no other gaps. */
+export const AWAY_MS = 2000;
+/** So much of a spell a single gap fills at most: one that stumbles once is not judged by that. */
+export const COUNTS_MS = 400;
 
 /** Pure: is this run of frame times (ms) too slow? Long single gaps (tab was away) are ignored. */
 export function isSlow(frameTimes, most = SLOW_FRAME_MS) {
@@ -37,8 +41,11 @@ export function isSlow(frameTimes, most = SLOW_FRAME_MS) {
     return sorted[Math.floor(sorted.length / 2)] > most;
 }
 
+/** Pure: is it so slow that this one spell is enough to show less? */
+export const isFarTooSlow = (frameTimes) => isSlow(frameTimes, FAR_MS);
+
 /**
- * Watches the pictures of the map. stepDown() -> the step it is at then; called when they were too slow for two spells in a row. from: the step it has.
+ * Watches the pictures of the map. stepDown() -> the step it is at then; called when they were too slow for two spells in a row, or far too slow for one. from: the step it has.
  * -> add(ms), to be told the time between two pictures that follow each other because something moves. At rest the map is painted only now and then,
  * and those gaps look smooth on every phone.
  */
@@ -47,9 +54,9 @@ export function watchPictures(stepDown, from = 0) {
     return (ms) => {
         if (level === MAX_LEVEL || !(ms > 0) || ms >= AWAY_MS) return;
         times.push(ms);
-        length += ms;
+        length += Math.min(ms, COUNTS_MS);
         if (length < SPELL_MS || times.length < MIN_FRAMES) return;
-        slowSpells = isSlow(times, level ? SLOW_FRAME_MS : SOON_MS) ? slowSpells + 1 : 0;
+        slowSpells = isFarTooSlow(times) ? 2 : isSlow(times, level ? SLOW_FRAME_MS : SOON_MS) ? slowSpells + 1 : 0;
         times = [];
         length = 0;
         if (slowSpells < 2) return;
