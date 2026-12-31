@@ -1,4 +1,4 @@
-// What a task kind is called when the child is asked about it: "Habt ihr in der Schule schon … gehabt?"
+// What a task kind is called when the child is asked about it: "War das in der Schule schon dran: …?"
 // Every name must read well in that gap and fit a phone (limits in tests/topics.test.mjs).
 // A topic is something that is new in the child's own grade (src/tasks/topics.js):
 //   a kind that starts in that grade            -> KIND_NAMES

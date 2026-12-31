@@ -14,7 +14,7 @@ import { topicsFor, freshTopics, topicsState, closedTopics, forTasks, nextQuesti
 const TABLES = { [MATHS]: MATHS_BY_GRADE, ...LANGUAGE_BY_GRADE };
 const GRADES = Array.from({ length: 13 }, (_, n) => n + 1);
 const allClosed = (subject, grade) => topicsOf(subject, grade).map(({ id }) => id);
-const QUESTION = (name) => `Habt ihr in der Schule schon ${name} gehabt?`;
+const QUESTION = (name) => `War das in der Schule schon dran: ${name}?`;
 
 // A steady stream of numbers in [0, 1).
 function stream(seed) {

@@ -148,7 +148,7 @@ export async function askDueTopic(grade, subjects, scene = null) {
     if (!topic) return;
     scene ??= openAsking();
     const world = scene.ask({
-        title: topic.can ? `Kannst du ${topic.name} schon gut?` : `Habt ihr in der Schule schon ${topic.name} gehabt?`,
+        title: topic.can ? `Kannst du das schon gut: ${topic.name}?` : `War das in der Schule schon dran: ${topic.name}?`,
         hint: `Zum Beispiel: ${sampleOf(topic.id, grade)}`,
         world: `${wall('<div class="answers"></div>', 'short')}<div class="asking-foot"><button type="button" class="secondary topics-more">Mehr Themen ansehen</button></div>`,
     });
