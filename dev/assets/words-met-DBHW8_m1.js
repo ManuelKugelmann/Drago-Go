@@ -1,0 +1,1 @@
+import{Ca as e,Oa as t,Xa as n,Ya as r,qa as i}from"./index-BSX7HHod.js";var a=[r,n,i],o={en:t,it:e.map(({words:e})=>e)},s=5,c=5;function l(e,t){let n=e===`it`||t<=c?a:[],r=t>=s?o[e].map(e=>e.filter(e=>(e.from??1)<=t)):[];return[...n,...r].map(t=>t.filter(t=>t[e])).filter(e=>e.length)}export{l as t};
