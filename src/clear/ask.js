@@ -20,6 +20,7 @@ import { asked, closed, practice } from '../storage/learned.js';
 import { afterPress, blank, entryOf, fits, keyOf } from '../tasks/entry.js';
 import { firstStep } from '../tasks/help.js';
 import { picturesFor } from '../tasks/language.js';
+import { isSign } from '../tasks/notation.js';
 import { explained } from '../tasks/question.js';
 import { workedOut } from '../tasks/why.js';
 import { drawQuestion } from './question.js';
@@ -93,6 +94,7 @@ export function createAsk({ host, subject, grade, own = null, speaker = null, on
         row.replaceChildren(...(one.entry ? [] : one.answers).map((text, index) => {
             const button = element('button', long ? 'long' : '', text);
             button.type = 'button';
+            button.classList.toggle('is-sign', isSign(text));
             button.addEventListener('click', (event) => { event.stopPropagation(); choose(index, button); });
             return button;
         }));

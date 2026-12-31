@@ -2,6 +2,7 @@
 // answer (tasks/entry.js), or words the child can say, each in a balloon (kit/reply.js).
 import './answers.css';
 import { afterPress, blank, keyOf } from '../tasks/entry.js';
+import { isSign } from '../tasks/notation.js';
 import { answeredText, explained, questionText, whyText } from '../tasks/question.js';
 import { picturesFor } from '../tasks/language.js';
 import { check, newTask, remembered } from '../tasks/tasks.js';
@@ -110,7 +111,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.textContent = text;
-                button.classList.toggle('is-sign', /^[^\p{L}\d]$/u.test(text)); // < = > . ?
+                button.classList.toggle('is-sign', isSign(text));
                 button.addEventListener('click', () => answer(text));
                 return button;
             }));

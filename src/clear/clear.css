@@ -49,6 +49,7 @@
 .clear-write.answered :is(.encounter-pad, .encounter-write > button) { display: none; }
 .clear-ask .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px 11px; max-width: none; }
 .clear-ask .encounter-choices button { flex: 0 0 auto; min-width: 72px; max-width: 100%; min-height: 52px; padding: 4px 16px; font-size: 21px; } /* in balloons: kit/reply.js, choice() */
+.clear-ask .encounter-choices .is-sign { font-size: 30px; }
 .clear-ask .encounter-choices .long { font-size: 17px; }
 @media (max-width: 599px) { /* three or four long answers lie two by two, so the dragon is seen below them */
     .clear-ask .encounter-choices:has(.long):has(> :nth-child(3)) { display: grid; grid-template-columns: repeat(2, auto); }

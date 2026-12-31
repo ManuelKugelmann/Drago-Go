@@ -225,7 +225,9 @@ export async function openFarm({ friend, grade }) {
                 choice.addEventListener('click', () => { crops.set(id, crop); seeds.hidden = true; ask.open(id); });
                 return choice;
             }));
-            seeds.replaceChildren(element('p', 'clear-question', FARM.seeds), row); // not those of the bed before
+            const asks = element('p', 'clear-question');
+            asks.append(element('span', '', FARM.seeds));
+            seeds.replaceChildren(asks, row); // not those of the bed before
             const corners = cornersOf(seeds, turn);
             function turn(forward) {
                 const next = seedPage + (forward ? 1 : -1);
