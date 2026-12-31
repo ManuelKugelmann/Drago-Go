@@ -31,7 +31,7 @@
 /* a sum written down place under place (tasks/sheet-drawing.js): what stands there, and what the child writes in ink */
 .figure .digit { font-size: 15px; }
 .figure .mine { fill: #1f5a6b; }
-.figure .carried, .encounter-question .figure .carried { font-size: 9.5px; }
+.figure .carried, .encounter-question .figure .carried { font-size: 11px; }
 .figure .given { stroke: #a34a33; stroke-width: 2.2; }
 .figure .ruled { stroke-width: 1.2; }
 .figure .here { fill: #f4e6bd; stroke: #a34a33; stroke-width: 1; stroke-dasharray: 2 2; }
@@ -43,6 +43,7 @@
 @media (max-height: 700px) {
     .encounter-question .figure { --scale: 0.8px; margin: 3px auto 0; }
     .encounter-question .figure text { font-size: 15px; } /* 12 px on the page */
+    .encounter-question .figure .carried { font-size: 13px; }
     .encounter-question .figure .wide { letter-spacing: 1.6px; }
     .encounter-asking .encounter-bubble:has(.wordy .figure) > .world-says { display: none; }
 }
