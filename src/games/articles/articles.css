@@ -102,9 +102,9 @@
     --small: var(--upright-small, 1);
     transition: left var(--leg) linear, top var(--leg) linear, scale var(--leg) linear;
     --goes: 0.6s;
-    --leg: calc(var(--goes) / 3); /* a way has three pieces (LEGS in fork.js) */
+    --leg: calc(var(--goes) / var(--legs, 1)); /* a way has so many equally long pieces (LEGS in fork.js) */
 }
-/* It goes to the sign that was tapped, along the way (articles.js moves --x, --y from bend to bend and makes it smaller the further it is away)
+/* It goes to the sign that was tapped, along the way (articles.js moves --x, --y from piece to piece of it and makes it smaller the further it is away)
    in two hops, and hops once more when the sign was the right one. */
 .game .sort-bin { z-index: calc(var(--y) * 100); }
 .sort-dragon.hops { animation: sort-hops var(--goes) ease-in-out; }
