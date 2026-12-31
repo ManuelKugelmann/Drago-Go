@@ -32,7 +32,7 @@
 import { LEG } from '../data/legs.js';
 import { SCENES } from '../data/scenes.js';
 import { darkNow } from '../sunset.js';
-import { hourOf, hourOnDragon, lightGame, placeOfGame } from './hour.js';
+import { hourOf, hourOnDragon, lightGame, magicAt, placeOfGame } from './hour.js';
 import { snowLies } from './in-snow.js';
 import { hangPainting } from './place.js';
 import { appear, drawn, pictures } from '../kit/appear.js';
@@ -97,7 +97,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         if (onDragon) hangLights(overlay, { dragon: onDragon });
         const $ = (selector) => overlay.querySelector(selector);
         const answers = [...overlay.querySelectorAll('.game-leave button, .game-end button')].map((button) => reply(button));
-        const painting = hangPainting(overlay, art, options.quiet);
+        const painting = hangPainting(overlay, art, options.quiet, magicAt(time));
         const memory = {};
         const stopGrowing = growWithWindow(frame);
         let asking = false, explaining = false, said = ''; // while the child is asked about leaving, or the game explains itself, what the game says waits in `said`
