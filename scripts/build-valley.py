@@ -1,7 +1,7 @@
 """The far landscape inside the hollow world, public/art/backdrops/valley-far.webp: a valley over which the magic sun hangs, wide enough for every window, by code out of three paintings of ours.
 In the middle the valley itself; where it ends to the left and right its ridges fall away in slopes of a second painting, and behind those lie hills and lakes of a third one. Nothing is
 mirrored and nothing is seen twice. The middle of it is what one sees through the great gate of the dragons' home into the hollow world, public/art/base/view-world.webp; after that one: lay-floors.py world.
-The same valley stands behind other paintings, which are made anew after it: under-valley.py (the ways to the market), build-gorge.py far (Buchstaben-Brücke).
+The same valley stands behind other paintings, which are made anew after it: build-gorge.py far (Buchstaben-Brücke).
 
   python scripts/build-valley.py <folder with the paintings> [file to write instead]
 """
