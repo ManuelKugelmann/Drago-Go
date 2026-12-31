@@ -10,8 +10,8 @@ import { LIGHT } from './light.js';
 export const WAYS = 480;
 const FROM_M = 80, TO_M = 18_500, WIDER = 1.05, APART_M = 34;
 export const RINGS = (() => { const all = [FROM_M]; while (all.at(-1) < TO_M) all.push(Math.max(all.at(-1) * WIDER, all.at(-1) + APART_M)); return all; })();
-/** Where the boxes of a slice part (slices.js) no ring is wider than the one before by more than this share. */
-export const RING_SHARE = 0.1;
+/** The boxes of a slice (slices.js) are longer by this share at both ends, so that what lies between two rings is in one of them where they part. */
+export const RING_SHARE = 0.08;
 /** Up to the rim of the built land it is as high as that; from there on it turns by and by into the far country, whose hills are painted taller. */
 const FAR_FROM_M = 2600;
 /** The light on a slope, asked over so many metres to either side, and drawn so many times as steep. */

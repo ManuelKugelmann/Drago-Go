@@ -24,7 +24,7 @@ export function mayBeSeen(corners, planes, x, y, z) {
 export const isUnder = (corners, x, y, near) => corners.every((one) => Math.hypot(one[0] - x, one[1] - y) < near);
 
 /** Seen from far above, a box as long as a whole slice reaches from under the eye to the far side of the world. So each has one for what is near and others for what is farther, up to these distances, metres. */
-const BANDS_M = [420, 640, 1000, 1700, 4000, Infinity];
+export const BANDS_M = [250, 340, 420, 640, 1000, 1700, 4000, Infinity];
 
 /**
  * The boxes around things in so many slices. add(east, north, low, high): one of them, from the middle; spare: so far they stand out over their place, share: and so much of the distance.

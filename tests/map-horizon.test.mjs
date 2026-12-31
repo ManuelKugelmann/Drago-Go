@@ -7,6 +7,7 @@ import { LOOK_AGAIN_M, RIDGE_ZOOM, RIM_M, taller } from '../src/map/three/horizo
 import { FAR_STEP, HIGH_STEP, drawPanorama, snowFrom } from '../src/map/three/panorama.js';
 import { HEIGHT_PX, createHeights } from '../src/map/three/relief.js';
 import { BUILT, VIEW } from '../src/map/three/scale.js';
+import { BANDS_M } from '../src/map/three/slices.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 
 const DEGREE = Math.PI / 180;
@@ -121,5 +122,5 @@ test('no gap opens between the built land and the country, also for a child that
         const ends = BUILT.from + Math.max(0, away - VIEW.distance), before = ends - away * Math.sin(VIEW.flattest * DEGREE); // metres from the child, straight ahead
         assert.ok(before - LOOK_AGAIN_M > RINGS[0], `the eye ${away} m away: ${before - LOOK_AGAIN_M}`);
     }
-    for (const [i, ring] of RINGS.slice(1).entries()) assert.ok(ring > RINGS[i] && (ring < 420 || ring / RINGS[i] - 1 < RING_SHARE), `${ring}`);
+    for (const [i, ring] of RINGS.slice(1).entries()) assert.ok(ring > RINGS[i] && (!BANDS_M.some((to) => RINGS[i] < to && ring >= to) || ring * (1 - RING_SHARE) <= RINGS[i] * (1 + RING_SHARE)), `${ring}`);
 });
