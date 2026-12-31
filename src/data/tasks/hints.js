@@ -43,6 +43,7 @@ export const HINTS = {
     joinWord: ['Lies den Satz mit jedem der drei Wörter. Welches ergibt einen Sinn?'],
     wordField: ['{tip}'],
     wordBreak: ['{rule}', 'Sprich es langsam in Silben.'],
+    foreignWord: ['Wo hast du das Wort schon gehört? Bilde einen Satz damit.'],
     idiom: ['Wörtlich stimmt es nicht. Wann sagt jemand so etwas?'],
     relativeWord: ['{rule}', 'Mach zwei Sätze daraus. Was steht im zweiten vor dem Nomen?'],
     proverb: ['Wann sagt jemand so einen Satz? Was soll man daraus lernen?'],

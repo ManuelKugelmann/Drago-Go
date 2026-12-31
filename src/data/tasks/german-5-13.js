@@ -2,6 +2,7 @@
 // Sources: LehrplanPLUS Gymnasium Deutsch 5 to 8, Lernbereich 4 (4.2 structures, 4.3 spelling) and 3.1 (texts),
 // read on lehrplanplus.bayern.de in December 2026. The plan names the kinds of word and the parts of a sentence,
 // but neither the four cases nor Konjunktiv I and II by name – so they are not asked by name.
+import { FOREIGN_MORE } from '../foreignWords.js';
 import {
     WORD_KINDS_MORE, WORDS_BY_KIND, SENTENCE_PART_NAMES_MORE, SENTENCE_PARTS_MORE, COMMAS, CLAUSE_NAMES, CLAUSES, PASSIVES, DAS_DASS,
     SUBJUNCTIVES, FOREIGN_WORDS, FIGURE_NAMES, FIGURES, TERMS, DEVICE_NAMES, DEVICES, REGISTER_NAMES, REGISTERS, NOMINALISATIONS,
@@ -37,7 +38,7 @@ export const KINDS = {
     passive: { shape: 'gap', question: 'Passiv – was passt?  {text}', items: PASSIVES, source: 'Gym Deutsch 6, 4.2: Aktiv und Passiv' },
     dasDass: { shape: 'gap', question: 'das oder dass?  {text}', items: DAS_DASS, source: 'Gym Deutsch 6, 4.3: das/dass-Schreibung' },
     subjunctive: { shape: 'gap', question: 'Welche Form ist der Konjunktiv?  {text}', items: SUBJUNCTIVES, source: 'Gym Deutsch 7, 4.2: Konjunktiv als Mittel der Redewiedergabe und um Mögliches abzustufen' },
-    foreignWord: { shape: 'pick', question: 'Was bedeutet „{word}“?', items: FOREIGN_WORDS, source: 'Gym Deutsch 6–8, 4.2/4.3: häufig gebrauchte Fremdwörter erklären' },
+    foreignWord: { shape: 'pick', question: 'Was bedeutet „{word}“?', items: [...FOREIGN_WORDS, ...FOREIGN_MORE], source: 'Gym Deutsch 6–8, 4.2/4.3: häufig gebrauchte Fremdwörter erklären; from 10 on harder ones, the game\'s own choice' },
     figure: {
         shape: 'sort', question: 'Welches sprachliche Bild?  „{text}“', groups: FIGURE_NAMES, items: FIGURES,
         source: 'Gym Deutsch 5, 4.1: sprachliche Bilder; 6, 3.1: Personifikation; 7, 3.1: Metaphern (Vergleich: game\'s own)',
