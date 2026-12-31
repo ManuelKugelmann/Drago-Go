@@ -118,7 +118,7 @@
 .base-front > .base-thing svg { display: block; height: 100%; width: auto; overflow: visible; margin: 0 auto; }
 /* in a narrow window a long line lies over them: no handle looks out behind it */
 .base-front > .base-thing { transition: opacity 0.25s; }
-@media (max-width: 640px) { .base:not(.base-inside) > .base-board.base-long.base-show + .base-front > .base-thing { opacity: 0; } }
+@media (max-width: 640px) { .base:not(.base-inside) > .base-board.base-long.base-show + .base-front > .base-thing { opacity: 0; pointer-events: none; } }
 .base-front:has(> .base-top) { height: 230px; flex-direction: column; align-items: stretch; background: linear-gradient(transparent, rgb(24 18 22 / 0.7) 60%); pointer-events: auto; } /* a dragon with its wishes, where no world can be drawn */
 /* nothing lies behind them but the cavern: each has its own soft shadow on the rock under it */
 .base-front > .base-thing { position: relative; pointer-events: auto; }

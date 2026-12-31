@@ -76,7 +76,7 @@ function paint(box, scene, broad) {
     for (const sheet of near) sheet.style.backgroundImage = artUrl(`deep/${id}-wide-near`);
     const art = broad ? scene.wide.art ?? `deep/${id}-wide-behind` : scene.art;
     if (art) backdrop.style.setProperty('--art', artUrl(art));
-    hung.set(box, [art, vaulted && 'encounter/vault'].filter(Boolean));
+    hung.set(box, [art, vaulted && 'encounter/vault', vaulted && !broad && `deep/${id}-near`, near.length && `deep/${id}-wide-near`].filter(Boolean));
     backdrop.querySelector('.encounter-sheets').replaceChildren(...(vaulted ? vaultSheets(id, broad) : [sky && overcastSheet(id, broad, JSON.parse(sky))].filter(Boolean)), ...near);
     if (worn.has(box)) dressPlace(backdrop.querySelector('.encounter-sheets'), id, broad, worn.get(box));
     lamps?.style.setProperty('--art', artUrl(`${lamps.dataset.lamps}${broad ? '-wide' : ''}`));
