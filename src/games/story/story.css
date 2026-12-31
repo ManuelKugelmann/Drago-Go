@@ -79,6 +79,7 @@
     .game:has(.story) > .game-stage:not([hidden]) { position: absolute; inset: calc(3 * var(--vh)) 0 0; width: auto; max-width: none; pointer-events: none; }
     .story { width: calc(2 * var(--leaf) + var(--fold)); margin-bottom: calc(7 * var(--vh)); pointer-events: auto; }
     .story-page { grid-template: minmax(0, 1fr) / 1fr 1fr; gap: var(--fold); }
+    .story-read { padding-bottom: 12px; } /* the last line does not lie on the edge of the page */
     .story-read > .lights, .story-blind h3 { margin-left: calc(var(--way) - 6px); } /* the way out hangs over the corner of the page */
     .story-view { align-self: flex-end; width: calc(100% - var(--way) + 20px); } /* and the sign under it beside the picture */
     .story-read:not(.story-blind) .story-text { padding-left: 14px; }

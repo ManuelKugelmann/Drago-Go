@@ -20,6 +20,7 @@ import { EACH, isRight, isWon, newRound } from './rules.js';
 const TONGUE = { german: 'de', english: 'en', italian: 'it' };
 const SIZES = [24, 14]; // px of the writing: a short page is written large, a long one smaller, down to the smallest a child reads well
 const VIEW_LEAST = 64; // px: a smaller picture over the text is none
+const FOR_VIEW = [0.84, 17]; // so small, of its largest size, the writing gets to leave room for the picture, and never smaller than so many px
 const ROOMY = 440; // px of width: a page of a tablet, written larger
 const FINISHED = 700; // ms a page stays after its last answer
 
@@ -104,18 +105,18 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, fin
         setTimeout(() => sheet.remove(), 900);
     }
 
-    /** As large as the page allows; the picture gives way before the writing gets small. */
+    /** As large as the page allows; the writing gets a little smaller for the picture, the picture gives way before it gets small. */
     function fit() {
         if (!open) return;
-        const read = open.node.querySelector('.story-read'), text = open.text, over = () => read.scrollHeight > read.clientHeight + 1 || text.scrollHeight > text.clientHeight + 1;
+        const read = open.node.querySelector('.story-read'), text = open.text, over = () => read.scrollHeight > read.clientHeight + 1 || text.scrollHeight > text.clientHeight + 1, hidden = () => over() || read.firstChild.clientHeight < VIEW_LEAST;
         const largest = Math.min(SIZES[0], 15 + Math.max(0, 260 - open.say.join(' ').length) / 14 + (grade <= 4 ? 4 : 3)) * (read.clientWidth > ROOMY ? 1.25 : 1);
         let size = largest;
         read.classList.remove('story-blind');
         open.node.classList.remove('story-tight');
         const write = () => { text.style.fontSize = `${size}px`; };
         write();
-        while (over() && size > SIZES[1] + 3) { size -= 0.5; write(); }
-        if (over() || read.firstChild.clientHeight < VIEW_LEAST) {
+        while ((over() && size > SIZES[1] + 3) || (hidden() && size > Math.max(largest * FOR_VIEW[0], FOR_VIEW[1]))) { size -= 0.5; write(); }
+        if (hidden()) {
             read.classList.add('story-blind');
             size = largest;
             write();
