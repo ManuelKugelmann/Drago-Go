@@ -5,7 +5,7 @@
 export const BEAT_MS = { full: 150, light: 240 };
 
 /** Pictures in which it was drawn (kinds.js). */
-export const CELLS = { lamp: 1, shine: 1, star: 1, firefly: 1, dust: 1, glint: 1, flake: 1, spark: 1, drop: 2, leaf: 6, bird: 4 };
+export const CELLS = { lamp: 1, shine: 1, star: 1, firefly: 1, dust: 1, glint: 1, flake: 1, spark: 1, drop: 2, leaf: 6, petal: 6, bird: 4 };
 
 /** 0..1, always the same for the same two numbers. */
 const chance = (one, two) => { const x = Math.sin(one * 127.1 + two * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -31,6 +31,7 @@ const MOVES = {
         return ring < 0 ? { off, size: 0.6, cell: 0, show: Math.min(0.85, share * 6) } : { off, size: 0.3 + 0.7 * Math.sqrt(ring), cell: 1, show: 0.7 * (1 - ring) };
     },
     leaf: (share, time, own) => ({ off: [0.035 * Math.sin(time * 1.5 + own * 6), 0], turn: 0.5 * Math.cos(time * 1.5 + own * 6), cell: Math.floor(time * 3.4), show: 0.9 * whole(share) }),
+    petal: (share, time, own) => MOVES.leaf(share, time, own),
     // four beats of the wings, then it glides for as long
     bird: (share, time) => ({ off: [0, 0.006 * Math.sin(time * 1.2)], cell: Math.floor(time * 6.6) % 16 < 8 ? Math.floor(time * 6.6) : 1, show: 0.8 * whole(share) }),
 };

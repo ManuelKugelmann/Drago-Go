@@ -1,8 +1,8 @@
-// The small things of the background, drawn by code: light without an edge, leaf, flake and bird with a lighter and a darker side.
+// The small things of the background, drawn by code: light without an edge, leaf, petal, flake and bird with a lighter and a darker side.
 import { shinePixels } from './shine.js';
 import { CELLS } from './timing.js';
 
-const LEAF = '#8a9c4e', SPARK = '#ffb45e', DUST = '#fff2cf', BIRD = '#5d5560';
+const LEAF = '#8a9c4e', PETAL = '#dc8f98', SPARK = '#ffb45e', DUST = '#fff2cf', BIRD = '#5d5560';
 
 /** A round light that runs out. stops: [share of the radius, how much of it] */
 function light(ctx, half, rgb, stops) {
@@ -106,6 +106,30 @@ const DRAW = {
         ctx.beginPath();
         ctx.moveTo(-half * 0.95, 0);
         ctx.lineTo(half * 0.6, 0);
+        ctx.stroke();
+    },
+    // it turns as a leaf does: narrow where it grew, broad and with a notch at its other end, a light rim, no rib
+    petal(ctx, half, cell, tint = PETAL) {
+        const broad = Math.cos((cell / CELLS.petal) * Math.PI * 2), wide = half * (0.16 + 0.44 * Math.abs(broad)), bent = half * 0.2 * (1 - Math.abs(broad)); // edge-on it is seen to be hollow
+        ctx.translate(half, half);
+        ctx.rotate(-0.6);
+        ctx.beginPath();
+        ctx.moveTo(-half * 0.62, bent);
+        ctx.bezierCurveTo(-half * 0.42, -wide * 0.75 - bent, half * 0.1, -wide * 1.3 - bent, half * 0.56, -wide * 0.62 - bent * 0.4);
+        ctx.quadraticCurveTo(half * 0.66, -wide * 0.2, half * 0.5, 0);
+        ctx.quadraticCurveTo(half * 0.7, wide * 0.24, half * 0.54, wide * 0.66 - bent * 0.4);
+        ctx.bezierCurveTo(half * 0.08, wide * 1.3 - bent * 0.6, -half * 0.42, wide * 0.75, -half * 0.62, bent);
+        ctx.closePath();
+        ctx.fillStyle = tint;
+        ctx.fill();
+        const shade = ctx.createLinearGradient(-half * 0.62, 0, half * 0.62, 0);
+        for (const [at, colour] of broad > 0 ? [[0, 'rgb(120 40 60 / 0.3)'], [0.45, 'rgb(255 240 236 / 0)'], [1, 'rgb(255 244 238 / 0.5)']] : [[0, 'rgb(90 34 56 / 0.36)'], [1, 'rgb(90 34 56 / 0.1)']]) shade.addColorStop(at, colour);
+        ctx.fillStyle = shade;
+        ctx.fill();
+        const rim = ctx.createLinearGradient(-half * 0.1, 0, half * 0.62, 0);
+        for (const [at, much] of [[0, 0], [1, broad > 0 ? 0.6 : 0.3]]) rim.addColorStop(at, `rgb(255 240 232 / ${much})`);
+        ctx.strokeStyle = rim;
+        ctx.lineWidth = half * 0.045;
         ctx.stroke();
     },
     // far away and from the side: body and two wings, up, level, down, level
