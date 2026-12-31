@@ -46,6 +46,7 @@ const howTogether = (xs, ys) => (new Set(xs.map((x, i) => ys[i] / x)).size === 1
 const STEPS = { Hundertstel: 0.01, Zehntel: 0.1, Einer: 1, Zehner: 10, Hunderter: 100, Tausender: 1000, Zehntausender: 10000 }, countdown = (from) => Array.from({ length: from }, (_, i) => from - i);
 /** From the right: a letter smaller than the largest one behind it is taken away. */
 const romanWorth = (text) => [...text].reverse().map((letter) => ({ I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 })[letter]).reduce(({ value, most }, one) => ({ value: value + (one < most ? -one : one), most: Math.max(most, one) }), { value: 0, most: 0 }).value;
+const handsOf = (all, few) => Array.from({ length: 2 ** all }, (_, set) => [...set.toString(2)].filter((one) => one === '1').length).filter((many) => many === few).length;
 const raised = (text) => Number([...text].map((one) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(one)).join(''));
 /** 3 * (x - 4) + 2x and the like at two places: equal terms are equal there, however they are written. */
 const termAt = (text) => [3, 7.5].map((x) => Function('x', `return ${text.replaceAll('·', '*').replace(/(\d)x/g, '$1*x').replaceAll('x²', '(x*x)')}`)(x)).join('|');
@@ -225,7 +226,7 @@ const WAYS = [
     [/^(\d+) hoch ([½⅓¼⅕⅔¾]) = \?$/, (m) => { const [top, bottom] = { '½': [1, 2], '⅓': [1, 3], '¼': [1, 4], '⅕': [1, 5], '⅔': [2, 3], '¾': [3, 4] }[m[2]]; return (one) => one > 0 && one ** bottom === m[1] ** top; }],
     [/^(sin|cos) α = (-?0\.5); {2}(\d+)° < α < (\d+)°; {2}α in Grad$/, (m) => { const there = Array.from({ length: 360 }, (_, i) => i).filter((one) => one > m[3] && one < m[4] && Math.abs(Math[m[1]]((one * Math.PI) / 180) - m[2]) < 1e-9); assert.equal(there.length, 1); return there[0]; }],
     [/^tan (\d+)° = \?$/, (m) => Math.round(Math.tan((m[1] * Math.PI) / 180) * 1e6) / 1e6],
-    [/^Du ziehst (\d) von (\d+) Karten auf einmal: Wie viele Möglichkeiten\?$/, (m) => { let hands = 0; for (let set = 0; set < 2 ** m[2]; set++) if ([...set.toString(2)].filter((one) => one === '1').length === +m[1]) hands++; return hands; }],
+    [/^Du ziehst (\d) von (\d+) Karten auf einmal: Wie viele Möglichkeiten\?$/, (m) => handsOf(m[2], +m[1])],
     [/^Rechteck: (\d+) cm breit, (\d+) cm hoch\. Wie viele cm misst die Diagonale\?$/, (m) => Math.hypot(m[1], m[2])],
     [/^Eine Leiter lehnt (\d+) m hoch, unten (\d+) m von der Wand weg\. Länge in m\?$/, (m) => Math.hypot(m[1], m[2])],
     [/^Ein Papierdrachen an (\d+) m Schnur, (\d+) m weit weg: Wie viele m hoch\?$/, (m) => Math.sqrt(m[1] ** 2 - m[2] ** 2)],
@@ -280,7 +281,11 @@ const WAYS = [
     [/^(\d+) hoch -([½⅓¼⅕]) = \?$/, (m) => 1 / Math.round(m[1] ** (1 / { '½': 2, '⅓': 3, '¼': 4, '⅕': 5 }[m[2]]))],
     [/^f\(x\) = \d · sin\((\d?)x\); {2}Periode = \?$/, (m) => ({ pi: 2 / (m[1] || 1) })],
     [/^Wie ist der Graph symmetrisch\? {2}f\(x\) = (\d?)x([⁴⁵]) ([-+]) (\d)x([²³]) \+ (\d?)(x?)$/, (m) => { const f = (x) => (m[1] || 1) * x ** raised(m[2]) + (m[3] === '-' ? -1 : 1) * m[4] * x ** raised(m[5]) + (m[6] || 1) * (m[7] ? x : 1), all = (test) => [1, 2, 3].every(test); return { word: all((x) => f(-x) === f(x)) ? 'zur y-Achse' : all((x) => f(-x) === -f(x)) ? 'zum Ursprung' : 'weder noch' }; }],
-    [/^f\(x\) = (\d?)x²; {2}Steigung der Tangente bei x = (\d)(?: = \?)?$/, (m) => { const f = (x) => (m[1] || 1) * x * x; return (f(+m[2] + 1) - f(m[2] - 1)) / 2; }],
+    [/^f\(x\) = (\d?)x²(?: \+ (\d)x)?; {2}Steigung der Tangente bei x = (\d)(?: = \?)?$/, (m) => { const f = (x) => (m[1] || 1) * x * x + (m[2] ?? 0) * x; return (f(+m[3] + 1) - f(m[3] - 1)) / 2; }],
+    [/^Die Tangente an f\(x\) = (\d?)x² ist parallel zu y = (\d+)x \+ \d\. {2}Dort ist x$/, (m) => { const f = (x) => (m[1] || 1) * x * x; return [1, 2, 3, 4, 5, 6, 7, 8, 9].find((x) => (f(x + 1) - f(x - 1)) / 2 === +m[2]); }],
+    [/^Ein (\d+)-Eck: Wie viele Diagonalen\?$/, (m) => { let many = 0; for (let one = 0; one < m[1]; one++) for (let two = one + 2; two < m[1]; two++) if (two - one !== m[1] - 1) many++; return many; }],
+    [/^(\d+) Drachen, (\d) fliegen zusammen los: Wie viele Gruppen sind möglich\?$/, (m) => handsOf(m[1], +m[2])],
+    [/^(\d+) Münzwürfe, genau (\d)-mal Kopf: Wie viele Reihenfolgen\?$/, (m) => handsOf(m[1], +m[2])],
     [/^Tangente an f\(x\) = (\d?)x² bei x = (\d): {2}y = (\d+)x - \?$/, (m) => { const f = (x) => (m[1] || 1) * x * x, away = m[3] * m[2] - f(m[2]); assert.ok([1, 2, 3, 7].every((x) => x === +m[2] || f(x) > m[3] * x - away), 'the line touches the curve from below'); return away; }],
     [/^f\(x\) = (\d?)x³ - (\d+)x² \+ (\d?)(x?); {2}Wendestelle bei x(?: = \?)?$/, (m) => { const f = (x) => (m[1] || 1) * x ** 3 - m[2] * x * x + (m[3] || 1) * (m[4] ? x : 1), bend = (x) => f(x + 1) - 2 * f(x) + f(x - 1); return [1, 2, 3, 4, 5, 6].find((x) => bend(x) === 0 && bend(x - 1) < 0 && bend(x + 1) > 0); }],
     [/^P\(A\) = (\d+) %, P\(B\) = (\d+) %, unabhängig\. {2}P\(A ∩ B\) = \? %$/, (m) => (m[1] * m[2]) / 100],

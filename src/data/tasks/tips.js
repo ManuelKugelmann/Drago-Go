@@ -110,7 +110,8 @@ export const FITTING_STEPS = {
     waves: [[/Periode/, 1], [ELSE, 0]],
     // 11 to 13
     asymptotes: [[/waagrechte/, 1], [ELSE, 0]],
-    tangent: [[/^Tangente/, 1], [ELSE, 0]],
+    growth: [[/Stunden bis/, 1], [ELSE, 0]],
+    tangent: [[/^Tangente/, 1], [/parallel/, 2], [ELSE, 0]],
     independent: [[/^Sind/, 1], [ELSE, 0]],
     logRules: [[/ln e|\d · ln/, 1], [/^ln/, 0]],
     chains: [[/e[²³⁴⁵]ˣ/, 2], [/· eˣ/, 1], [ELSE, 0]],

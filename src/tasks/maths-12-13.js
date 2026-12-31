@@ -39,10 +39,12 @@ export function logRules(random) {
 }
 
 export function choose(random) {
-    const n = integer(random, 4, 12), k = integer(random, 2, 3), rest = [n, n - 1, n - 2].slice(0, k), top = rest.reduce((all, one) => all * one), by = k === 2 ? 2 : 6, way = integer(random, 0, 2);
+    const n = integer(random, 4, 12), k = integer(random, 2, 3), rest = [n, n - 1, n - 2].slice(0, k), top = rest.reduce((all, one) => all * one), by = k === 2 ? 2 : 6, way = integer(random, 0, 5);
+    if (way === 5 && n > 4) return typed(`Ein ${n}-Eck: Wie viele Diagonalen?`, (n * (n - 3)) / 2, `2 von ${n} Ecken verbinden: ${n} · ${n - 1} : 2 = ${(n * (n - 1)) / 2} Strecken. ${n} davon sind Seiten, bleiben ${(n * (n - 3)) / 2}.`);
     if (way === 0 && n > 5) return typed(`Binomial\u00adkoeffizient: ${n} über ${n - k}`, top / by, `Wer ${n - k} aus ${n} wählt, lässt ${k} weg. Also so viel wie ${n} über ${k}: ${rest.join(' · ')} : ${by} = ${top / by}.`);
     const why = `${rest.join(' · ')} = ${top}, geteilt durch ${k === 2 ? '1 · 2' : '1 · 2 · 3'}: ${top} : ${by} = ${top / by}. So oft kannst du ${k} aus ${n} wählen.`;
-    return typed(way === 1 ? `Du ziehst ${k} von ${n} Karten auf einmal: Wie viele Möglichkeiten?` : `Binomial\u00adkoeffizient: ${n} über ${k}`, top / by, why);
+    const asks = [`Du ziehst ${k} von ${n} Karten auf einmal: Wie viele Möglichkeiten?`, `${n} Drachen, ${k} fliegen zusammen los: Wie viele Gruppen sind möglich?`, `${n} Münzwürfe, genau ${k}-mal Kopf: Wie viele Reihenfolgen?`];
+    return typed(asks[way - 1] ?? `Binomial\u00adkoeffizient: ${n} über ${k}`, top / by, why);
 }
 
 const SIZES = [20, 25, 40, 50, 80, 100, 150, 200, 250, 300, 400, 500];

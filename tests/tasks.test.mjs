@@ -68,7 +68,8 @@ function solveUpper(question) {
     if ((m = /^log(₂|₃|₄|₅|₆|₇|₁₀) \(1\/(\d+)\) = \?$/.exec(plain))) return -Math.round(Math.log(m[2]) / Math.log(LOGS[m[1]]));
     if ((m = /^log(₂|₃|₄|₅|₆|₇|₁₀) x = (\d+);  x$/.exec(plain))) return LOGS[m[1]] ** m[2];
     if ((m = /^Start (\d+), (verdoppelt|verdreifacht|halbiert) sich jede Stunde\.  Wert nach (\d+) Stunden$/.exec(plain))) return m[1] * { verdoppelt: 2, verdreifacht: 3, halbiert: 1 / 2 }[m[2]] ** m[3];
-    if ((m = /^(sin|cos) (\d+)° = \?$/.exec(plain))) return Math[m[1]]((m[2] * Math.PI) / 180);
+    if ((m = /^Start (\d+), (verdoppelt|verdreifacht|halbiert) sich jede Stunde\.  Stunden bis (\d+)$/.exec(plain))) return Math.log(m[3] / m[1]) / Math.log({ verdoppelt: 2, verdreifacht: 3, halbiert: 1 / 2 }[m[2]]);
+    if ((m = /^(sin|cos) \(?(−?\d+)°\)? = \?$/.exec(plain))) return Math[m[1]]((m[2].replace('−', '-') * Math.PI) / 180);
     if ((m = /^Steigung der Geraden durch \((\d+)\|(\d+)\) und \((\d+)\|(\d+)\)$/.exec(plain))) return (m[4] - m[2]) / (m[3] - m[1]);
     if ((m = /^f\(x\) = (\d+)x([²³])(?: \+ (\d*)x)?;  f′\((\d+)\)$/.exec(plain))) {
         const power = SUPER.indexOf(m[2]);

@@ -142,6 +142,10 @@ export function growth(random) {
     const [word, factor, longest] = pick(random, [['verdoppelt', 2, 6], ['verdreifacht', 3, 4], ['halbiert', 2, 5]]);
     const start = integer(random, 1, 9);
     const hours = integer(random, 2, longest);
+    if (!integer(random, 0, 2)) { // turned round: how long it takes
+        const [from, to] = word === 'halbiert' ? [start * factor ** hours, start] : [start, start * factor ** hours], steps = Array.from({ length: hours + 1 }, (_, n) => (from > to ? from / factor ** n : from * factor ** n));
+        return typed(`Start ${from}, ${word} sich jede Stunde.  Stunden bis ${to}`, hours, `Schritt für Schritt: ${steps.join(', ')}. Das sind ${hours} Schritte.`);
+    }
     if (word === 'halbiert') return typed(`Start ${start * factor ** hours}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start, `In ${hours} Stunden wird durch ${factor ** hours} geteilt: ${start * factor ** hours} : ${factor ** hours} = ${start}.`, growFigure(start * factor ** hours, factor, hours, { down: true }));
     return typed(`Start ${start}, ${word} sich jede Stunde.  Wert nach ${hours} Stunden`, start * factor ** hours, `In ${hours} Stunden wird es ${factor ** hours}\u2011mal so viel: ${start} · ${factor ** hours} = ${start * factor ** hours}.`, growFigure(start, factor, hours));
 }
@@ -165,6 +169,10 @@ export function angleValue(random) {
         return typed(`${name} α = ${show(halves)};  ${from}° < α < ${from + 90}°;  α in Grad`, degrees, `Im Einheitskreis ist der ${name === 'sin' ? 'y' : 'x'}-Wert ${show(halves)} bei ${both}. In den Bereich passt nur ${degrees}°.`);
     }
     const [name, degrees, halves] = pick(random, ANGLE_VALUES);
+    if (way > 4) { // once or twice round more, or the other way round
+        const back = integer(random, 0, 1) && degrees, turns = integer(random, 1, 2), far = back ? degrees - 360 : degrees + 360 * turns, says = `${far < 0 ? `(${MINUS}${-far}°)` : `${far}°`}`;
+        if (far) return tapped(random, `${name} ${says} = ?`, show(halves), [-halves, 0, 1, 2, -1, -2].map(show), `${back ? 'Rückwärts gedreht' : `${turns === 1 ? 'Eine ganze Drehung' : 'Zwei ganze Drehungen'} mehr`}: Das ist derselbe Punkt wie bei ${degrees}°. ${name} ${degrees}° = ${show(halves)}.`, degrees ? turnFigure(degrees, name, show(halves)) : null);
+    }
     return tapped(random, `${name} ${degrees}° = ?`, show(halves), [-halves, 0, 1, 2, -1, -2].map(show),
         `Denk an den Einheitskreis: Bei ${degrees}° ist der ${name === 'sin' ? 'y' : 'x'}-Wert ${show(halves)}.`, turnFigure(degrees, name, show(halves)));
 }
