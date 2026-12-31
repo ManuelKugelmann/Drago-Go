@@ -15,7 +15,7 @@ export function createWalker(friend, tall, ratio, place) {
     const strip = dragonStripSteps(friend, size, { action: 'walk', frames: FRAMES, mood: 'happy', shadow: false, growth: friend.growth, larger: ratio / (window.devicePixelRatio || 1), place });
     const walker = {
         ready: false,
-        stride: strip.stride * size,
+        get stride() { return strip.stride * size; }, // of the dragon as it is painted: its 3D form, which may come after the walker was made, takes other steps than its painting
         next() {
             if (!walker.ready) walker.ready = !strip.next();
             return !walker.ready;
