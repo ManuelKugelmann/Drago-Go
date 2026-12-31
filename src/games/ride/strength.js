@@ -1,5 +1,6 @@
 // The strength of the wings, seen at the dragon: a small fan of feathers over its back, one for every beat of the wings. Flying
-// empties them one by one, from the lowest up, sliding fills them again; with none left the fan trembles.
+// empties them one by one, from the lowest up, sliding fills them again; with none left the fan trembles. It is there only while it tells something:
+// it comes with the first beat and goes again when the dragon slides with all feathers full.
 import { WINGS } from './wings.js';
 
 const BEATS = Math.round(1 / WINGS.beat);
@@ -8,7 +9,7 @@ const LEAST = 23; // px of the screen the longest feather is at least: it has to
 const FAN = { from: -3.0, to: -0.96, short: 0.7 }; // radians from the lowest feather to the highest, and how long the lowest is beside it
 const FULL = ['#fbf1d3', '#dcc084'], LOW = ['#f4c07a', '#cf7c3c'], EMPTY = ['#9a948d', '#847c75'], LINE = '#5b4733'; // lit and shaded side of a feather
 const QUILL = 0.26; // share of a feather that is bare
-const QUIET = 0.6, EASE = 3; // how clear it is while it is full and the dragon on the ground, and how fast that changes a second
+const QUIET = 0, EASE = 3; // how clear it is while it is full and the dragon on the ground, and how fast that changes a second
 
 const towards = (now, aim, most) => now + Math.sign(aim - now) * Math.min(Math.abs(aim - now), most);
 
@@ -33,6 +34,7 @@ const feathers = (long) => (kept.long === long ? kept : (kept = { long, paths: A
 export function drawStrength(ctx, scene, run, dt) {
     const p = run.rider, long = Math.max(LONG, LEAST / scene.scale), paths = feathers(long), low = p.strength * BEATS <= 2; // the last two beats are told by their colour
     scene.shown = towards(scene.shown, p.ground && p.strength >= 1 ? QUIET : 1, EASE * dt);
+    if (!scene.shown) return;
     ctx.save();
     ctx.globalAlpha *= scene.shown;
     ctx.translate(AT[0] + (p.tired > 0 ? Math.sin(run.t * 42) * 1.6 : 0), AT[1]);
