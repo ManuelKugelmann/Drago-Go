@@ -1,6 +1,7 @@
 """The far landscape inside the hollow world, public/art/backdrops/valley-far.webp: a valley over which the magic sun hangs, wide enough for every window, by code out of three paintings of ours.
 In the middle the valley itself; where it ends to the left and right its ridges fall away in slopes of a second painting, and behind those lie hills and lakes of a third one. Nothing is
 mirrored and nothing is seen twice. The middle of it is what one sees through the great gate of the dragons' home into the hollow world, public/art/base/view-world.webp; after that one: lay-floors.py world.
+The same valley stands behind other paintings, which are made anew after it: under-valley.py (the ways to the market), build-gorge.py far (Buchstaben-Brücke).
 
   python scripts/build-valley.py <folder with the paintings> [file to write instead]
 """
@@ -35,7 +36,7 @@ BEHIND = dict(right=((706, 58, 1152, 485), 2944 - 446 * 2.1, 2.1), left=((198, 5
 CAVE = ((0, 0), (380, 0), (346, 40), (318, 68), (284, 100), (250, 130), (226, 154), (196, 178), (0, 178)), ((1036, 0), (1344, 0), (1344, 152), (1160, 152), (1136, 122), (1110, 100), (1082, 86), (1046, 40))
 # one fir of the valley, whole, for those that stand alone on the slopes, so that no wood ends like a wall: its outline; where a foot stands, how large it is, turned round or not
 FIR = ((70, 260), (64, 274), (60, 288), (55, 302), (59, 309), (53, 322), (52, 334), (60, 344), (70, 347), (70, 365), (79, 365), (80, 347), (92, 350), (99, 342), (93, 330), (90, 314), (87, 300), (82, 286), (76, 272))
-ALONE = ((640, 432, 1.1, False), (588, 462, .86, True), (520, 494, .7, False), (2292, 512, 1.08, True), (2334, 562, .84, False), (2394, 622, .7, True))
+ALONE = ((683, 402, 1.66, True), (660, 417, 1.36, False), (640, 432, 1.1, False), (588, 462, .86, True), (520, 494, .7, False), (2256, 462, 1.7, False), (2276, 487, 1.36, True), (2292, 512, 1.08, True), (2334, 562, .84, False), (2394, 622, .7, True))
 SKY = np.float32([94, -1, 13])  # Lab, over the hills
 SUN = 1481, 412, 760, 430  # where it hangs, px, and how far its warm light reaches to the side and down
 WARM, COOL, MUCH = np.float32([95, -2, 19]), np.float32([91, -6, 7]), .24  # Lab: the air near it and far from it, and how much of the air lies over all
