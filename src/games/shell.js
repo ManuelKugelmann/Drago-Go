@@ -21,7 +21,7 @@
 // A screen may export `options`: ownDragon – the game shows the dragon itself in its scene, and the bubble in the head points down to it;
 //   stands – [{ on, x, y, high }]: the dragon stands there in the game's picture (company.js, stand.js); a game with neither, as its board is seen from above, shows it at the end of the round only;
 //   quiet – nothing moves in the painting behind it (data/ambient.js): it paints its own place, or needs quick eyes;
-//   homeLand – it plays in the home of the dragon's kind: the painting of that land (data/scenes.js) hangs behind it and behind the end of the round, instead of the game's own;
+//   homeLand – it plays in the home of the dragon's kind, behind a portal in the land of the valley there (map/outdoors.js): the painting of that land (data/scenes.js) hangs behind it and behind the end of the round, instead of the game's own;
 //   water – its painting is water where the dragon stands at the end of the round: it gets a flat stone there (shell.css); in a homeLand the land says so itself (`stone`);
 //   confirmLeave – a long game: "Zurück" asks once before the run is given up;
 // As a leg of a way (data/legs.js) a game gets `leg: true` and plays one short piece. finish(true) then shows no end page: the dragon says where the way goes on, and the

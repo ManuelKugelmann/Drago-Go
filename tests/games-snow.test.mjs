@@ -44,10 +44,12 @@ test('behind the portals of the ice dragons snow lies wherever it can, but not i
     for (const valley of ['desert', null]) { tellValley(valley); assert.deepEqual(GAMES.filter(snowLies), []); }
 });
 
-test('a game that shows the land of its dragon lies in the land of ice behind a portal there, whoever goes along', () => {
+test('a game that shows the land of its dragon lies behind a portal in a valley in the land of those who live there, whoever goes along', () => {
     assert.equal(landInside('fire'), 'fire');
     tellValley('ice');
     assert.equal(landInside('fire'), 'ice');
+    tellValley('water');
+    assert.equal(landInside('fire'), 'water');
     tellHome(true);
     assert.equal(landInside('fire'), 'fire');
     tellHome(false);

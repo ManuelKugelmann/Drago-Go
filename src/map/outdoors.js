@@ -20,5 +20,5 @@ export function tellHome(is) { home = is; }
 /** Where garden, field, market, station and all games lie: in the hollow world, where no season and no weather from outside comes in. Only among the ice dragons snow lies, always: where a game behind a portal there can be white, it is (games/in-snow.js). */
 export const skyInside = () => (icy() ? ICY : FAIR);
 
-/** kind: of a dragon. -> in whose land a game lies that shows the land of the dragon that goes along: behind a portal of the ice dragons in theirs, whoever goes along. */
-export const landInside = (kind) => (icy() ? 'ice' : kind);
+/** kind: of a dragon. -> in whose land a game lies that shows the land of the dragon that goes along: behind a portal in a valley in the land of those who live there, whoever goes along; at home, outside and at the lake, which is for all, in its own. */
+export const landInside = (kind) => (!home && lives) || kind;

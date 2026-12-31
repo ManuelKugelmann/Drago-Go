@@ -1,6 +1,7 @@
 // The picture of the flight: far land, ground, everything standing along the way, the gates with their boards, the
 // other dragons and the child's own one in front. Reads the run (sim.js), never changes it.
 import { RACE_LANDS } from '../../data/raceLands.js';
+import { landInside } from '../../map/outdoors.js';
 import { SPECIES } from '../../data/dragons.js';
 import { shuffled } from '../../tasks/chance.js';
 import { sharpnessOf } from '../zoom.js';
@@ -91,7 +92,7 @@ function lightEffects(effects, light, haze) {
  * gates and boards stay bright, the dragons lie half in that light, the child's own less than the others. counts: how many arches each gate of the flight has (the answers of its question).
  */
 export async function createScene(friend, random, quality = 1, time = 'day', counts = [3]) {
-    const kind = RACE_LANDS[friend.category] ? friend.category : 'forest', white = whiteLand(kind), home = white?.land ?? RACE_LANDS[kind], place = home.place ?? kind, others = company(friend, random);
+    const own = friend.category, white = whiteLand(RACE_LANDS[own] ? own : 'forest'), at = landInside(own), kind = RACE_LANDS[at] ? at : 'forest', home = white?.land ?? RACE_LANDS[kind], place = home.place ?? kind, others = company(friend, random);
     const hour = forQuickEyes(hourOfPlace(place, time), time);
     dress(white?.pictures ?? null);
     const behind = (window.innerWidth > window.innerHeight && home.painting.wide) || home.painting;

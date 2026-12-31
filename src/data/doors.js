@@ -12,8 +12,9 @@ export const BEHIND = [
     { at: ['park', 'garden', 'picnic_site', 'campsite', 'viewpoint'], games: ['sudoku', 'path', 'hike', 'builder', 'race', 'lovers', 'pairs'], lands: ['forest', 'four-stones', 'oasis', 'snow'], finds: { wood: 1, fibre: 1 } },
 ];
 
-/** Games that lie in the land of the dragon that goes along, behind a portal of the ice dragons in theirs (landInside in src/map/outdoors.js): what is seen in the portal there. */
-export const IN_ICE = { ride: 'encounter-ice', builder: 'encounter-ice', race: 'encounter-ice' };
+/** Games that lie in the land of a kind of dragon: behind a portal in a valley in the land of those who live there (landInside in src/map/outdoors.js), and so it is seen in the portal. */
+export const IN_A_LAND = ['ride', 'builder', 'race'];
+export const landSeen = (game, lives) => (lives && IN_A_LAND.includes(game) ? `encounter-${lives}` : null);
 
 /** On one day of so many there is a place of the adventure behind a portal that can have one. */
 export const LAND_EVERY = 3;

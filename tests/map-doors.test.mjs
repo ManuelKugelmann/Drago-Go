@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { hollowThings } from '../scripts/area/invent/hollow.mjs';
 import { MATERIALS } from '../src/care/materials.js';
-import { BEHIND, FINDS, LAND_EVERY, MARKET_EVERY } from '../src/data/doors.js';
+import { BEHIND, FINDS, IN_A_LAND, LAND_EVERY, MARKET_EVERY, landSeen } from '../src/data/doors.js';
 import { HOLLOW } from '../src/data/hollowWorld.js';
 import { ISLANDS } from '../src/data/islands.js';
 import { GAMES, gamesFor } from '../src/games/games.js';
@@ -87,6 +87,15 @@ test('in the hollow world there are portals of several kinds', () => {
     const things = hollowThings().filter(({ layer, props }) => layer === 'poi' && doorKind(props));
     assert.ok(new Set(things.map(({ props }) => props.class)).size >= 5);
     assert.ok(PLACE_GRID_M.door > PLACE_GRID_M.tower);
+});
+
+test('a game that lies in the land of a kind of dragon is seen so in the portals of its valley, at the lake as everywhere', () => {
+    for (const id of IN_A_LAND) {
+        assert.ok(GAMES.some((game) => game.id === id), id);
+        for (const { lives } of HOLLOW.valleys.filter((valley) => valley.lives)) assert.ok(existsSync(new URL(`../public/art/${landSeen(id, lives)}.webp`, import.meta.url)), `${id} ${lives}`);
+        assert.equal(landSeen(id, null), null);
+    }
+    assert.equal(landSeen('compare', 'fire'), null);
 });
 
 test('the market is behind a portal at shops on some days, and nowhere else', () => {
