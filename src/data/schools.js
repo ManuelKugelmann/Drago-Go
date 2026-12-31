@@ -61,7 +61,7 @@ export const RULES_COME_IN = {
         manyMuch: 7, whoWhich: 8, goingTo: 8, sinceFor: 8, perfectOrPast: 8, timetable: 8, self: 8, adverb: 8, hard: 8, well: 8, pastProgressive: 9, ifWill: 9, might: 9, gerundAfter: 9, gerundPreposition: 9,
         ifWould: 10, ifWouldHave: 10, pastPerfect: 10, perfectProgressive: 10, perfectSince: 10, moreAdverb: 10, passive: 10, passiveNow: 10, reported: 10, whether: 10, told: 10, usedTo: 10, infinitiveAfter: 10, whose: 10,
         ...never('tag', 'although', 'gerundSubject', 'commaWho', 'whichAll', 'wouldOften', 'participleIng', 'participleThird', 'emphaticDo', 'toPreposition', 'rememberTo', 'indirectOrder', 'tasteGood', 'adverbBefore',
-            'unless', 'tooTo'),
+            'unless', 'tooTo', 'soSuch', 'boredBoring', 'soDoI', 'fewerLess', 'eitherOr', 'despite'),
     },
     realschule: {
         objectForm: 5, gerundSubject: 5, someAny: 6, ownPronoun: 6, forbidden: 7, ifWill: 7, whoWhich: 7, sinceFor: 7, might: 7, tag: 7, self: 8,

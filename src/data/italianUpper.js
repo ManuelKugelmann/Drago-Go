@@ -1,9 +1,6 @@
 // Italian grammar for classes 8 to 13: more sentences with a gap, by the grade from which they are asked and the rule behind them (data/tasks/rules.js). The game's own sentences.
 // 'sentence/right/wrong/wrong|…': only one of the three makes an Italian sentence that says something.
-const gaps = (from, rows) => Object.entries(rows).flatMap(([rule, list]) => list.split('|').map((row) => {
-    const [text, ...forms] = row.split('/');
-    return { from, text, forms, rule };
-}));
+import { gaps } from './gaps.js';
 
 export const UPPER_GAPS = [
     ...gaps(8, {

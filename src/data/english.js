@@ -4,6 +4,7 @@
 import { THEMES } from './englishThemes.js';
 import { LOWER_GAPS } from './englishLower.js';
 import { UPPER_GAPS } from './englishUpper.js';
+import { FINAL_GAPS } from './englishFinals.js';
 
 // More words, by kind, so the wrong choices are words of the same kind. `from`: the grade from which a word is asked
 // (our own grading by how common the word is; not from a plan).
@@ -1223,5 +1224,6 @@ export const GRAMMAR_GAPS = [
     { from: 5, text: 'You ___ late again!', forms: ['are', 'do', 'have'], rule: 'toBeLate' },
     { from: 5, text: 'The train ___ ten minutes late.', forms: ['is', 'does', 'has'], rule: 'toBeLate' },
     ...LOWER_GAPS,
-    ...UPPER_GAPS
+    ...UPPER_GAPS,
+    ...FINAL_GAPS,
 ];

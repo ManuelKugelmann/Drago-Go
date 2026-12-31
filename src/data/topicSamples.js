@@ -212,7 +212,7 @@ export const TOPIC_SAMPLES = {
     'english:grammar': 'She goes to school.',
     'english:irregularPast': 'go, went, gone',
     'english:participle': 'I have seen this film.',
-    'english:grammar+': { 6: 'bigger, the biggest', 7: 'If I were you, …', 8: 'It was built in 1900.', 9: 'My brother, who lives …', 10: 'I have lived here since …', 11: 'Weather permitting, …', 12: 'Never have I seen …' },
+    'english:grammar+': { 6: 'bigger, the biggest', 7: 'If I were you, …', 8: 'It was built in 1900.', 9: 'My brother, who lives …', 10: 'I have lived here since …', 11: 'Weather permitting, …', 12: 'Never have I seen …', 13: 'No sooner had we left …' },
     'italian:italianGrammar': 'Ho mangiato la pizza.',
     'italian:italianGrammar+': { 9: 'Domani andrò a Roma.', 10: 'Se avessi tempo, …' },
 };
