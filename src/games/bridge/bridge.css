@@ -64,6 +64,7 @@
     background: var(--plank) center / 100% 100% no-repeat, linear-gradient(#cfa066, #a87943) 47% 56% / 75% 86% no-repeat;
 }
 .bridge-place {
+    padding-bottom: 10px; /* above the rope that runs before the planks: it would hide the tail of a g */
     display: grid;
     place-items: center;
     color: var(--ink);
