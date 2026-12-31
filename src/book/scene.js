@@ -33,7 +33,7 @@ export function paintingOf(category, broad) {
     return broad ? across : { art: [SCENES[category].art], shade, pale };
 }
 
-/** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. -> { root, light(dark: of darkNow()), place(layout, width, height), wake(), rest(), destroy() } */
+/** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. -> { root, light(dark: of darkNow()), place(layout, width, height): resolves when the painting is there or cannot be, wake(), rest(), destroy() } */
 export function createScene(page, onDragon) {
     const { category } = page, { likes, stone, rock, lives } = BOOK_LANDS[category], hides = PLACES[category].hides;
     const root = element('section', 'book-land'), picture = element('div', 'book-painting');
@@ -132,7 +132,7 @@ export function createScene(page, onDragon) {
             const { picture: { left, top, width, height, across: broad }, sign: board, places } = layout;
             dressed(layout, screenWide, screenHigh);
             px(picture, { left, top, width, height });
-            hang(broad, width, height);
+            const there = hang(broad, width, height);
             px(sign, { left: board.left, top: board.top, 'max-width': board.width }); // as wide as the name
             spots.forEach((one) => {
                 const at = places[one.at], { size } = at, { x, ground } = one.entry.known ? at : { ...at, ...at.hidden }, y = one.flier ? at.y : ground; // hidden: where one not met yet stands, if elsewhere
@@ -151,6 +151,7 @@ export function createScene(page, onDragon) {
                     for (const there of [soonestStill(drawn), stillPainted(drawn).then(() => drawn)]) Promise.all([there, pressReady()]).then(([picture]) => shadeOn(shade, picture, picture.width / (size * 1.1))); // first what stands in for it
                 }
             });
+            return there;
         },
         wake() { resting = false; root.classList.remove('book-rests'); clearTimeout(timer); timer = setTimeout(turn, 600); },
         rest() { resting = true; root.classList.add('book-rests'); clearTimeout(timer); awake?.live?.set({ gap: RESTS }); },

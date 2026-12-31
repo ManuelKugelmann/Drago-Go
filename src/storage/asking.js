@@ -8,7 +8,7 @@ import { LIGHTS } from '../data/light.js';
 import { BOARD_Z } from '../data/schoolway.js';
 import { fitWords } from '../fit-words.js';
 import { greeter } from '../greeter.js';
-import { appear } from '../kit/appear.js';
+import { appear, pictures } from '../kit/appear.js';
 import { signsFor } from '../kit/grounded.js';
 import { speaks } from '../kit/speaks.js';
 import { blendLight } from '../map/three/sunlit.js';
@@ -95,7 +95,7 @@ export function openAsking() {
         balloon.again(); // only now it is known where its mouth is
     }).catch((error) => console.warn(error));
     // what was seen before stays until all is there; when that takes too long, the answers are there without the place, which comes under them later
-    appear(panel, Promise.race([Promise.all([lies, comes]), new Promise((go) => { setTimeout(go, PATIENCE_MS); })]).then(() => panel.classList.remove('waits')));
+    appear(panel, Promise.race([Promise.all([lies, comes, pictures(['school/boards'])]), new Promise((go) => { setTimeout(go, PATIENCE_MS); })]).then(() => panel.classList.remove('waits')));
 
     const say = (hint) => {
         bubble.querySelector('p').textContent = hint;

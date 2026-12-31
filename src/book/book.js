@@ -5,6 +5,7 @@ import './book.css';
 import { topScreen } from '../back.js';
 import { calm } from '../calm.js';
 import { BOOK_LANDS, BOOK_TEXT } from '../data/bookLands.js';
+import { appear } from '../kit/appear.js';
 import { createCorner } from '../kit/corner.js';
 import { flip } from '../page-turn.js';
 import { asSignpost } from '../signpost.js';
@@ -53,10 +54,11 @@ export async function openBook() {
         const unlight = inSunlight(light);
 
         const wrap = (n) => (n + pages.length) % pages.length;
+        const printed = []; // when each of them is there
         let things = [], sized = ''; // what leads to each land, for a screen of this size
         function thingOf(to) {
             const thing = element('span', 'book-way-thing');
-            hangPrint(thing, `book/${pages[to].category}`, { fine: 0.5, engraved: 0.5 });
+            printed.push(hangPrint(thing, `book/${pages[to].category}`, { fine: 0.5, engraved: 0.5 }));
             return thing;
         }
         function drawWays() {
@@ -79,7 +81,7 @@ export async function openBook() {
             if (sized !== `${width}x${height}`) [sized, things] = [`${width}x${height}`, []];
             layout = layoutOf(at, width, height);
             corner.set({ there: !layout.small }); // there the ways lie in the corners
-            scene.place(layout, width, height);
+            const there = scene.place(layout, width, height);
             const focused = [...ways.children].indexOf(document.activeElement);
             drawWays();
             ways.children[focused]?.focus();
@@ -90,8 +92,9 @@ export async function openBook() {
                     landPrint(paintingOf(pages[next].category, picture.across).art, picture.width, picture.height);
                 }
             }, AHEAD);
+            return there;
         }
-        /** Turns to land `to`: on (side 1) or back (-1). */
+        /** Turns to land `to`: on (side 1) or back (-1). The first one resolves when its painting is there. */
         function go(to, side = 0) {
             if (scene && to === at) return;
             const old = scene;
@@ -102,9 +105,9 @@ export async function openBook() {
             });
             lands.append(scene.root);
             light(dark);
-            place();
+            const there = place();
             scene.wake();
-            if (!old) return;
+            if (!old) return there;
             old.rest();
             if (calm()) old.destroy();
             else flip(side < 0 ? scene.root : old.root, side >= 0).then(() => old.destroy());
@@ -142,7 +145,7 @@ export async function openBook() {
             done();
         });
         document.body.append(screen);
-        go(at);
+        appear(screen, Promise.all([go(at), ...printed]));
         resizer.observe(screen);
         back.focus();
     });

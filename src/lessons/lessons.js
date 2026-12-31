@@ -11,6 +11,7 @@ import { LESSON_TEXT } from '../data/lessonText.js';
 import { NATURE_SUBJECT } from '../data/natureLessons.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { emit } from '../events.js';
+import { appear, pictures } from '../kit/appear.js';
 import { figureOf } from '../kit/figure.js';
 import { glanceAt } from '../kit/glances.js';
 import { lights } from '../kit/lights.js';
@@ -256,6 +257,7 @@ export async function openLessons({ friend, grade, practise, fresh = false, taug
         asSignpost($('.lessons-close'));
         const still = hangAmbient($('.lessons-place'), PLACE, { size: PAINTED });
         document.body.append(screen);
+        appear(screen, pictures(['deep/library-behind']));
         const live = mountDragon($('.lessons-dragon'), friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child', place: { name: 'library', much: 1 } });
         live.feel($('.lessons-dragon'), undefined, { quiet: () => busy || Boolean($('.page-turning')) }); // poked and stroked
         read();
