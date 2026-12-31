@@ -6,6 +6,7 @@ import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { PLURALS, SPELLINGS as FIRST_SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_TIMES, TENSE_SENTENCES } from '../src/data/german.js';
 import { SPELLINGS_MORE } from '../src/data/german-secondary.js';
 import { MORE_WORDS, GRAMMAR_GAPS } from '../src/data/english.js';
+import { THEMES_ITALIAN } from '../src/data/italianThemes.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { questionOf } from '../src/tasks/language.js';
 import { seeded } from './seeded.mjs';
@@ -13,7 +14,7 @@ import { seeded } from './seeded.mjs';
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
 const SPELLINGS = [...FIRST_SPELLINGS, ...SPELLINGS_MORE];
 const FIRST_WORDS = [...NOUNS, ...VERBS, ...ADJECTIVES];
-const ALL_WORDS = [...FIRST_WORDS, ...MORE_WORDS.flat()];
+const ALL_WORDS = [...FIRST_WORDS, ...MORE_WORDS.flat()], ITALIAN_WORDS = THEMES_ITALIAN.flatMap(({ words }) => words);
 const KIND_OF = new Map([
     ...NOUNS.map((word) => [word.de, 'Nomen']),
     ...VERBS.map((word) => [word.de, 'Verb']),
@@ -63,7 +64,7 @@ function rightAnswer(question, subject, given) {
     }
     const field = question.endsWith('auf Englisch?') ? 'en' : question.endsWith('auf Italienisch?') ? 'it' : null;
     assert.ok(field, `unexpected question: ${question}`);
-    return [field === 'en' ? 'english words' : 'italian words', ALL_WORDS.find((word) => word.de === quoted(question))[field]];
+    return [field === 'en' ? 'english words' : 'italian words', [...ALL_WORDS, ...ITALIAN_WORDS].find((word) => word.de === quoted(question) && word[field])[field]];
 }
 
 function kindsIn(subject, grade) {
@@ -85,9 +86,9 @@ test('the lists are complete, have no doubles, and every entry has one right and
     for (const list of [NOUNS, VERBS, ADJECTIVES]) {
         for (const field of ['de', 'en', 'it']) assert.equal(new Set(list.map((word) => word[field])).size, list.length, field);
     }
-    for (const list of MORE_WORDS) {
+    for (const [list, own] of [...MORE_WORDS.map((list) => [list, 'en']), ...THEMES_ITALIAN.map(({ words }) => [words, 'it'])]) {
         assert.ok(list.length >= 3);
-        for (const field of ['de', 'en']) assert.equal(new Set(list.map((word) => word[field])).size, list.length, field);
+        for (const field of ['de', own]) assert.equal(new Set(list.map((word) => word[field])).size, list.length, field);
     }
     assert.equal(new Set(ALL_WORDS.map((word) => word.de)).size, ALL_WORDS.length, 'a German word is in two lists');
     for (const entry of [...PLURALS, ...SPELLINGS, ...CASE_GAPS, ...GRAMMAR_GAPS]) {

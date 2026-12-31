@@ -72,10 +72,10 @@ export const LANGUAGE_BY_GRADE = {
     italian: [
         { from: 3, kinds: { italianWords: 3, italianPicture: 1.5, italianTopic: 1.5, italianColourDay: 1, italianNumber: 1.5, italianPhrase: 1 } },
         { from: 4, kinds: { italianWords: 3, italianPicture: 1, italianSentence: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2 } },
-        { from: 5, kinds: { italianWords: 3, italianPicture: 1, italianSentence: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2, italianArticle: 2 } },
-        { from: 6, kinds: { italianWords: 3, italianPicture: 1, italianSentence: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 2, italianPlural: 2, italianVerb: 2 } },
-        { from: 8, kinds: { italianWords: 3, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 2, italianPlural: 2, italianVerb: 2, italianGrammar: 4 } },
-        { from: 9, kinds: { italianWords: 2, italianTopic: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 1, italianPlural: 1, italianVerb: 2, italianGrammar: 6 } },
+        { from: 5, kinds: { italianWords: 3, italianMoreWords: 1, italianPicture: 1, italianSentence: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 2, italianArticle: 2 } },
+        { from: 6, kinds: { italianWords: 3, italianMoreWords: 1.5, italianPicture: 1, italianSentence: 1, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 2, italianPlural: 2, italianVerb: 2 } },
+        { from: 8, kinds: { italianWords: 3, italianMoreWords: 2, italianTopic: 1, italianColourDay: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 2, italianPlural: 2, italianVerb: 2, italianGrammar: 4 } },
+        { from: 9, kinds: { italianWords: 2, italianMoreWords: 3, italianTopic: 1, italianNumber: 1, italianPhrase: 1, italianArticle: 1, italianPlural: 1, italianVerb: 2, italianGrammar: 6 } },
     ],
 };
 

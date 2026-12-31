@@ -9,12 +9,14 @@ import { PICTURES_ITALIAN, SENTENCES_ITALIAN } from '../pictures.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../words.js';
 import { TOPIC_NAMES, TOPIC_WORDS, COLOURS_DAYS, NUMBER_WORDS, PHRASES, ARTICLES, PLURALS, VERB_GAPS, GRAMMAR_GAPS } from '../italian.js';
 import { TALK } from '../italianTalk.js';
+import { THEMES_ITALIAN } from '../italianThemes.js';
 
 const OWN = 'game\'s own steps; Italian is not a school subject before grade 8';
 const EIGHT = 'game\'s own before grade 8; Gym Italienisch 8: articles, singular and plural, presente';
 
 export const KINDS = {
     italianWords: { shape: 'translate', question: 'Was heißt „{de}“ auf Italienisch?', field: 'it', lists: [NOUNS, VERBS, ADJECTIVES], source: OWN },
+    italianMoreWords: { shape: 'translate', question: 'Was heißt „{de}“ auf Italienisch?', field: 'it', lists: THEMES_ITALIAN.map(({ words }) => words), source: 'game\'s own word list; not checked against a plan' },
     italianPicture: { shape: 'picture', question: 'Che cos’è?', items: PICTURES_ITALIAN, source: OWN },
     italianSentence: { shape: 'picture', question: 'Che cosa è vero?  {text}', items: SENTENCES_ITALIAN, source: OWN },
     italianTopic: { shape: 'sort', question: 'Wozu gehört „{text}“?', turned: 'Welches Wort gehört zu „{group}“?', groups: TOPIC_NAMES, even: true, items: TOPIC_WORDS, source: OWN },

@@ -248,6 +248,7 @@ export const KIND_NAMES = {
     upperWords: 'schwere englische Wörter',
     // Italian
     italianWords: 'italienische Wörter',
+    italianMoreWords: 'mehr italienische Wörter',
     italianTopic: 'italienische Wortfelder',
     italianColourDay: 'Farben und Tage auf Italienisch',
     italianNumber: 'Zahlen auf Italienisch',
@@ -260,7 +261,7 @@ export const KIND_NAMES = {
     italianGrammar: 'italienische Grammatik',
 };
 
-export const NOT_ASKED = ['moreWords', 'upperWords', 'englishSentence', 'tensAndOnes', 'mirrors'];
+export const NOT_ASKED = ['moreWords', 'upperWords', 'italianMoreWords', 'englishSentence', 'tensAndOnes', 'mirrors'];
 
 export const MATHS_RANGES = {
     1: 'Plus und Minus bis 20',

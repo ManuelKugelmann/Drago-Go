@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seeded } from './seeded.mjs';
 import { MORE_WORDS } from '../src/data/english.js';
+import { THEMES_ITALIAN } from '../src/data/italianThemes.js';
 import { GAME_CHAPTERS, LESSONS } from '../src/data/lessons.js';
 import { KIND_NAMES } from '../src/data/topics.js';
 import { UNITS } from '../src/data/units.js';
@@ -56,6 +57,9 @@ test('every word is in exactly one chapter', () => {
     const first = UNITS.flatMap(({ words }) => words), later = GRADES.filter((grade) => grade >= 5).flatMap((grade) => unitsOf('english', grade)).flatMap(({ words }) => words);
     assert.deepEqual([...first].sort(), [...NOUNS, ...VERBS, ...ADJECTIVES].map(({ de }) => de).sort());
     assert.deepEqual([...later].sort(), MORE_WORDS.flat().map(({ de }) => de).sort());
+    const italian = unitsOf('italian', 13).flatMap(({ words }) => words), themes = THEMES_ITALIAN.flatMap(({ words }) => words.map(({ de }) => de));
+    assert.deepEqual([...italian].sort(), [...first, ...themes].sort());
+    assert.equal(new Set(italian).size, italian.length);
 });
 
 test('lamps light up with right answers, the last one when the chapter is full', () => {

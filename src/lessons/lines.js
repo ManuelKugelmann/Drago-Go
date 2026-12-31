@@ -1,5 +1,6 @@
 // What stands on the pages of the exercise book (lessons.js): a line for every chapter of a subject, and what a chapter teaches. Pure.
 import { MORE_WORDS } from '../data/english.js';
+import { THEMES_ITALIAN } from '../data/italianThemes.js';
 import { GROWING, GROWING_SUBJECT, HELP, OPENING_WORKS } from '../data/growing.js';
 import { LESSONS } from '../data/lessons.js';
 import { NATURE_CHAPTERS, NATURE_NAME, NATURE_SUBJECT, OLDER_FROM } from '../data/natureLessons.js';
@@ -52,10 +53,10 @@ export function nextNew(lines) {
 }
 
 const FIELD = { english: 'en', italian: 'it' };
-const byGerman = new Map([...MORE_WORDS.flat(), ...NOUNS, ...VERBS, ...ADJECTIVES].map((word) => [word.de, word])); // the first words win: they have both languages
+const FIRST = [...NOUNS, ...VERBS, ...ADJECTIVES], byGerman = Object.fromEntries(Object.entries({ english: MORE_WORDS.flat(), italian: THEMES_ITALIAN.flatMap(({ words }) => words) }).map(([subject, later]) => [subject, new Map([...later, ...FIRST].map((word) => [word.de, word]))]));
 
 /** The words of a chapter: [{ de, other: in its language }], none in a chapter that is no list of words. */
-export const wordsOf = ({ subject, words }) => (words ?? []).map((de) => ({ de, other: byGerman.get(de)[FIELD[subject]] }));
+export const wordsOf = ({ subject, words }) => (words ?? []).map((de) => ({ de, other: byGerman[subject].get(de)[FIELD[subject]] }));
 
 const partOf = (grade) => (grade < OLDER_FROM ? 'primary' : 'older');
 /** The one question that opens it: about nature, of the class the chapter is first meant for or of the child's own if that is higher, with all its answers. seen: as in natureQuestion() */

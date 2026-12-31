@@ -1,11 +1,8 @@
 // More English words from class 5 on, by what they are about: each theme is a chapter of the exercise book (src/tasks/units.js), and the wrong answers to a word come out of its own theme.
 // Written for this game: which words belong to a class is our own grading, nothing is taken from a schoolbook. '…=word/other word': another one that is right, too, and so never dealt as a wrong answer.
-const theme = (from, id, name, rows) => ({
-    id, grade: from, name, words: rows.split('|').map((row) => {
-        const [de, text] = row.split('='), [en, ...also] = text.split('/');
-        return { de, en, from, theme: id, ...(also.length ? { also: { en: also } } : {}) };
-    }),
-});
+import { themeIn } from './theme.js';
+
+const theme = themeIn('en');
 
 export const THEMES = [
     theme(5, 'classroom-5', 'Im Klassenzimmer', 'Heft=exercise book|Federmäppchen=pencil case|Klassenkamerad=classmate|Schulnote=mark|Kreide=chalk|Buchseite=page|Überschrift=heading|Taschenrechner=calculator|Mathe=maths|Sportunterricht=PE|Kunstunterricht=art|'
