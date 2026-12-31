@@ -184,7 +184,7 @@ tests/                  node --test
 
 ```bash
 npm ci
-npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &dark=0..2 for day, dusk, night and all between them, &season=winter|spring|summer|autumn for another season on the start hill, the map and in meetings, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions, ?order to go through what opens one after the other, with any save)
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &dark=0..2 for day, dusk, night and all between them, &season=winter|spring|summer|autumn for another season on the start hill, the meadow of the first questions, the map and in meetings, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions, ?order to go through what opens one after the other, with any save)
 npm test
 npm run build      # -> dist/
 npm run preview    # serves dist/ on :8080 (real service worker)

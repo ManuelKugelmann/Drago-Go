@@ -10,6 +10,7 @@ import { fitWords } from '../fit-words.js';
 import { greeter } from '../greeter.js';
 import { appear, pictures } from '../kit/appear.js';
 import { signsFor } from '../kit/grounded.js';
+import { addressIn } from '../kit/snowy.js';
 import { winterLight } from '../kit/winter.js';
 import { speaks } from '../kit/speaks.js';
 import { seasonMix } from '../map/three/seasons.js';
@@ -22,6 +23,7 @@ import { pastBloom, snowLies } from './meadow-season.js';
 import { asSignpost } from '../signpost.js';
 import { darkNow } from '../sunset.js';
 
+const FLAT = 'encounter-meadow', FLAT_IN_SNOW = 'deep/meadow-behind'; // the painting where the place cannot be shown in depth; the other one has no flowers in front
 const PATIENCE_MS = 2500; // for the place and the dragon, before the question comes without them
 const PLACE_RESTS = 33; // ms from picture to picture while the dragon only breathes
 const TUFT_Z = 3; // the grass at the foot of the wall stands nearer than the wall itself
@@ -46,9 +48,12 @@ export function openAsking() {
         <div class="asking-dragon" aria-hidden="true"></div>
         <div class="asking-world"></div>
         <div class="asking-head"><div class="asking-say"><h2 id="asking-title"></h2><p role="status"></p></div></div>`;
-    setArt(panel, 'encounter-meadow');
     const season = seasonMix(seasonsNow()), snow = snowLies(season), dark = darkNow(), light = blendLight(dark, (name) => (snow ? winterLight(name) : LIGHTS[name]));
     panel.classList.toggle('past-bloom', pastBloom(season));
+    panel.classList.toggle('in-snow', snow);
+    /** The flat painting. With snow it is worked out only where it is needed: until then nothing green is to be seen. */
+    const layFlat = () => { if (!snow) setArt(panel, FLAT); else if (!place) addressIn(FLAT_IN_SNOW, 'land').then((src) => panel.style.setProperty('--art', `url("${src}")`)); };
+    if (!snow) layFlat();
     hangLights(panel, { signs: signsFor('meadow', light), place: light.place, dragon: light.dragon });
     panel.style.setProperty('--hour', hourColour(dark));
     const spot = panel.querySelector('.asking-dragon'), bubble = panel.querySelector('.asking-say'), $world = () => panel.querySelector('.asking-world');
@@ -75,7 +80,7 @@ export function openAsking() {
 
     /** It stands there, painted as large as it is seen. */
     function stand() { const [feet, on] = home(); place.stand(feet, on); spot.style.width = `${canvasWide(feet.tall)}px`; }
-    function goFlat() { place = null; placed(); spot.style.width = ''; panel.classList.remove('deep', 'waits'); for (const thing of panel.querySelectorAll('.asking-wall, .asking-tufts')) thing.style.translate = ''; }
+    function goFlat() { place = null; layFlat(); placed(); spot.style.width = ''; panel.classList.remove('deep', 'waits'); for (const thing of panel.querySelectorAll('.asking-wall, .asking-tufts')) thing.style.translate = ''; }
     createMeadow(panel.querySelector('.asking-place'), { light, season, column: () => { const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = $world(); return { left, top, width, height }; }, lost: goFlat, turned: () => { if (place) stand(); } }).then((made) => {
         if (!made) return goFlat();
         if (!panel.isConnected) return made.leave();
@@ -103,7 +108,7 @@ export function openAsking() {
         balloon.again(); // only now it is known where its mouth is
     }).catch((error) => console.warn(error));
     // what was seen before stays until all is there; when that takes too long, the answers are there without the place, which comes under them later
-    appear(panel, Promise.race([Promise.all([lies, comes, pictures(['school/boards'])]), new Promise((go) => { setTimeout(go, PATIENCE_MS); })]).then(() => panel.classList.remove('waits')));
+    appear(panel, Promise.race([Promise.all([lies, comes, pictures(['school/boards'])]), new Promise((go) => { setTimeout(() => { if (panel.isConnected) layFlat(); go(); }, PATIENCE_MS); })]).then(() => panel.classList.remove('waits')));
 
     const say = (hint) => {
         bubble.querySelector('p').textContent = hint;

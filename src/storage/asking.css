@@ -5,7 +5,7 @@
     z-index: 100;
     container-type: size;
     overflow: hidden;
-    background: linear-gradient(var(--hour, #fff) 0 0), var(--art, none) center bottom / cover no-repeat, linear-gradient(#bfe0ee 40%, #a9c46c 48%, #7d9d4b);
+    background: linear-gradient(var(--hour, #fff) 0 0), var(--art, none) center bottom / cover no-repeat, linear-gradient(var(--bare, #bfe0ee 40%, #a9c46c 48%, #7d9d4b));
     background-blend-mode: multiply, normal, normal; /* the light of the hour */
     color: var(--ink);
 }
@@ -54,6 +54,7 @@
 /* a ledge on the wall for what stands there; in a grid it is a row of its own */
 .ledge { display: block; grid-column: 1 / -1; height: 13px; margin: 0 -14px; background: linear-gradient(#b98a57, #8b613a 40%, #64421f); border-radius: 2px; box-shadow: 0 5px 4px rgb(20 12 4 / 0.5); }
 .asking-tufts { position: absolute; left: 0; right: 0; bottom: 30px; height: 62px; pointer-events: none; filter: var(--light-place); }
+.asking.in-snow { --bare: #bfd6ea 40%, #e4ebf6 48%, #cfdcf0; }
 /* after summer (meadow-season.js) the blades are dry, and nothing blooms */
 .asking.past-bloom .asking-tufts { filter: sepia(0.7) saturate(0.75) brightness(1.12) var(--light-place); }
 .asking.past-bloom .asking-tufts img:nth-child(2) { display: none; }
