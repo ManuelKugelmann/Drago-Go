@@ -27,13 +27,13 @@ import { asSignpost, lightSigns } from '../signpost.js';
 import { closed } from '../storage/learned.js';
 import { waterSum } from '../tasks/water.js';
 import { sizeOf } from '../unpacked.js';
+import { MOUTH } from './bubble.js';
 import { pathMesh, rowsBetween, stepped, tuftsAlong } from './ground.js';
 import { layGrass, TUFT, TURF, turfRow } from './turf.js';
 import { WALL_ARTS, layWalls } from './walls.js';
 import { yardIn } from './well-layout.js';
 import { wellPictures } from './well-picture.js';
 
-const MOUTH = [0.21, 0.58]; // of the dragon, from where it stands, to the right and up: shares of its height
 const COMES_MS = 640, HURRY = 0.4, FLIES_MS = 380, QUICK_MS = 33, HOPS = 0.5; // a bucket comes up, and so much faster for each that is still wanted; it goes to its place; units: how high on its way
 const DRAGON = 1.9, FINGER = 56, NET = 0.36; // units high; px; how fine the net of the ground is, units
 const SOIL = PATH.art, BEHIND = -3.4; // the trodden earth; z from where on the plants of the farm are seen here, too

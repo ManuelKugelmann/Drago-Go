@@ -2,6 +2,8 @@
 const EDGE = 8, TIP = 14, LEAST = 240; // free at the window's edge; so long is the tip beside the bubble; narrower no question can be read
 const LOW = 480, HALF_DRAGON = 0.5, HEAD = 0.62; // a window as low as this has little height to give; how far a dragon reaches to each side, and where its mouth is, in shares of its height
 
+export const MOUTH = [0.21, 0.58]; // the mouth of a dragon, from where it stands, to the right and up: shares of its height
+
 /** wide, high: the window; bubble: how wide it would like to be; aside: it hangs as far from the middle as it can, where price signs stand at the back; dragon: { x, y: its feet, tall }; box: what they are talking about { x, width }.
  *  -> { left, width, tail: where the tip is, from the bubble's left, side: null }, or beside it { left, width, side: 'right' | 'left' of the dragon, mouth: how high the tip points, from the window's top } */
 export function bubbleAt({ wide, high, bubble, dragon, box, aside = false }) {
