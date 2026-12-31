@@ -12,6 +12,16 @@ from PIL import Image
 from joinery import ART, OAK, PALE, SHADE, Picture, noise
 
 FAR, SHORE = (1600, 1050), 0.655  # the lake begins at this share of the height
+BANK, FARTHER = 21, 0.72  # px of the pebbles and tufts on the near bank of public/art/builder/land-*.webp; so much smaller they are on the shore far away
+
+
+def pebbles(wide):
+    """The rim of two near banks one after the other, laid straight, so that no stone comes twice: [rows, wide, 4], its last row is the waterline."""
+    rims = []
+    for land in ('mountain', 'water'):
+        near = np.asarray(Image.open(ART / f'builder/land-{land}.webp').convert('RGBA')).astype(np.float32); top = cv2.GaussianBlur((near[:60, :, 3] > 128).argmax(0).astype(np.float32)[None], (0, 0), 9)[0]
+        y, x = np.indices((BANK, near.shape[1])).astype(np.float32); near[..., :3] *= near[..., 3:] / 255; rims.append(cv2.remap(near, x, y + top - 5, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT))
+    row = np.hstack(rims); return cv2.resize(row, (round(row.shape[1] * FARTHER), round(BANK * FARTHER)), interpolation=cv2.INTER_AREA)[:, :wide]
 
 
 def far():
@@ -25,7 +35,12 @@ def far():
     streak = noise(rng, h, w, 2, 46); lines = np.clip((streak - 1.15 + 0.3 * share) / 0.35, 0, 1) * (0.25 + 0.3 * share); water = water * (1 - lines[..., None]) + np.array((226, 238, 240)) * lines[..., None]
     dark = np.clip((-streak - 0.7) / 0.5, 0, 1) * 0.16; water *= 1 - dark[..., None]
     edge = np.exp(-(down / 3) ** 2) * (y >= shore); water = water * (1 - 0.6 * edge[..., None]) + np.array((236, 243, 242)) * 0.6 * edge[..., None]
-    a = np.clip(y - shore + 0.5, 0, 1)[..., None]; out = out * (1 - a) + water * a
+    bank = pebbles(w); sinks = len(bank) * np.clip(0.1 - 0.8 * noise(rng, h, w, 1, 120)[:1], 0, 1); from_top = y - (shore - len(bank)) - sinks  # here and there the meadow itself reaches the water
+    row = np.where((from_top >= 0) & (from_top < len(bank)), from_top, -9).astype(np.float32)
+    stones = cv2.remap(bank, x, row, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT); wet = np.clip((from_top / len(bank) - 0.72) / 0.28, 0, 1)[..., None]
+    stones[..., :3] = stones[..., :3] * (1 - 0.5 * wet) * np.array((0.93, 0.87, 0.77)) + np.array((214, 226, 226)) * 0.12 * stones[..., 3:] / 255; out = out * (1 - stones[..., 3:] / 255) + stones[..., :3]
+    under = cv2.remap(bank, x, np.where((down > 0) & (down < 13), len(bank) - 1 - down, -9).astype(np.float32), cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT); lies = under[..., 3:] / 255 * 0.55 * np.clip(1 - down / 13, 0, 1)[..., None]
+    water = water * (1 - lies) + under[..., :3] * 0.62 * lies; a = np.clip(y - shore + 0.5, 0, 1)[..., None]; out = out * (1 - a) + water * a
     return Image.fromarray(out.clip(0, 255).astype(np.uint8))
 
 
