@@ -2,6 +2,8 @@
 // The camera looks straight ahead and never turns: the screen is a window in the plane z = 0, where the dragon stands
 // when it is with the child (windowCamera in scene3d/maths.js). What changes is which part of that plane the window shows.
 
+import { STAGE } from '../data/meetings.js';
+
 export const TALL = 2; // how high the dragon is, world units
 const LONG = 2.9; // how much width it needs
 const TOP = 62; // px of the row with its name, where nobody has measured it
@@ -19,7 +21,7 @@ export const isWide = (width, height) => width > height;
 /** On a low wide screen (a phone on its side) the wishes stand beside the dragon: there is no height for them under it. */
 export const isLow = (width, height) => width > height && height < 560;
 
-/** panel: px of the answers that lie over the place, { width, height }, or null; speech: px of the bubble with the question; top: px of the row with its name. -> { unit: px per world unit, x, y: the dragon's feet, px, window } */
+/** panel: px of the answers that lie over the place, { width, height }, or null; speech: px of the bubble with the question; top: px of the row with its name. -> { unit: px per world unit, x, y: the dragon's feet, px, window, back: how far the eye is away, share of the usual } */
 export function frameFor({ width, height, panel = null, speech = 0, top = TOP }) {
     const beside = panel && isWide(width, height);
     const low = !panel && isLow(width, height), right = beside ? width - panel.width : low ? width * 0.6 : width, bottom = panel && !beside ? height - panel.height : height;
@@ -30,8 +32,28 @@ export function frameFor({ width, height, panel = null, speech = 0, top = TOP })
     const unit = Math.max(SMALLEST, Math.min(room / TALL, right / LONG, (height * (low ? 1 : LARGEST)) / TALL));
     const spare = room - unit * TALL, sinks = panel && !beside ? HIDDEN * unit * TALL + under : 0; // only behind the answers
     const x = beside ? Math.max(right / 2, right - NEAR) : right / 2, y = bottom - under - (spare > 0 ? spare * 0.4 : Math.max(spare, -sinks));
-    return { unit, x, y, window: { left: -x / unit, right: (width - x) / unit, top: y / unit, bottom: (y - height) / unit } };
+    return { unit, x, y, window: { left: -x / unit, right: (width - x) / unit, top: y / unit, bottom: (y - height) / unit }, back: 1 };
 }
+
+// a close-up, world units: how wide the window is at least (a head is half of that, at any age), how much is seen over the middle of its head and under it; how much larger than at rest at
+// least and at most; px of its words and their tail; so much of the height that is left lies over it
+const CLOSE = { wide: 0.92, over: 0.5, under: 0.66, least: 1.25, most: 3, speech: 78, tail: 34, spare: 0.3 };
+const FACING = { at: 0.4, over: 0.52, under: 0.5 }; // in a wide window its words stand beside its face, before its snout: so far to the right is its head, share of the width
+const MOUTH = [0.09, 0.13]; // before and under the middle of its head
+
+/** Its face from near, as it comes along. face: the middle of its head, { x, y } from its feet, world units. -> as frameFor() */
+export function closeFrame({ width, height, top = TOP, face }) {
+    const beside = isWide(width, height), { over, under } = beside ? FACING : CLOSE;
+    const plain = frameFor({ width, height, top }), words = beside ? 0.6 * top : top + CLOSE.speech + CLOSE.tail, room = height - words;
+    const unit = Math.max(plain.unit * CLOSE.least, Math.min(room / (over + under), width / CLOSE.wide, plain.unit * CLOSE.most));
+    const [, up, far] = STAGE.eye, back = Math.sqrt(plain.unit / unit), most = mostSeen({ width, height, top }), nearer = (1 - STAGE.wall / far) / (1 - STAGE.wall / (far * back)); // an eye so near sees so much less of the wall behind it through the same window
+    const painted = (most.wide / 2) * nearer, lowest = up - (up - most.bottom) * nearer; // so far to a side and down that wall is painted
+    const x = Math.max(width - painted * unit, Math.min(painted * unit, width * (beside ? FACING.at : 0.5) - face.x * unit)), y = Math.max(height + lowest * unit, words + (over + face.y) * unit + Math.max(0, room - (over + under) * unit) * CLOSE.spare);
+    return { unit, x, y, window: { left: -x / unit, right: (width - x) / unit, top: y / unit, bottom: (y - height) / unit }, back, beside, mouth: [x + (face.x + MOUTH[0]) * unit, y - (face.y - MOUTH[1]) * unit] };
+}
+
+/** How high over its feet the words end that belong to a face, world units. */
+export const overFace = (face) => face.y + CLOSE.over;
 
 /** How wide the place has to be painted for this frame: the painting hangs in the middle, where the dragon stands, the window may lie to one side. */
 export const seenBy = ({ window }) => 2 * Math.max(-window.left, window.right);
@@ -87,5 +109,5 @@ export function hang({ width, height, feet, floor, x = width / 2, level = null, 
 export function betweenFrames(a, b, t) {
     const k = t * t * (3 - 2 * t), mix = (from, to) => from + (to - from) * k;
     const window = Object.fromEntries(Object.keys(a.window).map((side) => [side, mix(a.window[side], b.window[side])]));
-    return { unit: mix(a.unit, b.unit), x: mix(a.x, b.x), y: mix(a.y, b.y), window };
+    return { unit: mix(a.unit, b.unit), x: mix(a.x, b.x), y: mix(a.y, b.y), window, back: mix(a.back, b.back) };
 }
