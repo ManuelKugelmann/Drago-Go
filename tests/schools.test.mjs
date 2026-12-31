@@ -7,6 +7,7 @@ import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { freshTopics, forTasks, nextQuestion, sampleOf, topicsFor, withGuess } from '../src/storage/topics-value.js';
 import { chaptersOf } from '../src/tasks/chapters.js';
 import { classesFor, notYet, rowsOf, setSchool } from '../src/tasks/school.js';
+import { unitsOf } from '../src/tasks/units.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { levelOf, topicsOf } from '../src/tasks/topics.js';
 import { quietLines } from '../src/lessons/lines.js';
@@ -113,4 +114,12 @@ test('adults are asked about no class: nothing is shut, no question comes, and t
     assert.equal(quietLines().length, children - 1);
     const [basic, extended] = [7, 10].map((grade) => chaptersOf('english', grade).filter(({ words }) => words).length);
     assert.ok(extended > basic);
+});
+
+test('Italian words: whoever begins has the first ones first, a class that has learned a year the themes of its own', () => {
+    const first = (grade) => unitsOf('italian', grade)[0].id;
+    assert.equal(first(8), first(3));
+    assert.notEqual(first(9), first(3));
+    setSchool('adult');
+    for (const level of [7, 10]) assert.equal(first(level), 'italian:unit:family');
 });

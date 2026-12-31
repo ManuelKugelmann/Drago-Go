@@ -33,12 +33,12 @@ export const unitId = (subject, kind, word) => `${subject}:unit:${byWord.get(OF_
 
 /**
  * The chapters of words a subject brings in a grade, in the order in which they are opened: [{ id, name, kind, words: German }]. Adults have those of all classes up to their level.
- * Italian begins in another year at every school: it always has all of the first words, and the themes of every class up to the child's; those of its own come first once it has learned a year.
+ * Italian begins in another year at every school: it always has all of the first words, and the themes of every class up to the child's; those of its own come first once it has learned a year, for adults the first words do.
  */
 export function unitsOf(subject, grade) {
     const as = (kind) => ({ id, name, words }) => ({ id: `${subject}:unit:${id}`, name, words, kind });
     if (subject === 'italian') {
-        const first = UNITS.map(as('italianWords')), themes = LATER_ITALIAN.filter((unit) => unit.grade <= grade), isOwn = (unit) => unit.grade === grade && grade > FIRST_ITALIAN;
+        const first = UNITS.map(as('italianWords')), themes = LATER_ITALIAN.filter((unit) => unit.grade <= grade), isOwn = (unit) => unit.grade === grade && grade > FIRST_ITALIAN && !isAdult();
         return [...themes.filter(isOwn).map(as('italianMoreWords')), ...first, ...themes.filter((unit) => !isOwn(unit)).map(as('italianMoreWords'))];
     }
     if (subject !== 'english') return [];
