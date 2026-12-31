@@ -201,6 +201,17 @@ function order(gl, vertex, fragment) {
     return { made, shaders, uniform: (name) => kept(name, () => gl.getUniformLocation(made, name)), attribute: (name) => kept(name, () => gl.getAttribLocation(made, name)) };
 }
 
+/** For one picture: tells a program a number, or four, only when they are others than it was told last. Not for longer: others draw in between, and after a lost context it is another program. */
+function teller(gl, program) {
+    const held = new Map();
+    return (name, a, b, c, d) => {
+        const was = held.get(name);
+        if (was && was[0] === a && was[1] === b && was[2] === c && was[3] === d) return;
+        held.set(name, [a, b, c, d]);
+        if (b === undefined) gl.uniform1f(program.uniform(name), a); else gl.uniform4f(program.uniform(name), a, b, c, d);
+    };
+}
+
 /** Waits until the program is built. Throws what the graphics card says where it could not be. */
 function proved(gl, { made, shaders }) {
     if (gl.isContextLost() || gl.getProgramParameter(made, gl.LINK_STATUS)) return;
@@ -424,27 +435,30 @@ export function createStage(canvas, { patient = false } = {}) {
             for (const [side, color] of Object.entries(around)) gl.uniform3f(sheetProgram.uniform(`u_from_${side}`), ...color);
         }
         const front = !bare && [...meshes.values()].some((one) => one.front && one.at); // then only that is left in the depth
-        const order = [...sheets.values()].filter((one) => !bare || one.always).sort((a, b) => a.over - b.over || project(view, b.at).depth - project(view, a.at).depth);
-        for (const one of order) {
+        const order = [], tell = teller(gl, sheetProgram), [eyeX, eyeY, eyeZ] = view.eye;
+        for (const one of sheets.values()) if (!bare || one.always) order.push({ one, depth: project(view, one.at).depth });
+        order.sort((a, b) => a.one.over - b.one.over || b.depth - a.depth);
+        let bound = null;
+        for (const { one, depth } of order) {
             if (one.over || (one.onTop && !front)) gl.disable(gl.DEPTH_TEST); else gl.enable(gl.DEPTH_TEST);
             const misty = air.mist && !one.haze[3] && !one.glow && !one.over;
             gl.uniform3f(sheetProgram.uniform('u_at'), ...one.at);
             gl.uniform3f(sheetProgram.uniform('u_right'), ...sheetAcross(one, across, steady));
             gl.uniform3f(sheetProgram.uniform('u_size'), one.width, one.height, one.below);
-            gl.uniform4f(sheetProgram.uniform('u_lies'), ...view.eye, one.lies ? 1 : 0);
-            gl.uniform4f(sheetProgram.uniform('u_haze'), ...(misty ? [...air.color, airAt(air, project(view, one.at).depth, one.at[0], one.at[2])] : one.haze));
-            gl.uniform1f(sheetProgram.uniform('u_glow'), one.glow);
+            tell('u_lies', eyeX, eyeY, eyeZ, one.lies ? 1 : 0);
+            if (misty) tell('u_haze', air.color[0], air.color[1], air.color[2], airAt(air, depth, one.at[0], one.at[2])); else tell('u_haze', one.haze[0], one.haze[1], one.haze[2], one.haze[3]);
+            tell('u_glow', one.glow);
             gl.uniform4f(sheetProgram.uniform('u_foot'), one.foot / one.height, one.width * (one.tufts ? 34 : 9), one.tufts ? 0.35 : one.soft, one.cut);
-            gl.uniform4f(sheetProgram.uniform('u_light'), ...(one.glow ? PLAIN : one.light ?? light));
-            gl.uniform1f(sheetProgram.uniform('u_much'), formed && one.form ? forms.how[0] : 0);
-            gl.uniform1f(sheetProgram.uniform('u_shaped'), one.shape ? 1 : 0);
-            gl.uniform1f(sheetProgram.uniform('u_tinted'), one.form === 'tint' ? 1 : 0);
-            gl.uniform1f(sheetProgram.uniform('u_white'), formed && one.outside && one.shape ? white : 0);
-            const now = one.grown ? season : SUMMER;
-            gl.uniform4f(sheetProgram.uniform('u_season'), now[0], now[1], now[2], one.grown === 'grass' ? 1 : 0);
-            gl.uniform1f(sheetProgram.uniform('u_side'), Math.sign(one.width));
+            const lit = one.glow ? PLAIN : one.light ?? light, now = one.grown ? season : SUMMER;
+            tell('u_light', lit[0], lit[1], lit[2], lit[3]);
+            tell('u_much', formed && one.form ? forms.how[0] : 0);
+            tell('u_shaped', one.shape ? 1 : 0);
+            tell('u_tinted', one.form === 'tint' ? 1 : 0);
+            tell('u_white', formed && one.outside && one.shape ? white : 0);
+            tell('u_season', now[0], now[1], now[2], one.grown === 'grass' ? 1 : 0);
+            tell('u_side', Math.sign(one.width));
             if (one.shape && formed) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, one.shape); gl.activeTexture(gl.TEXTURE0); }
-            gl.bindTexture(gl.TEXTURE_2D, one.texture);
+            if (one.texture !== bound) { bound = one.texture; gl.bindTexture(gl.TEXTURE_2D, bound); }
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 6);
         }
         gl.depthMask(true);
