@@ -41,8 +41,6 @@ const FEET = {
     back: { near: [-0.11, -0.13, -0.13], far: [0.07, 0.095, 0.08], up: 0 },
 };
 const GROWN = [0, 0.5, 1];
-/** From behind the tip of the tail hangs so far below the feet, at the most. */
-export const TAIL_BELOW = 0.115;
 
 /** growth: 0..1, view: 'side', 'front', 'halfBack' or 'back' -> [[x, up], [x, up]], the lowest one first */
 export function feetOf(growth = 1, view = 'side') {
