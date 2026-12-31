@@ -49,7 +49,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     const standingAt = document.createElement('span');
     way.node.classList.add('race-gates');
     standingAt.className = 'race-place';
-    count(way.node, standingAt); // both lie in the bubble's lower edge
+    count(way.node, standingAt); // both hang under the bubble
     say('Gleich geht es los!');
 
     let seen = null; // called with the first picture of the flight
