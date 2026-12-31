@@ -1,0 +1,1 @@
+import{a as e,i as t}from"./quality-eiaZjSJa.js";var n={tooSlow:!1},r=3e3;function i(){let n=[],i=0,a=0,o=r,s=!1;return{add(r,c=!1){return!(r>0)||r>=2e3?!1:o>0?(o-=r,!1):(n.push(r),(i+=Math.min(r,400))<2500||n.length<8||(a=s&&t(n)?2:(c?e(n,28.5):e(n))?a+1:0,n=[],i=0,a<2)?!1:(a=0,s=!0,!0))}}}export{n,i as t};
