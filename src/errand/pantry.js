@@ -93,7 +93,7 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
             spot.append(eats);
             screen.append(spot);
             const left = i < (eaters.length - 1) / 2;
-            return { spot, eats, live: mountDragon(spot, dragon, { mood: 'curious', growth: dragon.growth, ground: true, facing: left ? 'right' : 'left', look: 'child', place: { name: 'cave-pantry', much: 0.8 } }) };
+            return { spot, eats, live: mountDragon(spot, dragon, { mood: 'curious', growth: dragon.growth, ground: true, facing: left ? 'right' : 'left', look: 'child', above: () => place?.spots[i]?.above, place: { name: 'cave-pantry', much: 0.8 } }) };
         });
         lay();
         guests.forEach((guest, nth) => comeIn(guest, nth));

@@ -12,7 +12,8 @@ import { element } from '../dom.js';
 import { createStatus } from '../status.js';
 import { PROPOSE } from '../../data/wishes.js';
 import { besideTop, fillWishes, fitWords } from './bubbles.js';
-import { CLOSE, dragonOn } from './flight.js';
+import { LEVEL } from '../../dragons/form/eye.js';
+import { CLOSE, dragonOn, lookedDown } from './flight.js';
 import { looksFrom } from './room.js';
 
 const LIVE_WIDTH = 450, LIVE_PIXELS = 1300; // CSS px of the live dragon before its size is known, and the pixels it is painted with at most: as many as the scene shows of it on a phone that shows all there is
@@ -34,7 +35,7 @@ export function createPartner({ node, stage, sign, head, friend, kind, look, hom
     const holder = element('div', 'world-live'), stand = element('div', 'world-stand'), bubble = element('div', 'world-bubble'), says = element('p', 'world-says'), row = element('div', 'world-wishes');
     says.setAttribute('role', 'status');
     row.classList.toggle('at-bed', stays);
-    let live = null, spoken = null, looks = look, lies = stays, was = null; // spoken: the line it said last; was: where it was in the last picture
+    let live = null, spoken = null, looks = look, lies = stays, was = null, above; // spoken: the line it said last; was: where it was in the last picture; above: from how high it is seen now
     /** Its feet on the screen, and how far it reaches from there in px: as large as it is at its age. */
     const seen = () => { const { x, y, height } = stage.feet(CLOSE), { ahead, tall } = extentsOf(looks.growth, lies ? 'lie' : 'stand'); return { x, y, height, ahead: ahead * height, tall: tall * height }; };
     bubble.append(says);
@@ -46,7 +47,7 @@ export function createPartner({ node, stage, sign, head, friend, kind, look, hom
     const size = () => { holder.style.width = `${Math.min(LIVE_WIDTH * 2, Math.round(LIVE_PIXELS / sceneRatio()), Math.ceil((stage.feet(CLOSE).height / FIGURE) * LIVE_ASPECT))}px`; };
     node.prepend(holder);
     size();
-    try { live = mountDragon(holder, friend, { ...look, ground: true, look: 'child', lively: true, inScene: true, sun: stage.sun, place: stage.place }); } catch (error) { console.warn(error); }
+    try { live = mountDragon(holder, friend, { ...look, ground: true, look: 'child', lively: true, inScene: true, sun: stage.sun, place: stage.place, above: () => above }); } catch (error) { console.warn(error); }
     if (!live) { holder.remove(); return null; }
     node.append(stand, bubble, row);
     const status = createStatus({ sign, kind, tell: (text) => { says.textContent = text; speak(live, text); }, friend, onTie });
@@ -97,6 +98,7 @@ export function createPartner({ node, stage, sign, head, friend, kind, look, hom
             const here = stays ? null : dragonOn(home, stage.front, at, bow), far = here && was ? Math.hypot(here.at[0] - was.at[0], here.at[2] - was.at[2]) : 0;
             if (far) live.went(far / here.tall, here.leaps);
             was = here;
+            if (here && stage.eye()) above = lookedDown(stage.eye(), here.at, at, LEVEL);
         },
         set(next) { looks = { ...looks, ...next }; live.set(next); },
         glows: () => live.glows?.() ?? [],

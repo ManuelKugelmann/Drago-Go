@@ -73,7 +73,8 @@ export async function openStation({ friend, grade, load = 0 }) {
         const scene = createNearer(hills, world);
         screen.append(scene.node, header, says, ticket);
         document.body.append(screen);
-        const live = friend ? mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', look: 'child', place: { name: 'river', much: light.thrown } }) : null;
+        let above; // from how high the dragon is seen, as in the last picture
+        const live = friend ? mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', look: 'child', above: () => above, place: { name: 'river', much: light.thrown } }) : null;
 
         // ---------- the stops ----------
         let stop = 0, turn = 0, dealt = 0, last = '', question = null, over = false;
@@ -186,7 +187,8 @@ export async function openStation({ friend, grade, load = 0 }) {
             const at = eyeAt(place, { back: soft(away), x: aside }), lower = lineAt(place, soft(away)) - place.horizon;
             const rolled = { ...sizes.train, x: sizes.train.x + off };
             for (const [id, thing] of Object.entries(sizes)) {
-                const { x, y, scale } = at(id === 'train' ? rolled : id === 'dragon' && hops ? boarding(thing, { seat: comes.seat, train: rolled }, hops) : thing);
+                const { x, y, scale, above: high } = at(id === 'train' ? rolled : id === 'dragon' && hops ? boarding(thing, { seat: comes.seat, train: rolled }, hops) : thing);
+                if (id === 'dragon') above = high;
                 things[id].style.transform = `translate(${(x - (thing.wide * scale) / 2).toFixed(1)}px, ${(y - thing.high * scale).toFixed(1)}px) scale(${(scale / place.unit).toFixed(4)})`;
             }
             train.hidden = !sent;

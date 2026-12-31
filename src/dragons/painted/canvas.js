@@ -351,7 +351,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, wide, tall);
         const began = performance.now(), moment = { ...own, hop: leapIn(own.hop, spare), aside }, lit = is.figures || shines() ? { sun: current.sun, lights: current.lights } : null; // a 3D form has its light at every step: it costs nothing there, and the dragon looks the same on every device
-        figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, shadowed: current.shadow !== false, lit, place: current.place, above: current.above, ms: anew ? undefined : ms });
+        figure(ctx, moment, wide / 2, LIVE.floor * tall, { ground: !!current.ground, shadowed: current.shadow !== false, lit, place: current.place, above: typeof current.above === 'function' ? current.above() : current.above, ms: anew ? undefined : ms });
         breath.add(began, performance.now() - began);
         notePlaced(canvas, Boolean(is.figures && current.place));
         glows = shines() ? mirrored(figure.glows, moment.flip) : [];

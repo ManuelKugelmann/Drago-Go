@@ -190,7 +190,7 @@ export async function openWell({ friend, grade, thirsty }) {
             made.show(() => spot.querySelector('canvas'), parseFloat(getComputedStyle(spot).getPropertyValue('--dragon-floor')) / 100 || 0.91);
             painted();
         }).catch((error) => { console.warn(error); goFlat(); });
-        try { if (friend) live = mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child', facing: 'right', place: { name: 'meadow', much: light.thrown }, onPaint: painted }); } catch (error) { console.warn(error); }
+        try { if (friend) live = mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, look: 'child', facing: 'right', above: () => place?.seenFrom?.(), place: { name: 'meadow', much: light.thrown }, onPaint: painted }); } catch (error) { console.warn(error); }
         if (!live) { loop = createLoop(painted, () => topScreenLately() !== screen); loop.start(); }
         const watcher = () => screen.classList.toggle('across', screen.clientWidth > screen.clientHeight);
         watcher();

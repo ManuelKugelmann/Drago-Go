@@ -185,7 +185,7 @@
 .maze-walker { width: 0; height: 0; scale: var(--size, 1); transition: translate linear, scale linear, opacity 0.2s; pointer-events: none; }
 .maze-walker::before { content: ''; position: absolute; left: calc(-42 * var(--u)); top: calc(-9 * var(--u)); width: calc(84 * var(--u)); height: calc(20 * var(--u)); border-radius: 50%; background: radial-gradient(closest-side, rgb(12 14 30 / 0.55), transparent); }
 .maze-walker.gone { opacity: 0; }
-.maze-dragon { position: absolute; width: calc(168 * var(--u)); left: calc(-84 * var(--u)); bottom: calc(-15 * var(--u)); }
+.maze-dragon { position: absolute; width: calc(190 * var(--u)); left: calc(-95 * var(--u)); bottom: calc(-16 * var(--u)); }
 .maze-number {
     position: absolute;
     left: calc(38 * var(--u));

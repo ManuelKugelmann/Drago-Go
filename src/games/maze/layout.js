@@ -45,6 +45,9 @@ export function onGround([x, y]) {
     return [(x - SHEET.wide / 2) / near, GROUND.deep - GROUND.away * (1 / near - 1)];
 }
 
+/** From how high the eye looks down on the ground at this height of the sheet, radians: what stands there is seen from there, too. */
+export const seenFrom = (y) => Math.atan2(y + EYE, GROUND.away);
+
 /** How far it is over the ground from one point of the sheet to another, as long as it looks where the dragon starts. */
 export function farOver(from, to) {
     const [[x, y], [toX, toY]] = [from, to].map(onGround);

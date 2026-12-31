@@ -6,13 +6,13 @@ const EDGE = 6; // px from the edge of the window to the list
 const DEEP = [0.1, 0.75, 0, 0.6]; // metres each of them stands farther back
 const BASKET = { x: -1.38, z: -0.9 }, EATS = 1.66; // EATS: so high over the floor, in metres, ends what one of them eats, two rows of it over its head
 
-/** many: dragons that stand there. -> { across, room: box in px, spots: [{ x, foot, tall }], basket: { x, foot, unit: px a metre there }, sheet: { x, y, size } } */
+/** many: dragons that stand there. -> { across, room: box in px, spots: [{ x, foot, tall, above: from how high it is seen, radians }], basket: { x, foot, unit: px a metre there }, sheet: { x, y, size } } */
 export function layoutOf(width, height, many) {
     const large = Math.min(width, height) >= 700, across = width > height * 1.1, wide = across ? width * 0.52 : width, foot = across ? height * 0.88 : height - (width >= 700 && height >= 900 ? ASKED_LARGE : ASKED), space = foot - SIGNS;
     const unit = Math.min(wide / 3.2, space / 2.6), horizon = foot - EYE * unit, view = across ? ROOM.across : ROOM.upright;
     const size = Math.max((width * 1.02) / view.wide, horizon / view.horizon, (height - horizon) / (view.high - view.horizon)), left = (width - view.wide * size) / 2;
-    const at = (x, z) => { const scale = (unit * AWAY) / (AWAY + z); return { x: wide / 2 + x * scale, foot: horizon + EYE * scale, unit: scale }; };
-    const spots = Array.from({ length: many }, (_, i) => { const { x, foot: down, unit: tall } = at((i - (many - 1) / 2) * APART[many] + (many < 4 ? 0.22 : 0.33), DEEP[(i + (many === 2 ? 1 : 0)) % DEEP.length]); return { x, foot: down, tall }; });
+    const at = (x, z) => { const scale = (unit * AWAY) / (AWAY + z); return { x: wide / 2 + x * scale, foot: horizon + EYE * scale, unit: scale, above: Math.atan2(EYE, AWAY + z) }; };
+    const spots = Array.from({ length: many }, (_, i) => { const { x, foot: down, unit: tall, above } = at((i - (many - 1) / 2) * APART[many] + (many < 4 ? 0.22 : 0.33), DEEP[(i + (many === 2 ? 1 : 0)) % DEEP.length]); return { x, foot: down, tall, above }; });
     // the list hangs beside the name, and ends over what they eat: that is counted
     const sheet = Math.max(96, Math.min(foot - EATS * unit - EDGE, wide / 2 - NAME[Number(large)] - EDGE, 330)), basket = at(BASKET.x, BASKET.z);
     return {

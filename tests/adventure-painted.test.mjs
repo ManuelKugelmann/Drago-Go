@@ -2,7 +2,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { NEARER, RESTS, aboveWords, atRest, cameraOver, cameraUp, crossingAt, groundAt, fliesAside, freeMiddle, fromPainting, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenAt, spotSeen, opensAt, tapOn, wordsFrom } from '../src/adventure/painted/place.js';
+import { NEARER, RESTS, aboveWords, atRest, cameraOver, cameraUp, crossingAt, groundAt, fliesAside, freeMiddle, fromPainting, gapAt, inPainting, inWindow, lyingAt, meantAt, openSky, placeOn, restsOver, rowsCloser, seenFrom, seenAt, spotSeen, opensAt, tapOn, wordsFrom } from '../src/adventure/painted/place.js';
 import { LANDSCAPES } from '../src/data/landscapes.js';
 import { unpackFar } from '../src/kit/net.js';
 import { FINALE, ISLANDS } from '../src/data/islands.js';
@@ -24,6 +24,14 @@ test('the painting covers every window, and a square is wide enough for a finger
         }
         const phone = placeOn(place, 390, 780).unit * place.cell * RESTS;
         assert.ok(phone > 54 && phone < 65, `${id}: ${phone} px a square on a phone`);
+    }
+});
+
+test('the dragon is seen from as high up as the ground it stands on: from higher the nearer it comes', () => {
+    for (const { id, place } of places) {
+        const rows = place.spots.map((row) => row.filter(Boolean).map((spot) => (seenFrom(place, spot) * 180) / Math.PI)).filter((row) => row.length);
+        for (const angle of rows.flat()) assert.ok(angle > 10 && angle < 40, `${id}: seen from ${angle} degrees`);
+        assert.ok(Math.min(...rows.at(-1)) > Math.max(...rows[0]), `${id}: the last row is the nearest`);
     }
 });
 

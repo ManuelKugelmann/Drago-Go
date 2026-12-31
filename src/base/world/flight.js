@@ -23,6 +23,12 @@ export function cameraOn({ outside, inside, close }, at, sway = [0, 0]) {
     return { eye, target, fov: from.fov + (to.fov - from.fov) * t };
 }
 
+/** From how high the dragon is seen where it stands, radians: as in its picture in the cavern (level) while all of that is in sight, and from as high as the eye is once it has come. eye, feet: [x, y, z] */
+export function lookedDown(eye, feet, at, level) {
+    const real = Math.atan2(eye[1] - feet[1], Math.hypot(eye[0] - feet[0], eye[2] - feet[2]));
+    return level + (real - level) * smooth(at - INSIDE);
+}
+
 const BEDSIDE = 1.5; // so much farther away than from a dragon that has come: one sees its bed as well
 const ENLARGED = 2.3; // a bed far off is painted small: it is never seen more than so many times as large as the painter saw it
 /**

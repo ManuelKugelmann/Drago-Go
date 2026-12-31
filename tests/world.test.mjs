@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync, readFileSync } from 'node:fs';
-import { CLOSE, INSIDE, cameraOn, dragonOn, facingAt, toBed, wayOn } from '../src/base/world/flight.js';
+import { CLOSE, INSIDE, cameraOn, dragonOn, facingAt, lookedDown, toBed, wayOn } from '../src/base/world/flight.js';
 import { flightIn } from '../src/base/world/framing.js';
 import { EGG_PLACE } from '../src/data/egg.js';
 import { bowOf, brooding, dragonBody, homesIn, placesIn, restingAt, roomOnWay, standsIn, thingsIn } from '../src/base/world/room.js';
@@ -23,6 +23,14 @@ const steps = (from, to) => Array.from({ length: 21 }, (_, i) => from + ((to - f
 const WINDOWS = [360 / 780, 412 / 915, 360 / 640, 0.75, 1, 1.6, 16 / 9, 780 / 360];
 const numbersOf = (deep) => JSON.parse(readFileSync(new URL(`../public/art/deep/${deep}.json`, import.meta.url)));
 const ALL = Object.entries({ ...WORLDS, 'nests, with the egg': brooding(WORLDS.nests, EGG_PLACE) }).map(([id, world]) => ({ id, world, numbers: numbersOf(`${world.picture.deep}-wide`) })).map((one) => ({ ...one, homes: homesIn(one.world, depthIn(one.numbers, one.world.picture)) }));
+
+test('a dragon that has come is seen from as high as the camera is, one in its place as in its picture', () => {
+    const feet = [0, 0, -3.9], eye = [0, 2.1, 1.2], real = Math.atan2(2.1, 5.1);
+    assert.equal(lookedDown(eye, feet, INSIDE, 0.16), 0.16);
+    assert.ok(Math.abs(lookedDown(eye, feet, CLOSE, 0.16) - real) < 1e-9);
+    const half = lookedDown(eye, feet, (INSIDE + CLOSE) / 2, 0.16);
+    assert.ok(half > 0.16 && half < real);
+});
 
 test('the camera comes in at the opening and the cavern opens to all sides, it stops where all of the cavern is in sight, and goes on to the dragon', () => {
     for (const { world } of ALL) for (const aspect of WINDOWS) {

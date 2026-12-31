@@ -92,7 +92,8 @@ export async function openMarket({ friend, grade, list = null }) {
         document.body.append(screen);
         const ask = createAsk({ host: screen, subject: 'maths', grade, own: () => { show(); return deal.question; }, onAnswer: answered, done: () => rest() });
         const toStall = () => (ROW[name].friend > 0.5 ? 'left' : 'right');
-        const live = friend ? mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, facing: toStall(), look: 'child', place: { name: 'town', much: light.thrown } }) : null;
+        let above; // from how high the dragon is seen
+        const live = friend ? mountDragon(spot, friend, { mood: 'happy', growth: friend.growth, ground: true, facing: toStall(), look: 'child', above: () => above, place: { name: 'town', much: light.thrown } }) : null;
 
         // ---------- what is said and done ----------
         let eye = 'around'; // where the eye is: 'around', or at one of the places of layout.js: 'near' the table, or there while something 'asks'
@@ -299,6 +300,7 @@ export async function openMarket({ friend, grade, list = null }) {
         function lay() {
             const next = layoutOf(screen.clientWidth, screen.clientHeight, name), first = place?.across !== next.across;
             place = next;
+            above = place.friend.above;
             if (eye === 'around') scene.rest(); else scene.to(place.table[eye], false);
             screen.classList.toggle('across', place.across);
             if (first) {
