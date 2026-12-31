@@ -71,6 +71,8 @@ LEAVES_MOST = 0.5      # so much of the most a crown of the far layer moves: all
 RIVER_HUES = (185, 235)  # degrees: a river seen from above
 RIVER_SAT = 0.3
 RIVER_UNLIKE = (60, 1.6)  # so many degrees it is away from the colour of the land around it, or so many times lighter
+UNSHADED = 1 / 15      # the least a spot can be sky: it billows by no dot then, but no cloud throws a shadow on it. All of the far layer of a view is so:
+                       # the net there cannot tell a roof from the sky beside it, and the shadow showed its squares round every tower
 RIVER_LEAST = 0.004    # of the picture: a smaller blue spot is a roof or a window
 SEA_HUES = (140, 235)  # degrees: sea, lake and river of a place of the adventure, from turquoise to deep blue
 SEA_SAT = 0.2
@@ -191,7 +193,7 @@ def view_far(picture, numbers):
     count, labels, sizes, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(blue.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), connectivity=8)
     river = np.isin(labels, [one for one in range(1, count) if sizes[one][4] > RIVER_LEAST * height * width]).astype(np.uint8)
     none = np.zeros((height, width), np.float32)
-    return np.dstack([cv2.erode(river, np.ones((SHORE, SHORE), np.uint8)).astype(np.float32), none, sky.astype(np.float32), none])
+    return np.dstack([cv2.erode(river, np.ones((SHORE, SHORE), np.uint8)).astype(np.float32), none, np.maximum(sky, UNSHADED).astype(np.float32), none])
 
 
 def land_water(picture, numbers, land, falls):
