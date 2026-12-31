@@ -304,6 +304,7 @@ export async function openFarm({ friend, grade }) {
             if (over) return made?.leave();
             place = made;
             screen.classList.toggle('deep', Boolean(place));
+            if (place) { shown.clear(); for (const button of buttons.values()) button.replaceChildren(); } // it came late: the clock has had the beds drawn flat meanwhile
             show();
             showSites();
             lay();
