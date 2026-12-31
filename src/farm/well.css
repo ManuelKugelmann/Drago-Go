@@ -4,7 +4,7 @@
 .well:not(.deep) > .well-place { opacity: 0; }
 .well-dragon { position: absolute; left: 4%; top: 34%; width: 40%; max-width: 260px; pointer-events: none; }
 .well-dragon > canvas { display: block; width: 100% !important; height: auto !important; }
-.well.deep > .well-dragon { opacity: 0; }
+.well.deep > .well-dragon { max-width: none; opacity: 0; }
 .well .well-tap { position: absolute; padding: 0; border: 0; border-image: none; border-radius: 24px; background: none; box-shadow: none; touch-action: manipulation; }
 .market.well > .market-says > :is(span, b) { display: block; text-wrap: balance; }
 .market.well > .market-says > b { font-weight: 800; }

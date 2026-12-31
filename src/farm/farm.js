@@ -35,6 +35,7 @@ import { flatBed } from './flat.js';
 import { bubbleAt } from './bubble.js';
 import { signsApart } from './layout.js';
 import { createFarmPlace } from './place.js';
+import { canvasWide } from '../scene3d/hillside.js';
 import { lackLine, priceLabel, priceSign } from './prices.js';
 import { openWell } from './well.js';
 
@@ -143,6 +144,7 @@ export async function openFarm({ friend, grade }) {
             if (!place) return;
             for (const [id, button] of [...buttons, ...(yard.hidden ? [] : sites)]) { const { x, y, width, height } = place.boxOf(id); button.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`; }
             place.stand(place.dragonAt(here));
+            spot.style.width = `${canvasWide(Math.max(...[...BEDS, ...sites.keys()].map((id) => place.dragonAt(id).tall)))}px`; // as large as it is anywhere here: it stays the same when it hops
             point();
             hangPrices();
         }
@@ -299,7 +301,7 @@ export async function openFarm({ friend, grade }) {
             loop = createLoop((at) => { place?.painted(at); return place?.moves() ? QUICK_MS : STILL_MS; }, () => topScreenLately() !== screen);
             loop.start();
         }
-        const goFlat = () => { place = null; shown.clear(); screen.classList.remove('deep'); for (const button of buttons.values()) button.style.cssText = ''; for (const button of sites.values()) button.style.cssText = ''; show(); showSites(); };
+        const goFlat = () => { place = null; shown.clear(); screen.classList.remove('deep'); spot.style.width = ''; for (const button of buttons.values()) button.style.cssText = ''; for (const button of sites.values()) button.style.cssText = ''; show(); showSites(); };
         const ready = createFarmPlace(canvas, { light, lost: goFlat, turned: () => lay(), bees: time !== 'night', rubble: BEDS.flatMap((id) => piecesOn(farm, id)).filter(({ state }) => state !== 'gone').map(({ kind }) => kind) }).then((made) => {
             if (over) return made?.leave();
             place = made;

@@ -13,6 +13,7 @@ import { signsFor } from '../kit/grounded.js';
 import { speaks } from '../kit/speaks.js';
 import { blendLight } from '../map/three/sunlit.js';
 import { hangLights } from '../parallax/light.js';
+import { canvasWide } from '../scene3d/hillside.js';
 import { createMeadow } from './meadow.js';
 import { asSignpost } from '../signpost.js';
 import { darkNow } from '../sunset.js';
@@ -67,12 +68,14 @@ export function openAsking() {
         return [x + tall * 0.12 - left, y - tall * 0.62 - top];
     });
 
-    function goFlat() { place = null; placed(); panel.classList.remove('deep', 'waits'); for (const thing of panel.querySelectorAll('.asking-wall, .asking-tufts')) thing.style.translate = ''; }
-    createMeadow(panel.querySelector('.asking-place'), { light, column: () => { const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = $world(); return { left, top, width, height }; }, lost: goFlat, turned: () => place?.stand(...home()) }).then((made) => {
+    /** It stands there, painted as large as it is seen. */
+    function stand() { const [feet, on] = home(); place.stand(feet, on); spot.style.width = `${canvasWide(feet.tall)}px`; }
+    function goFlat() { place = null; placed(); spot.style.width = ''; panel.classList.remove('deep', 'waits'); for (const thing of panel.querySelectorAll('.asking-wall, .asking-tufts')) thing.style.translate = ''; }
+    createMeadow(panel.querySelector('.asking-place'), { light, column: () => { const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = $world(); return { left, top, width, height }; }, lost: goFlat, turned: () => { if (place) stand(); } }).then((made) => {
         if (!made) return goFlat();
         if (!panel.isConnected) return made.leave();
         place = made;
-        place.stand(...home());
+        stand();
         place.show(() => spot.querySelector('canvas'), parseFloat(getComputedStyle(spot).getPropertyValue('--dragon-floor')) / 100 || 0.91);
         place.painted();
         panel.classList.add('deep');
