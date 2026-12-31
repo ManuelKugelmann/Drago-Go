@@ -8,6 +8,7 @@ import { PICTURES } from '../src/data/pictures.js';
 import { PLURALS } from '../src/data/german.js';
 import { FOREIGN_WORDS, TERMS } from '../src/data/german-secondary.js';
 import { MORE_WORDS } from '../src/data/english.js';
+import { THEMES_ITALIAN } from '../src/data/italianThemes.js';
 import { seeded } from './seeded.mjs';
 
 const SUBJECTS = ['german', 'english', 'italian'];
@@ -67,9 +68,10 @@ test('the clue fits the subject and never shows the whole word', () => {
     assert.ok(plural.length > 0);
     for (const word of plural) assert.ok(PLURALS.some((each) => each.forms[0] === word.answer && word.clue.startsWith(each.word)) && !word.clue.includes(word.answer));
     for (const [subject, field] of [['english', 'en'], ['italian', 'it']]) {
-        for (const grade of [3, 5]) {
+        for (const grade of [3, 5, 9]) {
+            const later = (subject === 'english' ? MORE_WORDS : THEMES_ITALIAN.map(({ words }) => words)).flat().filter((each) => (each.from ?? 1) <= grade);
             for (const word of rounds(subject, grade).flatMap((round) => round.words)) {
-                const known = [...FIRST, ...(subject === 'english' && grade >= 5 ? MORE_WORDS.flat() : [])].find((each) => each[field] === word.answer && word.clue.endsWith(each.de));
+                const known = [...(subject === 'italian' || grade <= 5 ? FIRST : []), ...(grade >= 5 ? later : [])].find((each) => each[field] === word.answer && word.clue.endsWith(each.de));
                 assert.ok(known, `${subject} ${grade}: ${word.clue} -> ${word.answer}`);
                 assert.notEqual(word.answer.toLowerCase(), known.de.toLowerCase(), 'a word that only has to be copied');
             }

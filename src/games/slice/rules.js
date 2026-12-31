@@ -3,7 +3,6 @@
 import { ENGLISH_TOPICS, ORDERS, POWERS, POWERS_NEAR, ROOTS, ROOTS_NEAR, WHY_KIND } from '../../data/slice.js';
 import { VERDICT_WORDS } from '../../data/verdicts.js';
 import { ADJECTIVES, ARTICLE_NOUNS, NOUNS, VERBS } from '../../data/words.js';
-import { MORE_WORDS } from '../../data/english.js';
 import { IRREGULAR_PASTS } from '../../data/irregular.js';
 import { TOPIC_WORDS } from '../../data/italian.js';
 import { SPELLINGS } from '../../data/german.js';
@@ -13,6 +12,7 @@ import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { unlike } from '../../tasks/alike.js';
 import { topicsOf } from '../../tasks/topics.js';
 import { createFresh } from '../fresh.js';
+import { wordsMet } from '../words-met.js';
 
 export const BOWLS = 4;  // orders in a round, each fills a bowl
 export const NEEDED = 3; // full bowls for the round to count as won
@@ -169,9 +169,8 @@ const MAKERS = {
         };
     },
     match(random, order, grade, subject) {
-        const field = subject === 'italian' ? 'it' : 'en', first = [NOUNS, VERBS, ADJECTIVES];
-        const lists = field === 'it' ? first : [...(grade <= 5 ? first : []), ...(grade >= 5 ? MORE_WORDS.map((list) => list.filter((word) => (word.from ?? 1) <= grade)) : [])];
-        const short = lists.map((list) => list.filter((word) => word[field] && !VERDICT_WORDS.includes(word.de) && fits(word.de) && fits(word[field]))).filter((list) => list.length > 3);
+        const field = subject === 'italian' ? 'it' : 'en';
+        const short = wordsMet(field, grade).map((list) => list.filter((word) => word[field] && !VERDICT_WORDS.includes(word.de) && fits(word.de) && fits(word[field]))).filter((list) => list.length > 3);
         const words = some(random, short.flat(), RIGHT + WRONG), written = (word, meaning) => `${word[field]}\n${meaning.de}`;
         return {
             sign: 'passt zusammen', ask: 'Schneide, wo beide Wörter dasselbe heißen!', right: words.slice(0, RIGHT).map((word) => right(written(word, word))),

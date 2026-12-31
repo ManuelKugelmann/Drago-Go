@@ -1,8 +1,6 @@
 // "Wörter sortieren", pure rules. One word at a time goes into one of three bins.
 // German dragons sort by article, by kind of word, and later sentences by their tense, their parts, their clauses (data/sorts.js);
 // English and Italian dragons sort a German word to its translation. Chance comes from the injected `random`.
-import { NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
-import { MORE_WORDS } from '../../data/english.js';
 import { ENGLISH_GAMES_UPPER_FROM } from '../../data/curriculum.js';
 import { LONGEST_ON_A_SIGN, SORTS, SORTS_BY_GRADE } from '../../data/sorts.js';
 import { VERDICT_WORDS } from '../../data/verdicts.js';
@@ -10,6 +8,7 @@ import { LANGUAGE_KINDS } from '../../data/tasks/index.js';
 import { explained } from '../../tasks/language.js';
 import { pick, shuffled } from '../../tasks/chance.js';
 import { createFresh } from '../fresh.js';
+import { wordsMet } from '../words-met.js';
 import { unlike } from '../../tasks/alike.js';
 
 export const WORDS = 10; // words in a round
@@ -17,10 +16,8 @@ const EARLIER_WORDS = 2; // of them may be words from before the upper grades, o
 export const NEEDED = 8; // right bins to win – tapping at random almost never gets there
 
 const BINS = 3, FEWEST = 5; // a bin has so many words to choose from, or it is not among the three
-const MORE_ENGLISH_FROM_GRADE = 5;
-const FIRST_ENGLISH_TO_GRADE = 5; // later the first words are too easy, as in the tasks
-const FIRST_WORDS = [NOUNS, VERBS, ADJECTIVES];
 
+const filling = (lists) => lists.filter((list) => list.length >= BINS); // a list needs three words to fill the bins
 const threes = (names) => names.flatMap((a, at) => names.slice(at + 1).flatMap((b, on) => names.slice(at + on + 2).map((c) => [a, b, c])));
 // The words of each bin, none that belongs to two of them ("auf" beside adverbs); the bin with the fewest words first.
 const ownWords = (items, bins) => bins.map((name) => items.filter(({ group, also = [] }) => group === name && !also.some((other) => bins.includes(other)))).sort((a, b) => a.length - b.length);
@@ -69,14 +66,10 @@ const MODES = {
 export function newRound({ subject, grade, random, fresh = createFresh() }) {
     const number = Math.round(Number(grade)) || 1;
     if (subject === 'english' && number >= 3) {
-        // of the later words only those the grade has met; a list needs three words to fill the bins
-        const more = number >= MORE_ENGLISH_FROM_GRADE
-            ? MORE_WORDS.map((list) => list.filter((word) => (word.from ?? 1) <= number)).filter((list) => list.length >= 3) : [];
-        const lists = [...(number <= FIRST_ENGLISH_TO_GRADE ? FIRST_WORDS : []), ...more];
         const isNew = number >= ENGLISH_GAMES_UPPER_FROM ? (word) => (word.from ?? 1) >= ENGLISH_GAMES_UPPER_FROM : undefined;
-        return MODES.translation(random, fresh, lists, 'en', 'Englisch', isNew);
+        return MODES.translation(random, fresh, filling(wordsMet('en', number)), 'en', 'Englisch', isNew);
     }
-    if (subject === 'italian' && number >= 3) return MODES.translation(random, fresh, FIRST_WORDS, 'it', 'Italienisch');
+    if (subject === 'italian' && number >= 3) return MODES.translation(random, fresh, filling(wordsMet('it', number)), 'it', 'Italienisch');
     return MODES.sorted(random, fresh, Math.max(1, number));
 }
 

@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { WORDS, NEEDED, newRound, isRight, isWon } from '../src/games/articles/rules.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
 import { MORE_WORDS } from '../src/data/english.js';
+import { THEMES_ITALIAN } from '../src/data/italianThemes.js';
 import { LANGUAGE_BY_GRADE } from '../src/data/curriculum.js';
 import { LONGEST_ON_A_SIGN, SORTS, SORTS_BY_GRADE } from '../src/data/sorts.js';
 import { seeded } from './seeded.mjs';
 
-const FIRST = [...NOUNS, ...VERBS, ...ADJECTIVES];
+const FIRST = [...NOUNS, ...VERBS, ...ADJECTIVES], THEMED = THEMES_ITALIAN.map(({ words }) => words);
 const KIND_OF = new Map([...NOUNS.map((w) => [w.de, 'Nomen']), ...VERBS.map((w) => [w.de, 'Verb']), ...ADJECTIVES.map((w) => [w.de, 'Adjektiv'])]);
 
 function rounds(subject, grade, count = 60) {
@@ -78,7 +79,8 @@ test('no kind of sorting comes before the tasks have begun with it', () => {
 test('English and Italian sort a word to its translation, with wrong bins of the same kind', () => {
     for (const [subject, field, grade, words] of [['english', 'en', 3, FIRST], ['english', 'en', 5, [...FIRST, ...MORE_WORDS.flat().filter((word) => (word.from ?? 1) <= 5)]],
         ['english', 'en', 7, MORE_WORDS.flat().filter((word) => (word.from ?? 1) <= 7)], // no first words, none from grade 8
-        ['english', 'en', 13, MORE_WORDS.flat()], ['italian', 'it', 3, FIRST], ['italian', 'it', 9, FIRST]]) {
+        ['english', 'en', 13, MORE_WORDS.flat()], ['italian', 'it', 3, FIRST], ['italian', 'it', 4, FIRST],
+        ['italian', 'it', 9, [...FIRST, ...THEMED.flat().filter((word) => word.from <= 9)]]]) { // Italian keeps its first words, and has the themes up to the class
         const seen = new Set();
         for (const round of rounds(subject, grade)) {
             assertRound(round);
@@ -86,13 +88,13 @@ test('English and Italian sort a word to its translation, with wrong bins of the
                 const word = words.find((each) => each.de === item.word);
                 assert.ok(word, `${subject} grade ${grade}: ${item.word}`);
                 assert.equal(item.right, word[field]);
-                const list = [NOUNS, VERBS, ADJECTIVES, ...MORE_WORDS].find((each) => each.includes(word));
+                const list = [NOUNS, VERBS, ADJECTIVES, ...MORE_WORDS, ...THEMED].find((each) => each.includes(word));
                 for (const bin of item.bins) assert.ok(list.some((each) => each[field] === bin), `${item.word}: ${bin}`);
                 seen.add(item.word);
             }
         }
-        const usesMore = MORE_WORDS.flat().some((word) => seen.has(word.de));
-        assert.equal(usesMore, subject === 'english' && grade >= 5, `${subject} grade ${grade}`);
+        const usesMore = (subject === 'english' ? MORE_WORDS : THEMED).flat().some((word) => seen.has(word.de) && !FIRST.some((first) => first.de === word.de));
+        assert.equal(usesMore, grade >= 5, `${subject} grade ${grade}`);
     }
 });
 
