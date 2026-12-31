@@ -20,6 +20,13 @@ export function startPlace(stageWidth, stageHeight, { top = 0, right = 0, bottom
     };
 }
 
+/** The same place in a window of another shape, as when a phone is turned over: `from`, `to` = { width, height } in px. The dragon keeps its size beside the window's shorter side. */
+export function turnedOver(place, from, to) {
+    const shorter = ({ width, height }) => Math.min(width, height);
+    if (!(shorter(from) > 0 && shorter(to) > 0)) return place;
+    return { ...place, size: clamp((place.size * from.width * shorter(to)) / shorter(from) / to.width, MIN_SIZE, MAX_SIZE) };
+}
+
 /** The place after a drag by dx, dy (shares of the stage); the middle stays on the stage. */
 export function moved(place, dx, dy) {
     return { ...place, x: clamp(place.x + dx, 0, 1), y: clamp(place.y + dy, 0, 1) };

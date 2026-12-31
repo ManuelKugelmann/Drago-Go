@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { coverCrop, dragonBox, MAX_SIZE, MIN_SIZE, moved, photoSize, pinched, PHOTO_LONG_SIDE, START_PLACE, startPlace } from '../src/ar/frame.js';
+import { coverCrop, dragonBox, MAX_SIZE, MIN_SIZE, moved, photoSize, pinched, PHOTO_LONG_SIDE, START_PLACE, startPlace, turnedOver } from '../src/ar/frame.js';
 import { PHOTO_LOOKS, PHOTO_TEXT } from '../src/data/photo.js';
 import { MOODS } from '../src/data/dragonMoods.js';
 
@@ -69,6 +69,16 @@ test('at the start all of the dragon is on the stage, whatever its shape', () =>
         assert.ok(box.y >= 0 && box.y + box.height <= height * 1.02 && box.x >= 0, `${width} x ${height}`);
     }
     assert.deepEqual(startPlace(0, 0), { ...START_PLACE });
+});
+
+test('a phone turned over keeps the dragon as large as the child has made it', () => {
+    const upright = { width: 360, height: 640 }, lying = { width: 640, height: 360 }, place = { x: 0.3, y: 0.7, size: 0.9 }, turned = turnedOver(place, upright, lying);
+    near(turned.size * lying.width, place.size * upright.width);
+    assert.deepEqual([turned.x, turned.y], [0.3, 0.7]);
+    near(turnedOver(turned, lying, upright).size, place.size);
+    near(turnedOver(place, upright, { width: 720, height: 1280 }).size, place.size); // twice as large a window, twice as large a dragon
+    assert.equal(turnedOver({ ...place, size: MIN_SIZE }, upright, lying).size, MIN_SIZE);
+    assert.equal(turnedOver(place, { width: 0, height: 0 }, lying), place);
 });
 
 test('at the start the dragon stands where no sign and no button lies on it', () => {

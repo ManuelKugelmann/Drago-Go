@@ -11,7 +11,7 @@ import { zoomOf } from '../games/zoom.js';
 import { kitMark } from '../kit/kit.js';
 import { asSignpost } from '../signpost.js';
 import { cameraBackdrop, FRONT, hasCamera } from './camera.js';
-import { moved, pinched, START_PLACE, startPlace } from './frame.js';
+import { moved, pinched, START_PLACE, startPlace, turnedOver } from './frame.js';
 import { takePhoto } from './snapshot.js';
 
 const FILE_NAME = 'drachenfoto.jpg';
@@ -69,7 +69,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         screen.append(stage, header, say, tools);
         asSignpost(back);
 
-        let place = { ...START_PLACE }, camera = null, shown = null, facing = 'right';
+        let place = { ...START_PLACE }, own = null /* where the child has put it, and in how large a window */, camera = null, shown = null, facing = 'right';
         const live = mountDragon(holder, dragon, { mood: PHOTO_LOOKS[0].mood, pose: PHOTO_LOOKS[0].pose, facing, growth });
 
         function layout() {
@@ -78,6 +78,11 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
             holder.style.width = `${place.size * 100}%`;
         }
         layout();
+        function put(next, { width, height }) {
+            place = next;
+            own = { place, width, height };
+            layout();
+        }
 
         document.body.append(screen);
         // the looks: the same dragon in small, in a row on a shelf
@@ -117,14 +122,13 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
             const box = stage.getBoundingClientRect();
             const far = fingers.size === 2 ? spread() : 0;
             fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-            if (fingers.size === 1) { place = moved(place, (event.clientX - before.x) / box.width, (event.clientY - before.y) / box.height); hand.stop(); }
-            else if (far > 0) place = pinched(place, spread() / far);
-            layout();
+            if (fingers.size === 1) { put(moved(place, (event.clientX - before.x) / box.width, (event.clientY - before.y) / box.height), box); hand.stop(); }
+            else if (far > 0) put(pinched(place, spread() / far), box);
         });
         const lift = (event) => fingers.delete(event.pointerId);
         stage.addEventListener('pointerup', lift);
         stage.addEventListener('pointercancel', lift);
-        stage.addEventListener('wheel', (event) => { event.preventDefault(); place = pinched(place, Math.exp(-event.deltaY / WHEEL)); layout(); }, { passive: false });
+        stage.addEventListener('wheel', (event) => { event.preventDefault(); put(pinched(place, Math.exp(-event.deltaY / WHEEL)), stage.getBoundingClientRect()); }, { passive: false });
 
         function cameraOff() {
             camera?.stop();
@@ -216,6 +220,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
 
         back.addEventListener('click', () => {
             document.removeEventListener('visibilitychange', hidden);
+            window.removeEventListener('resize', settle);
             hand.stop();
             cameraOff();
             forget();
@@ -223,13 +228,18 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
             screen.remove();
             done();
         });
-        const beside = window.matchMedia(BESIDE).matches, box = tools.getBoundingClientRect();
-        place = startPlace(stage.clientWidth, stage.clientHeight, {
-            top: beside ? 0 : say.offsetTop + say.offsetHeight,
-            right: beside ? stage.clientWidth - box.left : 0,
-            bottom: beside ? 0 : stage.clientHeight - box.top,
-        });
-        layout();
+        // where nothing lies on it, or where the child has put it; the same when the phone is turned over
+        function settle() {
+            const beside = window.matchMedia(BESIDE).matches, box = tools.getBoundingClientRect(), width = stage.clientWidth, height = stage.clientHeight;
+            place = own ? turnedOver(own.place, own, { width, height }) : startPlace(width, height, {
+                top: beside ? 0 : say.offsetTop + say.offsetHeight,
+                right: beside ? width - box.left : 0,
+                bottom: beside ? 0 : height - box.top,
+            });
+            layout();
+        }
+        settle();
+        window.addEventListener('resize', settle);
         hand.show(() => (shown || (asked && !camera) ? null : drag())); // not while something else is to be read
         back.focus({ preventScroll: true });
     });
