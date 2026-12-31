@@ -72,6 +72,7 @@ input, .about { -webkit-user-select: text; user-select: text; }
 h1, h2, h3, p { text-wrap: balance; }
 
 [hidden] { display: none !important; }
+[data-broken] { visibility: hidden; } /* unpainted.js */
 
 /* `border: 0` in a rule of its own takes the painted frame away again: see-through buttons, pieces of a game */
 button {

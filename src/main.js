@@ -20,6 +20,7 @@ import { seasonsNow } from './season.js';
 import { setSound, soundOn, startSound } from './sound.js';
 import { hillAt } from './start/between.js';
 import { hangHill } from './start/painting.js';
+import './unpainted.js';
 import './start/start.css';
 import { wasPlaying, watchUpdates } from './update.js';
 

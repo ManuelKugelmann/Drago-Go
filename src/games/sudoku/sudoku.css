@@ -4,7 +4,7 @@
 
 /* the sheet takes the room that is left over the stones */
 .sudoku-place { flex: 1 1 0; width: 100%; min-height: 172px; max-height: 420px; container-type: size; display: grid; place-items: center; }
-.sudoku-sheet { box-sizing: border-box; width: min(100cqw, 100cqh); aspect-ratio: 1; padding: 4%; background: url(/art/boards/sheet.webp) center / 100% 100% no-repeat; }
+.sudoku-sheet { box-sizing: border-box; width: min(100cqw, 100cqh); aspect-ratio: 1; padding: 4%; background: url(/art/boards/sheet.webp) center / 100% 100% no-repeat, linear-gradient(#e3cda0, #e3cda0) center / 90% 90% no-repeat; }
 .sudoku-sheet::before { width: 34px; height: 34px; }
 .sudoku-sheet::after { width: 28px; height: 28px; }
 .sudoku-board { width: 100%; height: 100%; box-sizing: border-box; container-type: inline-size; display: grid; grid-template: repeat(var(--size), minmax(0, 1fr)) / repeat(var(--size), minmax(0, 1fr)); border: 2.5px solid var(--written); border-radius: 3px; user-select: none; -webkit-user-select: none; }
@@ -30,7 +30,7 @@
 .sudoku-keys { flex: none; width: min(100%, 400px); display: grid; grid-template-columns: repeat(var(--size), minmax(0, 1fr)); gap: 8px 6px; justify-items: center; }
 .game .sudoku-keys [data-value] {
     width: min(100%, 66px); aspect-ratio: 1; min-width: 0; min-height: 48px; padding: 0 0 4%; border: 0; border-radius: 12px; box-shadow: none; color: #2d1a0e; font-size: 28px; font-weight: 700; line-height: 1;
-    background: var(--slab) center / contain no-repeat; filter: drop-shadow(1px 4px 2px rgb(20 26 10 / 0.5)); transition: opacity 0.25s;
+    background: var(--slab) center / contain no-repeat, radial-gradient(circle closest-side, #cdbf9f 80%, transparent 82%); filter: drop-shadow(1px 4px 2px rgb(20 26 10 / 0.5)); transition: opacity 0.25s;
 }
 .sudoku-keys [data-slab='1'] { --slab: url(/art/boards/slab-1.webp); }
 .sudoku-keys [data-slab='2'] { --slab: url(/art/boards/slab-2.webp); }

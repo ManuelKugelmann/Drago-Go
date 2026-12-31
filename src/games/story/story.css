@@ -1,5 +1,6 @@
 /* "Drachengeschichten": the page of the open book (ground-page.webp) and what stands on it. Upright one page, in a wide window both. */
 .game:has(.story) { --page-ink: #37261a; }
+.game:has(.story):not(.game-over, .game-asked) { --ground: #e8ddbf; } /* the colour of the paper, while its painting is on the way */
 /* as wide and as high as the paper in the picture, whatever the window shows of it */
 .story { position: relative; width: min(100%, 47.5 * var(--vh)); margin-bottom: calc(4 * var(--vh)); flex: 1; min-height: 0; perspective: 1400px; color: var(--page-ink); }
 .story-page { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; }
