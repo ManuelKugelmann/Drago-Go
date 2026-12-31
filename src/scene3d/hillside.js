@@ -109,7 +109,7 @@ export async function createHillside(canvas, { light, plants: grown, arts = [], 
         stage.mesh('ground', groundMesh(height, { left: -reach, right: reach, near: NEAR, far: beyond, step: form?.step, rowsAt: form?.rowsAt, tile: GRASS.tile, paint: painted(GRASS) }), pictures.get(GRASS.ground));
         layFar();
         planted = new Set();
-        plants.forEach((one, i) => plant(`plant${i}`, one));
+        plants.forEach((one, i) => plant(`plant${i}`, low ? { ...one, ...one.low } : one));
         laid(land);
         for (const key of before) if (!planted.has(key)) for (const one of [key, `shadow-${key}`]) stage.remove(one); // a window of another shape has other plants
     }
