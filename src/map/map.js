@@ -43,7 +43,7 @@ import { arrive } from '../motion.js';
 import { darken, lighten } from '../kit/darkness.js';
 import { seasonIn } from '../season.js';
 import { loadThings } from '../base/painted.js';
-import { distanceMeters, offset, towards } from './geo.js';
+import { besides, distanceMeters, offset } from './geo.js';
 import { childsEveningNow, sleepinessNow } from '../care/evening.js';
 import { awayNow, cameBack } from '../care/exploring.js';
 import { EVENING } from '../data/evening.js';
@@ -253,10 +253,10 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const count = await load('food', START_FOOD);
         showFood(count);
     });
-    /** Has a goal come nearer, one of the dragons says so as soon as nothing lies on top of the map. */
+    /** Has a goal come nearer, one of the dragons says so as soon as nothing lies on top of the map. The first friend only says where it lives: one thing after the other. */
     function tellGoal() {
         const words = inEncounter || document.hidden || topScreen() ? null : goalNews();
-        if (words) toast(friends.length ? `${friends[Math.floor(Math.random() * friends.length)].name}: ${words}` : words, 5000);
+        if (words && !firstFriend) toast(friends.length ? `${friends[Math.floor(Math.random() * friends.length)].name}: ${words}` : words, 5000);
     }
 
     /** A new child's portals sleep until there are stars enough. */
@@ -462,7 +462,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         if (!byTaps() && me && !gap && event?.pointerType === 'mouse') toast(LOCATED_TEXT);
         if (!byTaps() || !me) return false;
         if (land.taps && ++tapped === KNOWS_TAPS) refreshHint();
-        const to = reachable(me, towards(me, place, gap));
+        const to = reachable(me, gap ? besides(me, place, gap) : place);
         setPlace(gap ? to : ashore(view, me, to)); // a dragon out on the lake is reached all the same
         return true;
     }

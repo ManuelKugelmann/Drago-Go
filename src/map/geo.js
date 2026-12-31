@@ -1,5 +1,6 @@
 // Pure geo maths (no DOM): distance, map tiles, circle as polygon.
 const EARTH_RADIUS_M = 6371008.8;
+const ASIDE = 40; // degrees round a place from the straight way to it
 const rad = (deg) => (deg * Math.PI) / 180;
 const deg = (r) => (r * 180) / Math.PI;
 
@@ -29,6 +30,13 @@ export function towards(from, to, gap) {
     const way = distanceMeters(from, to);
     const share = way > gap ? 1 - gap / way : 0;
     return { lat: from.lat + (to.lat - from.lat) * share, lon: from.lon + (to.lon - from.lon) * share };
+}
+
+/** Where somebody stops who walks up to a place: gap metres from it and a little to its left, so that it is seen beside them and not behind them; the start itself when it is nearer than that. */
+export function besides(from, to, gap) {
+    if (distanceMeters(from, to) <= gap) return { lat: from.lat, lon: from.lon };
+    const across = Math.cos(rad(to.lat)), back = Math.atan2((from.lon - to.lon) * across, from.lat - to.lat);
+    return offset(to, gap, deg(back) + ASIDE);
 }
 
 /** Point at distance meters and bearing (degrees, 0 = north) from start. */

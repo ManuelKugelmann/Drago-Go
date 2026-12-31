@@ -1,7 +1,7 @@
 // Geo maths, deterministic spawning and terrain -> category.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { towards, distanceMeters, offset, pointOfTile, tileAt } from '../src/map/geo.js';
+import { besides, towards, distanceMeters, offset, pointOfTile, tileAt } from '../src/map/geo.js';
 import { DURATION_MS, MAX_PER_TILE, ZOOM, spawnsAround, spawnsInTile } from '../src/map/spawn.js';
 import { categoryFromTerrain, followsTerrain, TERRAIN_SHARE } from '../src/map/terrain.js';
 
@@ -542,4 +542,14 @@ test('walking up to a thing stops short of it', () => {
     assert.ok(Math.abs(distanceMeters(PLACE, near) - 170) < 0.5);
     assert.deepEqual(towards(PLACE, offset(PLACE, 10, 0), 30), PLACE);
     assert.ok(distanceMeters(towards(PLACE, tree, 0), tree) < 0.01);
+});
+
+test('who walks up to a dragon stops with it ahead to the right, never behind the pin', () => {
+    const bearing = (a, b) => (Math.atan2((b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180), b.lat - a.lat) * 180) / Math.PI;
+    for (const way of [0, 70, 200, 315]) {
+        const dragon = offset(PLACE, 200, way), stop = besides(PLACE, dragon, 30), right = (bearing(stop, dragon) - bearing(PLACE, stop) + 540) % 360 - 180;
+        assert.ok(Math.abs(distanceMeters(stop, dragon) - 30) < 0.5);
+        assert.ok(right > 35 && right < 60, `${way}: ${right}`);
+    }
+    assert.deepEqual(besides(PLACE, offset(PLACE, 10, 0), 30), PLACE);
 });
