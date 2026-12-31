@@ -2,7 +2,7 @@
 // sharply the corner that everybody cuts. Only for the eye: the ways and what is asked about them stay as land.js made them. Pure, and without chance: a
 // crossing looks the same every time its map is painted, by where it lies.
 
-export const PLACE = 0.07;       // units from the middle of a trodden place to its outline, where that comes nearest
+export const PLACE = { path: 0.07, road: 0.095 }; // units from the middle of a trodden place to its outline, where that comes nearest; on a road, which is wider
 const DENT = [0.16, 0.09];       // so much of that its outline goes in and out, twice and three times round
 const WIDE = 1.9;                // radians: ways that part wider than this leave no corner to cut
 const SHARPEST = Math.PI / 4;    // closer together no two ways leave a crossing (NARROW in land.js)
@@ -44,7 +44,7 @@ function cornerOf(node, id, one, other, apart, nth) {
 }
 
 /**
- * land: of land.js. least: units its outline keeps from its middle at least, if that is more than PLACE (a small map: so it is seen and found by a finger).
+ * land: of land.js. least: units its outline keeps from its middle at least on a path, if that is more than PLACE (a small map: so it is seen and found by a finger).
  * -> [{ id, place: { road, outline }, corners: [{ road, outline }] }], outlines as closed rows of { x, y }; road: all ways there are roads, drawn in their colour
  */
 export function junctionsOf(land, least = 0) {
@@ -54,6 +54,7 @@ export function junctionsOf(land, least = 0) {
             const other = leaves[(nth + 1) % leaves.length], apart = (other.turn - one.turn + Math.PI * 2) % (Math.PI * 2) || Math.PI * 2;
             return apart < WIDE ? [cornerOf(node, id, one, other, apart, nth)] : [];
         });
-        return { id, place: { road: leaves.every(({ way }) => way.road), outline: placeOf(node, Math.max(PLACE, least) / (1 - DENT[0] - DENT[1])) }, corners };
+        const kind = leaves.some(({ way }) => way.road) ? 'road' : 'path';
+        return { id, place: { road: leaves.every(({ way }) => way.road), outline: placeOf(node, Math.max(PLACE[kind], (least * PLACE[kind]) / PLACE.path) / (1 - DENT[0] - DENT[1])) }, corners };
     });
 }

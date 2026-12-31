@@ -10,7 +10,7 @@ const INK = '#4c3826', PAPER = '#fdf5dc';
 const UNIT = [62, 112], PLACES = 19;   // px between two crossings at least and at most; so many of these squares fill a window if they can
 const CLOSEST = 48, FEWEST = 12.5;      // in a very small window they stand closer, never closer than a finger is wide: fewer squares hold no net of ways
 const SHADED = 3;                      // px of the window for one point of the colours
-const PLACE_PX = 5;                    // px from the middle of a crossing to the outline of its trodden place at least
+const PLACE_PX = 6;                    // px from the middle of a crossing to the outline of its trodden place at least
 const LIGHT = [-0.62, -0.62];          // where it comes from
 const ROOFS = ['#b5573c', '#a34a35', '#c06a45', '#8f5a48'], FIELDS = [['#e6cf86', '#cdae5f'], ['#c9cf83', '#a9b063'], ['#dcb878', '#bf9553']];
 

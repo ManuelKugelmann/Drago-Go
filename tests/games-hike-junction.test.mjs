@@ -15,9 +15,9 @@ test('every crossing has a trodden place: it is seen and found, never round, and
         assert.deepEqual(worn.map(({ id }) => id), [...land.nodes.keys()]);
         assert.deepEqual(junctionsOf(land), worn, 'no chance in it');
         for (const { id, place } of worn) {
-            const node = land.nodes.get(id), far = place.outline.map((point) => gap(node, point));
-            assert.ok(Math.min(...far) >= PLACE - 1e-9 && Math.max(...far) < 0.13, `${Math.min(...far)} .. ${Math.max(...far)}`);
-            assert.ok(Math.max(...far) - Math.min(...far) > PLACE * 0.2, 'a disc');
+            const node = land.nodes.get(id), far = place.outline.map((point) => gap(node, point)), least = PLACE[land.near.get(id).some(({ way }) => way.road) ? 'road' : 'path'];
+            assert.ok(Math.min(...far) >= least - 1e-9 && Math.max(...far) < 0.17, `${Math.min(...far)} .. ${Math.max(...far)}`); // nothing else stands nearer than 0.2
+            assert.ok(Math.max(...far) - Math.min(...far) > least * 0.2, 'a disc');
             assert.equal(place.road, land.near.get(id).every(({ way }) => way.road));
         }
         for (const { id, place } of junctionsOf(land, 0.11)) assert.ok(Math.min(...place.outline.map((point) => gap(land.nodes.get(id), point))) >= 0.11 - 1e-9, 'a small map asks for larger places');
