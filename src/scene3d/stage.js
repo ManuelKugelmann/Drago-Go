@@ -67,16 +67,23 @@ uniform vec3 u_from_up, u_from_down, u_from_left, u_from_right;
 uniform vec4 u_haze; // colour of the air and how much of it lies over the picture
 uniform float u_glow; // 1: the picture is light and only makes brighter what lies behind it
 uniform vec4 u_foot; // share of its height, wobbles across, softness: over so much of it it runs out into the ground, not in a straight line; below the last share nothing is seen of it
+uniform float u_blades; // it stands in grass: so many blades before its foot, from one side to the other
 ${LIT}
 ${SHINE}
 ${TURNING}
 varying vec2 v_uv;
 varying vec3 v_at;
+/** How much of this spot a row of blades hides. x: which blade; up: 0 at their roots, 1 where the highest one ends. Each has its own height, higher and lower ones stand together, and leans its own way. */
+float blade(float x, float up) {
+    float one = floor(x), left = 1.0 - up / (0.2 + (0.5 + 0.3 * sin(one * 0.83)) * fract(one * 0.618)), aside = (fract(one * 0.755 + 0.4) - 0.5) * 0.8 * (1.0 - left) * (1.0 - left);
+    return left <= 0.0 ? 0.0 : 1.0 - smoothstep(0.32 * left, 0.32 * left + 0.16, abs(fract(x) - 0.5 - aside));
+}
 void main() {
     vec4 color = texture2D(u_picture, v_uv, -0.5); // a little sharper than the copies would be
     if (u_foot.x > 0.0) {
-        float across = v_uv.x * u_foot.y, tuft = 0.5 + 0.3 * sin(across) + 0.2 * sin(across * 2.7 + 1.3);
-        color *= smoothstep(0.0, u_foot.z, (1.0 - v_uv.y - u_foot.w) / u_foot.x - tuft * (1.0 - u_foot.z));
+        float up = (1.0 - v_uv.y - u_foot.w) / u_foot.x, across = v_uv.x * u_foot.y, tuft = 0.5 + 0.3 * sin(across) + 0.2 * sin(across * 2.7 + 1.3);
+        if (u_blades > 0.0) { if (up < 1.0) color *= smoothstep(0.0, 0.3, up) * (1.0 - max(blade(v_uv.x * u_blades, up), blade(v_uv.x * u_blades * 0.7 + 3.4, up * 1.3))); }
+        else color *= smoothstep(0.0, u_foot.z, up - tuft * (1.0 - u_foot.z));
     }
     if (color.a < 0.02) discard;
     if (u_season.x + u_season.y + u_season.z > 0.0) color.rgb = inSeason(color.rgb, color.a, u_season.w);
@@ -180,6 +187,7 @@ void main() {
 }`;
 
 const NO_PICTURE = ['round', 'tint'];
+const BLADES = 24; // of grass before the foot of a thing, on each of the world's units
 const NO_FORMS = [0, 0, 0, 0], STEP_PX = 1.5; // how far apart in the picture two spots are that make a slope
 const EVEN = Object.fromEntries(['up', 'down', 'left', 'right'].map((side) => [side, [1, 1, 1]]));
 const PLAIN = [1, 1, 1, 0], lightFrom = ([r, g, b, faded = 0]) => [r, g, b, faded];
@@ -448,7 +456,8 @@ export function createStage(canvas, { patient = false } = {}) {
             tell('u_lies', eyeX, eyeY, eyeZ, one.lies ? 1 : 0);
             if (misty) tell('u_haze', air.color[0], air.color[1], air.color[2], airAt(air, depth, one.at[0], one.at[2])); else tell('u_haze', one.haze[0], one.haze[1], one.haze[2], one.haze[3]);
             tell('u_glow', one.glow);
-            gl.uniform4f(sheetProgram.uniform('u_foot'), one.foot / one.height, one.width * (one.tufts ? 34 : 9), one.tufts ? 0.35 : one.soft, one.cut);
+            gl.uniform4f(sheetProgram.uniform('u_foot'), one.foot / one.height, one.width * 9, one.soft, one.cut);
+            tell('u_blades', one.tufts ? Math.abs(one.width) * BLADES : 0);
             const lit = one.glow ? PLAIN : one.light ?? light, now = one.grown ? season : SUMMER;
             tell('u_light', lit[0], lit[1], lit[2], lit[3]);
             tell('u_much', formed && one.form ? forms.how[0] : 0);
