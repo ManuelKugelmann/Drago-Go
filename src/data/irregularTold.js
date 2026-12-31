@@ -47,7 +47,7 @@ const TOLD = `go: We ___ to the zoo last Sunday.
     spend: We ___ a week in Scotland last year.
     throw: He ___ the ball over the fence yesterday.
     win: Our team ___ the match last Friday.
-    understand: I ___ nothing in yesterday’s lesson.
+    understand: I ___ nothing in the lesson yesterday.
     hold: I ___ a baby rabbit yesterday.
     sell: They ___ their old car last month.
     get: I ___ a letter from Canada yesterday.
@@ -65,13 +65,13 @@ const TOLD = `go: We ___ to the zoo last Sunday.
     lend: Emma ___ me her guitar last week.
     wake: The storm ___ us up last night.
     steal: Somebody ___ her bike last week.
-    shake: They ___ hands after yesterday’s match.
+    shake: They ___ hands after the match yesterday.
     bite: A mosquito ___ me last night.
     feed: We ___ the ducks yesterday.
     fight: Two cats ___ in our garden last night.
     stick: I ___ a stamp on the letter yesterday.
     blow: The wind ___ my hat away yesterday.
-    mean: I ___ it as a joke yesterday.
+    mean: Sorry, I ___ to call you last night.
     lay: The hens ___ ten eggs yesterday.
     rise: The river ___ by two metres last week.
     tear: I ___ my new jeans yesterday.
@@ -81,8 +81,8 @@ const TOLD = `go: We ___ to the zoo last Sunday.
     dig: The dog ___ a hole in the lawn yesterday.
     deal: We ___ with that problem last week.
     forgive: She ___ him years ago.
-    swear: He ___ to tell the truth yesterday.
-    flee: Thousands ___ from the fires last summer.
+    swear: Last night he ___ to keep our secret.
+    flee: The mouse ___ from the cat last night.
     seek: They ___ shelter from the rain yesterday.
     spread: The news ___ quickly yesterday.
     overcome: He ___ his fear of dogs last year.

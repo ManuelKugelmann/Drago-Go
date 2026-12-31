@@ -187,7 +187,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     let land = test ? landOf(test) : OUTSIDE, outsideAt = null, tapped = 0;
     let works = null; // what is built in the valleys
     const foundValleys = createFoundValleys((text, ms) => toast(text, ms), (id) => {
-        const wish = works?.wishOf(id);
+        const wish = allSleep() ? null : works?.wishOf(id); // at night nobody there is awake to wish for something, and none of the child's own could ask the sums
         if (!wish) return;
         toast(wish.said, 6000);
         view.lookTo(wish.place);

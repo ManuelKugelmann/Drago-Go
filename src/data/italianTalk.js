@@ -12,7 +12,7 @@ const ROWS = {
         Chi è?=Wer ist das? | È mio fratello.=Das ist mein Bruder. | È una mela. | È rosso.`,
     4: `Che giorno è oggi?=Welcher Tag ist heute? | È lunedì.=Es ist Montag. | È rosso. | È un gatto.
         Ti piace la pizza?=Magst du Pizza? | Sì, mi piace.=Ja, ich mag sie. | Sì, ti piace. | Sì, sto bene.
-        Hai un cane?=Hast du einen Hund? | No, ho un gatto.=Nein, eine Katze. | No, è un gatto. | No, sono un gatto.
+        Hai un cane?=Hast du einen Hund? | No, ho un gatto.=Nein, ich habe eine Katze. | No, sei un gatto. | No, sono un gatto.
         Quanto fa due più tre?=Wie viel ist 2 + 3? | Cinque.=Fünf. | Quattro. | Sei.
         Di dove sei?=Woher kommst du? | Sono di Monaco.=Ich bin aus München. | Vado a Monaco. | Sono a scuola.
         Dov’è il gatto?=Wo ist die Katze? | Sotto il tavolo.=Unter dem Tisch. | Alle tre. | È nero.`,
@@ -20,7 +20,7 @@ const ROWS = {
         Quando vieni?=Wann kommst du? | Alle tre.=Um drei Uhr. | A scuola. | Sono le tre.
         Con chi giochi?=Mit wem spielst du? | Con Anna.=Mit Anna. | Con la palla. | A casa.
         Che tempo fa?=Wie ist das Wetter? | Piove.=Es regnet. | Alle due. | Sto bene.
-        Vuoi un gelato?=Möchtest du ein Eis? | Sì, grazie!=Ja, danke! | Sì, è un gelato. | Sì, alle due.
+        Vuoi un gelato?=Möchtest du ein Eis? | Sì, grazie!=Ja, danke! | Sì, è un gelato. | Sì, ho un gelato.
         Che cosa fai?=Was machst du? | Leggo un libro.=Ich lese ein Buch. | Sono le due. | È un libro.`,
     6: `Quanto costa?=Wie viel kostet das? | Due euro.=Zwei Euro. | Due ore. | Due anni.
         Parli italiano?=Sprichst du Italienisch? | Sì, un po’.=Ja, ein bisschen. | Sì, due euro. | Sì, a Roma.

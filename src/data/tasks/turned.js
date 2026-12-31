@@ -22,7 +22,7 @@ export function colourDayBack(rows, alone = {}) {
 }
 
 const LONGEST = 18; // letters of an answer
-const CLOSE = [['Bis bald', 'Bis später'], ['Natürlich!', 'Einverstanden'], ['Gern geschehen', 'Kein Problem'], ['Schönen Abend!', 'Guten Abend'], ['Gern geschehen', 'Natürlich!']]; // never beside each other: either could be meant
+const CLOSE = [['Bis bald', 'Bis später'], ['Natürlich!', 'Einverstanden'], ['Gern geschehen', 'Kein Problem'], ['Schönen Abend!', 'Guten Abend'], ['Gern geschehen', 'Natürlich!'], ['Guten Abend', 'Auf Wiedersehen'], ['Es ist mir egal', 'Kein Problem']]; // never beside each other: either could be meant
 const mark = (text) => (/[?!]$/.exec(text) ?? [''])[0], STEP = 5; // through the list, for other answers
 /** rows: { word: 'Guten Morgen', forms: ['buongiorno', 'buonanotte', 'buonasera'] } -> "Was heißt „buongiorno“ auf Deutsch?"; the wrong answers are what those two mean, or other phrases of that kind for the class. */
 export function phrasesBack(rows) {
