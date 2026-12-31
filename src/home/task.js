@@ -13,7 +13,7 @@ import { TALL, frameFor, isWide } from '../encounter/frame.js';
 import { TAIL, hangBubble, standLive } from '../encounter/lay.js';
 import { lightOf, weathered } from '../encounter/light.js';
 import { placeOf } from '../encounter/place.js';
-import { blend } from '../map/three/sunlit.js';
+import { blendLight } from '../map/three/sunlit.js';
 import { FAIR } from '../map/weather.js';
 import { buildScene, dress, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
@@ -60,7 +60,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
             </div>
             <div class="world-bubble encounter-bubble"><p class="world-says" role="status"></p></div>`;
         const $ = (selector) => sheet.querySelector(selector);
-        const { id, vaulted } = placeOf(scene), hour = blend(time, (name) => lightOf(id, name, weather)), light = weathered(hour, weather), place = buildScene(id, light, vaulted);
+        const { id, vaulted } = placeOf(scene), hour = blendLight(time, (name) => lightOf(id, name, weather)), light = weathered(hour, weather), place = buildScene(id, light, vaulted);
         if (season) dress(place, { light, season });
         const holder = $('.encounter-picture'), bubble = $('.encounter-bubble');
         const panel = createTaskPanel({ subject: friend.subject, grade, only, onAnswer: answered });

@@ -1,7 +1,7 @@
 // The light in a level: the hour outside, the dimness of a cave, and pools of light around the dragon and all that glows.
 // It is painted small and laid over the finished picture, which it multiplies. How strong it is: src/data/light.js.
 import { ADVENTURE_LIGHTS, LIGHTS, NIGHTS } from '../data/light.js';
-import { blend } from '../map/three/sunlit.js';
+import { blend, blendLight } from '../map/three/sunlit.js';
 
 const COARSE = 8; // CSS px to one of its points: light has no edges
 
@@ -9,7 +9,7 @@ const named = (theme, time) => ADVENTURE_LIGHTS[theme === 'cave' ? 'cave' : them
 const DAY = { dark: [1, 1, 1], pool: { reach: ADVENTURE_LIGHTS.dusk.pool.reach, color: [1, 1, 1] } }; // full day as a light that changes nothing, for what lies between it and dusk
 /** dark: of darkNow() in sunset.js, or 'day', 'dusk', 'night'. -> { dark, pool }, gliding from one hour to the next, or null where it is full day. Pure. */
 export function lightOf(theme, dark) {
-    const light = blend(dark, (time) => named(theme, time) ?? DAY);
+    const light = (theme === 'cave' ? blend : blendLight)(dark, (time) => named(theme, time) ?? DAY);
     return light === DAY ? null : light;
 }
 

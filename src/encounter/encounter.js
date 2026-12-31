@@ -22,7 +22,7 @@ import { sightsOf } from '../motion-steps.js';
 import { extentsOf, standOf } from '../dragons/extents.js';
 import { speak } from '../dragons/speech.js';
 import { emit } from '../events.js';
-import { blend } from '../map/three/sunlit.js';
+import { blendLight } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
 import { SUMMER } from '../map/three/seasons.js';
 import { FAIR } from '../map/weather.js';
@@ -103,7 +103,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             <div class="world-wishes"></div>
             <button type="button" class="encounter-done" hidden>Juhu!</button>`;
         const $ = (selector) => sheet.querySelector(selector);
-        const light = weathered(blend(time, (name) => lightOf(id, name, weather)), weather); // the light glides from day to dusk to night (sunset.js); a name of the three is taken as it is
+        const light = weathered(blendLight(time, (name) => lightOf(id, name, weather)), weather); // the light glides from day to dusk to night (sunset.js); a name of the three is taken as it is
         groundSigns(sheet, id, light);
         const place = buildScene(id, light, vaulted); // the flat picture: until the stage is there, and wherever it cannot be
         const withCamera = () => place.classList.contains('with-camera');

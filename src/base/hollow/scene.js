@@ -18,7 +18,7 @@ import { VIEW } from '../../hatch/shell.js';
 import { farAt, netMesh, placeOf, unpackFar } from '../../kit/net.js';
 import { eyeOn, pixelsAcross } from '../../kit/pan.js';
 import { shadow, shineOf } from '../../kit/soft.js';
-import { blend, nameOf } from '../../map/three/sunlit.js';
+import { blend, blendLight, nameOf } from '../../map/three/sunlit.js';
 import { pieceOf, sunlight } from '../../parallax/valleySun.js';
 import { fitted, sceneRatio } from '../../scene3d/fitted.js';
 import { windowCamera } from '../../scene3d/maths.js';
@@ -343,7 +343,7 @@ export async function createHollowScene(canvas) {
         egg(picture) { if (egg) stage?.remove('egg'); egg = picture; news += 1; },
         relief: () => relief,
         news: () => news,
-        hour(dark) { light = blend(dark, (name) => LIGHTS[name]); stage?.light(light.place); lamps = dark; shineSuns(); lightCaverns(); hangSigns(); },
+        hour(dark) { light = blendLight(dark, (name) => LIGHTS[name]); stage?.light(light.place); lamps = dark; shineSuns(); lightCaverns(); hangSigns(); },
         draw({ camera, aside = [0, 0], seconds = 0, still = false }) {
             if (!stage || !world) return;
             onScreen.fit();

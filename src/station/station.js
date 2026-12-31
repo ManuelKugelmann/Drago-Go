@@ -20,7 +20,7 @@ import { gripPicture } from '../kit/grip.js';
 import { createNearer } from '../kit/nearer.js';
 import { speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
-import { blend, nameOf } from '../map/three/sunlit.js';
+import { blendLight, nameOf } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
 import { arrive } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
@@ -50,7 +50,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         header.append(title, back);
         speaks(says);
         asSignpost(back);
-        const dark = darkNow(), time = nameOf(dark), light = blend(dark, (name) => LIGHTS[name]);
+        const dark = darkNow(), time = nameOf(dark), light = blendLight(dark, (name) => LIGHTS[name]);
         lightSigns(screen, dark);
         hangLights(screen, { place: light.place, dragon: light.dragon, things: light.things });
         screen.dataset.time = time;

@@ -10,7 +10,7 @@ import { fitWords } from '../fit-words.js';
 import { greeter } from '../greeter.js';
 import { signsFor } from '../kit/grounded.js';
 import { speaks } from '../kit/speaks.js';
-import { blend } from '../map/three/sunlit.js';
+import { blendLight } from '../map/three/sunlit.js';
 import { hangLights } from '../parallax/light.js';
 import { createMeadow } from './meadow.js';
 import { asSignpost } from '../signpost.js';
@@ -40,7 +40,7 @@ export function openAsking() {
         <div class="asking-world"></div>
         <div class="asking-head"><div class="asking-say"><h2 id="asking-title"></h2><p role="status"></p></div></div>`;
     setArt(panel, 'encounter-meadow');
-    const dark = darkNow(), light = blend(dark, (name) => LIGHTS[name]);
+    const dark = darkNow(), light = blendLight(dark, (name) => LIGHTS[name]);
     hangLights(panel, { signs: signsFor('meadow', light), place: light.place, dragon: light.dragon });
     panel.style.setProperty('--hour', hourColour(dark));
     const spot = panel.querySelector('.asking-dragon'), bubble = panel.querySelector('.asking-say'), $world = () => panel.querySelector('.asking-world');

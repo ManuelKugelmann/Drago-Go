@@ -19,7 +19,7 @@ import { appear } from '../kit/appear.js';
 import { reply } from '../kit/reply.js';
 import { mouthIn, speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
-import { blend } from '../map/three/sunlit.js';
+import { blendLight } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
 import { smooth } from '../scene3d/ground.js';
 import { createHillside } from '../scene3d/hillside.js';
@@ -57,7 +57,7 @@ export async function openWell({ friend, grade, thirsty }) {
         reply(go);
         header.append(title, back);
         asSignpost(back);
-        const light = blend(dark, (name) => LIGHTS[name]);
+        const light = blendLight(dark, (name) => LIGHTS[name]);
         lightSigns(screen, dark);
         screen.append(canvas, spot, row, crank, out, header, says, go);
         document.body.append(screen);

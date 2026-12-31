@@ -14,7 +14,7 @@ import { glanceAt } from '../kit/glances.js';
 import { gripPicture } from '../kit/grip.js';
 import { createNearer } from '../kit/nearer.js';
 import { mouthIn, speaks } from '../kit/speaks.js';
-import { blend } from '../map/three/sunlit.js';
+import { blendLight } from '../map/three/sunlit.js';
 import { darkNow } from '../sunset.js';
 import { arrive } from '../motion.js';
 import { hangLights } from '../parallax/light.js';
@@ -38,7 +38,7 @@ export function openWays({ friend, travel }) {
         header.append(title, back);
         const words = speaks(says, () => mouthIn(spot, says));
         asSignpost(back);
-        const dark = darkNow(), light = blend(dark, (name) => LIGHTS[name]);
+        const dark = darkNow(), light = blendLight(dark, (name) => LIGHTS[name]);
         lightSigns(screen, dark);
         hangLights(screen, { place: light.place, dragon: light.dragon });
 

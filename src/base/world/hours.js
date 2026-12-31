@@ -1,6 +1,6 @@
 // The light of the hour inside a cavern, the same as everywhere outside (data/light.js). Pure.
 import { LIGHTS } from '../../data/light.js';
-import { blend } from '../../map/three/sunlit.js';
+import { blend, blendLight } from '../../map/three/sunlit.js';
 
 /** So much of a cavern's own light falls on those who sleep in it. */
 const BY_FIRE = 0.95;
@@ -17,7 +17,7 @@ const LIT = { strength: { day: 0.5, dusk: 0.9, night: 1.2 }, reach: 3.4 }; // wh
 export const withLantern = (hour, lamp, dark) => (lamp ? { ...hour, glows: [...hour.glows, { ...lamp, strength: blend(dark, (time) => LIT.strength[time]), reach: LIT.reach }] } : hour);
 
 /** world: of data/worlds.js. dark: of darkNow() in sunset.js, or 'day', 'dusk', 'night'. -> { place, dragon, things, mates … } as in LIGHTS, sun: 0..1, shine: its colour, glows: what shines there now */
-export const hourIn = (world, dark) => blend(dark, (time) => at(world, time));
+export const hourIn = (world, dark) => blendLight(dark, (time) => at(world, time));
 function at(world, time) {
     const hour = { ...LIGHTS[time], ...world.light?.there?.[time] }, own = world.light?.[time], glows = Array.isArray(world.glows) ? world.glows : world.glows?.[time] ?? [];
     // who sleeps by a fire or on the glowing rock lies in that light, too

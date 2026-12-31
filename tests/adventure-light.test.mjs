@@ -21,7 +21,7 @@ test('between two hours the light of a level lies between theirs, and at the hou
         assert.equal(lightOf(theme, 2), lightOf(theme, 'night'));
         const dusk = lightOf(theme, 'dusk'), night = lightOf(theme, 'night'), early = lightOf(theme, 0.5), late = lightOf(theme, 1.5);
         early.dark.forEach((part, n) => assert.ok(Math.abs(part - (1 + dusk.dark[n]) / 2) < 1e-9, `${theme}: half way to dusk`));
-        late.dark.forEach((part, n) => assert.ok(Math.abs(part - (dusk.dark[n] + night.dark[n]) / 2) < 1e-9, `${theme}: half way to night`));
+        late.dark.forEach((part, n) => assert.ok(part > Math.min(dusk.dark[n], night.dark[n]) && part < Math.max(dusk.dark[n], night.dark[n]) * 1.08, `${theme}: half way to night`)); // by way of violet (blendLight)
         assert.ok(early.pool.reach === dusk.pool.reach && early.pool.color.every((part, n) => part >= dusk.pool.color[n] && part <= 1), 'the pool round the dragon comes softly');
         assert.equal(fadeOf(theme, 1.5), fadeOf(theme, 'night') / 2);
         assert.equal(fadeOf(theme, 0.5), 0);

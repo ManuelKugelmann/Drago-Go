@@ -45,3 +45,19 @@ export function blend(dark, byName) {
     const first = Math.min(2, Math.floor(dark)), beyond = dark - first;
     return beyond ? mix(byName(NAMES[first]), byName(NAMES[first + 1]), beyond) : byName(NAMES[first]);
 }
+
+/** Half-way from dusk to night: a golden dusk and a blue night would meet in grey, but then the sky is violet. Factors of red, green and blue where the dusk is as golden as outdoors. */
+const VIOLET = [1, 0.93, 1.08], GOLD = 0.25;
+const golden = ([red, , blue]) => (red > 0 ? Math.max(0, Math.min(1, (red - blue) / red / GOLD)) : 0); // 0: a cool dusk, as in snow, ice and water: it goes over into the night without any grey
+const COLOURS = ['place', 'dark', 'light', 'haze', 'mist', 'sky', 'dragon', 'things', 'mates']; // the parts of a light that are colours
+
+/**
+ * The same for colours of light, [r, g, b] with or without a fourth number: at the three hours and between day and dusk just what blend() gives, between dusk and night by way of violet.
+ * byName(name) -> such a colour, or an object with some (those under the names of COLOURS); all else in it only glides. much: how much of the violet they take on
+ */
+export function blendLight(dark, byName, much = 1) {
+    const light = blend(dark, byName), beyond = typeof dark === 'number' ? Math.max(0, Math.min(1, dark - 1)) : 0, there = 4 * beyond * (1 - beyond) * much;
+    if (!there || !light) return light;
+    const dusk = byName('dusk'), tinted = (color, from) => (numbers(color) && numbers(from) ? color.map((part, i) => part * (1 + ((VIOLET[i] ?? 1) - 1) * there * golden(from))) : color);
+    return Array.isArray(light) ? tinted(light, dusk) : Object.fromEntries(Object.entries(light).map(([key, part]) => [key, COLOURS.includes(key) ? tinted(part, dusk[key]) : part]));
+}
