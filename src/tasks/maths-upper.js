@@ -86,8 +86,10 @@ export function quadraticValue(random) {
 export function rightTriangleRatio(random) {
     if (integer(random, 0, 1)) {
         const [p, q, long] = pick(random, TRIPLES.filter((one) => one[2] <= 17 && gcd(one[0], one[1]) === 1)), times = integer(random, 2, Math.floor(100 / long)), [up, along] = integer(random, 0, 1) ? [p, q] : [q, p];
-        const [name, ratio, given, by, asked, answer] = pick(random, [['sin', up, 'Hypotenuse', long, 'Gegenkathete', up], ['cos', along, 'Hypotenuse', long, 'Ankathete', along], ['tan', up, 'Ankathete', along, 'Gegenkathete', up]]);
-        return typed(`${name} α = ${ratio}/${by}, ${given} ${by * times}\u00a0cm;  ${asked} in cm`, answer * times, `${name} α = ${asked} : ${given}. Die ${given} ist ${times} · ${by}, also ist die ${asked} ${times} · ${ratio} = ${answer * times}.`);
+        const sides = ['Ankathete', 'Gegenkathete', 'Hypotenuse'], [name, asked, given] = pick(random, [['sin', 1, 2], ['cos', 0, 2], ['tan', 1, 0]]);
+        const [answer, by] = [asked, given].map((one) => [along, up, long][one]), says = [along, up, long].map((one, side) => (side === asked || side === given ? `${one * times} cm` : ''));
+        return typed(`${name} α = ${answer}/${by}, ${sides[given]} ${by * times}\u00a0cm;  ${sides[asked]} in cm`, answer * times,
+            `${name} α = ${sides[asked]} : ${sides[given]}. Die ${sides[given]} ist ${times} · ${by}, also ist die ${sides[asked]} ${times} · ${answer} = ${answer * times}.`, sidesFigure([along * times, up * times], [...says, 'α'], asked));
     }
     const [a, b, hypotenuse] = pick(random, TRIPLES.filter(([p, q, r]) => gcd(gcd(p, q), r) === 1));
     const [opposite, adjacent] = integer(random, 0, 1) ? [a, b] : [b, a];
@@ -106,7 +108,7 @@ export function rootPower(random) {
 
 export function logValue(random) {
     const [sign, base, highest] = pick(random, LOG_BASES), way = integer(random, 0, 3), exponent = integer(random, way > 1 ? 1 : 0, highest), power = whole(base ** exponent), below = whole(-exponent);
-    if (way === 3) return tapped(random, `log${sign} (1/${power}) = ?`, below, [whole(exponent), whole(-exponent - 1)], `${base} hoch ${exponent} ist ${power}. Unter dem Bruchstrich wird die Hochzahl negativ: 1/${power} ist ${base} hoch ${below}.`);
+    if (way === 3) return tapped(random, `log${sign} (1/${power}) = ?`, below, [whole(exponent), whole(-exponent - 1)], `${base} hoch ${exponent} ist ${power}. Unter dem Bruchstrich wird die Hochzahl negativ: 1/${power} ist ${base}\u00a0hoch\u00a0${below}.`);
     if (way === 2) return typed(`log${sign} x = ${exponent};  x`, base ** exponent, `Der Logarithmus ist die Hochzahl: x = ${base} hoch ${exponent} = ${power}.`, growFigure(1, base, exponent));
     return typed(`log${sign} ${power}`, exponent, `Frag: ${base} hoch wie viel ist ${power}? Hoch ${exponent}.`, growFigure(1, base, exponent, { counted: true }));
 }
