@@ -1,6 +1,7 @@
 """Mends flaws in finished paintings of the meeting places, each at its place only:
   mountain-wide  a second, faint outline over the highest peak: cloud from around it stands there
-  ice-wide       its lines had stairs: they are smoothed along their own way, what glitters stays; loose ends of lines in the openings are gone
+  ice-wide       its lines had stairs: they are smoothed along their own way, what glitters stays; loose ends of lines in the openings are gone, and so is
+                 what looked like the name of a painter; no pale band across the feet of the pillars, where the front layer ends on the ground
   desert-wide    where the sides are joined on: one horizon without a step, lines of dunes run out instead of stopping, no wedge of another tone
   town-wide      beside both joins the pavement of the middle walks on, instead of ending at a kerb that lies higher; one edge of shade, one straight wall
   fire-wide      no ink lines across the clouds, their edges soft; moon, stars and mountains as they were
@@ -11,7 +12,8 @@
   cave-walls     the walls of cave and desert (adventure/ground-*-wall.webp) without three scribbles of the painter; then paint-underground.py vein
   place-forest   (after light-place.py) water instead of grass under the lower waterfall, where a dragon lays stepping stones; the foot of the rock beside it whole again
 
-  python scripts/mend-paintings.py [folder] [place …]     writes public/art/deep/<place>-*.webp and their sums in one-tone.json, or only pictures to look at into the folder
+  python scripts/mend-paintings.py [folder] [place …] [--whole=<folder>]     writes public/art/deep/<place>-*.webp and their sums in one-tone.json, or only pictures to look at into the folder;
+                                                                             --whole: where the paintings lie that the places were cut from (for ice-wide)
 The paintings are taken from the commit BEFORE, so it can be run again. After carry_by_seam.py or one-tone.py made one of them anew, BEFORE is that commit.
 """
 import base64, hashlib, io, json, subprocess, sys
@@ -79,6 +81,15 @@ LOOSE = (
     (((838, 720), (850, 720), (910, 756), (910, 784), (866, 756), (838, 734)), (780, 700, 864, 790)),
     (((2436, 712), (2422, 712), (2396, 736), (2396, 764), (2414, 752), (2438, 730)), (2418, 690, 2500, 790)),
 )
+
+NAMES = (  # what looks like letters on a stone behind the pillars: snow lies there; the box it is taken from
+    (((766.5, 967.5), (774, 963.5), (784, 961), (791, 962), (808, 963.5), (822, 971), (836.5, 972.5), (829.3, 989.5), (825.8, 996.5), (807.5, 987.7), (793, 983.5), (783.5, 980.5), (771.5, 970.5)), (771, 955, 836, 961)),
+    (((2451, 1053), (2456, 1051), (2480, 1049), (2484, 1041), (2489, 1040.5), (2496, 1043), (2511, 1038), (2518, 1036.5), (2528, 1039.5), (2541, 1046.5), (2539, 1049.5), (2524, 1060), (2516.5, 1064.5), (2506.5, 1068), (2490, 1072.5), (2479, 1076.5), (2463, 1082.5), (2459.5, 1075)), (2475, 1028, 2535, 1036)),
+)
+RIM = dict(top=800, tone=40, beside=22, behind=(-22, -15, 18, 44), near=(-22, -21, 4, 10))  # from which row on it lies on the ground; px beside it where the tone is measured; px round SNOW; px from it inwards between which each layer is painted anew: from, all, all, to
+SNOW = (  # ground between the pillars that was in the front layer and stood before the rock where the dragon hides: along the outlines of the pillars
+    (1286, 806), (1304.5, 866), (1320.5, 903), (1337.5, 934), (1349, 945.5), (1349, 975), (1500, 1000), (1684, 986), (1692.5, 973), (1703.5, 945), (1719.5, 915), (1732.5, 880), (1740.5, 850), (1744, 833), (1740.5, 806))
+WHOLE = next((Path(one[8:]) for one in sys.argv if one.startswith('--whole=')), None)
 
 
 def before(file): return subprocess.run(['git', 'show', f'{BEFORE}:public/art/{file}'], cwd=ART, capture_output=True, check=True).stdout
@@ -278,7 +289,30 @@ def layers(place, spots=(), cut=lambda near: near):
     done = smoothed(laid, seen); yield f'{place}-near', np.dstack([done[..., :3] / np.maximum(done[..., 3:], 1 / 255), done[..., 3:]])
 
 
-PLACES = {'cave-walls': walls, 'desert': cactus, 'fire': grounded, 'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'place-forest': ford, 'place-snow': pool, 'ice-wide': lambda: layers('ice-wide', LOOSE), 'water-wide': lambda: layers('water-wide', cut=without_water)}
+
+def ice():
+    if not WHOLE: sys.exit('ice-wide needs the painting it was cut from: --whole=<folder with ice-wide.png>')
+    whole = np.asarray(Image.open(WHOLE / 'ice-wide.png').convert('RGB')).astype(np.float32) / 255; whole = smoothed(whole, whole); behind, near = dict(layers('ice-wide', LOOSE)).values()
+    near[..., :3] = without(near[..., :3], NAMES); behind, near = shut(behind, near, whole, left=(near.shape[1] - whole.shape[1]) // 2)
+    yield 'ice-wide-behind', behind
+    yield 'ice-wide-near', near
+
+
+def shut(behind, near, whole, left):
+    """Where the front layer ends on the ground its edge is half there, and what was filled in under it and beside it showed as a pale band. There both have what was
+    painted there before it was cut into layers (whole: that painting; left: the column it begins at), in the tone of what lies around. SNOW goes over to the ground."""
+    snow = np.float32(area(near, SNOW)); there = near[..., 3] * (1 - soft(snow, 0.8)); _, parts = cv2.connectedComponents(np.uint8(there < 0.5)); ground = np.uint8(parts == parts[-4, parts.shape[1] // 2])
+    inward = cv2.distanceTransform(1 - ground, cv2.DIST_L2, 5) - cv2.distanceTransform(ground, cv2.DIST_L2, 5)  # px from the rim, less than 0 on the open ground
+    painted = np.zeros_like(behind); painted[:, left:left + whole.shape[1]] = whole; has = np.zeros(there.shape, np.float32); has[RIM['top']:, left + 30:left + whole.shape[1] - 30] = 1
+    seen = near[..., :3] * near[..., 3:] + behind * (1 - near[..., 3:]); beside = has * (np.abs(inward) > RIM['tone']) * (1 - wider(snow, RIM['beside'])); toned, share = painted.copy(), np.zeros(there.shape, np.float32)
+    for px in (20, 45, 90):  # from near by where there is something near by
+        weight = soft(beside, px); more = np.clip(weight * 6, 0, 1) * (1 - share); toned += soft((seen - painted) * beside[..., None], px) / np.maximum(weight, 1e-4)[..., None] * more[..., None]; share += more
+    has = soft(has, 6); rim = lambda *stops: np.interp(inward, stops, (0, 1, 1, 0))
+    under = np.maximum(rim(*RIM['behind']), soft(wider(snow, RIM['beside']), 3) * (inward < 0)) * has
+    return behind + (toned - behind) * under[..., None], np.dstack([near[..., :3] + (toned - near[..., :3]) * (rim(*RIM['near']) * has)[..., None], there])
+
+
+PLACES = {'cave-walls': walls, 'desert': cactus, 'fire': grounded, 'mountain-wide': mountains, 'desert-wide': desert, 'town-wide': town, 'fire-wide': lambda: [('fire-wide-behind', clear_sky(painting('fire-wide-behind')))], 'field-wide': field, 'place-forest': ford, 'place-snow': pool, 'ice-wide': ice, 'water-wide': lambda: layers('water-wide', cut=without_water)}
 
 
 def write(places, asked):
@@ -294,4 +328,4 @@ def write(places, asked):
     if not folder: NOTES.write_text(json.dumps(sums, indent=1) + '\n', newline='\n')
 
 
-if __name__ == '__main__': write(PLACES, sys.argv[1:])
+if __name__ == '__main__': write(PLACES, [one for one in sys.argv[1:] if not one.startswith('--')])
