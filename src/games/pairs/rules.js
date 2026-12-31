@@ -2,7 +2,6 @@
 // a term and its result (now and then a drawing and its number: drawn.js), a word and its article or kind, a German word and its translation; in classes 1 and 2 also a painted thing and its word.
 // Chance comes from the injected `random`.
 import { NOUNS, ARTICLE_NOUNS, VERBS, ADJECTIVES } from '../../data/words.js';
-import { MORE_WORDS } from '../../data/english.js';
 import { PICTURES } from '../../data/pictures.js';
 import { FOREIGN_WORDS, FOREIGN_ALIKE } from '../../data/german-secondary.js';
 import { ENGLISH_GAMES_UPPER_FROM, GERMAN_GAMES_LATER_FROM } from '../../data/curriculum.js';
@@ -12,6 +11,7 @@ import { shuffled } from '../../tasks/chance.js';
 import { whyText } from '../../tasks/question.js';
 import { alike } from '../../tasks/alike.js';
 import { createFresh } from '../fresh.js';
+import { wordsMet } from '../words-met.js';
 import { drawnBoard } from './drawn.js';
 
 /** How many cards lie side by side: by the subject and grade alone, so the cards can be measured before the board is drawn. */
@@ -27,14 +27,7 @@ const LARGE_FROM_GRADE = 3;
 const KINDS_FROM_GRADE = 2;
 const PICTURES_TO_GRADE = 2; // a painted thing and its word: for who is just learning to read
 const TRANSLATIONS_FROM_GRADE = 3;
-const MORE_ENGLISH_FROM_GRADE = 5; // as in the tasks: the later words come in grade 5 …
-const FIRST_ENGLISH_TO_GRADE = 5; // … and the first words end after it
 const EARLIER_PAIRS = 1; // pairs of a board that may be words from before the upper grades, once those have begun
-const FIRST_WORDS = [...NOUNS, ...VERBS, ...ADJECTIVES];
-const englishWords = (grade) => [
-    ...(grade <= FIRST_ENGLISH_TO_GRADE ? FIRST_WORDS : []),
-    ...(grade >= MORE_ENGLISH_FROM_GRADE ? MORE_WORDS.flat().filter((word) => (word.from ?? 1) <= grade) : []),
-];
 const LONGEST_TERM = 9, LONGEST_RESULT = 5; // characters that still fit a card
 /** Turns per pair within which the round counts as won: a child who knows the pairs needs about one and a half. */
 const TURNS_PER_PAIR = 2.5;
@@ -168,9 +161,9 @@ function roundFor(subject, grade, random, fresh, count, fits, closed, shown, dra
         const kind = fresh.one(random, ['article', ...(grade >= KINDS_FROM_GRADE ? ['kind'] : []), ...(things ? ['picture'] : [])]);
         return kind === 'picture' ? MODES.picture(fresh, things) : MODES[kind](random, fresh, LARGE.pairs, fits);
     }
-    if (subject === 'english' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, fresh, count, fits, englishWords(grade), 'en', 'Englisch',
+    if (subject === 'english' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, fresh, count, fits, wordsMet('en', grade).flat(), 'en', 'Englisch',
         grade >= ENGLISH_GAMES_UPPER_FROM ? (word) => (word.from ?? 1) >= ENGLISH_GAMES_UPPER_FROM : undefined);
-    if (subject === 'italian' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, fresh, count, fits, FIRST_WORDS, 'it', 'Italienisch');
+    if (subject === 'italian' && grade >= TRANSLATIONS_FROM_GRADE) return MODES.translation(random, fresh, count, fits, wordsMet('it', grade).flat(), 'it', 'Italienisch');
     // maths dragons, and languages before their first words
     return (drawn && drawnBoard(random, fresh, grade, SMALL.pairs, closed, fits)) || MODES.maths(random, fresh, grade, count, closed);
 }

@@ -13,17 +13,15 @@ import { DEFINITIONS } from '../../data/definitions.js';
 import { PICTURES } from '../../data/pictures.js';
 import { PLURALS } from '../../data/german.js';
 import { FOREIGN_WORDS, TERMS } from '../../data/german-secondary.js';
-import { MORE_WORDS } from '../../data/english.js';
 import { shuffled } from '../../tasks/chance.js';
 import { unitsOf } from '../../tasks/units.js';
 import { createFresh } from '../fresh.js';
+import { wordsMet } from '../words-met.js';
 
 export const WORDS = 6; // words, and planks, in a round
 export const WOBBLES_ALLOWED = 6; // wrong stones a won round may have – tapping blindly wobbles far more often
 
 const SHORTEST = 3;
-const MORE_ENGLISH_FROM_GRADE = 5;
-const FIRST_ENGLISH_TO_GRADE = 5; // like the tasks: after that only the later words
 const PLURALS_FROM_GRADE = 2;
 const DEFINITIONS_FROM_GRADE = 2;
 const GAPS_TO_GRADE = 4; // later the described nouns are built whole
@@ -71,10 +69,8 @@ function candidates(subject, grade) {
         prompt: `Wie heißt das auf ${language}?`, clue: word.article ? `${word.article} ${word.de}` : word.de, answer: word[field], solved: `${word.de} = ${word[field]}`,
         chapter: units.find((unit) => unit.words.includes(word.de))?.id ?? null,
     }));
-    const first = [...NOUNS, ...VERBS, ...ADJECTIVES];
-    const later = grade >= MORE_ENGLISH_FROM_GRADE ? MORE_WORDS.flat().filter((word) => (word.from ?? 1) <= grade) : [];
-    if (subject === 'english' && grade >= 3) return translated([...(grade <= FIRST_ENGLISH_TO_GRADE ? first : []), ...later], 'en', 'Englisch');
-    if (subject === 'italian' && grade >= 3) return translated(first, 'it', 'Italienisch');
+    if (subject === 'english' && grade >= 3) return translated(wordsMet('en', grade).flat(), 'en', 'Englisch');
+    if (subject === 'italian' && grade >= 3) return translated(wordsMet('it', grade).flat(), 'it', 'Italienisch');
     if (grade >= FOREIGN_FROM_GRADE) return [
         ...FOREIGN_WORDS.map(({ word, forms }) => ({ prompt: 'Wie heißt das Fremdwort?', clue: `„${forms[0]}“`, answer: word, solved: `${word} = ${forms[0]}`, chapter: 'german:foreignWord' })),
         ...TERMS.filter(({ from }) => from < grade).map(({ word, forms }) => ({ prompt: 'Wie heißt das?', clue: word, answer: forms[0], solved: forms[0], chapter: 'german:term' })),
