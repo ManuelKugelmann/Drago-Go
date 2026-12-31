@@ -4,10 +4,12 @@
 import { STANCES } from '../../data/dragonStances.js';
 import { joined, laid, limbTurns } from './aim.js';
 import { leanOf, onFours, planted } from './fours.js';
+import { feetAt, risesAt } from './gait.js';
 import { HANDS_FROM } from './rig.js';
-import { FEET, jointsOf, LIFT, pawAt, stepOf } from './steps.js';
+import { jointsOf, LIFT, pawAt, stepOf } from './steps.js';
 
 const TAU = Math.PI * 2, DEGREE = Math.PI / 180;
+const AHEAD = 0.34, LEVELS = [['chest', 0.2], ['neck1', 0.3], ['neck2', 0.25], ['head', 0.25], ['tail1', 0.7]]; // radians it leans ahead when it runs; so much of that each of them takes back: its head stays level, its tail straight behind
 const APART = 0.05; // standing, one foot is so far back and the other so far ahead
 const ASIDE = [0.1, 0.1, 0.06, 0, -0.03, -0.05]; // the tail lies a little to one side, so the back is seen from behind
 const HALF_OPEN = 0.5; // how far the wings stand off on foot, so they are seen from the front, too
@@ -56,24 +58,25 @@ function carried(turns, { bends: [first, next], head }) {
     for (const [key, degrees] of [['neck1', first], ['neck2', next], ['head', head - first - next]]) turns[key][2] += degrees * DEGREE;
 }
 
-function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, spread, { breath: given, wag, swing = 1, lean: bent = 0, near = 1, arms = STANCES.calm.arms }) {
+function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, spread, { breath: given, wag, swing = 1, lean: bent = 0, near = 1, arms = STANCES.calm.arms, run = 0 }) {
     const wings = folded && open ? open.map((value, i) => folded[i] + (value - folded[i]) * spread) : open;
     const off = folded && open ? CLEAR.map((value) => value * spread) : CLEAR, breath = given ?? Math.sin(time * TAU * 0.35), sway = walk * Math.sin(time * TAU), twice = walk * Math.sin(time * TAU * 2 + 1), upright = at.fore3L[1] > HANDS_FROM;
-    const sinks = walk * (0.012 + 0.008 * Math.cos(time * TAU * 2)) - 0.003 * breath * (1 - walk), lean = walk * 0.012 * Math.sin(time * TAU * 2) + bent;
+    const sinks = walk * (0.012 + 0.008 * Math.cos(time * TAU * 2)) - 0.003 * breath * (1 - walk) - walk * risesAt(time, run), lean = walk * 0.012 * Math.sin(time * TAU * 2) + bent - walk * run * AHEAD;
     const hip = [at.hip[0], at.hip[1] - sinks, 0], turns = {
         hip: [0.03 * sway, 0, lean], chest: [-0.06 * sway, 0, 0],
         neck1: [0, -look * 0.3, nod * 0.3 + 0.02 * breath + 0.03 * twice], neck2: [0, -look * 0.3, nod * 0.2], head: [0, -look * 0.4, nod * 0.5 - 0.03 * twice - 0.02 * breath],
-    };
+    }, begins = feetAt(run);
     for (let i = 1; i <= 6; i++) turns[`tail${i}`] = [0, ASIDE[i - 1] * (walk ? 0.5 : 1) + (walk ? 0.13 : 0.06 * swing) * Math.sin((wag ?? time * TAU * (walk ? 1 : 0.3)) - i * 0.55), curls[i - 1] ?? 0];
+    if (walk && run) for (const [key, share] of LEVELS) turns[key][2] += share * walk * run * AHEAD;
     for (const [side, sign] of SIDES) {
         turns[`wing1${side}`] = wings ? [(wings[0] + off[0] + 0.04 * breath) * sign, (wings[1] + off[1]) * sign, wings[2] + off[2], 'YXZ'] : [(HALF_OPEN + 0.04 * breath) * sign, 0, 0];
-        if (upright) limbTurns(jointsOf(at, 'fore', side).concat([at[`fore4${side}`]]), arms.map(([x, y, z]) => [x + 0.16 * sway * sign, y + 0.03 * breath, z * sign])).forEach((turn, i) => { turns[`fore${i + 1}${side}`] = turn; });
+        if (upright) limbTurns(jointsOf(at, 'fore', side).concat([at[`fore4${side}`]]), arms.map(([x, y, z]) => [x + (0.16 + 0.14 * run) * sway * sign, y + 0.03 * breath, z * sign])).forEach((turn, i) => { turns[`fore${i + 1}${side}`] = turn; });
     }
-    for (const foot of Object.keys(FEET)) {
+    for (const foot of Object.keys(begins)) {
         if (upright && foot.startsWith('fore')) continue;
-        const part = foot.slice(0, 4), side = foot[4], [ahead, up, roll] = walk ? pawAt(time - FEET[foot]) : [0, 0, 0], joints = jointsOf(at, part, side);
+        const part = foot.slice(0, 4), side = foot[4], [ahead, up, roll] = walk ? pawAt(time - begins[foot], run) : [0, 0, 0], joints = jointsOf(at, part, side);
         const away = [joints[0][0] - at.hip[0], joints[0][1] - at.hip[1]], c = Math.cos(lean), s = Math.sin(lean), stands = walk ? -0.02 : (part === 'hind' ? -1 : 1) * (side === 'L' ? 1 : -1) * (upright ? near : 0.5) * APART;
-        const stride = stepOf(joints), ball = at[part + 4 + side], sole = [ball[0] - joints[2][0], ball[1] - joints[2][1]], rc = Math.cos(roll), rs = Math.sin(roll);
+        const stride = stepOf(joints, walk ? run : 0), ball = at[part + 4 + side], sole = [ball[0] - joints[2][0], ball[1] - joints[2][1]], rc = Math.cos(roll), rs = Math.sin(roll);
         const goal = part === 'hind' ? [ball[0] + ahead * stride + stands - sole[0] * rc - sole[1] * rs, ball[1] + up * LIFT * stride + sole[0] * rs - sole[1] * rc] // the heel goes up round the ball of the foot, which stays on the ground
             : [joints[2][0] + ahead * stride + stands, joints[2][1] + (up * LIFT + roll * 0.17) * stride];
         if (part === 'hind') turns[part + 4 + side] = [0, 0, roll * (1 - 0.5 * up)]; // and its toes stay flat

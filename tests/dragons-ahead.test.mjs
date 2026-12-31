@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { setOff } from '../src/dragons/painted/going.js';
 import { createMotion, frameOf, letLookAhead, letMorph, letPuff, lookAt, act, setLook, step } from '../src/dragons/painted/motion.js';
 import { seeded } from '../src/dragons/random.js';
 
@@ -14,7 +15,7 @@ test('a standing dragon turns its face to the child without a jump, and keeps it
 });
 
 test('it turns back to walk, to eat, for a thing and for a finger; one that is not told to stays as it was', () => {
-    for (const other of [(motion) => act(motion, 'walk'), (motion) => act(motion, 'eat'), (motion) => setLook(motion, { look: { x: 0.8, y: 0 } }), (motion) => lookAt(motion, { x: 0.5, y: 0 })]) {
+    for (const other of [(motion) => setOff(motion.going, 1, 2), (motion) => act(motion, 'eat'), (motion) => setLook(motion, { look: { x: 0.8, y: 0 } }), (motion) => lookAt(motion, { x: 0.5, y: 0 })]) {
         const motion = stands({ look: 'child' });
         run(motion, 1);
         other(motion);

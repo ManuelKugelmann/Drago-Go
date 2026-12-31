@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { headingOf, movesOf } from '../src/dragons/form/moves.js';
 import { shoulderOf } from '../src/dragons/form/neck.js';
 import { bonesOf } from '../src/dragons/form/rig.js';
+import { setOff } from '../src/dragons/painted/going.js';
 import { act, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, setLook, setQuiet, step } from '../src/dragons/painted/motion.js';
 import { seeded } from '../src/dragons/random.js';
 import { stirs } from '../src/dragons/painted/stir.js';
@@ -21,7 +22,7 @@ test('it turns the short way round, whatever way it goes next', () => {
     const ways = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, -1], [1, 1], [-1, 1]].map(([x, z]) => ({ x, z }));
     for (const from of ways) for (const to of ways) {
         const motion = awake({ way: from });
-        act(motion, 'walk');
+        setOff(motion.going, 5, 10);
         run(motion, 3);
         const start = headingOf(frameOf(motion));
         setLook(motion, { way: to });

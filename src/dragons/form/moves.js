@@ -16,6 +16,8 @@ const CALMLY = 0.45, FAINTLY = 0.28, BITES = 0.66; // so much less than for a ya
 const SWEEPS = [0.5, 0.26, 0.12, 0.04], OTHER = [1.9, -0.3]; // radians: seen from behind its tail goes aside, or it would stand before its neck and its head like a finger; the less the more it goes to the right, and then a little to the other side
 const TOWARDS = 1.9; // from the front it would stand up behind its head like a pole: there it goes aside, too, and lies as it is as soon as it is seen beside the body
 const SAGS = { wings: 0.32, tail: [0, 0, 0.15, 0.45, 0.65, 0.7] }; // radians: how far the wings of one that is worn out hang, and every bone of its tail: the end of it, for its root is close to the ground
+const STRETCHED = 0.55; // so much of its flight is in a leap: all of it would not find room in its picture
+const CLEARS = 0.02; // heights it draws its belly up over what it leaps over
 const ROLL = 0.3; // radians: in flight it shows its back a little, or its wings would be lost when they are level
 const RAISED = [0.42, 0.95, 0.72], FLAPS = 0.16, WIDER = 1.2; // for joy: how its wings are held then, as rest.wings: behind the head and never in towards the face; how far they beat, how large they get
 const WAVING = [[1, 0.1, 0.25], [1.2, 1, 0.1], [0.5, 1, 0]], OPEN = [[0.8, 0.1, 0.9], [0.75, 0.8, 0.6], [0.9, 0.7, 0.7]]; // ways of the upper arm, the lower one and the paw: ahead, up, aside
@@ -42,6 +44,13 @@ function blended(one, other, t) {
     return { hip: one.hip.map((value, i) => mix(value, other.hip[i], t)), wide: mix(one.wide, other.wide, t), neck: mix(one.neck ?? 1, other.neck ?? 1, t), skull: [0, 1].map((i) => mix(one.skull?.[i] ?? 0, other.skull?.[i] ?? 0, t)), turns };
 }
 
+/** In the air over something: stretched out, its wings carry it. down: the way it stands or goes; its place lifts it, so its belly stays as high as it was. share: 0..1 how much of that; flaps: how often its wings have beaten */
+export function carriedBy(rest, down, share, flaps, own, roll = 0) {
+    const air = poseOf(rest, 'fly', flaps, own);
+    air.turns.hip[0] += roll;
+    return blended(down, { ...air, hip: [air.hip[0], down.hip[1] + CLEARS, air.hip[2]] }, share);
+}
+
 /** In flight, seen from behind: the horns stand up, the tail swings from side to side. */
 function fromBehind(turns, stride) {
     turns.head[2] -= NOSE;
@@ -53,7 +62,7 @@ function fromBehind(turns, stride) {
  */
 export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature = 'calm', grasp = null) {
     const stance = STANCES[nature] ?? STANCES.calm;
-    const { cell, morph, mood, breath = 0, wag = 0, swing = 1, joy = 0, wave = 0, waved = 0, bow = 0, draws = 0, puff = 0, walk = 0, stride = 0, fly = 0, lean = 0, gaze, tilt = 0, view = 'side', over = 0, to = 1, carry = 0, lifts = 0 } = frame;
+    const { cell, morph, mood, breath = 0, wag = 0, swing = 1, joy = 0, wave = 0, waved = 0, bow = 0, draws = 0, puff = 0, walk = 0, stride = 0, run = 0, leap = 0, flaps = 0, fly = 0, lean = 0, gaze, tilt = 0, view = 'side', over = 0, to = 1, carry = 0, lifts = 0 } = frame;
     const heads = headingOf(frame), sideways = view === 'side', hand = frame.flip < 0 ? -1 : 1, side = !sideways ? 1 : frame.spins || (Math.cos(heads) < 0 ? -1 : 1), headY = gaze.head[1], [eyeX, eyeY] = gaze.eye;
     const ahead = Number(frame.ahead ?? 0), glance = Math.max(0, eyeX - 0.7 * HOME) * GLANCES; // from the child to something else, and back
     const look = lookOf({ ...frame, view }, heads) + carry, child = lookOf({ view: 'side', ahead: true, gaze: { head: [HOME] } }, heads);
@@ -70,8 +79,8 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
         if (sideways) pose.turns.hip[0] += ROLL * side; else if (view !== 'front') fromBehind(pose.turns, stride);
         return { ...facing(), pose, spread: 1 };
     }
-    const standing = (kind) => (SAME[kind] === 'stand' ? (walk ? blended(stood(), poseOf(rest, 'walk', stride, own), walk) : stood()) : poseOf(rest, SAME[kind], 0, own));
-    const pose = morph ? blended(standing(morph.from), standing(morph.to), morph.t) : standing(cell), { turns } = pose, add = (key, x, y, z) => { const to = turns[key] ??= [0, 0, 0]; to[0] += x; to[1] += y; to[2] += z; };
+    const standing = (kind) => (SAME[kind] === 'stand' ? (walk ? blended(stood(), poseOf(rest, 'walk', stride, { ...own, run }), walk) : stood()) : poseOf(rest, SAME[kind], 0, own));
+    const down = morph ? blended(standing(morph.from), standing(morph.to), morph.t) : standing(cell), pose = leap ? carriedBy(rest, down, leap * STRETCHED, flaps, own, ROLL * side) : down, { turns } = pose, add = (key, x, y, z) => { const to = turns[key] ??= [0, 0, 0]; to[0] += x; to[1] += y; to[2] += z; };
     const beat = joy * Math.sin(wag);
     add('neck1', 0, 0, (-(mood.neck ?? 0) * 0.7 + 0.12 * joy - 0.42 * bow + 0.2 * draws - 0.16 * puff) * up);
     add('head', tilt * side + 0.02 * lean, 0, (0.62 * bow + 0.04 * lean + 0.1 * draws + 0.14 * puff) * up);
@@ -95,7 +104,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     add('head', -0.12 * wave * side, 0, 0);
     if (frame.small) idling(frame.small, add);
     if (grasp && frame.meal) reachFood(turns, rest.at, grasp, frame.meal);
-    return { ...facing(), pose, spread: joy };
+    return { ...facing(), pose, spread: Math.max(joy, leap) };
 
     function stood() {
         const rears = Math.max(wave, joy, grasp && frame.meal ? frame.meal.holds : 0); // one that goes on four legs rises to use its hands and for joy

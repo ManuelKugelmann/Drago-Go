@@ -10,7 +10,6 @@ const between = (a, b, t) => a.map((value, i) => value * (1 - t) + b[i] * t);
 export const INSIDE = 1, CLOSE = 2;
 export const WAY_SECONDS = 1.3; // for each piece
 const SETS_OFF = 0.1; // the dragon gets up when the camera has come this share of its way to it
-const HOPS = 5, HOP = 0.22;
 const SWAYS = { aside: 0.42, up: 0.3, down: 0.12, near: 3.6, close: 0.4 }; // world units: a small step of the camera; for every unit down it comes nearer, or the painted ground would end inside the window; before a dragon only this share of it all
 
 /** flight: { outside (at the opening), inside, close }, each { eye, target, fov (degrees) }. sway: [aside, up], about -1..1 -> { eye, target, fov } */
@@ -45,15 +44,14 @@ const LEAPS = 0.45, LEAP = 0.9; // over the rim of a nest: until so far on its w
 
 /**
  * home: where the dragon lives in the cavern ({ at, tall, nest }, room.js), front: where it stops before the child; bow: so far aside it goes round the others (bowOf in room.js).
- * -> { at: [x, y, z] of its feet, tall: its height there, walking, within: it is still behind the rim of its nest }: from one to the other, in little hops, out of a nest in a leap
+ * -> { at: [x, y, z] of its feet, tall: its height there, walking, leaps: it is in the air, within: it is still behind the rim of its nest }: from one to the other on its feet, out of a nest in a leap
  */
 export function dragonOn(home, front, at, bow = 0) {
     const way = clamp((at - INSIDE - SETS_OFF) / (1 - SETS_OFF)), walking = way > 0 && way < 1, along = smooth(way), leap = clamp(way / LEAPS);
     const spot = between(home.at, front, along);
     spot[0] += bow * Math.sin(along * Math.PI);
     spot[1] = home.at[1] * (1 - smooth(leap)) + (home.nest ? Math.sin(leap * Math.PI) * LEAP : 0);
-    if (walking) spot[1] += Math.abs(Math.sin(way * HOPS * Math.PI)) * HOP;
-    return { at: spot, tall: home.tall + (TALL - home.tall) * along, walking, within: Boolean(home.nest) && leap < 0.5 };
+    return { at: spot, tall: home.tall + (TALL - home.tall) * along, walking, leaps: Boolean(home.nest) && leap > 0 && leap < 1, within: Boolean(home.nest) && leap < 0.5 };
 }
 
 const AHEAD = 0.03, TOWARDS = 0.35; // of the way: between two spots so far apart it is seen where it goes; coming it is turned to the child at least so much

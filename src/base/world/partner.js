@@ -12,7 +12,7 @@ import { element } from '../dom.js';
 import { createStatus } from '../status.js';
 import { PROPOSE } from '../../data/wishes.js';
 import { besideTop, fillWishes, fitWords } from './bubbles.js';
-import { CLOSE } from './flight.js';
+import { CLOSE, dragonOn } from './flight.js';
 import { looksFrom } from './room.js';
 
 const LIVE_WIDTH = 450, LIVE_PIXELS = 1300; // CSS px of the live dragon before its size is known, and the pixels it is painted with at most: as many as the scene shows of it on a phone that shows all there is
@@ -27,14 +27,14 @@ const WIDE = 0.9; // how far it opens its mouth for a berry
  * home: its place in the cavern (room.js), bow: how it comes from there (flight.js), or it stays there: it is in bed. onWish(wish, button, from) (from: bubbles.js).
  * onTie(): its ribbon was tapped -> whether it wears one now. onBeside(event): a finger means what is beside the dragon.
  * -> null where it cannot be shown, else { stand (an element over the dragon on the screen, for berries and hearts), place() (once the camera is there),
- *    paint() (the stage gets its newest picture), set(look), glows(), say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, asleep, wishes, games }) (games: [{ id, name }] the child can propose),
+ *    paint(at) (the stage gets its newest picture; at: how far the camera is, flight.js), set(look), glows(), say(text) (with its mouth full; it speaks with the next show()), show({ resident, line, look, asleep, wishes, games }) (games: [{ id, name }] the child can propose),
  *    action(name, how), pause(on), drop() }
  */
 export function createPartner({ node, stage, sign, head, friend, kind, look, home, bow, stays = false, onWish, onTie, onBeside }) {
     const holder = element('div', 'world-live'), stand = element('div', 'world-stand'), bubble = element('div', 'world-bubble'), says = element('p', 'world-says'), row = element('div', 'world-wishes');
     says.setAttribute('role', 'status');
     row.classList.toggle('at-bed', stays);
-    let live = null, spoken = null, looks = look, lies = stays; // spoken: the line it said last
+    let live = null, spoken = null, looks = look, lies = stays, was = null; // spoken: the line it said last; was: where it was in the last picture
     /** Its feet on the screen, and how far it reaches from there in px: as large as it is at its age. */
     const seen = () => { const { x, y, height } = stage.feet(CLOSE), { ahead, tall } = extentsOf(looks.growth, lies ? 'lie' : 'stand'); return { x, y, height, ahead: ahead * height, tall: tall * height }; };
     bubble.append(says);
@@ -92,7 +92,12 @@ export function createPartner({ node, stage, sign, head, friend, kind, look, hom
         painted: () => Boolean(live.head()),
         /** Another place is its own from now on: that is where it goes back to. */
         livesAt(place, way) { [home, bow] = [place, way]; },
-        paint() { stage.follow(holder.querySelector('canvas'), floor(), home, bow, stays); }, // the drawn dragon may have taken the painted one's place
+        paint(at) {
+            stage.follow(holder.querySelector('canvas'), floor(), home, bow, stays); // the drawn dragon may have taken the painted one's place
+            const here = stays ? null : dragonOn(home, stage.front, at, bow), far = here && was ? Math.hypot(here.at[0] - was.at[0], here.at[2] - was.at[2]) : 0;
+            if (far) live.went(far / here.tall, here.leaps);
+            was = here;
+        },
         set(next) { looks = { ...looks, ...next }; live.set(next); },
         glows: () => live.glows?.() ?? [],
         say(text) { says.textContent = text; spoken = null; },

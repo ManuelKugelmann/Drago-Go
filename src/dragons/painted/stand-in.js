@@ -22,6 +22,7 @@ export function restingFrame(cell) {
     return { ...stillFrame(look), mood: { ...MOODS[look.mood], blush: 0 }, ahead: awake, ...(awake && { gaze: { eye: [HOME, 0], head: [HOME, 0] } }), sign: null };
 }
 const HEAD = 0.3, BREATHES = 0.012, SHADE = { high: 0.05, much: 0.5 }, FILLS = { standing: 0.86, sitting: 1, lying: 0.93 }; // how much smaller it is in a picture it fills, whatever its age
+const TRIPS = { high: 0.06, rocks: 0.05 }; // of its height; radians
 const FLATTER = 0.18;
 /** How much smaller one of this age sits and lies than the one that was drawn: a grown one has a smaller head and lies flatter. Measured on all kinds and manes: 0.88 for a grown one and any older, the young ones as drawn. */
 const restsAt = (growth = DRAWN.growth) => 1 - FLATTER * Math.max(0, Math.min(1, growth) - DRAWN.growth);
@@ -39,7 +40,7 @@ export const isLikeItsKind = ({ look, ribbon }, growth) => !ribbon && Object.key
 /** The way it rests that is shown for this cell: one there is a picture of. */
 const shownFor = (pictures, cell) => (pictures[wayOf(cell).in] ? wayOf(cell) : Object.values(WAYS).find((way) => pictures[way.in]));
 
-/** A figure like that of createFigure (figure.js), which can only breathe, and bob where that hops: its legs do not bend, in the air it would float. pictures: of standInsOf() or ownStill() */
+/** A figure like that of createFigure (figure.js), which can only breathe, and bob where that hops: its legs do not bend, in the air it would float. Where that walks it hops along and rocks from one foot to the other. pictures: of standInsOf() or ownStill() */
 export function createStandIn(pictures, { height, growth, fills = false }) {
     const tall = height * (fills ? 1 : tallOf(growth)), high = tall / (DRAWN.height * tallOf(pictures.growth ?? DRAWN.growth)), wide = (high * DRAWN.wide) / DRAWN.high;
     draw.reaches = [];
@@ -47,11 +48,12 @@ export function createStandIn(pictures, { height, growth, fills = false }) {
     draw.head = { x: 0, y: 0, size: HEAD * tall };
     return draw;
 
-    function draw(ctx, { cell = 'stand', breath = 0, squash = 0, flip = 1 }, x, floor, { shadowed = true } = {}) {
-        const side = flip < 0 ? -1 : 1, { in: way, head, wide: shade } = shownFor(pictures, cell), less = (fills ? FILLS[way] : 1) * (way === 'standing' ? 1 : restsAt(growth) / restsAt(pictures.growth)), own = tall * less;
+    function draw(ctx, { cell = 'stand', breath = 0, squash = 0, flip = 1, walk = 0, stride = 0 }, x, floor, { shadowed = true } = {}) {
+        const side = flip < 0 ? -1 : 1, { in: way, head, wide: shade } = shownFor(pictures, cell), less = (fills ? FILLS[way] : 1) * (way === 'standing' ? 1 : restsAt(growth) / restsAt(pictures.growth)), own = tall * less, step = walk * Math.sin(Math.PI * stride);
         if (shadowed) shadeOn(ctx, x, floor, shade * own, SHADE.high * own, SHADE.much);
         ctx.save();
-        ctx.translate(x, floor);
+        ctx.translate(x, floor - Math.abs(step) * TRIPS.high * own);
+        ctx.rotate(step * TRIPS.rocks);
         ctx.scale(side * less * (1 + squash / 2), less * (1 + BREATHES * breath - squash));
         ctx.drawImage(pictures[way], -wide / 2, -DRAWN.floor * high, wide, high);
         ctx.restore();

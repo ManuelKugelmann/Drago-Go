@@ -1,13 +1,13 @@
 // The dragon that leads the child through the garden: it walks to the place that is spoken of, and what it says stands in a bubble
 // over its head.
-import { mountDragon } from '../dragons/canvas.js';
+import { heightsIn, mountDragon } from '../dragons/canvas.js';
 import { SCENE } from '../data/garden.js';
 import { speaks } from '../kit/speaks.js';
 import { bubbleLeft } from './view.js';
 
 /** How high the dragon is and how wide its picture, in scene units; the bubble keeps so far from the edges, px. */
 const TALL = 150, WIDE = 290, AIR = 10;
-const WALK_MS = 1300, DEEP = 2; // up and down on the screen is so much further on the lawn
+const WALKS = 1.3, FASTEST = 2.3, NEAR = 0.15, DEEP = 2; // seconds a way takes at least, and heights of the dragon it gets on in one at the most; no farther it only shifts; up and down on the screen is so much further on the lawn
 const FACE = { half: 52, up: 122, down: 40 }; // of a dragon that stands at a place: so far to its sides, from so high above its feet to so high, scene units
 
 const make = (tag, className) => Object.assign(document.createElement(tag), { className });
@@ -39,21 +39,22 @@ export function createGuide({ scene, viewport, unit }, friend, below, thrown, ot
     return {
         /** Goes to a place in scene units and turns to x; the screen shows both of them. */
         stand([x, y], towards) {
-            const away = Math.abs(x - at[0]), first = !middle;
+            const first = !middle, px = unit(), from = first ? [x, y] : [node.offsetLeft / px, node.offsetTop / px], way = { x: x - from[0], z: (y - from[1]) * DEEP }; // where it is just now, also on its way
+            const far = heightsIn(Math.hypot(way.x, way.z), WIDE), seconds = Math.max(WALKS, far / FASTEST), goes = far > NEAR;
             middle = (x + towards) / 2;
             clearTimeout(walking);
-            if (live && !first && away > 20) {
-                live.set({ facing: x > at[0] ? 'right' : 'left', way: { x: x - at[0], z: (y - at[1]) * DEEP } });
-                live.action('walk');
+            if (goes) {
+                live?.set({ facing: way.x > 0 ? 'right' : 'left', way });
+                live?.setsOff(far, seconds, { soft: true });
             }
             at = [x, y];
             for (const { style } of [node, skin]) {
-                style.transitionDuration = first ? '0s' : `${WALK_MS}ms`;
+                style.transitionDuration = `${first ? 0 : seconds}s`;
                 style.left = `${(x / SCENE.width) * 100}%`;
                 style.top = `${(y / SCENE.height) * 100}%`;
             }
-            const arrive = () => { live?.set({ facing: towards > x ? 'right' : 'left', way: null }); live?.action('stand'); };
-            if (first || away <= 20) arrive(); else walking = setTimeout(arrive, WALK_MS);
+            const arrive = () => { live?.set({ facing: towards > x ? 'right' : 'left', way: null }); };
+            if (goes) walking = setTimeout(arrive, seconds * 1000); else arrive();
             place();
         },
         /** choices: an element to choose from inside the bubble. */

@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { BOXES, SHEET } from '../src/data/dragonArt.js';
 import { SPECIES } from '../src/data/dragons.js';
 import { seeded } from '../src/dragons/random.js';
+import { setOff } from '../src/dragons/painted/going.js';
 import { act, cellFor, createMotion, frameOf, letLookAhead, letPuff, letTurn, loopFrame, setLook, setQuiet, step, stillFrame } from '../src/dragons/painted/motion.js';
 
 const STEP = 1 / 60;
@@ -135,7 +136,7 @@ test('after its tail it goes twice round, seen from every side, and ends as it s
 });
 
 test('a lively dragon plays by itself now and then, but not while it is tired, talks or walks, and no other does', () => {
-    const plays = (look, name) => { const motion = motionOf(look); if (name) act(motion, name, { seconds: 60 }); let many = 0, before = null; run(motion, 60, () => { if (motion.turn && !before) many++; before = motion.turn; }); return many; };
+    const plays = (look, name) => { const motion = motionOf(look); if (name === 'walk') setOff(motion.going, 30, 60); else if (name) act(motion, name, { seconds: 60 }); let many = 0, before = null; run(motion, 60, () => { if (motion.turn && !before) many++; before = motion.turn; }); return many; };
     const often = plays({ lively: true, mood: 'happy' });
     assert.ok(often >= 2 && often <= 6, String(often));
     for (const [look, name] of [[{ mood: 'happy' }], [{ lively: true, mood: 'sleepy' }], [{ lively: true, mood: 'grumpy' }], [{ lively: true, pose: 'sit' }], [{ lively: true }, 'talk'], [{ lively: true }, 'walk']]) assert.equal(plays(look, name), 0, JSON.stringify([look, name]));
@@ -157,12 +158,11 @@ test('it nods twice while it talks, its face to the child or sitting, and nothin
     }
 });
 
-test('it walks until it is told to stand, also out of sitting', () => {
+test('it walks as long as its place moves it, also out of sitting', () => {
     const motion = motionOf({ pose: 'sit' });
-    act(motion, 'walk');
+    setOff(motion.going, 1, 1.6);
     run(motion, 1.5);
     assert.equal(frameOf(motion).walk, 1);
-    act(motion, 'stand');
     run(motion, 1);
     assert.equal(frameOf(motion).walk, 0);
     assert.equal(frameOf(motion).cell, 'sit');

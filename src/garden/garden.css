@@ -130,7 +130,7 @@
 
 /* the dragon that leads, and what it says */
 .garden-guide { z-index: 2; }
-.garden-guide, .garden-skin { transition: left 1.3s ease-in-out, top 1.3s ease-in-out; }
+.garden-guide, .garden-skin { transition: left 1.3s cubic-bezier(0.333, 0, 0.667, 1), top 1.3s cubic-bezier(0.333, 0, 0.667, 1); } /* its steps go by this curve (src/dragons/painted/going.js) */
 .garden-skin { position: absolute; width: calc(var(--unit) * 120); height: calc(var(--unit) * 150); translate: -50% -97%; } /* where the dragon feels a finger; beside it the garden is moved */
 .garden-bubble {
     position: absolute;
