@@ -74,7 +74,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
     function laid(land) {
         laidFor = land;
         const seen = land.seen(), { beds } = field, [x, z] = basketAt(seen, beds);
-        land.stage.mesh('path', pathMesh(land.height, smooth(field.path), PATH), land.picture(PATH.art), { soft: true });
+        land.stage.mesh('path', pathMesh(land.height, smooth(field.path), PATH), land.picture(PATH.art), { soft: true, plain: true });
         land.stage.mesh('path-tufts', tuftsAlong(land.height, smooth(field.path), PATH.half, TUFT), land.picture(TURF[1]), { edges: true });
         layWalls(land, field.steps);
         field.tufts.forEach((tuft, i) => land.plant(`tuft-${i}`, { ...tuft, turned: i % 2 === 1 }));

@@ -89,7 +89,7 @@ export async function openWell({ friend, grade, thirsty }) {
         }
         /** Wall, path and what grows there. */
         function layYard(land) {
-            land.stage.mesh('path', pathMesh(land.height, smooth(yard.path), PATH), land.picture(SOIL), { soft: true });
+            land.stage.mesh('path', pathMesh(land.height, smooth(yard.path), PATH), land.picture(SOIL), { soft: true, plain: true });
             land.stage.mesh('path-tufts', tuftsAlong(land.height, smooth(yard.path), PATH.half, TUFT), land.picture(TURF[1]), { edges: true });
             layWalls(land, yard.steps);
             yard.plants.forEach((plant, i) => land.plant(`yard-${i}`, { ...plant, turned: i % 2 === 1 }));
