@@ -5,6 +5,7 @@
 // congratulating, hobbies), 4.4 Einkaufen (shopping, quantities, money, likes and dislikes) – and that known words are
 // read and simple structures are used. The binding word list is not part of the plan page (it is in the service
 // area), so which single words are asked is our choice within those topics. Rows are our own wording.
+import { colourDayBack, nextAndBefore, numbersBack } from './turned.js';
 import { PICTURES_ENGLISH, SENTENCES_ENGLISH } from '../pictures.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../words.js';
 
@@ -13,6 +14,29 @@ const FROM_PROFILE = 'GS Englisch 3/4, 4 Themengebiete: Familie und Freunde, Sch
 const FROM_4 = 'hedgehog squirrel butterfly crocodile kangaroo husband wife twins blackboard lesson pupil scissors glue hiking chess costume fireworks carnival wedding customer cheap expensive biscuit sausage'.split(' ');
 const topic = (group, words, also = {}) => words.split(' ').map((text) => ({ text, group, ...(also[text] ? { also: also[text] } : {}), ...(FROM_4.includes(text) ? { from: 4 } : {}) }));
 const pick = (rows) => rows.map(([word, ...forms]) => ({ word, forms }));
+const COLOURS_DAYS = pick([
+    ['rot', 'red', 'green', 'blue'], ['blau', 'blue', 'black', 'brown'], ['grün', 'green', 'grey', 'yellow'],
+    ['gelb', 'yellow', 'white', 'pink'], ['schwarz', 'black', 'blue', 'brown'], ['weiß', 'white', 'yellow', 'red'],
+    ['braun', 'brown', 'black', 'orange'], ['rosa', 'pink', 'purple', 'red'], ['lila', 'purple', 'pink', 'blue'],
+    ['grau', 'grey', 'green', 'white'], ['Montag', 'Monday', 'Sunday', 'Friday'], ['Dienstag', 'Tuesday', 'Thursday', 'Sunday'],
+    ['Mittwoch', 'Wednesday', 'Monday', 'Saturday'], ['Donnerstag', 'Thursday', 'Tuesday', 'Friday'],
+    ['Freitag', 'Friday', 'Monday', 'Thursday'], ['Samstag', 'Saturday', 'Sunday', 'Tuesday'],
+    ['Sonntag', 'Sunday', 'Saturday', 'Monday'], ['Frühling', 'spring', 'summer', 'winter'],
+    ['Sommer', 'summer', 'autumn', 'spring'], ['Herbst', 'autumn', 'winter', 'summer'], ['Winter', 'winter', 'spring', 'autumn'],
+]);
+const NUMBERS = pick([
+    ['one', '1', '11', '10'], ['two', '2', '12', '20'], ['three', '3', '13', '8'], ['four', '4', '14', '5'], ['five', '5', '15', '4'],
+    ['six', '6', '16', '7'], ['seven', '7', '17', '6'], ['eight', '8', '18', '3'], ['nine', '9', '19', '5'], ['ten', '10', '2', '20'],
+    ['eleven', '11', '7', '12'], ['twelve', '12', '20', '2'], ['thirteen', '13', '3', '14'], ['fourteen', '14', '4', '15'],
+    ['fifteen', '15', '5', '16'], ['sixteen', '16', '6', '17'], ['seventeen', '17', '7', '18'], ['eighteen', '18', '8', '19'],
+    ['nineteen', '19', '9', '18'], ['twenty', '20', '12', '2'],
+]).concat(pick([
+    ['thirty', '30', '13', '3'], ['forty', '40', '14', '4'], ['fifty', '50', '15', '5'], ['sixty', '60', '16', '6'],
+    ['seventy', '70', '17', '7'], ['eighty', '80', '18', '8'], ['ninety', '90', '19', '9'], ['a hundred', '100', '10', '1 000'],
+    ['twenty-one', '21', '12', '31'], ['twenty-five', '25', '52', '15'], ['thirty-six', '36', '63', '16'], ['forty-two', '42', '24', '14'],
+    ['fifty-eight', '58', '85', '18'], ['sixty-four', '64', '46', '14'], ['seventy-three', '73', '37', '13'], ['eighty-nine', '89', '98', '19'],
+    ['ninety-seven', '97', '79', '17'],
+]).map((row) => ({ ...row, from: 4 })));
 const LATER = 'schief schmal rechnen feiern atmen flüstern pfeifen'.split(' '); // everyday words in German whose English comes in grade 5
 const inTime = (list) => list.map((word) => (LATER.includes(word.de) ? { ...word, from: 5 } : word));
 const gap = (rows) => rows.map(([text, ...forms]) => ({ text, forms }));
@@ -45,33 +69,12 @@ export const KINDS = {
     },
     colourDay: {
         shape: 'pick', question: 'Was heißt „{word}“ auf Englisch?',
-        items: pick([
-            ['rot', 'red', 'green', 'blue'], ['blau', 'blue', 'black', 'brown'], ['grün', 'green', 'grey', 'yellow'],
-            ['gelb', 'yellow', 'white', 'pink'], ['schwarz', 'black', 'blue', 'brown'], ['weiß', 'white', 'yellow', 'red'],
-            ['braun', 'brown', 'black', 'orange'], ['rosa', 'pink', 'purple', 'red'], ['lila', 'purple', 'pink', 'blue'],
-            ['grau', 'grey', 'green', 'white'], ['Montag', 'Monday', 'Sunday', 'Friday'], ['Dienstag', 'Tuesday', 'Thursday', 'Sunday'],
-            ['Mittwoch', 'Wednesday', 'Monday', 'Saturday'], ['Donnerstag', 'Thursday', 'Tuesday', 'Friday'],
-            ['Freitag', 'Friday', 'Monday', 'Thursday'], ['Samstag', 'Saturday', 'Sunday', 'Tuesday'],
-            ['Sonntag', 'Sunday', 'Saturday', 'Monday'], ['Frühling', 'spring', 'summer', 'winter'],
-            ['Sommer', 'summer', 'autumn', 'spring'], ['Herbst', 'autumn', 'winter', 'summer'], ['Winter', 'winter', 'spring', 'autumn'],
-        ]),
+        items: [...COLOURS_DAYS, ...colourDayBack(COLOURS_DAYS, { orange: 'orange' }), ...nextAndBefore('english')],
         source: FROM_PROFILE,
     },
     numberWord: {
         shape: 'pick', question: 'Welche Zahl ist „{word}“?',
-        items: pick([
-            ['one', '1', '11', '10'], ['two', '2', '12', '20'], ['three', '3', '13', '8'], ['four', '4', '14', '5'], ['five', '5', '15', '4'],
-            ['six', '6', '16', '7'], ['seven', '7', '17', '6'], ['eight', '8', '18', '3'], ['nine', '9', '19', '5'], ['ten', '10', '2', '20'],
-            ['eleven', '11', '7', '12'], ['twelve', '12', '20', '2'], ['thirteen', '13', '3', '14'], ['fourteen', '14', '4', '15'],
-            ['fifteen', '15', '5', '16'], ['sixteen', '16', '6', '17'], ['seventeen', '17', '7', '18'], ['eighteen', '18', '8', '19'],
-            ['nineteen', '19', '9', '18'], ['twenty', '20', '12', '2'],
-        ]).concat(pick([
-            ['thirty', '30', '13', '3'], ['forty', '40', '14', '4'], ['fifty', '50', '15', '5'], ['sixty', '60', '16', '6'],
-            ['seventy', '70', '17', '7'], ['eighty', '80', '18', '8'], ['ninety', '90', '19', '9'], ['a hundred', '100', '10', '1 000'],
-            ['twenty-one', '21', '12', '31'], ['twenty-five', '25', '52', '15'], ['thirty-six', '36', '63', '16'], ['forty-two', '42', '24', '14'],
-            ['fifty-eight', '58', '85', '18'], ['sixty-four', '64', '46', '14'], ['seventy-three', '73', '37', '13'], ['eighty-nine', '89', '98', '19'],
-            ['ninety-seven', '97', '79', '17'],
-        ]).map((row) => ({ ...row, from: 4 }))),
+        items: [...NUMBERS, ...numbersBack('english', NUMBERS)],
         source: FROM_PROFILE,
     },
     phrase: {

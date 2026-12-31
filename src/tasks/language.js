@@ -32,6 +32,8 @@ function bandOf(kind, grade) {
     return grades.get(grade);
 }
 const filled = (question, item) => question.replace(/\{(\w+)\}/g, (_, field) => item[field]);
+/** What is asked about an item: most say it as their kind does, some in their own way (src/data/tasks/turned.js). */
+export const questionOf = (kind, item) => filled(item.asks ?? kind.question, item);
 
 // Why the answer is the right one, for whoever has missed the task (task.why).
 const whyOf = new Map(Object.entries(WHY).map(([id, why]) => [LANGUAGE_KINDS[id], why]));
@@ -41,7 +43,7 @@ const meansOf = new Map(Object.entries(MEANS).map(([id, words]) => [LANGUAGE_KIN
 ])]));
 const rules = Object.assign({}, ...Object.values(RULES));
 const large = (word) => word[0].toUpperCase() + word.slice(1);
-const numbersOf = new Map([LANGUAGE_KINDS.numberWord, LANGUAGE_KINDS.italianNumber].map((kind) => [kind, new Map(kind.items.map(({ word, forms }) => [Number(forms[0]), word]))]));
+const numbersOf = new Map([LANGUAGE_KINDS.numberWord, LANGUAGE_KINDS.italianNumber].map((kind) => [kind, new Map(kind.items.filter(({ said }) => !said).map(({ word, forms }) => [Number(forms[0]), word]))]));
 // What the lines about an answer are filled in with.
 function factsOf(kind, item, answer) {
     const text = item.text ?? '';
@@ -58,14 +60,14 @@ function factsOf(kind, item, answer) {
         get clapped() { return syllablesTip(item.parts); },
         get joined() { return compoundTip(item.word, answer); },
         get family() { return familyTip(item.word, answer); },
-        get made() { return numberTip(item.word, Number(answer), numbersOf.get(kind)); },
+        get made() { return item.said ? numberTip(item.said, Number(item.word), numbersOf.get(kind)) : numberTip(item.word, Number(answer), numbersOf.get(kind)); },
         get part() { return text.match(/\[(.+?)\]/)[1]; },
         get rule() { return filled(rules[item.rule], item); },
         get comma() { return text.replace(answer.replaceAll(',', ''), answer); }
     };
 }
 export function explained(kind, item, answer) {
-    const why = whyOf.get(kind), line = typeof why === 'string' ? why : why?.[answer];
+    const why = item.why ?? whyOf.get(kind), line = typeof why === 'string' ? why : why?.[answer];
     return line && endings(filled(line, factsOf(kind, item, answer)));
 }
 
@@ -73,7 +75,7 @@ const hintsOf = new Map(Object.entries(HINTS).map(([id, lines]) => [LANGUAGE_KIN
 /** How to find the answer, for whoever has missed the task once (task.hint), or null. */
 export function hinted(kind, item, answer) {
     const facts = factsOf(kind, item, answer), given = item.word ?? item.text ?? '';
-    for (const line of [...(RULE_HINTS[item.rule] ? [RULE_HINTS[item.rule]] : []), ...(hintsOf.get(kind) ?? [])]) {
+    for (const line of [...(RULE_HINTS[item.rule] ? [RULE_HINTS[item.rule]] : []), ...(item.hint ? [item.hint] : hintsOf.get(kind) ?? [])]) {
         const hint = filled(line, facts).trim();
         if (hint && (kind.groups || !givesAway(hint.replaceAll(`„${given}“`, ''), answer))) return endings(hint);
     }
@@ -86,7 +88,11 @@ function dealt(random, question, right, wrong, why) {
     return more.length ? { ...task, more } : task;
 }
 
-const setOf = new Map(CLOSED.map((id) => [LANGUAGE_KINDS[id], [...new Set(LANGUAGE_KINDS[id].items.flatMap((item) => item.forms))]]));
+const setOf = new Map(CLOSED.map((id) => { // of each kind its sets of answers (item.set, src/data/tasks/turned.js)
+    const sets = new Map();
+    for (const { set, forms } of LANGUAGE_KINDS[id].items) sets.set(set, [...new Set([...(sets.get(set) ?? []), ...forms])]);
+    return [LANGUAGE_KINDS[id], sets];
+}));
 const listOf = new Map(Object.entries(MORE).map(([id, list]) => [LANGUAGE_KINDS[id], list]));
 
 const withHint = (kind, item, right) => { const hint = hinted(kind, item, right); return hint ? { hint } : {}; };
@@ -95,8 +101,8 @@ const withHint = (kind, item, right) => { const hint = hinted(kind, item, right)
 function fromForms(random, kind, items) {
     const item = pick(random, items);
     const [right, ...wrong] = item.forms;
-    const others = setOf.has(kind) ? shuffled(random, setOf.get(kind).filter((each) => !item.forms.includes(each))) : listOf.get(kind)?.get(item.word ?? item.text) ?? [];
-    const task = dealt(random, filled(kind.question, item), right, [...wrong, ...others], explained(kind, item, right));
+    const others = setOf.has(kind) ? shuffled(random, setOf.get(kind).get(item.set).filter((each) => !item.forms.includes(each))) : listOf.get(kind)?.get(item.word ?? item.text) ?? [];
+    const task = dealt(random, questionOf(kind, item), right, [...wrong, ...others], explained(kind, item, right));
     return { ...task, ...withHint(kind, item, right), ...(item.rule ? { rule: item.rule } : {}) };
 }
 
@@ -123,10 +129,10 @@ const SHAPES = {
     },
     picture: {
         pool: (kind, grade, _, shown) => (shown ? bandOf(kind, grade).filter(({ picture }) => shown(picture)) : []),
-        /** Two of these beside it: the words that look like it, and one or two that belong to other pictures; a sentence about the picture has its own. */
+        /** Two of these beside it: the words that look like it, and one or two that belong to other pictures, but never a word for a later class; a sentence about the picture has its own. */
         task(random, kind, items) {
             const item = pick(random, items), [right, ...like] = item.forms;
-            const others = item.text ? [] : shuffled(random, kind.items.filter(({ word, beside, group }) => beside && !item.forms.includes(word) && ![...group].some((one) => item.group.includes(one)))).slice(0, like.length ? 1 : 2);
+            const others = item.text ? [] : shuffled(random, kind.items.filter(({ word, beside, group, from }) => beside && (from ?? 1) <= (item.from ?? 1) && !item.forms.includes(word) && ![...group].some((one) => item.group.includes(one)))).slice(0, like.length ? 1 : 2);
             const means = others[0]?.german ? ` Die anderen: ${others.map(({ word, german }) => `${word} = ${german}`).join(', ')}.` : '';
             return { ...tapped(random, filled(kind.question, item), right, shuffled(random, [...like, ...others.map(({ word }) => word)]), explained(kind, item, right) + means), ...withHint(kind, item, right), picture: item.picture };
         },
@@ -135,7 +141,8 @@ const SHAPES = {
         // a list needs enough words for one right and two wrong answers
         pool: (kind, grade, isOpen) => bandOf(kind, grade).map((list) => (isOpen ? list.filter(isOpen) : list)).filter((list) => list.length >= CHOICES),
         task(random, kind, lists, isAsked) {
-            const asked = isAsked ? lists.filter((list) => list.some(isAsked)) : lists, all = shuffled(random, pick(random, asked)), word = isAsked ? all.find(isAsked) : all[0], others = all.filter((one) => one !== word);
+            const asked = isAsked ? lists.filter((list) => list.some(isAsked)) : lists, sizes = asked.map((list) => Math.min(isAsked ? list.filter(isAsked).length : list.length, MANY));
+            const all = shuffled(random, asked[weighted(random, sizes)]), word = isAsked ? all.find(isAsked) : all[0], others = all.filter((one) => one !== word);
             // a word that is right for this one, too, is never a wrong answer
             const task = dealt(random, filled(kind.question, word), word[kind.field], unlike(word, others, kind.field).map((each) => each[kind.field]));
             const shown = task.choices.filter((text) => text !== task.answer).map((text) => `${text} = ${others.find((each) => each[kind.field] === text).de}`);
@@ -144,6 +151,7 @@ const SHAPES = {
     },
 };
 
+const MANY = 60; // lists of so many words are asked equally often (nouns, verbs, adjectives), shorter ones less, or their few words would come again and again
 const HALF = 0.5; // so often a word comes out of the chapter the child is at
 
 // -> a task with input 'choice' and `chapter`, the id of what it belongs to (a kind of task, or a chapter of words), or null when the subject has no language tasks for this grade.

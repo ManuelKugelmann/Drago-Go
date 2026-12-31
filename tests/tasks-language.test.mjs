@@ -7,6 +7,7 @@ import { PLURALS, SPELLINGS as FIRST_SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_TI
 import { SPELLINGS_MORE } from '../src/data/german-secondary.js';
 import { MORE_WORDS, GRAMMAR_GAPS } from '../src/data/english.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
+import { questionOf } from '../src/tasks/language.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
@@ -56,7 +57,7 @@ function rightAnswer(question, subject) {
     // every other kind with rows: the row whose filled-in question this is; a word may be the same in English and Italian (banana)
     for (const [id, kind] of Object.entries(LANGUAGE_KINDS)) {
         if (id.startsWith('italian') !== (subject === 'italian')) continue;
-        const item = (kind.items ?? []).find((each) => kind.question.replace(/\{(\w+)\}/g, (_, name) => each[name]) === question);
+        const item = (kind.items ?? []).find((each) => questionOf(kind, each) === question);
         if (item && kind.question.includes('{')) return [id, item.forms?.[0] ?? item.group];
     }
     const field = question.endsWith('auf Englisch?') ? 'en' : question.endsWith('auf Italienisch?') ? 'it' : null;

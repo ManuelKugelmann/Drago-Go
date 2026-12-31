@@ -229,7 +229,7 @@ export const LESSONS = {
     textKind: ['Märchen haben Zauber und Wunder. In Fabeln reden Tiere, und am Ende steht eine Lehre.', 'Sagen erzählen von einem Ort, den es gibt. Balladen sind Gedichte, die eine Geschichte erzählen.', 'Ein Bericht sagt sachlich, was geschah. Eine Anleitung sagt, was man nacheinander tun muss.'],
     // English
     topic: ['Wörter merkst du dir besser in Gruppen: dog, cat, horse sind Tiere. Was fällt dir noch ein?'],
-    colourDay: ['Die Tage enden alle auf -day: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.', 'Farben übst du überall: Schau dich um und sag sie auf Englisch!'],
+    colourDay: ['Die Tage enden alle auf -day: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday.', 'Farben übst du überall: Schau dich um und sag sie auf Englisch!', 'Viele Monate klingen vertraut: April, May, June, July, August, September.'],
     numberWord: ['Von 13 bis 19 steht hinten -teen, bei den Zehnern -ty: fourteen ist 14, forty ist 40.'],
     englishPicture: ['Sag zuerst auf Englisch, was du siehst. Dann such das Wort dazu.', 'Viele Wörter klingen fast wie im Deutschen: apple und Apfel, house und Haus.'],
     englishSentence: ['Lies den ganzen Satz. Schau dann auf das Bild: Is it true?', 'Viele Sätze haben ein kleines Wort wie is, are oder has: The apple is red.'],
@@ -239,7 +239,7 @@ export const LESSONS = {
     participle: ['Im present perfect steht nach have und has die dritte Form: I have seen it. She has gone home.', 'Lern alle drei Formen als Reihe: see, saw, seen. Bei manchen sind zwei gleich: make, made, made.'],
     // Italian
     italianTopic: ['Wörter merkst du dir besser in Gruppen: cane, gatto, cavallo sind Tiere.'],
-    italianColourDay: ['Fast alle Tage enden auf -dì: lunedì, martedì, mercoledì, giovedì, venerdì. Dann kommen sabato und domenica.'],
+    italianColourDay: ['Fast alle Tage enden auf -dì: lunedì, martedì, mercoledì, giovedì, venerdì. Dann kommen sabato und domenica.', 'Viele Monate klingen vertraut: marzo, aprile, maggio, agosto, settembre.'],
     italianNumber: ['Zähl laut mit: uno, due, tre, quattro, cinque, sei, sette, otto, nove, dieci.', 'Erst die Zehner, dann die Einer: ventidue ist 22. Vor uno und otto fällt ein Buchstabe weg: ventuno, ventotto.', 'Von 11 bis 16 steht -dici hinten: undici, dodici. Ab 17 steht es vorn: diciassette, diciotto, diciannove.'],
     italianPicture: ['Sag zuerst auf Italienisch, was du siehst. Dann such das Wort dazu.', 'Fast alle italienischen Wörter hören mit einem Vokal auf: mela, libro, latte.'],
     italianSentence: ['Lies den ganzen Satz. Schau dann auf das Bild: È vero?', 'Adjektive auf -o richten sich nach dem Nomen: la mela è rossa, il tetto è rosso.'],

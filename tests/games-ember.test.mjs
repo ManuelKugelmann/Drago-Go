@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LANGUAGE_BY_GRADE, SEVERAL_STEPS } from '../src/data/curriculum.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
+import { questionOf } from '../src/tasks/language.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, GATE_GIFTS, MORE_NEEDS, SPARK_MAGIC, SPARK_SORTS } from '../src/data/ember.js';
 import { chapterOf } from '../src/tasks/chapters.js';
 import { CATEGORIES } from '../src/data/dragons.js';
@@ -18,7 +19,6 @@ import { assertQuantity, isQuantity } from './quantities.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
 const inBand = (grade) => (item) => (item.from ?? 1) <= grade && grade <= (item.to ?? 13);
-const filled = (question, item) => question.replace(/\{(\w+)\}/g, (_, field) => item[field]);
 const pairs = (list) => list.flatMap((one, i) => list.slice(i + 1).map((two) => [one, two]));
 
 /**
@@ -27,7 +27,7 @@ const pairs = (list) => list.flatMap((one, i) => list.slice(i + 1).map((two) => 
  */
 const NOTHING = '…';
 function* everyTask(kind, grade) {
-    const task = (item, answer, wrong) => ({ question: filled(kind.question, item), answer, choices: [answer, ...wrong] });
+    const task = (item, answer, wrong) => ({ question: questionOf(kind, item), answer, choices: [answer, ...wrong] });
     if (kind.shape === 'translate') {
         for (const list of kind.lists.map((each) => each.filter(inBand(grade))).filter((each) => each.length >= 3)) {
             for (const word of list) for (const other of list) if (other !== word) yield task(word, word[kind.field], [other[kind.field], NOTHING]);
@@ -50,7 +50,7 @@ const rightFor = new Map(), germanFor = new Map();
 const add = (map, key, value) => map.set(key, (map.get(key) ?? new Set()).add(value));
 for (const kind of Object.values(LANGUAGE_KINDS)) {
     for (const item of kind.items ?? kind.lists.flat()) {
-        add(rightFor, filled(kind.question, item), item.group ?? item.forms?.[0] ?? item[kind.field]);
+        add(rightFor, questionOf(kind, item), item.group ?? item.forms?.[0] ?? item[kind.field]);
         if (kind.shape === 'translate') add(germanFor, `${kind.field} ${item[kind.field]}`, item.de);
     }
 }

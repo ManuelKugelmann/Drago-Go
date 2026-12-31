@@ -7,15 +7,15 @@ import { ambiguous } from '../src/tasks/oneRight.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
-const askedOf = (item) => item.word ?? item.text;
+const wordOf = (item) => item.word ?? item.text, askedOf = (item) => `${item.asks ?? ''} ${wordOf(item)}`;
 
 test('every row belongs to an item, and every item of these kinds has two more wrong answers', () => {
     for (const [id, list] of Object.entries(MORE)) {
         const items = LANGUAGE_KINDS[id].items;
-        assert.deepEqual([...list.keys()].sort(), [...new Set(items.map(askedOf))].sort(), id);
+        assert.deepEqual([...list.keys()].sort(), [...new Set(items.map(wordOf))].sort(), id);
         for (const item of items) {
-            const more = list.get(askedOf(item)), all = [...item.forms, ...more], right = items.filter((each) => askedOf(each) === askedOf(item)).map((each) => each.forms[0]);
-            assert.equal(more.length, 2, `${id}: ${askedOf(item)}`);
+            const more = list.get(wordOf(item)), all = [...item.forms, ...more], right = items.filter((each) => wordOf(each) === wordOf(item)).map((each) => each.forms[0]);
+            assert.equal(more.length, 2, `${id}: ${wordOf(item)}`);
             assert.equal(new Set(all).size, 5, `${id}: ${all}`);
             for (const each of more) assert.ok(each && each.length <= 18 && !right.includes(each), `${id}: ${each}`);
         }

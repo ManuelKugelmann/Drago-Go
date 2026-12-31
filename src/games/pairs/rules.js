@@ -91,12 +91,12 @@ function groupedPairs(random, groups, count, fits, fresh) {
 }
 
 // The painted things a board may show: on a board every word lies beside every picture, so none whose word could be said of another picture, too (`beside`).
-const PAINTED = PICTURES.filter(({ beside }) => beside);
+const paintedFor = (grade) => PICTURES.filter(({ beside, from }) => beside && (from ?? 1) <= grade);
 /** The pictures a board of this subject and grade may ask for: names under public/art/. */
-export const picturesFor = (subject, grade) => (subject === 'german' && (Math.round(Number(grade)) || 1) <= PICTURES_TO_GRADE ? PAINTED.map(({ picture }) => picture) : []);
+export const picturesFor = (subject, grade) => (subject === 'german' && (Math.round(Number(grade)) || 1) <= PICTURES_TO_GRADE ? paintedFor(Math.round(Number(grade)) || 1).map(({ picture }) => picture) : []);
 // So many things for a board, or null where too few can be shown: never two that could be taken for each other (they share a number of their `group`).
-function paintedThings(random, fresh, count, fits, shown) {
-    const things = firstOf(fresh.order(random, PAINTED.filter(({ picture }) => shown(picture)), ({ word }) => word), count,
+function paintedThings(random, grade, fresh, count, fits, shown) {
+    const things = firstOf(fresh.order(random, paintedFor(grade).filter(({ picture }) => shown(picture)), ({ word }) => word), count,
         (thing, found) => !found.some((other) => [...other.group].some((one) => thing.group.includes(one))) && fits(thing.word));
     return things.length === count ? things : null;
 }
@@ -164,7 +164,7 @@ const MODES = {
 function roundFor(subject, grade, random, fresh, count, fits, closed, shown, drawn) {
     if (subject === 'german' && grade >= GERMAN_GAMES_LATER_FROM) return MODES.foreign(random, fresh, grade, fits);
     if (subject === 'german') {
-        const things = grade <= PICTURES_TO_GRADE ? paintedThings(random, fresh, SMALL.pairs, fits, shown) : null;
+        const things = grade <= PICTURES_TO_GRADE ? paintedThings(random, grade, fresh, SMALL.pairs, fits, shown) : null;
         const kind = fresh.one(random, ['article', ...(grade >= KINDS_FROM_GRADE ? ['kind'] : []), ...(things ? ['picture'] : [])]);
         return kind === 'picture' ? MODES.picture(fresh, things) : MODES[kind](random, fresh, LARGE.pairs, fits);
     }

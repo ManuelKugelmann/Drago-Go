@@ -110,11 +110,21 @@ const VERBS = Object.entries(TABLE).flatMap(([from, rows]) => rows.split('\n').m
 
 export const IRREGULAR_PASTS = VERBS.map(({ from, word, past, third, wrong, series }) => ({ from, to: lastOf(from), word, forms: [past, wrong[0], wrong[1] ?? third], series }));
 
+// The other way round: which verb a past belongs to. Not where the past looks like a verb itself (read, cut); beside it stand the verbs of the same classes that look most like it.
+const looksLike = (past, verb) => [...new Set(verb)].filter((letter) => past.includes(letter)).length + (verb[0] === past[0] ? 2 : 0);
+const BACK = VERBS.filter(({ past }) => !VERBS.some(({ word }) => word === past) && VERBS.filter((one) => one.past === past).length === 1).map(({ from, word, past, series }) => {
+    const near = VERBS.filter((one) => one.from <= from && one.word !== word).map((one) => [looksLike(past, one.word), one.word]).sort((a, b) => b[0] - a[0]).slice(0, 4).map(([, verb]) => verb);
+    return { from, to: lastOf(from), word: past, forms: [word, near[0], near[1]], more: near.slice(2), series };
+});
+export const IRREGULAR_BACK = BACK.map(({ more, ...item }) => ({
+    ...item, asks: 'Zu welchem Verb gehört „{word}“?', hint: 'Gestern und heute: Yesterday I {word}, today I …', why: '„{word}“ kommt von „{answer}“. Merk dir die Reihe: {series}.', set: 'back',
+}));
+
 export const PARTICIPLES = VERBS.map(({ from: first, word, past, third, wrong, sentence, series }) => {
     const from = Math.max(first, PARTICIPLE_FROM);
     return { from, to: lastOf(from), text: sentence, forms: [third, ...(past === third ? wrong : [past, wrong[0]])], series, rule: ruleOf(word, past, third) };
 });
 
 /** The fourth and fifth answers (data/tasks/more.js). */
-export const MORE_PASTS = new Map(VERBS.map(({ word, withS, withIng }) => [word, [withS, withIng]]));
+export const MORE_PASTS = new Map([...VERBS.map(({ word, withS, withIng }) => [word, [withS, withIng]]), ...BACK.map(({ word, more }) => [word, more])]);
 export const MORE_PARTICIPLES = new Map(VERBS.map(({ word, third, withS, withIng, sentence }) => [sentence, [third === word ? withS : word, withIng]]));

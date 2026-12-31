@@ -6,6 +6,7 @@ import { createTrack, curveAt, heightAt, laneX, nearestLane, HALF, SEGMENT } fro
 import { createRun, advance, steer, sidestep, board, place } from '../src/games/race/sim.js';
 import { LEAST, MOST } from '../src/games/how-many.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
+import { questionOf } from '../src/tasks/language.js';
 import { LANGUAGE_BY_GRADE, SEVERAL_STEPS } from '../src/data/curriculum.js';
 import { KINDS_WITH_OVERLAP } from '../src/data/tasks/overlap.js';
 import { alike } from '../src/tasks/alike.js';
@@ -118,7 +119,7 @@ test('language: nothing is the right answer in one place and a wrong one for the
     for (const id of asked) {
         const kind = LANGUAGE_KINDS[id];
         const items = kind.shape === 'picture' ? [] : kind.items ?? []; // there the picture belongs to the question, see task-pictures.test.mjs
-        const said = (item) => kind.question.replace(/\{(\w+)\}/g, (_, field) => item[field]);
+        const said = (item) => questionOf(kind, item);
         const right = new Map();
         const add = (question, answer) => right.set(question, (right.get(question) ?? new Set()).add(answer));
         for (const item of items) add(said(item), item.group ?? item.forms[0]);

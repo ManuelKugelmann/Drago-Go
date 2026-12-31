@@ -16,7 +16,7 @@ import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 import { MORE } from '../data/tasks/more.js';
 import { KIND_NAMES } from '../data/topics.js';
 import { rightOrders, written } from '../games/sentence/rules.js';
-import { explained, hinted } from '../tasks/language.js';
+import { explained, hinted, questionOf } from '../tasks/language.js';
 import { levelOf } from '../tasks/topics.js';
 
 export const GRADES = Array.from({ length: HIGHEST_GRADE }, (_, at) => at + 1);
@@ -36,7 +36,7 @@ function itemRows(kind, id, grades) {
         return kind.lists.flat().map((word) => ({ ref: `${id}/${word.de}`, question: filled(kind.question, word), right: word[kind.field], wrong: [], also: word.also?.[kind.field] ?? [], grades: asked(word) }));
     }
     return kind.items.map((item) => {
-        const question = filled(kind.question, item), row = { ref: `${id}/${nameOf(item)}`, question, also: item.also ?? [], grades: asked(item) };
+        const question = questionOf(kind, item), row = { ref: `${id}/${item.asks ? question : nameOf(item)}`, question, also: item.also ?? [], grades: asked(item) };
         if (kind.shape === 'sort') return { ...row, right: item.group, hint: hinted(kind, item, item.group), why: explained(kind, item, item.group), wrong: kind.groups.filter((group) => group !== item.group && !row.also.includes(group)) };
         const [right, ...wrong] = item.forms;
         if (kind.shape === 'picture') row.picture = item.picture;

@@ -13,3 +13,14 @@ export const NUMBER_WORDS = {
         30: 'trenta', 40: 'quaranta', 50: 'cinquanta', 60: 'sessanta', 70: 'settanta', 80: 'ottanta', 90: 'novanta', 100: 'cento',
     },
 };
+
+// Between the tens: English joins with a hyphen; Italian drops a vowel before uno and otto (ventuno, ventotto) and writes an accent on a last tre (ventitré).
+const BETWEEN = {
+    english: (tens, ones) => `${tens}-${ones}`,
+    italian: (tens, ones) => (/^[uo]/.test(ones) ? tens.slice(0, -1) : tens) + (ones === 'tre' ? 'tré' : ones),
+};
+/** 28 -> 'twenty-eight', 'ventotto'; for 1 to 100. */
+export function inWords(language, value) {
+    const words = NUMBER_WORDS[language], ones = value % 10;
+    return words[value] ?? BETWEEN[language](words[value - ones], words[ones]);
+}

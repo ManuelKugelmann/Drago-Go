@@ -111,7 +111,7 @@ test('closed topics are never asked', () => {
     const open = Array.from({ length: 400 }, () => newTask({ subject: MATHS, grade: 3, random, closed: ['math:remainder', 'math:timesTens'] }));
     assert.ok(open.some((task) => (task.question.match(/\d+/g) ?? []).some((each) => Number(each) > 100)));
     // English 5 closed asks only what grade 4 asks
-    const fourth = new Set(LANGUAGE_KINDS.grammar.items.map((item) => item.text));
+    const phrases = LANGUAGE_KINDS.phrase.items.map((item) => item.text), fourth = new Set(LANGUAGE_KINDS.grammar.items.map((item) => item.text).filter((text) => !phrases.includes(text)));
     for (let n = 0; n < 200; n++) {
         const task = newTask({ subject: 'english', grade: 5, random, closed: allClosed('english', 5) });
         assert.ok(![...fourth].some((text) => task.question.includes(text)), task.question);

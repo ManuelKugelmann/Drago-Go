@@ -50,16 +50,27 @@ test('three words: the right one, and never one that could be said of the pictur
     assert.ok(near > 1500 && near < 2500, 'a third of them with two words that look like it');
 });
 
+test('class 1 meets no word that is for class 2, neither as the answer nor beside it', () => {
+    const random = seeded(11), later = new Set(PICTURES.filter(({ from }) => from > 1).map(({ word }) => word)), seen = new Set();
+    assert.ok(later.size > 9);
+    for (let draw = 0; draw < 4000; draw++) {
+        const task = newTask({ subject: 'german', grade: 1, random, only, shown: () => true });
+        for (const word of task.choices) assert.ok(!later.has(word), word);
+        seen.add(task.answer);
+    }
+    assert.equal(seen.size, PICTURES.length - later.size);
+});
+
 test('sentences about a picture: one word makes it true, and the whole sentence is said after a miss', () => {
-    const random = seeded(6), about = { id: 'german:pictureSentence', subject: 'german', kind: 'pictureSentence' }, seen = new Set();
-    for (let draw = 0; draw < 2000; draw++) {
-        const task = newTask({ subject: 'german', grade: 1, random, only: about, shown: () => true }), { text, forms } = PICTURE_SENTENCES.find((one) => task.question === `Was stimmt?  ${one.text}`);
+    const random = seeded(6), about = { id: 'german:pictureSentence', subject: 'german', kind: 'pictureSentence' }, seen = [new Set(), new Set()];
+    for (let draw = 0; draw < 4000; draw++) {
+        const task = newTask({ subject: 'german', grade: 1 + (draw % 2), random, only: about, shown: () => true }), { text, forms } = PICTURE_SENTENCES.find((one) => task.question === `Was stimmt?  ${one.text}`);
         assert.deepEqual([task.answer, [...task.choices].sort()], [forms[0], [...forms].sort()]);
         assert.ok(task.why.includes(`„${text.replace('___', forms[0])}“`), task.why);
         assert.ok(text.length <= 28, `short enough for class 1: ${text}`);
-        seen.add(task.question);
+        seen[draw % 2].add(task.question);
     }
-    assert.equal(seen.size, PICTURE_SENTENCES.length);
+    assert.deepEqual(seen.map(({ size }) => size), [PICTURE_SENTENCES.filter(({ from }) => !from).length, PICTURE_SENTENCES.length]);
 });
 
 test('English and Italian: a word of its own for every picture, with what it means after a miss', () => {
