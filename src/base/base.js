@@ -64,12 +64,14 @@ import { awayId } from '../care/exploring.js';
 import { EGG_PLACE, EGG_TEXT } from '../data/egg.js';
 import { EVENING } from '../data/evening.js';
 import { exploreLine } from '../data/explore.js';
+import { WHICH_WAY } from '../data/ways.js';
 import { meetOnLedge } from './ledge.js';
 import { appear } from '../kit/appear.js';
 import { darken, lighten } from '../kit/darkness.js';
 import { kitMark } from '../kit/kit.js';
 import { nearShot } from '../kit/pan.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
+import { waysFor } from '../station/journey.js';
 import { darkNow, inSunlight, timeNow } from '../sunset.js';
 import { thingSvg } from './things.js';
 import { wishes } from './wishes.js';
@@ -137,7 +139,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
         let residents = [], rooms = []; // who lives here, the neediest first, and the caverns with those who are in them (layout.js)
         let doors = null; // where the openings are on the screen (hollow/window.js)
         let known = knownAtOpen; // what the child has been shown of the game (unlock/rules.js)
-        let due = nextToShow(known, earnedAtOpen, 'home'), ahead = null, posing = null; // what a dragon shows it at this visit; { friend, room, text }: the one that stands before the stones it wants to have cleared; who asks for a photo
+        let due = nextToShow(known, earnedAtOpen, 'home', homeNow(homeAtOpen, known).done), ahead = null, posing = null; // what a dragon shows it at this visit; { friend, room, text, way }: the one that stands before the stones it wants to have cleared, or before a way to the market, or, way null, before all of them; who asks for a photo
         const withKnown = (stored) => homeNow(stored, known), may = (id) => isKnown(known, home.done, id);
         let home = withKnown(homeAtOpen); // what is discovered
         let stars = Math.max(0, earnedAtOpen - spentOnGarden(validGarden(gardenAtOpen))); // earned stars that the garden has not spent
@@ -217,7 +219,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             return { friend: resident.friend, resident, needs: rests ? [] : [hungry && 'food', late === 'tired' ? 'energy' : slate && 'learning'].filter(Boolean), resting, asleep: rests, gone: id === gone, look: `${rests ? 'asleep' : isTired(resident) ? late : resident.mood}/${resident.level}/${resident.friend.fed}` };
         };
 
-        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onDragon: (id) => { tell(''); learnt('tap'); if (id === ahead?.friend) openRoom(roomOf(ahead.room)); else if (id === FIELD) goOut(visitFarm); else if (id === SHOP) shop(); else if (id === GOALS) openToday(); else if (id === EGG) openRoom(roomOf(EGG_PLACE.room)); else if (id === gone) tell(goneLine()); else call(id); }, onMoved: () => { learnt('move'); leanFront(); } });
+        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onWay: (id) => takeWay(id), onDragon: (id) => { tell(''); learnt('tap'); if (id === ahead?.friend) follow(); else if (id === FIELD) goOut(visitFarm); else if (id === SHOP) shop(); else if (id === GOALS) openToday(); else if (id === EGG) openRoom(roomOf(EGG_PLACE.room)); else if (id === gone) tell(goneLine()); else call(id); }, onMoved: () => { learnt('move'); leanFront(); } });
         screen.prepend(hollow.node);
 
         const workOf = (room) => DISCOVERIES.find((one) => one.room === room.id), mayWork = (work) => isOpen(home, work.id) && (!work.shown || known.includes(work.id));
@@ -276,7 +278,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             residents = keeper.residents(now());
             for (const one of residents) if (isCured(before.get(one.friend.id), one.mood)) cured.set(one.friend.id, GLAD[before.get(one.friend.id)]);
             rooms = homeLayout(residents.map((one) => ({ ...one, tired: isTired(one) })), closedRooms(home), staying, partOfDay(), ahead);
-            hollow.show({ rooms, facts: facts() });
+            hollow.show({ rooms, ways: waysFor(keeper.grade, may), facts: facts() });
             showEgg().catch((error) => console.warn(error));
             if (cavern) showCavern();
             const basket = front.querySelector('.base-basket');
@@ -423,24 +425,40 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
                 await hollow.seen();
                 if (closed || busy || cavern || partner) return true;
             }
-            const who = due && helper(), work = who && DISCOVERIES.find((one) => one.id === due.id), { id, line } = due ?? {};
-            if (!who || (!work && id !== 'purse')) return false;
+            const who = due && helper(), work = who && DISCOVERIES.find((one) => one.id === due.id), { id, line, way: along } = due ?? {};
+            if (!who || (!work && !along && id !== 'purse')) return false;
             met(id);
-            if (work) {
-                const lead = () => leadTo(work, line, (residents.find((one) => one.mood === 'happy' && one.friend.id !== gone && !isTired(one)) ?? who).friend.id);
+            if (work || along) {
+                const lead = () => leadTo(work ?? { room: 'station', way: along }, line, (residents.find((one) => one.mood === 'happy' && one.friend.id !== gone && !isTired(one)) ?? who).friend.id);
                 await (busy ? lead() : once(lead)); // on the way back from a cavern it belongs to that step
             } else { fly(hollow.standOf(who.friend.id), purse.firstElementChild); tell(`${who.friend.name}: ${line}`); }
             return true;
         }
         const askAhead = () => hollow.call({ id: ahead.friend, want: 'explore', room: ahead.room, text: ahead.text });
-        async function leadTo(work, text, friend) {
-            ahead = { friend, room: work.room, text };
+        async function leadTo({ room, way: along }, text, friend) {
+            ahead = { friend, room, text, way: along };
             settle();
-            const view = hollow.viewOf(work.room);
+            const view = along === undefined ? hollow.viewOf(room) : hollow.viewOfWays();
             await flyBetween(hollow, hollow.camera, () => view);
             hollow.lookAt(view);
             askAhead();
-            hand.show(() => { const box = ahead && !busy && hollow.buttonOf(ahead.room).getBoundingClientRect(); return box ? { points: [[box.left + box.width / 2, box.top + box.height * 0.5]], taps: true } : null; }, 1200);
+            hand.show(() => { const box = ahead && !busy && (hollow.wayOf(ahead.way) ?? hollow.buttonOf(ahead.room)).getBoundingClientRect(); return box ? { points: [[box.left + box.width / 2, box.top + box.height * 0.5]], taps: true } : null; }, 1200);
+        }
+        /** It is tapped, or what it says: there it goes. */
+        function follow() {
+            const { room, way: along } = ahead;
+            if (along) takeWay(along); else if (along === undefined) openRoom(roomOf(room)); else askAhead();
+        }
+        /** Out of a cavern, away from a dragon, to the ledge where the ways to the market begin; who comes along asks which one. */
+        async function askWay(friend) {
+            if (partner) await sendBack();
+            if (cavern) await leaveCavern();
+            if (friend) await leadTo({ room: 'station', way: null }, WHICH_WAY, friend.id); else tell(nobodyText());
+        }
+        /** by: of data/ways.js, or 'train'. The one that asked goes along, else whoever is awake. */
+        function takeWay(by) {
+            const friend = residentOf(ahead?.friend)?.friend ?? helper()?.friend ?? null;
+            if (friend || by === 'train') goOut(() => toMarket({ friend, grade: keeper.grade, by })); else tell(nobodyText());
         }
         /** Something else is done now: it goes back to the others, the stones can be cleared at any time. */
         function leaveStones() {
@@ -453,8 +471,14 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
 
         /** Through the gate into the garden or straight onto the field: what was earned and picked there is counted here, too. */
         const goOut = (visit) => once(() => away(async () => { await visit(); await keeper.reload(); await readPurse(); }));
+        /** The garden; its signpost to the market leads to the ways that begin in here. */
+        const toGarden = async () => { let to = null; await goOut(async () => { to = await openGarden(); }); if (to === 'market') once(() => askWay(helper()?.friend)); };
         /** The shopping list: written in the kitchen, taken to the market. friend: who goes along; without one whoever is awake. */
-        const shop = (friend = null, anyway = false) => goOut(async () => { news = await goShopping({ friend, anyway }); });
+        async function shop(friend = null, anyway = false) {
+            let off = false;
+            await goOut(async () => { const { goes, says } = await goShopping({ friend, anyway }); [off, news] = [goes, says]; });
+            if (off) once(() => askWay(friend ?? helper()?.friend));
+        }
         /** The pot: whoever is hungry gets a meal out of the basket; when all are full or it is empty, it is the game in the kitchen. */
         async function cook(friend) {
             const rows = await dinnerNow(), games = gamesFor(friend, keeper.grade);
@@ -495,9 +519,9 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             learnt('tap');
             if (room.state === 'rock') tell(undugText(room, CATEGORIES[room.kind]?.name));
             else if (room.state === 'work') explore(workOf(room));
-            else if (room.id === 'gate') goOut(openGarden);
+            else if (room.id === 'gate') toGarden();
             else if (room.id === 'sea') toIsland();
-            else if (room.id === 'station') goOut(() => toMarket({ friend: helper()?.friend ?? null, grade: keeper.grade, by: 'train' }));
+            else if (room.id === 'station') takeWay('train');
             else if (room.leads) once(() => goThrough(room));
             else once(async () => {
                 // who lives alone where nothing else is to be done comes at once
@@ -593,30 +617,31 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
         function stepBack() {
             wantsOut = busy;
             if (busy) return;
-            if (partner) once(async () => {
-                if (cavern) await cavern.back(); else partner.drop();
-                partner = chosen = null;
-                name.textContent = cavern ? roomOf(inside).name : HOME;
-                settle();
-                if (!cavern) showLedge();
-            });
-            else if (cavern) once(async () => {
-                const from = inside;
-                inside = null;
-                staying = new Map();
-                const leaving = cavern;
-                cavern = null;
-                hollow.rest(false);
-                front.inert = false;
-                settle();
-                showLedge();
-                await leaving.leave();
-                way.hidden = false;
-                name.textContent = HOME;
-                hollow.buttonOf(from)?.focus({ preventScroll: true }); // who plays with the keyboard goes on from here
-                await showHow();
-            });
+            if (partner) once(sendBack);
+            else if (cavern) once(async () => { await leaveCavern(); await showHow(); });
             else leave();
+        }
+        async function sendBack() {
+            if (cavern) await cavern.back(); else partner.drop();
+            partner = chosen = null;
+            name.textContent = cavern ? roomOf(inside).name : HOME;
+            settle();
+            if (!cavern) showLedge();
+        }
+        async function leaveCavern() {
+            const from = inside;
+            inside = null;
+            staying = new Map();
+            const leaving = cavern;
+            cavern = null;
+            hollow.rest(false);
+            front.inert = false;
+            settle();
+            showLedge();
+            await leaving.leave();
+            way.hidden = false;
+            name.textContent = HOME;
+            hollow.buttonOf(from)?.focus({ preventScroll: true }); // who plays with the keyboard goes on from here
         }
 
         // Runs something that covers the home (a task, a game, the book, the garden); nothing moves behind it.

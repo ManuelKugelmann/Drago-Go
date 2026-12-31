@@ -23,6 +23,7 @@
     --bw: min(300px, 80 * var(--vw)); /* the box with the riddle: how wide, how far down, where its middle is */
     --sign-top: 112px;
     --sign-x: 50%;
+    --low: 0.5; /* the far land hangs in the middle here, however the shell lays it */
     --lit: brightness(calc(0.2 + 0.8 * var(--light, 1))); /* wood and dragon in the light of the hour, as the signs of every screen */
     --good-rim: drop-shadow(0 0 2px #2f8f2f) drop-shadow(0 0 7px #b9f58e);
     /* under the paintings rocks, a sky, a shore and a lake in plain colours, for the case that they are missing */
@@ -44,18 +45,6 @@
     background: linear-gradient(var(--hour) 0 0), linear-gradient(rgb(128 128 128 / var(--hour-faded)) 0 0), var(--scene);
     background-blend-mode: multiply, saturation, normal, normal, normal, normal, normal, normal;
 }
-
-/* the painting of the far land once more as a box, for the light of its sun by night (parallax/valleySun.js) */
-.bridge-far {
-    --wide: max(100 * var(--vw), 100 * var(--vh) * var(--far-wide) / var(--far-high));
-    position: absolute;
-    left: calc((100 * var(--vw) - var(--wide)) * var(--aside));
-    top: calc((100 * var(--vh) - var(--wide) * var(--far-high) / var(--far-wide)) / 2);
-    width: var(--wide);
-    aspect-ratio: var(--far-wide) / var(--far-high);
-    pointer-events: none;
-}
-.bridge-far > canvas { position: absolute; }
 
 /* The bridge: its planks hang on ropes that sag (--sag) towards the middle; --at says how far along a plank hangs (bridge.js). */
 .bridge-deck {

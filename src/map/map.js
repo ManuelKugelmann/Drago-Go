@@ -17,7 +17,6 @@ import { sceneAt } from '../encounter/place.js';
 import { topScreen } from '../back.js';
 import { eggOf } from '../care/egg.js';
 import { EGG_PLACE } from '../data/egg.js';
-import { goShopping } from '../errand/errand.js';
 import { errandCall } from '../errand/needs.js';
 import { somethingRipe, visitFarm } from '../farm/visit.js';
 import { openHome } from '../home/home.js';
@@ -335,13 +334,6 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         hush();
         await visitFarm();
         await backOutside();
-    }
-    /** The shopping list in the kitchen, and with it to the market (errand/errand.js). */
-    async function visitMarket() {
-        hush();
-        const line = await goShopping();
-        await backOutside();
-        if (line) toast(line, 5000);
     }
     /** What there is to do today: a tap on one leads straight to its place, or out here. */
     async function visitToday() {
@@ -1025,7 +1017,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         showGoals();
         on('quests:changed', showGoals);
         showFriends();
-        portalCall = createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen() && toastEl.hidden, calls: callsNow, go: ({ id, want }) => (want === 'ripe' ? visitField() : want === 'shop' ? visitMarket() : want === 'goal' ? visitToday() : visitHome({ to: want === 'egg' ? EGG_PLACE.room : id })) });
+        portalCall = createPortalCall($('.camp-bar'), { may: () => !inEncounter && !document.hidden && !topScreen() && toastEl.hidden, calls: callsNow, go: ({ id, want }) => (want === 'ripe' ? visitField() : want === 'shop' ? visitHome({ todo: 'market' }) : want === 'goal' ? visitToday() : visitHome({ to: want === 'egg' ? EGG_PLACE.room : id })) });
         on('back:map', () => { if (land !== OUTSIDE) darken().then(() => goInto(OUTSIDE)); toast('Noch einmal zurück beendet das Spiel.'); });
         window.addEventListener('offline', () => toast('Kein Internet: Die Karte wächst erst später weiter.'));
         setInterval(() => { slowDown(); refresh(); refreshHint(); showThrow(); tellGoal(); wakePortals().catch((error) => console.warn(error)); }, REFRESH_MS);

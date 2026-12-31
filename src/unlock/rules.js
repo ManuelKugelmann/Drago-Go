@@ -12,10 +12,10 @@ export const knownOf = (stored) => (Array.isArray(stored) ? only(stored) : null)
 export const beginWith = (stored, friends, stars) => (stored === null && !friends.length && !stars ? [] : stored);
 
 /** Whether a thing can be used. done: of the stored home (base/rules.js): what lies behind stones is open when they are cleared away. */
-export const isOpen = (known, done, id) => known === null || (DISCOVERIES.some((one) => one.id === id) ? Boolean(done[id]) : known.includes(id));
+export const isOpen = (known, done, id) => known === null || (DISCOVERIES.some((one) => one.id === id) ? Boolean(done[id]) : known.includes(id) || Boolean(done[UNLOCKS.find((one) => one.id === id)?.with]));
 
-/** The one thing that is to be shown now, there: the first in the order for which there are stars enough. What belongs to the other place does not hold it up. -> of UNLOCKS, or null */
-export const nextToShow = (known, stars, where) => (known === null ? null : UNLOCKS.find((one) => one.where === where && one.stars <= stars && !known.includes(one.id)) ?? null);
+/** The one thing that is to be shown now, there: the first in the order for which there are stars enough. What belongs to the other place does not hold it up, nor what is open already (done: as above). -> of UNLOCKS, or null */
+export const nextToShow = (known, stars, where, done = {}) => (known === null ? null : UNLOCKS.find((one) => one.where === where && one.stars <= stars && !known.includes(one.id) && !isOpen(known, done, one.id)) ?? null);
 
 /** known after a thing has been shown. */
 export const withShown = (known, id) => (known === null ? null : only([...known, id]));

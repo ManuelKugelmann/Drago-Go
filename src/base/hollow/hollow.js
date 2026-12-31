@@ -23,11 +23,12 @@ import { skyOutside } from '../../map/outdoors.js';
 import { seasonNow } from '../../season.js';
 import { element } from '../dom.js';
 import { hourColour } from '../ambience.js';
+import { createMarketWays } from './market-ways.js';
 import { createHollowScene } from './scene.js';
 import { boardBox } from './signs.js';
 import { createTravellers } from './travellers.js';
 import { vistaOf } from './vista.js';
-import { SIGNS_END, doorAt, hollowOn, isBehind, isSeen, lookFor, standsAt } from './window.js';
+import { SIGNS_END, doorAt, hollowOn, isBehind, isSeen, lookFor, lookOver, standsAt } from './window.js';
 
 const SEEN = 3; // so many dragons are seen before an opening
 const BESIDE_EACH = [0, -0.75, 0.75]; // where they stand on a flat painting, in shares of their size
@@ -43,16 +44,17 @@ const ASIDE = 24, ABOVE = 14, PANNED = 40; // units the eye moves to a side and 
 const SWAY = 3, SWAY_SECONDS = 16;
 
 /**
- * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped, onDragon(friend id): a dragon on its way, or the bubble with what one needs. onMoved(): the child has moved the picture.
- * -> { node, measure(width, height) -> hollowOn() of it, show({ rooms, facts }), hour(time), fly(camera): the camera is there now (kit/pan.js); null: at rest again,
+ * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped, onDragon(friend id): a dragon on its way, or the bubble with what one needs. onWay(id): a way to the market (market-ways.js). onMoved(): the child has moved the picture.
+ * -> { node, measure(width, height) -> hollowOn() of it, show({ rooms, ways, facts }), hour(time), fly(camera): the camera is there now (kit/pan.js); null: at rest again,
  *      camera(): where it is now by the child's hand, aside(): how far that is from the middle, -1..1, doorAt(x, y, reach): the cavern at a point of the window,
- *      egg(picture or null), rest(on): nothing moves while something else covers it, standOf(friend id), buttonOf(room id), waits(): its painting is not there yet, leave() }
+ *      egg(picture or null), rest(on): nothing moves while something else covers it, standOf(friend id), buttonOf(room id), wayOf(id of a way): its button, waits(): its painting is not there yet, leave() }
  *    facts: { friendOf(id) -> { friend, resident, needs, asleep, resting, gone, look }, left(room id) -> how much work is left there 0..1, ready(room id) -> it can be done now,
  *             lights: { room id: colour }, nameOf(room) -> what its sign says, labelOf(room) -> for screen readers }
  */
-export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
+export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved }) {
     const node = element('div', 'base-world hollow-waits'), canvas = element('canvas', 'hollow-stage'), signs = element('div', 'hollow-signs');
     node.append(canvas, signs);
+    const marketWays = createMarketWays({ host: signs, onWay });
     const doors = new Map(), stands = new Map(); // room id -> { button, need, sign, drawn, needs, room }; friend id -> { node (where it is seen), look, picture, room, place }
     const lean = createLean(), pacer = createPacer(), travellers = createTravellers();
     /** The caverns with dragons at home when one came in, the neediest first; null: nobody has told yet. */
@@ -196,15 +198,15 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
     const speakerOf = ({ speaks }) => stands.get(speaks.by);
     const headOf = (door, seen) => seen.left + seen.width * (scene ? 0.5 + placed(speakerOf(door)).aside : 0.5);
     const speakerIn = (door) => { const seen = speakerOf(door)?.node.getBoundingClientRect(); return seen?.width ? seen : null; };
-    /** Where the caverns' names are to be read, px of the window: [[left, top, right, bottom]] */
-    const namesIn = (all) => [...doors.values()].filter(({ name }) => name).map(({ sign }) => sign.getBoundingClientRect()).filter((box) => box.width).map((box) => [box.left - all.left, box.top - all.top, box.right - all.left, box.bottom - all.top]);
+    /** Where the names of the caverns and of the ways are to be read, px of the window: [[left, top, right, bottom]] */
+    const namesIn = (all) => [...[...doors.values()].filter(({ name }) => name).map(({ sign }) => sign), ...marketWays.names()].map((sign) => sign.getBoundingClientRect()).filter((box) => box.width).map((box) => [box.left - all.left, box.top - all.top, box.right - all.left, box.bottom - all.top]);
     /** What one calls hangs over its head, beside the names, neither over the edge of the window nor behind the signs at the top; also while the picture is moved. Is the dragon out of sight, so are its words. */
     function placeWords(door) {
         const { need } = door, all = node.getBoundingClientRect(), dragon = speakerIn(door), [wide, high] = [need.offsetWidth, need.offsetHeight]; // writing stays as large as it is when the picture comes nearer (base.css)
         const { left: from, top } = door.button.getBoundingClientRect(), middle = from + (need.offsetLeft * look.zoom), over = top + need.offsetTop * look.zoom, left = middle - wide / 2;
-        const lift = dragon ? dragon.top - OVER - over - high : 0, spot = dragon && wordsAt([headOf(door, dragon) - all.left, dragon.top - OVER + OVER_HEAD - all.top], [wide, high], [all.width], SIGNS_END, namesIn(all), LEAN);
+        const spot = dragon && wordsAt([headOf(door, dragon) - all.left, dragon.top - OVER + OVER_HEAD - all.top], [wide, high], [all.width], SIGNS_END, namesIn(all), LEAN);
         const aside = spot && spot.tip !== null ? all.left + spot.left - left : Math.max(0, all.left + BESIDE - left) - Math.max(0, left + wide - all.right + BESIDE);
-        need.style.translate = `calc(-50% + ${aside / look.zoom}px) ${Math.max(lift, all.top + SIGNS_END - over) / look.zoom}px`;
+        need.style.translate = `calc(-50% + ${aside / look.zoom}px) ${Math.max(spot ? all.top + spot.top - over : 0, all.top + SIGNS_END - over) / look.zoom}px`;
         need.classList.toggle('base-unseen', Boolean(dragon) && !isSeen(dragon.left + dragon.width / 2 - all.left, dragon.top + dragon.height / 2 - all.top, all.width, all.height));
     }
 
@@ -227,7 +229,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         turn += 1;
         if (!now) return undefined;
         const furnished = scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, view: room.view, inside: room.inside, vista: vistaOf(room.view, seasonNow(), isWinter(skyOutside())), state: room.state, left, light }))).catch((error) => console.warn(error));
-        scene?.signs([...doors.values()].filter((door) => door.name).map(({ room, name, cost, button }) => ({ id: room.id, text: name, cost, ready: button.classList.contains('base-ready') }))).catch((error) => console.warn(error));
+        scene?.signs([...[...doors.values()].filter((door) => door.name).map(({ room, name, cost, button }) => ({ id: room.id, text: name, cost, ready: button.classList.contains('base-ready') })), ...marketWays.signs()]).catch((error) => console.warn(error));
         bringIn();
         paint(turn).catch((error) => console.warn(error));
         return furnished;
@@ -267,6 +269,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             const { foot, tall, x, y } = now.doors[one.room], size = Math.max(24, tall * 0.8);
             one.node.style.cssText = `left:${foot.x - x + (plain ? BESIDE_EACH[one.place] * size : 0)}px;top:${foot.y - y - size}px;width:${size}px;height:${size}px`;
         }
+        marketWays.place(now);
         if (look) hideBehind();
     }
 
@@ -285,8 +288,9 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
             scene?.seen(now).then(fill, (error) => console.warn(error));
             return now;
         },
-        show({ rooms, facts }) {
+        show({ rooms, ways, facts }) {
             const here = new Set();
+            marketWays.show(ways);
             for (const room of rooms) {
                 const door = doors.get(room.id) ?? build(room), left = room.state === 'work' ? facts.left(room.id) : room.state === 'rock' ? 1 : 0, name = facts.nameOf(room), cost = room.state === 'work' ? DISCOVERIES.find((one) => one.room === room.id).cost : 0, look = `${room.state}/${left}/${name}`;
                 Object.assign(door, { room, left, name, cost, light: facts.lights[room.id] ?? null });
@@ -341,6 +345,8 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         camera: () => look,
         /** Where the view is when whoever stands before this opening is seen; and from now on it is there. */
         viewOf: (id) => lookFor([id], now, ...size()),
+        /** The ledge before the station with all the ways to the market. */
+        viewOfWays: () => lookOver([now.doors.station, ...marketWays.boxes(now)], now, ...size()),
         lookAt(to) { this.fly(null); look = to; follow(); },
         /** How much of the picture's width and height the window shows, 0 .. 1. */
         seenPart: () => size().map((side, i) => Math.min(1, side / (now.size[i] * now.unit * look.zoom))),
@@ -348,6 +354,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onMoved }) {
         rest(on) { resting = on; if (!on) loop.wake(); },
         standOf: (id) => stands.get(id)?.node,
         buttonOf: (id) => doors.get(id)?.button,
+        wayOf: marketWays.buttonOf,
         waits: () => node.classList.contains('hollow-waits'),
         leave() {
             gone = true;

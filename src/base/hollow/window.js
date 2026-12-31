@@ -6,7 +6,7 @@ import { boardBox } from './signs.js';
 
 const LOW = 480; // px: a window lower than this has little room for the things in front
 const FRONT = { low: 66, high: 92 }; // px: how high they are
-const LEAST = 48; // px: what can be tapped
+export const LEAST = 48; // px: what can be tapped
 const SIDES = 28, ABOVE = 9, BELOW = 4; // units at either side, at the upper and at the lower edge that are never seen: the eye moves a little, and what lies far back moves with it
 const DRAGON = 140; // units: before a large opening a dragon is no higher than this
 const START = [0.47, 1]; // shares of the picture: where one comes in
@@ -53,6 +53,12 @@ export function hollowOn(width, height) {
         return [id, { x: (x0 + x1 - broad) / 2, y: (y0 + y1 - deep) / 2, width: broad, height: deep, foot: { x: middle[0] + fx * unit, y: middle[1] - fy * unit }, tall: dragonHigh(door) * unit * (HOLLOW.away / (HOLLOW.away - at[2])) }];
     }));
     return { unit, middle, size: [wide * (END[1] - END[0]), whole], away: HOLLOW.away, sides: SIDES, above: ABOVE, below: BELOW, front, first: Math.max(FIRST, LETTERS.px / LETTERS.units / unit), top: middle[1] - (whole / 2 - ABOVE) * unit, doors };
+}
+
+/** A part of the picture on the page, at least so large that a finger finds it. now: of hollowOn(); part: [left, top, right, bottom] in shares of the picture. -> { x, y, width, height }, px */
+export function partOn({ unit, middle }, [left, top, right, bottom], least = 0) {
+    const [wide, high] = HOLLOW.unit.map((side) => side * unit), width = Math.max(least, (right - left) * wide), height = Math.max(least, (bottom - top) * high);
+    return { x: middle[0] + ((left + right) / 2 - 0.5) * wide - width / 2, y: middle[1] + ((top + bottom) / 2 - 0.5) * high - height / 2, width, height };
 }
 
 /** Where the first, second, third dragon before an opening is seen. -> { x, y: of its feet, tall }, px as in hollowOn() */
@@ -119,6 +125,14 @@ export function lookFor(ids, seen, width, height) {
     if (!ids.length || ways.some(([x, y]) => !x && !y)) return start;
     const look = within(seen, { ...start, x: start.x - ways[0][0] / start.zoom, y: start.y - ways[0][1] / start.zoom }, width, height);
     return clearest(around(look, ids[0], seen, width, height), seen, width, height);
+}
+const ROUND = 12; // px that stay free beside what is looked at
+/** All of these at once, as near as the window allows, under the signs and, if there is room, beside what stands in the right lower corner. boxes: [{ x, y, width, height }], px as in hollowOn() */
+export function lookOver(boxes, seen, width, height) {
+    const left = Math.min(...boxes.map(({ x }) => x)), right = Math.max(...boxes.map((one) => one.x + one.width)), top = Math.min(...boxes.map(({ y }) => y)), foot = Math.max(...boxes.map((one) => one.y + one.height));
+    const zoom = Math.max(1, Math.min(seen.first, (width - 2 * ROUND) / (right - left), (height - SIGNS_END - 2 * ROUND) / (foot - top)));
+    const middle = Math.min(left + (width / 2 - ROUND) / zoom, Math.max((left + right) / 2, right - (width / 2 - STANDS[0]) / zoom));
+    return within(seen, { x: middle, y: (top + foot) / 2 - SIGNS_END / 2 / zoom, zoom }, width, height);
 }
 /** Where one comes in: at its foot, a little higher or lower if a board would hang behind the signs there. */
 export function firstLook(seen, width, height) {

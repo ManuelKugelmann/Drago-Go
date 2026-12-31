@@ -1,7 +1,6 @@
-"""What shuts the openings of the main cavern until they are cleared: python scripts/cut-heaps.py <folder of the paintings>   -> public/art/base/heap*.webp
+"""Heaps of stones, as they lie in the maze: python scripts/cut-heaps.py <folder of the paintings>   -> public/art/base/heap*.webp
 
-The paintings lie before plain black (heap-<element>.png, and heap.png for bare rock); what is black and joined to the upper edge is cut away.
-Afterwards: part-heaps.py, whose seeds lie on the stones as they are painted now."""
+The paintings lie before plain black (heap-<element>.png, and heap.png for bare rock); what is black and joined to the upper edge is cut away."""
 import sys
 from pathlib import Path
 

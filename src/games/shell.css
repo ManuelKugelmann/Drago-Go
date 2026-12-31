@@ -29,7 +29,7 @@
 
 /* a window wider than high shows only a band of the picture: of one with sky the lower band, so its ground, wall or path is in sight */
 @container game (min-aspect-ratio: 1 / 1) {
-    .game-sky { --art-at: 50% 80%; }
+    .game-sky { --art-at: 50% 80%; --low: 0.8; }
 }
 
 /* The head: what the dragon says, in a bubble. Head and bubble have one fixed height (--head-high), whatever

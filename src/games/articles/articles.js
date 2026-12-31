@@ -7,7 +7,7 @@ import { artUrl } from '../../art.js';
 import { FORK_MEADOW } from '../../data/forkMeadow.js';
 import { drawn, pictures } from '../../kit/appear.js';
 import { placeDragon } from '../standing.js';
-import { standsBefore, stopBefore } from './fork.js';
+import { LEGS, walkBack, walkTo } from './fork.js';
 import { showFitted } from '../fit.js';
 import { snowFor } from '../in-snow.js';
 import { lights } from '../../kit/lights.js';
@@ -45,20 +45,30 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         place.style.setProperty(`--${shape}-ratio`, wide / high);
         place.style.setProperty(`--${shape}-start`, home[1]);
     }
-    place.style.setProperty('--near', artUrl('deep/meadow-near'));
     for (const [name, art] of [['sign', 'sort/sign'], ['board', 'sort/word']]) place.style.setProperty(`--${name}`, artUrl(art));
     const spot = board.querySelector('.sort-dragon');
-    // The dragon goes to a sign (index), or home to the fork (null). glad: it hops once more when it is there.
+    // The dragon goes to a sign (index), or home to the fork (null), along the way and round its bends. glad: it hops once more when it is there.
+    let before = null, legs = []; // the sign it stands before; the pieces of its way it has not begun yet
     function go(index, glad = false) {
-        stand(spot, (meadow) => (index === null ? meadow.start : stopBefore(meadow, index).at));
-        for (const shape of SHAPES) spot.style.setProperty(`--${shape}-small`, index === null ? 1 : stopBefore(FORK_MEADOW[shape], index).small);
-        spot.classList.toggle('behind', index !== null && SHAPES.some((shape) => standsBefore(FORK_MEADOW[shape], 0, stopBefore(FORK_MEADOW[shape], index).at))); // the outer signs are nearer than it then
+        legs.forEach(clearTimeout);
+        const from = before, goes = parseFloat(getComputedStyle(spot).getPropertyValue('--goes')) * 1000 || 0;
+        before = index;
+        const ways = SHAPES.map((shape) => (index === null ? (from === null ? [] : walkBack(FORK_MEADOW[shape], from)) : walkTo(FORK_MEADOW[shape], index)));
+        const leg = (nth) => SHAPES.forEach((shape, at) => {
+            const [x, y] = ways[at][nth].at;
+            spot.style.setProperty(`--${shape}-x`, x);
+            spot.style.setProperty(`--${shape}-y`, y);
+            spot.style.setProperty(`--${shape}-small`, ways[at][nth].small);
+        });
+        // where nothing moves by itself (--goes is 0) it stands there at once
+        legs = !ways[0].length ? [] : goes ? Array.from({ length: LEGS }, (_, nth) => setTimeout(leg, goes * nth / LEGS, nth)) : [setTimeout(leg, 0, LEGS - 1)];
         spot.classList.toggle('glad', glad);
         spot.classList.remove('hops');
         spot.getBoundingClientRect(); // the hops begin anew
         spot.classList.add('hops');
     }
     stand(spot, (meadow) => meadow.start);
+    spot.style.setProperty('--legs', LEGS);
     const way = lights(items.length); // a lamp for every word
     way.node.classList.add('sort-dots');
     count(way.node); // in the bubble's lower edge

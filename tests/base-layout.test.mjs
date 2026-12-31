@@ -8,7 +8,7 @@ import { homeLayout, kinOf, roomsIn } from '../src/base/layout.js';
 import { bedsFirst } from '../src/base/world/room.js';
 import { lying } from '../src/base/hollow/heap.js';
 import { heapBefore, heapInside, lampInside, pieceBehind, vistaBehind } from '../src/base/hollow/relief.js';
-import { FEET, HEAPS, LEDGE, LEDGES } from '../src/data/heaps.js';
+import { FEET, LEDGE, LEDGES } from '../src/data/heaps.js';
 import { STONES } from '../src/data/heapStones.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
 import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isBehind, isCut, isSeen, lookFor, placeBefore, standsAt } from '../src/base/hollow/window.js';
@@ -273,6 +273,15 @@ test('the near stones stand on the ledge before the opening: nearer than the gro
     }
 });
 
+test('every opening that can be shut has a fall of rock of its own, painted, with stones behind its arch and some before it', () => {
+    for (const id of Object.keys(HOLLOW.doors)) {
+        if (['pantry', 'nest', 'sky'].includes(id)) { assert.ok(!STONES[id], `${id} is open from the start`); continue; }
+        const { far, near } = lying(id, 1, [0, 1]);
+        assert.ok(existsSync(new URL(`../public/art/base/shut-${id}.webp`, import.meta.url)) && far.length >= 8 && near.length >= 1, `${id}: ${far.length} stones, ${near.length} of them near`);
+        for (const outline of far) assert.ok(outline.length >= 6 && outline.length % 2 === 0 && outline.every((one) => one >= 0 && one <= 1000), id);
+    }
+});
+
 test('what has been cleared away is gone from the farthest on, and the near stones go last', () => {
     for (const id of ['cave-ice', 'cave-forest']) {
         const counts = [1, 0.75, 0.5, 0.25, 0.01, 0].map((left) => { const { far, near } = lying(id, left, [0, 1]); return [far.length, near.length]; });
@@ -286,7 +295,7 @@ test('what has been cleared away is gone from the farthest on, and the near ston
 test('the stones that stay at the feet of an open arch leave the way free and lie where no dragon stands', () => {
     const [wide, high] = HOLLOW.unit;
     for (const [id, feet] of Object.entries(FEET)) for (const [group, middle, across] of feet) {
-        const { box: [first, , last, bottom] } = HOLLOW.doors[id], { from: left = first, to: right = last } = LEDGES[id] ?? {}, ground = bottom + (LEDGES[id]?.out ?? LEDGE), stones = STONES[HEAPS[id] === 'forest' ? 'forest' : 'stone'].filter((one) => one.group === group);
+        const { box: [first, , last, bottom] } = HOLLOW.doors[id], { from: left = first, to: right = last } = LEDGES[id] ?? {}, ground = bottom + (LEDGES[id]?.out ?? LEDGE), stones = STONES[id].filter((one) => one.group === group);
         assert.ok(stones.length && stones.every(({ front }) => front), `${id}: ${group}`);
         assert.ok(middle < left + 0.4 * (right - left) || middle > right - 0.4 * (right - left), `${id}: ${group} lies in the way`);
         for (const place of [0, 1, 2, 3]) {

@@ -1,9 +1,10 @@
 // "Rechenhöhle": the trail as many feet have trodden it, painted on a sheet that lies flat on the ground (maze.css: .maze-floor):
-// gravel with a ragged edge, a paler middle and the stones that were kicked aside.
+// gravel with a ragged edge, a paler middle and the stones that were kicked aside. Where a branch leaves it, the ground between both is trodden as well.
 import { GROUND } from './layout.js';
 
 const STEP = 7; // units from dab to dab
 const WIDE = 25; // units: half the width of the trail
+const WEDGE = [1.2, 3]; // so many times that far a branch is from the trail where feet cut the corner between both
 const EARTH = '#a08c70', WORN = [205, 187, 154]; // under the gravel; where most feet go
 const RIM = 'rgb(34 29 30 / 0.5)', INK = 'rgb(38 32 32 / 0.75)';
 const STONES = [['#8b8378', '#aaa294'], ['#a2988a', '#c0b7a6'], ['#746d66', '#938b81'], ['#8d8272', '#ab9f8b']]; // each in the shade and in the light
@@ -19,7 +20,15 @@ function* along(points, step = STEP) {
     }
 }
 
-/** gravel: a canvas with the tile, or null while it is on its way: then the trail is plain earth. */
+/** The middles between a branch and the trail where both are still near each other: the wedge of ground that is cut across. */
+function cutAcross(trail, branch) {
+    return branch.flatMap(([x, y]) => {
+        const far = (one) => Math.hypot(one[0] - x, one[1] - y), near = trail.reduce((best, one) => (far(one) < far(best) ? one : best));
+        return far(near) > WIDE * WEDGE[0] && far(near) < WIDE * WEDGE[1] ? [[(x + near[0]) / 2, (y + near[1]) / 2]] : [];
+    });
+}
+
+/** ways: the trail first, then what branches off it. gravel: a canvas with the tile, or null while it is on its way: then the trail is plain earth. */
 export function drawTrail(canvas, ways, random, gravel = null) {
     const paint = canvas.getContext('2d');
     if (!paint) return;
@@ -27,7 +36,7 @@ export function drawTrail(canvas, ways, random, gravel = null) {
     paint.setTransform(1, 0, 0, 1, 0, 0);
     paint.clearRect(0, 0, canvas.width, canvas.height);
     paint.setTransform(scale, 0, 0, scale, GROUND.reach * scale, 0);
-    const steps = ways.flatMap((way) => [...along(way)]);
+    const [main, ...branches] = ways.map((way) => [...along(way)]), steps = [main, ...branches, ...branches.map((branch) => cutAcross(main, branch))].flat();
 
     const trodden = new Path2D(); // one round patch beside the other: the edge gets ragged by itself
     for (const [x, y] of steps) {

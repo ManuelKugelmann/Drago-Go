@@ -1,76 +1,57 @@
-"""The meadow where the way forks into three, for "Wörter sortieren": public/art/sort/meadow.webp (upright) and meadow-wide.webp, and the wooden
+"""The meadow whose way two others leave, for "Wörter sortieren": public/art/sort/meadow.webp (upright) and meadow-wide.webp, and the wooden
 signs that stand there: sign.webp, word.webp.
 
 Usage: python scripts/build-fork.py
-The meadow is that of the meetings (deep/meadow-*). In front of the upright one goes deep/meadow-near.webp, as it is; its near ground is that of
-the painting of one piece (encounter-meadow), where the small and middling flowers still stand between the large ones of that front.
-Where the ways end and where the dragon stands is written to src/data/forkMeadow.js, as shares of the picture.
+The meadow is that of the meetings (deep/meadow-*) with its own painted way. That one runs on into the foreground (trodden.py), and two narrower
+ones leave it, one after the other, on different sides. The near ground of the upright meadow is that of the painting of one piece (encounter-meadow),
+where the small and middling flowers still stand between the large ones of its front.
+Where the signs stand and how the dragon walks to them is written to src/data/forkMeadow.js, as shares of the picture.
 """
 import cv2
 import numpy as np
 from PIL import Image
-from carry_on import SIDE, painted
-from leaf_crowns import WHOLE, WIDE as TREES, hung, moved
-from joinery import ART, DARK, PALE, Picture, noise
+from carry_on import meadow as wide_meadow
+from joinery import ART, DARK, PALE, Picture
+from tone import to_lab
+from trodden import tread
 
 DATA = ART.parent.parent / 'src/data/forkMeadow.js'
-# start: where the ways part, the dragon stands there. ends: where the three signs stand. hide: the painted way that gives way (ellipses: x, y, half width, half height, turn), shift: where the grass over it comes from
-UPRIGHT = dict(name='meadow', source='deep/meadow-behind', size=(768, 1344), start=(0.5, 0.868), ends=((0.205, 0.690), (0.5, 0.545), (0.795, 0.690)), wide=(0.018, 0.105), hide=((0.46, 0.63, 0.20, 0.09, -20), (0.50, 0.545, 0.10, 0.05, 0)), shift=250 / 780)
-WIDE = dict(name='meadow-wide', size=(1600, 1050), start=(0.5, 0.905), ends=((0.235, 0.735), (0.5, 0.600), (0.765, 0.735)), wide=(0.0085, 0.052), hide=((0.475, 0.63, 0.085, 0.13, -35), (0.46, 0.83, 0.20, 0.15, 0)), shift=None)
-
-
-def way(a, b, bend):
-    """a curve that leaves a upwards and comes to b"""
-    t = np.linspace(0, 1, 140)[:, None]; a, b = np.array(a, float), np.array(b, float)
-    c, d = a + (0, (b[1] - a[1]) * 0.30), b + ((a[0] - b[0]) * bend, (a[1] - b[1]) * 0.42)
-    return (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * c + 3 * (1 - t) * t ** 2 * d + t ** 3 * b
-
-
-def leafy():
-    """The wide meadow as it was painted, before it was carried on to both sides, with the leaves of the map's trees on its four flat crowns."""
-    last = {key: value for key, value in TREES[-1].items() if key not in ('front', 'pale')}
-    return Image.fromarray(hung(np.asarray(painted()), [moved(tree, -SIDE, 0) for tree in (*TREES[:-1], {**last, 'edge': WHOLE})]).clip(0, 255).round().astype(np.uint8))
+# All places are shares of the picture. main: the way from where it is painted to the lower edge; aside: the two that leave it (the last number: how wide
+# against the main one). half: how wide half the main way is in some rows, px. start: the dragon stands there. ends: the feet of the three signs,
+# from left to right, the middle one furthest away. walks: how the dragon goes to each, from bend to bend, till a little before the sign.
+UPRIGHT = dict(name='meadow', source='deep/meadow-behind', size=(768, 1344), seed=3, main=((0.37, 0.668), (0.455, 0.715), (0.565, 0.785), (0.555, 0.87), (0.47, 0.96), (0.44, 1.05)),
+               aside=(((0.33, 0.650), (0.25, 0.664), (0.14, 0.664), (0.04, 0.648), (-0.06, 0.645), 0.62), ((0.565, 0.80), (0.66, 0.770), (0.80, 0.755), (0.93, 0.722), (1.06, 0.715), 0.66)),
+               half=((0.5, 0.625, 0.70, 0.868, 1.02), (14, 46, 56, 74, 98)), start=(0.55, 0.868), ends=((0.17, 0.652), (0.565, 0.547), (0.80, 0.745)),
+               walks=(((0.47, 0.725), (0.30, 0.668)), ((0.42, 0.695), (0.36, 0.640), (0.52, 0.595)), ((0.68, 0.775),)))
+WIDE = dict(name='meadow-wide', size=(1600, 1050), seed=5, main=((0.646, 0.668), (0.684, 0.715), (0.739, 0.765), (0.738, 0.85), (0.675, 0.94), (0.63, 1.05)),
+            aside=(((0.742, 0.79), (0.70, 0.845), (0.62, 0.828), (0.53, 0.790), (0.41, 0.775), (0.29, 0.742), (0.18, 0.735), 0.68), ((0.729, 0.755), (0.79, 0.708), (0.86, 0.692), (0.95, 0.672), (1.05, 0.662), 0.62)),
+            half=((0.5, 0.63, 0.70, 0.90, 1.02), (12, 34, 42, 62, 78)), start=(0.705, 0.905), ends=((0.405, 0.760), (0.75, 0.562), (0.905, 0.668)),
+            walks=(((0.61, 0.825), (0.495, 0.787)), ((0.715, 0.745), (0.640, 0.655), (0.690, 0.595)), ((0.745, 0.79), (0.82, 0.70))))
+LEFT = 72  # px of the wide meadow (2944) that lie left of what is shown here: so the way lies to the right, the trees to the left of the middle
 
 
 def flowery(source):
-    """The upright meadow: far off without its way, near by with its flowers."""
+    """The upright meadow: far off its hills and its way, near by its flowers; before them its front (deep/meadow-near) without the tree on the left, so that the two sides are not alike."""
     behind, whole = (np.asarray(Image.open(ART / f'{name}.webp').convert('RGB')).astype(np.float32) for name in (source, 'encounter-meadow'))
     near = np.clip((np.arange(len(whole)) / len(whole) - 0.70) / 0.05, 0, 1)[:, None, None]  # its own way ends above that row
-    return Image.fromarray((behind * (1 - near) + whole * near).round().astype(np.uint8))
+    front = np.asarray(Image.open(ART / 'deep/meadow-near.webp').convert('RGBA')).astype(np.float32); a = front[..., 3:] / 255; a[:round(0.47 * len(a)), :round(0.33 * a.shape[1])] = 0
+    return Image.fromarray(((behind * (1 - near) + whole * near) * (1 - a) + front[..., :3] * a).round().astype(np.uint8))
+
+
+def tall_grass(paint):
+    """0..1: the dark grass in the lower left and at the right edge of the wide meadow. It stands nearer than any way."""
+    high, wide = paint.shape[:2]; y, x = np.indices((high, wide)).astype(np.float32); y, x = y / high, x / wide
+    dark = np.clip((0.665 - to_lab(paint / 255)[..., 0]) / 0.05, 0, 1) * np.clip(np.maximum(0.21 - abs(x - 0.30), x - 0.90) / 0.05, 0, 1) * np.clip((y - 0.60) / 0.03, 0, 1)
+    return cv2.GaussianBlur(cv2.morphologyEx(dark.astype(np.float32), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))), (0, 0), 0.6)
 
 
 def meadow(plan):
-    w, h = plan['size']; picture = (leafy() if 'wide' in plan['name'] else flowery(plan['source'])).resize((w, h), Image.LANCZOS)
-    out = np.asarray(picture).astype(np.float32); rng = np.random.default_rng(3); y, x = np.indices((h, w)).astype(np.float32); unit = h / 1344
-    for i, (cx, cy, rx, ry, turn) in enumerate(plan['hide']):
-        m = np.zeros((h, w), np.float32); cv2.ellipse(m, (round(cx * w), round(cy * h)), (round(rx * w), round(ry * h)), turn, 0, 360, 1, -1); m = cv2.GaussianBlur(m, (0, 0), 13 * unit)[..., None]
-        if plan['shift']: other = np.roll(out, -round(plan['shift'] * w), 1)
-        elif i == 0: other = np.roll(out, -round(0.19 * w), 1)
-        else: other = np.roll(out, round(0.15 * h), 0) * 0.97  # the flowers in the middle: grass from above them
-        out = out * (1 - m) + other * m
-    far, near = min(e[1] for e in plan['ends']), 1.02
-    thick = lambda at: (plan['wide'][0] + (plan['wide'][1] - plan['wide'][0]) * np.clip((at / h - far) / (near - far), 0, 1) ** 1.3) * w
-    paths = [way((plan['start'][0] * w, (plan['start'][1] - 0.03) * h), (ex * w, ey * h), 0.18) for ex, ey in plan['ends']]
-    paths.append(np.stack([np.full(60, plan['start'][0] * w), np.linspace((plan['start'][1] - 0.04) * h, 1.05 * h, 60)], 1))
-    ground = np.zeros((h, w), np.uint8)
-    for path in paths:
-        for cx, cy in path: cv2.ellipse(ground, (round(cx * 16), round(cy * 16)), (round(thick(cy) * 16), round(thick(cy) * 16 / 1.8)), 0, 0, 360, 1, -1, cv2.LINE_8, 4)
-    inside = cv2.distanceTransform(ground, cv2.DIST_L2, 5) - cv2.distanceTransform(1 - ground, cv2.DIST_L2, 5)
-    depth = np.clip((y / h - far) / (1 - far), 0, 1)
-    inside += unit * ((2 + 6 * depth) * noise(rng, h, w, 10, 14) + 1.6 * noise(rng, h, w, 3, 4))
-    earth = np.array((238, 222, 176), np.float32) * (1 - 0.30 * depth)[..., None] * (1 + 0.05 * noise(rng, h, w, 5, 28) - 0.09 * np.clip((noise(rng, h, w, 6, 24) - 0.7) / 0.25, 0, 1))[..., None]
-    rim = np.clip(1 - inside / (unit * (5 + 9 * depth)), 0, 1)[..., None]; earth *= 1 - np.array((0.22, 0.20, 0.34), np.float32) * rim
-    a = np.clip(inside / 1.6 + 0.5, 0, 1)[..., None]; out = out * (1 - a) + earth * a
-    im = Image.fromarray(out.clip(0, 255).astype(np.uint8)).convert('RGBA'); grass = Image.open(ART / 'encounter/grass.webp').convert('RGBA'); grass = grass.crop(grass.getchannel('A').getbbox())
-    edge = np.argwhere((np.abs(inside) < 2.5) & (y > far * h + 8)); picks = edge[rng.choice(len(edge), 64, replace=False)]
-    for yy, xx in sorted(picks.tolist()):
-        n = (yy / h - far) / (1 - far); wide = unit * (13 + 42 * n) * rng.uniform(0.7, 1.25); tuft(im, grass, xx, yy + 4 * unit, wide, np.array((1.45, 1.22, 0.95)) * (1.08 - 0.42 * n))
-    return im.convert('RGB')
-
-
-def tuft(im, grass, x, foot, wide, tone):
-    piece = grass.resize((max(3, round(wide)), max(3, round(wide * grass.height / grass.width))), Image.LANCZOS); data = np.asarray(piece).astype(np.float32).copy()
-    data[..., :3] = (data[..., :3] * tone).clip(0, 255); piece = Image.fromarray(data.astype(np.uint8)); whole = Image.new('RGBA', im.size); whole.paste(piece, (round(x - piece.width / 2), round(foot - piece.height))); im.alpha_composite(whole)
+    w, h = plan['size']; across = 'wide' in plan['name']
+    paint = np.asarray((Image.fromarray(wide_meadow()[:, LEFT:LEFT + 2048]) if across else flowery(plan['source'])).resize((w, h), Image.LANCZOS)).astype(np.float32); px = lambda points: [(x * w, y * h) for x, y in points]
+    ways = [dict(by=px(plan['main']), slim=1, fresh=0.05 * w), *(dict(by=px(by), slim=slim) for *by, slim in plan['aside'])]
+    if not across: ways[1]['fresh'] = 0.034 * w  # it leaves the main one where that is painted
+    out = tread(paint, ways, lambda y: np.interp(y / h, *plan['half']), lambda y: np.interp(y / h, (0.5, 1), (2.7, 1.7)), plan['seed'], tall_grass(paint) if across else None)
+    return Image.fromarray(out.clip(0, 255).round().astype(np.uint8))
 
 
 SEEDS = 4, 12  # their grain
@@ -98,9 +79,11 @@ if __name__ == '__main__':
     (ART / 'sort').mkdir(exist_ok=True)
     for plan in (UPRIGHT, WIDE): meadow(plan).save(ART / 'sort' / f"{plan['name']}.webp", quality=82, method=6)
     for name, make in (('sign', sign), ('word', word)): make().save(ART / 'sort' / f'{name}.webp', quality=88, method=6)
-    lines = '\n'.join(f"    {key}: {{ art: 'sort/{p['name']}', wide: {p['size'][0]}, high: {p['size'][1]}, start: {list(p['start'])}, ends: {[list(e) for e in p['ends']]} }}," for key, p in (('upright', UPRIGHT), ('across', WIDE)))
-    DATA.write_text(f'''// The meadow where the way forks, for "Wörter sortieren" (public/art/sort/), as shares of the picture. Written by scripts/build-fork.py.
-// start: where the dragon's feet stand, ends: the feet of the three signs from left to right.
+    said = lambda places: str([list(place) for place in places])
+    lines = '\n'.join(f"    {key}: {{ art: 'sort/{p['name']}', wide: {p['size'][0]}, high: {p['size'][1]}, start: {list(p['start'])}, ends: {said(p['ends'])},\n        walks: [{', '.join(map(said, p['walks']))}] }}," for key, p in (('upright', UPRIGHT), ('across', WIDE)))
+    DATA.write_text(f'''// The meadow whose way two others leave, for "Wörter sortieren" (public/art/sort/), as shares of the picture. Written by scripts/build-fork.py.
+// start: where the dragon's feet stand, ends: the feet of the three signs from left to right, the middle one furthest away, walks: how the dragon
+// goes from the start to each of them, from bend to bend of the way; it stops at the last place, a little before the sign.
 export const FORK_MEADOW = {{
 {lines}
 }};

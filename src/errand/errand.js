@@ -32,25 +32,26 @@ export async function cookDinner({ friend, rows }) {
     const { grade, friends, here } = await eatersNow();
     await serveAll(rows, { grade, friends, friend: here.find(({ id }) => id === friend?.id) ?? here[0] });
 }
-/** To the market, with the list if there is one, and home again to eat. by: 'train' from the platform, else the child chooses the way. As openMarket(): { dealt } */
+/** To the market, with the list if there is one, and home again to eat. by: the way (data/ways.js, or 'train'). As openMarket(): { dealt } */
 export async function toMarket({ friend, grade, by }) {
     const { dealt } = await goToMarket({ friend, grade, by, list: await stored() }), list = await stored();
     if (list && !missing(list)) await meal(list, { friend, ...(await eatersNow()), grade });
     return { dealt };
 }
 
-/** friend: the dragon that asked for it. anyway: it is market day, they go also when nothing has to be bought. -> what is said about it when they stay at home, else null */
+/** The list is written, or what was bought is eaten. friend: the dragon that asked for it. anyway: it is market day, they go also when nothing has to be bought.
+ * -> { goes: they are off to the market and look for a way, says: what is said about it when they stay at home, or null } */
 export async function goShopping({ friend = null, anyway = false } = {}) {
     const { grade, friends, here, eaters } = await eatersNow(), goes = here.find(({ id }) => id === friend?.id) ?? here[0] ?? null;
     let list = await stored();
     if (!list) {
         const stock = await stockNow(), plan = planOf(Math.random, { eaters, stock, grade, closed: closed() });
-        if (!plan.length && !anyway) return ERRAND.enough;
-        if (!plan.length) { await toMarket({ friend: goes, grade }); return null; }
-        if (!await writeList({ plan, closed: closed(), friends, friend: goes, grade, stock })) return null;
+        if (!plan.length) return { goes: anyway, says: anyway ? null : ERRAND.enough };
+        if (!await writeList({ plan, closed: closed(), friends, friend: goes, grade, stock })) return { goes: false, says: null };
         list = { at: Date.now(), rows: plan };
         await save('errand', list);
     }
-    if (missing(list)) await toMarket({ friend: goes, grade }); else await meal(list, { friend: goes, grade, friends, here });
-    return null;
+    if (missing(list)) return { goes: true, says: null };
+    await meal(list, { friend: goes, grade, friends, here });
+    return { goes: false, says: null };
 }

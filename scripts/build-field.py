@@ -1,7 +1,7 @@
-"""The grain field dragons are met on where the map has farmland: our meadow painting, its ground made a track between ripe barley.
+"""The grain field dragons are met on where the map has farmland: our meadow painting, its ground made a track that winds between ripe barley and stubble.
 
   python scripts/build-field.py [folder]
-Writes public/art/deep/field-*.webp and field*.json (upright: with the meadow's own trees in front; field-wide for tablets and desktops), the flat
+Writes public/art/deep/field-*.webp and field*.json (upright: with a tree of the meadow in front; field-wide for tablets and desktops), the flat
 picture encounter-field.webp, and what stands there: encounter/barley.webp, encounter/barley-low.webp, encounter/poppies.webp. No painting run.
 How near everything is comes from the ears themselves: each stands on its own spot of the floor; where a dragon walks and hides the ground is level.
 """
@@ -12,6 +12,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
+from scipy.interpolate import PchipInterpolator
 
 from carry_on import grown, longer, painted, shaped
 from joinery import ART, noise
@@ -107,9 +108,29 @@ def blades(seed, flowers=False):
     return small(img, 120, 90)
 
 
+def stubble(seed):
+    """What the scythe has left: a piece of a row, 160 x 44 px, foot at its lower edge."""
+    rng = np.random.default_rng(seed); W, H = 160 * FINE, 44 * FINE; img = np.zeros((H, W, 4), np.uint8)
+    for i in range(15):
+        x = W * (0.08 + 0.84 * rng.uniform()); foot = H * (0.98 - 0.30 * rng.uniform() - 0.25 * abs(x / W - 0.5)); t = H * rng.uniform(0.28, 0.58); points = np.array(((x, foot), (x + rng.normal(0, 0.16) * t, foot - t)))
+        line(img, points, (176, 142, 90), 3.0 * FINE); line(img, points, tone((226, 200, 142), rng.uniform(0.92, 1.06)), 2.0 * FINE)
+    for _ in range(3): x, y, way = W * rng.uniform(0.1, 0.8), H * rng.uniform(0.6, 0.96), rng.normal(0, 5) * FINE; line(img, np.array(((x, y), (x + rng.uniform(14, 34) * FINE, y + way))), (230, 206, 150), 1.6 * FINE)
+    return small(img, 160, 44)
+
+
+# how far the middle of the track lies beside that of the painting, px, by the row: it comes from the left, passes where the dragon stands (0.728) and winds away between what it hides behind (0.62 to 0.66)
+COURSE = PchipInterpolator((FROM, 0.522, 0.545, 0.575, 0.61, 0.65, 0.728, 0.80, 0.90, 1.0, 1.4), (-120, -62, 34, 92, 66, 14, 0, -34, -118, -232, -640))
+CUT = 0.552  # the field to the right of the track is harvested up to this row; beyond it the barley still stands, on the right side a little nearer
+
+
 def middle(v, horizon, wide):
-    """Where the middle of the track is in the row v: straight ahead in front, farther off it bends to the right."""
-    far = np.clip((0.70 - v) / (0.70 - FROM), 0, 1); return wide / 2 + 150 * far ** 2 - 185 * far ** 3.2
+    """Where the middle of the track is in the row v."""
+    return wide / 2 + COURSE(np.clip(v, FROM, 1.4))
+
+
+def harvested(v, off):
+    """Whether only stubble stands there. off: units from the middle of the track"""
+    return (off > 0) & (v > CUT + 0.016 * np.clip(off / 22, 0, 1.2) ** 1.4)
 
 
 def ground(top, horizon, rng):
@@ -122,8 +143,10 @@ def ground(top, horizon, rng):
     earth = np.array((206, 178, 130), np.float32) * (1 - 0.20 * near)[..., None] * (1 + 0.05 * noise(rng, high, wide, 4, 26) + 0.03 * noise(rng, high, wide, 2, 3))[..., None]
     earth *= 1 - np.array((0.20, 0.20, 0.28), np.float32) * np.clip(1 - rut / 0.07, 0, 1)[..., None]
     earth *= 1 + 0.12 * np.clip(1 - np.abs(np.abs(off) - 0.50) / 0.05, 0, 1)[..., None]
-    out = grass * (1 - a) + earth * a
-    return out * (1 - 0.34 * np.clip((np.abs(off) - HALF + 0.30) / 0.30, 0, 1))[..., None]  # shade at the foot of the barley
+    out = grass * (1 - a) + earth * a; cut = harvested(y / high, off).astype(np.float32)
+    straw = np.array((224, 193, 122), np.float32) * (1 - 0.14 * near)[..., None] * (1 + 0.03 * noise(rng, high, wide, 5, 60) + 0.07 * noise(rng, high, wide, 40, 210))[..., None]
+    b = cut * np.clip((off - HALF - 0.12 + 3 * rough) * unit / 14, 0, 1); out = out * (1 - b[..., None]) + straw * b[..., None]
+    return out * (1 - 0.34 * np.clip((np.abs(off) - HALF + 0.30) / 0.30, 0, 1) * (1 - cut))[..., None]  # shade at the foot of the barley
 
 
 def field(plan):
@@ -137,12 +160,12 @@ def field(plan):
     broad = cv2.GaussianBlur(lawn, (0, 0), 30); row = broad.mean(1, keepdims=True); even = np.linspace(0, 1, h)[:, None, None]; want = row * (1 - even) + np.array((132, 158, 74), np.float32) * even
     lawn = np.where(np.indices((h, w))[0][..., None] > 0.5 * h, lawn - broad + want, lawn)
     if wide_one:
-        base = longer(np.asarray(painted()).astype(np.float32)); W = base.shape[1]; x0 = (W - w) // 2; y, x = np.indices((h, W)).astype(np.float32)
-        m = np.clip((y / h - 0.505) / 0.02, 0, 1) * np.clip(np.minimum(x - x0, x0 + w - x) / 60, 0, 1); laid = np.zeros_like(base); laid[:, x0:x0 + w] = lawn; base = base * (1 - m[..., None]) + laid * m[..., None]
+        base = longer(np.asarray(painted()).astype(np.float32)); W = base.shape[1]; x0, more = (W - w) // 2, 380; y, x = np.indices((h, W)).astype(np.float32)
+        m = np.clip((y / h - 0.505) / 0.02, 0, 1) * np.clip(np.minimum(x - x0 + more, x0 + w - x) / 60, 0, 1); laid = np.zeros_like(base); laid[:, x0:x0 + w] = lawn; laid[:, x0 - more:x0] = lawn[:, w // 2 - more:w // 2]; soft = np.linspace(0, 1, 80)[None, :, None]; laid[:, x0:x0 + 80] = laid[:, x0:x0 + 80] * soft + lawn[:, w // 2:w // 2 + 80] * (1 - soft); base = base * (1 - m[..., None]) + laid * m[..., None]
     else: base = lawn
     W = base.shape[1]; start = int(0.49 * h); worked = ground(base, horizon, rng); fade = np.clip((np.arange(h) / h - 0.497) / 0.012, 0, 1)[:, None, None]; base = base * (1 - fade) + worked * fade
     pad = 220; im = Image.fromarray(np.pad(base.clip(0, 255).astype(np.uint8), ((pad, pad), (pad, pad), (0, 0)), mode='edge')).convert('RGBA'); feet = np.zeros((h, W), np.float32)
-    pieces = [np.asarray(tufted(20 + k)).astype(np.float32) for k in range(6)]; wind = sum(noise(rng, h + 200, W, a, b) * c for a, b, c in ((46, 330, 0.8), (17, 120, 0.4)))
+    pieces = [np.asarray(tufted(20 + k)).astype(np.float32) for k in range(6)]; stubs = [stubble(60 + k) for k in range(5)]; wind = sum(noise(rng, h + 200, W, a, b) * c for a, b, c in ((46, 330, 0.8), (17, 120, 0.4)))
     verge = [blades(40 + k, k == 3) for k in range(4)]; foot = FROM * h
     while foot < 1.32 * h:
         unit = (foot - horizon * h) * UNIT; tall = TALL * unit; high = max(5, round(tall)); far = np.clip((0.66 - foot / h) / 0.155, 0, 1)
@@ -153,7 +176,11 @@ def field(plan):
         step = 0.20 * unit; mid = middle(foot / h, horizon, W); x = -unit * 0.3 + rng.uniform(0, step)
         while x < W + unit * 0.3:
             edge = np.clip(abs(x - W / 2) / 1024 - 0.45, 0, 0.55) * 0.052 if wide_one else 0  # its trees stand nearer at the sides
-            if abs(x - mid) > (HALF + rng.uniform(-0.04, 0.10)) * unit and foot / h > FROM + edge:
+            if harvested(foot / h, (x - mid) / unit):
+                if x - mid > (HALF + rng.uniform(0.08, 0.3)) * unit:
+                    p = stubs[rng.integers(5)]; hh = max(2, round(unit * rng.uniform(0.09, 0.16))); ww = max(3, round(hh * 3.64)); at = (round(x - ww / 2) + pad, round(foot - hh + rng.uniform(-0.09, 0.09) * unit) + pad)
+                    if at[0] >= 0 and at[0] + ww < im.width and at[1] + hh < im.height: im.alpha_composite(p.resize((ww, hh), Image.LANCZOS), at)
+            elif abs(x - mid) > (HALF + rng.uniform(-0.04, 0.10)) * unit and foot / h > FROM + edge:
                 p = ready[rng.integers(6)]; hh = max(4, round(high * rng.uniform(0.92, 1.08))); ww = max(3, round(hh * 1.15)); piece = p * [1, 1, 1, 1]
                 piece[..., :3] = (piece[..., :3] * (1 + (0.05 + 0.04 * far) * wind[int(min(foot, h + 150)), int(np.clip(x, 0, W - 1))])).clip(0, 255); piece = Image.fromarray(piece.astype(np.uint8)).resize((ww, hh), Image.LANCZOS)
                 if rng.uniform() < 0.5: piece = piece.transpose(Image.FLIP_LEFT_RIGHT)
@@ -163,11 +190,11 @@ def field(plan):
             x += step * rng.uniform(0.75, 1.25)
         for s in (-1, 1):
             for _ in range(2):
-                p = verge[rng.integers(len(verge))]; hh = max(3, round(unit * rng.uniform(0.20, 0.36))); piece = p.resize((max(3, round(hh * p.width / p.height)), hh), Image.LANCZOS); x = mid + s * (HALF - rng.uniform(-0.06, 0.12)) * unit
+                p = verge[3 if rng.uniform() < 0.09 else rng.integers(3)]; hh = max(3, round(unit * rng.uniform(0.20, 0.36))); piece = p.resize((max(3, round(hh * p.width / p.height)), hh), Image.LANCZOS); x = mid + s * (HALF - rng.uniform(-0.06, 0.12)) * unit
                 at = (round(x - piece.width / 2) + pad, round(foot + unit * 0.05 - hh) + pad)
                 if at[0] >= 0 and at[0] + piece.width < im.width and at[1] + hh < im.height: im.alpha_composite(piece, at)
         foot += max(2.6, 0.13 * unit)
-    done = im.crop((pad, pad, pad + W, pad + h)).convert('RGB'); done.save(folder / 'deep' / f'{name}-behind.webp', quality=78 if wide_one else 84, method=6)
+    done = im.crop((pad, pad, pad + W, pad + h)).convert('RGB'); done.save(folder / 'deep' / f'{name}-behind.webp', quality=78 if wide_one else 80, method=6)
     # how near: on the floor by the row, in the barley by the row of its foot; above the field as in the meadow
     columns, rows = numbers['columns'], numbers['rows']; old = (near if wide_one else np.frombuffer(base64.b64decode(numbers['behind']), np.uint8).reshape(rows + 1, columns + 1)).astype(np.float32)
     v = np.arange(h, dtype=np.float32)[:, None] / h
@@ -183,10 +210,10 @@ def field(plan):
     ears = cv2.GaussianBlur(cv2.dilate(cv2.resize((feet > 0).astype(np.float32), (sw, sh), interpolation=cv2.INTER_AREA), np.ones((5, 5), np.uint8)), (0, 0), 1)
     m = np.maximum(np.clip((np.arange(sh) / sh - 0.49) / 0.02, 0, 1)[:, None], ears)[..., None]  # the farthest ears stand before the feet of the trees
     Image.fromarray((shape * (1 - m) + calm * m).clip(0, 255).astype(np.uint8)).save(folder / 'deep' / f'{name}-behind-shape.webp', quality=80, method=6)
-    if not wide_one:  # in front only the two trees
+    if not wide_one:  # in front only a tree, the right one of the meadow's two
         for part in ('near', 'near-shape'):
             near = Image.open(deep / f'meadow-{part}.webp'); data = np.asarray(near.convert('RGBA')).copy()
-            if part == 'near': data[round(0.485 * data.shape[0]):, :, 3] = 0; front = Image.fromarray(data); front.save(folder / 'deep' / f'field-{part}.webp', quality=84, method=6)
+            if part == 'near': data[round(0.485 * data.shape[0]):, :, 3] = 0; data[:, :data.shape[1] // 2, 3] = 0; front = Image.fromarray(data); front.save(folder / 'deep' / f'field-{part}.webp', quality=84, method=6)
             else: near.save(folder / 'deep' / f'field-{part}.webp', quality=80, method=6)
         flat = done.convert('RGBA'); flat.alpha_composite(front); flat.convert('RGB').save(folder / 'encounter-field.webp', quality=82, method=6)
     return name

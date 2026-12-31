@@ -3,6 +3,7 @@
 A piece of the world's own painting (data/worlds.js), so the child sees where the way in leads; or a painting made for the opening: <world>=<picture>.
 garden: a photograph of the garden as it is in the game (openGarden() at 1280 x 800, twice as fine, without signs, words and dragons), its piece 372, 128, 921, 601.
 The caverns of the kinds have large openings: they are cut finer, and out of the painting that goes on to both sides (scripts/widen-caves.py), with their nests.
+<world>+<picture>: the view was painted over once more, finer, by FLUX.2 klein 4B (weights Apache-2.0) on our own computer, with the cut one as its guide: its shapes, thinner lines, and the light of the cut one.
 Afterwards: lay-floors.py, which joins the ledge before an opening to what is seen in it."""
 import sys
 from pathlib import Path
@@ -89,10 +90,19 @@ def painting(source):
     return whole.convert('RGB')
 
 
-def view(name, source, left, top, right, bottom):
+def lit(cut, finer, wide=26, lines=.55):
+    """-> the finer painting in the light and the colours of the cut one, its contours only half as dark"""
+    old, new = (np.asarray(one.convert('RGB').resize(cut.size, Image.LANCZOS)).astype(np.float32) for one in (cut, finer))
+    tone = new.mean(2); calm = cv2.medianBlur(tone.astype(np.uint8), 9).astype(np.float32); dark = np.clip((calm - tone) / 40, 0, 1)  # the lines alone
+    new += ((calm - tone) * dark * lines * (1 - .25 * dark))[..., None]
+    return Image.fromarray(np.clip(new * np.clip((cv2.GaussianBlur(old, (0, 0), wide) + 12) / (cv2.GaussianBlur(new, (0, 0), wide) + 12), .55, 1.9), 0, 255).astype(np.uint8))
+
+
+def view(name, source, left, top, right, bottom, finer=None):
     picture = source if isinstance(source, Image.Image) else painting(source)
     wide = LARGE if name.startswith('cave-') else WIDE
     piece = picture.crop([round(share * side) for share, side in zip((left, top, right, bottom), picture.size * 2)])
+    if finer: finer = Image.open(finer); piece = lit(piece.resize(finer.size, Image.LANCZOS), finer)
     piece = piece.resize((wide, round(piece.height * wide / piece.width)), Image.LANCZOS)
     piece = ImageEnhance.Brightness(piece).enhance(LIGHTER.get(name, 1))
     piece.save(OUT / f'view-{name}.webp', quality=80, method=6)
@@ -103,5 +113,5 @@ MADE = {'sea': island, 'station': station}
 
 if __name__ == '__main__':
     for said in sys.argv[1:] or [*SCALED, *MADE]:
-        name, _, own = said.partition('=')
-        view(name, *([own, 0, 0, 1, 1] if own else [MADE[name](), 0, 0, 1, 1] if name in MADE else scaled(name)))
+        name, _, finer = said.partition('+'); name, _, own = name.partition('=')
+        view(name, *([own, 0, 0, 1, 1] if own else [MADE[name](), 0, 0, 1, 1] if name in MADE else scaled(name)), finer=finer)

@@ -3,7 +3,7 @@ the painted black of the opening was still solid. Ink lines stay, they are thin.
 
   python scripts/clear-rims.py [--out]    without --out it only says how much there is and leaves a picture of it in devlog/review/rims/
 
-Afterwards: light-heaps.py, glimpse.py, part-heaps.py.
+Afterwards: light-heaps.py, glimpse.py.
 """
 import sys
 from pathlib import Path

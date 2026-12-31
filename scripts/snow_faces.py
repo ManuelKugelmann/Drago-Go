@@ -1,6 +1,7 @@
 """Which way the ground and the trees of the meeting places face, so that snow lies on them as one cover and no thing has a rim (red: to the right, green: up, 128: not at all).
 
   python scripts/snow_faces.py      mountain and forest: closes the small holes flowers, ferns and roots left in public/art/deep/<place>-behind-shape.webp and -wide-;
+                                    on the rocks of the mountain and the leaves at the lake snow lies as a painter would lay it (laden);
                                     the upright meadow: writes meadow-behind-shape.webp and meadow-near-shape.webp out of its painting
 The wide meadow's is written by carry_on.py (faces); field and river bank take theirs from the meadow. No painting run. Runs after leaf_crowns.py.
 """
@@ -14,6 +15,8 @@ from PIL import Image
 from leaf_crowns import ART, UPRIGHT, lab
 
 BEFORE = 'a5e9817a8'  # the commit with the shapes of mountain and forest as shape-places.py made them
+BEFORE_LAKE = 'cddb101ef'  # the same for the lake
+ROCKS, SHORE = {'mountain-wide': 0.565}, {'water-wide': 0.525}  # the row down to which rocks stand bare, and leaves hang, as a share of the height; the upright paintings have enough snow without
 HOLES = {'mountain-wide': (0.50, 61), 'mountain': (0.50, 45), 'forest-wide': (0.55, 61), 'forest': (0.55, 45)}  # from which row on, as a share of the height; so large a hole is closed, px
 # trunks down to where they stand in the snow, px of the painting (2944 x 1344): what lies on them says stuck
 TRUNKS = {'forest-wide': (
@@ -68,6 +71,36 @@ def closed(shape, top, hole):
     m = np.clip((np.arange(len(shape))[:, None] / len(shape) - top) / 0.05, 0, 1); out = shape.astype(np.float32); out[..., 1] = green * (1 - m) + np.maximum(green, up) * m; return out.clip(0, 255).round().astype(np.uint8)
 
 
+def cloud(size, across, along, seed):
+    """Soft spots, so large across and along, px; spread 1."""
+    spots = cv2.GaussianBlur(np.random.default_rng(seed).standard_normal(size[::-1]).astype(np.float32), (0, 0), sigmaX=across, sigmaY=along); return spots / spots.std()
+
+
+def laden(shape, painting, what, most, spots, sizes=(6, 16)):
+    """Snow on rocks or leaves, in patches with an edge: on what lies uppermost in each of them, and where the painting has it light. what: 1 where they are; most: how much of them it may cover, 0 to 1;
+    spots: how large the patches are across and along, px of a shape 672 high; sizes: of the forms whose upper side counts, the same."""
+    h, w = what.shape; k = h / 672; m = cv2.GaussianBlur(what.astype(np.float32), (0, 0), 1.2 * k); wide = cv2.copyMakeBorder(what, 60, 60, 60, 60, cv2.BORDER_REPLICATE).astype(np.float32)
+    top = sum(np.clip(cv2.Sobel(cv2.GaussianBlur(wide, (0, 0), s * k), cv2.CV_32F, 0, 1, ksize=3)[60:-60, 60:-60] * s * k * 0.30, 0, 1) for s in sizes) / len(sizes)
+    grey = lab(cv2.resize(painting, (w, h), interpolation=cv2.INTER_AREA))[..., 0]; mean = lambda q, s: cv2.GaussianBlur(q * m, (0, 0), s) / (cv2.GaussianBlur(m, (0, 0), s) + 1e-3)
+    lit = mean(grey, 1.6 * k) - mean(grey, 22 * k); lit = np.clip(lit / (lit[what > 0].std() + 1e-3), -2, 2)
+    score = 1.5 * top + 0.42 * lit + 0.25 * cloud((w, h), spots[0] * k, spots[1] * k, 6); lies = np.clip((score - np.quantile(score[what > 0], 1 - most)) / 0.16 + 0.5, 0, 1) * m
+    out = shape.astype(np.float32); out[..., 1] = out[..., 1] * (1 - m) + (np.minimum(out[..., 1], 150) * (1 - lies) + 222 * lies) * m; return out.clip(0, 255).round().astype(np.uint8)
+
+
+def rocks(painting, shape, ground):
+    """1 where bare rock stands against the sky, which has no shape. ground: the row under which stones lie in the grass and have their cover already, as a share."""
+    size = shape.shape[1::-1]; L, a, b = np.moveaxis(lab(cv2.resize(painting, size, interpolation=cv2.INTER_AREA)), 2, 0); solid = np.abs(shape[..., :2].astype(np.float32) - 128).sum(2) > 12
+    rock = np.uint8(solid & (a > -12) & (b < 15) & (L < 80) & ~((a < -5) & (b > 3))); rock[np.arange(size[1])[:, None] / size[1] > ground + 0.014 * cloud(size, 26, 9, 8)] = 0  # the snow drifts up at their feet
+    rock = cv2.morphologyEx(cv2.morphologyEx(rock, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)); rock = cv2.morphologyEx(rock, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17)))
+    many, parts, stats, _ = cv2.connectedComponentsWithStats(rock); return np.uint8(np.isin(parts, 1 + np.flatnonzero((stats[1:, 4] > 900) & (stats[1:, 1] < 0.42 * size[1]))))
+
+
+def leaves(painting, size, shore):
+    """1 where leaves hang over the rocks above the water."""
+    L, a, b = np.moveaxis(lab(cv2.resize(painting, size, interpolation=cv2.INTER_AREA)), 2, 0); leaf = np.uint8((a < -5) & (b > 6) & (L < 80)); leaf[int(shore * size[1]):] = 0
+    return cv2.morphologyEx(cv2.morphologyEx(leaf, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+
+
 def stuck(m, painting):
     """The snow at the trunks (m: 1 where they are), 0 to 1: it lies on their roots and sticks in the bark on the side the wind came from, in patches."""
     h, w = m.shape; rows = np.arange(h)[:, None] / h; wide = np.pad(m, ((40, 40), (40, 40)), mode='edge'); trim = lambda q: q[40:-40, 40:-40]  # past the edge of the painting a trunk goes on
@@ -85,15 +118,21 @@ def bare(shape, trunks, painted, painting):
     h, w = shape.shape[:2]; m = np.zeros((h, w), np.uint8)
     for trunk in trunks: cv2.fillPoly(m, [np.int32(np.float32(trunk) * (w / painted[0], h / painted[1]))], 1)
     lies = stuck(m, painting)
-    rough = cv2.GaussianBlur(np.random.default_rng(4).standard_normal((h, w)).astype(np.float32), (0, 0), 2.2); edge = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 3); m = np.clip((edge - 0.5 + rough * 1.6 * np.clip(edge * (1 - edge) * 5, 0, 1)) * 5 + 0.5, 0, 1)
-    rows = np.arange(h)[:, None] / h; most = np.where(rows < 0.33, 255, 142 + 113 * np.clip((rows - 0.50) / 0.14, 0, 1))
-    out = shape.astype(np.float32); out[..., 1] = np.maximum(np.minimum(out[..., 1], most) * (1 - m) + np.minimum(out[..., 1], 142) * m, 128 + 88 * lies); return out.round().astype(np.uint8)
+    rough = cv2.GaussianBlur(np.random.default_rng(4).standard_normal((h, w)).astype(np.float32), (0, 0), 5); rough /= rough.std(); edge = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 3.4); m = np.clip((edge - 0.46 + rough * 0.10 * np.clip(edge * (1 - edge) * 5, 0, 1)) * 3.2 + 0.5, 0, 1)
+    rows = np.arange(h)[:, None] / h + 0.011 * cloud((w, h), 34, 12, 11); most = np.where(rows < 0.33, 255, 142 + 113 * np.clip((rows - 0.50) / 0.14, 0, 1))
+    out = shape.astype(np.float32); out[..., 1] = np.maximum(np.minimum(out[..., 1], most) * (1 - m) + np.minimum(out[..., 1], 142) * m, 128 + 88 * lies)
+    out[..., 1] = np.maximum(out[..., 1], LEVEL * np.clip((rows - 0.865) / 0.02, 0, 1) * (1 - m)); return out.round().astype(np.uint8)
 
 
 def main():
     for name, (top, hole) in HOLES.items():
         was = subprocess.run(['git', 'show', f'{BEFORE}:public/art/deep/{name}-behind-shape.webp'], cwd=ART, capture_output=True, check=True).stdout
-        shape = closed(np.asarray(Image.open(io.BytesIO(was)).convert('RGB')), top, hole); painting = np.asarray(Image.open(ART / f'deep/{name}-behind.webp').convert('RGB')); Image.fromarray(bare(shape, TRUNKS.get(name, ()), (2944, 1344), painting)).save(ART / f'deep/{name}-behind-shape.webp', quality=80, method=6)
+        own = np.asarray(Image.open(io.BytesIO(was)).convert('RGB')); shape = closed(own, top, hole); painting = np.asarray(Image.open(ART / f'deep/{name}-behind.webp').convert('RGB'))
+        if name in ROCKS: shape = laden(shape, painting, rocks(painting, own, ROCKS[name]), 0.5, (4, 11), (5, 14, 40))
+        Image.fromarray(bare(shape, TRUNKS.get(name, ()), (2944, 1344), painting)).save(ART / f'deep/{name}-behind-shape.webp', quality=80, method=6)
+    for name, shore in SHORE.items():
+        was = subprocess.run(['git', 'show', f'{BEFORE_LAKE}:public/art/deep/{name}-behind-shape.webp'], cwd=ART, capture_output=True, check=True).stdout; shape = np.asarray(Image.open(io.BytesIO(was)).convert('RGB'))
+        painting = np.asarray(Image.open(ART / f'deep/{name}-behind.webp').convert('RGB')); Image.fromarray(laden(shape, painting, leaves(painting, shape.shape[1::-1], shore), 0.62, (7, 4))).save(ART / f'deep/{name}-behind-shape.webp', quality=80, method=6)
     behind, near = (np.asarray(Image.open(ART / f'deep/meadow-{part}.webp').convert(mode)) for part, mode in (('behind', 'RGB'), ('near', 'RGBA')))
     for part, shape in (('behind', faces(behind, (384, 672), ground=0.49)), ('near', before(near, (384, 672), UPRIGHT))): Image.fromarray(shape).save(ART / f'deep/meadow-{part}-shape.webp', quality=80, method=6)
 

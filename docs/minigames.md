@@ -303,7 +303,7 @@ smaller than `LEAST` in `stand.js` it stays away). A board seen from above has n
   grade 2 20 and 100 by tens; grade 3 100 by fives and 100 by ones; from grade 4 100 by ones and 1000 by fifties.
   Simulated: a child who knows the pairs and slips once in twenty wins at least 97 % of rounds, blind tapping
   none. With `math:range` closed, a board beyond last year's numbers gives way to the largest board that fits
-  them (grade 2: 20 and 20). Backdrop `game-lovers` by the artist.
+  them (grade 2: 20 and 20).
 - **Brückenbauer** (`builder`): a construction game with real physics. A round is three bridges over calm water, four on foot; within a budget without steel two. The drive over a finished bridge takes about five seconds, a tap lets it go on at once. The
   number work is the building: planks carry lengths and have to add up to the gap (5 + 3 = 8), any sum and any
   order will do; the board on top shows the sum so far with a "?" for what is missing, and a plank that is too long is

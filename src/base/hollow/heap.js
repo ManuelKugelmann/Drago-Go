@@ -1,6 +1,5 @@
-// The stones that shut an opening of the main cavern. They are painted as one heap (public/art/base/heap*.webp), and every stone of it is known (data/heapStones.js): the heap lies
+// The stones that shut an opening of the main cavern. Each opening has a fall of rock of its own (public/art/base/shut-<opening>.webp), and every stone of it is known (data/heapStones.js): the heap lies
 // behind the arch, and its near ones once more on the ledge before it, over the painted rock. What has been cleared away is no longer drawn, stone by stone, from the farthest on.
-import { HEAPS } from '../../data/heaps.js';
 import { STONES } from '../../data/heapStones.js';
 
 export const GROUND = 0.925, NEAR = 0.52; // shares of the picture from above: where the stones stand, and from where on there are near ones
@@ -8,13 +7,12 @@ const INK = '14 12 16', SHADOW = { much: 0.6, soft: 14, down: 14 }; // under the
 const UNDER_ARCH = 0.18; // so much darker the near ones are, too: the rock hangs over them
 const DUSK = { from: 0.45, much: 0.6 }; // towards the ground it is darker behind the near ones: from where on, and how dark at the sill
 
-const stonesOf = (id) => STONES[HEAPS[id] === 'forest' ? 'forest' : 'stone'];
 /** From where to where outlines go, shares of the picture. way: 0 across, 1 down */
 const spanOf = (outlines, way) => { const all = outlines.flatMap((outline) => outline.filter((_, i) => i % 2 === way)); return [Math.min(...all) / 1000, Math.max(...all) / 1000]; };
 
 /** What still lies there. id: of the opening; left: 0 .. 1 of all stones; within: from where to where the opening is, shares of the heap's picture: what lies beside it is no near stone. -> { far, near: [outline] }. Pure. */
 export function lying(id, left, [from, to]) {
-    const all = stonesOf(id), still = all.slice(all.length - Math.ceil(all.length * left)), outlines = (stones) => stones.map(({ outline }) => outline);
+    const all = STONES[id], still = all.slice(all.length - Math.ceil(all.length * left)), outlines = (stones) => stones.map(({ outline }) => outline);
     const middleOf = ({ outline }) => { const [a, b] = spanOf([outline], 0); return (a + b) / 2; };
     return { far: outlines(still), near: outlines(still.filter((stone) => stone.front && middleOf(stone) > from && middleOf(stone) < to)) };
 }
@@ -74,7 +72,7 @@ export function heapPictures(picture, size, { far, near }) {
 const FREE = 0.03; // so much is free around stones that lie alone, a share of the picture: their shadow needs it
 /** A group of stones that lies alone (FEET in data/heaps.js). -> { near, shadow: canvases, high: how high they are, in their width; stand: where their feet are, 0 .. 1 from above } */
 export function groupPictures(picture, size, id, group) {
-    const outlines = stonesOf(id).filter((stone) => stone.group === group).map(({ outline }) => outline), [[left, right], [top, foot]] = [0, 1].map((way) => spanOf(outlines, way));
+    const outlines = STONES[id].filter((stone) => stone.group === group).map(({ outline }) => outline), [[left, right], [top, foot]] = [0, 1].map((way) => spanOf(outlines, way));
     const box = [left - FREE, top - FREE, right + FREE, foot + 2 * FREE], [near, lit] = cut(picture, size, outlines, box);
     dim(lit, `rgb(${INK} / ${UNDER_ARCH})`);
     return { near, shadow: shadowOf(near), high: near.height / near.width, stand: (foot - box[1]) / (box[3] - box[1]) };

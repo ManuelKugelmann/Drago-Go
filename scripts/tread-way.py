@@ -1,8 +1,10 @@
-"""The way that is trodden through field and yard, public/art/farm/way.webp: straightened out of the painted ways to the market, stones, ruts and frayed edge and all, as a strip that goes on over both ends.
+"""The way that is trodden through field and yard, public/art/farm/way.webp: straightened out of two paintings the game had once, of the ways to the market, stones, ruts and frayed edge and all, as a strip that goes on over both ends.
 
   python scripts/tread-way.py [--look folder]
 
 A strip runs from left to right as one walks; over its whole height lies the way with a little beside it, see-through where grass grows (src/farm/ground.js: pathMesh)."""
+import io
+import subprocess
 import sys
 
 import cv2
@@ -13,6 +15,7 @@ from by_example import cut
 from joinery import ART
 from tone import to_lab, to_rgb
 
+KEPT = 'b37c555b1'                               # the commit with the two paintings as they were when the way was taken out of them
 SIZE, BESIDE, OVER = (256, 2048), 1.22, 90       # px high and wide, powers of two; so much wider than the way the strip is; so far two pieces lie over each other
 LONG = 1.9                                       # a painted way is seen at a slant: so many times longer it is than it looks, against its width
 # painting, first and last row, x where the way is in the first row; which of its sides is up
@@ -32,7 +35,8 @@ def sandy(paint):
 
 def straight(name, first, last, x, side):
     """-> Lab and how solid it is, along the way"""
-    paint = np.asarray(Image.open(ART / f'deep/{name}.webp').convert('RGB'))
+    file = subprocess.run(['git', 'show', f'{KEPT}:public/art/deep/{name}.webp'], cwd=ART, capture_output=True, check=True).stdout
+    paint = np.asarray(Image.open(io.BytesIO(file)).convert('RGB'))
     earth = sandy(paint)
     firm = cv2.morphologyEx((earth > 0.5).astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31)))
     rims = []

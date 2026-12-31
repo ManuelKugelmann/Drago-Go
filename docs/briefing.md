@@ -20,6 +20,20 @@ State: 2026-12-30. **Code is English** (identifiers, file names, comments); **UI
 6. Record decisions you had to make alone under "Open decisions" below, with your default.
 - A finished build that is looked at on this machine needs its base: `MSYS_NO_PATHCONV=1 npx vite build --base=/`. Without it the base is `./`, and every painting a style sheet takes out of `var(--art)` is missing.
 
+## Wishes of the evening of 2026-12-31
+
+| Wish | In the owner's words | Who | State |
+| --- | --- | --- | --- |
+| Ways to the market in the cavern | "Zum Markt choice via cavern: train station, oath ,rutsch, ..." | map session | built: stairs, slide, cart and station round one ledge |
+| Train and cart unlocked | "Unlock train and karren ," | map session | built: on foot first, then the cart, then the train; whoever has them keeps them |
+| Rockfalls and views in the cavern | "Painted fill in viewport contents and blockers in cavern" | map session | built: `scripts/shut-openings.py`, `scripts/cut-views.py` |
+| No seams in the cavern | "Seamless cavern. No vertical seamlike extension points" | map session | built (`scripts/join-wings.py`) |
+| One eye for dragon and ground | "Cirrect perspective of dragon abd background. Top down, frontal, eye height, ..." | techartist | one sample first |
+| Natural junctions | "More natural trail junctions" | coder (maze, map game), artist (letters on the meadow), map session (ways on the map) | in work |
+| Not too symmetric | "Not too symmetric landscaoes and scenes" | everybody, rule in `docs/one-look.md` | in work |
+| Terrains put together by code | "Composeable terrains, procedural paintings ?" | artist | a sample is with the owner; nothing is built before the answer |
+| Water, wind, clouds, weather | "Water animated. Reflections, shadows ?"; "Wind and clouds animated"; "Weather effects" | coder (`src/scene3d/stage.js`) | one place as a sample first; still where the device asks for calm |
+
 ## The owner's answers of 2026-12-30, evening (these go first now)
 
 To the fourteen questions of the decision page, word for word. Later the same evening: "Name the game DraGo" (map session: every place where the name is read; address, repository and storage keys stay).
@@ -91,7 +105,7 @@ A game is played where it makes sense in the dragons' world, and what it earns i
 | the way there (new) | the day's journey with one dragon | on foot, by cart or by train |
 
 **The daily work.** Owner, 2026-12-28: "Integrate games into world where possible: determkne supply needs based on population and foods - write einkaufszettel."; "Tage waggon count to match supply needs. Buy supplies at market, ... integrated flow of tasks. Nudged there by dragons"; "Choice on market route like locatikns in a point and click ... footpath / cArtway vs trainstation"; "Pump correct number ofwater buckets for watering plants. Firewood for cooking, ..."; "Cooking itself. Daily chores". One piece of work leads to the next, and every step is a sum of the child's class:
-- *List* (`src/errand/`): what the dragons at home eat, less what is in the basket. *Way* (`src/station/ways.js`): on foot, by cart, by train with as many wagons as the list needs. *Market*: the list is ticked off. *Kitchen* (`cook.js`): wood by the time the soup takes, water by the guests, then it is shared out.
+- *List* (`src/errand/`): what the dragons at home eat, less what is in the basket. *Way* (`src/base/hollow/market-ways.js`, `src/station/trip.js`): chosen round the station's ledge in the main cavern: on foot, down the slide (from class 2), by cart, by train with as many wagons as the list needs. *Market*: the list is ticked off. *Kitchen* (`cook.js`): wood by the time the soup takes, water by the guests, then it is shared out.
 - *Beds* (`src/farm/well.js`): water is drawn from the well before they are watered, as many buckets as all thirsty beds need. The same well stands in the kitchen: a jug of the soup is a bucket of it (owner: "We'll in cavern, we'll in garden").
 - *Each way has its own learning* (owner, 2026-12-28: "Timetable and clock for train. Bridgebuilding, map reading"): the train clock and timetable, the cart way bridge building, the footpath map reading (`src/games/hike/`, every day another leg).
 - *What there is to do today* (`src/data/quests.js`, `chore`): the work about the house goes round, two pieces of it every day: market, water, cooking, clearing up a cavern, harvest, shelves, feeding; the third thing of the day goes round as well: something new in the library, a new dragon, learning together, an adventure, a game. The notice board in front of the home shows it, a tap on a lantern leads there.
@@ -145,7 +159,7 @@ only pulls. Prices are the market's (`src/data/prices.js`, one list for stall an
 - What the child needs at once stands in the middle; at the sides stands something worth finding (`aside: true` in `src/data/worlds.js`): at the right a game that belongs to the ground of the place (`toys` in `src/data/base.js`), at the left something out of nature a dragon asks about (`nature` there: hive, nest, crystals, a cactus in blossom ..., each for one chapter of the exercise book), in the kitchen the well. `sideLamps` light them, `ends` keeps the view off the last strip of a painting.
 - Only the wide paintings (`public/art/deep/<cavern>-wide-*`) are used; the upright ones are gone from the game.
 - Market and station: one finger draws the row of stalls past (`src/market/stroll.js`) or looks along the platform, where freight waits at both sides (`FREIGHT` in `src/station/layout.js`); two fingers bring the place nearer (`src/kit/nearer.js`). Garden and field span several windows anyway.
-- The picture of the ways to the market only comes nearer: all three ways stay in sight at rest, it is where one chooses. The meeting places are brought nearer by hand, too (coder); wider than the window in an upright phone only if the owner wants the changed picture and it costs a weak phone nothing.
+- The meeting places are brought nearer by hand, too (coder); wider than the window in an upright phone only if the owner wants the changed picture and it costs a weak phone nothing.
 
 **Backdrops of the hollow world.** Owner, 2026-12-28: "Distant cavern based landscaoe. Hollow workd. ... Inner locatikns are biome linked". Every inner place belongs to one land and has that land's far picture and its walls to the left and right instead of open sky, one set for each land, cut out of the paintings of its caverns. Garden and field: forest (the artist builds it, the owner has seen the sheet); proposal for the rest: market and station the lake valley, games the land they show. The code for rain and winter in garden, field, station, market and games is asleep since nothing inside has weather; it becomes the look of ice-land places or goes.
 

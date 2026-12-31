@@ -33,7 +33,7 @@ import { LEG } from '../data/legs.js';
 import { SCENES } from '../data/scenes.js';
 import { darkNow } from '../sunset.js';
 import { artPath } from '../art.js';
-import { hourOf, hourOnDragon, lightGame, placeOfGame } from './hour.js';
+import { hourOf, hourOnDragon, lightGame, magicAt, placeOfGame } from './hour.js';
 import { snowLies } from './in-snow.js';
 import { hangPainting, paintingFor } from './place.js';
 import { appear, drawn, pictures } from '../kit/appear.js';
@@ -344,7 +344,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             if (next !== wanted || next === before || gone) return;
             painting?.stop();
             before = next;
-            painting = hangPainting(overlay, next.art, options.quiet);
+            painting = hangPainting(overlay, next.art, options.quiet, magicAt(time));
             lightGame(overlay, { ...game, ...next }, time);
             if (next.onDragon) hangLights(overlay, { dragon: next.onDragon });
         }

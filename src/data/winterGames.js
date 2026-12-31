@@ -7,5 +7,5 @@ const WALL = { top: ['wall/top', 'cap'], grass: ['wall/foot', 'straw'] };
 export const WINTER_GAMES = {
     pyramid: { always: WALL, upright: { 'place-upright': ['deep/field-behind', 'land'], 'place-near': ['deep/field-near', 'land'] }, across: { 'place-across': ['deep/field-wide-behind', 'land'] } },
     sentence: { always: { ...WALL, board: ['sort/word', 'thing'] }, upright: { 'place-upright': ['deep/mountain-behind', 'land'] }, across: { 'place-across': ['deep/mountain-wide-behind', 'land'] } },
-    articles: { always: { sign: ['sort/sign', 'thing'], board: ['sort/word', 'thing'], near: null }, upright: { 'upright-art': [FORK_MEADOW.upright.art, 'far'] }, across: { 'across-art': [FORK_MEADOW.across.art, 'far'] } }, // near: flowers
+    articles: { always: { sign: ['sort/sign', 'thing'], board: ['sort/word', 'thing'] }, upright: { 'upright-art': [FORK_MEADOW.upright.art, 'far'] }, across: { 'across-art': [FORK_MEADOW.across.art, 'far'] } },
 };
