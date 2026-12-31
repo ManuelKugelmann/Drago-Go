@@ -211,7 +211,7 @@ export const LESSONS = {
     subjunctive: ['Konjunktiv I gibt wieder, was jemand sagt: Er sagt, er sei krank.', 'Konjunktiv II sagt, was nur gedacht ist: Wenn ich Zeit hätte, käme ich. Auch Bitten klingen damit höflicher.'],
     term: ['Ein Fachbegriff bezeichnet in einem Fach etwas ganz genau. Lern ihn mit einem Beispiel.'],
     styleDevice: ['Beginnen Wörter gleich? Beginnen Sätze gleich? Stehen Gegensätze da? Wird übertrieben? Das verrät das Stilmittel.', 'Bei der Ironie ist das Gegenteil gemeint. Bei der Ellipse fehlen Teile des Satzes.',
-        'Die Klimax steigert sich, der Chiasmus stellt die Wörter über Kreuz, der Euphemismus beschönigt, das Oxymoron widerspricht sich.'],
+        'Die Klimax steigert, der Chiasmus stellt Wörter über Kreuz, der Euphemismus beschönigt, das Oxymoron widerspricht sich.'],
     register: ['Frag dich, wer so spricht: Leute in einem Fach, Jugendliche oder Leute aus einer Gegend?', 'Klingt es nach einem Formular? Das ist Amtsdeutsch. Klingt es feierlich? Dann ist es gehobene Sprache.'],
     nominalisation: ['Aus einem Verb wird ein Nomen: entscheiden, die Entscheidung. Man schreibt es dann groß.', 'Auch ein Nebensatz lässt sich so sagen: weil es regnet, wegen des Regens. Das klingt sachlicher.'],
     alphabet: ['Das ABC hat 26 Buchstaben, immer in derselben Reihenfolge. Sag es laut auf: A, B, C, D, E, F, G …', 'Du musst nicht vorn anfangen: Sag nur das Stück um den Buchstaben herum.'],
