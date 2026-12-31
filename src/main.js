@@ -63,7 +63,7 @@ app.innerHTML = `
         <div class="start-sky">
             <h1>DraGo</h1>
             <p class="start-claim">Drachen finden. Aufgaben lösen. Drachen pflegen.</p>
-            <div class="start-dragon" aria-hidden="true"><span class="start-emoji">🐉</span></div>
+            <div class="start-dragon" aria-hidden="true"></div>
         </div>
         <button type="button" id="go" class="start-sign"><span class="start-board">Los geht’s!</span></button>
         <div class="start-low">
@@ -85,7 +85,7 @@ app.querySelector('.start').style.setProperty('--light', painted.light);
 if (painted.dragon.some((part) => part !== 1)) hangLights(app.querySelector('.start'), { dragon: painted.dragon });
 app.querySelectorAll('.start-thing img').forEach((picture) => { picture.onerror = () => picture.remove(); });
 
-// A live dragon greets the child (greeter.js). The emoji stays if it cannot be drawn.
+// A live dragon greets the child (greeter.js). Until it is there its place on the hill is empty.
 Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js'), import('./data/evening.js'), import('./kit/zzz.js')]).then(([{ mountDragon }, { dragon, growth, mood, own, needs, late }, { needLine }, { EVENING }, { showSleep }]) => {
     const stage = app.querySelector('.start-dragon');
     if (!stage) return;
@@ -93,7 +93,6 @@ Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js'),
         makeLasting(); // there is something to lose; the browser may have thought better of it since the last time
         app.querySelector('.start-claim').textContent = EVENING.start[late]?.replace('{name}', dragon.name) ?? (needs ? needLine(dragon.name, needs) : sayTo(`${dragon.name} freut sich auf dich{name}!`));
     }
-    stage.querySelector('.start-emoji').remove();
     const live = mountDragon(stage, dragon, { mood, growth, ground: true, look: 'child', lively: true, place: { name: painted.place, much: painted.thrown } });
     showSleep(stage, late === 'asleep');
     if (late === 'awake') {
