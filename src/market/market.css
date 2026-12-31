@@ -131,7 +131,8 @@
 .market.across > .market-header { right: 48%; }
 .market.across.errands { --list: min(12vw, 24vh); }
 .market.across.errands > .errand-sheet { right: 49%; }
-.market.across > .market-says { left: 76%; width: min(420px, 46%); top: calc(var(--at-top) + 6px); }
+.market.across.errands > .market-says { left: calc((51% - var(--list)) / 2); width: min(440px, calc(50% - var(--list) - 12px)); }
+.market.across > .market-says { left: 26%; width: min(440px, 48%); top: auto; bottom: calc(100% - var(--awning)); } /* over the awning of the stall, near whoever sells there; it grows upwards */
 .market.across > .clear-ask { left: 76%; width: min(460px, 47%); bottom: max(6px, 7vh - 24px); }
 .market.across > .clear-ask::after { left: -7px; top: 30%; rotate: 135deg; }
 .market.across .market-top { inset: 14% -40% -4% -2%; perspective-origin: 3% -70%; } /* the eye is before the stall: the boards run towards it, and the table's left edge nearly straight */

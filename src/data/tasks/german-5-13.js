@@ -7,10 +7,13 @@ import {
     WORD_KINDS_MORE, WORDS_BY_KIND, SENTENCE_PART_NAMES_MORE, SENTENCE_PARTS_MORE, COMMAS, CLAUSE_NAMES, CLAUSES, PASSIVES, DAS_DASS,
     SUBJUNCTIVES, FOREIGN_WORDS, FIGURE_NAMES, FIGURES, TERMS, NOMINALISATIONS,
 } from '../german-secondary.js';
+import { PASSIVES_MORE } from '../germanPassive.js';
 import { APART_OR_NOT, ARGUMENT_NAMES, ARGUMENTS, ATTRIBUTES, PROVERBS, RELATIVES, TEXT_KIND_NAMES, TEXT_KINDS } from '../german-usage.js';
 import { REGISTER_NAMES, REGISTERS } from '../registers.js';
 import { NOMINAL_STYLE } from '../nominalStyle.js';
 import { DEVICE_NAMES, DEVICES } from '../styleDevices.js';
+
+const PLAIN = new Set(['werden', 'wurden']); // rules of the passive that only ask for the form of a verb: from class 10 on there are harder ones
 
 export const KINDS = {
     wordKindMore: {
@@ -38,7 +41,7 @@ export const KINDS = {
         shape: 'sort', question: 'Welche Textsorte ist das?  {text}', groups: TEXT_KIND_NAMES, even: true, items: TEXT_KINDS,
         source: 'Gym, RS and MS Deutsch 5, 2.2: Märchen, Fabel; GS 3/4 and Gym 6: Sage; Gym and RS 7: Ballade; RS 6 and 7, 2.3: Bericht, at the Gymnasium only as informierende Texte (Anleitung: game\'s own)',
     },
-    passive: { shape: 'gap', question: 'Passiv – was passt?  {text}', items: PASSIVES, source: 'Gym Deutsch 6, 4.2: Aktiv und Passiv' },
+    passive: { shape: 'gap', question: 'Passiv – was passt?  {text}', items: [...PASSIVES.map((one) => (PLAIN.has(one.rule) ? { ...one, to: 9 } : one)), ...PASSIVES_MORE], source: 'Gym Deutsch 6, 4.2: Aktiv und Passiv; 8, 4.2: Genus Verbi and its use (the other ways to say it are not named there: our own addition)' },
     dasDass: { shape: 'gap', question: 'das oder dass?  {text}', items: DAS_DASS, source: 'Gym Deutsch 6, 4.3: das/dass-Schreibung' },
     subjunctive: { shape: 'gap', question: 'Welche Form ist der Konjunktiv?  {text}', items: SUBJUNCTIVES, source: 'Gym Deutsch 7, 4.2: Konjunktiv als Mittel der Redewiedergabe und um Mögliches abzustufen' },
     foreignWord: { shape: 'pick', question: 'Was bedeutet „{word}“?', items: [...FOREIGN_WORDS, ...FOREIGN_MORE], source: 'Gym Deutsch 6–8, 4.2/4.3: häufig gebrauchte Fremdwörter erklären; from 10 on harder ones, the game\'s own choice' },

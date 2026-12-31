@@ -17,3 +17,14 @@ export function wordsAt([x, y], [wide, tall], [width], low, signs, lean = 0) {
     const high = { left: (width - wide) / 2, top: low, tip: null };
     return [...spots, ...higher, high].reduce((best, spot) => (over(spot.left, spot.top) < over(best.left, best.top) ? spot : best));
 }
+
+const FARTHEST = 320; // px from its lower edge to the mouth: from farther away the tail (balloon.js), which has its longest length, no longer says whose words they are
+/**
+ * Where words hang in a wide window, whose upper edge is far from whoever speaks: over the mouth, and over all that would be hidden there. mouth: [x, y]; size: of the bubble, [wide, tall]; width: of the window; low: where the header ends;
+ * things: [[left, top, right, bottom]], with the speaker. -> { middle, bottom }: px of its middle and its lower edge, so that it grows upwards with more words; null: no room there, or it would be too far away
+ */
+export function overMouth([x, y], [wide, tall], width, low, things) {
+    const middle = Math.max(EDGE + wide / 2, Math.min(width - EDGE - wide / 2, x));
+    const under = things.filter(([left, top, right]) => left < middle + wide / 2 && right > middle - wide / 2 && top < y).map(([, top]) => top - EDGE), bottom = Math.min(y - TIP, ...under);
+    return bottom - tall < low || y - bottom > FARTHEST ? null : { middle, bottom };
+}

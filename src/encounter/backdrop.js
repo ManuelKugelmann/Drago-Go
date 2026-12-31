@@ -45,7 +45,7 @@ async function paintingsOf(id) {
 export const bestFor = (known, sees) => known[covered(known.map(({ numbers }) => leastOf(numbers, sees)), sees).index];
 // One of them with its pictures; null where they are missing.
 async function loadBody(id, { name, numbers }, relit, vaulted, sky, now) {
-    const [near, behind] = ['near', 'behind'].map((layer) => blossomsOf(`deep/${name}-${layer}`, now)), pictures = await bodyPictures(name, relit);
+    const [near, behind] = ['near', 'behind'].map((layer) => blossomsOf(`deep/${name}-${layer}`, now)), pictures = await bodyPictures(name, relit, name, true);
     if (!pictures) return null;
     [pictures.near, pictures.behind] = await Promise.all([pictures.near && near(pictures.near), behind(pictures.behind)]);
     if (vaulted) pictures.behind = await underVault(pictures.behind, id, name !== id);
