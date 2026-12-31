@@ -139,7 +139,7 @@ export const FITTING_STEPS = {
     subjunctive: [[/(Er|Sie) [a-zä]+t, /, 0], [ELSE, 1]],
     clauseKind: [[/\| (Kausal|Konditional|Konzessiv)/, 0], [/\| (Final|Konsekutiv|Temporal)/, 1], [/\| Relativ/, 2]],
     figure: [[/\| Personifikation/, 1], [ELSE, 0]],
-    styleDevice: [[/\| (Ironie|Ellipse)/, 1], [/\| (Anapher|Antithese|Alliteration|Übertreibung)/, 0]],
+    styleDevice: [[/\| (Klimax|Chiasmus|Euphemismus|Oxymoron)/, 2], [/\| (Ironie|Ellipse)/, 1], [/\| (Anapher|Antithese|Alliteration|Übertreibung)/, 0]],
     alphabet: [[/ABC (nach|vor) [A-G]\?/, 0], [ELSE, 1]],
     pictureSound: [[/Silben|reimt/, 1], [ELSE, 0]],
     dictionary: [[/vor „(\p{L}).*\| (?!\1)/u, 0], [ELSE, 1]],

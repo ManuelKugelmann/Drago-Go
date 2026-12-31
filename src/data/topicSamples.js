@@ -208,7 +208,7 @@ export const TOPIC_SAMPLES = {
     'german:clauseKind+': { 7: '…, falls du Zeit hast.' },
     'german:figure+': { 7: 'Er ist ein Fuchs: Metapher' },
     'german:term+': { 10: 'Novelle, Sonett, Ironie', 11: 'Barock, Sturm und Drang', 12: 'Klassik, Romantik' },
-    'german:styleDevice+': { 10: 'Tolles Wetter! (bei Regen)' },
+    'german:styleDevice+': { 10: 'Tolles Wetter! (bei Regen)', 11: 'bittersüß: Oxymoron' },
     'english:grammar': 'She goes to school.',
     'english:irregularPast': 'go, went, gone',
     'english:participle': 'I have seen this film.',

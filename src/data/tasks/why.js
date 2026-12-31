@@ -94,7 +94,11 @@ export const WHY = {
         Ellipse: 'Im Satz fehlen Teile, und man versteht ihn trotzdem: eine Ellipse.',
         Alliteration: 'Mehrere Wörter beginnen mit demselben Laut: eine Alliteration.',
         Anapher: 'Sätze oder Satzteile beginnen mit demselben Wort: eine Anapher.',
-        Antithese: 'Zwei Gegensätze stehen einander gegenüber: eine Antithese.'
+        Antithese: 'Zwei Gegensätze stehen einander gegenüber: eine Antithese.',
+        Klimax: 'Es steigert sich Schritt für Schritt: eine Klimax.',
+        Euphemismus: 'Etwas Unangenehmes klingt hier schöner, als es ist: ein Euphemismus.',
+        Oxymoron: 'Zwei Wörter, die sich widersprechen, bilden einen Begriff: ein Oxymoron.',
+        Chiasmus: 'Der zweite Teil dreht die Wortstellung des ersten um: ein Chiasmus.'
     },
     register: {
         Fachsprache: 'So spricht man in einem Fach oder Beruf: Fachsprache.',

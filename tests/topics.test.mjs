@@ -60,7 +60,7 @@ test('the three sorts of topic', () => {
     assert.deepEqual(topicsOf('english', 6).map(({ id, sort }) => [id, sort]), [['english:grammar+', 'items'], ['english:participle', 'kind']]); // new words are no topic
     assert.deepEqual(topicsOf('english', 5).map(({ id }) => id), ['english:grammar', 'english:irregularPast']); // nor a word list that starts
     assert.deepEqual(topicsOf('english', 9).map(({ id }) => id), ['english:grammar+']);
-    assert.deepEqual(topicsOf('german', 11).map(({ id }) => id), ['german:term+']); // grade 11 runs on the row from 10
+    assert.deepEqual(topicsOf('german', 11).map(({ id }) => id), ['german:term+', 'german:styleDevice+']); // grade 11 runs on the row from 10
     for (const subject of Object.keys(TABLES)) {
         for (const grade of GRADES) for (const topic of topicsOf(subject, grade)) assert.ok(topic.name, `${topic.id} in ${grade} has no name`);
     }

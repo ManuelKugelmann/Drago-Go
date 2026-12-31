@@ -84,6 +84,10 @@ export const STYLE_SIGNS = { // [what one asks the sentence, the help]
     Alliteration: ['Hör auf die Anfänge der Wörter. Mehrere klingen gleich.', 'Mit welchem Buchstaben beginnen die Wörter?'],
     Anapher: ['Schau, womit jeder Teil beginnt. Es ist immer dasselbe Wort.', 'Der Name kommt aus dem Griechischen und heißt „Wiederaufnahme“.'],
     Antithese: ['Hier stehen sich zwei Dinge gegenüber, die Gegensätze sind.', 'Such zwei Wörter, die das Gegenteil voneinander sind.'],
+    Klimax: ['Lies die Teile der Reihe nach. Jeder ist stärker als der davor.', 'Der Name kommt aus dem Griechischen und heißt „Leiter“.'],
+    Euphemismus: ['Was ist wirklich gemeint? Etwas Unangenehmes, nur schön verpackt.', 'Sag es einmal ganz direkt. Klingt es dann schlechter?'],
+    Oxymoron: ['Passen die beiden Teile zusammen? Nein, sie widersprechen sich und bilden doch einen Begriff.', 'Der Name kommt aus dem Griechischen und heißt „scharfsinnig-dumm“.'],
+    Chiasmus: ['Vergleich beide Hälften. Die Reihenfolge ist in der zweiten umgedreht, wie bei einem X.', 'Der Name kommt vom griechischen Buchstaben Chi, der wie ein X aussieht.'],
 };
 export const REGISTER_SIGNS = { // [where it is heard, the help]
     Fachsprache: ['Dieses Wort gehört zu einem Fach und bedeutet dort etwas ganz Genaues.', 'Man hört es zum Beispiel im Unterricht, im Labor oder beim Arzt.'],

@@ -131,10 +131,11 @@ export function askInOrder(random, grade) {
     return { key: items.map(({ text }) => text).join(), steps: names.map((name, n) => ({ say: PICTURES[name][0], ...ask(items[n], names, PICTURES[name][1]) })), alone: ask(last, names, 'Frag der Reihe nach: Steht „wie“ da? Tut ein Ding etwas, das sonst Menschen tun?') };
 }
 
-/** From class 9 on: what a sentence does tells the name of the device. Three of the seven at a time. */
-export function whatTheSentenceDoes(random) {
-    const kind = LATER.styleDevice, names = several(random, kind.groups, 3), ask = sorted(kind), items = names.map((name) => oneOf(random, kind, name)), group = pick(random, names), last = oneOf(random, kind, group, items[names.indexOf(group)]);
-    return { key: names.join(), steps: names.map((name, n) => ({ say: STYLE_SIGNS[name][0], ...ask(items[n], names, STYLE_SIGNS[name][1]) })), alone: ask(last, names, STYLE_SIGNS[group][1]) };
+/** From class 9 on: what a sentence does tells the name of the device. Three of those this class knows at a time. */
+export function whatTheSentenceDoes(random, grade) {
+    const kind = LATER.styleDevice, known = shuffled(random, kind.groups.filter((name) => kind.items.some(({ group, from = 1 }) => group === name && from <= grade))), names = known.slice(0, 3), ask = sorted(kind); // where one of the three fits, too, another one stands in for it
+    const items = names.map((name) => oneOf(random, kind, name)), group = pick(random, names), last = oneOf(random, kind, group, items[names.indexOf(group)]);
+    return { key: names.join(), steps: names.map((name, n) => ({ say: STYLE_SIGNS[name][0], ...ask(items[n], known, STYLE_SIGNS[name][1]) })), alone: ask(last, known, STYLE_SIGNS[group][1]) };
 }
 
 /** From class 10 on: where one would hear a word. */

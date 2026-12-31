@@ -5,10 +5,12 @@
 import { FOREIGN_MORE } from '../foreignWords.js';
 import {
     WORD_KINDS_MORE, WORDS_BY_KIND, SENTENCE_PART_NAMES_MORE, SENTENCE_PARTS_MORE, COMMAS, CLAUSE_NAMES, CLAUSES, PASSIVES, DAS_DASS,
-    SUBJUNCTIVES, FOREIGN_WORDS, FIGURE_NAMES, FIGURES, TERMS, DEVICE_NAMES, DEVICES, NOMINALISATIONS,
+    SUBJUNCTIVES, FOREIGN_WORDS, FIGURE_NAMES, FIGURES, TERMS, NOMINALISATIONS,
 } from '../german-secondary.js';
 import { APART_OR_NOT, ARGUMENT_NAMES, ARGUMENTS, ATTRIBUTES, PROVERBS, RELATIVES, TEXT_KIND_NAMES, TEXT_KINDS } from '../german-usage.js';
 import { REGISTER_NAMES, REGISTERS } from '../registers.js';
+import { NOMINAL_STYLE } from '../nominalStyle.js';
+import { DEVICE_NAMES, DEVICES } from '../styleDevices.js';
 
 export const KINDS = {
     wordKindMore: {
@@ -50,11 +52,11 @@ export const KINDS = {
     },
     styleDevice: {
         shape: 'sort', question: 'Welches Stilmittel?  {text}', groups: DEVICE_NAMES, items: DEVICES,
-        source: 'Gym Deutsch 9, 3.1: Übertreibung, rhetorische Frage; 10, 4.1: Ironie, Ellipse (Alliteration, Anapher, Antithese: game\'s own)',
+        source: 'Gym Deutsch 9, 3.1: Übertreibung, rhetorische Frage; 10, 4.1: Ironie, Ellipse (Alliteration, Anapher, Antithese and those from class 11 on: game\'s own)',
     },
     register: {
         shape: 'sort', question: 'Welche Sprache ist das?  „{text}“', groups: REGISTER_NAMES, even: true, items: REGISTERS,
         source: 'Gym Deutsch 10, 4.1: Register (Fachsprache, Dialekt, Jugendsprache); the other two are the game\'s own',
     },
-    nominalisation: { shape: 'pick', question: 'Welches Nomen gehört zu „{word}“?', items: NOMINALISATIONS, source: 'Gym Deutsch 10, 4.2: Nominalisierungen' },
+    nominalisation: { shape: 'pick', question: 'Welches Nomen gehört zu „{word}“?', items: [...NOMINALISATIONS, ...NOMINAL_STYLE], source: 'Gym Deutsch 10, 4.2: Nominalisierungen; the sentences with a noun instead of a verb are the game\'s own' },
 };

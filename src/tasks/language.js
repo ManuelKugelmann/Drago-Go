@@ -133,7 +133,8 @@ const SHAPES = {
             // a group that is right for this item, too (item.also), counts as right where all groups are shown,
             // and is never dealt as a wrong answer where only some are
             if (kind.groups.length <= CHOICES) return { question, answer: item.group, input: 'choice', choices: [...kind.groups], ...(item.also ? { also: item.also } : {}), why, ...withHint(kind, item, item.group) };
-            const task = dealt(random, question, item.group, shuffled(random, kind.groups.filter((group) => group !== item.group && !item.also?.includes(group))), why);
+            const known = kind.groups.filter((group) => items.some((one) => one.group === group)); // a name that comes up in a later class is no answer yet
+            const task = dealt(random, question, item.group, shuffled(random, (known.length < CHOICES ? kind.groups : known).filter((group) => group !== item.group && !item.also?.includes(group))), why);
             return { ...task, ...withHint(kind, item, item.group) };
         },
     },
