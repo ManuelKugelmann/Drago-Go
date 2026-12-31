@@ -15,8 +15,9 @@ import { lightOf, weathered } from '../encounter/light.js';
 import { inHollow, placeOf } from '../encounter/place.js';
 import { blendLight } from '../map/three/sunlit.js';
 import { FAIR } from '../map/weather.js';
-import { buildScene, dress, standOn } from '../encounter/scene.js';
+import { buildScene, dress, painted, standOn } from '../encounter/scene.js';
 import { createTaskPanel } from '../encounter/taskPanel.js';
+import { appear, drawn } from '../kit/appear.js';
 import { glanceAt } from '../kit/glances.js';
 import { lights } from '../kit/lights.js';
 import { reply } from '../kit/reply.js';
@@ -168,6 +169,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         const live = mountDragon(holder, friend, { mood: 'curious', growth: friend.growth, fed: friend.fed, ground: true, look: 'child', place: { name: id, much: hour.thrown } });
         showLamps();
         next(hello);
+        appear(sheet, painted(place).then(drawn));
         for (const each of [sheet, bubble, panel.node]) sizes.observe(each);
         panel.node.focus({ preventScroll: true });
     });

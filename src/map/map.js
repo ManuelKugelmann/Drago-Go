@@ -417,7 +417,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         const evening = EVENING.map[friends.length ? childsEveningNow(grade) : 'day'];
         const text = evening && friends.length + shown.size ? evening
             : mapMissing === 'never' ? 'Dieses Gerät kann die Karte nicht zeichnen. Deine Drachen kannst du trotzdem besuchen!'
-            : mapMissing ? 'Die Karte lädt nicht. Hast du gerade Internet? Deine Drachen kannst du trotzdem besuchen.'
+            : mapMissing ? `${land.whole ? 'Die Karte braucht noch einen Moment.' : 'Die Karte lädt nicht. Hast du gerade Internet?'} Deine Drachen kannst du trotzdem besuchen.`
             : friends.length === 0 ? (byTaps() ? 'Tippe auf die Karte und lauf zu einem Drachen. Dann tippe ihn an!' : 'Geh zu einem Drachen und tippe ihn an!')
             : test || (land.taps && tapped < KNOWS_TAPS) ? 'Tippe auf die Karte, um dorthin zu laufen.' : '';
         hint.textContent = text;

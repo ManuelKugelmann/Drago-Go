@@ -5,6 +5,7 @@ import { LIGHTS } from '../data/light.js';
 import { PLACES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { VAULT_SKY } from '../data/vault.js';
+import { pictures } from '../kit/appear.js';
 import { dressPlace } from './dressed.js';
 import { hang, isWide } from './frame.js';
 import { floatingMotes } from './motes.js';
@@ -14,6 +15,7 @@ import { vaultSheets } from './vault.js';
 const { stones: [STONE], drift: WATER } = PLACES.water; // the flat stone of the meeting at the water, and the water round it
 
 const worn = new WeakMap(); // a place -> { light, season } it is dressed for
+const hung = new WeakMap(); // a place -> the names of its paintings
 
 /** The flat stone a dragon stands on where the painted ground carries nothing; washed: the colour of the water before its front, or none. It lies in the painting and takes its light. */
 function flatStone(washed) {
@@ -72,12 +74,17 @@ function paint(box, scene, broad) {
     const id = box.dataset.scene, backdrop = box.querySelector('.encounter-backdrop'), lamps = backdrop.querySelector('.encounter-lamps'), vaulted = 'vaulted' in box.dataset, { sky } = box.dataset;
     const near = broad && scene.wide.near ? [Object.assign(document.createElement('div'), { className: 'encounter-near' })] : [];
     for (const sheet of near) sheet.style.backgroundImage = artUrl(`deep/${id}-wide-near`);
-    if (broad || scene.art) backdrop.style.setProperty('--art', artUrl(broad ? scene.wide.art ?? `deep/${id}-wide-behind` : scene.art));
+    const art = broad ? scene.wide.art ?? `deep/${id}-wide-behind` : scene.art;
+    if (art) backdrop.style.setProperty('--art', artUrl(art));
+    hung.set(box, [art, vaulted && 'encounter/vault'].filter(Boolean));
     backdrop.querySelector('.encounter-sheets').replaceChildren(...(vaulted ? vaultSheets(id, broad) : [sky && overcastSheet(id, broad, JSON.parse(sky))].filter(Boolean)), ...near);
     if (worn.has(box)) dressPlace(backdrop.querySelector('.encounter-sheets'), id, broad, worn.get(box));
     lamps?.style.setProperty('--art', artUrl(`${lamps.dataset.lamps}${broad ? '-wide' : ''}`));
     box.dataset.painted = broad ? 'wide' : 'upright';
 }
+
+/** Resolves when the painting of the place can be seen; to be asked after standOn(). */
+export const painted = (box) => pictures(hung.get(box) ?? []);
 
 /** The flat picture is what is seen of the place: it takes on snow or its season. now: { light: of weathered(), season: of seasonMix() }, both as outside. */
 export function dress(box, now) {
