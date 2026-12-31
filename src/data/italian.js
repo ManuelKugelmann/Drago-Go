@@ -106,27 +106,48 @@ export const PLURALS = pickByRule(6, {
 });
 
 export const VERB_GAPS = gapByRule(6, {
-    itEssere: 'Io ___ Marco./sono/sei/è|Tu ___ gentile./sei/sono/è|Lei ___ a casa./è/sei/sono|Noi ___ amici./siamo/siete/sono|Voi ___ pronti?/siete/siamo/sono|Loro ___ felici./sono/siamo/è|Il gatto ___ nero./è/sei/sono|I bambini ___ stanchi./sono/siamo/è|Dove ___ il gatto?/è/sei/siete',
-    itAvere: 'Io ___ un cane./ho/hai/ha|Tu ___ fame?/hai/ho/ha|Lui ___ dieci anni./ha/hai/ho|Noi ___ una casa./abbiamo/avete/hanno|Voi ___ tempo?/avete/abbiamo/hanno|Loro ___ due gatti./hanno/avete/ha|Marta ___ due fratelli./ha/hai/ho|I nonni ___ un giardino./hanno/avete/ha',
-    itAndare: 'Loro ___ a scuola./vanno/andiamo/va|Io ___ a casa./vado/vai/va|Tu ___ a Roma?/vai/vado/va|Noi ___ in montagna./andiamo/andate/vanno|Voi ___ al cinema?/andate/andiamo/vanno|Noi ___ in piscina./andiamo/andate/vanno|Luca ___ al parco./va/vai/vado|Dove ___ voi?/andate/andiamo/vanno',
-    itFare: 'Tu ___ i compiti./fai/faccio/fa|Noi ___ i compiti./facciamo/fate/fanno|Voi ___ i compiti?/fate/facciamo/fanno|Che cosa ___ la nonna?/fa/fai/faccio|Loro ___ una torta./fanno/facciamo/fate',
-    itVolere: 'Tu ___ un gelato?/vuoi/voglio/vuole|Io ___ un gelato./voglio/vuoi/vuole|Loro ___ giocare./vogliono/vogliamo/volete|Noi ___ una pizza./vogliamo/volete/vogliono|Marco ___ un cane./vuole/vuoi/voglio|Voi ___ un tè?/volete/vogliamo/vogliono',
-    itBere: 'Noi ___ l’acqua./beviamo/bevete/bevono|Lui ___ l’acqua./beve/bevo/bevi|Io ___ un tè./bevo/bevi/beve|Loro ___ il latte./bevono/beviamo/bevete',
-    itSapere: 'Io non ___ nuotare./so/sai/sa|Tu ___ nuotare?/sai/so/sa|Lei ___ cucinare./sa/sai/so|Voi ___ nuotare?/sapete/sappiamo/sanno',
-    itPotere: 'Io non ___ venire./posso/puoi/può|Voi ___ entrare./potete/possiamo/possono|Tu ___ giocare qui./puoi/posso/può|Lui ___ venire domani./può/puoi/posso|Noi ___ entrare?/possiamo/potete/possono',
-    itDovere: 'Tu ___ studiare./devi/devo/deve|Noi ___ partire./dobbiamo/dovete/devono|Io ___ dormire./devo/devi/deve|Anna ___ studiare./deve/devi/devo|Voi ___ andare a casa./dovete/dobbiamo/devono',
-    itStare: 'Tu come ___?/stai/sto/sta|Io ___ bene, grazie./sto/stai/sta|Come ___ la nonna?/sta/stai/sto|Voi come ___?/state/stiamo/stanno',
-    itVenire: 'Da dove ___ tu?/vieni/vengo/viene|Loro ___ da Milano./vengono/venite/viene|Io ___ con te./vengo/vieni/viene|Anna ___ da Roma./viene/vieni/vengo',
-    itCapire: 'Io non ___./capisco/capisci/capisce|Voi ___ tutto?/capite/capiamo/capiscono|Tu ___ l’italiano?/capisci/capisco/capisce|Loro non ___./capiscono/capiamo/capite',
-    itIo: 'Io ___ italiano./parlo/parli/parla|Io ___ una lettera./scrivo/scrivi/scrive|Io ___ il treno./prendo/prendi/prende|Io ___ la televisione./guardo/guardi/guarda|Io ___ la porta./apro/apri/apre|Io ___ in Germania./vivo/vivi/vive',
-    itTu: 'Tu ___ bene./canti/canto/canta|Tu ___ la porta./apri/apro/apre|Tu ___ a Torino./vivi/vivo/vive|Tu ___ la finestra./chiudi/chiudo/chiude|Tu ___ il pane?/compri/compro/compra|Tu ___ molto./dormi/dormo/dorme',
-    itLuiA: 'Lei ___ la pizza./mangia/mangi/mangio|Lei ___ molto bene./canta/canto/canti|La nonna ___ il pranzo./prepara/preparo/prepari|Il gatto ___ il pesce./mangia/mangi/mangio|Luca ___ a calcio./gioca/giochi/gioco',
-    itLuiE: 'Lui ___ un libro./legge/leggi/leggo|Lui ___ fino alle otto./dorme/dormo/dormi|Maria ___ in Italia./vive/vivo/vivi|Il treno ___ alle nove./parte/parto/parti|Anna ___ una lettera./scrive/scrivi/scrivo|Il negozio ___ alle nove./apre/apri/apro',
-    itNoi: 'Noi ___ a calcio./giochiamo/giocate/giocano|Noi ___ un libro./leggiamo/leggete/leggono|Noi ___ il gelato./mangiamo/mangiate/mangiano|Noi ___ alle sette./partiamo/partite/partono|Noi ___ una lettera./scriviamo/scrivete/scrivono|Noi ___ la radio./ascoltiamo/ascoltate/ascoltano',
-    itVoiA: 'Voi ___ molto./parlate/parliamo/parlano|Voi ___ la pasta./mangiate/mangiamo/mangiano|Voi ___ la musica?/ascoltate/ascoltiamo/ascoltano|Voi ___ a calcio?/giocate/giochiamo/giocano',
-    itVoiE: 'Voi ___ un libro./leggete/leggiamo/leggono|Voi ___ poco./dormite/dormiamo/dormono|Voi ___ una lettera./scrivete/scriviamo/scrivono|Voi ___ la finestra./aprite/apriamo/aprono|Voi ___ a Milano?/vivete/viviamo/vivono',
-    itLoroO: 'Loro ___ bene./dormono/dormite/dorme|Loro ___ una lettera./scrivono/scriviamo/scrivete|Loro ___ il giornale./leggono/leggiamo/leggete|I bambini ___ la porta./aprono/apriamo/aprite|I miei amici ___ a Roma./vivono/viviamo/vivete',
-    itLoroA: 'Loro ___ il pane./comprano/compriamo/comprate|Loro ___ la musica./ascoltano/ascoltiamo/ascoltate|Loro ___ la cena./preparano/prepariamo/preparate|I bambini ___ in giardino./giocano/giochiamo/giocate|Anna e Luca ___ bene./cantano/cantiamo/cantate',
+    itEssere: 'Io ___ Marco./sono/sei/è|Tu ___ gentile./sei/sono/è|Lei ___ a casa./è/sei/sono|Noi ___ amici./siamo/siete/sono|Voi ___ pronti?/siete/siamo/sono|Loro ___ felici./sono/siamo/è|Il gatto ___ nero./è/sei/sono|I bambini ___ stanchi./sono/siamo/è|Dove ___ il gatto?/è/sei/siete'
+        + '|Voi ___ di Bologna?/siete/siamo/sono|La zuppa ___ calda./è/sei/sono|Io ___ stanco./sono/sei/è|I fiori ___ rossi./sono/siamo/è|Tu ___ mia amica./sei/sono/è',
+    itAvere: 'Io ___ un cane./ho/hai/ha|Tu ___ fame?/hai/ho/ha|Lui ___ dieci anni./ha/hai/ho|Noi ___ una casa./abbiamo/avete/hanno|Voi ___ tempo?/avete/abbiamo/hanno|Loro ___ due gatti./hanno/avete/ha|Marta ___ due fratelli./ha/hai/ho|I nonni ___ un giardino./hanno/avete/ha'
+        + '|Io ___ sete./ho/hai/ha|Il drago ___ due ali./ha/hai/ho|Noi ___ paura./abbiamo/avete/hanno|Voi ___ un gatto?/avete/abbiamo/hanno|I draghi ___ fame./hanno/avete/ha',
+    itAndare: 'Loro ___ a scuola./vanno/andiamo/va|Io ___ a casa./vado/vai/va|Tu ___ a Roma?/vai/vado/va|Noi ___ in montagna./andiamo/andate/vanno|Voi ___ al cinema?/andate/andiamo/vanno|Noi ___ in piscina./andiamo/andate/vanno|Luca ___ al parco./va/vai/vado|Dove ___ voi?/andate/andiamo/vanno'
+        + '|Lei ___ al mercato./va/vai/vado|I bambini ___ al parco./vanno/andiamo/va|Io ___ al mare./vado/vai/va|Tu ___ a scuola?/vai/vado/va',
+    itFare: 'Tu ___ i compiti./fai/faccio/fa|Noi ___ i compiti./facciamo/fate/fanno|Voi ___ i compiti?/fate/facciamo/fanno|Che cosa ___ la nonna?/fa/fai/faccio|Loro ___ una torta./fanno/facciamo/fate'
+        + '|Io ___ una torta./faccio/fai/fa|Lui ___ la spesa./fa/fai/faccio|Voi ___ colazione?/fate/facciamo/fanno',
+    itVolere: 'Tu ___ un gelato?/vuoi/voglio/vuole|Io ___ un gelato./voglio/vuoi/vuole|Loro ___ giocare./vogliono/vogliamo/volete|Noi ___ una pizza./vogliamo/volete/vogliono|Marco ___ un cane./vuole/vuoi/voglio|Voi ___ un tè?/volete/vogliamo/vogliono'
+        + '|Voi ___ giocare?/volete/vogliamo/vogliono|I gatti ___ il latte./vogliono/vogliamo/volete|La nonna ___ un caffè./vuole/vuoi/voglio',
+    itBere: 'Noi ___ l’acqua./beviamo/bevete/bevono|Lui ___ l’acqua./beve/bevo/bevi|Io ___ un tè./bevo/bevi/beve|Loro ___ il latte./bevono/beviamo/bevete'
+        + '|Tu ___ il succo?/bevi/bevo/beve|Voi ___ il latte?/bevete/beviamo/bevono|Il cane ___ l’acqua./beve/bevo/bevi',
+    itSapere: 'Io non ___ nuotare./so/sai/sa|Tu ___ nuotare?/sai/so/sa|Lei ___ cucinare./sa/sai/so|Voi ___ nuotare?/sapete/sappiamo/sanno'
+        + '|Loro ___ cantare./sanno/sappiamo/sapete|Noi ___ leggere./sappiamo/sapete/sanno|Il bambino ___ scrivere./sa/sai/so',
+    itPotere: 'Io non ___ venire./posso/puoi/può|Voi ___ entrare./potete/possiamo/possono|Tu ___ giocare qui./puoi/posso/può|Lui ___ venire domani./può/puoi/posso|Noi ___ entrare?/possiamo/potete/possono'
+        + '|Loro ___ restare./possono/possiamo/potete|Tu ___ aiutarmi?/puoi/posso/può|Anna non ___ uscire./può/puoi/posso',
+    itDovere: 'Tu ___ studiare./devi/devo/deve|Noi ___ partire./dobbiamo/dovete/devono|Io ___ dormire./devo/devi/deve|Anna ___ studiare./deve/devi/devo|Voi ___ andare a casa./dovete/dobbiamo/devono'
+        + '|Loro ___ lavorare./devono/dobbiamo/dovete|Io ___ andare a casa./devo/devi/deve|Tu ___ mangiare./devi/devo/deve',
+    itStare: 'Tu come ___?/stai/sto/sta|Io ___ bene, grazie./sto/stai/sta|Come ___ la nonna?/sta/stai/sto|Voi come ___?/state/stiamo/stanno'
+        + '|I nonni ___ bene./stanno/stiamo/state|Noi ___ tutti bene./stiamo/state/stanno|Il nonno ___ benissimo./sta/stai/sto',
+    itVenire: 'Da dove ___ tu?/vieni/vengo/viene|Loro ___ da Milano./vengono/venite/viene|Io ___ con te./vengo/vieni/viene|Anna ___ da Roma./viene/vieni/vengo'
+        + '|Voi ___ alla festa?/venite/veniamo/vengono|Noi ___ da Berlino./veniamo/venite/vengono|Quando ___ la nonna?/viene/vieni/vengo',
+    itCapire: 'Io non ___./capisco/capisci/capisce|Voi ___ tutto?/capite/capiamo/capiscono|Tu ___ l’italiano?/capisci/capisco/capisce|Loro non ___./capiscono/capiamo/capite'
+        + '|Anna ___ tutto./capisce/capisci/capisco|Noi ___ la domanda./capiamo/capite/capiscono',
+    itIo: 'Io ___ italiano./parlo/parli/parla|Io ___ una lettera./scrivo/scrivi/scrive|Io ___ il treno./prendo/prendi/prende|Io ___ la televisione./guardo/guardi/guarda|Io ___ la porta./apro/apri/apre|Io ___ in Germania./vivo/vivi/vive'
+        + '|Io ___ la pasta./mangio/mangi/mangia|Io ___ a calcio./gioco/giochi/gioca|Io ___ un libro./leggo/leggi/legge|Io ___ otto ore./dormo/dormi/dorme',
+    itTu: 'Tu ___ nel coro?/canti/canto/canta|Tu ___ la porta./apri/apro/apre|Tu ___ a Torino./vivi/vivo/vive|Tu ___ la finestra./chiudi/chiudo/chiude|Tu ___ il pane?/compri/compro/compra|Tu ___ molto./dormi/dormo/dorme'
+        + '|Tu ___ una lettera?/scrivi/scrivo/scrive|Tu ___ la musica?/ascolti/ascolto/ascolta|Tu ___ il treno?/prendi/prendo/prende|Tu ___ un libro./leggi/leggo/legge',
+    itLuiA: 'Lei ___ la pizza./mangia/mangi/mangio|Lei ___ molto bene./canta/canto/canti|La nonna ___ il pranzo./prepara/preparo/prepari|Il gatto ___ il pesce./mangia/mangi/mangio|Luca ___ a calcio./gioca/giochi/gioco'
+        + '|Marco ___ la radio./ascolta/ascolti/ascolto|La mamma ___ il pane./compra/compri/compro|Il cane ___ in giardino./gioca/giochi/gioco|Lui ___ tedesco./parla/parli/parlo',
+    itLuiE: 'Lui ___ un libro./legge/leggi/leggo|Lui ___ fino alle otto./dorme/dormo/dormi|Maria ___ in Italia./vive/vivo/vivi|Il treno ___ alle nove./parte/parto/parti|Anna ___ una lettera./scrive/scrivi/scrivo|Il negozio ___ alle nove./apre/apri/apro'
+        + '|Il gatto ___ sul letto./dorme/dormi/dormo|Lei ___ il treno./prende/prendi/prendo|Lei ___ la finestra./chiude/chiudi/chiudo|Il drago ___ in una grotta./vive/vivi/vivo',
+    itNoi: 'Noi ___ a calcio./giochiamo/giocate/giocano|Noi ___ un libro./leggiamo/leggete/leggono|Noi ___ il gelato./mangiamo/mangiate/mangiano|Noi ___ alle sette./partiamo/partite/partono|Noi ___ una lettera./scriviamo/scrivete/scrivono|Noi ___ la radio./ascoltiamo/ascoltate/ascoltano'
+        + '|Noi ___ bene./cantiamo/cantate/cantano|Noi ___ la porta./apriamo/aprite/aprono|Noi ___ il pane./compriamo/comprate/comprano|Noi ___ in Germania./viviamo/vivete/vivono',
+    itVoiA: 'Voi ___ molto./parlate/parliamo/parlano|Voi ___ la pasta./mangiate/mangiamo/mangiano|Voi ___ la musica?/ascoltate/ascoltiamo/ascoltano|Voi ___ a calcio?/giocate/giochiamo/giocano'
+        + '|Voi ___ il pane?/comprate/compriamo/comprano|Voi ___ bene./cantate/cantiamo/cantano|Voi ___ la cena?/preparate/prepariamo/preparano',
+    itVoiE: 'Voi ___ un libro./leggete/leggiamo/leggono|Voi ___ poco./dormite/dormiamo/dormono|Voi ___ una lettera./scrivete/scriviamo/scrivono|Voi ___ la finestra./aprite/apriamo/aprono|Voi ___ a Milano?/vivete/viviamo/vivono'
+        + '|Voi ___ il treno?/prendete/prendiamo/prendono|Voi ___ la porta?/chiudete/chiudiamo/chiudono|Voi ___ tardi./partite/partiamo/partono',
+    itLoroO: 'Loro ___ bene./dormono/dormite/dorme|Loro ___ una lettera./scrivono/scriviamo/scrivete|Loro ___ il giornale./leggono/leggiamo/leggete|I bambini ___ la porta./aprono/apriamo/aprite|I miei amici ___ a Roma./vivono/viviamo/vivete'
+        + '|I gatti ___ sul divano./dormono/dormite/dorme|Loro ___ il treno./prendono/prendiamo/prendete|I negozi ___ alle otto./chiudono/chiudiamo/chiudete',
+    itLoroA: 'Loro ___ il pane./comprano/compriamo/comprate|Loro ___ la musica./ascoltano/ascoltiamo/ascoltate|Loro ___ la cena./preparano/prepariamo/preparate|I bambini ___ in giardino./giocano/giochiamo/giocate|Anna e Luca ___ bene./cantano/cantiamo/cantate'
+        + '|I ragazzi ___ a calcio./giocano/giochiamo/giocate|Loro ___ italiano./parlano/parliamo/parlate|I draghi ___ le mele./mangiano/mangiamo/mangiate',
 });
 
 // Grammar from the school years (Gymnasium, third foreign language): 8, 9 and 10.
