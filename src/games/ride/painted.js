@@ -29,6 +29,8 @@ const FIELD = { wide: PIECE + 2 * ASIDE, high: TALL + LOW }; // units one piece 
 const BLADES = [0.5, 0.32, 0.16, 0]; // how much of the ink is in the green of a blade, from its dark ones to its light ones
 const alpha = (share) => Math.round(share * 255).toString(16).padStart(2, '0');
 
+const dealt = (list, nth) => list[((nth % list.length) + list.length) % list.length];
+
 const pictures = new Map();
 function picture(name) {
     if (!pictures.has(name)) {
@@ -289,13 +291,13 @@ export async function createPainter(theme, hour = null) {
                 ctx.setTransform(own);
             }
         },
-        /** s: size as for the drawn trees; seed: which one. */
-        plant(ctx, x, y, s, lane, seed) {
+        /** s: size as for the drawn trees; nth: as for small(). */
+        plant(ctx, x, y, s, lane, nth) {
             const kinds = made.plants[lane], side = Math.min(PLANT, s * 2.6);
-            ctx.drawImage(kinds[Math.floor(hash(seed) * kinds.length)], x - side / 2, y - side + 3, side, side);
+            ctx.drawImage(dealt(kinds, nth), x - side / 2, y - side + 3, side, side);
         },
         /** What grows on the slope; on burnt ground nothing does. nth: any whole number, neighbours have another one. */
-        small(ctx, x, y, side, nth) { const { length } = made.small; if (length) ctx.drawImage(made.small[((nth % length) + length) % length], x - side / 2, y - side, side, side); },
+        small(ctx, x, y, side, nth) { if (made.small.length) ctx.drawImage(dealt(made.small, nth), x - side / 2, y - side, side, side); },
         rock(ctx, x, y, lane) { const side = lane ? ROCK * 0.88 : ROCK; ctx.drawImage(made.rocks[lane], x - side / 2, y - side + side * 0.2, side, side); },
         number(ctx, x, y, size) { const side = (DISC * 2 + 8) * size; ctx.drawImage(made.disc, x - DISC * size, y - (DISC + 4) * size, side, side); },
         coin(ctx, x, y, size, turn) { ctx.drawImage(made.coin, x - 9 * size * turn, y - 9 * size, 18 * size * turn, 18 * size); },

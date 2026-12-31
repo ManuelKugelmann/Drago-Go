@@ -419,6 +419,13 @@ export function paintShore(view, theme, ratio, ready) {
     ctx.fillStyle = shade(ctx, top - 6, height, (land && theme.shore) || theme.grass);
     ctx.fill();
     grain(ctx, theme.ground, 210, ready);
+    if (land && theme.shore) { // the strokes of the ground bring its own green along: back to the colour of the painted shore above it
+        ctx.save();
+        ctx.globalCompositeOperation = 'color';
+        ctx.globalAlpha = 0.7;
+        ctx.fill();
+        ctx.restore();
+    }
     if (!land) {
         ctx.lineWidth = 1.6;
         ctx.strokeStyle = lineTone(theme.grass[2]);
