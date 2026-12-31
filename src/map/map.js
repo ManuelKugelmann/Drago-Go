@@ -744,11 +744,13 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** A dragon that comes along because few are left around the child (arrivals.js): the one of those that found a place whose kind it knows least. */
     let cameLast = 0;
     function nextArrival(now) {
-        const away = [...shown.values()].map(({ stood }) => distanceMeters(me, stood.place()));
-        const first = !friends.length && isDue(away, now, cameLast, FIRST);
-        if (allSleep() || !(first || isDue(away, now, cameLast, baits.all.length ? BAITED : USUAL))) return null;
+        if (allSleep()) return null;
+        const there = [...shown.values()].map(({ stood }) => stood.place()), due = (wish, places = there) => isDue(places.map((place) => distanceMeters(me, place)), now, cameLast, wish);
         const homesOf = (spawns) => spawns.filter((spawn) => !wasMet(spawn.id)).map((spawn) => ({ spawn, ...resolve(spawn) })).filter(({ species }) => species);
-        const near = first ? homesOf(arrivalsAt(me, now, FIRST.from)) : [], homes = near.length ? near : homesOf(arrivalsAt(me, now)); // close by there may be nothing but gardens
+        // the first of all shall not stand behind a house: who does so does not count, as long as another one finds a better place
+        const near = !friends.length && due(FIRST, there.filter(view.free)) ? homesOf(arrivalsAt(me, now, FIRST.from)) : [], free = near.filter(view.free);
+        if (!free.length && !(!friends.length && due(FIRST)) && !due(baits.all.length ? BAITED : USUAL)) return null;
+        const homes = [free, near].find((some) => some.length) ?? homesOf(arrivalsAt(me, now)); // close by there may be nothing but gardens
         const next = rarest(homes, [...friends.map(({ species }) => species), ...kindsHere()]);
         if (next) cameLast = now;
         // what one kind likes best lies there: it is one of them that comes, most of the time
@@ -758,7 +760,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     }
 
     /** Brings the dragons on the map in line with place and time. New ones come the nearest first, before all others those in sight, as many as there is time for; the others follow a moment later. */
-    let more = 0;
+    let more = 0, coming = null; // coming: who comes along (nextArrival) and is not on the map yet, because there was no time left
     function refresh() {
         if (!me || !view) return;
         clearTimeout(more);
@@ -781,7 +783,8 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         // who has come after the child is still there, wherever it was at first; and nobody who is near leaves only because its time is over, unless there are many
         const there = [...shown.values()].map(({ dragon, stood }) => ({ dragon, away: distanceMeters(me, stood.place()) })), crowd = there.filter(({ away }) => away <= NOTICES_M).length;
         for (const { dragon, away } of there) if ((dragon.until > now ? away <= VIEW_RADIUS_M : away <= NOTICES_M && crowd <= CROWD) && !spawns.some(({ id }) => id === dragon.id)) spawns.push(dragon);
-        const arrival = nextArrival(now);
+        const arrival = coming ?? nextArrival(now);
+        coming = null;
         if (arrival) spawns.unshift(arrival);
         const later = new Map(spawns.map((spawn) => [spawn, shown.has(spawn.id) || view.sees(spawn) ? 0 : 1]));
         spawns.sort((a, b) => later.get(a) - later.get(b));
@@ -789,7 +792,11 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
             if (wasMet(spawn.id)) continue;
             let entry = shown.get(spawn.id);
             if (!entry) {
-                if (performance.now() > until) { late = true; continue; }
+                if (performance.now() > until) {
+                    late = true;
+                    if (spawn === arrival) coming = arrival;
+                    continue;
+                }
                 const home = resolve(spawn);
                 if (!home) continue;
                 entry = addDragon({ ...spawn, lat: home.lat, lon: home.lon }, home.species);

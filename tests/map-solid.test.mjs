@@ -51,6 +51,9 @@ test('the first look goes to the nearest dragon, unless one is there to be seen'
     assert.ok([left, right].includes(firstLook(v, [farther, left, right])));
     assert.equal(firstLook(v, [left, { x: 250, y: 0, seen: true }]), left, 'one that is only a dot in the distance does not count');
     assert.equal(firstLook(v, []), null);
+    const hidden = { x: 0, y: 20, seen: true, free: false }, open = { ...farther, free: true };
+    assert.equal(firstLook(v, [hidden, open]), open, 'one behind a house does not count while another one stands free');
+    assert.equal(firstLook(v, [hidden]), null, 'but it is better than none');
 });
 
 test('ground: every vertex has a colour and a stroke, water lies over the meadow', () => {

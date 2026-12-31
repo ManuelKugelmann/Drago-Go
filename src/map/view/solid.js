@@ -52,7 +52,7 @@ import { PIECE_ZOOM } from '../three/land.js';
 import { createRelief, hitLand } from '../three/relief.js';
 import { shadowWay } from '../three/shadows.js';
 import { BUILT, COMING_UP_M, VIEW, lessNear, sizesOn } from '../three/scale.js';
-import { SEE_THROUGH } from '../three/sight.js';
+import { SEE_THROUGH, isHidden } from '../three/sight.js';
 import { needed, prepare } from './solid/shaders.js';
 import { createSkins } from './solid/skins.js';
 import { LAYER, createWorld } from './solid/world.js';
@@ -60,6 +60,7 @@ import { LAYER, createWorld } from './solid/world.js';
 /** So far one sees: a little farther than the country reaches (three/country.js); the mountains and the sky lie behind everything. */
 const SEEN_M = 20_000;
 const NEARLY = 1.15; // what is so little beside the picture counts as in sight, too: of half its width and height
+const SHINS_M = 3; // a wall may hide so much of a dragon, metres from the ground, and it still stands there whole
 const PATIENCE_MS = 12000;
 const ASK_AGAIN_MS = 9000, KEEP_AFTER_MS = 3000;
 /** Beyond the first the numbers get coarse, and nobody walks there: the world is laid out anew around the new place. After a jump as far as the second one, through a gate, too. */
@@ -162,11 +163,11 @@ export function createView(container, { at, metres, on }) {
     const turnTo = (dragon) => { byFinger(); turn = { from: view.bearing, to: view.bearing + sideways(view, dragon.x, dragon.y), start: performance.now() }; };
     /** The map opens, and no dragon is in sight: once the view turns to the nearest one by itself, unless it follows the child's way or the phone. */
     function greet(now) {
-        const dragons = figures.dragons();
+        const dragons = greeting === Infinity ? [] : figures.dragons();
         if (greeting === Infinity || !dragons.length) return;
         greeting ??= still ? now : now + GREET_MS;
         if (now < greeting) return;
-        const first = look.wants(now / 1000).bearing === null && firstLook(view, dragons);
+        const first = look.wants(now / 1000).bearing === null && firstLook(view, dragons.map((dragon) => ({ ...dragon, free: isFree(dragon.x, dragon.y) })));
         greeting = Infinity;
         if (first && still) { view.bearing += sideways(view, first.x, first.y); touch(); }
         else if (first) turnTo(first);
@@ -184,7 +185,13 @@ export function createView(container, { at, metres, on }) {
     // the child itself; how far it reaches is drawn with the ground
     const marker = createMarker(scene, touch);
 
-    const opening = createOpening({ housesNear: (x, y, metres) => known.around('building', x, y, metres), landAt, still });
+    const housesNear = (x, y, metres) => known.around('building', x, y, metres), opening = createOpening({ housesNear, landAt, still });
+    /** Whether no house stands before that place: seen from where the eye is now, or, if the place is not in sight, from where it will be once the view has turned there (greet). */
+    const isFree = (x, y) => {
+        const turned = inSight(x, y) ? view : { ...view, bearing: view.bearing + sideways(view, x, y) }, { at: [ex, ey] } = eyeOf(turned);
+        return !isHidden(housesNear(x, y, Math.hypot(ex - x, ey - y)), [x, y, landAt(x, y) + SHINS_M], [ex, ey, overLand(turned, landAt)], landAt);
+    };
+    const inSight = (x, y) => { const foot = new Vector3(x, y, landAt(x, y) + world.deck(x, y)).project(camera); return foot.z < 1 && Math.abs(foot.x) < NEARLY && Math.abs(foot.y) < NEARLY; };
 
     // ---- the land: a worker fetches and builds it, here it is only put up ----
     const land = new Worker(new URL('./solid/land-worker.js', import.meta.url), { type: 'module' });
@@ -509,10 +516,9 @@ export function createView(container, { at, metres, on }) {
         /** The eye is so high that dragons are seen from the top. */
         above: () => above,
         /** Whether that place on the ground is in sight just now, or nearly. */
-        sees({ lat, lon }) {
-            const [x, y] = frame.toXY(lat, lon), foot = new Vector3(x, y, landAt(x, y) + world.deck(x, y)).project(camera);
-            return foot.z < 1 && Math.abs(foot.x) < NEARLY && Math.abs(foot.y) < NEARLY;
-        },
+        sees: ({ lat, lon }) => inSight(...frame.toXY(lat, lon)),
+        /** Whether who stands there is seen from head to foot. */
+        free: ({ lat, lon }) => isFree(...frame.toXY(lat, lon)),
         ease: showStep,
         /** For measuring: what the last picture cost. */
         cost: () => ({ ...renderer.info.render, ...renderer.info.memory })

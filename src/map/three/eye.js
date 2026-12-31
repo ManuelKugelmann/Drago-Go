@@ -76,9 +76,9 @@ export function sideways(view, x, y) {
 }
 
 const IN_SIGHT_M = 130; // farther away a dragon is too small to be noticed
-/** Where the view looks first: at the nearest dragon, unless one is in sight already. dragons: [{ x, y, seen }]. -> a dragon or null. Pure. */
+/** Where the view looks first: at the nearest dragon no house stands before, or else at the nearest one, unless such a one is in sight already. dragons: [{ x, y, seen, free }]. -> a dragon or null. Pure. */
 export function firstLook(view, dragons) {
-    const away = (dragon) => Math.hypot(dragon.x - view.x, dragon.y - view.y);
-    if (dragons.some((dragon) => dragon.seen && away(dragon) <= IN_SIGHT_M)) return null;
-    return dragons.reduce((nearest, dragon) => (nearest && away(nearest) <= away(dragon) ? nearest : dragon), null);
+    const away = (dragon) => Math.hypot(dragon.x - view.x, dragon.y - view.y), free = dragons.filter((dragon) => dragon.free), some = free.length ? free : dragons;
+    if (some.some((dragon) => dragon.seen && away(dragon) <= IN_SIGHT_M)) return null;
+    return some.reduce((nearest, dragon) => (nearest && away(nearest) <= away(dragon) ? nearest : dragon), null);
 }
