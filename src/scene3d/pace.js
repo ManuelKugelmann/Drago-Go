@@ -17,11 +17,12 @@ export const SOON_MS = 28.5;
 
 /**
  * Takes the gaps between pictures that follow each other (ms) one by one: never the one after a rest, a scene that stands is not slow. -> { add(gap, soon) };
- * add returns true when two spells in a row were too slow, or one far too slow, and counts anew. A spell is as long as the map's and has as many pictures at
+ * add returns true when two spells in a row were too slow, and counts anew; once it has said so, one far too slow spell is enough (the first step down is never taken for one heavy moment: it is kept for a week).
+ * A spell is as long as the map's and has as many pictures at
  * least, so a phone at two pictures a second is judged too. soon: the next step down costs nothing one would see, so a spell is too slow above SOON_MS already.
  */
 export function createPace() {
-    let gaps = [], length = 0, slowSpells = 0, warming = WARM_MS;
+    let gaps = [], length = 0, slowSpells = 0, warming = WARM_MS, told = false;
     return {
         add(gap, soon = false) {
             if (!(gap > 0) || gap >= AWAY_MS) return false; // the app was away
@@ -29,11 +30,12 @@ export function createPace() {
             gaps.push(gap);
             length += Math.min(gap, COUNTS_MS);
             if (length < SPELL_MS || gaps.length < MIN_FRAMES) return false;
-            slowSpells = isFarTooSlow(gaps) ? 2 : (soon ? isSlow(gaps, SOON_MS) : isSlow(gaps)) ? slowSpells + 1 : 0;
+            slowSpells = told && isFarTooSlow(gaps) ? 2 : (soon ? isSlow(gaps, SOON_MS) : isSlow(gaps)) ? slowSpells + 1 : 0;
             gaps = [];
             length = 0;
             if (slowSpells < 2) return false;
             slowSpells = 0;
+            told = true;
             return true;
         },
     };
