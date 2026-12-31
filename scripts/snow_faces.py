@@ -1,7 +1,7 @@
 """Which way the ground and the trees of the meeting places face, so that snow lies on them as one cover and no thing has a rim (red: to the right, green: up, 128: not at all).
 
   python scripts/snow_faces.py      mountain and forest: closes the small holes flowers, ferns and roots left in public/art/deep/<place>-behind-shape.webp and -wide-;
-                                    on the rocks of the mountain and the leaves at the lake snow lies as a painter would lay it (laden), on the rocks at the lake along their upper edges (capped);
+                                    on the leaves at the lake snow lies as a painter would lay it (laden), on the rocks there along their upper edges (capped), on those of the mountain in streaks (streaked);
                                     the upright meadow: writes meadow-behind-shape.webp and meadow-near-shape.webp out of its painting
 The wide meadow's is written by carry_on.py (faces); field and river bank take theirs from the meadow. No painting run. Runs after leaf_crowns.py.
 """
@@ -77,21 +77,39 @@ def cloud(size, across, along, seed):
     spots = cv2.GaussianBlur(np.random.default_rng(seed).standard_normal(size[::-1]).astype(np.float32), (0, 0), sigmaX=across, sigmaY=along); return spots / spots.std()
 
 
-def laden(shape, painting, what, most, spots, sizes=(6, 16)):
-    """Snow on rocks or leaves, in patches with an edge: on what lies uppermost in each of them, and where the painting has it light. what: 1 where they are; most: how much of them it may cover, 0 to 1;
-    spots: how large the patches are across and along, px of a shape 672 high; sizes: of the forms whose upper side counts, the same."""
+def laden(shape, painting, what, most, spots):
+    """Snow on leaves, in patches with an edge: on what lies uppermost in each of them, and where the painting has it light. what: 1 where they are; most: how much of them it may cover, 0 to 1;
+    spots: how large the patches are across and along, px of a shape 672 high."""
     h, w = what.shape; k = h / 672; m = cv2.GaussianBlur(what.astype(np.float32), (0, 0), 1.2 * k); wide = cv2.copyMakeBorder(what, 60, 60, 60, 60, cv2.BORDER_REPLICATE).astype(np.float32)
-    top = sum(np.clip(cv2.Sobel(cv2.GaussianBlur(wide, (0, 0), s * k), cv2.CV_32F, 0, 1, ksize=3)[60:-60, 60:-60] * s * k * 0.30, 0, 1) for s in sizes) / len(sizes)
+    top = sum(np.clip(cv2.Sobel(cv2.GaussianBlur(wide, (0, 0), s * k), cv2.CV_32F, 0, 1, ksize=3)[60:-60, 60:-60] * s * k * 0.30, 0, 1) for s in (6, 16)) / 2
     grey = lab(cv2.resize(painting, (w, h), interpolation=cv2.INTER_AREA))[..., 0]; mean = lambda q, s: cv2.GaussianBlur(q * m, (0, 0), s) / (cv2.GaussianBlur(m, (0, 0), s) + 1e-3)
     lit = mean(grey, 1.6 * k) - mean(grey, 22 * k); lit = np.clip(lit / (lit[what > 0].std() + 1e-3), -2, 2)
     score = 1.5 * top + 0.42 * lit + 0.25 * cloud((w, h), spots[0] * k, spots[1] * k, 6); lies = np.clip((score - np.quantile(score[what > 0], 1 - most)) / 0.16 + 0.5, 0, 1) * m
     out = shape.astype(np.float32); out[..., 1] = out[..., 1] * (1 - m) + (np.minimum(out[..., 1], 150) * (1 - lies) + 222 * lies) * m; return out.clip(0, 255).round().astype(np.uint8)
 
 
+def streaked(shape, painting, what, most, reach=26):
+    """Snow on a mountain: thick at the top, and thinner towards its foot, in streaks that run down along the folds drawn in the rock. what: 1 where rock is; most: how much of it is covered, 0 to 1; reach: how long the streaks are, px of a shape 672 high."""
+    h, w = what.shape; k = h / 672; m = what.astype(np.float32); L = lab(cv2.resize(painting, (w, h), interpolation=cv2.INTER_AREA))[..., 0].astype(np.float32); blur = lambda q, s: cv2.GaussianBlur(q, (0, 0), s * k)
+    right, down = (cv2.Sobel(blur(L, 1.2), cv2.CV_32F, *way) * m for way in ((1, 0), (0, 1))); turn = 0.5 * np.arctan2(2 * blur(right * down, 11), blur(right * right, 11) - blur(down * down, 11)) + np.pi / 2
+    falls = np.where(np.sin(turn) < 0, -1, 1); across, along = np.float32(np.cos(turn) * falls), np.float32(np.sin(turn) * falls); at = lambda q, x, y: cv2.remap(q, x, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    grains = blur(np.random.default_rng(7).standard_normal((h, w)).astype(np.float32), 1.5); streak = grains.copy()
+    for way in (2, -2):  # every spot is the mean of what lies along the fold, up and down
+        x, y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+        for _ in range(int(reach * k / 2)):
+            dx, dy = at(across, x, y), at(along, x, y); long = np.hypot(dx, dy) + 1e-6; x += way * dx / long; y += way * dy / long; streak += at(grains, x, y)
+    crest, foot = np.where(what.any(0), what.argmax(0), h), np.where(what.any(0), h - 1 - what[::-1].argmax(0), h); high = 1 - np.clip((np.arange(h)[:, None] - crest) / np.maximum(foot - crest, 40 * k), 0, 1)
+    lit = blur(L, 2) - blur(L, 14); score = blur(np.float32(2.3 * high + 0.62 * streak / streak[what > 0].std() + 0.42 * np.clip(lit / (lit[what > 0].std() + 1e-3), -2, 2)), 0.9); edge = np.quantile(score[what > 0], 1 - most)
+    for sign in (1, -1):  # no crumbs, neither of snow nor of rock
+        _, parts, stats, _ = cv2.connectedComponentsWithStats(np.uint8(sign * (score - edge) > 0) * what); score[np.isin(parts, 1 + np.flatnonzero(stats[1:, 4] < 60 * k * k))] = edge - sign * 0.3
+    lies = np.clip((score - edge) / 0.24 + 0.5, 0, 1) * blur(m, 0.8); m = blur(m, 1.2)
+    out = shape.astype(np.float32); out[..., 1] = out[..., 1] * (1 - m) + (np.minimum(out[..., 1], 146) * (1 - lies) + 222 * lies) * m; return out.clip(0, 255).round().astype(np.uint8)
+
+
 def rocks(painting, shape, ground):
     """1 where bare rock stands against the sky, which has no shape. ground: the row under which stones lie in the grass and have their cover already, as a share."""
     size = shape.shape[1::-1]; L, a, b = np.moveaxis(lab(cv2.resize(painting, size, interpolation=cv2.INTER_AREA)), 2, 0); solid = np.abs(shape[..., :2].astype(np.float32) - 128).sum(2) > 12
-    rock = np.uint8(solid & (a > -12) & (b < 15) & (L < 80) & ~((a < -5) & (b > 3))); rock[np.arange(size[1])[:, None] / size[1] > ground + 0.014 * cloud(size, 26, 9, 8)] = 0  # the snow drifts up at their feet
+    rock = np.uint8(solid & (a > -12) & (b < 25) & (L < 87) & ~((a < -5) & (b > 3))); rock[np.arange(size[1])[:, None] / size[1] > ground + 0.014 * cloud(size, 26, 9, 8)] = 0  # the snow drifts up at their feet
     rock = cv2.morphologyEx(cv2.morphologyEx(rock, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)); rock = cv2.morphologyEx(rock, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (17, 17)))
     many, parts, stats, _ = cv2.connectedComponentsWithStats(rock); return np.uint8(np.isin(parts, 1 + np.flatnonzero((stats[1:, 4] > 900) & (stats[1:, 1] < 0.42 * size[1]))))
 
@@ -154,7 +172,7 @@ def main():
     for name, (top, hole) in HOLES.items():
         was = subprocess.run(['git', 'show', f'{BEFORE}:public/art/deep/{name}-behind-shape.webp'], cwd=ART, capture_output=True, check=True).stdout
         own = np.asarray(Image.open(io.BytesIO(was)).convert('RGB')); shape = closed(own, top, hole); painting = np.asarray(Image.open(ART / f'deep/{name}-behind.webp').convert('RGB'))
-        if name in ROCKS: shape = laden(shape, painting, rocks(painting, own, ROCKS[name]), 0.5, (4, 11), (5, 14, 40))
+        if name in ROCKS: shape = streaked(shape, painting, rocks(painting, own, ROCKS[name]), 0.5)
         Image.fromarray(bare(shape, TRUNKS.get(name, ()), (2944, 1344), painting)).save(ART / f'deep/{name}-behind-shape.webp', quality=80, method=6)
     for name, shore in SHORE.items():
         was = subprocess.run(['git', 'show', f'{BEFORE_LAKE}:public/art/deep/{name}-behind-shape.webp'], cwd=ART, capture_output=True, check=True).stdout; shape = np.asarray(Image.open(io.BytesIO(was)).convert('RGB'))
