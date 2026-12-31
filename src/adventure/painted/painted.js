@@ -8,14 +8,18 @@ import { calm } from '../../calm.js';
 import { CATEGORIES } from '../../data/dragons.js';
 import { LANDSCAPES } from '../../data/landscapes.js';
 import { ADVENTURE_LIGHTS } from '../../data/light.js';
+import { LIVING_LANDS } from '../../data/living.js';
+import { covered } from '../../dragons/painted/canvas.js';
 import { createLean } from '../../encounter/lean.js';
 import { SIGHTS } from '../../data/sights.js';
 import { LAST_DETAIL, PLAIN_FROM, detail, fidelity } from '../../fidelity.js';
 import { gripPicture } from '../../kit/grip.js';
+import { createLoop } from '../../loop.js';
 import { farAt, netMesh, placeOf, unpackFar } from '../../kit/net.js';
 import { cameraBetween, eyeOn, gripped, pixelsAcross, within } from '../../kit/pan.js';
 import { shineOf } from '../../kit/soft.js';
 import { sceneRatio } from '../../scene3d/fitted.js';
+import { livingAt } from '../../scene3d/living.js';
 import { windowCamera } from '../../scene3d/maths.js';
 import { createStage } from '../../scene3d/stage.js';
 import { letGo, unpacked } from '../../unpacked.js';
@@ -55,6 +59,7 @@ const SIDESTEP = { speed: 4.5, gap: 0.05 }; // when it makes room for what is be
 const FOLLOWS = 3.5; // how fast the camera goes after the dragon, a second
 const STILL = { gap: 28, ratio: 1.5 }; // the still view: ms between two pictures at least, so about 30 a second while somebody walks; pixels per px at least where the screen has them: it is drawn so seldom that it can be sharp
 const ARRIVES = { seconds: 2, back: 0.3, lifted: 150 }; // the way down to the dragon when a place opens; and what is left of it when a touch ends it; ms after the finger is lifted until its tap is through
+const FLOW = { held: 100, looks: 1000 }; // ms: the water of a place stands so long between two pictures of it; while it lies still it is looked so often whether it may move again
 const SWAY = { aside: 0.012, up: 0.008 }; // shares of how far away it is, the eye goes with the phone's tilt or the mouse: near land passes far land
 const GLINT = { every: 4200, lasts: 900, colour: '#ffe9a8', wide: 0.9, high: 0.75 }; // ms; what can be used glints in turn; squares
 const FUNKEL = { up: 0.72, right: 1.7, at: 0.45 }; // as in deep.js: how far up Funkel flies at the end; here: so far down from the name of the place to where the sky ends
@@ -80,7 +85,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
     let wordsAt = null, wordsSeen = -1e9; // where the last words of a finished place begin, px from the window's top, and when that was looked up
     let byHand = false, rests = RESTS, chosen = 1, stoodAt = '', drawnAt = 0, aside = 0, stepped = 0, pale = -1, waved = false, made = 0, sighted = false;
     let glides = null, touched = 0; // glides: { from, began, seconds } while the camera comes down to the dragon; touched: a finger has ended that, and its tap means what it saw
-    let held = null, release = null, pressed = 0, dragged = false, hintAt = 0, waits = 0;
+    let held = null, release = null, pressed = 0, dragged = false, hintAt = 0, waits = 0, flows = false;
 
     const ratioNow = () => (still ? Math.max(sceneRatio(), Math.min(STILL.ratio, window.devicePixelRatio || 1)) : sceneRatio());
 
@@ -89,6 +94,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
         const gone = stage;
         stage = null;
         gone.dispose();
+        tide.stop();
         letHold();
         lost();
     }
@@ -96,17 +102,20 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
 
     async function hang() {
         const name = `deep/place-${island.id}`, most = pixelsAcross(place.unit, window.innerWidth, window.innerHeight, ratioNow(), RESTS);
-        const [painting, relief] = await Promise.all([unpacked(artPath(name), most), fetch(numbersPath(name)).then((answer) => answer.json()).then((one) => ({ ...one, far: unpackFar(one) }))]);
-        if (!stage) return letGo(painting);
+        const moves = !still && fidelity() === 'full' && LIVING_LANDS.includes(island.id) ? unpacked(artPath(`${name}-living`)).catch(() => null) : null; // what of it moves by itself (scene3d/living.js)
+        const [painting, relief, living] = await Promise.all([unpacked(artPath(name), most), fetch(numbersPath(name)).then((answer) => answer.json()).then((one) => ({ ...one, far: unpackFar(one) })), moves]);
+        if (!stage) return [painting, living].forEach(letGo);
         net = relief;
         if (still) stage.painting(painting);
-        else stage.mesh('place', netMesh(place, relief), painting); // solid: what lies on the ground is laid over it
+        else stage.mesh('place', netMesh(place, relief), painting, { living }); // solid: what lies on the ground is laid over it
         try { tones = canvasOf(...small, (ctx) => ctx.drawImage(painting, 0, 0, ...small)).getContext('2d').getImageData(0, 0, ...small).data; } catch { /* things keep their own colours */ }
         const fine = await stage.ready();
-        if (!still) letGo(painting); // the graphics card has it now
+        if (!still) [painting, living].forEach(letGo); // the graphics card has them now
         if (!stage) return;
         if (!fine) throw new Error('the place cannot be drawn in depth');
         hung = true;
+        flows = Boolean(living);
+        if (flows) tide.start();
         ready();
     }
     hang().catch((error) => { console.warn(error); fail(); });
@@ -327,6 +336,16 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
         return [placeOf(place, u, v, far), (cell * far) / place.away, brightAt([u, v])];
     }
     const lively = () => Boolean(net) && detail('scene') < LAST_DETAIL && !calm();
+    // Its water moves by itself. For that the place is drawn again a few times a second, not for every picture of the screen, never under another screen,
+    // and not at all where it was drawn a moment ago for a new picture of the dragon: the water went along with that.
+    const flowing = () => flows && !calm() && detail('scene') < PLAIN_FROM;
+    const tide = createLoop(() => {
+        if (!flowing() || !last) return FLOW.looks;
+        const soon = drawnAt + FLOW.held - performance.now();
+        if (soon > 0) return soon;
+        if (!waits && !last[3]) redraw(); // on the way it is drawn anyway
+        return FLOW.held;
+    }, () => !last || covered(last[0]));
 
     // Now and then, while nobody walks, something in the window that was not discovered yet glints: only where the place is drawn again and again anyway.
     function hints(now, target) {
@@ -441,6 +460,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
             const moving = stirs.draw(now);
             lie('ring', target && groundOf(target), 0.72, 0.72, ringMark, 2); // where it goes; gone when it is there
             stage.look(windowCamera({ ...eyeOn(seen, view.camera, view.aside, width, height), ...ROOM }));
+            if (flows) stage.alive(flowing() ? livingAt(now / 1000, { open: false }) : null);
             if (still) stage.draw(ctx, width, height);
             else { stage.draw(); ctx.drawImage(glass, 0, 0, width, height); }
             if (!sighted) { sighted = true; inSight(); }
@@ -510,7 +530,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
             again();
         },
         still,
-        leave() { lean.stop(); letHold(); endsGlide?.(); cancelAnimationFrame(waits); const gone = stage; stage = null; gone?.dispose(); },
+        leave() { lean.stop(); tide.stop(); letHold(); endsGlide?.(); cancelAnimationFrame(waits); const gone = stage; stage = null; gone?.dispose(); },
     };
     return api;
 }

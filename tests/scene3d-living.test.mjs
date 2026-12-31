@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { livingAt } from '../src/scene3d/living.js';
-import { LIVING } from '../src/data/living.js';
+import { LIVING, LIVING_LANDS } from '../src/data/living.js';
+import { LANDSCAPES } from '../src/data/landscapes.js';
 import { HILLS } from '../src/data/hills.js';
 
 const ROUND = Math.PI * 2, near = (a, b) => Math.min(Math.abs(a - b), ROUND - Math.abs(a - b));
@@ -47,4 +48,10 @@ test('the hill of the start screen lives at every hour: there is a picture of wh
     }
     assert.equal(HILLS.summer.night.sun, 0);
     assert.equal(livingAt(5, { sun: HILLS.summer.night.sun }).air[2], 0);
+});
+
+test('every place of the adventure whose water is said to move is a painted one and has the picture of what moves', () => {
+    const there = (name) => existsSync(new URL(`../public/art/deep/${name}.webp`, import.meta.url));
+    assert.ok(LIVING_LANDS.length);
+    for (const id of LIVING_LANDS) assert.ok(LANDSCAPES[id] && there(`place-${id}`) && there(`place-${id}-living`), id);
 });

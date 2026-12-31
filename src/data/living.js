@@ -19,3 +19,5 @@ export const LIVING = {
     'start-dusk': ['behind', 'near'],
     'start-night': ['behind', 'near'],
 };
+// The places of the adventure whose one painting has such a picture: public/art/deep/place-<id>-living.webp.
+export const LIVING_LANDS = ['four-stones'];

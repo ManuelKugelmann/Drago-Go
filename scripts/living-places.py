@@ -8,9 +8,11 @@ of the painting: red = water, green = what the wind moves (0 at feet, trunks, ro
 at once = water that falls. And
 src/data/living.js: the places that have such pictures, so nothing is asked for in vain. --look: the same laid over the paintings, for the eye.
 The hill of the start screen (VIEWS) has no picture of the faces: its sky comes from its numbers, its river from its colours.
+A place of the adventure (LANDS) is one painting on its own relief, seen from above: water is what lies level in that relief and has the
+colour of water in the painting (land_water()); its picture is public/art/deep/place-<id>-living.webp.
 Without places it makes all of PLACES anew. A place that is not in PLACES is only looked at (--look), nothing is written for it.
 """
-import base64, json, sys
+import base64, json, re, sys
 from pathlib import Path
 import cv2, numpy as np
 from PIL import Image
@@ -18,6 +20,7 @@ from PIL import Image
 HERE = Path(__file__).parent
 DEEP = HERE.parent / 'public' / 'art' / 'deep'
 DATA = HERE.parent / 'src' / 'data' / 'living.js'
+LANDSCAPES = HERE.parent / 'src' / 'data' / 'landscapes.js'  # where the eye of a place of the adventure is, and which way is up there
 SMALLER = 4            # so many pixels of the painting are one here
 # A place is added here once somebody has looked at what the script makes of it (--look), with what was found right in it: the rules were made
 # at the river, and elsewhere lava faces the eye as water does, a moon hangs in the sky, a gap between trunks is as flat as sky.
@@ -32,6 +35,7 @@ PLACES = {
     'start': 'water wind sky', 'start-dusk': 'water wind sky', 'start-night': 'water wind sky',  # the hill of the start screen by its hours; its seasons are the same hill
 }
 VIEWS = ('start', 'start-dusk', 'start-night')  # seen from a hill, down into a valley: there is no picture of their faces (view_far(), view_near())
+LANDS = ('four-stones',)  # places of the adventure whose water moves
 CHANNELS = ('water', 'wind', 'sky', 'fall')  # 'leaves' or 'crowns' beside them: the leaves of the place sway with the wind, and its trunks hold (leafy(), ROUGH)
 STANDS = ('water', 'water-wide', 'forest')  # places whose near layer does not sway: lily pads lie on water, the forest's is a mossy trunk with its boughs
 
@@ -58,6 +62,11 @@ RIVER_HUES = (185, 235)  # degrees: a river seen from above
 RIVER_SAT = 0.3
 RIVER_UNLIKE = (60, 1.6)  # so many degrees it is away from the colour of the land around it, or so many times lighter
 RIVER_LEAST = 0.004    # of the picture: a smaller blue spot is a roof or a window
+SEA_HUES = (140, 235)  # degrees: sea, lake and river of a place of the adventure, from turquoise to deep blue
+SEA_SAT = 0.2
+SEA_FOAM = (0.3, 0.7)  # so pale and so light the foam on it is
+SEA_LEAST = 0.0006     # of the picture: a smaller level blue spot is a puddle of paint
+LEVEL_LAND = 0.13      # metres up for a metre across: water lies more level than that, a meadow does not
 GROUND_MOST = 0.8      # so much of the most a blade of the far layer moves: it is farther away than what stands near
 GROWN = 0.25           # so much of a thing of the near layer is green if it grows: a flower with its leaves is, a fence is not
 BLOOM = (0.3, 0.85)    # so colourful a small thing is that is a flower head, or so light: a pebble is neither
@@ -173,6 +182,31 @@ def view_far(picture, numbers):
     return np.dstack([cv2.erode(river, np.ones((SHORE, SHORE), np.uint8)).astype(np.float32), none, sky.astype(np.float32), none])
 
 
+def land_water(picture, numbers, land):
+    """A place of the adventure, seen from above: its water is what lies level in its relief and is blue in the painting, with the foam on
+    it. Water that falls stays as it is painted: the painter did not put it where the relief is steep, and by its colour alone it is not
+    told from snow. picture: as large as the picture that is made."""
+    height, width = picture.shape[:2]
+    packed = np.frombuffer(base64.b64decode(numbers['far']), np.uint8).astype(np.float32)
+    far = ((packed[0::2] + 256 * packed[1::2]) / numbers['scale']).reshape(numbers['rows'] + 1, numbers['columns'] + 1)
+    row, column = np.mgrid[0:numbers['rows'] + 1, 0:numbers['columns'] + 1]
+    across, upward = (column / numbers['columns'] - 0.5) * land['unit'][0], (0.5 - row / numbers['rows']) * land['unit'][1]
+    spots = np.dstack([across * far / land['away'], upward * far / land['away'], land['away'] - far])  # as placeOf() in src/kit/net.js
+    high = cv2.resize((spots @ np.array(land['up'], np.float32)).astype(np.float32), (width, height), interpolation=cv2.INTER_LINEAR)
+    away = cv2.resize(far, (width, height), interpolation=cv2.INTER_LINEAR)
+    down, aside = np.gradient(high)
+    steep = cv2.blur(np.hypot(down, aside), (3, 3)) * width * land['away'] / (land['unit'][0] * away)  # a dot is so many metres wide there
+    sky = cv2.resize(far, (width, height), interpolation=cv2.INTER_NEAREST) >= far.max() - 1e-3
+    colour = hsv(picture)
+    blue = (between(colour[..., 0], *SEA_HUES) & (colour[..., 1] > SEA_SAT)).astype(np.uint8)
+    foam = (colour[..., 1] < SEA_FOAM[0]) & (colour[..., 2] > SEA_FOAM[1])
+    level = ((steep < LEVEL_LAND) & ~sky & ((blue > 0) | foam)).astype(np.uint8) & cv2.dilate(blue, np.ones((7, 7), np.uint8))
+    count, labels, sizes, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(level, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)), connectivity=8)
+    water = np.isin(labels, [one for one in range(1, count) if sizes[one][4] > SEA_LEAST * height * width and blue[labels == one].mean() > 0.5]).astype(np.uint8)
+    none = np.zeros((height, width), np.float32)
+    return np.dstack([cv2.erode(water, np.ones((SHORE, SHORE), np.uint8)).astype(np.float32), none, none, none])
+
+
 def view_near(picture):
     """The near layer of such a place is the ground one stands on: its blades sway, the hill under them does not."""
     solid = picture[..., 3] > 127
@@ -191,12 +225,28 @@ def look(folder, name, picture, mask):
     Image.fromarray(base.clip(0, 255).astype(np.uint8)).save(folder / f'{name}-look.jpg', quality=85)
 
 
+def write(name, mask, wanted, picture, folder):
+    """mask: water, wind, sky, fall, as large as the picture that is made. wanted: it is written, else only looked at."""
+    made, moves = DEEP / f'{name}-living.webp', mask.reshape(-1, 4).mean(0)
+    stored = np.dstack([mask[..., 0] + mask[..., 3], mask[..., 1] * (1 - mask[..., 3]), mask[..., 2] + mask[..., 3]])  # what falls is water and sky at once: a picture has three colours
+    if wanted and moves.max() >= LEAST: Image.fromarray((np.round(stored.clip(0, 1) * (STEPS - 1)) * (255 / (STEPS - 1))).astype(np.uint8)).save(made, lossless=True, method=6)
+    elif wanted: made.unlink(missing_ok=True)  # nothing moves in it any more
+    print(name, mask.shape[1], 'x', mask.shape[0], 'water %.3f wind %.3f sky %.3f fall %.3f' % tuple(moves), f'{made.stat().st_size} bytes' if made.exists() else 'not written')
+    if folder: look(folder, name, picture, mask)
+
+
 def main():
     arguments = sys.argv[1:]
     folder = Path(arguments[arguments.index('--look') + 1]) if '--look' in arguments else None
-    asked = [one for n, one in enumerate(arguments) if not one.startswith('--') and (n == 0 or arguments[n - 1] != '--look')] or list(PLACES)
+    asked = [one for n, one in enumerate(arguments) if not one.startswith('--') and (n == 0 or arguments[n - 1] != '--look')] or [*PLACES, *(f'place-{land}' for land in LANDS)]
+    lands = {found.group(1): json.loads(found.group(2)) for found in re.finditer(r"^\s*'([\w-]+)': (\{.*\}),?\s*$", LANDSCAPES.read_text(encoding='utf-8'), re.M)}
     for place in asked:
         numbers = json.loads((DEEP / f'{place}.json').read_text())
+        if place.startswith('place-'):
+            picture = np.asarray(Image.open(DEEP / f'{place}.webp').convert('RGB'))
+            small = cv2.resize(picture, (picture.shape[1] // SMALLER, picture.shape[0] // SMALLER), interpolation=cv2.INTER_AREA)
+            write(place, cv2.GaussianBlur(land_water(small, numbers, lands[place[6:]]), (0, 0), 0.5), place[6:] in LANDS, picture, folder)
+            continue
         for layer in ('behind', 'near'):
             file = DEEP / f'{place}-{layer}.webp'
             if not file.exists(): continue
@@ -211,17 +261,14 @@ def main():
                 mask = near_layer(half)
             mask = cv2.resize(cv2.GaussianBlur(mask, (0, 0), 1.0), (picture.shape[1] // SMALLER, picture.shape[0] // SMALLER), interpolation=cv2.INTER_AREA)
             if place in PLACES: mask = mask * np.array([name in PLACES[place].split() and not (layer == 'near' and place in STANDS) for name in CHANNELS], np.float32)
-            made, moves = DEEP / f'{place}-{layer}-living.webp', mask.reshape(-1, 4).mean(0)
-            stored = np.dstack([mask[..., 0] + mask[..., 3], mask[..., 1] * (1 - mask[..., 3]), mask[..., 2] + mask[..., 3]])  # what falls is water and sky at once: a picture has three colours
-            if place in PLACES and moves.max() >= LEAST: Image.fromarray((np.round(stored.clip(0, 1) * (STEPS - 1)) * (255 / (STEPS - 1))).astype(np.uint8)).save(made, lossless=True, method=6)
-            elif place in PLACES: made.unlink(missing_ok=True)  # nothing moves in this layer any more
-            print(place, layer, mask.shape[1], 'x', mask.shape[0], 'water %.3f wind %.3f sky %.3f fall %.3f' % tuple(moves), f'{made.stat().st_size} bytes' if made.exists() else 'not written')
-            if folder: look(folder, f'{place}-{layer}', picture, mask)
+            write(f'{place}-{layer}', mask, place in PLACES, picture, folder)
     have = {place: [layer for layer in ('behind', 'near') if (DEEP / f'{place}-{layer}-living.webp').exists()] for place in PLACES}
     rows = ''.join(f"    '{place}': {json.dumps(layers)},\n" for place, layers in have.items() if layers).replace('"', "'")
     DATA.write_text('// The painted places in which something moves, and in which of their layers: there is a small picture of what does (red water, green what the wind\n'
                     '// moves, blue sky) at public/art/deep/<place>-<layer>-living.webp. Written by scripts/living-places.py.\n'
-                    f'export const LIVING = {{\n{rows}}};\n', encoding='utf-8', newline='\n')
+                    f'export const LIVING = {{\n{rows}}};\n'
+                    '// The places of the adventure whose one painting has such a picture: public/art/deep/place-<id>-living.webp.\n'
+                    f'export const LIVING_LANDS = {json.dumps([land for land in LANDS if (DEEP / f"place-{land}-living.webp").exists()])};\n'.replace('"', "'"), encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':
