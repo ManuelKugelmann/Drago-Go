@@ -77,7 +77,7 @@
 .farm > .farm-seeds { padding-bottom: 34px; border: 0; border-image: none; border-radius: 3px; background: var(--paper); box-shadow: var(--boxed); } /* a sheet with folded corners, not a balloon */
 .farm > .farm-seeds::after { display: none; }
 .farm-seed-row { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 4px; min-height: 172px; }
-.farm .farm-choice { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: min(72px, (100% - 12px) / 4); min-height: 84px; padding: 2px 0; border: 0; border-image: none; background: none; box-shadow: none; color: var(--ink); font-size: 14px; line-height: 1.1; text-shadow: none; }
+.farm .farm-choice { position: relative; z-index: 1; /* before the folded corner, whose room for a finger reaches under the last name */ display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: min(72px, (100% - 12px) / 4); min-height: 84px; padding: 2px 0; border: 0; border-image: none; background: none; box-shadow: none; color: var(--ink); font-size: 14px; line-height: 1.1; text-shadow: none; }
 .farm-choice img { display: block; height: 52px; margin-bottom: 4px; }
 
 /* what flies and falls for a moment */
