@@ -21,6 +21,13 @@ test('a picture in the wall steps aside, towards the middle; one that is free st
     assert.deepEqual(standApart(wall, { ...card, z: -6 }), { x: 1.1, z: -6 });
 });
 
+test('of what has to stay whole not even the edge may be cut', () => {
+    const card = { x: 0.55, z: -2, width: 1, height: 2 };
+    assert.deepEqual(standApart(wall, card), { x: 0.55, z: -2 });
+    const { x, z } = standApart(wall, { ...card, whole: true });
+    assert.ok(z === -2 && x < 0.52 && x > 0.4, `stands at ${x}`);
+});
+
 test('a wide one goes behind the end of the wall instead of far aside', () => {
     const { x, z } = standApart(wall, { x: 1.1, z: -3.4, width: 2, height: 2 });
     assert.ok(z < -4 && x === 1.1);
