@@ -11,4 +11,6 @@ export const LIVING = {
     'mountain-wide': ['behind'],
     'town': ['behind'],
     'town-wide': ['behind'],
+    'water': ['behind'],
+    'water-wide': ['behind'],
 };

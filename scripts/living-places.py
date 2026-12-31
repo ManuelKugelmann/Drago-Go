@@ -4,7 +4,8 @@
 
 Needs no model: it looks at the two layers in public/art/deep/, at the place's numbers and at the picture of which way every spot faces
 (scripts/shape-places.py, which has to run before). Writes public/art/deep/<place>-behind-living.webp and <place>-near-living.webp, a quarter
-of the painting: red = water, green = what the wind moves (0 at feet, trunks, rocks and shores, most at the tips), blue = sky. And
+of the painting: red = water, green = what the wind moves (0 at feet, trunks, rocks and shores, most at the tips), blue = sky, red and blue
+at once = water that falls. And
 src/data/living.js: the places that have such pictures, so nothing is asked for in vain. --look: the same laid over the paintings, for the eye.
 Without places it makes all of PLACES anew. A place that is not in PLACES is only looked at (--look), nothing is written for it.
 """
@@ -25,11 +26,17 @@ PLACES = {
     'field': 'wind sky', 'field-wide': 'wind sky',
     'mountain': 'wind sky', 'mountain-wide': 'wind sky',
     'town': 'sky', 'town-wide': 'sky',  # the roses on its walls hang on stone
+    'water': 'water fall', 'water-wide': 'water fall',
 }
-CHANNELS = ('water', 'wind', 'sky')
+CHANNELS = ('water', 'wind', 'sky', 'fall')
+AFLOAT = ('water', 'water-wide')  # places whose near layer lies on water: lily pads do not sway
 
 FLAT = 5               # of 255: a spot that faces neither right nor up is sky
-UPRIGHT = 168          # of 255 up: below this a spot under the horizon faces the eye, as a mirror of far things does: water
+LEVEL = ((108, 136), (135, 146))  # of 255, to the right and up: so a spot under the horizon faces if it is level water, which mirrors what is far; the foot of a rock faces any way
+FALL_HUES = (120, 200) # degrees: water that falls is pale, light and all but colourless, in upright threads
+FALL_PALE = 0.3
+FALL_LIGHT = 0.66
+FALL_RUN = 0.08        # of the height: so far it falls at least; a water lily and the light side of a rock are as pale but smaller
 WATER_HUES = (60, 225) # degrees: stones in the water are greyer and browner
 WATER_RUN = 0.13       # of the height: water lies in a row at least so far, a trunk or a clump of reeds does not
 WATER_GAP = 5          # px of the faces' picture: so small a spot of another colour in the water is a glint or a mirrored bank and belongs to it
@@ -77,7 +84,7 @@ def far_layer(picture, shape, horizon):
     thin = cv2.blur(np.clip(across / 6, 0, 1), (3, 5))
     green = between(colour[..., 0], *PLANT_HUES)
     reeds = cv2.dilate((green & (colour[..., 1] > IN_WATER) & (thin > 0.25)).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0  # what stands in the water does not ripple: a reed sways, the moss on a stone lies still
-    faces = (shape[..., 1] < UPRIGHT) & ~flat & (rows > horizon) & ~reeds
+    faces = between(shape[..., 0], *LEVEL[0]) & between(shape[..., 1], *LEVEL[1]) & ~flat & (rows > horizon) & ~reeds
     mirror = faces & between(colour[..., 0], *WATER_HUES)
     filled = cv2.morphologyEx(mirror.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((WATER_GAP, WATER_GAP), np.uint8)) & faces.astype(np.uint8)
     # water lies in long rows: what faces the eye but is narrow stands (a trunk, a rock)
@@ -87,7 +94,9 @@ def far_layer(picture, shape, horizon):
     stands = grows & (thin > 0.25)
     nearer = np.clip((rows - horizon) / (1 - horizon), 0, 1) ** 0.7
     wind = above_foot(stands, max(2, BLADE * height)) * np.clip(thin * 1.6, 0, 1) * (0.35 + 0.65 * nearer) * GROUND_MOST
-    return np.dstack([water.astype(np.float32), wind * (water == 0), cv2.erode(sky.astype(np.uint8), np.ones((SHORE, SHORE), np.uint8)).astype(np.float32)])
+    pale = between(colour[..., 0], *FALL_HUES) & (colour[..., 1] < FALL_PALE) & (colour[..., 2] > FALL_LIGHT) & ~sky & (water == 0)
+    fall = cv2.morphologyEx(cv2.morphologyEx(pale.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)), cv2.MORPH_OPEN, np.ones((max(3, int(height * FALL_RUN)), 1), np.uint8))
+    return np.dstack([water.astype(np.float32), wind * (water == 0), cv2.erode(sky.astype(np.uint8), np.ones((SHORE, SHORE), np.uint8)).astype(np.float32), cv2.erode(fall, np.ones((SHORE, 1), np.uint8)).astype(np.float32)])
 
 
 def near_layer(picture):
@@ -109,14 +118,14 @@ def near_layer(picture):
         if green[inside].mean() < GROWN and not (small and (colour[..., 1][inside].mean() > BLOOM[0] or colour[..., 2][inside].mean() > BLOOM[1])): continue
         up = np.clip((top + tall - rows) / max(tall, 4), 0, 1) ** 1.3
         wind = np.where(inside, WHOLE + (1 - WHOLE) * up if small else up, wind)
-    return np.dstack([np.zeros_like(wind), wind * ~trunk, np.zeros_like(wind)])
+    return np.dstack([np.zeros_like(wind), wind * ~trunk, np.zeros_like(wind), np.zeros_like(wind)])
 
 
 def look(folder, name, picture, mask):
-    """The mask over its painting: water blue, wind red, sky white."""
+    """The mask over its painting: water blue, wind red, sky white, falling water pink."""
     base = picture[..., :3].astype(np.float32) * (picture[..., 3:4] / 255 if picture.shape[2] == 4 else 1)
     big = cv2.resize(mask, (picture.shape[1], picture.shape[0]), interpolation=cv2.INTER_LINEAR)
-    for channel, tint in ((0, (40, 90, 255)), (1, (255, 40, 40)), (2, (255, 255, 255))):
+    for channel, tint in ((0, (40, 90, 255)), (1, (255, 40, 40)), (2, (255, 255, 255)), (3, (255, 0, 255))):
         much = big[..., channel:channel + 1] * 0.6
         base = base * (1 - much) + np.array(tint, np.float32) * much
     Image.fromarray(base.clip(0, 255).astype(np.uint8)).save(folder / f'{name}-look.jpg', quality=85)
@@ -139,11 +148,12 @@ def main():
             else:
                 mask = near_layer(half)
             mask = cv2.resize(cv2.GaussianBlur(mask, (0, 0), 1.0), (picture.shape[1] // SMALLER, picture.shape[0] // SMALLER), interpolation=cv2.INTER_AREA)
-            if place in PLACES: mask = mask * np.array([name in PLACES[place].split() for name in CHANNELS], np.float32)
-            made, moves = DEEP / f'{place}-{layer}-living.webp', mask.reshape(-1, 3).mean(0)
-            if place in PLACES and moves.max() >= LEAST: Image.fromarray((np.round(mask.clip(0, 1) * (STEPS - 1)) * (255 / (STEPS - 1))).astype(np.uint8)).save(made, lossless=True, method=6)
+            if place in PLACES: mask = mask * np.array([name in PLACES[place].split() and not (layer == 'near' and place in AFLOAT) for name in CHANNELS], np.float32)
+            made, moves = DEEP / f'{place}-{layer}-living.webp', mask.reshape(-1, 4).mean(0)
+            stored = np.dstack([mask[..., 0] + mask[..., 3], mask[..., 1] * (1 - mask[..., 3]), mask[..., 2] + mask[..., 3]])  # what falls is water and sky at once: a picture has three colours
+            if place in PLACES and moves.max() >= LEAST: Image.fromarray((np.round(stored.clip(0, 1) * (STEPS - 1)) * (255 / (STEPS - 1))).astype(np.uint8)).save(made, lossless=True, method=6)
             elif place in PLACES: made.unlink(missing_ok=True)  # nothing moves in this layer any more
-            print(place, layer, mask.shape[1], 'x', mask.shape[0], 'water %.3f wind %.3f sky %.3f' % tuple(moves), f'{made.stat().st_size} bytes' if made.exists() else 'not written')
+            print(place, layer, mask.shape[1], 'x', mask.shape[0], 'water %.3f wind %.3f sky %.3f fall %.3f' % tuple(moves), f'{made.stat().st_size} bytes' if made.exists() else 'not written')
             if folder: look(folder, f'{place}-{layer}', picture, mask)
     have = {place: [layer for layer in ('behind', 'near') if (DEEP / f'{place}-{layer}-living.webp').exists()] for place in PLACES}
     rows = ''.join(f"    '{place}': {json.dumps(layers)},\n" for place, layers in have.items() if layers).replace('"', "'")
