@@ -23,30 +23,31 @@ const FILES = {
     well: 'farm/well',
     'bucket-full': 'farm/bucket-full',
 };
-const addresses = new Map(); // name -> address of a picture that has arrived
-let asked = null, settled = false;
+const arrived = new Map(); // name -> its picture: kept, for else it would be fetched and unpacked once more wherever it is hung up, and a thing without it is a hole
+let coming = null; // while some are on their way
 
-/** Fetches the pictures once. Resolves when all are there, or after a short while in any case. */
+/** Fetches the pictures that are not there yet; one that failed is asked for again the next time. Resolves when all have come, or after a short while in any case. */
 export function loadThings() {
-    asked ??= Promise.all(Object.entries(FILES).map(async ([name, file]) => {
+    const missing = Object.entries(FILES).filter(([name]) => !arrived.has(name));
+    if (missing.length) coming ??= Promise.all(missing.map(async ([name, file]) => {
         const image = Object.assign(new Image(), { src: artPath(file) });
-        try { await image.decode(); addresses.set(name, image.src); late.paint(); } catch { /* it stays drawn */ }
-    })).then(() => { late.paint(); late.close(); settled = true; });
-    return Promise.race([asked, new Promise((done) => setTimeout(done, WAIT))]);
+        try { await image.decode(); arrived.set(name, image); late.paint(); } catch { /* it stays drawn */ }
+    })).then(() => { late.paint(); late.close(); coming = null; });
+    return Promise.race([coming, new Promise((done) => setTimeout(done, WAIT))]);
 }
 
 // the well of the cavern, without its roof: the posts end where that began; a full bucket stands on its rim
 const WELL_WIDE = 104, WELL_HIGH = WELL_WIDE / WELL.shape, atWell = ([x, y]) => [(x - 0.5) * WELL_WIDE, (y - 1) * WELL_HIGH];
 function caveWell() {
     const cut = Math.floor(WELL.eaves * 460) + 6, [drum, axle] = atWell(WELL.drum), [, water] = atWell(WELL.mouth);
-    return `<svg x="${-WELL_WIDE / 2}" y="${(cut / 460 - 1) * WELL_HIGH}" width="${WELL_WIDE}" height="${(1 - cut / 460) * WELL_HIGH}" viewBox="0 ${cut} 333 ${460 - cut}" preserveAspectRatio="none"><image href="${addresses.get('well')}" width="333" height="460" preserveAspectRatio="none"/></svg>
+    return `<svg x="${-WELL_WIDE / 2}" y="${(cut / 460 - 1) * WELL_HIGH}" width="${WELL_WIDE}" height="${(1 - cut / 460) * WELL_HIGH}" viewBox="0 ${cut} 333 ${460 - cut}" preserveAspectRatio="none"><image href="${arrived.get('well').src}" width="333" height="460" preserveAspectRatio="none"/></svg>
         ${WELL.posts.map(([left, right]) => { const [x, y] = atWell([(left + right) / 2, WELL.eaves + 0.014]); return `<ellipse cx="${x}" cy="${y}" rx="${((right - left) / 2 - 0.004) * WELL_WIDE}" ry="1.7" fill="#b08a62" stroke="#33251a" stroke-width="1"/>`; }).join('')}
         <path d="M${drum} ${axle + 3}V${water + 8}" stroke="#33251a" stroke-width="2.4"/><path d="M${drum} ${axle + 3}V${water + 8}" stroke="#c4a878" stroke-width="1.2"/>${put('bucket-full', 27, 27, 27)}`;
 }
 
 /** One picture `width` wide whose foot stands `up` above the ground, its middle at x. */
 const put = (name, width, x = 0, up = 0, extra = '') =>
-    `<image href="${addresses.get(name)}" x="${x - width / 2}" y="${-up - 400}" width="${width}" height="400" preserveAspectRatio="xMidYMax meet"${extra}/>`;
+    `<image href="${arrived.get(name).src}" x="${x - width / 2}" y="${-up - 400}" width="${width}" height="400" preserveAspectRatio="xMidYMax meet"${extra}/>`;
 
 const BY_RIM = [[2, 24], [-19, 27], [20, 27]]; // the first one lies in front
 
@@ -64,7 +65,7 @@ const PAINTED = {
         needs: ['basket', 'basket-front', 'berry'],
         // what a dragon likes best leans at the rim, before the berries
         svg: ({ food = 0, treats = [] } = {}) => put('basket', 78) + berriesIn(food).map(([x, y]) => put('berry', 15, x, y - 12)).join('')
-            + treats.slice(0, BY_RIM.length).map((id, i) => (addresses.has(`food-${id}`) ? put(`food-${id}`, 20, ...BY_RIM[i]) : '')).reverse().join('') + put('basket-front', 78),
+            + treats.slice(0, BY_RIM.length).map((id, i) => (arrived.has(`food-${id}`) ? put(`food-${id}`, 20, ...BY_RIM[i]) : '')).reverse().join('') + put('basket-front', 78),
     },
     well: { needs: ['well', 'bucket-full'], svg: caveWell },
     pot: { needs: ['hearth', 'copper-pot', 'spoon'], svg: () => hearth(put) },
@@ -75,7 +76,7 @@ const PAINTED = {
         svg: ({ learning = 1 } = {}) => put('slate', 84) + ['book-red', 'book-blue', 'book-yellow'].slice(0, Math.round(learning * 3)).map((name, i) => put(name, 46, 5 + i * 4, i * 13 - 2)).join(''),
     },
     map: { needs: ['map'], svg: () => put('map', 56, 0, 1) },
-    camera: { needs: ['marks'], svg: () => `<svg x="-33" y="-63" width="66" height="66" viewBox="768 0 96 96"><image href="${addresses.get('marks')}" width="1056" height="96"/></svg>` }, // the ninth mark of the sheet (kit.json)
+    camera: { needs: ['marks'], svg: () => `<svg x="-33" y="-63" width="66" height="66" viewBox="768 0 96 96"><image href="${arrived.get('marks').src}" width="1056" height="96"/></svg>` }, // the ninth mark of the sheet (kit.json)
     nest: { needs: ['nest'], svg: () => put('nest', 112, 0, -4) },
     goals: { needs: ['goals'], svg: ({ done = [] } = {}) => put('goals', NOTICES.wide) + written(done) },
     lantern: { needs: ['lantern'], svg: ({ color = '#ffd66b' } = {}) => inColour(color) },
@@ -91,17 +92,17 @@ const PAINTED = {
             ? put(`crystal-${1 + (index % 5)}`, wide, x, -foot)
             : `<ellipse cx="${x}" cy="${foot - 1}" rx="7" ry="2.2" fill="#2a1a12" opacity="0.3"/>`)).join(''),
     },
-    nature: { needs: [], svg: ({ chapter } = {}) => (addresses.has(`nature-${chapter}`) ? `<image href="${addresses.get(`nature-${chapter}`)}" x="-32" y="-68" width="64" height="68" preserveAspectRatio="xMidYMax meet"/>` : null) }, // as large as its box lets it be: a cactus is taller than wide
-    toy: { needs: [], svg: ({ game } = {}) => (addresses.has(`toy-${game}`) ? put(`toy-${game}`, 64) : null) },
+    nature: { needs: [], svg: ({ chapter } = {}) => (arrived.has(`nature-${chapter}`) ? `<image href="${arrived.get(`nature-${chapter}`).src}" x="-32" y="-68" width="64" height="68" preserveAspectRatio="xMidYMax meet"/>` : null) }, // as large as its box lets it be: a cactus is taller than wide
+    toy: { needs: [], svg: ({ game } = {}) => (arrived.has(`toy-${game}`) ? put(`toy-${game}`, 64) : null) },
 };
 
 /** The inside of the thing's picture, or null where it has to be drawn. */
 export function paintedThing(id, state) {
     const thing = PAINTED[id];
-    return thing?.needs.every((name) => addresses.has(name)) ? thing.svg(state) : null;
+    return thing?.needs.every((name) => arrived.has(name)) ? thing.svg(state) : null;
 }
 
 const late = createLate(paintedThing, (mark) => document.querySelector(`svg[data-late="${mark}"]`));
 
 /** For the <svg> of a thing that has to be drawn: the mark by which it is found once its pictures are there, or nothing if none are on their way. */
-export const markLate = (id, state) => (asked && !settled && PAINTED[id] ? ` data-late="${late.mark(id, state)}"` : '');
+export const markLate = (id, state) => (coming && PAINTED[id] ? ` data-late="${late.mark(id, state)}"` : '');
