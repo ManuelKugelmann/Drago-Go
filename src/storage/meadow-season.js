@@ -16,7 +16,7 @@ export const pastBloom = (season) => ['autumn', 'winter'].includes(named(season)
 
 /** things: [{ art, x, z, height }]. -> what stands there in their place in this season; what has withered is not there */
 export function inItsTime(things, season) {
-    const now = named(season), those = things.map((thing) => ({ ...thing, art: INSTEAD[now][thing.art] ?? thing.art }));
+    const now = named(season), those = things.map((thing) => { const other = INSTEAD[now][thing.art]; return { ...thing, ...(typeof other === 'string' ? { art: other } : other) }; });
     if (now === 'winter') return those.map(inSnow).filter(Boolean);
     return now === 'autumn' ? those.map(faded) : those;
 }

@@ -11,10 +11,10 @@ export const GRASS = { ground: 'farm/field', tile: 6, low: [0.9, 0.95, 0.88], hi
 
 /** The same under snow. */
 export const SNOWED = { ...GRASS, low: [0.98, 1, 1.05], high: [1.04, 1.05, 1.08], shade: 0.74, spot: '62 74 112', drift: { lit: [1.02, 1.02, 1.02], dark: [0.88, 0.92, 0.98] } };
-/** What stands there instead of a tree that bears fruit or blossoms, in the seasons it does not. */
+/** What stands there instead of a tree that bears fruit or blossoms, in the seasons it does not. A fir has its branches down to the ground: it stands further aside, or whoever asks is lost before it. */
 export const INSTEAD = {
     spring: { 'sprites/tree-apple': 'sprites/tree-blossom' }, summer: { 'sprites/tree-blossom': 'sprites/tree-linden' }, autumn: { 'sprites/tree-blossom': 'sprites/tree-linden' },
-    winter: { 'sprites/tree-apple': 'sprites/tree-fir', 'sprites/tree-blossom': 'sprites/tree-spruce' },
+    winter: { 'sprites/tree-apple': { art: 'sprites/tree-fir', x: -5, z: -10 }, 'sprites/tree-blossom': { art: 'sprites/tree-spruce', x: -8.6 } },
 };
 export const FALLEN = '#c9923c'; // the colour of the leaves that sail there in autumn
 
