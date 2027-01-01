@@ -61,7 +61,7 @@ const READABLE = 14; // px: where a game gives shorter wordings, one of them is 
 const STEP_MS = 3800, STEP_HAND_MS = 400; // a step of the game's explanation: its line can be read and the hand shows its way once; the hand comes a moment after the ring
 const OWN_HEAD = { top: 0.2, size: 0.3 }; // of the square picture of a dragon that stands in a game's own scene (standing.js): where its head begins and how large it is, by eye, for every view
 const STILL = 2; // px the speaker's head may lie elsewhere without the words going after it
-const READ = 'button, input, [role="button"]'; // what is tapped in a game; what is read is every thing with writing of its own
+const READ = 'button, input, [role="button"], .task-picture'; // what is tapped in a game, and the picture a task asks about; what is read is every thing with writing of its own
 const IDLE_MS = 6000; // a first game is explained again when nothing has happened for so long
 
 // The frames an answer gets when it is right or wrong: fetched beforehand, or on the first visit the first answer stands without its edge.
