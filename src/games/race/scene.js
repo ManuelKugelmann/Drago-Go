@@ -116,7 +116,7 @@ export async function createScene(friend, random, quality = 1, time = 'day', cou
         arches, finish: prepareGate(veiled, GATE_PIXELS, 0),
         trees, wood: null, // the wood's edge before the painting: its pictures, and how it stands there
         backdrop: null, far: null, own: null, others: null, fliers: [], shown: null, arrive: 0, waited: 0, quality, top: 0, // shown: the own dragon as it flies; arrive: 0..1, how far it has flown in; waited: seconds for its pictures
-        boards: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
+        boards: null, seen: null, time: 0, roll: 0, rollWay: 1, wind: 0, beat: 0, height: null, climb: 0,
         ask: { tall: QUESTION.tall, x: 0, bottom: 0 }, // tall: set by the page, css px of the question as it stands; x, bottom: where it belongs
         actors: [],
     };
@@ -328,6 +328,7 @@ function drawBoards(ctx, scene, run) {
     if (now && !scene.boards) scene.boards = { index: now.index, made: prepareBoards(now.gate, wide, BOARD.tall, view.ratio), since: scene.time };
     ask.x = view.width / 2;
     ask.bottom = highest - QUESTION.gap;
+    scene.seen = null; // where the boards are seen, for a finger (boards.js): only while they are answers to choose
     if (!scene.boards) return;
     const { made, since, index } = scene.boards, { right } = run.gates[index], result = now.result;
     const stop = run.track.stops[index], away = stop - view.eyeZ;
@@ -342,6 +343,7 @@ function drawBoards(ctx, scene, run) {
     const middle = spot ? Math.max(aside, Math.min(view.width - aside, spot.x)) : view.width / 2;
     const tall = archTall(many), over = spot ? Math.min(spot.y, spot.clip) - (tall + GATE_TALL - ARCH) * spot.scale - BOARD.above : 0; // tall: of these arches; over: where the gate ends above
     let top = view.height;
+    if (!result) scene.seen = [];
     for (let lane = 0; lane < many; lane++) {
         const { canvas, wide: w, tall: h } = made[lane], off = lane - (many - 1) / 2; // off: boards from the middle of the row
         const sway = Math.sin(scene.time * 1.5 + lane * 1.9);
@@ -365,6 +367,7 @@ function drawBoards(ctx, scene, run) {
             }
         }
         top = Math.min(top, y - (h * scale) / 2);
+        scene.seen?.push({ x, y, wide: w * scale, tall: h * scale });
         ask.x = lane ? ask.x + x / many : x / many; // the question stands over the middle of the row
         x += sway * 1.6 * (1 - near);
         y += Math.cos(scene.time * 1.8 + lane) * 1.6 * (1 - near) + (1 - appear) * 16; // they come up from their gate, not down through the question

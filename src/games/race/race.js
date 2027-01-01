@@ -173,7 +173,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         showBoard();
         sizes.observe(canvas);
         fit();
-        attachInput(canvas, run);
+        attachInput(canvas, run, () => scene.seen);
         canvas.focus({ preventScroll: true });
         say(`Flieg durchs richtige Tor! Mit ${needed} von ${gates.length} seid ihr Erster.`);
         teach.steps(() => [
