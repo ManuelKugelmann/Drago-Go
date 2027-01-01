@@ -45,7 +45,7 @@ function draw(size, shoots, colorOf, leaves = false) {
 }
 
 /** The bough of one mass of a crown, rooted in the middle of the lower edge; which: each card is another one. There are a dozen of them on a tree: few clear strokes each, or it would be a thicket. */
-export const drawnTwigs = (size, which) => draw(size, bough(311 + which * 97, { turn: (which % 3 - 1) * 0.10, wide: 0.046, from: 2, deep: 3 }), facing, which === 1);
+export const drawnTwigs = (size, which) => draw(size, bough(311 + which * 97, { turn: (which % 3 - 1) * 0.10, wide: 0.046, from: 2, deep: 3, fine: 0.6 }), facing, which === 1);
 
 /** A whole tree for afar. column: a poplar, narrow and steep. */
 export const drawnBare = (size, which, column) => draw(size, bough(733 + which * 131, column ? { wide: 0.052, open: 0.45, from: 1 } : { wide: 0.075, open: 1.15, from: 2 }), painted);

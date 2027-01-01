@@ -16,10 +16,10 @@ const EDGE = 0.03;
 
 /**
  * seed: which one. root: where it begins, in shares of the picture, y down. wide: how thick it is there. from: at which bend its first shoot leaves (a whole tree has a stem first). open: how much farther its shoots
- * lean out than those of a bough. deep: how many levels.
+ * lean out than those of a bough. deep: how many levels. fine: of the last shoots only so many, 0 .. 1.
  * -> [{ level, points: [[x, y]], half: [half the width there] }], thicker ones first, as large as the picture allows
  */
-export function bough(seed, { root = [0.5, 0.995], turn = 0, wide = 0.05, from = 1, open = 1, deep = GROWTH.length }) {
+export function bough(seed, { root = [0.5, 0.995], turn = 0, wide = 0.05, from = 1, open = 1, deep = GROWTH.length, fine = 1 }) {
     let step = seed;
     const chance = () => { step = (step * 16807 + 11) % 2147483647; return step / 2147483647; }, all = [], SKY = -Math.PI / 2;
     const grow = (start, way, length, half, level, first, side) => {
@@ -29,7 +29,7 @@ export function bough(seed, { root = [0.5, 0.995], turn = 0, wide = 0.05, from =
             points.push([x + Math.cos(way) * part, y + Math.sin(way) * part]);
             halves.push(half * (0.06 + 0.94 * (1 - i / bends) ** 0.85));
             side = -side;
-            if (level + 1 < deep && i >= first) shoots.push({ at: i, way: way + side * leaves * open * (0.8 + 0.4 * chance()), side, long: length * long * (1.12 - 0.72 * (i / bends)) * (0.8 + 0.4 * chance()), half: Math.max(halves[i], halves[i - 1] * 0.5) * thick });
+            if (level + 1 < deep && i >= first && (level + 2 < deep || i === bends || chance() < fine)) shoots.push({ at: i, way: way + side * leaves * open * (0.8 + 0.4 * chance()), side, long: length * long * (1.12 - 0.72 * (i / bends)) * (0.8 + 0.4 * chance()), half: Math.max(halves[i], halves[i - 1] * 0.5) * thick });
             way -= side * turns * (0.6 + 0.8 * chance());
             way += (SKY - way) * up;
         }

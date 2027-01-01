@@ -222,6 +222,11 @@ export function crownMaterial(sheet, side) {
                         float on = clamp(side.x * half_ / ${point(STEMS[0].half[2])}, -1.0, 1.0);
                         vBall = vec3(first ? vec2(on, 0.0) : side, 1.0); vSoft.x = first ? 0.86 : 0.78;
                         cell = ${CELLS.trunk}.0; at = trunkAt(0.2 * at.x, 0.40 + 0.28 * t);
+                    } else if (season.w > 0.5 && !sprig && m > ${MASSES}.0 - 1.5) {
+                        // the heart of the crown becomes the soft tone behind it all
+                        seen = viewMatrix * vec4(foot + vec3(bow(${point(BOUGHS.veil.high)}), ${point(BOUGHS.veil.high)}) * size3, 1.0);
+                        seen.xy += vec2(2.0 * at.x * girth, (2.0 * at.y - 1.0) * high) * ${point(BOUGHS.veil.size)} * treeM * up; seen.z -= 0.30 * treeM;
+                        vWhat = 4.0; vBall = vec3(2.0 * at.x, 2.0 * at.y - 1.0, ${point(BOUGHS.veil.much)} * (1.0 - near)); vSun = 1.0; vSoft = vec3(0.0); vLit *= ${point(BOUGHS.veil.dark)};
                     } else if (season.w > 0.5) {
                         // without leaves it is a bough on a card that lies along it, rooted in the wood
                         vec3 root = tip, way = normalize(tip - elbow); float long_ = size * ${point(BOUGHS.held)};
@@ -233,7 +238,7 @@ export function crownMaterial(sheet, side) {
                             float from_ = clamp(h - ${point(BOUGHS.steep)} * length(out_.xy), ${point(BOUGHS.low)}, ${point(BOUGHS.top)});
                             root = vec3(bow(from_) + right * sway * from_ * from_, from_);
                             vec3 to_ = vec3(out_.xy + bow(h) + right * sway * h * 1.4, max(h, from_ + 0.12)) - root;
-                            if (sprig || m > ${MASSES}.0 - 1.5) to_.xy += 0.30 * (vec2(chance(k + 151.0), chance(k + 157.0)) - 0.5);
+                            if (sprig) to_.xy += 0.30 * (vec2(chance(k + 151.0), chance(k + 157.0)) - 0.5);
                             way = normalize(to_); long_ = (length(to_) + ${point(BOUGHS.beyond)} * size) * (sprig ? 0.8 * near : 1.0);
                         }
                         vec4 from = viewMatrix * vec4(foot + (root - way * ${point(BOUGHS.back)}) * size3, 1.0), to = viewMatrix * vec4(foot + (root + way * long_) * size3, 1.0);
@@ -282,6 +287,12 @@ export function crownMaterial(sheet, side) {
             void main() {
                 vec4 c = texture2D(sheet, vUv);
                 float a = mix(clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0), min(1.0, 1.2 * c.a), season.w * (vWhat < 0.5 ? step(0.99, vSun) : step(1.5, vWhat) * step(0.01, vBall.z))) * vThere; // between bare twigs the air is seen
+                if (vWhat > 3.5) { // the soft tone behind a bare crown: uneven at its rim, as the twigs are
+                    vec2 o = vBall.xy; float rim = length(o) + 0.07 * sin(7.0 * atan(o.y, o.x) + 9.0 * vUv.x) + 0.05 * sin(15.0 * atan(o.y, o.x));
+                    a = vBall.z * (1.0 - smoothstep(0.45, 1.0, rim)) * vThere;
+                    if (a < 0.02 || length(vSeen) > ends.y) discard;
+                    gl_FragColor = vec4(hazed(mix(vLit, vec3(0.92, 0.96, 1.0), 0.35 * weather.w)), a); return;
+                }
                 if (a < 0.05 || length(vSeen) > ends.y) discard;
                 vec3 paint = c.rgb / max(c.a, 0.01);
                 float ball = dot(vec3(vBall.xy, sqrt(max(0.0, 1.0 - dot(vBall.xy, vBall.xy)))), sunny) * vBall.z;
