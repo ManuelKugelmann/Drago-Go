@@ -11,10 +11,10 @@ const COMES = 0.12; // one that is not in the room comes in so far beside the wi
 /** world, stage, homes, helper: of the cavern. -> see below */
 export function createStroll({ world, stage, homes, helper }) {
     const long = extentsOf(1, 'stand').long * TALL;
-    let way = 0, out = false;
-    const ends = () => { way += 1; if (out) helper.rest(); out = false; };
+    let call = null; // the one that sent it on its way; once somebody else has called it, it is no longer out for a walk
+    const out = () => call !== null && call === helper.calls(), ends = () => { if (out()) helper.rest(); call = null; };
     return {
-        out: () => out,
+        out,
         /** It goes home, or is needed for something else. */
         ends,
         /** walker(): who goes, as in cavern.js. ground(x, y): the point of the ground that is seen there in the window, px, or null; y: where the child has tapped. x: there. more: solids of what lies about. seen(at): whether it would be in sight there. -> the point it goes to, null: nobody goes */
@@ -26,9 +26,8 @@ export function createStroll({ world, stage, homes, helper }) {
             const others = [...homes.solidsBut(who.friend.id), ...thingsIn(world), ...bodiesOf(stage.stands), ...more], spots = wayTo(from, tapped, { long, tall: TALL, others, floor: stage.floor, seen });
             const dragon = spots && helper.come(who, here ? null : { at: from, tall: TALL });
             if (!dragon) return null;
-            const mine = way += 1;
-            out = true;
-            (async () => { for (const spot of spots) { if (mine !== way) return; await dragon.goAt(spot, 0, TALL, PACE, LONGEST); } })();
+            const mine = call = helper.calls();
+            (async () => { for (const spot of spots) { if (call !== mine || !out()) return; await dragon.goAt(spot, 0, TALL, PACE, LONGEST); } })();
             return spots.at(-1);
         },
     };

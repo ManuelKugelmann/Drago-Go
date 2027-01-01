@@ -4,6 +4,9 @@
 export const GROUNDS = {
     forest: { tone: [0.84, 0.9, 0.76] },
     meadow: { tone: [0.97, 1, 0.92] },
+    'meadow-valley': { tone: [0.97, 1, 0.9] },
+    'meadow-trees': { tone: [0.98, 1, 0.9] },
+    'meadow-peaks': { tone: [0.95, 1, 0.92] },
     field: { tone: [1, 0.97, 0.88] },
     river: { tone: [0.95, 1, 0.93] },
     water: { tone: [0.86, 0.97, 0.95] },

@@ -2,7 +2,8 @@
 // floor and on a far wall. Either way it lies on the floor y = 0 and is, seen from where the eye rests, as it was painted.
 import { artPath } from '../art.js';
 import { AMBIENT } from '../data/ambient.js';
-import { PLACES, STAGE } from '../data/meetings.js';
+import { STAGE } from '../data/meetings.js';
+import { paintingsNamed } from '../data/scenes.js';
 import { SUMMER } from '../map/three/seasons.js';
 import { SUMMERLY, isWinter } from '../kit/winter.js';
 import { bodyNumbers, bodyPictures, hangBody, letBodyGo, unhangBody } from '../scene3d/body.js';
@@ -36,10 +37,9 @@ const HEAVENLY = ['bird', 'star'];
 /** What moves in a painting (data/ambient.js); the birds and stars of its sky are not there under the vault, petals fall only while something blooms, and over snow nothing flies that belongs to summer. */
 export const movesIn = (name, vaulted, now = SUMMERTIME) => (AMBIENT[name] ?? []).filter(({ kind, petal }) => !(vaulted && HEAVENLY.includes(kind)) && !(petal && fadedIn(now) > 0.5) && !(isWinter(now.light) && SUMMERLY.includes(kind)));
 
-// The paintings of a place as numbers: the one for a window held upright first, then the one for tablets and desktops.
+/** The paintings of a place with their numbers, as many as are there. */
 async function paintingsOf(id) {
-    const names = PLACES[id]?.wide ? [id, `${id}-wide`] : [id];
-    return (await Promise.all(names.map(async (name) => { const numbers = await bodyNumbers(name); return numbers && { name, numbers }; }))).filter(Boolean);
+    return (await Promise.all(paintingsNamed(id).map(async (name) => { const numbers = await bodyNumbers(name); return numbers && { name, numbers }; }))).filter(Boolean);
 }
 /** Which of them covers what the window sees (cover.js). known: [{ numbers }], the upright one first. -> one of them */
 export const bestFor = (known, sees) => known[covered(known.map(({ numbers }) => leastOf(numbers, sees)), sees).index];

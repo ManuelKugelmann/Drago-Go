@@ -13,6 +13,13 @@ const LAWNS = new Set(['pitch', 'track', 'playground', 'zoo', 'theme_park']);
 const RUNNING = new Set(['river', 'stream', 'canal', 'ditch', 'drain']); // classes of the layer water; the layer waterway runs always
 const WET = ['river', 'water'];
 const NEAR_M = 25, ROUND = 8; // so far around the dragon, at so many spots
+const MEADOWS = ['meadow', 'meadow-valley', 'meadow-trees', 'meadow-peaks'], PATCH = [0.003, 0.0045]; // degrees to the north and to the east, some 300 m
+
+/** Which of the meadows lies there: told by the spot alone, so a dragon that is met again stands in the same one, and nothing of it is kept. Beside each patch of land lies another one. */
+export function meadowAt(lat, lon) {
+    const [north, east] = [lat, lon].map((degrees, i) => Math.floor(degrees / PATCH[i])), many = MEADOWS.length;
+    return MEADOWS[(((north + 2 * east) % many) + many) % many];
+}
 
 /** Water that stands (a lake, a pond) or water that runs: the lake under its waterfall, or the bank of a river. A stream that ends in a lake is a lake there; a moor is as low and green as a bank. */
 function waterOf(pile) {
@@ -51,7 +58,7 @@ export const inHollow = (scene) => (VAULT[scene] ? BELOW + scene : scene);
 export function sceneAt(view, lat, lon, below = false) {
     const frame = createFrame({ lat, lon }), around = Array.from({ length: ROUND }, (_, i) => (i / ROUND) * 2 * Math.PI).map((turn) => frame.toPlace(NEAR_M * Math.cos(turn), NEAR_M * Math.sin(turn)));
     const under = (spot) => { const pile = view.under(spot.lat, spot.lon); return below ? aboveRock(pile) : pile; };
-    const scene = sceneOf(under({ lat, lon }), around.map(under), below);
+    const like = sceneOf(under({ lat, lon }), around.map(under), below), scene = like === 'meadow' ? meadowAt(lat, lon) : like;
     return below ? inHollow(scene) : scene;
 }
 
