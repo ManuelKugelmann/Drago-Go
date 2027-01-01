@@ -1,0 +1,1 @@
+var e=[-.8,.75,-.3,.55,-.6],t=[.35,-.7,.75,-.3,.5,-.75,.2],n=.2,r=3,i=(e,t)=>(e+1)*t%1*2-1;function a(a,o){let s=Math.floor(a/o),c=a%o;return{x:.8*e[s%e.length]+n*i(a,.618),y:.8*t[c%t.length]+n*i(a,.414),tilt:r*i(a,.732)}}var o=(e,t)=>{let{x:n,y:r,tilt:i}=a(e,t);return`--x:${n.toFixed(2)};--y:${r.toFixed(2)};--tilt:${i.toFixed(1)}deg`};export{o as t};
