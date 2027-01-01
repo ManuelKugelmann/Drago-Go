@@ -20,3 +20,15 @@ test('whoever wears a painted frame has its tone as the ground', () => {
     }
     assert.ok(worn > 5, `${worn}`); // the rules above are still found
 });
+
+test('a picture of its own that fills a box in nine pieces has a ground under it, too', () => {
+    let found = 0;
+    for (const file of readdirSync(SRC, { recursive: true }).filter((name) => name.endsWith('.css'))) {
+        for (const [, selector, rule] of read(file).replace(/\/\*[^]*?\*\//g, '').matchAll(/([^{}]*)\{([^{}]*)\}/g)) {
+            if (!/border-image: url\([^)]*\)[^;]* fill/.test(rule)) continue;
+            assert.match(rule, /background(-color)?: (?!none|transparent)/, `${file}: ${selector.trim()}`);
+            found += 1;
+        }
+    }
+    assert.ok(found > 8, `${found}`);
+});

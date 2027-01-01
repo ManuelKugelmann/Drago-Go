@@ -1,15 +1,15 @@
 /* "Aufräumhöhle": a shelf of planks against the wall of a store in the rock, crates on the floor before it. --unit: px of one place. */
-.tidy { --wood: #8b5f38; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; flex: 1; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tidy { --wood: #8b5f38; --crate: url(/art/boards/crate.webp) center / calc(100% - 2px) calc(100% - 2px) no-repeat; /* the crate once more, whole, under the one drawn in nine pieces: it closes the thin lines where the pieces of the picture meet */ display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; flex: 1; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
 .tidy-wall { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
 /* it stands on the stone floor: a narrow dark foot under it and a soft shadow to the right, away from the lamp */
 .tidy-shelf { position: relative; padding: 9px 9px 0 34px; box-shadow: 24px 11px 5px -20px rgb(8 6 10 / 0.75), 34px 36px 18px -24px rgb(8 6 10 / 0.8); }
 .tidy-board { position: relative; display: flex; align-items: flex-end; margin-bottom: 13px; background: rgb(46 28 18 / 0.5); box-shadow: inset 0 7px 9px -3px rgb(20 10 8 / 0.55); }
 /* its two posts, behind the boards */
-.tidy-shelf::before, .tidy-shelf::after { content: ''; position: absolute; top: 0; bottom: -3px; width: 9px; border: 0 solid transparent; border-image: url(/art/kit/board.webp) 26 24 30 24 fill / 5px 3px stretch; filter: brightness(0.62); }
+.tidy-shelf::before, .tidy-shelf::after { content: ''; position: absolute; top: 0; bottom: -3px; width: 9px; border: 0 solid transparent; border-image: url(/art/kit/board.webp) 26 24 30 24 fill / 5px 3px stretch; background: linear-gradient(#c49c67 0 0) center / calc(100% - 2px) calc(100% - 2px) no-repeat; filter: brightness(0.62); }
 .tidy-shelf::before { left: 27px; }
 .tidy-shelf::after { right: 0; }
 /* the plank under it, a little longer than what stands on it */
-.tidy-board::after { content: ''; position: absolute; z-index: 0; left: -7px; right: -7px; top: 100%; height: 13px; border: 0 solid transparent; border-image: url(/art/kit/board.webp) 26 24 30 24 fill / 4px 6px stretch; filter: brightness(0.86); }
+.tidy-board::after { content: ''; position: absolute; z-index: 0; left: -7px; right: -7px; top: 100%; height: 13px; border: 0 solid transparent; border-image: url(/art/kit/board.webp) 26 24 30 24 fill / 4px 6px stretch; background: linear-gradient(#c49c67 0 0) center / calc(100% - 6px) calc(100% - 4px) no-repeat; filter: brightness(0.86); }
 .tidy-plate { position: absolute; right: calc(100% + 6px); bottom: 0; min-width: 26px; box-sizing: border-box; padding: 3px 3px; border: 0 solid transparent; border-image: url(/art/boards/strip-1.webp) 30 40 fill / 7px 8px stretch; background: #dcc79c content-box; color: #37261a; font: 700 17px/1.1 var(--lettering); text-align: center; font-variant-numeric: lining-nums; }
 .tidy-long { padding-left: 56px; }
 .tidy-long .tidy-plate { padding-inline: 4px; font-size: 14px; white-space: nowrap; }
@@ -23,7 +23,7 @@
 .tidy-crate b { position: relative; z-index: 2; padding: 1px 5px 2px; border-radius: 5px; background: #f3e6c8; color: #37261a; font: 700 15px/1.1 var(--lettering); font-variant-numeric: lining-nums; box-shadow: 0 1px 2px rgb(30 16 8 / 0.6); white-space: nowrap; }
 /* it stands in the shelf: open, one sees what is in it, thing by thing */
 .tidy-rows .stands { background: var(--thing) 0 0 / var(--unit) var(--unit), #5d3d25; }
-.tidy-whole .stands { border: 0 solid transparent; border-image: url(/art/boards/crate.webp) 14 30 14 30 fill / 5px 11px stretch; }
+.tidy-whole .stands { border: 0 solid transparent; border-image: url(/art/boards/crate.webp) 14 30 14 30 fill / 5px 11px stretch; background: var(--crate); }
 .tidy-rows .stands::after { content: ''; position: absolute; inset: 0; border: 2px solid var(--wood); border-radius: 3px; box-shadow: inset 0 0 5px rgb(25 12 6 / 0.75), 0 0 0 1px #3a2418; }
 .tidy-small .stands { background: #7d5836; }
 .stands.wide { z-index: 3; }
@@ -35,7 +35,7 @@
 .game .tidy-gap:is(.lit, :focus-visible) { border: 2px solid #ffd66b; border-image: none; background: rgb(255 214 107 / 0.26); }
 
 .tidy-floor { flex: none; width: fit-content; max-width: 100%; box-sizing: border-box; min-height: 66px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 6px 8px; padding: 4px 0 6px; }
-.game .loose { min-width: 58px; min-height: 52px; height: 54px; margin: 0; padding: 0 4px; border: 0 solid transparent; border-image: url(/art/boards/crate.webp) 14 30 14 30 fill / 6px 13px stretch; background: none; box-shadow: none; filter: drop-shadow(0 4px 3px rgb(18 10 8 / 0.55)); touch-action: none; cursor: grab; }
+.game .loose { min-width: 58px; min-height: 52px; height: 54px; margin: 0; padding: 0 4px; border: 0 solid transparent; border-image: url(/art/boards/crate.webp) 14 30 14 30 fill / 6px 13px stretch; background: var(--crate); box-shadow: none; filter: drop-shadow(0 4px 3px rgb(18 10 8 / 0.55)); touch-action: none; cursor: grab; }
 .game .loose b { font-size: 19px; }
 .game .loose.chosen { translate: 0 -7px; filter: drop-shadow(0 10px 5px rgb(18 10 8 / 0.5)) brightness(1.12); }
 .game .loose.lifted { z-index: 5; pointer-events: none; }
