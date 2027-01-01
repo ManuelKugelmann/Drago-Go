@@ -8,3 +8,4 @@
 .free-tool.held > img { rotate: -24deg; translate: 0 -10px; }
 .free-tool > span { padding: 2px 8px; border-radius: 3px; background: var(--paper); box-shadow: var(--boxed); color: var(--ink); font-size: 14px; white-space: nowrap; }
 .free-metres { position: absolute; left: 0; top: 0; margin: -12px 0 0 -20px; width: 40px; text-align: center; font-weight: 700; font-size: 17px; color: #fff6dc; text-shadow: 0 0 3px #3b2a14, 0 1px 3px #3b2a14, 0 0 6px #3b2a14; pointer-events: none; }
+@media (max-height: 480px) and (orientation: landscape) { .free > .farm-seeds { right: 8px; left: auto; } }
