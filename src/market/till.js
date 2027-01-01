@@ -4,6 +4,7 @@ import { element } from '../base/dom.js';
 import { thingPicture } from '../clear/material.js';
 import { GOODS, MARKET } from '../data/market.js';
 import { coinThing } from '../games/coins.js';
+import { reply } from '../kit/reply.js';
 import { euros } from '../tasks/money.js';
 
 const MOST = 12; // pieces that lie on the tray
@@ -28,6 +29,7 @@ export function createTill({ kinds, onSell, onHelp, onPay, onBack }) {
     tray.append(lies);
     box.append(...kinds.map((cents) => { const button = money(cents, 'market-coin'); button.addEventListener('click', () => { if (!locked) lay(cents); }); return button; }));
     box.style.setProperty('--columns', kinds.length / 2);
+    reply(done);
     done.addEventListener('click', () => { if (!locked && laid.length) onPay(laid); });
     node.append(purse, basket, goods, tray, box, done);
 

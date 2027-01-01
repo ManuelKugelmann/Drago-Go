@@ -5,7 +5,7 @@ import { openPhoto } from '../ar/photo.js';
 import { openRoom } from '../ar/room/room.js';
 import { calm } from '../calm.js';
 import { BOOK_TEXT } from '../data/bookLands.js';
-import { BOOK_CAMERA, BOOK_LEAVES } from '../data/bookLeaves.js';
+import { BOOK_LEAVES } from '../data/bookLeaves.js';
 import { BOOK_NATURE } from '../data/bookNature.js';
 import { discoveries } from '../data/explore.js';
 import { ROOM_TEXT } from '../data/room.js';
@@ -81,7 +81,7 @@ export function bringNear(screen, sheet, entry, crystals, onClose) {
     function printThings() {
         [...row.children].forEach((one, n) => hangPrint(one, `things/crystal-${(n % CRYSTALS) + 1}`, { fine: FINE, shade: n >= entry.crystals, missing: '◆' }));
         const [camera, shelf] = things.querySelectorAll('.book-thing');
-        if (camera) hangPrint(camera, BOOK_CAMERA.art, { fine: FINE, part: BOOK_CAMERA.part, missing: '📷' });
+        if (camera) hangPrint(camera, 'things/camera', { fine: FINE, missing: '📷' });
         if (shelf) hangPrint(shelf, 'things/toy-tidy', { fine: FINE });
     }
     const place = () => {

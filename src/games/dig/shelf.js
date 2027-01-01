@@ -5,6 +5,7 @@ import { calm } from '../../calm.js';
 import { DIG_FINDS, DIG_PLACES, DIG_TEXT as TEXT } from '../../data/dig.js';
 import { fitWords } from '../../fit-words.js';
 import { brushArrow } from '../../kit/brush-arrow.js';
+import { reply } from '../../kit/reply.js';
 import { leaves, turnPage, wipeToTurn } from '../../page-turn.js';
 import { hangPainting } from '../place.js';
 import { findSvg } from './finds.js';
@@ -94,6 +95,7 @@ export function openShelf(screen, { known, grade }, shut) {
     wipeToTurn(page, turn);
     const watcher = new ResizeObserver(fold), store = hangPainting($('.dig-store'), 'game-tidy', calm());
     store.ready?.finally(() => $('.dig-store').classList.add('seen'));
+    reply($('.dig-shelf-shut'));
     $('.dig-shelf-shut').addEventListener('click', () => { watcher.disconnect(); store.stop(); shelf.remove(); screen.classList.remove('shelved'); frame.classList.remove('game-strips'); shut(); });
     screen.classList.add('shelved');
     frame.classList.add('game-strips'); // held sideways the shelf has strips at top and bottom (dig.css), the digging keeps its column

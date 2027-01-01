@@ -20,7 +20,7 @@ export function pressed(picture, width, height, { fine = 1, engraved = 1, shade 
     return print;
 }
 
-/** The same out of a file, put into a node that has a size of its own, as large as fits there. part: its field, where the file is a table (unpacked.js); missing: what is written there without the file. -> resolves when it is there or cannot be */
-export function hangPrint(node, name, { part = null, missing = '', ...how } = {}) {
-    return Promise.all([unpacked(artPath(name), Infinity, part), pressReady()]).then(([picture]) => { if (node.clientWidth) node.replaceChildren(pressed(picture, node.clientWidth, node.clientHeight, how)); letGo(picture); }, () => { node.textContent = missing; });
+/** The same out of a file, put into a node that has a size of its own, as large as fits there. missing: what is written there without the file. -> resolves when it is there or cannot be */
+export function hangPrint(node, name, { missing = '', ...how } = {}) {
+    return Promise.all([unpacked(artPath(name)), pressReady()]).then(([picture]) => { if (node.clientWidth) node.replaceChildren(pressed(picture, node.clientWidth, node.clientHeight, how)); letGo(picture); }, () => { node.textContent = missing; });
 }

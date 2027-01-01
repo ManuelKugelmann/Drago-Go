@@ -1,9 +1,7 @@
 // The press of the dragon book (src/book/press/): what it is told about a picture before it prints it. What the prints look like is seen in the page only.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { INK, PAPER, rangeOf } from '../src/book/press/tones.js';
-import { BOOK_CAMERA } from '../src/data/bookLeaves.js';
 
 const grey = (...tones) => new Uint8ClampedArray(tones.flatMap((tone) => [tone, tone, tone, 255]));
 
@@ -28,10 +26,4 @@ test('a misty picture stays misty: its tones are not torn apart', () => {
 test('ink is dark on the paper', () => {
     const light = ([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b;
     assert.ok(light(PAPER) - light(INK) > 0.7);
-});
-
-test('the camera lies where the book looks for it', () => {
-    const kit = JSON.parse(readFileSync(new URL('../public/art/kit/kit.json', import.meta.url), 'utf8')), text = JSON.stringify(kit), { camera } = Object.values(kit).find((one) => one?.camera) ?? kit, [column, row] = BOOK_CAMERA.part;
-    assert.ok(camera, text.slice(0, 80));
-    assert.deepEqual([camera.x, camera.y], [column * camera.width, row * camera.height]);
 });
