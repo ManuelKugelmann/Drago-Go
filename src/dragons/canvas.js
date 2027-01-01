@@ -84,6 +84,7 @@ export function dragonStripSteps(dragon, size, options) {
  * options.sights: [{ x, y }], what stands about, seen from its eyes as in `look`: what the child works with, another dragon, a fire. It glances there now and then and comes back to the child; nothing has to be told again.
  * From behind it looks round at the child over its shoulder by itself, and while nothing is asked of it it shifts its weight, shakes its head, lets the end of its tail flick; with `lively` it also sniffs, preens and stretches (data/dragonIdles.js).
  * options.lively: standing about and content it plays by itself now and then ('play'), not while it talks, eats, walks or watches a finger.
+ * options.posed: false: it stands or sits as it does by nature and takes no posture (data/dragonPostures.js), where its head has to stay in its place.
  * options.mouth: 0 (shut) .. 1 (wide open), as often as a voice is measured; null: the mouth moves by itself again ('talk', eating, yawning).
  * options.sun: [right, up, towards the child], where the light of the place comes from; left out: from the upper left, as it is painted.
  * options.place: { name, much: 0..1 } of the painted place it stands in (data/surroundings.js): a dragon drawn from its 3D form has the colours on its shaded sides that its ground, its sky and what lies behind it throw back.

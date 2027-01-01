@@ -97,7 +97,7 @@ export const stillFrame = (look) => ({ ...still(cellFor(look), moodOf(look?.mood
 /** A frame of a 3D form at rest: awake and seen from the side it looks at the child, as in the pictures of its kind (stand-in.js). */
 export const lookingOut = (frame) => (frame.cell === 'sleep' || frame.view !== 'side' ? frame : { ...frame, ahead: true, gaze: { eye: [HOME, 0], head: [HOME, 0] } });
 
-/** look: { mood, pose, facing, look: 'child', { x, y } or null, sights: things it glances at, lively: it plays by itself now and then }. chance: () => 0..1, decides when it blinks. */
+/** look: { mood, pose, facing, look: 'child', { x, y } or null, sights: things it glances at, lively: it plays by itself now and then, posed: false if it shall take no posture }. chance: () => 0..1, decides when it blinks. */
 export function createMotion(look, chance) {
     const cell = cellFor(look);
     return { look: { ...look }, mood: { ...moodOf(look.mood) }, fades: createFades(), body: PLAIN, chance, posed: true, cell, next: cell, swap: 1, line: null, side: facingOf(look)[1], view: 'side', turned: 0, stands: null, views: false, heads: false, ahead: 0, breath: chance() * TAU, wag: chance() * TAU, sway: chance() * TAU,
@@ -209,7 +209,7 @@ function stepPosture(motion, dt) {
     if (!motion.postured) return;
     const { look, cell, alive } = motion, busy = motion.eat > 0 || motion.cheer > 0 || Boolean(motion.turn) || motion.yawn > 0 || motion.felt.much > 0 || Boolean(morphAt(motion.line ?? 0));
     const kind = cell === 'stand' ? (motion.body.fours ? 'fours' : 'stand') : cell === 'sit' ? 'sit' : null; // one that sits because it is hungry holds its belly
-    const free = Boolean(kind) && cell === cellFor(look) && motion.view === 'side' && !busy && !motion.quiet && !motion.walking && CONTENT.has(look.mood) && !(alive.small && IDLES[alive.small.name].far && !motion.postured.now);
+    const free = Boolean(kind) && look.posed !== false && cell === cellFor(look) && motion.view === 'side' && !busy && !motion.quiet && !motion.walking && CONTENT.has(look.mood) && !(alive.small && IDLES[alive.small.name].far && !motion.postured.now);
     stepPostured(motion.postured, { kind, free, turns: turning(alive), side: Math.cos(alive.heading ?? 0) < 0 ? -1 : 1, fours: motion.body.fours, lively: Boolean(look.lively), busy: motion.talk > 0 || motion.voice !== null || Boolean(motion.nod) || Boolean(motion.target) || Boolean(look.look && look.look !== 'child'), spared: motion.spared }, dt);
 }
 
