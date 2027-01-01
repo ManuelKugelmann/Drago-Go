@@ -111,7 +111,10 @@ const VERBS = Object.entries(TABLE).flatMap(([from, rows]) => rows.split('\n').m
     return { from: Number(from), word, withS, withIng, past, third, wrong, sentence: `${sentence} (${word})`, series: `${word}, ${past}, ${third}` };
 }));
 
-export const IRREGULAR_PASTS = VERBS.map(({ from, word, past, third, wrong, series }) => ({ from, to: lastOf(from), word, forms: [past, wrong[0], wrong[1] ?? third], series }));
+// A past with an ending too many, as learners say it. Beside the other wrong forms only the past has its own vowel, and could be told by that alone. None of them is a word (sawed and founded are).
+const OVERDONE = new Map('go wented, eat ated, come camed, take tooked, give gaved, write wroted, run ranned, know knewed, think thoughted, tell tolded, bring broughted, teach taughted, stand stooded, catch caughted, grow grewed, throw threwed, win wonned, understand understooded, sell solded, get gotted, become becamed, shake shooked, blow blewed, forgive forgaved, overcome overcamed, withdraw withdrewed, withstand withstooded, keep kepted, sleep slepted, sit satted, hold helded, fly flewed, buy boughted'.split(', ').map((pair) => pair.split(' ')));
+
+export const IRREGULAR_PASTS = VERBS.map(({ from, word, past, third, wrong, series }) => ({ from, to: lastOf(from), word, forms: [past, wrong[0], OVERDONE.get(word) ?? wrong[1] ?? third], series }));
 
 // The other way round: which verb a past belongs to. Not where the past looks like a verb itself (read, cut); beside it stand the verbs of the same classes that look most like it.
 const looksLike = (past, verb) => [...new Set(verb)].filter((letter) => past.includes(letter)).length + (verb[0] === past[0] ? 2 : 0);
@@ -125,7 +128,7 @@ export const IRREGULAR_BACK = BACK.map(({ more, ...item }) => ({
 
 // In a sentence: beside the past stand the third form and the verb itself, or a wrong form where these are no others.
 export const IRREGULAR_TOLD = VERBS.map(({ from, word, past, third, wrong, withS, series }) => ({
-    from, to: lastOf(from), word, text: `${TOLD_OF.get(word)} (${word})`, forms: [past, ...[...new Set([third, word, ...wrong, withS])].filter((form) => form !== past).slice(0, 2)], series, set: 'told',
+    from, to: lastOf(from), word, text: `${TOLD_OF.get(word)} (${word})`, forms: [past, ...[...new Set([...(OVERDONE.has(word) ? [OVERDONE.get(word)] : []), third, word, ...wrong, withS])].filter((form) => form !== past).slice(0, 2)], series, set: 'told',
     asks: 'Welches Wort passt?  {text}', hint: 'Es ist schon vorbei. Sprich die Reihe: {begins}, …, …', why: '„{full}“ Merk dir die Reihe: {series}.',
 }));
 

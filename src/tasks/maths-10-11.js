@@ -54,7 +54,10 @@ export function manyZeros(random) {
         const near = integer(random, 1, 6), far = integer(random, near + 3, 9), [low, right] = pick(random, [[-b, a], [-b, a], [near, far], [-far, -near]]); // on both sides of 0, or both on one: then the largest is not the one with the minus
         return tapped(random, `f(x) = ${shuffled(random, [low, right]).map(bracket).join(' · ')};  größte Nullstelle = ?`, whole(right), [whole(low), whole(-low === right ? right + 1 : -low), whole(-right)], `Ein Faktor muss 0 sein: x = ${whole(low)} oder x = ${whole(right)}.`, zerosFigure(low, right));
     }
-    if (way === 1) return typed(`f(x) = x² ${MINUS} ${a + 1}x;  größte Nullstelle`, a + 1, `x ausklammern: x · (x ${MINUS} ${a + 1}). Also x = 0 oder x = ${a + 1}.`, zerosFigure(0, a + 1));
+    if (way === 1) { // with a plus the other zero lies below 0, so 0 is the largest
+        const n = a + 1, plus = integer(random, 0, 2) === 0, term = plus ? pick(random, [`x² + ${n}x`, `${n}x + x²`]) : pick(random, [`x² ${MINUS} ${n}x`, `${MINUS}${n}x + x²`]);
+        return typed(`f(x) = ${term};  größte Nullstelle`, plus ? 0 : n, `x ausklammern: x · (x ${plus ? '+' : MINUS} ${n}). Also x = 0 oder x = ${plus ? MINUS : ''}${n}.`, plus ? zerosFigure(-n, 0) : zerosFigure(0, n));
+    }
     const [first, second] = [integer(random, 2, 4), integer(random, 2, 4)];
     return typed(`f(x) = x${'⁰¹²³⁴'[first]} · ${bracket(a)}${'⁰¹²³⁴'[second]};  Grad`, first + second, `Beim Malnehmen zählst du die Hochzahlen zusammen: ${first} + ${second} = ${first + second}.`);
 }

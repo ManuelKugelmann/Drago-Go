@@ -107,7 +107,7 @@ export const FITTING_STEPS = {
     radians: [[/in Grad/, 1], [/Bogen =/, 2], [ELSE, 0]],
     rootPower: [[/−/, 1], [ELSE, 0]],
     solids: [[/Kugel/, 1], [ELSE, 0]],
-    manyZeros: [[/Grad/, 2], [/x² −/, 1], [ELSE, 0]],
+    manyZeros: [[/Grad/, 2], [/\dx/, 1], [ELSE, 0]],
     waves: [[/Periode/, 1], [ELSE, 0]],
     // 11 to 13
     asymptotes: [[/waagrechte/, 1], [ELSE, 0]],
