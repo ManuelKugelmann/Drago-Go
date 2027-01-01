@@ -26,7 +26,7 @@ function placesIn(list, { hip, turns }, heading) {
 }
 const RIGS = Object.values(KIND_FORMS).map((name) => [name, JSON.parse(readFileSync(new URL(`../public/art/dragons/form/${name}-coarse.json`, import.meta.url)))]);
 /** -> every moment of a turn from 0 to goal: { heading, pivot, up } */
-function turned(goal, { speed = 4.8, dt = 1 / 60, seconds = 2 } = {}) {
+function turned(goal, { speed = 4, dt = 1 / 60, seconds = 2 } = {}) {
     const pivot = createPivot(), seen = [];
     let heading = 0;
     stepPivot(pivot, { from: 0, to: 0, goal: 0, free: true }, dt);
@@ -40,18 +40,18 @@ function turned(goal, { speed = 4.8, dt = 1 / 60, seconds = 2 } = {}) {
 }
 
 test('a foot that stands stays where it is while the body turns over it, on two legs and on four, and nothing jumps', () => {
-    for (const [name, rig] of RIGS) for (const fours of [false, true]) for (const [goal, speed] of [[2.5, fours ? 3.6 : 4.8], [-2.5, fours ? 3.6 : 4.8], [0.56, 1.5]]) {
+    for (const [name, rig] of RIGS) for (const fours of [false, true]) for (const [goal, speed] of [[2.5, fours ? 3.4 : 4], [-2.5, fours ? 3.4 : 4], [0.56, 1.5]]) {
         const list = bonesOf(rig.bones), rest = { at: Object.fromEntries(list.map(({ key, at }) => [key, at])), tip: rig.sockets.tailTip.at, wings: rig.wings, fours }, own = `${name}, ${fours ? 'four' : 'two'} legs, round by ${goal}`;
         const seen = turned(goal, { speed }), places = seen.map(({ heading, pivot }) => placesIn(list, poseOf(rest, 'stand', 0, { breath: 0, pivot: pivot && { L: { ...pivot.L, near: 1 }, R: { ...pivot.R, near: 1 } } }), heading));
         for (const [foot, key, other] of [[0, 'hind4L', 'fore3R'], [1, 'hind4R', 'fore3L']]) for (const bone of fours ? [key, other] : [key]) {
             let down = null;
             for (let i = 0; i < seen.length; i++) {
                 const { place } = places[i][bone];
-                if (i) assert.ok(Math.hypot(...place.map((value, k) => value - places[i - 1][bone].place[k])) < 0.1, `${own}: ${bone} jumps at ${i}`);
+                if (i) assert.ok(Math.hypot(...place.map((value, k) => value - places[i - 1][bone].place[k])) < (Math.abs(goal) > 1 ? 0.09 : 0.035), `${own}: ${bone} jumps at ${i}`);
                 if (seen[i].up === foot) { down = null; continue; }
                 down ??= place;
                 const slides = Math.hypot(place[0] - down[0], place[2] - down[2]);
-                assert.ok(slides < (Math.abs(goal) > 1 ? 0.065 : 0.05), `${own}: ${bone} slides ${slides.toFixed(3)} at ${i}`);
+                assert.ok(slides < (Math.abs(goal) > 1 ? 0.05 : 0.02), `${own}: ${bone} slides ${slides.toFixed(3)} at ${i}`);
             }
         }
     }
@@ -59,7 +59,7 @@ test('a foot that stands stays where it is while the body turns over it, on two 
 
 test('one foot after the other goes up, and at the end both are under it', () => {
     for (const goal of [3, -3, 1, 0.5, 0.25, 0.1]) {
-        const seen = turned(goal, { speed: Math.abs(goal) > 1 ? 4.8 : 1.5 }), steps = seen.filter(({ up }, i) => up !== null && up !== seen[i - 1]?.up).length;
+        const seen = turned(goal, { speed: Math.abs(goal) > 1 ? 4 : 1.5 }), steps = seen.filter(({ up }, i) => up !== null && up !== seen[i - 1]?.up).length;
         assert.ok(seen.some(({ pivot }) => pivot?.L.up > 0) && seen.some(({ pivot }) => pivot?.R.up > 0), `both step for ${goal}`);
         assert.ok(seen.every(({ pivot }) => !pivot || !pivot.L.up || !pivot.R.up), `never both are up, for ${goal}`);
         assert.ok(steps >= 2 && steps <= 7, `${steps} steps for ${goal}`);
