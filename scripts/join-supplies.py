@@ -136,7 +136,7 @@ def planks():
 def hay():
     """A bale of single stalks in the colours of our painted haystack."""
     p = Picture(236, 156); x, y = p.grid(); rng = np.random.default_rng(21)
-    paint = np.asarray(Image.open(ART / 'encounter/haystack.webp').convert('RGB').crop((110, 170, 310, 290))).reshape(-1, 3).astype(np.float32)
+    paint = np.asarray(Image.open(ART / 'encounter/haystack.webp').convert('RGB').crop((90, 120, 290, 240))).reshape(-1, 3).astype(np.float32)
     paint = paint[np.argsort(paint.sum(1))]; straw = np.array((206, 168, 96), np.float32)
     pick = lambda low, high: paint[int(rng.uniform(low, high) * (len(paint) - 1))] * 0.55 + straw * 0.45
     face, body = np.zeros((*x.shape, 3), np.float32), np.zeros(x.shape, np.uint8)

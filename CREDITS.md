@@ -58,6 +58,7 @@ Drawn or painted by code in this repository (one line each, so that two changes 
 - where snow lies on the meadow, the mountain and in the forest, `public/art/deep/{meadow,mountain,forest}*-shape.webp`: `scripts/snow_faces.py`, out of those paintings
 - the berry tub of the town in snow, `public/art/encounter/berry-tub-snow.webp`: `scripts/snow-bush.py tub`, the painted tub of that place with the snow bush in it
 - the well of the town in snow, `public/art/encounter/well-snow.webp`: `scripts/snow-bush.py well`, out of `encounter/well.webp`; well and berry tub have their tones from `scripts/town-things.py`
+- the haystack of meadow and field, `public/art/encounter/haystack.webp`: drawn by `scripts/draw-haystack.py`, stalk by stalk
 - the haystack of meadow and field in snow, `public/art/encounter/haystack-snow.webp`: `scripts/snow-bush.py hay`, out of `encounter/haystack.webp`
 - the green bush of the forest and the mountain in snow, `public/art/encounter/bush-snow.webp`: `scripts/snow-bush.py bush`, out of `encounter/bush.webp`
 - the mossy boulder of the meeting places in snow, `public/art/encounter/rock-snow.webp`: `scripts/snow-bush.py rock`, out of `encounter/rock.webp`
