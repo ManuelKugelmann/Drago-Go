@@ -65,6 +65,6 @@ export function endOfLine(random) {
             { say: `${parting[1]} Und dieses Wort?`, ...ask(a), help: 'Sprich es langsam und klatsch mit.' },
             { say: `${tight[1]} Und hier?`, ...ask(b), help: 'Diese Buchstaben klingen zusammen wie einer. Lass sie beieinander.' },
         ],
-        alone: { ...ask(random() < 0.5 ? a : b), help: 'Denk an die Regel: Welche Buchstaben trennt man, und welche bleiben zusammen?' },
+        alone: { ...ask(random() < 0.5 ? a : b), help: 'Denk an die Regel: Welche Buchstaben trennt man, und welche bleiben zusammen?', helped: { words: [['Kis*-*sen', 'Kof*-*fer'], ['Lü*-*cke', 'Tü*-*cher']] } },
     };
 }

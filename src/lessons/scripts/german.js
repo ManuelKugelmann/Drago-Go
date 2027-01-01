@@ -31,17 +31,18 @@ const THINGS = /^(der|die|das|ein|eine) \S+ (vogel|auto|baum|katze|sonne|spiel|b
 const AMIDST = CAPITALS_WITHIN.filter(({ text, rule }) => rule === 'capitalAnywhere' && /^(der|die|das|den|ein|eine|einen|mein|dein|unsere) /.test(text)); // not always the last word
 const CLAPPED = SYLLABLES.map(({ word, parts }) => ({ word, parts: parts.split('-') })).filter(({ parts }) => parts.length > 1);
 const big = (word) => word[0].toUpperCase() + word.slice(1);
+const LARGE = { words: [['der *H*und', 'das *H*aus'], ['die *B*lume', 'ein *K*ind']] };
 /** Nouns are written large: whoever finds the noun behind "der, die, das" knows it. */
 export function largeLetter(random) {
     const one = pick(random, CAPITALS.filter(({ text }) => THINGS.test(text))), { text, forms: [noun, ...others] } = pick(random, AMIDST), [first, middle, last] = one.text.split(' '), a = { first, middle, noun: last };
     return {
         key: one.text,
         steps: [
-            { say: 'Nomen schreibt man groß: Dinge, Tiere, Menschen, auch Gefühle wie die Angst.', draw: { words: [['der *H*und', 'das *H*aus'], ['die *B*lume', 'ein *K*ind']] }, once: true },
+            { say: 'Nomen schreibt man groß: Dinge, Tiere, Menschen, auch Gefühle wie die Angst.', draw: LARGE, once: true },
             { say: 'Welches Wort ist hier das Nomen?', draw: { words: [[one.text]] }, line: 'Nomen: _', answer: a.noun, wrong: [a.first, a.middle], help: `Lies „${a.first} ${a.middle} …“ und frag: Wer oder was?` },
             { say: 'Also bekommt es einen großen Anfangsbuchstaben. Wie ist alles richtig geschrieben?', line: '_', answer: `${a.first} ${a.middle} ${big(a.noun)}`, wrong: [`${a.first} ${big(a.middle)} ${a.noun}`, `${a.first} ${big(a.middle)} ${big(a.noun)}`], help: 'Nur das Nomen wird groß. Die Wörter davor bleiben klein.' },
         ],
-        alone: { line: `… ${text} …\n_`, answer: big(noun), wrong: others.map(big), say: 'Ganz allein: Welches Wort wird groß?', help: 'Es ist nicht immer das letzte. Frag: Wer oder was?' },
+        alone: { line: `… ${text} …\n_`, answer: big(noun), wrong: others.map(big), say: 'Ganz allein: Welches Wort wird groß?', help: 'Es ist nicht immer das letzte. Frag: Wer oder was?', helped: LARGE },
     };
 }
 
