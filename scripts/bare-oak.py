@@ -18,7 +18,7 @@ STEMS = [((194.5, 284), 0.0, 222, 21), ((187, 286), -0.66, 212, 11), ((203, 284)
 GROWTH = [(7, 0.17, 0.06, 0.62, 0.50, 0.60), (5, 0.20, 0.10, 0.56, 0.60, 0.62), (4, 0.22, 0.12, 0.50, 0.62, 0.70), (3, 0.20, 0.10, 0, 0, 0)]
 
 
-def grown(chance):
+def grown(chance, stems=STEMS):
     """-> [(level, [(x, y)], [half the width there])]"""
     shoots = []
 
@@ -38,7 +38,7 @@ def grown(chance):
         shoots.append((level, points, halves))
         for i, turned, far, turn in young:
             grow(points[i], turned, far, max(0.55, min(halves[i] * 1.0, halves[i - 1] * thick)), level + 1, turn, 1)
-    for start, way, length, half in STEMS:
+    for start, way, length, half in stems:
         grow(start, way, length, half, 0, chance.choice((-1, 1)), 3)
     return shoots
 
