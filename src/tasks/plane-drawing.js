@@ -35,7 +35,7 @@ export function drawPlane({ x, y, mirror, to, solved }) {
 const R = 64; // px; the numbers stand outside, so the red line never lies over one
 export function drawAngle({ degrees, left }) {
     const [mx, my] = [EDGE + R + 28, EDGE + R + 18], place = (turn, r) => { const angle = ((left ? 180 - turn : turn) * Math.PI) / 180; return [at(mx + r * Math.cos(angle)), at(my - r * Math.sin(angle))]; };
-    const strokes = Array.from({ length: 19 }, (_, n) => `M${place(n * 10, R).join(' ')}L${place(n * 10, R - (n % 3 ? 5 : 9)).join(' ')}`).join(''), numbers = [0, 30, 60, 90, 120, 150, 180].map((turn) => { const [x, y] = place(turn, R + (turn % 180 ? 13 : 15)); return text(x, turn % 180 ? y + 5 : y - 1, turn); }).join('');
+    const strokes = Array.from({ length: 37 }, (_, n) => `M${place(n * 5, R).join(' ')}L${place(n * 5, R - (n % 2 ? 3 : n % 6 ? 6 : 10)).join(' ')}`).join(''), numbers = [0, 30, 60, 90, 120, 150, 180].map((turn) => { const [x, y] = place(turn, R + (turn % 180 ? 13 : 15)); return text(x, turn % 180 ? y + 5 : y - 1, turn); }).join('');
     return [2 * mx, my + EDGE + 2, path(`M${mx - R} ${my}A${R} ${R} 0 0 1 ${mx + R} ${my}Z`, 'shape') + path(strokes) + numbers + path(`M${mx} ${my}L${place(0, R).join(' ')}`, 'leg') + path(`M${mx} ${my}L${place(degrees, R).join(' ')}`, 'pointer')];
 }
 

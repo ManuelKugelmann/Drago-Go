@@ -80,6 +80,7 @@ export const FITTING_STEPS = {
     boxPlot: [[/Spannweite/, 1], [ELSE, 0]],
     // 8 to 10
     poleLine: [[/waagrechte/, 1], [ELSE, 0]],
+    lineTerm: [[/Steigung/, 1], [ELSE, 0]],
     parabolaTerm: [[/\| −/, 1], [ELSE, 0]],
     parabolaUses: [[/schneiden/, 2], [/Zaun/, 0], [/Größte Höhe|Zahlen/, 1]],
     threeEquations: [[/ax²/, 2], [/x \+ z =/, 1], [ELSE, 0]],

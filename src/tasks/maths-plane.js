@@ -46,8 +46,8 @@ export function mirroredPoint(random) {
 }
 
 export function angleRead(random) {
-    const degrees = integer(random, 2, 16) * 10, left = integer(random, 0, 2) === 0, kind = degrees === 90 ? 'Das ist ein rechter Winkel' : `Er ist ${degrees < 90 ? 'kleiner' : 'größer'} als ein rechter Winkel`;
-    return showing(tapped(random, 'Wie groß ist der Winkel?', `${degrees}°`, [180 - degrees, degrees + 10, degrees - 10].map((one) => `${one}°`), `Eine Linie liegt auf der 0, die rote zeigt auf ${degrees}: ${degrees}°. ${kind}.`), { kind: 'angle', degrees, left });
+    const degrees = integer(random, 0, 2) ? integer(random, 2, 16) * 10 : integer(random, 2, 15) * 10 + 5, left = integer(random, 0, 2) === 0, kind = degrees === 90 ? 'Das ist ein rechter Winkel' : `Er ist ${degrees < 90 ? 'kleiner' : 'größer'} als ein rechter Winkel`;
+    return showing(tapped(random, 'Wie groß ist der Winkel?', `${degrees}°`, [180 - degrees, degrees + 10, degrees - 10].map((one) => `${one}°`), `Eine Linie liegt auf der 0, die rote zeigt ${degrees % 10 ? `mitten zwischen ${degrees - 5} und ${degrees + 5}` : `auf ${degrees}`}: ${degrees}°. ${kind}.`), { kind: 'angle', degrees, left });
 }
 
 const divisor = (a, b) => (b ? divisor(b, a % b) : a), fraction = (top, bottom) => { const by = divisor(top, bottom); return `${top / by}/${bottom / by}`; };

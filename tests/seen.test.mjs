@@ -115,6 +115,13 @@ const READ = {
             assert.equal(fits.length, 1, question);
             return (question.includes('senkrechte') ? `x = ${fits[0][0]}` : `y = ${fits[0][1]}`).replace('-', '−');
         }
+        const said = (number) => String(Math.round(number * 10) / 10).replace('-', '−').replace('.', ','), [first, last] = [points[0], points.at(-1)], steep = (last[1] - first[1]) / (last[0] - first[0]);
+        if (question.includes('Steigung')) return said(steep);
+        if (question.includes('schneidet')) return said(first[1] - steep * first[0]);
+        if (question.includes('Scheitel')) { // as far from it to the left as to the right: the same height; the arms leave the paper above or below it
+            const [low, high] = [Math.min, Math.max].map((end) => points.reduce((best, one) => (end(one[1], best[1]) === one[1] ? one : best))), top = Math.abs(high[1]) > Math.abs(low[1]) ? low : high;
+            return said(top[question.endsWith('x?') ? 0 : 1]);
+        }
         const scale = question.includes('Graphen') ? Math.PI / 2 : 1, fits = choices.filter((term) => points.every(([x, y]) => Math.abs(asFunction(term)(x * scale) - y) < 0.08));
         assert.ok(fits.length === 1 && points.length > 20, `${question} ${choices.join(' | ')}: ${fits.join(' | ')}`);
         return fits[0];
