@@ -21,7 +21,7 @@ test('where the room is low it is smaller, but never tiny: then there is none', 
 });
 
 test('in a taller picture it is taller by as much, if a share of it is given', () => {
-    const at = { x: 0.2, y: 0.55, high: 150, part: 0.2 }, phone = standOf(box(0, 100, 412, 600), at, words, room), tablet = standOf(box(0, 100, 412, 1000), at, words, { ...room, bottom: 1200 });
+    const at = { x: 0.4, y: 0.55, high: 150, part: 0.2 }, phone = standOf(box(0, 100, 412, 600), at, words, room), tablet = standOf(box(0, 100, 412, 1000), at, words, { ...room, bottom: 1200 });
     assert.ok(Math.abs(tallOf(phone) - 150) < 0.01 && Math.abs(tallOf(tablet) - 200) < 0.01);
 });
 
@@ -44,17 +44,24 @@ test('a hatchling is not shown tiny, and an old one no taller than its room', ()
 });
 
 test('it never stands before what the child picks up: there it stays away', () => {
-    const floor = box(0, 0, 1280, 800), at = { x: 0.4, y: 0.7, high: 200 }, clearOf = (crates) => standOf(floor, at, words, { ...room, right: 1280 }, 1, null, 0.55, crates);
+    const floor = box(0, 0, 1280, 800), at = { x: 0.4, y: 0.7, high: 200 }, clearOf = (crates) => standOf(floor, at, words, { ...room, right: 1280 }, 1, null, 0.68, crates);
     assert.ok(clearOf(box(30, 570, 530, 90)) && clearOf(box(30, 400, 300, 200)) && clearOf(box(700, 100, 500, 600))); // below its feet, behind it, before it
     assert.equal(clearOf(box(30, 500, 530, 200)), null);
 });
 
 test('it stays within the window with its wings, and none stands below its lower edge', () => {
-    const middleOf = (x, behind) => { const spot = standOf(box(0, 400, 412, 100), { x, high: 200 }, words, room, 1, null, behind); return spot.left + spot.width / 2; };
-    for (const [species, look] of [['frostling'], ['farnfluegel'], ['skystorm', { wings: 'large' }]]) assert.ok(middleOf(0.02, behindOf(species, look)) - 200 * behindOf(species, look) >= 0);
+    const spotAt = (x, behind) => standOf(box(0, 400, 412, 100), { x, high: 200 }, words, room, 1, null, behind), middleOf = (x, behind) => { const spot = spotAt(x, behind); return spot.left + spot.width / 2; };
+    for (const [species, look] of [['frostling'], ['farnfluegel'], ['skystorm', { wings: 'large' }]]) assert.ok(middleOf(0.02, behindOf(species, look)) - tallOf(spotAt(0.02, behindOf(species, look))) * behindOf(species, look) >= 0);
     assert.ok(behindOf('farnfluegel') > behindOf('frostling') && behindOf('skystorm', { wings: 'large' }) > behindOf('skystorm', { wings: 'small' }));
     assert.ok(middleOf(0.98) + 200 * 0.45 <= 412);
     assert.equal(standOf(box(0, 700, 412, 100), { x: 0.5, y: 1.2, high: 150 }, words, room), null);
+});
+
+test('near the left edge it is a little smaller rather than farther in, where its words and lamps hang', () => {
+    const at = (x, behind) => { const spot = standOf(box(0, 400, 412, 100), { x, high: 150 }, words, room, 1, null, behind); return [Math.round(tallOf(spot)), Math.round(spot.left + spot.width / 2)]; };
+    assert.deepEqual(at(0.3, 0.68), [150, 124]);
+    assert.deepEqual(at(0.235, 0.68), [136, 97]);
+    assert.deepEqual(at(0.1, 0.68), [128, 91]);
 });
 
 test('it says where its head is while it stands still: at its top, over its feet, half as large as it is tall, also when it is young', () => {

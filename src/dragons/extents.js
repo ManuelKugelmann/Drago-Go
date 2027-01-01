@@ -20,8 +20,8 @@ const at = (values, growth) => {
     return values[next - 1] + share * (values[next] - values[next - 1]);
 };
 
-/** How far the picture of a standing dragon that looks to the right reaches to the left of its feet, wing and tail, in its own heights: measured on all kinds and 56 wild ones. */
-export const behindOf = (species, look) => (look?.wings === 'large' || LONG_WINGED.includes(species) ? 0.67 : 0.55);
+/** How far the picture of a standing dragon that looks to the right reaches to the left of its feet, wing and tail, in its own heights: measured on live ones of 22 kinds for a minute, nine tenths of that time they keep within it. It is half turned to the child then, and its wing reaches farther than from the side. */
+export const behindOf = (species, look) => (look?.wings === 'large' || LONG_WINGED.includes(species) ? 0.77 : 0.68);
 const LONG_WINGED = ['farnfluegel'];
 
 /** How a dragon of this look stands, for extentsOf(). */
