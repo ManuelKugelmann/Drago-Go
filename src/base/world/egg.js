@@ -9,7 +9,6 @@ import { upright } from '../../space/solids.js';
 import { calm } from '../../calm.js';
 import { pause, toRead } from '../../pause.js';
 import { element } from '../dom.js';
-import { createDigger } from './digger.js';
 import { INSIDE } from './flight.js';
 import { createHatchling } from './hatchling.js';
 import { METRE } from './room.js';
@@ -20,11 +19,11 @@ const BEFORE_RIM = 0.2; // units: so much nearer than the egg is what lies befor
 const MIST = { from: 0.8, goes: 1.8 }; // how thick the void lies round an egg that has lost nothing yet but is not warm; seconds in which it draws back
 
 /**
- * node, stage, homes, name, head, watch(home or null): the camera comes near or goes back, who, grade, materials: as in clearing.js; who is null when all sleep: then the egg is only looked at, and onQuiet() says so. land: the category its shell shows; dragon: who is in it.
+ * node, stage, helper, name, head, watch(home or null): the camera comes near or goes back, who, grade, materials: as in clearing.js; who is null when all sleep: then the egg is only looked at, and onQuiet() says so. land: the category its shell shows; dragon: who is in it.
  * warmth(): of care/egg.js, now. question(): a question about stones as createAsk wants it. give(): the child was right -> { materials }, stored already. missed(): it was wrong.
  * onPlay(): the child wants to win embers in the game. onHatched(at): the hatchling is out and at rest there.
  */
-export function createEgg({ node, stage, homes, name, head, watch, who, grade, materials, land, dragon, warmth, question, give, missed, onPlay, onQuiet, onHatched }) {
+export function createEgg({ node, stage, helper, name, head, watch, who, grade, materials, land, dragon, warmth, question, give, missed, onPlay, onQuiet, onHatched }) {
     const holder = element('div', 'world-homes world-rubble'), button = element('button', 'world-home world-piece world-egg'), nest = stage.brood, high = IN_NEST * nest.tall, spot = { at: nest.at, width: high * SHAPE };
     const [asks, gives, lands] = ['asks', 'gives', 'lands'].map((what) => stage.pieceIn(EGG_PLACE[what], 1, 1).at); // on the ground
     button.type = 'button';
@@ -33,7 +32,7 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
     holder.append(button);
     node.append(holder);
     const purse = createPurse({ host: node, sign: name });
-    let have = materials, shell = null, digger = null, hatchling = null, over = false, wanted = false, told = false, news = null, rest = null, off = '';
+    let have = materials, shell = null, hatchling = null, over = false, wanted = false, told = false, news = null, rest = null, off = '';
     let gave = -99, mistFrom = 0, mistGone = -99, opened = null, near = false, painted = '', dark = 0;
     const now = () => performance.now() / 1000, state = () => warmth() ?? { embers: 0, step: 0, glow: 0, missing: 1, lost: 0 };
     purse.show(have);
@@ -44,8 +43,8 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
     const ask = createAsk({
         host: node, subject: who?.friend.subject ?? 'maths', grade, own: question,
         async onAnswer(_, right) {
-            if (!right) { digger?.think(); missed(); return; }
-            digger?.leap();
+            if (!right) { helper.now()?.think(); missed(); return; }
+            helper.now()?.leap();
             const before = state().step, given = await give();
             if (over) return;
             have = given.materials;
@@ -57,22 +56,15 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
         done: () => again(),
     });
     /** Where the dragon is that asks; the egg beside it stays in sight. */
-    const beside = () => { const egg = place.box(), half = (egg.height * SHAPE) / 2, { x, y, height } = digger?.box() ?? egg; return { x, y, height: Math.max(height, y - egg.y + egg.height), keep: [egg.x - half, egg.x + half] }; };
+    const beside = () => { const egg = place.box(), half = (egg.height * SHAPE) / 2, { x, y, height } = helper.now()?.box() ?? egg; return { x, y, height: Math.max(height, y - egg.y + egg.height), keep: [egg.x - half, egg.x + half] }; };
     const offer = (text, ways = []) => ask.offer(text, ways, { ...beside(), top: head() });
 
-    function come() {
-        if (digger) return digger;
-        const home = homes.placeOf(who.friend.id);
-        digger = createDigger({ node, stage, friend: who.friend, look: who.look, from: home });
-        if (digger && home) stage.hide(who.friend.id);
-        return digger;
-    }
     async function pick() {
         if (wanted || opened !== null) return;
         if (!who) { onQuiet(); return; }
         wanted = true;
         if (state().lost && !told) { told = true; news = EGG_TEXT.lost; }
-        await come()?.goAt(asks, asks[0] > spot.at[0] ? 1 : -1);
+        await helper.come(who)?.goAt(asks, asks[0] > spot.at[0] ? 1 : -1);
         if (wanted && !over) again();
     }
     function again() {
@@ -95,9 +87,7 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
     function rests() {
         wanted = false;
         ask.close();
-        digger?.drop();
-        if (digger) stage.hide(null);
-        digger = null;
+        helper.rest();
     }
 
     function place() {
@@ -112,7 +102,6 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
     /** The picture of the egg stands with the egg's foot at its place. */
     const stands = (key, picture, nearer) => stage.stand(key, picture, { at: [spot.at[0], spot.at[1], spot.at[2] + nearer], width: (VIEW.wide / VIEW.egg) * high, height: (VIEW.high / VIEW.egg) * high, below: 1 - VIEW.foot[1] / VIEW.high, live: true });
     function paint(ms) {
-        digger?.paint(ms);
         if (!shell) return;
         const seconds = ms / 1000, { glow, step } = state(), open = opened === null ? null : opening(seconds - opened), since = seconds - gave;
         const mist = mistGone > 0 ? mistFrom * Math.max(0, 1 - (seconds - mistGone) / MIST.goes) : mistFrom;
@@ -154,7 +143,7 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
         come() { pick(); },
         solids: () => [upright(spot.at, (high * SHAPE) / 2, high)],
         first: () => (wanted ? null : button),
-        pause(on) { digger?.pause(on); hatchling?.pause(on); },
+        pause(on) { hatchling?.pause(on); },
         drop() {
             over = true;
             rests();
