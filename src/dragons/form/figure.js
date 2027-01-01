@@ -51,7 +51,7 @@ const FRESH = 1.14, BRIGHT = 1.14, PALE = [0.78, 0.92]; // a hide so light is no
 const brightOf = (species) => { const [from, to] = PALE, light = COLOURS[species]?.body[0] ?? 0; return BRIGHT - (BRIGHT - 1) * Math.min(1, Math.max(0, (light - from) / (to - from))); };
 
 /** A dragon is asked for several times in a row: its still picture, its steps, its back, itself. Its body is made for the first of them and waits for the next one. */
-const bodies = createShelf({ most: 4, ms: 6000 });
+const bodies = createShelf({ most: 8, ms: 20_000 }); // with its copy on the graphics card one weighs 1.3 MB
 const keyOf = ({ species, look, seed, ribbon }, name, { growth, fed, fine }) => JSON.stringify([name, species, seed, look, Boolean(ribbon), growth ?? null, fed ?? null, fine]);
 
 /** options: { growth, fed } it will be asked for, small: it is one of many and only seen small (filesOf). -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, warm(): gets ready for a meal, tie(on): a ribbon round its neck or none, drop() }; rejects where it cannot be shown */
