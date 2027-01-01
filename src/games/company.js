@@ -17,9 +17,15 @@ const LOOK_SIDE = 0.7; // further to its back it would turn round on the spot
 /** overlay: the game (shell.js); stands: [{ on: selector (left out: the whole window), x, y, high, part (stand.js), sideways: only so, or only upright (false), painted: only where the wide painting hangs (place.js), whose size this is; x, y and part are shares of it then; false: only where the upright one hangs, under: selector of what else hangs over it, clear: of what it must not stand before, slow: the game itself needs quick pictures }], the first that has room is taken; place: what the picture throws back on it; placed(): called when it stands somewhere else, or is gone. -> { come(), go(), live(): the dragon while it stands there, else null, mouth(), watch(thing) } */
 export function createCompany(overlay, friend, stands = [], place, placed = () => {}) {
     const node = overlay.querySelector('.game-dragon'), words = overlay.querySelector('.game-say');
-    let live = null, looking = 0, here = false, between = false;
+    let live = null, looking = 0, here = false, between = false, crown = null;
     const sizes = new ResizeObserver(soon), parts = new MutationObserver(soon), grown = tallOf(friend.growth), behind = behindOf(friend.species, friend.look);
     let due = 0;
+
+    /** The box of a thing; of the words and of what hangs on them where they lie in the head: they may have come down to the dragon (--say-down, shell.js), and its place does not go by that. */
+    function atTop(thing) {
+        const box = boxOf(thing), by = thing.closest('.game-say, .game-count') ? parseFloat(overlay.style.getPropertyValue('--say-down')) || 0 : 0;
+        return { ...box, top: box.top - by, bottom: box.bottom - by };
+    }
 
     /** Once in a picture of the screen, however much changes in the game. */
     function soon() { due ||= requestAnimationFrame(settle); }
@@ -33,10 +39,11 @@ export function createCompany(overlay, friend, stands = [], place, placed = () =
             if (!on || (each.sideways ?? lies) !== lies || Boolean(each.painted ?? wide) !== wide) continue;
             sizes.observe(on);
             const [hangs, clear] = [each.under, each.clear].map((one) => one && overlay.querySelector(one));
-            spot = standOf(each.painted ? paintedBox(all, each.painted) : boxOf(on), each, boxOf(words), all, grown, hangs && boxOf(hangs), behind, clear && boxOf(clear));
+            spot = standOf(each.painted ? paintedBox(all, each.painted) : boxOf(on), each, atTop(words), all, grown, hangs && atTop(hangs), behind, clear && boxOf(clear));
             if (spot) { at = each; break; }
         }
         node.hidden = !spot;
+        crown = spot?.head ?? null;
         if (!spot) return placed();
         between = spot.between;
         node.style.cssText = `left:${(spot.left - all.left + overlay.scrollLeft).toFixed(1)}px;top:${(spot.top - all.top + overlay.scrollTop).toFixed(1)}px;width:${spot.width.toFixed(1)}px`;
@@ -68,8 +75,11 @@ export function createCompany(overlay, friend, stands = [], place, placed = () =
             live?.destroy();
             live = null;
             node.hidden = true;
+            crown = null;
             placed();
         },
+        /** Where its head is while it stands still, by its place alone: { x: its middle, top, size }, px of the game; null: it is not there. */
+        head: () => crown,
         live: () => (node.hidden ? null : live),
         /** Where it speaks: px from the upper left corner of its words; undefined: it is not there, null: too far away, or something hangs between. */
         mouth() {

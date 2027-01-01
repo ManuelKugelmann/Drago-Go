@@ -41,7 +41,7 @@ const element = (tag, className, text) => {
     return node;
 };
 
-export const options = { ownDragon: true, quiet: true, water: true };
+export const options = { ownDragon: '.bridge-dragon', quiet: true, water: true };
 
 export function start(stage, { friend, grade, random, fresh, say, finish, count, teach = NO_TEACH, onDragon = null, around, time = 0 }) {
     let game = newGame(newRound({ subject: friend.subject, grade, random, fresh }));

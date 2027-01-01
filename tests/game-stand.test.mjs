@@ -56,3 +56,10 @@ test('it stays within the window with its wings, and none stands below its lower
     assert.ok(middleOf(0.98) + 200 * 0.45 <= 412);
     assert.equal(standOf(box(0, 700, 412, 100), { x: 0.5, y: 1.2, high: 150 }, words, room), null);
 });
+
+test('it says where its head is while it stands still: at its top, over its feet, half as large as it is tall, also when it is young', () => {
+    const on = box(16, 388, 380, 264), grown = standOf(on, { x: 0.3, y: 0, high: 150 }, words, room), young = standOf(on, { x: 0.3, y: 0, high: 150 }, words, room, 0.6);
+    assert.deepEqual(grown.head, { x: 16 + 0.3 * 380, top: 388 - 150, size: 75 });
+    assert.ok(Math.abs(young.head.top - (388 - 90)) < 0.01 && Math.abs(young.head.size - 45) < 0.01, 'a young one is lower in a picture of the same size');
+    assert.equal(young.width, grown.width);
+});

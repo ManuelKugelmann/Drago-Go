@@ -36,7 +36,7 @@ const element = (tag, className, text) => {
     return node;
 };
 
-export const options = { ownDragon: true, quiet: true };
+export const options = { ownDragon: '.sentence-dragon', quiet: true };
 
 export function start(stage, { friend, grade, random, fresh, say, finish, count: inBubble, teach, onDragon = null, around }) {
     const { sentences, chapter } = newRound({ subject: friend.subject, grade, random, fresh });
