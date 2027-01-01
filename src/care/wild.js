@@ -26,8 +26,8 @@ import { looksOf, paintingOf } from '../dragons/kinds.js';
 import { hashText, seeded } from '../dragons/random.js';
 import { growthOf, OLD_FROM, OLDEST } from './growth.js';
 
-/** Out of a hundred, and with how much experience: half of them are children, some are young, a few are grown; none of those is at the top level: each can still grow. Very few are old and wise. */
-const KINDS = [[50, 0, 45], [32, 270, 600], [14, 860, 1000], [4, 70000, OLDEST]];
+/** Out of a hundred, and with how much experience: two in five are children, one in three is young, one in five grown; none of those is at the top level: each can still grow. A few are old and wise. */
+const KINDS = [[42, 0, 45], [32, 270, 600], [20, 860, 1000], [6, 70000, OLDEST]];
 
 /** seed: the number of the dragon itself (map/tag.js), alone: the child has no dragon yet: it can watch its first friend grow up, so an old one is a child then. -> experience */
 export function wildXp(seed, alone = false) {
@@ -41,7 +41,7 @@ export function wildXp(seed, alone = false) {
 export const wildGrowth = (seed, alone) => growthOf({ xp: wildXp(seed, alone) }).growth;
 
 /** So many out of a hundred are a rare find in the colours of an element, so many of the others another coat, so many of those without the colours of their kind in one of the other styles, so many another shape, so many large horns, so many of those without them another head (dragonHeads.js), so many of those that are left horns like an animal's, so many of the rest the head their kind starts from, with small buds instead of its painted horns, so many larger or smaller wings, so many another shape of wings, so many another stature, so many another shape of eyes, so many another end of the tail, so many fins (of the water dragons more), so many a fin along the back (of the water dragons more, and mostly a sail), so many other claws (of the water dragons more, and mostly webbed feet, which no other has; hooves have only the others), so many light eyes with an upright pupil, so many another muzzle, so many another skin, so many wear something, and so many have a marking on their skin. The rest is as painted. */
-const IN_ELEMENT = 12.5, IN_COAT = 35, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, ANIMAL = 40, BUDDED = 75, WINGED = 30, WING_SHAPED = 25, WING_TYPED = 33, WING_CLAWED = 30, BUILT = 45, EYED = 40, LASHED = 35, TAILED = 45, FINNED = { water: 50, others: 25 }, BACKED = { water: 45, others: 30 }, CLAWED = { water: 50, others: 30 }, IRISED = 20, SNOUTED = 45, SKINNED = 20, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
+const IN_ELEMENT = 12.5, IN_COAT = 35, IN_STYLE = 60, IN_SHAPE = 50, HORNED = 25, HEADED = 35, ANIMAL = 40, BUDDED = 75, WINGED = 30, WING_SHAPED = 25, WING_TYPED = 60, WING_CLAWED = 30, BUILT = 45, EYED = 40, LASHED = 35, TAILED = 45, FINNED = { water: 50, others: 25 }, BACKED = { water: 45, others: 30 }, CLAWED = { water: 50, others: 30 }, IRISED = 20, SNOUTED = 45, SKINNED = 28, DRESSED = 0 /* until the parts of a head grow together: what joins keeps its look */, MARKED = 20;
 /** Wings no claw can sit on. */
 const CLAWLESS = ['butterfly', 'dragonfly', 'stubs'];
 /** Longer horns would pull at a cap and at a flower. */

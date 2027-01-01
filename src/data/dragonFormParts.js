@@ -26,7 +26,7 @@ export const BROW = { ahead: 0.09, size: 0.85 };
 export const SHIELD = { ribs: 9, to: 114, root: 0.05, long: 0.25, sides: 0.28, behind: 0.09, lean: 0.55, thick: 0.007, bay: [[0, 1, 0], [0.16, 0.93, 0.85], [0.5, 0.84, 1], [0.84, 0.93, 0.85]], pale: [[0.95, 0.92, 0.88], 0.34] };
 
 /** The club at the end of a tail (form/club.js); the other tips grow like a plume (dragonGrowths.js). core: its thick end with [along, half how wide] steps, knobs: blunt ones round it, rows of [along, how many, turned by so much of the way to the next, how large], knob: [from the middle, half how wide] steps */
-export const CLUB = { core: [[-0.03, 0.03], [0.012, 0.066], [0.06, 0.077], [0.1, 0.056], [0.122, 0.004]], knobs: [[0.022, 6, 0, 0.82], [0.058, 6, 0.5, 1], [0.092, 5, 0, 0.9]], knob: [[0.055, 0.037], [0.084, 0.026], [0.098, 0.002]] };
+export const CLUB = { core: [[-0.03, 0.03], [0.012, 0.066], [0.06, 0.077], [0.1, 0.056], [0.122, 0.004]], knobs: [[0.024, 5, 0, 0.9], [0.06, 5, 0.5, 1.08], [0.092, 4, 0, 0.95]], knob: [[0.055, 0.037], [0.084, 0.026], [0.098, 0.002]] };
 
 /** The fin behind each cheek: its root from the eye, [back, down, out], first and last ray; long: of the longest ray. */
 export const CHEEK = { from: [0.17, -0.03, 0.045], to: [0.13, 0.12, 0.05], turn: [-38, 50], long: 0.19, out: 0.75 };

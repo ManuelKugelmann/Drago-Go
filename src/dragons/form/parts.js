@@ -96,7 +96,7 @@ export function horn({ root, lean, bend, long, wide, spread, seat = 0, blunt = 0
     }
     const end = widths.at(-1), way = unit(add(line.at(-1), line.at(-2), -1)), rounded = end > OPEN ? ROUND : [];
     const pieces = [tube([...line, ...rounded.map(([on]) => add(line.at(-1), way, on * end))], [...widths, ...rounded.map(([, much]) => much * end)], { tones: [...tones, ...rounded.map(() => tones.at(-1))], around: grain === 'faceted' ? 4 : wide > THICK ? 10 : 6, rings: grain === 'ringed' ? Math.round(long / RING) : 0 })];
-    for (const { t, turn, long: share, wide: thick, bend: bows = 0 } of tines) pieces.push(...horn({ root: along(line, t), lean: lean + bend * t + turn, bend: bows, long: long * share, wide: along(widths, t) * thick, spread: [spread[0] * 0.7 + (spread[2] ?? 0), spread[1] + (spread[2] ?? 0) * 0.6], grain, lit, dark, steps: Math.ceil(steps * 0.6) }).pieces);
+    for (const { t, turn, long: share, wide: thick, bend: bows = 0 } of tines) pieces.push(...horn({ root: along(line, t), lean: lean + bend * t + turn, bend: bows, long: long * share, wide: along(widths, t) * thick, spread: [spread[0] * 0.7 + (spread[2] ?? 0), spread[1] + (spread[2] ?? 0) * 0.6], grain, lit, dark, steps: Math.ceil(steps * 0.4) }).pieces); // they are short: fewer rings do
     return { line, pieces };
 }
 

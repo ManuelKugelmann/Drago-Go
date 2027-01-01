@@ -31,11 +31,11 @@ const bare = (look) => Object.fromEntries(Object.entries(look ?? {}).filter(([ke
 const FREE = SPECIES.filter(({ maned }) => !maned);
 const seeds = Array.from({ length: 4000 }, (_, i) => (i * 2654435761) >>> 0), ageOf = (growth) => AGES.find((one) => growth < one.below).name;
 
-test('wild dragons come in all ages, half of them children, and the same dragon is always as old', () => {
+test('wild dragons come in all ages, two in five of them children, and the same dragon is always as old', () => {
     const many = {};
     for (const seed of seeds) many[ageOf(wildGrowth(seed))] = (many[ageOf(wildGrowth(seed))] ?? 0) + 1;
     const [child, young, grown, old] = AGES.map(({ name }) => many[name] / seeds.length);
-    assert.ok(child > 0.45 && child < 0.55 && young > 0.27 && young < 0.37 && grown > 0.1 && grown < 0.18 && old > 0.02 && old < 0.06, `${child} ${young} ${grown} ${old}`);
+    assert.ok(child > 0.37 && child < 0.47 && young > 0.27 && young < 0.37 && grown > 0.16 && grown < 0.24 && old > 0.04 && old < 0.08, `${child} ${young} ${grown} ${old}`);
     for (const seed of seeds.slice(0, 50)) assert.equal(wildXp(seed), wildXp(seed));
 });
 
@@ -97,8 +97,8 @@ const BEFORE = [
 
 test('one wild dragon in five has a marking that suits its kind, by a choice of its own', () => {
     for (const { id } of FREE) {
-        const found = seeds.map((seed) => wildLook(seed, id)?.marks).filter(Boolean);
-        assert.ok(Math.abs(found.length / seeds.length - 0.2) < 0.03, id);
+        const looks = seeds.map((seed) => wildLook(seed, id)).filter((look) => look?.skin !== 'chameleon'), found = looks.map((look) => look?.marks).filter(Boolean); // that skin is a marking by itself
+        assert.ok(Math.abs(found.length / looks.length - 0.2) < 0.03, id);
         assert.deepEqual([...new Set(found)].sort(), marksFor(paintingOf(id)).sort(), id);
     }
     const plainer = ({ style, ...rest }, seed, id) => (COATS.includes(wildLook(seed, id)?.style) || !style ? rest : { ...rest, style });
@@ -198,10 +198,10 @@ test('one wild dragon in four has another head, one that its kind can carry whol
 /** A dragon with another head has its muzzle, and none beside it. */
 const sameHead = ({ snout, ...look }, other) => (other?.head ? { ...look, head: other.head } : { ...look, ...(snout && { snout }) });
 
-test('one in three of a kind that may have other wings is born with them, and nothing else about it changes', () => {
+test('six in ten of a kind that may have other wings are born with them when built by chance, and nothing else about it changes', () => {
     const by = (shown) => seeds.map((seed) => wildLook(seed, 'plitschling', { ...BORN, shown, typical: 0, four: { others: 0 }, neck: 0 })), own = by(false), other = by(true);
     assert.ok(own.every((look) => !look?.wingType));
-    assert.ok(Math.abs(other.filter((look) => look?.wingType).length / seeds.length - 0.33) < 0.03 && other.some((look) => look?.wingType === 'dragonfly') && other.some((look) => look?.wingType === 'fins'));
+    assert.ok(Math.abs(other.filter((look) => look?.wingType).length / seeds.length - 0.6) < 0.03 && other.some((look) => look?.wingType === 'dragonfly') && other.some((look) => look?.wingType === 'fins'));
     assert.deepEqual(other.map((look) => { const { wingType, wingClaws, ...rest } = bare(look); return rest; }), own.map((look, i) => sameHead(look ?? {}, other[i])));
 });
 
