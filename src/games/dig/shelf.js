@@ -4,6 +4,7 @@
 import { calm } from '../../calm.js';
 import { DIG_FINDS, DIG_PLACES, DIG_TEXT as TEXT } from '../../data/dig.js';
 import { fitWords } from '../../fit-words.js';
+import { brushArrow } from '../../kit/brush-arrow.js';
 import { leaves, turnPage, wipeToTurn } from '../../page-turn.js';
 import { hangPainting } from '../place.js';
 import { findSvg } from './finds.js';
@@ -27,9 +28,9 @@ export function openShelf(screen, { known, grade }, shut) {
         <div class="dig-rack"><div class="dig-boards"></div></div>
         <p class="dig-tag" role="status"></p>
         <div class="dig-shelf-foot">
-            <button type="button" class="secondary dig-leaf dig-leaf-back" aria-label="${TEXT.leafBack}">‹</button>
+            <button type="button" class="brush-step painted dig-leaf dig-leaf-back" aria-label="${TEXT.leafBack}">${brushArrow('left')}</button>
             <button type="button" class="dig-shelf-shut act">${TEXT.shelfShut}</button>
-            <button type="button" class="secondary dig-leaf dig-leaf-on" aria-label="${TEXT.leafOn}">›</button>
+            <button type="button" class="brush-step painted dig-leaf dig-leaf-on" aria-label="${TEXT.leafOn}">${brushArrow('right')}</button>
         </div>`;
     const $ = (selector) => shelf.querySelector(selector);
     const frame = screen.closest('.game') ?? screen; // what must not get higher than it is

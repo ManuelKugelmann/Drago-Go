@@ -40,7 +40,7 @@
 .ride-post.left { pointer-events: none; }
 
 .ride-picker { display: flex; align-items: stretch; gap: 6px; }
-.ride-picker button { flex: none; width: 50px; min-height: 52px; padding: 0; font-size: 26px; }
+.ride-picker button { flex: none; width: 50px; min-height: 52px; }
 /* the row that is chosen: a wooden board like the sign above, between the two buttons */
 .ride-picked {
     flex: 1;
