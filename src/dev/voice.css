@@ -8,4 +8,3 @@
 .voice-page button { min-height: 44px; padding: 0 14px; font-size: 16px; }
 .voice-line { display: grid; grid-template-columns: 150px 1fr; gap: 12px; align-items: center; margin: 10px 0; white-space: pre-line; line-height: 1.4; }
 .voice-note { margin: 20px 0 4px; }
-.voice-page a { color: #ffd88a; }
