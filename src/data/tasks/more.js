@@ -11,15 +11,21 @@ const words = (text) => rows(text.split(';').map((row) => { const [asked, answer
 export const CLOSED = ['vowel', 'syllables', 'colourDay', 'numberWord', 'italianColourDay', 'italianNumber', 'italianArticle'];
 
 export const MORE = {
-    rhyme: words(`Haus: Hase, Hose; Hund: Hahn, Huhn; Tisch: Tuch, Topf; Hose: Haut, Herz; Katze: Kasse, Kappe; Baum: Ball, Brot; Sonne: Suppe, Seife; Kuh: Kohl, Kinn;
+    rhyme: words(`Haus: Hase, Hose; Hund: Hahn, Huhn; Tisch: Tuch, Topf; Hose: Haut, Herz; Katze: Koffer, Kappe; Baum: Ball, Brot; Sonne: Suppe, Seife; Kuh: Kohl, Kinn;
         Nase: Nagel, Nudel; Ball: Brot, Buch; Wand: Wurm, Wolf; Stern: Stirn, Storch; Buch: Busch, Bild; Topf: Tisch, Tanz; Bein: Berg, Brot; Kanne: Karte, Kette;
         Hut: Huhn, Hals; Zahn: Zwerg, Zahl; Rose: Ratte, Rabe; Licht: Laub, Luchs; Schnee: Schnur, Schal; Nacht: Nase, Nuss; Wurm: Wand, Wolf; Fee: Feld, Fest;
-        Kissen: Katzen, Kisten; Berg: Bach, Brot; Schwein: Schwert, Schwanz; Glück: Gras, Gold; Brot: Blatt, Bett; Regen: Rasen, Rosen; Kuchen: Kannen, Kasse;
+        Kissen: Katzen, Kohlen; Berg: Bach, Brot; Schwein: Schwert, Schwanz; Glück: Gras, Gold; Brot: Blatt, Bett; Regen: Rasen, Rosen; Kuchen: Kannen, Kasse;
         Lampe: Leiter, Liste; Wiese: Wange, Woche; Mücke: Möwe, Matte; Ring: Rauch, Rohr; Fliege: Feder, Farbe; Tasche: Tonne, Tinte; Zange: Ziege, Zelte;
         Land: Lampe, Lust; Nuss: Nagel, Nadel; Bett: Buch, Ball; Geld: Gans, Gurke; Eis: Esel, Ente; Socke: Säge, Seife; Decke: Dame, Daumen; Puppe: Pause, Pizza; Gras: Gurke, Gabel; Zopf: Zelt, Zahn; Keller: Kissen, Kasten; Leiter: Lager, Lampe;
         Wagen: Wespen, Waffeln; Tanz: Tasse, Tafel; Fell: Floh, Fahne; Bank: Boot, Besen; Dach: Duft, Dose; Jahr: Junge, Jäger; Tür: Tuch, Topf; Schatz: Schuh, Schere; Stift: Stern, Storch; Reise: Raupe, Regal; Blatt: Blitz, Brille; Besen: Bären, Birnen; Kette: Kohle, Kugel;
         Rock: Regal, Rüssel; Schal: Schirm, Schnecke; Pferd: Pfütze, Pilz; Nagel: Nudel, Nase; Fenster: Ferse, Flügel; Wolle: Wespe, Wiese; Zelt: Zebra, Zucker; Traum: Trommel, Treppe;
-        Korn: Kanne, Kuchen; Zeh: Zange, Zebra; Gabel: Garten, Gitter; Pfote: Pfütze, Pflaster; Rücken: Rasen, Rüssel; Kreis: Krone, Krümel; Garten: Gabel, Gitter; Himmel: Hose, Honig`),
+        Korn: Kanne, Kuchen; Zeh: Zange, Zebra; Gabel: Garten, Gitter; Pfote: Pfütze, Pflaster; Rücken: Rasen, Rüssel; Kreis: Krone, Krümel; Garten: Gabel, Gitter; Himmel: Hose, Honig;
+        Fisch: Frosch, Fee; Hand: Hose, Kind; Mund: Milch, Mama; Stein: Sonne, Stall; Kopf: Kuh, Koch; Hase: Nadel, Hecke; Boot: Baum, Rad; Bus: Bein, Netz; Fuß: Glas, Faden;
+        Eule: Igel, Biene; Igel: Esel, Engel; Biene: Sahne, Bohne; Bohne: Sahne, Banane; Kind: Wand, Mond; Herz: Holz, Haar; Holz: Heft, Stall; Knall: Knopf, Bett; Hahn: Bohne,
+        Bein; Ei: Ohr, vier; Uhr: Tor, Eimer; Ohr: Arm, Bär; Arm: Wurm, kalt; Mütze: Katze, Pflaume; Matte: Kette, Mitte; Tasse: Kiste, Kissen; Kiste: Licht, Kasse; Sahne: Bohne,
+        Suppe; Feder: Leiter, Eimer; Vater: Koffer, Wetter; Mutter: Kater, Tochter; Bruder: Blume, Kinder; Hammer: Koffer, Zimmer; Kleid: Wand, Schuh; Bild: Blatt, Geld; Wald:
+        Bild, Welt; Kran: Korn, Zaun; Zug: Zweig, Flagge; Krug: Glas, klein; Tal: Schuh, Tuch; Strand: Hund, Strom; Hecke: Jacke, Schnee; Ziege: Zunge, Zucker; Löwe: Mücke, Leder;
+        Drachen: leben, drücken; Name: Dose, Nummer; Ast: Gans, Garten; Nest: Fisch, Nadel; Mehl: Kamin, Kugel; Pudel: Nagel, Nadel; Affe: Gabel, Gans; Lupe: Hose, Leiter`),
     plural: words(`Hund: Hunds, Hundes; Katze: Katzes, Kätzer; Haus: Hausen, Hauses; Baum: Baume, Baums; Kind: Kinde, Künder; Buch: Buchs, Büchen; Apfel: Apfels, Äpfeler;
         Blume: Blumes, Blümer; Auto: Autoen, Auter; Maus: Mause, Mauser; Vogel: Vogels, Vögeler; Stuhl: Stuhle, Stuhls; Ei: Eiers, Eies; Hand: Hande, Hands;
         Drache: Draches, Drächer; Nacht: Nachte, Nachts; Tisch: Tischs, Tüscher; Stern: Sterns, Stirne; Schuh: Schuhs, Schühen; Zahn: Zahnen, Zahns; Fuß: Fußen, Fußes;
