@@ -7,7 +7,7 @@ import { lookOf, shoulderOf, wayRound } from './neck.js';
 import { createPivot, pivotIn, stepPivot } from './pivot.js';
 import { createTrail, stepTrail, trailIn } from './trail.js';
 
-const TURNS = { two: 4.8, four: 3.6 }; // radians a second, on two legs and on four: it turns round and does not jump, and its feet have time to step
+const TURNS = { two: 4, four: 3.4 }; // radians a second, on two legs and on four: it turns round and does not jump, and its feet have time to step
 const COMES_AFTER = 7, TIPS = 5; // per second: how fast its head makes up for a turn of its body, and goes askew
 const GIVES_UP = 0.35; // seconds in which it leaves off what it was doing, when something else begins
 

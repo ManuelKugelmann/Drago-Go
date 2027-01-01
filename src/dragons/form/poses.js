@@ -37,7 +37,7 @@ export function legTurns(joints, from, goal, roll, trunk) {
 /**
  * rest: { at: { bone: [x, y, z] }, tip: end of the tail, wings?: [out, round, back], how its left wing is held on foot, folded?: the same for one that can fold }, action: 'stand', 'walk', 'sit', 'lie' (snout on its paws), 'slide' (on its belly) or 'fly', time: rounds of steps or wing beats (seconds when it stays where it is),
  * look: how far the head is turned to its left, nod: up; radians, spread: 0 folded .. 1 open, on foot, behind: whether it is seen from behind while it flies
- * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 or -1, to which side its tail lies when it rests, near: 1 its left side is seen .. -1 its right one: the foot of that side stands behind, or both legs would look like one
+ * for one that has a rhythm of its own (moves.js): breath: -1..1, wag: phase of its tail, swing: how far that goes, times, lean: how far it bends back, radians, side: 1 .. -1, to which side its tail lies when it rests, near: 1 its left side is seen .. -1 its right one: the foot of that side stands behind, or both legs would look like one
  * pivot: of pivotIn() (pivot.js), while it turns round on the spot
  * arms: how it carries them on two legs, as in dragonStances.js, or { L, R }; posture: of postures.js
  * rest.airy: of airyOf(), for its wings
@@ -61,9 +61,9 @@ function carried(turns, { bends: [first, next], head }) {
     for (const [key, degrees] of [['neck1', first], ['neck2', next], ['head', head - first - next]]) turns[key][2] += degrees * DEGREE;
 }
 
-/** A leg that stands while the body turns over it: it goes round as a whole and to the side. foot: [ahead, aside] where its ball is without that, root: where the leg hangs, high: how high over its ankle; turned: radians -> { along: how far ahead it reaches in its own direction, spread: radians it goes to the side, deeper: how much longer that makes it } */
-function swungLeg([x, z], root, high, turned) {
-    const c = Math.cos(turned), s = Math.sin(turned), along = (x * c + z * s - root[0]) / c, aside = z * c - x * s - root[1], spread = -Math.asin(Math.max(-0.6, Math.min(0.6, (aside + along * s) / high)));
+/** A leg that stands while the body turns over it: it goes round as a whole and to the side. ahead: where its ball is without that, root: [ahead, aside] where the leg hangs, high: how high over its ankle; turned: radians -> { along: how far ahead it reaches in its own direction, spread: radians it goes to the side, deeper: how much longer that makes it } */
+function swungLeg(ahead, root, high, turned) {
+    const c = Math.cos(turned), s = Math.sin(turned), along = (ahead * c + root[1] * s - root[0]) / c, aside = (along - ahead) * s - root[1] * (1 - c), spread = -Math.asin(Math.max(-0.6, Math.min(0.6, aside / high)));
     return { along, spread, deeper: high / Math.cos(spread) - high };
 }
 
@@ -86,7 +86,7 @@ function onFoot({ at, wings: open, folded, curls = [] }, walk, time, look, nod, 
         const part = foot.slice(0, 4), side = foot[4], joints = jointsOf(at, part, side), round = walk ? null : pivotOf(pivot, part, side), [stands, rises, rolled] = walk ? [-0.02, 0, 0] : steppedTo((part === 'hind' ? -1 : 1) * (side === 'L' ? 1 : -1) * (upright ? round?.near ?? near : 0.5) * APART, part === 'hind' ? feet[side] : null), [ahead, up, roll] = walk ? pawAt(time - begins[foot], run) : [0, 0, rolled];
         const away = [joints[0][0] - at.hip[0], joints[0][1] - at.hip[1]], c = Math.cos(lean), s = Math.sin(lean), root = [hip[0] + c * away[0] - s * away[1], hip[1] + s * away[0] + c * away[1]];
         const stride = stepOf(joints, walk ? run : 0), ball = at[part + 4 + side], sole = [ball[0] - joints[2][0], ball[1] - joints[2][1]], rc = Math.cos(roll), rs = Math.sin(roll);
-        const reach = ball[0] + ahead * stride + stands, about = round && swungLeg([reach, ball[2]], [root[0], joints[0][2]], root[1] - joints[2][1], round.turned), on = about ? root[0] + about.along : reach, higher = round ? round.up * LIFT * stride : 0;
+        const reach = ball[0] + ahead * stride + stands, about = round && swungLeg(reach, [root[0], joints[0][2]], root[1] - joints[2][1], round.turned), on = about ? root[0] + about.along : reach, higher = round ? round.up * LIFT * stride : 0;
         const goal = part === 'hind' ? [on - sole[0] * rc - sole[1] * rs, ball[1] + up * LIFT * stride + rises + higher - (about?.deeper ?? 0) + sole[0] * rs - sole[1] * rc] // the heel goes up round the ball of the foot, which stays on the ground
             : [joints[2][0] + ahead * stride + stands, joints[2][1] + (up * LIFT + roll * 0.17) * stride];
         if (part === 'hind') turns[part + 4 + side] = [0, 0, roll * (1 - 0.5 * up)]; // and its toes stay flat
