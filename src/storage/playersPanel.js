@@ -56,7 +56,7 @@ export function askPlayer({ onlyName = false, back = false, scene: given = null 
         function showName() {
             const { world } = show({
                 title: 'Wie willst du heißen?',
-                hint: 'Schreib deinen Namen oder geh ohne weiter. Er bleibt auf diesem Gerät.',
+                hint: 'Schreib deinen Namen oder geh ohne Namen weiter. Er bleibt auf diesem Gerät.',
                 back: !onlyName ? showList : back ? done : null,
                 world: pageOn('Mein Name'),
             });
@@ -88,7 +88,7 @@ export function askPlayer({ onlyName = false, back = false, scene: given = null 
         function askRemove(id) {
             const { signs } = show({
                 title: `${players.list.find((player) => player.id === id)?.name || 'Spieler ohne Namen'} entfernen?`,
-                hint: 'Alle Drachen und Sterne von diesem Spieler gehen dann weg. Das kann man nicht zurückholen.',
+                hint: 'Alle Drachen und Sterne von diesem Spieler gehen dann weg. Man kann sie nicht zurückholen.',
                 world: WALL,
             });
             signs.append(woodenSign('Nein, behalten', { go: 'list' }), woodenSign('Ja, entfernen', { gone: id }, { quiet: true }));

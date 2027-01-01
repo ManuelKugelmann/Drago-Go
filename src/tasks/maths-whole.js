@@ -32,7 +32,7 @@ export function rounding(random, { from }) {
     const [step, name] = pick(random, PLACES), low = integer(random, 1, step < 1000 ? 99 : 60) * step, digit = integer(random, 0, 9), off = Math.round((digit * step) / 10) + (step > 10 ? integer(random, 1, step / 10 - 1) : 0), all = low + off, up = digit > 4, right = up ? low + step : low;
     if (way === 5 && step > 10) {
         const fits = low + (integer(random, 0, 1) ? integer(random, 1, step / 2 - 1) : -integer(random, 1, step / 2));
-        return tapped(random, `Welche Zahl wird auf ${name} gerundet zu ${whole(low)}?`, whole(fits), pick(random, BESIDE.filter((pair) => pair.every((by) => low + by * step > 0))).map((by) => whole(low + (by - Math.sign(by) / 2) * step + Math.sign(by) * integer(random, 1, step / 4))), `Zu ${whole(low)} gehört alles von ${whole(low - step / 2)} bis ${whole(low + step / 2 - 1)}.`);
+        return tapped(random, `Welche Zahl ergibt auf ${name} gerundet ${whole(low)}?`, whole(fits), pick(random, BESIDE.filter((pair) => pair.every((by) => low + by * step > 0))).map((by) => whole(low + (by - Math.sign(by) / 2) * step + Math.sign(by) * integer(random, 1, step / 4))), `Zu ${whole(low)} gehört alles von ${whole(low - step / 2)} bis ${whole(low + step / 2 - 1)}.`);
     }
     return number(random, `${whole(all)} auf ${name} gerundet = ?`, right, [up ? low : low + step, right + step, right * 10], `Hinter ${step === 10 ? 'dem Zehner' : `dem ${name}`} steht die ${digit}, und ${upOrDown(digit)}: ${whole(right)}.`);
 }

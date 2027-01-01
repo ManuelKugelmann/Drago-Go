@@ -189,7 +189,7 @@ const playerButton = document.getElementById('player');
 const showPlayer = () => {
     playerButton.textContent = currentName(getPlayers()) || 'Wer spielt?';
     playerButton.style.setProperty('--letters', playerButton.textContent.length);
-    playerButton.setAttribute('aria-label', `Spieler: ${currentName(getPlayers()) || NAMELESS}. Tippe, um den Namen zu ändern oder zu wechseln.`);
+    playerButton.setAttribute('aria-label', `Spieler: ${currentName(getPlayers()) || NAMELESS}. Tippe, um den Namen zu ändern oder den Spieler zu wechseln.`);
 };
 showPlayer();
 opens(playerButton, () => import('./storage/playersPanel.js'), async ({ askPlayer }) => {

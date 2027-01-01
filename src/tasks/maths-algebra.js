@@ -68,7 +68,7 @@ export function inequality(random) {
     const steep = integer(random, 2, 9), x = integer(random, 2, 9), below = integer(random, 0, 1), turned = integer(random, 0, 2) === 0, add = integer(random, 1, 9), [sign, other] = below ? ['<', '>'] : ['>', '<'];
     if (turned) { // −3x < 12: the sign turns round
         const right = -steep * x;
-        return tapped(random, `Was gilt für x?  ${term(-steep)} ${sign} ${MINUS}${steep * x}`, `x ${other} ${x}`, shuffled(random, [`x ${sign} ${x}`, `x ${other} ${MINUS}${x}`, `x ${sign} ${MINUS}${x}`]), `Geteilt durch ${MINUS}${steep}: ${MINUS}${-right} : (${MINUS}${steep}) = ${x}. Beim Teilen durch Minus dreht sich das Zeichen um.`, turnedFigure([term(-steep), `${MINUS}${steep * x}`, `: (${MINUS}${steep})`, sign], x, other));
+        return tapped(random, `Was gilt für x?  ${term(-steep)} ${sign} ${MINUS}${steep * x}`, `x ${other} ${x}`, shuffled(random, [`x ${sign} ${x}`, `x ${other} ${MINUS}${x}`, `x ${sign} ${MINUS}${x}`]), `Geteilt durch ${MINUS}${steep}: ${MINUS}${-right} : (${MINUS}${steep}) = ${x}. Beim Teilen durch eine negative Zahl dreht sich das Zeichen um.`, turnedFigure([term(-steep), `${MINUS}${steep * x}`, `: (${MINUS}${steep})`, sign], x, other));
     }
     const all = steep * x + add;
     return tapped(random, `Was gilt für x?  ${term(steep, add)} ${sign} ${all}`, `x ${sign} ${x}`, shuffled(random, [`x ${other} ${x}`, `x ${sign} ${x + add}`, `x ${other} ${x + add}`]), `Zuerst ${MINUS} ${add}: ${term(steep)} ${sign} ${steep * x}. Dann durch ${steep}: x ${sign} ${x}.`, turnedFigure([term(steep, add), all, `${MINUS} ${add}`, sign], x, sign, [[term(steep), steep * x, `: ${steep}`, sign]]));
