@@ -250,12 +250,12 @@ export const ENGLISH = [
     { id: 'moon', from: 10, to: 13, place: 'start-night', at: 8, title: 'Who Owns the Moon?', pages: [
         { say: ['On certain websites you can buy a piece of the Moon, certificate included.', 'It costs less than dinner for two.', 'What you receive is a nicely printed sheet of paper.', 'What you do not receive is land.'], asks: [
             ['What does the writer think of these offers?', [2, 3], 'You get nothing but paper.', ['They are far too expensive.', 'They are a clever investment.', 'More shops should sell them.']],
-            ['Why does the writer mention a dinner?', 1, 'to show how cheap the offer is', ['to describe life on the Moon', 'to make fun of astronauts', 'to praise a restaurant']],
+            ['Why does the writer mention a dinner?', 1, 'to show how cheap the offer is', ['to describe what life on the Moon is like', 'to make fun of astronauts', 'to praise a restaurant']],
             ['Which sentence says most clearly that it is not a real purchase?', 3],
         ] },
         { say: ['Since 1967 a treaty has laid down that no state may claim the Moon.', 'More than a hundred countries have joined it.', 'It was written at a time when only governments could dream of flying there.', 'Companies are hardly mentioned.'], asks: [
-            ['What does the treaty forbid?', 0, 'claiming the Moon for a country', ['sending people to the Moon', 'building private rockets', 'bringing stones back to Earth']],
-            ['Why is there a gap in the treaty?', 2, 'Nobody expected private flights at the time.', ['The countries spoke different languages.', 'It was written in a single night.', 'Part of the text was lost.']],
+            ['What does the treaty forbid?', 0, 'claiming the Moon for a country', ['sending people to the Moon', 'building private rockets', 'bringing stones and dust back to Earth']],
+            ['Why is there a gap in the treaty?', 2, 'Nobody expected private flights at the time.', ['The countries involved spoke different languages.', 'It was written in a single night.', 'Part of the text was lost.']],
             ['Which sentence names the gap itself?', 3],
         ] },
         { say: ['Today private landers do reach the surface, and ice near the south pole could be worth a fortune.', 'A few countries have passed laws that let companies keep what they dig up.', 'Supporters compare it to fishing: nobody owns the ocean, yet the fish in your net are yours.', 'Critics reply that fish grow back and lunar ice does not.'], asks: [
@@ -266,7 +266,7 @@ export const ENGLISH = [
         { say: ['Perhaps “Who owns it?” is the wrong question.', 'No country rules Antarctica, and yet research works remarkably well there.', 'A better question might be who is allowed to spoil it.', 'We have one planet’s worth of experience with that.'], asks: [
             ['Why does the writer mention Antarctica?', 1, 'It shows that sharing can work.', ['It looks like the Moon.', 'It belongs to the scientists.', 'It is a warning about the cold.']],
             ['Which question does the writer prefer?', 2, 'Who may spoil it?', ['Who owns it?', 'Who was there first?', 'Who will pay for it?']],
-            ['What does the last sentence suggest?', 3, 'We have already damaged the Earth.', ['We know too little about space.', 'Only one planet is worth a visit.', 'Experience does not help.']],
+            ['What does the last sentence suggest?', 3, 'We have already damaged the Earth.', ['We still know far too little about space.', 'Only one planet is worth a visit.', 'Experience does not help.']],
         ] },
     ] },
 ];

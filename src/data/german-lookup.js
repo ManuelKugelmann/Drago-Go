@@ -26,7 +26,15 @@ const LISTS = [
         'Nacht Nadel Nagel Name Nase Natur', 'Pfad Pfeife Pfiff Pflaume Pfote', 'Regen Reh Reis Rest Rettich', 'See Seife Semmel Senf Sessel', 'Spaß Specht Spiegel Sport Spritze Spur', 'Tee Teich Teller Tempel Teppich Test Teufel', 'Weg Weide Welle Wespe Wetter'].map((words) => [3, 4, 6, words]),
     ...['Schaf Schere Schiff Schloss Schnee Schokolade Schrank Schuh', 'Sprache Sprecher Springer Sprosse Sprung', 'Straße Strecke Strich Strom Strumpf', 'Kanal Kandis Kanne Kante Kanu',
         'Garage Garbe Garderobe Garn Garten', 'Karate Karneval Karotte Karpfen Karte', 'Marder Margarine Marke Marmelade Marsch', 'Herbst Herd Hering Herz', 'Linde Lineal Linie Linse', 'Parade Park Parlament Party', 'Salat Salbe Salto Salz', 'Wald Walnuss Walross Walze',
-        'Winde Winkel Winter Winzer', 'Tank Tanne Tante Tanz'].map((words) => [4, 5, 6, words]),
+        'Winde Winkel Winter Winzer', 'Tank Tanne Tante Tanz',
+        'Schall Scherz Schiene Schlitten Schmied Schnur Schotter Schraube Schulter Schwan', 'Strahl Streit Strick Stroh Strudel', 'Steg Stein Stelle Stempel Stern Steuer',
+        'Beratung Berg Bericht Bernstein Beruf', 'Papagei Papier Pappe Paprika Papst', 'Krabbe Kraft Kragen Kralle Kran Kratzer Kraut', 'Mandel Mangel Mann Mantel', 'Museum Musik Muskel Muster',
+        'Material Mathe Matratze Matsch', 'Plakat Planet Plastik Platz', 'Trab Tracht Traktor Trampolin Transport Traube', 'Brei Bremse Brennnessel Brett', 'Fladen Flagge Flamme Flasche Flaum',
+        'Frechheit Freitag Fremder Freude', 'Gesang Geschenk Gesetz Gesicht Gespenst Gestalt', 'Graben Grad Graf Gramm Granit Gras', 'Halle Halm Hals Haltestelle', 'Heide Heilung Heimat Heizung',
+        'Kamel Kamin Kamm Kampf', 'Klammer Klang Klasse Klavier', 'Knoblauch Knochen Knolle Knopf Knospe Knoten', 'Komet Komiker Komma Kompass', 'Koralle Korb Kork Korn',
+        'Leim Leine Leiste Leiter', 'Probe Produkt Profi Programm Projekt Propeller Prospekt Protest', 'Reifen Reihe Reim Reis Reiter', 'Seide Seife Seil Seite', 'Spiegel Spinne Spirale Spitze',
+        'Stachel Stadt Stall Stamm Stapel Start Staub', 'Stock Stoff Stollen Storch', 'Verband Verein Verkehr Verlag Versteck Vertrag', 'Vorhang Vorrat Vorsicht Vorteil',
+        'Weide Weihnachten Wein Weizen'].map((words) => [4, 5, 6, words]),
 ];
 /** Which of three stands before `word`: the one just before it, or one of the two behind it. nth: the letter that decides. Every word is asked about once, where it comes first. */
 export const LOOKED_UP = LISTS.flatMap(([nth, from, to, list]) => {

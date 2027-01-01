@@ -55,15 +55,15 @@ export const ENGLISH_2 = [
         { say: ['Consider the geologists who laughed at Alfred Wegener when he claimed in 1912 that continents move.', 'It took about half a century and a good look at the ocean floor before most of them changed their minds.', 'We like to tell this story as the triumph of a lonely genius.', 'It is just as much the story of thousands of experts who let go, in public, of what they had taught for decades.'], asks: [
             ['What did Wegener claim?', 0, 'Continents move.', ['The ocean has no floor.', 'The Earth is growing.', 'Geologists are always wrong.']],
             ['Which view of the story does the writer add?', 3, 'Changing one’s mind is an achievement, too.', ['Wegener was only lucky.', 'Geniuses should always work in large teams.', 'Teachers should never change.']],
-            ['What convinced most geologists?', 1, 'evidence from the ocean floor', ['a public vote among experts', 'the growing fame of Wegener', 'a new law']],
+            ['What convinced most geologists?', 1, 'evidence from the ocean floor', ['a public vote among the leading experts', 'the growing fame of Wegener', 'a new law']],
         ] },
         { say: ['Online, the rewards run the other way.', 'A loud mistake is shared a thousand times, its quiet correction twice.', 'Whoever changes position is accused of weakness, as if a compass needle were weak for turning north.', 'So we defend sentences we no longer believe, merely because they have our name on them.'], asks: [
             ['What does the image of the compass needle suggest?', 2, 'Changing direction can be a sign of accuracy.', ['People need better maps when they travel.', 'Weak people should not travel to the north.', 'The north is always right.']],
-            ['What problem does the second sentence describe?', 1, 'Corrections get little attention.', ['Mistakes are quickly deleted.', 'Nobody reads online.', 'People share too little.']],
+            ['What problem does the second sentence describe?', 1, 'Corrections get little attention.', ['Mistakes are usually deleted very quickly.', 'Nobody reads online.', 'People share too little.']],
             ['Why do we defend old statements?', 3, 'We feel tied to our own words.', ['We are paid for it.', 'We have forgotten them.', 'The law demands it.']],
         ] },
         { say: ['None of this means that every opinion is as good as any other, or that we should drop a view at the first objection.', 'A belief deserves to be held firmly, but with an open hand.', 'The test is a simple question: what would have to happen for me to change my mind?', 'If the answer is “nothing”, it is not a belief any more but a piece of furniture.'], asks: [
-            ['Which misunderstanding does the writer reject?', 0, 'that all opinions are equally good', ['that questions can be simple', 'that beliefs may be firm', 'that people change']],
+            ['Which misunderstanding does the writer reject?', 0, 'that all opinions are equally good', ['that questions can be simple and clear', 'that beliefs may be firm', 'that people change']],
             ['What does “a piece of furniture” stand for?', 3, 'something that is never examined again', ['something valuable', 'something that others can use', 'something new']],
             ['Which sentence joins two opposites in one image?', 1],
         ] },
