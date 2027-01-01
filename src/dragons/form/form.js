@@ -53,6 +53,7 @@ const BROWS = { rise: 0.01, frown: 0.017, lid: 0.22, sorry: 0.08, cock: 0.006, s
 const SAME = { inner: ['LAID', 'HIDED', 'HEADED'], worn: ['HEADED'], winged: ['HIDED', 'HEADED'] }; // what makes no difference to a part: for that no other program is made
 const JAW = { words: -0.26, wide: -0.36 }, UNCUT = -0.09, HEAD_BACK = 0.12, WORDS = 0.6; // turns: up to WORDS its mouth opens for words, which do not shake its head, then wide, for a yawn or a bite
 const HOLLOWS = 0.6; // how much darker it is where little light gets in
+const BREATHES = [0.03, 0.045, 0.08], ON_CHEST = ['neck1', 'fore1L', 'fore1R', 'wing1L', 'wing1R']; // so much larger its chest gets with a breath, ahead, up and to its sides; what hangs on it goes along, but does not get larger
 const LAMPS = 2; // so many lamps near by light it
 const OVER = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor }; // the thin edge of a card lies over what is behind it, else there would be a hole
 const SHADE = [0.16, 0.18, 0.22], LIES = 0.003; // of its shadow: the colour, so high over the ground it is drawn
@@ -222,7 +223,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         /** radius: of what it eats -> { mouth: [x, y] of its lips while it stands, ...graspOf() } */
         grasp(radius) { return (grasps[radius] ??= { mouth: mouth(), ...graspOf(rest.at, mouth(), radius) }); },
         /** pose: of moves.js, how its bones lie, instead of action, time, look and nod; smile: how much the corner of its mouth is higher than by nature, slack: how far it has sunk to level; brow: raised or lowered, frown: its inner end down or up, -1..1; cock: the left one higher; cheek: how far it pushes the lower lid up; glad: 0..1, eyes that are shut laugh instead of sleeping; blush: how red its cheeks are; wide: how far its pupils open, 0..1; tongue: how much of it is out, how far that is bent up, radians, and to the side, -1..1 */
-        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0], spread = action === 'fly' ? 1 : 0, pose = null, run = 0, air = 0, flaps = 0, smile = 0, slack = 0, brow = 0, frown = 0, cock = 0, cheek = 0, glad = 0, blush = 0, wide: pupils = 0, tongue: { out = 0, bend = 0, aside = 0 } = {} }) {
+        pose({ action = 'stand', time = 0, look = 0, nod = 0, talk = 0, shut = 0, gaze = [0, 0], spread = action === 'fly' ? 1 : 0, pose = null, run = 0, air = 0, flaps = 0, breath = 0, smile = 0, slack = 0, brow = 0, frown = 0, cock = 0, cheek = 0, glad = 0, blush = 0, wide: pupils = 0, tongue: { out = 0, bend = 0, aside = 0 } = {} }) {
             const down = pose ?? poseOf(rest, action, time, { look, nod, spread, run }), { hip, wide, neck = 1, skull = [0, 0], turns } = air ? carriedBy(rest, down, air, flaps, { look, nod, spread: air }) : down;
             const smiles = Math.min(BROADEST, Math.max(0, corner * (1 - slack) + smile * grin)), up = Math.min(smiles, room);
             uniforms.mouthEnd.value.y = up;
@@ -241,8 +242,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             for (const [key, reach] of throat) bones[key].position.copy(reach).multiplyScalar(neck);
             bones.head.position.x += skull[0];
             bones.head.position.y += skull[1];
-            bones.wing1L.scale.setScalar(wide);
-            bones.wing1R.scale.setScalar(wide);
+            bones.chest.scale.set(...BREATHES.map((much) => 1 + much * breath));
+            for (const key of ON_CHEST) bones[key].scale.set(...BREATHES.map((much) => (key.startsWith('wing') ? wide : 1) / (1 + much * breath)));
             const agape = Math.max(0, talk - WORDS) / (1 - WORDS);
             bones.jaw.rotation.z = rig.cut ? JAW.words * talk + JAW.wide * agape : UNCUT * talk;
             bones.head.rotation.z += HEAD_BACK * agape;

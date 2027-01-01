@@ -1,7 +1,8 @@
 // What a dragon as a 3D form does by itself while it stands there: it turns the short way round and its head comes after, it looks over its shoulder, holds its head askew, and now and then
 // does something small (data/dragonIdles.js). Everything goes quickly to a place and rests there: what rests need not be painted anew. Pure: seconds and chance are handed in.
 import { ASKEW, GLANCES_SPARED, OVER } from '../../data/dragonGlances.js';
-import { IDLE_AFTER, IDLE_SPARED, IDLES } from '../../data/dragonIdles.js';
+import { IDLE_AFTER, IDLE_APART, IDLE_PACE, IDLE_SPARED, IDLES } from '../../data/dragonIdles.js';
+import { choicesFor, likingsOf } from './likings.js';
 import { lookOf, shoulderOf, wayRound } from './neck.js';
 
 const TURNS = 9; // radians a second: it turns round and does not jump
@@ -12,7 +13,8 @@ const some = ([least, more], chance) => least + more * chance();
 const towards = (value, goal, by) => (value < goal ? Math.min(goal, value + by) : Math.max(goal, value - by));
 const smooth = (t) => t * t * (3 - 2 * t);
 
-export const createAlive = (chance) => ({ chance, heading: null, looked: null, carry: 0, over: 0, looks: false, overIn: 0.8 + chance(), to: 1, askew: 0, tips: 0, tipsIn: some(ASKEW.off, chance), small: null, last: null, smallIn: some(IDLE_AFTER, chance) });
+/** beside: a set all dragons of one picture are in, so that no two do the same at once */
+export const createAlive = (chance, species, beside = new Set()) => ({ chance, beside, likes: likingsOf(species, chance), pace: some(IDLE_PACE, chance), heading: null, looked: null, carry: 0, over: 0, looks: false, overIn: 0.8 + chance(), to: 1, askew: 0, tips: 0, tipsIn: some(ASKEW.off, chance), small: null, last: null, smallIn: some(IDLE_AFTER, chance) });
 
 /** goal: where it is to stand (headingFor), spin: null, or where it is on its way round and round */
 export function stepHeading(alive, goal, dt, spin = null) {
@@ -51,19 +53,22 @@ export function stepAskew(alive, { may, mood }, dt) {
     alive.askew += (alive.tips - alive.askew) * (1 - Math.exp(-TIPS * dt));
 }
 
-/** may: nothing else keeps it, lively: it has room and nobody waits for it, sits, spared: the device has little to give */
-export function stepSmall(alive, { may, lively, sits, spared }, dt) {
+/** may: nothing else keeps it, spared: the device has little to give, fits: { mood: its name, lively: it has room and nobody waits for it, posed, sits, fours } for choicesFor() (likings.js) */
+export function stepSmall(alive, { may, spared, ...fits }, dt) {
     const { small } = alive;
     if (small) {
         small.at += dt / IDLES[small.name].seconds;
         small.much = towards(small.much, may ? 1 : 0, dt / GIVES_UP);
         if (small.at < 1 && small.much > 0) return;
         alive.small = null;
-        alive.smallIn = some(IDLE_AFTER, alive.chance) * (spared ? IDLE_SPARED : 1);
+        alive.smallIn = some(IDLE_AFTER, alive.chance) * alive.pace * (spared ? IDLE_SPARED : 1);
     }
     if (!may) { alive.smallIn = Math.max(alive.smallIn, 1.5); return; }
     if ((alive.smallIn -= dt) > 0) return;
-    const all = Object.keys(IDLES).filter((name) => name !== alive.last && (lively || !IDLES[name].far) && (!sits || IDLES[name].sits)), name = all[Math.floor(alive.chance() * all.length) % all.length];
+    const others = [...alive.beside].filter((one) => one !== alive && one.small).map((one) => one.small);
+    if (others.some((one) => one.at * IDLES[one.name].seconds < IDLE_APART)) { alive.smallIn = IDLE_APART * (1 + alive.chance()); return; }
+    const all = choicesFor(alive.likes, { ...fits, last: alive.last, taken: others.map((one) => one.name) }), name = all[Math.floor(alive.chance() * all.length) % all.length];
+    if (!name) { alive.smallIn = 1; return; }
     alive.last = name;
     alive.small = { name, at: 0, much: 1, to: Math.cos(alive.heading) < 0 ? -1 : 1 };
 }

@@ -5,10 +5,10 @@
 // turned: how far it turns to the child then, as STANDS in painted/turned.js: [least, up to so much more], below -0.32 away from them;
 // silent: not while it speaks or something is to be looked at; lively: only where there is room and nobody waits for it (`lively`), and silent, too; aside: its face is not for the child then; hands: only for one that has its hands free; seconds: as POSED_FOR, for this one
 
-/** Whether they are in the game: not before the owner has chosen among them. The pages for looking switch it on. */
-export const POSED = { shown: false };
+/** Whether they are in the game (owner, 2027-01-01: the full variety). Single ones may be taken out again below. */
+export const POSED = { shown: true };
 /** Seconds, each [at least, up to so many more]: until the first one, how long it keeps one, until the next one. On a device that is short of breath they come so many times as seldom. */
-export const POSED_FIRST = [0.4, 0.8], POSED_FOR = [7, 7], POSED_AFTER = [1.5, 3], POSED_SPARED = 1.6;
+export const POSED_FIRST = [0.4, 0.8], POSED_FOR = [7, 7], POSED_AFTER = [2.5, 4], POSED_SPARED = 1.6;
 
 export const POSTURES = {
     // its weight on one leg, a paw on its hip

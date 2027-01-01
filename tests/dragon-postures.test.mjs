@@ -1,7 +1,7 @@
 // The postures of a dragon as a 3D form (src/data/dragonPostures.js, src/dragons/form/postures.js, postured.js): for every kind its paws stay on the ground on the way there, too, nothing jumps, and it takes one only while nothing is asked of it.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import { KIND_FORMS } from '../src/data/dragonForms.js';
 import { FOUR_POSTURES, POSED, POSTURES, SITTING_POSTURES } from '../src/data/dragonPostures.js';
 import { movesOf } from '../src/dragons/form/moves.js';
@@ -26,9 +26,6 @@ function placesIn(list, { hip, turns }) {
 const RIGS = Object.values(KIND_FORMS).map((name) => [name, JSON.parse(readFileSync(new URL(`../public/art/dragons/form/${name}-coarse.json`, import.meta.url)))]);
 const WAYS = [['stand', 'stand', POSTURES, false], ['fours', 'stand', FOUR_POSTURES, true], ['sit', 'sit', SITTING_POSTURES, false], ['sit', 'sit', SITTING_POSTURES, true]];
 const STEP = 1 / 30, ON_ITS_WAY = 24; // so many pictures it takes to get there
-
-before(() => { POSED.shown = true; });
-after(() => { POSED.shown = false; });
 
 test('every kind gets into every posture with its paws on the ground, one after the other, and nothing jumps', () => {
     for (const [kind, cell, rows, fours] of WAYS) for (const [name, row] of Object.entries(rows)) {
