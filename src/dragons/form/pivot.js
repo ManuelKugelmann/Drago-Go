@@ -6,7 +6,7 @@ const TICK = 1 / 60; // seconds: however seldom it is asked, its feet go the sam
 const WAITS = 0.15, RESTS = 0.03; // so far its body turns over a foot that stands before it steps, and so far off one may stay when it turns no more
 const SEES = 0.2; // it knows so far ahead where it will stand, so its first step begins together with the turn
 const AHEAD = 0.5, MOST = 0.75; // so far ahead of the body it steps at the most; farther round no leg goes: there its foot is dragged along
-const SWINGS = [0.1, 0.17], BY = 0.48; // seconds a step takes at the least and at the most, and the way the body turns meanwhile
+const SWINGS = [0.12, 0.17], BY = 0.48; // seconds a step takes at the least and at the most, and the way the body turns meanwhile
 const WHOLE = 0.3; // a step so far round goes as high as one ahead, a smaller one lower
 const SEEN = 0.01, LETS_GO = 14; // per second: how fast they come under it again when it sets off or leaps
 
