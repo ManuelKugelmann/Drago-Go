@@ -3,7 +3,19 @@ import { seeded } from '../../dragons/random.js';
 import { element } from '../element.js';
 import { sharp } from '../press/picture.js';
 import { printOn } from '../press/press.js';
+import { BEHIND, runsOut } from '../press/tones.js';
 import { shade } from './gilding.js';
+
+/** The air behind a dragon on its own page: one thin wash, lighter where the dragon is. Around it the paper stays bare. box: so much room the wash may take */
+export function drawAir(to, { left, top, right, bottom }, colour) {
+    const ratio = sharp(), wide = right - left, high = bottom - top, [drawn, print] = ['', ''].map(() => Object.assign(element('canvas', ''), { width: Math.round(wide * ratio), height: Math.round(high * ratio) })), ctx = drawn.getContext('2d');
+    const glow = ctx.createRadialGradient(0.5, 0.55, 0, 0.5, 0.55, 0.62);
+    for (const [at, by] of [[0, 0.62], [0.5, 0.42], [1, 0.12]]) glow.addColorStop(at, shade(colour, by));
+    ctx.scale(drawn.width, drawn.height);
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, 1, 1);
+    printOn(print, drawn, { px: ratio, whole: true, range: [0, 1], frame: [0, 0, wide, high], runs: runsOut(wide) * 1.8, ...BEHIND, engraved: 0 });
+    to.drawImage(print, left, top, wide, high);
+}
 
 /** box: of the picture; floor: y where the dragon stands; colours: of the hills, the ones behind first */
 export function drawHills(to, { left, right, bottom }, floor, colours, seed) {
@@ -26,6 +38,6 @@ export function drawHills(to, { left, right, bottom }, floor, colours, seed) {
             hill(1); ctx.fillStyle = body; ctx.fill(); ctx.strokeStyle = shade(tone, -0.62); ctx.lineWidth = 1; ctx.stroke();
         }
     });
-    printOn(print, drawn, { px: ratio });
+    printOn(print, drawn, { px: ratio, frame: [0, -2 * wide, wide, bottom - top], runs: runsOut(wide), ...BEHIND });
     to.drawImage(print, left, top, wide, bottom - top);
 }

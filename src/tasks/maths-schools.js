@@ -55,7 +55,7 @@ export function mixtures(random) {
     const way = integer(random, 0, 5);
     if (way < 3) {
         const [many, more] = pick(random, [[1, 2], [1, 3], [2, 3], [1, 4], [3, 2], [4, 1], [3, 1], [2, 1], [3, 5], [5, 2], [1, 5]]), off = integer(random, 1, 2), price = many * off + integer(random, 1, 8), [dear, cheap] = [price + more * off, price - many * off], by = way < 2 ? integer(random, 1, 3) : integer(random, 1, 4), [a, b] = [many * by, more * by];
-        if (way === 2) return typed(`${bought(b, cheap)} und ? kg zu je ${dear} €.  1 kg kostet dann ${price} €`, a, `${b} kg sind ${b > 1 ? 'je ' : ''}${price - cheap} € zu billig: ${b} · ${price - cheap} = ${b * (price - cheap)}. 1 kg zu ${dear} € ist ${dear - price} € zu teuer: ${b * (price - cheap)} : ${dear - price} = ${a}.`);
+        if (way === 2) return typed(`${bought(b, cheap)} und ? kg zu je ${dear} €.  1 kg kostet dann ${price} €`, a, `${b} kg ${b > 1 ? 'sind je' : 'ist'} ${price - cheap} € zu billig: ${b} · ${price - cheap} = ${b * (price - cheap)}. 1 kg zu ${dear} € ist ${dear - price} € zu teuer: ${b * (price - cheap)} : ${dear - price} = ${a}.`);
         const all = a * dear + b * cheap;
         return amount(random, `${bought(a, dear)} und ${bought(b, cheap)} gemischt.  Preis für 1 kg = ?`, '€', price, [(dear + cheap) / 2, all, price + 1], `${a} · ${dear} + ${b} · ${cheap} = ${all}. Das sind ${a + b} kg: ${all} : ${a + b} = ${price}.`);
     }

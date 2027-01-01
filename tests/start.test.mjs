@@ -12,19 +12,19 @@ const PAINTING = { horizon: 0.505, slope: 2, columns: 48, rows: 84, aspect: 48 /
 const TOP = 0.582;
 const SCREENS = [[360, 640], [412, 892], [740, 340], [1440, 900]];
 
-/** Where the page's own background has a spot of the painting: center 58.2% / max(116%, 60.57dvh) auto. */
-function onThePage(u, v, width, height) {
+/** Where the page's own background has a spot of the painting (start.css): `TOP` of it at `stand` of the screen, as far as it still covers the screen. */
+function onThePage(u, v, width, height, stand) {
     const wide = Math.max(width * 1.16, height * (1.06 * 48) / 84), tall = wide / PAINTING.aspect;
-    return [(width - wide) * 0.5 + u * wide, (height - tall) * TOP + v * tall];
+    return [(width - wide) * 0.5 + u * wide, Math.max(height - tall, Math.min(0, stand * height - TOP * tall)) + v * tall];
 }
 const px = ({ x, y }, width, height) => [((x + 1) / 2) * width, ((1 - y) / 2) * height];
 
 test('with the eye at rest the painting in depth lies exactly on the painting of the page', () => {
-    for (const [width, height] of SCREENS) {
-        const { hung, window } = windowOn(PAINTING, TOP, width, height), view = windowCamera({ eye: EYE, window, near: 0.1, far: 100 });
+    for (const [width, height] of SCREENS) for (const stand of [TOP, 0.5, 0.45]) {
+        const { hung, window } = windowOn(PAINTING, TOP, width, height, stand), view = windowCamera({ eye: EYE, window, near: 0.1, far: 100 });
         for (const [u, v] of [[0, 0], [1, 0], [0.5, 0.505], [0.3, 0.6], [1, 1]]) {
-            const seen = px(project(view, [(u - 0.5) * hung.wide, EYE[1] + (PAINTING.horizon - v) * hung.high, 0]), width, height), wanted = onThePage(u, v, width, height);
-            wanted.forEach((one, i) => assert.ok(Math.abs(one - seen[i]) < 0.02, `${width}x${height} ${u} ${v}: ${seen} instead of ${wanted}`));
+            const seen = px(project(view, [(u - 0.5) * hung.wide, EYE[1] + (PAINTING.horizon - v) * hung.high, 0]), width, height), wanted = onThePage(u, v, width, height, stand);
+            wanted.forEach((one, i) => assert.ok(Math.abs(one - seen[i]) < 0.02, `${width}x${height} ${stand} ${u} ${v}: ${seen} instead of ${wanted}`));
         }
     }
 });
@@ -47,6 +47,17 @@ test('the dragon moves as the hill under its feet does', () => {
     assert.ok(Math.abs(x(aside) - x(0) - shiftOf(aside, distance) / unit) < 0.01);
     assert.equal(shiftOf(aside, EYE[2]), 0, 'what stands in the plane of the window stays where it is');
     assert.ok(Math.abs(distance - (2 * EYE[1] * EYE[2]) / (hung.high * (128 / 255))) < 1e-9, 'as far away as the relief has it');
+});
+
+test('a phone held sideways has the hill higher up, and the eye has room there, too', () => {
+    const css = readFileSync(new URL('../src/start/start.css', import.meta.url), 'utf8'), stand = Number(css.match(/orientation: landscape\) \{\s+\.start \{ --stand: (\d+);/)[1]) / 100;
+    for (const { relief: art, top } of Object.values(HILLS.summer)) {
+        assert.ok(stand < top / 100 && css.includes(`--top: ${top};`), `${art}: the same height in the page as in the data`);
+        for (const [width, height] of [[640, 360], [780, 360], [915, 412]]) {
+            const { room } = windowOn({ aspect: PAINTING.aspect, ...JSON.parse(readFileSync(new URL(`../public/art/deep/${art}.json`, import.meta.url), 'utf8')) }, top / 100, width, height, stand);
+            assert.ok(room.up > 0.05 && room.down > 0.05, `${art} ${width}x${height} ${JSON.stringify(room)}`);
+        }
+    }
 });
 
 test('however far the eye moves, it never sees past the edge of the painting, and it always has some room', () => {

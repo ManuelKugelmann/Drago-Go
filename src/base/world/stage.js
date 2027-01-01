@@ -21,7 +21,7 @@ import { flightIn } from './framing.js';
 import { cropped } from '../../scene3d/crop.js';
 import { hourIn } from './hours.js';
 import { bedOf, homesIn, looksFrom, pieceIn, standsIn } from './room.js';
-import { PAINTED, TALL, hiddenShare, pointIn, reach, withRims } from './spots.js';
+import { PAINTED, TALL, beside, hiddenShare, pointIn, reach, withRims } from './spots.js';
 import { loadDeep } from './deep.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
 import { isFloor } from './walk.js';
@@ -264,8 +264,11 @@ export async function createWorldStage(canvas, world, arrival) {
         floor: (at) => Boolean(deep) && isFloor(world.picture, rimmed, at) && seen(cameraAt(INSIDE), { at, tall: TALL }).y < onScreen.size()[1] * LOWEST,
         /** The point of the ground that is seen at that place of the window at rest, px; null: there is none. */
         groundAt(x, y) { const [wide, high] = onScreen.size(); return groundAt(cameraAt(INSIDE), (2 * x) / wide - 1, 1 - (2 * y) / high); },
-        /** How much of a dragon that stands there the child would not see, 0 .. 1: behind what is painted, or below the window. */
-        unseen(at, long, tall) { return seen(cameraAt(INSIDE), { at, tall }).y > canvas.clientHeight * 1.04 ? 1 : deep ? hiddenShare(world.picture, rimmed, at, long, tall) : 0; },
+        /** How much of a dragon that stands there the child would not see, 0 .. 1: behind what is painted, or outside the window. */
+        unseen(at, long, tall) {
+            const spot = seen(cameraAt(INSIDE), { at, tall });
+            return spot.y > canvas.clientHeight * 1.04 ? 1 : beside(spot, long / tall, onScreen.size()[0]) + (deep ? hiddenShare(world.picture, rimmed, at, long, tall) : 0);
+        },
         /** Something lies or flies there, as deep in the dark as who sleeps there; shade: it lies on the ground and throws a shadow; art: the name of its picture, if light shall fall on its form; glow: it is light, so strong. The picture never changes, unless it is live. */
         stand(key, picture, { at, width, height, below = 0, shade = false, art = null, live = false, glow = 0 }) {
             const { below: sunk = 0, ...rooted } = art ? rootedIn(art, height).sheet : {}; // a stone lies in the ground, it does not hang over it

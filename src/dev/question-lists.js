@@ -47,7 +47,7 @@ function itemRows(kind, id, grades) {
 
 const languageLists = LANGUAGES.flatMap((subject) => Object.entries(LANGUAGE_KINDS).map(([id, kind]) => ({ id, kind, grades: gradesOf(subject, id) })).filter(({ grades }) => grades.length).map(({ id, kind, grades }) => ({
     id, subject, whole: true, name: KIND_NAMES[id], source: kind.source,
-    note: { translate: 'Falsch daneben stehen andere Wörter derselben Liste.', picture: 'Falsch daneben steht oft auch das Wort zu einem anderen Bild.' }[kind.shape] ?? (kind.turned ? 'Steht ein Wort als Antwort da, so stehen falsch daneben Wörter aus zwei anderen Gruppen.' : ''),
+    note: { translate: 'Die falschen Antworten sind andere Wörter derselben Liste.', picture: 'Als falsche Antwort steht oft auch das Wort zu einem anderen Bild da.' }[kind.shape] ?? (kind.turned ? 'Steht ein Wort als Antwort da, so sind die falschen Antworten Wörter aus zwei anderen Gruppen.' : ''),
     rows: () => itemRows(kind, id, grades),
 })));
 
@@ -79,7 +79,7 @@ const clues = {
 };
 
 const finds = {
-    id: 'finds', subject: 'nature', whole: true, name: 'Funde im Boden', note: 'Steinschatz: Der Satz steht beim Fund. Danach fragt der Drache nach dem Namen; falsch daneben stehen andere Funde.',
+    id: 'finds', subject: 'nature', whole: true, name: 'Funde im Boden', note: 'Steinschatz: Der Satz steht beim Fund. Danach fragt der Drache nach dem Namen; die falschen Antworten sind andere Funde.',
     rows: () => DIG_FINDS.flatMap(({ id, name, fact }) => Object.entries({ middle: { fact }, ...DIG_FACTS[id] }).map(([step, tag]) => ({
         ref: `finds/${id}/${step}`, question: DIG_TEXT.ask, right: name, wrong: [], also: [], why: tag.fact, grades: band(...(FACT_BANDS[step] ?? [3, 4])),
     }))),

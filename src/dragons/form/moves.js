@@ -31,7 +31,7 @@ const LAID_BACK = { much: 0.7, from: [0.4, 0.8], to: [1, 1.22] }; // radians: ha
 /** cell: of a painted sheet -> how a form stands or rests then */
 export const actionOf = (cell) => SAME[cell];
 
-const TO_SIDE = 0.27; // resting, its tail lies to the side that is seen; one that turns round lays it over on its way, as soon as it looks that straight at the child
+const TO_SIDE = 0.13; // resting, its tail lies to the side that is seen; one that turns round lays it over on its way, as soon as it looks that straight at the child
 /** Where it looks when it stands: 0 to the right, -HALF at who looks at it. frame: { view, flip: 1 right .. -1 left, turned }, or heading: on its way round */
 export const headingOf = ({ view = 'side', flip = 1, turned = 0, heading }) => heading ?? headingFor(view, flip, turned);
 
@@ -75,7 +75,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     const look = lookOf({ ...frame, view }, heads) + carry, child = lookOf({ view: 'side', ahead: true, gaze: { head: [HOME] } }, heads);
     const up = SAME[morph ? morph.to : cell] === 'lie' ? 0 : 1; // one that lies does so on the ground, whatever its mood
     const { posture: takes } = frame, taken = takes?.kind, posture = takes ? postureOf(takes.name, taken, takes.side, takes.much) : null, { own: natural } = posture ?? { own: 1 };
-    const own = { look: sideways ? mix(look, child, wave) : look, nod: -headY * UP * (1 - 0.5 * ahead) - (mood.nod ?? 0) * 0.7 * up + lifts * (1 - Math.max(0, Math.sin(heads))) * up, breath, wag, swing, near, pivot: pivoting(frame.pivot, heads), arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side: Math.max(-1, Math.min(1, Math.cos(heads) / TO_SIDE)), behind: !sideways && view !== 'front' };
+    const own = { look: sideways ? mix(look, child, wave) : look, nod: -headY * UP * (1 - 0.5 * ahead) - (mood.nod ?? 0) * 0.7 * up + lifts * (1 - Math.max(0, Math.sin(heads))) * up, breath, wag, swing, near, pivot: pivoting(frame.pivot, heads), tread: pivoting(frame.tread, heads), arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side: Math.max(-1, Math.min(1, 1 + Math.cos(heads) / TO_SIDE)), behind: !sideways && view !== 'front' };
     if (frame.slide !== undefined) { // on its belly .. in the air, for a slider (slider.js): its belly stays where it is
         const down = poseOf(rest, 'slide', 0, { ...own, spread: 0.35 * frame.wing }), up = poseOf(rest, 'fly', Math.asin(frame.wing) / TAU, own);
         up.turns.hip[0] += ROLL;

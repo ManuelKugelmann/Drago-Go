@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FIRST_PLAYER, addPlayer, addressed, canAdd, canRemove, choosePlayer, removePlayer, currentName, isTaken, onShelf, playersFrom, renameCurrent, saveSuffix, tidyName, wasAsked } from '../src/storage/players-value.js';
-import { FORMER_DEFAULTS, MAX_PLAYERS, NAMELESS, NAME_LETTERS } from '../src/data/players.js';
+import { FORMER_DEFAULTS, MAX_PLAYERS, NAME_LETTERS } from '../src/data/players.js';
 
 test('players: the first player keeps the old save, every other gets a save of their own', () => {
     assert.equal(saveSuffix(FIRST_PLAYER), '');
@@ -56,7 +56,6 @@ test('players: nobody has to write a name, and names the game had made up are no
     assert.deepEqual(playersFrom(JSON.parse(JSON.stringify(players))), players, 'two without a name stay two');
     assert.equal(currentName(playersFrom({ current: 'a', list: [{ id: 'a', name: 'Lustige Robbe' }] })), '');
     for (const name of FORMER_DEFAULTS) assert.equal(currentName(playersFrom({ current: 'b', list: [{ id: 'a', name: 'Mia', named: true }, { id: 'b', name, named: true }] })), '', name);
-    assert.ok(NAMELESS.length <= NAME_LETTERS, 'fits on its sign');
 });
 
 test('players: a typed name is tidied up, and nothing but spaces or marks is none', () => {

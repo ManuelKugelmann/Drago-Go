@@ -88,8 +88,8 @@ export async function openBook() {
             clearTimeout(ahead);
             ahead = setTimeout(() => {
                 for (const next of [wrap(at + 1), wrap(at - 1)]) {
-                    const { picture } = layoutOf(next, width, height);
-                    landPrint(paintingOf(pages[next].category, picture.across).art, picture.width, picture.height);
+                    const ahead = layoutOf(next, width, height);
+                    landPrint(paintingOf(pages[next].category, ahead.picture.across).art, ahead);
                 }
             }, AHEAD);
             return there;

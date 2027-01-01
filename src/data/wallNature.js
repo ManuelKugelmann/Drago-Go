@@ -9,7 +9,7 @@ export const WALLS = {
         ['Wo gehören die dicksten Steine in einer Mauer hin?', 'nach unten', ['nach oben', 'in die Mitte', 'an den Rand'], 'So steht sie fest und kippt nicht um.'],
         ['Wie viele Beine hat eine Eidechse?', 'vier', ['sechs', 'acht', 'zwei'], 'Damit klettert sie flink über die Steine.'],
         ['Woraus besteht eine Trockenmauer?', 'nur aus Steinen', ['aus Holz und Nägeln', 'aus Papier', 'aus Schnee'], 'Zwischen den Steinen ist kein Mörtel. Darum heißt sie trocken.'],
-        ['Was frisst eine Eidechse?', 'Insekten und Spinnen', ['Gras und Heu', 'Beeren und Nüsse', 'Brot und Haferflocken'], 'Sie schnappt sie blitzschnell mit dem Maul.'],
+        ['Was frisst eine Eidechse?', 'Insekten und Spinnen', ['Gras und Heu', 'Beeren und Nüsse', 'Brot und Haferflocken'], 'Sie schnappt ihre Beute blitzschnell mit dem Maul.'],
         ['Wer trägt sein Haus mit an die Mauer?', 'die Schnecke', ['die Biene', 'die Maus', 'die Eidechse'], 'Wenn es trocken ist, zieht sie sich ganz hinein.'],
         ['Was brauchen Pflanzen in einer Mauerritze?', 'ein bisschen Erde', ['einen Blumentopf', 'einen Zaun', 'ein Dach'], 'Der Wind weht Staub und Erde hinein. Das reicht kleinen Pflanzen.'],
     ],

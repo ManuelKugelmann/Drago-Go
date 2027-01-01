@@ -20,14 +20,14 @@ MIDDLE = 0.32  # so much of the width to each side of the middle
 LEAST = 0.68  # no colour is weaker than that: a lake would paint its dragon
 HOME = {'nests': 0.55, 'library': 0.6, 'cave-play': 0.5, 'cave-pantry': 0.5}  # floors that are not in the data as such
 GAME = 0.55  # the floor in a picture behind a game
-HILLS, HILL = ('start', 'start-winter', 'start-spring', 'start-autumn'), 0.572  # the hill of the start screen by season, by day (src/data/hills.js), and where it begins
+HILLS, HILL = ('start', 'start-winter', 'start-spring', 'start-autumn'), 0.643  # the hill of the start screen by season, by day (src/data/hills.js), and where it begins
 ADVENTURE = {'island': 0.33, 'place-*': 0.35}  # seen from above: under the sky all is ground, one walks on its brighter half, beside water and rock
 USUAL, MORE, GIVES = 0.6, 0.55, (1, 1.16)  # how bright a ground usually is, how much brighter ones count, the least and the most that comes back: a dark place makes no dragon darker
 
 
 def floors():
     scenes = (ROOT / 'src/data/scenes.js').read_text(encoding='utf-8')
-    found = {name: float(floor) for name, floor in re.findall(r'^\s*(\w+): \{ floor: ([\d.]+)', scenes, re.M)}
+    found = {name: float(floor) for name, floor in re.findall(r"^\s*'?([\w-]+)'?: \{ floor: ([\d.]+)", scenes, re.M)}
     worlds = (ROOT / 'src/data/worlds.js').read_text(encoding='utf-8')
     return found | {name: float(at) for name, at in re.findall(r"deep: '([\w-]+)', horizon: ([\d.]+)", worlds)} | HOME
 
@@ -40,7 +40,7 @@ def paintings():
         if re.sub(r'^(deep/|encounter-)|-behind$', '', art) not in found:
             found[art] = (ROOT / f'public/art/{art}.webp', GAME)
     for name, floor in ADVENTURE.items():
-        found |= {file.stem: (file, floor) for file in sorted((ROOT / 'public/art/deep').glob(f'{name}.webp'))}
+        found |= {file.stem: (file, floor) for file in sorted((ROOT / 'public/art/deep').glob(f'{name}.webp')) if not file.stem.endswith('-living')}
     return found | {name: (ROOT / f'public/art/deep/{name}-behind.webp', HILL) for name in HILLS}
 
 

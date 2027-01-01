@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BLUR, PRINT, SHEET } from '../src/book/press/shaders.js';
-import { INK, PAPER, rangeOf } from '../src/book/press/tones.js';
+import { INK, PAPER, rangeOf, runsOut } from '../src/book/press/tones.js';
 
 const grey = (...tones) => new Uint8ClampedArray(tones.flatMap((tone) => [tone, tone, tone, 255]));
 
@@ -22,6 +22,10 @@ test('a misty picture stays misty: its tones are not torn apart', () => {
     assert.ok(Math.abs(bright - dark - 0.25) < 0.01 && bright <= 1, `${dark} ${bright}`);
     const [low, high] = rangeOf(grey(...Array(20).fill(255)));
     assert.ok(high === 1 && low < 0.9);
+});
+
+test('round every picture some paper stays bare, in a small window less', () => {
+    assert.ok(runsOut(200) >= 9 && runsOut(200) < runsOut(320) && runsOut(4000) <= 40);
 });
 
 test('ink is dark on the paper', () => {

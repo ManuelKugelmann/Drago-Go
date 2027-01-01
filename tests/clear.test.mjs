@@ -4,8 +4,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { MATERIALS, enough, gather, spend, validMaterials } from '../src/care/materials.js';
 import { INSIDE, cameraOn } from '../src/base/world/flight.js';
 import { flightIn } from '../src/base/world/framing.js';
-import { besideOf, homesIn, pieceIn, restingAt, solidOf, thingsIn } from '../src/base/world/room.js';
-import { TALL, depthIn, hiddenShare, sharedBy, withRims } from '../src/base/world/spots.js';
+import { besideOf, homesIn, pieceIn, restingAt, solidOf, standsIn, thingsIn } from '../src/base/world/room.js';
+import { TALL, beside, coveredBy, depthIn, hiddenShare, sharedBy, withRims } from '../src/base/world/spots.js';
+import { THICK, bodiesOf, standing } from '../src/base/world/walk.js';
 import { extentsOf } from '../src/dragons/extents.js';
 import { lying } from '../src/space/solids.js';
 import { coat } from '../src/clear/coat.js';
@@ -88,17 +89,28 @@ test('no piece lies in a dragon, in a thing or in another piece, and every one i
             for (const [k, other] of others.entries()) if (other.length) assert.ok(gapBetween([solidOf(one)], other) > -0.02, `${name}: ${one.piece.kind} at ${one.piece.x} in ${k}: ${gapBetween([solidOf(one)], other).toFixed(2)}`);
             const rest = placed.filter((other) => other.piece.x !== one.piece.x).map((other) => solidOf(other));
             assert.ok(gapBetween([solidOf(one)], rest) > 0, `${name}: ${one.piece.kind} at ${one.piece.x} touches another one`);
-            const tall = TALL * 0.68, long = extentsOf(1, 'stand').long * tall, hidden = (at) => hiddenShare(world.picture, rimmed, at, long, tall), still = [...rest, ...others.flat()], stands = besideOf(one, long, tall, still, hidden);
+            const tall = TALL * 0.68, long = extentsOf(1, 'stand').long * tall, hidden = (at) => hiddenShare(world.picture, rimmed, at, long, tall), things = daily ? standsIn(world, depth) : {}, still = [...rest, ...others.flat(), ...bodiesOf(things)];
+            const px = ({ at: [x, y, z], tall: high }) => ({ x: x / (world.picture.eye[2] - z), y: (world.picture.eye[1] - y) / (world.picture.eye[2] - z), height: high / (world.picture.eye[2] - z) });
+            const covered = (at) => coveredBy(px({ at, tall }), standing(things).filter((thing) => thing.at[2] > at[2]).map(px), long / tall, 2 * THICK), stands = besideOf(one, long, tall, still, (at) => hidden(at) + covered(at));
             assert.ok(gapBetween([lying(stands.at, long, tall * 0.3)], still) > 0, `${name}: no room to work at ${one.piece.kind}, ${one.piece.x}`);
             const { front } = world.flight, comes = lying(front, extentsOf(1, 'stand').long * TALL, TALL * 0.3);
             if (daily) assert.ok(one.at[2] < front[2] && gapBetween([solidOf(one)], [comes]) > 0, `${name}: ${one.piece.kind} at ${one.piece.x} lies in or before the dragon that comes to the child`);
             if (daily) assert.ok(hidden(stands.at) < 0.2, `${name}: who works at ${one.piece.kind}, ${one.piece.x} is hidden: ${hidden(stands.at).toFixed(2)}`);
+            assert.ok(covered(stands.at) < 0.1, `${name}: who works at ${one.piece.kind}, ${one.piece.x} stands behind something: ${covered(stands.at).toFixed(2)}`);
             for (const aspect of [360 / 780, 0.75, 1.6, 780 / 360]) {
                 const { eye, target, fov } = cameraOn(flightIn(world, aspect), INSIDE), seen = project(camera({ eye, target, fovY: (fov * Math.PI) / 180, aspect }), [one.at[0] + Math.sign(one.at[0]) * one.width * 0.4, one.at[1] + one.high / 3, one.at[2]]);
                 assert.ok(Math.abs(seen.x) < 1 && Math.abs(seen.y) < 0.95, `${name}: ${one.piece.kind} at ${one.piece.x}, window ${aspect.toFixed(2)}: ${seen.x.toFixed(2)}, ${seen.y.toFixed(2)}`);
             }
         }
     }
+});
+
+test('who stands right before a rock counts as hidden by it, with a little room behind it does not, and the ground under its feet hides nobody', () => {
+    const picture = { eye: [0, 2.6, 4.4], fov: 58, horizon: 0.5 }, at = [0, 0, -2], away = 6.4, tall = TALL * 0.68, share = (behind) => hiddenShare(picture, () => away + behind, at, 1, tall);
+    assert.ok(share(0.1) > 0.6 && share(0.4) === 0);
+    assert.equal(hiddenShare(picture, (x, y) => (y > 0.82 ? away - 0.1 : 20), at, 1, tall), 0);
+    const ice = WORLDS['cave-ice'], depth = depthIn(numbersOf(`${ice.picture.deep}-wide`), ice.picture);
+    assert.ok(hiddenShare(ice.picture, depth, [-1.05, 0.33, -2.25], 1.1, tall) > 0.15, 'at the foot of a nest\'s rock only its head and its feet were seen');
 });
 
 test('the front rim of a nest hides who stands behind it, its opening and what is beside it do not; who stands beside a mate covers nothing of it', () => {
@@ -164,4 +176,11 @@ test('the bubble with the question is seen, whichever style sheet comes last', (
     const [clear, world] = ['clear/clear.css', 'base/world/world.css'].map((name) => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'));
     assert.match(world, /\.world > :is\(\.world-bubble[^{]*\{ opacity: 0; visibility: hidden;/); // two classes: it needs three to be seen
     assert.match(clear, /:is\(\.world, \.garden\) > \.world-bubble\.clear-ask \{[^}]*opacity: 1;[^}]*visibility: visible;/);
+});
+
+test('who stands half beside the window is half seen', () => {
+    assert.equal(beside({ x: 180, height: 100 }, 0.8, 360), 0);
+    assert.equal(beside({ x: 0, height: 100 }, 0.8, 360), 0.5);
+    assert.equal(beside({ x: 360, height: 100 }, 0.8, 360), 0.5);
+    assert.equal(beside({ x: -200, height: 100 }, 0.8, 360), 1);
 });

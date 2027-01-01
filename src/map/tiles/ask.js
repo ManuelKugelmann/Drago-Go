@@ -45,12 +45,14 @@ export function distanceToLine(x, y, line) {
 
 /** Whether a box [x0, y0, x1, y1] comes within `gap` metres of the point. */
 export const near = (box, x, y, gap) => x >= box[0] - gap && x <= box[2] + gap && y >= box[1] - gap && y <= box[3] + gap;
+/** Whether two boxes touch. */
+export const touch = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 
 const CELLS = 24;
 
 /**
  * Sorts the things of one piece into squares by their box, so a question about a point looks at a few of them only.
- * edges: [x0, y0, x1, y1] of the piece. -> near(x, y, gap): the things that may lie there, or within so many metres
+ * edges: [x0, y0, x1, y1] of the piece. -> near(x, y): the things that may lie there, near.box([x0, y0, x1, y1]): those that may lie in such a box
  */
 export function sortIntoSquares(things, [x0, y0, x1, y1]) {
     const squares = new Map();
@@ -66,12 +68,13 @@ export function sortIntoSquares(things, [x0, y0, x1, y1]) {
             }
         }
     }
-    return (x, y, gap = 0) => {
-        if (!gap) return squares.get(col(x) * CELLS + row(y)) ?? [];
+    const at = (x, y) => squares.get(col(x) * CELLS + row(y)) ?? [];
+    at.box = ([left, low, right, high]) => {
         const found = new Set();
-        for (let c = col(x - gap); c <= col(x + gap); c++) for (let r = row(y - gap); r <= row(y + gap); r++) for (const thing of squares.get(c * CELLS + r) ?? []) found.add(thing);
+        for (let c = col(left); c <= col(right); c++) for (let r = row(low); r <= row(high); r++) for (const thing of squares.get(c * CELLS + r) ?? []) found.add(thing);
         return [...found];
     };
+    return at;
 }
 
 /** -> [{ layer, class }] of everything under the point, topmost first – the form the game's rules read (terrain.js, publicLand.js, place.js). */

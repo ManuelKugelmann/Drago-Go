@@ -133,7 +133,7 @@ export const TEXTS = {
     today: 'Heute', // at the board with what there is to do today
     dropBerry: 'Leg die Beere vor eine Höhle, in der ein Drache wohnt!',
     emberLantern: 'Die Glutlaterne von Funkel! Jeden Abend schaut der kleine Funke hier vorbei.',
-    notYet: 'Hier kommen wir später hin. Erst ist eine andere Höhle dran!',
+    notYet: 'Hier kommen wir später hin. Schau bald wieder vorbei!',
     digLater: 'Wir machen später weiter. Was schon geschafft ist, bleibt!',
     berriesOutside: 'Der Korb ist leer. Draußen an den Büschen wachsen neue Beeren!',
     findDragon: 'Finde einen Drachen!',

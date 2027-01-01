@@ -5,9 +5,9 @@ import { LIGHTS } from './light.js';
 // there the dragon stands, so it lies at the same share of the screen (src/start/start.css). light: how bright the things before it are, 0 .. 1. sun: how much of the direct sun is there, for the shadows of the clouds (scene3d/living.js).
 // dragon: the light of that hour on the dragon, as in light.js; but brighter: it greets the child and is seen first, a dark one by night and a pale one in snow, too. place: the hill by day, whose colours the ground and the sky throw back on it (surroundings.js), thrown: how much of them.
 const HOURS = {
-    day: { relief: 'start', top: 57.2, light: 1, sun: 1, dragon: LIGHTS.day.dragon, thrown: LIGHTS.day.thrown },
-    dusk: { relief: 'start-dusk', top: 57.2, light: 0.9, sun: 0.4, dragon: [0.88, 0.83, 0.94], thrown: LIGHTS.dusk.thrown },
-    night: { relief: 'start-night', top: 57.2, light: 0.74, sun: 0, dragon: [0.86, 0.89, 1], thrown: LIGHTS.night.thrown },
+    day: { relief: 'start', top: 64.3, light: 1, sun: 1, dragon: LIGHTS.day.dragon, thrown: LIGHTS.day.thrown },
+    dusk: { relief: 'start-dusk', top: 64.3, light: 0.9, sun: 0.4, dragon: [0.88, 0.83, 0.94], thrown: LIGHTS.dusk.thrown },
+    night: { relief: 'start-night', top: 64.3, light: 0.74, sun: 0, dragon: [0.86, 0.89, 1], thrown: LIGHTS.night.thrown },
 };
 
 const dressed = (season, hours) => Object.fromEntries(Object.entries(HOURS).map(([hour, one]) => [hour, hours.includes(hour) ? { ...one, season, place: `start-${season}`, art: one.relief.replace('start', `start-${season}`) } : { ...one, season: 'summer', place: 'start', art: one.relief }]));

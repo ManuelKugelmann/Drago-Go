@@ -1,5 +1,6 @@
 // Builds a mesh number by number into arrays that grow, so a town of houses leaves no heap of small objects.
-// Pure: no three.js, no DOM. The form of a mesh is described in mesh.js.
+// Pure: no three.js, no DOM. Places are metres from an anchor: x = east, y = north, z = up.
+// A mesh is { positions: Float32Array (x, y, z per vertex), uvs: Float32Array (u, v per vertex), colors?: Float32Array (r, g, b per vertex, 0–1), indices: Uint32Array (three per triangle) }.
 
 const START = 256;
 

@@ -7,7 +7,7 @@ export const TALL = 2;
 /** The shape of the middle of every painted world, width / height: x of a place is a share of its width. The painting goes on to both sides, and the shape of all of it. */
 export const PAINTED = 768 / 1344, PAINTED_WIDE = 128 / 84;
 
-const BEHIND = 0.96; // what is painted nearer than this share of its way hides it: the ground under its feet does not
+const BEHIND = 0.96, THICK = 0.15; // what is painted nearer than this share of its way hides its feet, but not the ground under them; half of how thick its body is, a share of its height: over its feet it needs that much room before a rock
 
 /** So many world units high is what the painter sees, a unit away from the eye. */
 export const reach = ({ fov }) => 2 * Math.tan((fov * Math.PI) / 360);
@@ -48,10 +48,22 @@ export function withRims(depth, nests) {
 /** On the ground, body: { x, y, half, up }: near a wall the painting's depth is no sharp edge, the wall reaches a little over what is beside it. */
 export const groundAway = (depth, body, most) => clearOf(depth, body, Math.min(most, depth(body.x, body.y)), 0.89);
 
+/** How much of one that is seen there stands beside the window, 0 .. 1. { x: of its middle, height }: px; wide: its length by its height; window: px. */
+export function beside({ x, height }, wide, window) {
+    const long = height * wide;
+    return Math.min(1, Math.max(0, long / 2 - x, x + long / 2 - window) / long);
+}
+
 /** How much of the smaller one of two who are seen, { x: its middle, y: its feet, height } px, is where the other one is, 0 .. 1. wide: their width, share of the height */
 export function sharedBy(a, b, wide) {
     const across = Math.min(a.x + (a.height * wide) / 2, b.x + (b.height * wide) / 2) - Math.max(a.x - (a.height * wide) / 2, b.x - (b.height * wide) / 2), up = Math.min(a.y, b.y) - Math.max(a.y - a.height, b.y - b.height);
     return (Math.max(0, across) * Math.max(0, up)) / (wide * Math.min(a.height, b.height) ** 2);
+}
+
+/** How much of who is seen there is behind things that stand before it, 0 .. 1, as in sharedBy. wide, slim: how wide it is, and such a thing, as a share of the height */
+export function coveredBy(who, things, wide, slim) {
+    const box = ({ x, y, height }, share) => [x - (height * share) / 2, y - height, x + (height * share) / 2, y], [left, top, right, foot] = box(who, wide);
+    return Math.max(0, ...things.map((thing) => box(thing, slim)).map(([l, t, r, f]) => Math.max(0, Math.min(right, r) - Math.max(left, l)) * Math.max(0, Math.min(foot, f) - Math.max(top, t)))) / (wide * who.height ** 2);
 }
 
 /** How much of somebody who stands at that point of the world is behind what is painted there, 0 .. 1: of its body and its head, wings do not count. long, tall: in world units. */
@@ -62,7 +74,7 @@ export function hiddenShare({ eye, fov, horizon }, depth, [x, y, z], long, tall)
         if (v > 2 && Math.abs(u) > 2) continue;
         const [px, py] = [0.5 + (x + (u / 8) * long - eye[0]) / (PAINTED * seen), horizon + (eye[1] - y - (v / 4) * tall) / seen];
         all += 1;
-        if (py < 1 && depth(px, py) < away * BEHIND) hidden += 1;
+        if (py < 1 && depth(px, py) < (v ? away + THICK * tall : away * BEHIND)) hidden += 1;
     }
     return hidden / all;
 }

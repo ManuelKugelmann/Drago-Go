@@ -8,7 +8,8 @@ import { sceneRatio } from '../../scene3d/fitted.js';
 import { element } from '../dom.js';
 import { INSIDE } from './flight.js';
 import { besideOf } from './room.js';
-import { TALL, sharedBy } from './spots.js';
+import { TALL, coveredBy, sharedBy } from './spots.js';
+import { THICK, bodiesOf, standing } from './walk.js';
 
 const MOST = 460, ASPECT = 1.5, FLOOR = 0.91; // px its picture has at most; the shape of its canvas, where its feet are until it says so
 const SPEED = 5.2, HOMEWARD = 7.5, LEAST_SECONDS = 0.35, MOST_SECONDS = 1.5, NEAR = 0.2; // world units a second, and on its way home, where nobody waits for it; on so short a way it does not turn
@@ -31,10 +32,11 @@ export function createDigger({ node, stage, friend, look, from, quiet, onSeen })
     const outOfSight = () => { const { x, height } = stage.seen({ at, tall: high }, null), half = (height * long) / tall / 2; return x + half < 0 || x - half > node.clientWidth; };
 
     return {
-        /** Beside a piece (pieceIn of room.js), where it is seen well and none of its mates stands behind or before it; resolves when it is there. */
+        /** Beside a piece (pieceIn of room.js), where it is seen well, behind nothing that stands in the room, and none of its mates stands behind or before it; resolves when it is there. */
         goTo(piece, others, mates) {
             const there = mates.map((mate) => stage.seen(mate, INSIDE)), crowded = (at) => Math.max(0, ...there.map((mate) => sharedBy(stage.seen({ at, tall }, INSIDE), mate, long / tall)));
-            const { at: spot, side } = besideOf(piece, long, tall, others, (at) => stage.unseen(at, long, tall) + CROWDED * crowded(at));
+            const things = standing(stage.stands), covered = (at) => coveredBy(stage.seen({ at, tall }, INSIDE), things.filter((thing) => thing.at[2] > at[2]).map((thing) => stage.seen(thing, INSIDE)), long / tall, 2 * THICK);
+            const { at: spot, side } = besideOf(piece, long, tall, [...others, ...bodiesOf(stage.stands)], (at) => stage.unseen(at, long, tall) + covered(at) + CROWDED * crowded(at));
             return this.goAt(spot, side);
         },
         /** To that place; side: 1 when what it works at is at its left, 0: nothing, it looks to the side it went to. size: as tall as it is there. most: seconds it takes at most */
