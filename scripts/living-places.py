@@ -29,8 +29,8 @@ PLACES = {
     'meadow': 'wind sky', 'meadow-wide': 'wind sky crowns',
     'field': 'wind sky', 'field-wide': 'wind sky crowns',  # the upright paintings of these three have only a far row of trees, too small to be seen swaying
     # the meadows put together by code (build-meadows.py): one painting each. Their far blue hills are no falling water, and crowns and slopes that face the eye are as flat as sky;
-    # the rock faces under the peaks are as rough as crowns, so there only the grass sways
-    'meadow-valley-wide': 'wind sky crowns above', 'meadow-trees-wide': 'wind sky crowns above', 'meadow-peaks-wide': 'wind sky above',
+    # the rock faces under the peaks are as rough as crowns, and under the small crowns of the great trees rock, slope and trunks count as leaves (UPRIGHT is taller than they are): in those two only the grass sways
+    'meadow-valley-wide': 'wind sky crowns above', 'meadow-trees-wide': 'wind sky above', 'meadow-peaks-wide': 'wind sky above',
     'mountain': 'wind sky', 'mountain-wide': 'wind sky',
     'town': 'sky', 'town-wide': 'sky',  # the roses on its walls hang on stone
     'water': 'water fall', 'water-wide': 'water fall',
