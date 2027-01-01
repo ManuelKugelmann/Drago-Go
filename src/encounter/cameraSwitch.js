@@ -1,6 +1,7 @@
 // The camera picture as the place where the two meet: an option, off until the child turns it on. The picture is only
 // shown, never kept; the camera goes off when the meeting ends or the app is put away.
 import { cameraBackdrop, hasCamera } from '../ar/camera.js';
+import { cameraThing } from '../ar/camera-thing.js';
 import { PHOTO_TEXT } from '../data/photo.js';
 import { save } from '../storage/storage.js';
 
@@ -11,6 +12,7 @@ import { save } from '../storage/storage.js';
 export function cameraSwitch({ button, place, wanted, say, changed }) {
     let camera = null, explained = wanted, gone = false;
     button.hidden = !hasCamera();
+    button.append(cameraThing());
     function off() {
         const was = !!camera;
         camera?.stop();

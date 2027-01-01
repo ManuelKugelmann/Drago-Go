@@ -13,7 +13,6 @@ import { emit } from '../../events.js';
 import { fitWords } from '../../fit-words.js';
 import { hangPainting } from '../../games/place.js';
 import { zoomOf } from '../../games/zoom.js';
-import { kitMark } from '../../kit/kit.js';
 import { reply } from '../../kit/reply.js';
 import { speaks } from '../../kit/speaks.js';
 import { again, arrive, fly, hop, right } from '../../motion.js';
@@ -26,6 +25,7 @@ import { compare, forget, freeze } from './picture.js';
 import { goodGuess, guesses, newPlan, onPicture, onScreen, scattered, tripsOf } from './rules.js';
 
 const PAUSE = 1100; // ms a right answer is seen
+const CAMERA = 'things/camera';
 const GROUND = { high: { top: 0.45, deep: 0.22 }, wide: { top: 0.24, deep: 0.36 } }, SIDE = 0.06, FAR = 0.62, OVER = 34; // where things lie when there is no picture, shares of a high and a wide window; so large are the ones at the back; px from the nearest ones to the dragon's words
 const element = (tag, className = '', text) => { const node = document.createElement(tag); node.className = className; if (text != null) node.textContent = text; return node; };
 const button = (className, text) => Object.assign(element('button', className, text), { type: 'button' });
@@ -68,7 +68,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
         }
         function thing(picture, word, onTap) {
             const node = button('world-wish room-thing');
-            if (picture.startsWith('things/')) node.append(painted(picture, () => element('span', '', word.shown ? '' : word.said))); else node.innerHTML = kitMark(picture, '');
+            node.append(painted(picture, () => element('span', '', word.shown ? '' : word.said)));
             if (word.shown) node.append(element('span', '', word.shown)); else node.setAttribute('aria-label', word.said);
             node.addEventListener('click', onTap);
             return node;
@@ -109,7 +109,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
                 if (!screen.isConnected || document.hidden || now !== step) { next.stop(); return; }
                 camera = next;
                 screen.classList.add('room-live', 'room-shot');
-                lay(first ? TEXT.aimAgain : TEXT.aim, [thing('camera', { shown: TEXT.shoot }, shoot)]);
+                lay(first ? TEXT.aimAgain : TEXT.aim, [thing(CAMERA, { shown: TEXT.shoot }, shoot)]);
             } catch (error) {
                 if (now !== step) return;
                 if (first) { praise(); return; }
@@ -138,7 +138,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
         }
 
         // ---------- the steps ----------
-        const begin = () => lay(TEXT.hello, [...(hasCamera() ? [thing('camera', { shown: TEXT.camera }, ask)] : []), thing('things/toy-tidy', { shown: hasCamera() ? TEXT.bare : TEXT.open }, () => choose())]);
+        const begin = () => lay(TEXT.hello, [...(hasCamera() ? [thing(CAMERA, { shown: TEXT.camera }, ask)] : []), thing('things/toy-tidy', { shown: hasCamera() ? TEXT.bare : TEXT.open }, () => choose())]);
         const ask = () => sayings(TEXT.ask, [saying(TEXT.asked, aim)]);
 
         function choose() {
