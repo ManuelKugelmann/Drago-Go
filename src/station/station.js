@@ -18,6 +18,7 @@ import { appear, pictures } from '../kit/appear.js';
 import { glanceAt } from '../kit/glances.js';
 import { gripPicture } from '../kit/grip.js';
 import { createNearer } from '../kit/nearer.js';
+import { edgeAt } from '../kit/pan.js';
 import { speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
 import { blendLight, nameOf } from '../map/three/sunlit.js';
@@ -32,7 +33,7 @@ import { newJourney, stopsOf } from './journey.js';
 import { COMES, FREIGHT, GOES, THINGS, along, alongTakes, boarding, coming, engineOf, eyeAt, farOf, going, handed, hillsAt, layoutOf, lineAt, wagonsOf } from './layout.js';
 
 const HILLS = { art: 'deep/nests-wide-behind', near: 'station/cavern-near', wide: 2048, high: 1344, horizon: 800 }; // the cavern the dragons sleep in, and how its floor goes on towards the child (scripts/paint-station-floor.py)
-const COUNTED_MS = 700, TICKET_MS = 1500, SPARKS_MS = 1900, ABOARD_MS = 1700, BOARD_SECONDS = 1.1, BACK_SECONDS = 1.6, STILL_MS = 66, ASIDE = 0.09, SPARKS = 26; // ASIDE: metres the eye moves when the child looks aside
+const COUNTED_MS = 700, TICKET_MS = 1500, SPARKS_MS = 1900, ABOARD_MS = 1700, BOARD_SECONDS = 1.1, BACK_SECONDS = 1.6, STEP = 0.5, STILL_MS = 66, ASIDE = 0.09, SPARKS = 26; // STEP: so much of the window the eye goes on with a tap near its edge; ASIDE: metres the eye moves when the child looks aside
 const soft = (t) => t * t * (3 - 2 * t);
 
 /** friend: the dragon that comes along, with its `growth`, or null; grade: the child's; load: how many things are on the shopping list. Resolves when the train has left, or the child goes back, with { there: whether it goes to the market, dealt: right answers } */
@@ -85,7 +86,8 @@ export async function openStation({ friend, grade, load = 0 }) {
         } });
         const go = () => ask.open((turn += 1)), later = (ms, next) => setTimeout(() => { if (!over) next(); }, ms);
         /** A line of the board is as good as the answer that says the same. */
-        function picked(text) { [...screen.querySelectorAll('.clear-ask .encounter-choices button')].find((button) => button.textContent === text)?.click(); }
+        const choices = () => [...screen.querySelectorAll('.clear-ask .encounter-choices button')];
+        function picked(text) { choices().find((button) => button.textContent === text)?.click(); }
         function answered(_, right) {
             live?.action(right ? 'happy' : 'think');
             if (!right) return;
@@ -143,17 +145,26 @@ export async function openStation({ friend, grade, load = 0 }) {
 
         // ---------- the place ----------
         let place = null, sent = null, since = 0, aboard = null, wide = 0, clock = 0, walks = null, spare = 0; // sent: 'comes' or 'goes', since: when, s; aboard: when the dragon got in; walks: { from: when the eye began to go along the train, far: metres }; spare: px of the hills beside the window
-        const eye = { back: 0, from: null, hand: 0, left: null }; // hand: metres it was drawn aside, left: when it began to go back from there
-        const handOf = () => (eye.left === null ? eye.hand : eye.hand * (1 - soft(calm() ? 1 : Math.min(1, (clock - eye.left) / BACK_SECONDS))));
+        const eye = { back: 0, from: null, hand: 0, to: 0, left: null }; // hand: metres it was drawn aside, left: when it began to go from there by itself, to: so many metres
+        const handOf = () => (eye.left === null ? eye.hand : eye.hand + (eye.to - eye.hand) * (soft(calm() ? 1 : Math.min(1, (clock - eye.left) / BACK_SECONDS))));
         /** Something happens at the middle of the platform: the eye goes back there. */
-        function rest() { scene.rest(); if (eye.left === null) eye.left = clock; }
+        function rest() { scene.rest(); if (eye.left === null || eye.to) looksTo(0); }
+        const looksTo = (to) => Object.assign(eye, { hand: handOf(), to, left: clock });
+        const mayLook = () => !over && !walks && sent !== 'goes' && aboard === null;
         const letGrip = gripPicture(scene.node, {
-            may: () => !over && !walks && sent !== 'goes' && aboard === null,
+            may: mayLook,
             move(from, to, times) {
                 if (scene.move(from, to, times)) return;
                 Object.assign(eye, { hand: handed(handOf(), to[0] - from[0], place), left: null });
                 loop.wake();
             },
+        });
+        // a tap near the window's edge: the eye goes on there; a line of the board is for answering while answers are on offer
+        scene.node.addEventListener('click', ({ target, clientX }) => {
+            const side = edgeAt(clientX - screen.getBoundingClientRect().left, wide);
+            if (!side || !mayLook() || scene.on() || (things.board.contains(target) ? choices().length : target.closest('button'))) return;
+            looksTo(handed(handOf(), -side * STEP * wide, place));
+            loop.wake();
         });
         const move = {
             train(what) { sent = what; since = clock; },
