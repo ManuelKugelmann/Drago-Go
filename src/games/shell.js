@@ -59,6 +59,7 @@ const FEW = 12; // letters: a call as short as this ("Super!") is written large
 const READABLE = 14; // px: where a game gives shorter wordings, one of them is taken before the writing gets smaller than this
 const STEP_MS = 3800, STEP_HAND_MS = 400; // a step of the game's explanation: its line can be read and the hand shows its way once; the hand comes a moment after the ring
 const OWN_HEAD = { top: 0.2, size: 0.3 }; // of the square picture of a dragon that stands in a game's own scene (standing.js): where its head begins and how large it is, by eye, for every view
+const STILL = 2; // px the speaker's head may lie elsewhere without the words going after it
 const READ = 'button, input, [role="button"]'; // what is tapped in a game; what is read is every thing with writing of its own
 const IDLE_MS = 6000; // a first game is explained again when nothing has happened for so long
 
@@ -134,8 +135,9 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         const resized = new ResizeObserver(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (!gone) comeDown(true); }))); // after the game and its dragon have found their places anew
         resized.observe(overlay);
         // The words come down to whoever speaks in the picture, as far as nothing that is read or tapped lies between (come-down.js; --say-down in shell.css). That goes by the place of the
-        // speaker and the size of the window when a round begins, and stays so while it is played, whatever moves a little in it.
-        let down = 0, downFor = null; // downFor: the size of the window it was found for, with a speaker there
+        // speaker and the size of the window, and stays so while the speaker stands where it stood. A game that gives it another place with every task (the shelf of the Aufräumhöhle is as
+        // high as what stands in it) takes the words along then; else they would lie on its head where the new shelf is higher.
+        let down = 0, downFor = null; // downFor: the size of the window and the place of the speaker's head it was found for
         const speaker = () => {
             if (asking || overlay.classList.contains('game-over')) return null;
             if (!options.ownDragon) return company.head();
@@ -143,9 +145,9 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             return at?.width ? { x: at.left + at.width / 2, top: at.top + at.height * OWN_HEAD.top, size: at.width * OWN_HEAD.size } : null;
         };
         const comeDown = (anew = false) => { // anew: the round or the window is another one
-            const head = speaker(), size = `${overlay.clientWidth} ${overlay.clientHeight}`;
-            if (!anew && (!head || size === downFor)) return;
-            downFor = head ? size : null;
+            const head = speaker(), found = head && [overlay.clientWidth, overlay.clientHeight, head.x, head.top];
+            if (!anew && (!head || downFor?.every((value, at) => Math.abs(value - found[at]) <= STILL))) return;
+            downFor = found;
             const row = boxOf($('.game-head')), wide = boxOf(words), written = (each) => [...each.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim());
             const things = head ? [...$('.game-stage').querySelectorAll('*')].filter((each) => each.matches(READ) || written(each)).map(boxOf).filter((box) => box.width && box.height) : [];
             down = head ? downTo([wide.left, row.top, wide.right, row.bottom], head, things.map(({ left, top, right, bottom }) => [left, top, right, bottom])) : 0;
