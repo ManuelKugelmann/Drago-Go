@@ -136,8 +136,8 @@ export const GERMAN_SECONDARY = [
     ] },
     { id: 'original', from: 10, to: 13, place: 'base/view-sea', title: 'Das Schiff und seine Planken', pages: [
         { say: ['Ein Schiff liegt im Hafen, und jedes Jahr wird eine morsche Planke ersetzt.', 'Nach hundert Jahren ist kein Brett mehr übrig, das beim Stapellauf dabei war.', 'Ist es noch dasselbe Schiff?', 'Die Frage ist alt, schon Plutarch stellt sie am Beispiel des Theseus-Schiffs, und sie ist weniger verschroben, als sie klingt.'], asks: [
-            ['Worin besteht das Problem?', [1, 2], 'Alles wurde ersetzt, und doch soll es dasselbe Schiff sein.', ['Das Schiff ist zu alt, um noch einmal damit zu segeln.', 'Niemand weiß, wem das Schiff heute wirklich gehört.', 'Die Planken sind zu teuer.', 'Plutarch hat sich geirrt.']],
-            ['Wie bewertet der Text die Frage?', 3, 'Sie verdient es, ernst genommen zu werden.', ['Sie ist seit der Antike längst gelöst.', 'Sie ist ein bloßer Scherz.', 'Sie betrifft nur Seeleute und Händler.']],
+            ['Worin besteht das Problem?', [1, 2], 'Alles wurde ersetzt, und doch soll es dasselbe Schiff sein.', ['Das Schiff ist zu alt, um noch einmal damit zu segeln.', 'Niemand weiß, wem das Schiff heute wirklich gehört.', 'Die neuen Planken halten längst nicht so lange wie die alten.', 'Plutarch hat sich geirrt.']],
+            ['Wie bewertet der Text die Frage?', 3, 'Sie verdient es, ernst genommen zu werden.', ['Sie ist seit der Antike längst gelöst.', 'Sie ist ein Scherz, den sich Philosophen erlaubt haben.', 'Sie betrifft nur Seeleute und Händler.']],
             ['Wer stellte diese Frage laut Text schon früher?', 3, 'Plutarch', ['Theseus', 'ein Hafenmeister', 'Platon', 'niemand']],
         ] },
         { say: ['Wer mit Nein antwortet, muss angeben, mit welcher Planke das alte Schiff aufhörte.', 'Bei der ersten? Das wäre kleinlich.', 'Bei der letzten? Das wäre willkürlich, denn die vorletzte war kaum weniger wichtig.', 'Offenbar suchen wir eine Grenze, wo es nur einen Übergang gibt.'], asks: [
@@ -146,25 +146,25 @@ export const GERMAN_SECONDARY = [
             ['Welcher Satz fasst den Gedanken der Seite zusammen?', 3],
         ] },
         { say: ['Wer mit Ja antwortet, legt das Gewicht auf anderes als den Stoff: auf die Form, die Aufgabe, die lückenlose Geschichte.', 'Dann aber stelle man sich vor, jemand hätte die alten Planken aufgehoben und daraus ein zweites Schiff gebaut.', 'Nun beanspruchen beide denselben Namen.', 'Thomas Hobbes hat das Rätsel auf diese Weise verschärft.'], asks: [
-            ['Was trägt Hobbes zu dem Rätsel bei?', [1, 3], 'ein zweites Schiff aus den alten Teilen', ['die Lösung', 'den Namen des Schiffs', 'eine Rechnung über die Planken', 'einen Beweis gegen Plutarch']],
+            ['Was trägt Hobbes zu dem Rätsel bei?', [1, 3], 'ein zweites Schiff aus den alten Teilen', ['die Lösung', 'den Namen des Schiffs', 'eine Rechnung über die Planken', 'einen Beweis dafür, dass sich Plutarch geirrt hat']],
             ['Worauf stützt sich, wer mit Ja antwortet?', 0, 'auf Form, Aufgabe und Geschichte', ['auf das Alter des Holzes', 'auf den Preis', 'auf die Zahl der Planken', 'auf das Urteil des Hafens']],
             ['Welcher Satz nennt den Streit, der daraus entsteht?', 2],
         ] },
         { say: ['Auch unser Körper tauscht im Lauf der Jahre die meisten seiner Bausteine aus, und wir unterschreiben weiter mit demselben Namen.', 'Vielleicht ist Identität weniger eine Eigenschaft der Dinge als eine Vereinbarung darüber, was uns an ihnen wichtig ist.', 'Damit wäre das Rätsel nicht gelöst, aber verschoben.', 'Die Planken schweigen dazu; reden müssen wir.'], asks: [
-            ['Welche These schlägt der Text vor?', 1, 'Identität ist eher eine Vereinbarung.', ['Identität gibt es nicht.', 'Identität steckt im Stoff.', 'Nur Menschen haben Identität.']],
+            ['Welche These schlägt der Text vor?', 1, 'Identität ist eher eine Vereinbarung.', ['Identität gibt es nicht.', 'Identität steckt im Stoff.', 'Identität haben nur Lebewesen, aber keine Dinge.']],
             ['Welches Wort zeigt, dass die These vorsichtig gemeint ist?', 1, '„Vielleicht“', ['„weniger“', '„wichtig“', '„Dinge“', '„darüber“']],
-            ['Was sagt der letzte Satz im übertragenen Sinn?', 3, 'Die Dinge entscheiden nicht für uns.', ['Holz kann nicht brennen.', 'Schweigen ist Gold.', 'Man soll Schiffe nicht beschriften.']],
+            ['Was sagt der letzte Satz im übertragenen Sinn?', 3, 'Die Dinge entscheiden nicht für uns.', ['Holz kann nicht brennen.', 'Schweigen ist Gold.', 'Man soll über ungelöste Rätsel lieber schweigen.']],
         ] },
     ] },
     { id: 'uebersetzen', from: 10, to: 13, place: 'base/view-nook', title: 'Über das Übersetzen', pages: [
         { say: ['Übersetzer, so ein italienisches Wortspiel, seien Verräter: traduttore, traditore.', 'Das Hübsche daran ist, dass der Satz sich selbst beweist, denn auf Deutsch ist sein Witz dahin.', 'Der Klang lässt sich retten oder der Sinn, selten beides.', 'Wer übersetzt, entscheidet also ständig, was verloren gehen darf.'], asks: [
-            ['Warum „beweist“ sich der Satz selbst?', 1, 'Sein Wortspiel geht beim Übersetzen verloren.', ['Er steht so in jedem größeren Wörterbuch.', 'Er stammt von einem Übersetzer.', 'Er ist auf Deutsch noch witziger.']],
+            ['Warum „beweist“ sich der Satz selbst?', 1, 'Sein Wortspiel geht beim Übersetzen verloren.', ['Er steht so in jedem größeren Wörterbuch.', 'Er stammt von einem Übersetzer, der es wissen muss.', 'Er ist auf Deutsch noch witziger.']],
             ['Worin besteht laut Text die Arbeit des Übersetzens?', 3, 'in Entscheidungen über Verluste', ['im Nachschlagen von Wörtern', 'im Erfinden neuer Wörter', 'im Verraten von Geheimnissen']],
             ['Was lässt sich laut Text selten zugleich bewahren?', 2, 'Klang und Sinn', ['Witz und Ernst', 'Anfang und Ende', 'Wort und Schrift']],
         ] },
         { say: ['Man kann den Text zum Leser bringen, bis nichts Fremdes mehr stört.', 'Oder man bringt den Leser zum Text und mutet ihm zu, dass es knirscht.', 'Friedrich Schleiermacher, der 1813 diese beiden Wege beschrieb, zog den zweiten vor.', 'Verlage bevorzugen bis heute meist den ersten, und wer Bücher verkaufen muss, wird ihnen das kaum verübeln.'], asks: [
             ['Welchen Weg zog Schleiermacher vor?', [1, 2], 'Der Leser soll dem Fremden begegnen.', ['Der Text soll möglichst glatt klingen.', 'Bücher sollen nicht übersetzt werden.', 'Verlage sollen entscheiden.']],
-            ['Was meint „dass es knirscht“?', 1, 'Der Text liest sich ungewohnt.', ['Das Papier ist alt.', 'Die Übersetzung ist falsch.', 'Der Leser wird wütend.']],
+            ['Was meint „dass es knirscht“?', 1, 'Der Text liest sich ungewohnt.', ['Das Papier ist alt.', 'Der Übersetzer hat den Satz falsch verstanden.', 'Der Leser wird wütend.']],
             ['Wie steht der Text zu den Verlagen?', 3, 'Er zeigt Verständnis.', ['Er klagt sie an.', 'Er lobt sie als mutig.', 'Er erwähnt sie nicht.']],
         ] },
         { say: ['Inzwischen übersetzen Maschinen in Sekunden, und für Gebrauchsanleitungen ist das ein Segen.', 'Sie wählen, vereinfacht gesagt, was am wahrscheinlichsten ist.', 'Literatur aber lebt häufig gerade vom unwahrscheinlichen Wort.', 'Ein Gedicht, das klingt, wie Gedichte meistens klingen, hat seine Pointe bereits verspielt.'], asks: [
@@ -174,20 +174,20 @@ export const GERMAN_SECONDARY = [
         ] },
         { say: ['Vielleicht ist die Klage über den Verrat ohnehin unberechtigt.', 'Ein Buch, das niemand übersetzt, bleibt zwar unverfälscht, aber auch ungelesen, jedenfalls jenseits seiner Sprachgrenze.', 'Und manche Übersetzung hat die eigene Sprache um Wendungen bereichert, ohne die wir heute nicht mehr auskämen.', 'So gesehen verrät, wer übersetzt, vor allem eines: dass es sich lohnt.'], asks: [
             ['Mit welcher Doppelbedeutung spielt der Schluss?', 3, '„verraten“ als „untreu sein“ und als „zeigen“', ['„lohnen“ als „bezahlen“ und „nützen“', '„Wendung“ als Kurve und als Ausdruck', '„eines“ als Zahl und als Wort']],
-            ['Welche Folge hätte es, nichts zu übersetzen?', 1, 'Bücher blieben jenseits der Grenze ungelesen.', ['Bücher würden bei jedem Druck verfälscht.', 'Sprachen würden reicher und genauer.', 'Verlage würden besser.']],
+            ['Welche Folge hätte es, nichts zu übersetzen?', 1, 'Bücher blieben jenseits der Grenze ungelesen.', ['Bücher würden bei jedem Druck verfälscht.', 'Sprachen würden reicher und genauer.', 'Verlage müssten ihre Bücher sorgfältiger drucken.']],
             ['Welcher Satz nennt einen Gewinn für die eigene Sprache?', 2],
         ] },
     ] },
     { id: 'karten', from: 10, to: 13, place: 'encounter-mountain', title: 'Was Karten verschweigen', pages: [
         { say: ['Auf der Weltkarte, die in vielen Klassenzimmern hing, ist Grönland ungefähr so groß wie Afrika.', 'In Wirklichkeit passt es gut vierzehnmal hinein.', 'Gelogen hat der Zeichner nicht: Eine Kugel lässt sich nun einmal nicht flach drücken, ohne dass etwas reißt oder sich dehnt.', 'Jede Karte wählt also aus, was sie verzerrt.'], asks: [
-            ['Warum verzerrt jede Weltkarte?', 2, 'Eine Kugel wird nie unverändert flach.', ['Die Zeichner arbeiten ungenau.', 'Grönland ist schlecht vermessen.', 'Klassenzimmer sind zu klein.']],
+            ['Warum verzerrt jede Weltkarte?', 2, 'Eine Kugel wird nie unverändert flach.', ['Die Zeichner arbeiten ungenau.', 'Grönland ist bis heute nicht richtig vermessen.', 'Klassenzimmer sind zu klein.']],
             ['Welche Wirkung hat der Vergleich mit Grönland?', [0, 1], 'Er macht die Verzerrung anschaulich.', ['Er lobt die alte Karte.', 'Er belegt, dass Afrika schrumpft.', 'Er wirbt für eine Reise.']],
             ['Welcher Satz fasst die These zusammen?', 3],
         ] },
         { say: ['Gerhard Mercator dachte 1569 an Seeleute, nicht an Schulkinder.', 'Auf seiner Karte ist ein gleichbleibender Kurs eine gerade Linie, und das war auf dem Meer mehr wert als richtige Flächen.', 'Als Werkzeug war sie ein Meisterwerk.', 'Als Weltbild, das man uns neben die Tafel hängte, war sie ein Missverständnis.'], asks: [
             ['Für wen war Mercators Karte gedacht?', 0, 'für Seeleute', ['für Schulen', 'für Könige', 'für Soldaten']],
             ['Welchen Vorteil bot sie?', 1, 'Ein Kurs ließ sich als Gerade zeichnen.', ['Die Flächen stimmten genau.', 'Sie war besonders klein und leicht.', 'Sie zeigte alle Straßen.']],
-            ['Worin sieht der Text das Missverständnis?', 3, 'Ein Werkzeug galt als Abbild der Welt.', ['Mercator hat sich verrechnet.', 'Seeleute haben die Karte verloren.', 'Die Karte hing zu hoch.']],
+            ['Worin sieht der Text das Missverständnis?', 3, 'Ein Werkzeug galt als Abbild der Welt.', ['Mercator hat sich verrechnet.', 'Seeleute haben sich auf eine falsche Karte verlassen.', 'Die Karte hing zu hoch.']],
         ] },
         { say: ['Karten verschweigen auch aus Rücksicht, aus Platzmangel oder aus Kalkül.', 'Auf sowjetischen Karten waren Straßen und Flüsse mit Absicht verschoben, wie der oberste Kartograf 1988 zugab.', 'Verlage wiederum zeichnen gelegentlich eine Gasse ein, die es nicht gibt, um Abschreiber zu überführen.', 'Wer eine Karte liest, sollte darum fragen wie bei einem Zeugen: Was weiß sie, und was hat sie davon?'], asks: [
             ['Wozu dienen erfundene Gassen?', 2, 'Sie verraten, wer abgeschrieben hat.', ['Sie machen die Karte schöner.', 'Sie zeigen geplante Straßen.', 'Sie füllen leeren Platz.']],
@@ -195,9 +195,9 @@ export const GERMAN_SECONDARY = [
             ['Was bedeutet „aus Kalkül“?', 0, 'aus Berechnung', ['aus Versehen', 'aus Mitleid', 'aus Langeweile']],
         ] },
         { say: ['Das Telefon hat die Karte inzwischen umgedreht: Der Mittelpunkt der Welt bin jetzt ich.', 'Es zeigt mir den kürzesten Weg und die Läden, die dafür bezahlt haben.', 'Verlaufen kann ich mich kaum noch, und damit verlerne ich vielleicht auch, mich zu orientieren.', 'Manchmal falte ich deshalb wieder Papier auseinander, mitten im Wind, und bin erst einmal nirgends.'], asks: [
-            ['Welche Kritik steckt im zweiten Satz?', 1, 'Werbung bestimmt mit, was gezeigt wird.', ['Die Wege sind auf Karten zu lang.', 'Läden werden nie angezeigt.', 'Telefone sind für viele zu teuer.']],
+            ['Welche Kritik steckt im zweiten Satz?', 1, 'Werbung bestimmt mit, was gezeigt wird.', ['Die Wege sind auf Karten zu lang.', 'Karten auf dem Telefon sind ungenauer als gedruckte.', 'Telefone sind für viele zu teuer.']],
             ['Welche Befürchtung äußert der Text?', 2, 'Man verlernt, sich zu orientieren.', ['Man verläuft sich häufiger.', 'Karten werden verboten.', 'Papier wird knapp.']],
-            ['Wie ist „erst einmal nirgends“ zu verstehen?', 3, 'Man muss seinen Ort selbst herausfinden.', ['Die Karte ist leer.', 'Das Papier ist im Wind weggeflogen.', 'Der Weg ist seit gestern gesperrt.']],
+            ['Wie ist „erst einmal nirgends“ zu verstehen?', 3, 'Man muss seinen Ort selbst herausfinden.', ['Auf der Karte fehlt ausgerechnet dieser Ort.', 'Das Papier ist im Wind weggeflogen.', 'Der Weg ist seit gestern gesperrt.']],
         ] },
     ] },
 ];

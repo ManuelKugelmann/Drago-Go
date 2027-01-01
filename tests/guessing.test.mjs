@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LANGUAGE_BY_GRADE, MATHS_BY_GRADE } from '../src/data/curriculum.js';
+import { NATURE } from '../src/data/nature.js';
+import { storiesFor } from '../src/games/story/rules.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
@@ -46,3 +48,13 @@ for (const [subject, grades] of ['math', 'german', 'english', 'italian'].map((ea
         assert.deepEqual(found, []);
     });
 }
+
+test('stories and questions about nature: the longest answer is not the right one most of the time', () => {
+    const rows = {}, put = (name, right, wrong) => (rows[name] ??= []).push(right.length > Math.max(...wrong.map((one) => one.length)));
+    for (const subject of ['german', 'english', 'italian']) { // (a story made out of the dragon book has no pages yet)
+        const told = new Map([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].flatMap((grade) => storiesFor(subject, grade)).map((story) => [story.id, story]));
+        for (const { from, pages = [] } of told.values()) for (const { asks } of pages) for (const [, , right, wrong] of asks) if (right !== undefined) put(`${subject} ${from}`, right, wrong);
+    }
+    for (const [work, bands] of Object.entries(NATURE)) for (const questions of Object.values(bands)) for (const [, right, wrong] of questions) put(work, right, wrong);
+    for (const [name, longest] of Object.entries(rows)) if (longest.length >= 20) assert.ok(longest.filter(Boolean).length / longest.length < 0.6, `${name}: ${longest.filter(Boolean).length} of ${longest.length}`);
+});
