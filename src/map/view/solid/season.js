@@ -1,5 +1,5 @@
 // The season in the shaders of the real map (three/seasons.js). It is told as a uniform and never written into their words: those stay the same from day to day (shaders.js).
-import { BUSHES, LAWN, SHADED, STRAW, TURNED, TWIGS, YOUNG } from '../../three/seasons.js';
+import { BUSHES, LAWN, SHADED, SIDES, STRAW, TURNED, TWIGS, YOUNG } from '../../three/seasons.js';
 
 const vec3 = (row) => `vec3(${row.map((one) => one.toFixed(3)).join(', ')})`;
 /**
@@ -40,3 +40,10 @@ export const LEAVES_NOW = ({ trees, conifers, bushes, dry }) => `vec4 leavesNow(
         return vec4(0.0);
     }`;
 export const SHADE_OF = vec3(SHADED);
+/** A bare bough as its picture tells its form (twigs.js); looks: where its surface looks, across and along the card. vBall: where the sun is as seen from there, vSoft: where the sky is and how much the sun shines towards the eye.
+ * As in an animated film: a sunny and a shady side with an edge between them, a dark line along the far side; snow lies on what looks up. */
+export const BARE_BOUGH = `vec3 bare(vec2 looks) {
+        float sun = dot(vec3(looks, sqrt(max(0.0, 1.0 - dot(looks, looks)))), vBall);
+        vec3 wood = mix(vDim * ${SIDES.shade.toFixed(2)}, vLit * ${vec3(SIDES.lit)}, smoothstep(${SIDES.edge.map((one) => one.toFixed(2)).join(', ')}, sun)) * mix(${SIDES.line.toFixed(2)}, 1.0, smoothstep(-0.75, -0.35, sun));
+        return mix(wood, vec3(0.92, 0.96, 1.0), 0.94 * weather.w * smoothstep(0.05, 0.45, dot(looks, vSoft.xy) + 0.12));
+    }`;

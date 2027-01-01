@@ -8,7 +8,7 @@ import { SEE_THROUGH } from '../../three/sight.js';
 import { AIR, CELLS, CELL_PX, HUNG, SPRIGS } from '../../three/sheet-cells.js';
 import { COPPER, GREENS, LIGHTER, PETALS, TOGETHER } from '../../three/tones.js';
 import { CUT, FAR, GHOST, HAZE, LAND, ONCE, PLACE, shared } from './materials.js';
-import { LEAVES_NOW, SEASON, SHADE_OF } from './season.js';
+import { BARE_BOUGH, LEAVES_NOW, SEASON, SHADE_OF } from './season.js';
 
 // The wind: it swings what stands, and comes in gusts that run over the land.
 export const WIND = 'float wind(vec2 at) { float gust = 0.55 + 0.45 * sin(time * 0.33 - dot(at, vec2(0.016, 0.009))); return (0.004 + 0.012 * gust) * sin(time * 1.1 + at.x * 0.21 + at.y * 0.17) + 0.007 * gust; }';
@@ -238,13 +238,16 @@ export function crownMaterial(sheet, side) {
                         }
                         vec4 from = viewMatrix * vec4(foot + (root - way * ${point(BOUGHS.back)}) * size3, 1.0), to = viewMatrix * vec4(foot + (root + way * long_) * size3, 1.0);
                         // as with the limbs: one that comes towards the eye grows out of the front of the wood, the others from behind it
-                        from.z += mix(-0.02, 0.004, smoothstep(-0.1, 0.5, (to.z - from.z) / max(distance(to, from), 0.001))) * treeM;
+                        float ahead = smoothstep(-0.1, 0.5, (to.z - from.z) / max(distance(to, from), 0.001)); from.z += mix(-0.02, 0.004, ahead) * treeM;
                         seen = mix(from, to, at.y); seen.xy += across(to.xy - from.xy, treeM) * at.x * long_ * ${point(BOUGHS.wide)} * treeM * up;
-                        vWhat = 2.0 + near; vBall = vec3(0.0, 0.0, ${point(ROUND.mass)}); vSun = 0.50 + 0.5 * ${point(ROUND.crown)} * dot(mat3(viewMatrix) * way, sunny);
-                        vSoft = vec3(0.9, 0.5 + 0.35 * way.z, sunward * smoothstep(0.3, 1.0, at.y));
-                        vLit = mix(${vec3(BOUGHS.wood)}, vLit, 0.15 + 0.85 * at.y); vDim = mix(${vec3(BOUGHS.wood)} * ${SHADE_OF}, vDim, 0.15 + 0.85 * at.y);
+                        // where the sun and the sky are, as its picture has it: across and along the card, mirrored as that is
+                        vec2 along = normalize(to.xy - from.xy + vec2(0.0, 0.0001)), aside = across(along, treeM); float turned = chance(m + 83.0) > 0.5 ? -1.0 : 1.0;
+                        aside = normalize(aside) * turned;
+                        vWhat = 2.0 + near; vBall = vec3(dot(sunny.xy, aside), dot(sunny.xy, along), sunny.z); vSun = 1.0; vSoft = vec3(aside.y, along.y, sunward);
+                        vLit = mix(${vec3(BOUGHS.wood)}, vLit, at.y); vDim = mix(${vec3(BOUGHS.wood)} * ${SHADE_OF}, vDim, at.y);
+                        vec3 pale = mix(vDim, vLit, 0.55); vDim = mix(vDim, pale, (1.0 - ahead) * ${point(BOUGHS.behind)}); vLit = mix(vLit, pale, (1.0 - ahead) * ${point(BOUGHS.behind)});
                         cell = sprig ? ${CELLS.sprigs}.0 + mod(k, ${SPRIGS}.0) : ${CELLS.leaves}.0 + which;
-                        if (chance(m + 83.0) > 0.5) at.x = -at.x;
+                        at.x *= turned;
                     } else {
                         bool heart = !sprig && m > ${MASSES}.0 - 1.5;
                         // every mass moves a little on its own
@@ -275,7 +278,7 @@ export function crownMaterial(sheet, side) {
                 vUv = vec2((place.x + 0.5 + at.x) / ${side}.0, 1.0 - (place.y + 1.0 - at.y) / ${side}.0);
                 vSeen = seen.xyz; gl_Position = projectionMatrix * seen;
             }`,
-        fragmentShader: `uniform sampler2D sheet; uniform vec3 sunny; varying vec2 vUv; varying vec3 vLit, vDim, vSoft, vBall; varying float vSun, vThere, vWhat; ${HAZE} ${SNOWY} ${LEAFY} ${SOFT}
+        fragmentShader: `uniform sampler2D sheet; uniform vec3 sunny; varying vec2 vUv; varying vec3 vLit, vDim, vSoft, vBall; varying float vSun, vThere, vWhat; ${HAZE} ${SNOWY} ${LEAFY} ${SOFT} ${BARE_BOUGH}
             void main() {
                 vec4 c = texture2D(sheet, vUv);
                 float a = mix(clamp((c.a - 0.5) / max(fwidth(c.a), 0.0001) + 0.5, 0.0, 1.0), min(1.0, 1.2 * c.a), season.w * (vWhat < 0.5 ? step(0.99, vSun) : step(1.5, vWhat) * step(0.01, vBall.z))) * vThere; // between bare twigs the air is seen
@@ -284,7 +287,8 @@ export function crownMaterial(sheet, side) {
                 float ball = dot(vec3(vBall.xy, sqrt(max(0.0, 1.0 - dot(vBall.xy, vBall.xy)))), sunny) * vBall.z;
                 if (vWhat > 1.5) {
                     float tone = paint.g, sun = vSun + ball;
-                    if (paint.r - paint.b > 0.08) paint = mix(paint * mix(vec3(0.62, 0.66, 0.80), vec3(1.05, 1.02, 0.96), smoothstep(0.2, 0.9, sun)), vec3(0.92, 0.96, 1.0), 0.3 * weather.w * smoothstep(0.5, 0.8, sun)); // fruit and petals
+                    if (season.w > 0.5 && paint.b < 0.10) paint = bare(paint.rg * 2.0 - 1.0);
+                    else if (paint.r - paint.b > 0.08) paint = mix(paint * mix(vec3(0.62, 0.66, 0.80), vec3(1.05, 1.02, 0.96), smoothstep(0.2, 0.9, sun)), vec3(0.92, 0.96, 1.0), 0.3 * weather.w * smoothstep(0.5, 0.8, sun)); // fruit and petals
                     else {
                         paint = leavesOf(vLit, vDim, sun + (tone - 0.52) * (${point(ROUND.dabs)} + ${point(ROUND.near)} * (vWhat - 2.0)), vSoft.x * mix(${SOFTLY.pocket.toFixed(2)}, 1.0, smoothstep(0.10, 0.40, tone)), vSoft.y, vSoft.z * tone * weather.x);
                         // snow lies where the light falls on it
