@@ -141,6 +141,8 @@
 .base-front:has(> .base-rock) > .base-goals { display: flex; align-items: flex-end; justify-content: center; }
 .base-front:has(> .base-rock) > .base-goals svg { height: 92%; margin: 0; }
 .base-word { position: absolute; left: 50%; bottom: calc(92% + 1px); translate: -50% 0; font: 700 16px/1.1 var(--lettering); color: #fff6e2; white-space: nowrap; text-shadow: 0 0 3px #241812, 0 0 3px #241812, 0 1px 2px #241812, 0 0 6px rgb(36 24 18 / 0.8); }
+/* lettered on the front of the ledge: over the board it would run into the names in the cavern that pass behind it */
+@media (min-height: 480px) { .base-front:has(> .base-rock) .base-word { bottom: auto; top: calc(100% + 2px); } }
 /* a phone whose writing is set large: the page has few points then, and every letter is seen larger */
 @media (max-width: 300px) {
     .base-signs > .sign-board { --nails: 2px; font-size: 12px; }
