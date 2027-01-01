@@ -19,6 +19,7 @@ import { createMorsel } from './morsel.js';
 import { actionOf, headingOf, movesOf } from './moves.js';
 import { netReady } from './nets.js';
 import { ribbonTone } from './ribbon.js';
+import { createShelf } from './shelf.js';
 import { coloursReady } from './tint.js';
 import { inTurn, takePlace } from './turns.js';
 
@@ -49,25 +50,32 @@ export const airOf = () => ({ uniforms: { fresh: { value: 1 }, bright: { value: 
 const FRESH = 1.14, BRIGHT = 1.14, PALE = [0.78, 0.92]; // a hide so light is not made brighter any more, or snow would lose its shades
 const brightOf = (species) => { const [from, to] = PALE, light = COLOURS[species]?.body[0] ?? 0; return BRIGHT - (BRIGHT - 1) * Math.min(1, Math.max(0, (light - from) / (to - from))); };
 
-/** options: { growth, fed } it will be asked for. -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, warm(): gets ready for a meal, tie(on): a ribbon round its neck or none, drop() }; rejects where it cannot be shown */
-export async function figuresOf(dragon, name, { growth, fed } = {}) {
-    const asked = performance.now(), place = takePlace(), shared = await filesOf(name), leave = stay(), there = performance.now();
-    let made = null;
+/** A dragon is asked for several times in a row: its still picture, its steps, its back, itself. Its body is made for the first of them and waits for the next one. */
+const bodies = createShelf({ most: 8, ms: 20_000 }); // with its copy on the graphics card one weighs 1.3 MB
+const keyOf = ({ species, look, seed, ribbon }, name, { growth, fed, fine }) => JSON.stringify([name, species, seed, look, Boolean(ribbon), growth ?? null, fed ?? null, fine]);
+
+/** options: { growth, fed } it will be asked for, small: it is one of many and only seen small (filesOf). -> { make({ height, growth, fed, fills }) -> figure as createFigure() gives it, warm(): gets ready for a meal, tie(on): a ribbon round its neck or none, drop() }; rejects where it cannot be shown */
+export async function figuresOf(dragon, name, { growth, fed, small = false } = {}) {
+    const asked = performance.now(), place = takePlace(), fine = isFine() && !small;
+    let made = bodies.take(keyOf(dragon, name, { growth, fed, fine })) ?? (small ? bodies.take(keyOf(dragon, name, { growth, fed, fine: true })) : null), leave = stay();
+    const known = made, shared = known?.shared ?? await filesOf(name, small).catch((error) => { leave(); throw error; }), there = performance.now();
+    known?.leave();
+    known?.form.floats(null);
     /** Its body depends on how old and how full it is, not on how large it is drawn. */
     function formOf(growth, fed, net) {
         if (made && made.growth === growth && made.fed === fed) return made;
         if (made) clear();
         const air = airOf();
-        return (made = { growth, fed, air, form: createForm(shared, { dragon, growth, fed, air, fine: isFine(), net }), morsels: new Map() });
+        return (made = { growth, fed, fine, air, shared, form: createForm(shared, { dragon, growth, fed, air, fine, net }), morsels: new Map() });
     }
-    function clear() {
-        for (const morsel of made.morsels.values()) morsel.dispose();
-        putAway(made.form);
-        made = null;
+    function clear(body = made) {
+        for (const morsel of body.morsels.values()) morsel.dispose();
+        putAway(body.form);
+        if (made === body) made = null;
     }
-    try {
+    if (!known) try {
         await coloursReady(dragon, place);
-        const net = await netReady(shared, dragon, { growth, fed, fine: isFine() });
+        const net = await netReady(shared, dragon, { growth, fed, fine });
         const { group } = (await inTurn(() => formOf(growth, fed, net), place)).form, whole = performance.now();
         await compiled(group);
         noteForm({ files: there - asked, body: whole - there, programs: performance.now() - whole });
@@ -80,7 +88,12 @@ export async function figuresOf(dragon, name, { growth, fed } = {}) {
             await compiled(morselOf(made, 'berry').group);
         },
         tie(on) { dragon = { ...dragon, ribbon: on }; made?.form.tie(ribbonTone(dragon)); },
-        drop() { if (made) clear(); leave(); },
+        drop() {
+            const body = made, over = leave;
+            made = null;
+            leave = () => {};
+            if (body) bodies.put(keyOf(dragon, name, body), Object.assign(body, { leave: over }), () => { clear(body); over(); }); else over();
+        },
     };
 }
 

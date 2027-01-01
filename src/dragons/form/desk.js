@@ -94,12 +94,14 @@ function clear() {
     desk.cleared = true;
 }
 
-/** What all dragons of this form share. */
-export function filesOf(name) {
-    if (!forms.has(name)) {
-        const asked = loadForm(name, PAINTING[isFine() || !littleRoom() ? 'fine' : 'plain'], { coarse: true });
-        forms.set(name, asked);
-        asked.catch(() => forms.delete(name));
+/** What all dragons of this form share. small: they are only seen small, and many of them: the plain painting does, unless the other one is there already. */
+export function filesOf(name, small = false) {
+    if (small && forms.has(name)) return forms.get(name);
+    const key = small ? `${name} small` : name;
+    if (!forms.has(key)) {
+        const asked = loadForm(name, PAINTING[!small && (isFine() || !littleRoom()) ? 'fine' : 'plain'], { coarse: true });
+        forms.set(key, asked);
+        asked.catch(() => forms.delete(key));
     }
-    return forms.get(name);
+    return forms.get(key);
 }

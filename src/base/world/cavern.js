@@ -118,6 +118,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         }
         clearing?.paint(now, partner && !guest.stays ? Math.min(1, Math.max(0, (at - INSIDE) * MAKES_ROOM)) : 0);
         helper.paint(now);
+        if (!flies) homes.stir(now);
         stage.draw(at, calm() ? [0, 0] : [leaning(span(), look, lean.at(seconds) + 0.3 * Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2)), lean.up()], { look, hour, seconds: calm() ? 0 : now / 1000, glows: partner?.glows() ?? [] });
         if (at === INSIDE && !flies) { homes.follow(); clearing?.follow(); }
         const lights = partner ? stage.lights() : [];
@@ -200,6 +201,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         partner?.drop();
         clearing?.drop();
         helper.drop();
+        homes.leave();
         stage.leave();
         sign.style.removeProperty(SIGNS_LIGHT); // it hangs on in the home, in the light there
         node.remove();

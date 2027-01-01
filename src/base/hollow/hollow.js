@@ -6,6 +6,7 @@ import { DISCOVERIES } from '../../data/base.js';
 import { GLIMPSES } from '../../data/glimpse.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { dragonImage, soonestStill, stillPainted } from '../../dragons/canvas.js';
+import { createLively } from '../../dragons/lively.js';
 import { createLean } from '../../encounter/lean.js';
 import { detail, PLAIN_FROM } from '../../fidelity.js';
 import { createPacer } from '../../games/pace.js';
@@ -43,6 +44,8 @@ const TRAVELLERS = [2, 2, 1, 0]; // so many are on the way at once at most, for 
 const TAPPED = 26; // px round a dragon on its way that a finger finds
 const ASIDE = 24, ABOVE = 14; // units the eye moves to a side and up when the phone is tilted: near rock passes what lies behind it, as it does when the picture is moved (walkIn in window.js)
 const SWAY = 3, SWAY_SECONDS = 16;
+const NEAREST = 200; // px: one that is so high is as near as they get
+const NOBODY = new Set();
 
 /**
  * host: the screen. optionsOf(resident) -> how a dragon looks. onOpen(room): an opening was tapped, onDragon(friend id): a dragon on its way, or the bubble with what one needs. onWay(id): a way to the market (market-ways.js). onMoved(): the child has moved the picture.
@@ -57,7 +60,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
     node.append(canvas, signs);
     const marketWays = createMarketWays({ host: signs, onWay });
     const doors = new Map(), stands = new Map(); // room id -> { button, need, sign, drawn, needs, room }; friend id -> { node (where it is seen), look, picture, room, place }
-    const lean = createLean(), pacer = createPacer(), travellers = createTravellers();
+    const lean = createLean(), pacer = createPacer(), travellers = createTravellers(), lively = createLively((id) => !camera && inSight(id));
     /** The caverns with dragons at home when one came in, the neediest first; null: nobody has told yet. */
     let homes = null;
     let now = null, scene = null, camera = null, look = null, goes = null, held = 0, resting = false, gone = false, time = 'day', shown = '', turn = 0, away = new Map(); // camera: in flight; goes: { from, to, since } on its way to where the child tapped the edge; look: where the child has it
@@ -104,12 +107,14 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
     const loop = createLoop((at, anew) => {
         if (goes) goOn(at);
         if (!scene || !now) return GAP;
-        const moves = camera || at - held < 200, seconds = pacer.due(at, moves ? 0 : away.size && detail('scene') < PLAIN_FROM ? ON_THE_WAY : GAP);
+        const moves = camera || at - held < 200, seconds = pacer.due(at, moves ? 0 : (away.size || lively.busy()) && detail('scene') < PLAIN_FROM ? ON_THE_WAY : GAP);
         if (seconds === null) return undefined;
         const still = calm() || detail('scene') >= PLAIN_FROM, moved = still ? 0 : lean.at(seconds), sway = still ? 0 : Math.sin((at / 1000 / SWAY_SECONDS) * Math.PI * 2) * SWAY;
-        const from = camera ?? look, state = `${size()}/${from.x}/${from.y}/${from.zoom}/${turn}/${scene.news()}`, gap = away.size && !still ? ON_THE_WAY : GAP;
+        const from = camera ?? look, state = `${size()}/${from.x}/${from.y}/${from.zoom}/${turn}/${scene.news()}`, gap = (away.size || lively.busy()) && !still ? ON_THE_WAY : GAP;
         travel(anew ? 0 : seconds);
-        if (still && !anew && state === shown && !away.size) return moves ? 0 : 400; // nothing has changed
+        const changed = calm() ? NOBODY : lively.round(at); // those who are awake move
+        scene.alive(lively.pictureOf, changed);
+        if (still && !anew && state === shown && !away.size && !changed.size) return moves ? 0 : GAP; // nothing has changed
         shown = state;
         scene.draw({ camera: from, walk: walkOf(from), aside: [moved * ASIDE + sway, still ? 0 : lean.up() * ABOVE], seconds: at / 1000, still });
         return moves ? 0 : gap;
@@ -242,12 +247,15 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
         return unseen ? null : [left + aside - all.left, over + down - all.top, left + aside - all.left + wide, over + down - all.top + high];
     }
 
+    const sizeOf = ({ room }) => Math.min(SHARP, Math.max(48, Math.round(now.doors[room].tall * 1.1 * Math.min(2, window.devicePixelRatio || 1))));
     // Their pictures one after the other: all at once would hold the page up.
     async function paint(mine) {
         for (const one of stands.values()) {
-            const size = Math.min(SHARP, Math.max(48, Math.round(now.doors[one.room].tall * 1.1 * Math.min(2, window.devicePixelRatio || 1)))), key = `${one.state.look}/${size}/${one.state.friend.ribbon ?? ''}`;
+            const size = sizeOf(one), key = `${one.state.look}/${size}/${one.state.friend.ribbon ?? ''}`;
             if (one.key === key) continue;
             const picture = dragonImage(one.state.friend, size, optionsOf(one.state.resident));
+            one.itself = false;
+            stillPainted(picture).finally(() => { one.itself = true; });
             const seen = (shown) => { one.picture = shown; if (plain) standFlat(one); bringIn(); }, first = await soonestStill(picture);
             if (mine !== turn || gone) return;
             one.key = key;
@@ -256,7 +264,15 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
             await new Promise((next) => { setTimeout(next, 0); });
         }
     }
+    /** Whether who stands before its opening is in the window. */
+    function inSight(id) {
+        const one = stands.get(id), box = one && !away.get(id)?.picture && now?.doors[one.room];
+        if (!box || !look) return false;
+        const [width, height] = size(), x = (box.foot.x - look.x) * look.zoom + width / 2, y = (box.foot.y - look.y) * look.zoom + height / 2, high = box.tall * look.zoom;
+        return x > -high && x < width + high && y > 0 && y < height + high;
+    }
     const liesDown = ({ state }) => optionsOf(state.resident).mood === 'sleepy'; // asleep, or dozing because it lacks something
+    const enliven = () => lively.show([...stands].map(([id, one]) => { const size = sizeOf(one), look = optionsOf(one.state.resident); return { id, dragon: one.state.friend, size, options: look, key: `${one.state.look}/${size}/${one.state.friend.ribbon ?? ''}`, near: Math.min(1, now.doors[one.room].tall / NEAREST), asleep: one.state.asleep, ready: () => one.itself }; })); // its body is made for its still picture first, and is there then
     const bringIn = () => scene?.live([...stands].filter(([, one]) => one.picture).map(([id, one]) => ({ id, room: one.room, place: one.place, picture: one.picture, asleep: one.state.asleep, lies: liesDown(one) })));
     function fill() {
         turn += 1;
@@ -264,6 +280,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
         const furnished = scene?.doors([...doors.values()].map(({ room, left, light }) => ({ id: room.id, view: room.view, inside: room.inside, vista: vistaOf(room.view, seasonNow(), isWinter(skyOutside())), state: room.state, left, light }))).catch((error) => console.warn(error));
         scene?.signs([...[...doors.values()].filter((door) => door.name).map(({ room, name, cost, button }) => ({ id: room.id, text: name, cost, ready: button.classList.contains('base-ready') })), ...marketWays.signs()]).catch((error) => console.warn(error));
         bringIn();
+        enliven();
         paint(turn).catch((error) => console.warn(error));
         return furnished;
     }
@@ -398,6 +415,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
             loop.stop();
             letGrip();
             lean.stop();
+            lively.leave();
             opening.finally(() => { scene?.leave(); scene = null; });
         },
     };

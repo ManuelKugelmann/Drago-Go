@@ -13,7 +13,7 @@ const some = ([least, more], chance) => least + more * chance();
 const towards = (value, goal, by) => (value < goal ? Math.min(goal, value + by) : Math.max(goal, value - by));
 const smooth = (t) => t * t * (3 - 2 * t);
 
-/** beside: a set all dragons of one picture are in, so that no two do the same at once */
+/** beside: a set all dragons of one picture are in, so that no two do the same at once; its `most`, where it has one: so many of them do something at the same time */
 export const createAlive = (chance, species, beside = new Set()) => ({ chance, beside, likes: likingsOf(species, chance), pace: some(IDLE_PACE, chance), heading: null, looked: null, carry: 0, over: 0, looks: false, overIn: 0.8 + chance(), to: 1, askew: 0, tips: 0, tipsIn: some(ASKEW.off, chance), small: null, last: null, smallIn: some(IDLE_AFTER, chance) });
 
 /** goal: where it is to stand (headingFor), spin: null, or where it is on its way round and round */
@@ -66,7 +66,7 @@ export function stepSmall(alive, { may, spared, ...fits }, dt) {
     if (!may) { alive.smallIn = Math.max(alive.smallIn, 1.5); return; }
     if ((alive.smallIn -= dt) > 0) return;
     const others = [...alive.beside].filter((one) => one !== alive && one.small).map((one) => one.small);
-    if (others.some((one) => one.at * IDLES[one.name].seconds < IDLE_APART)) { alive.smallIn = IDLE_APART * (1 + alive.chance()); return; }
+    if (others.length >= (alive.beside.most ?? Infinity) || others.some((one) => one.at * IDLES[one.name].seconds < IDLE_APART)) { alive.smallIn = IDLE_APART * (1 + alive.chance()); return; }
     const all = choicesFor(alive.likes, { ...fits, last: alive.last, taken: others.map((one) => one.name) }), name = all[Math.floor(alive.chance() * all.length) % all.length];
     if (!name) { alive.smallIn = 1; return; }
     alive.last = name;

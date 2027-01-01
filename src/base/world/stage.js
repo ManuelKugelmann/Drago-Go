@@ -5,6 +5,7 @@ import { camera, groundAt, project } from '../../scene3d/maths.js';
 import { inShade, tonedFor } from '../../kit/grounded.js';
 import { createProps } from '../../scene3d/props.js';
 import { formOfPicture } from '../../scene3d/form.js';
+import { LIVELY } from '../../dragons/lively.js';
 import { breathing, ownGlow, seenFrom } from '../../scene3d/glows.js';
 import { footShadow } from '../../scene3d/footshadow.js';
 import { rootedIn } from '../../scene3d/rooted.js';
@@ -112,6 +113,8 @@ function glowOf(colour) {
  * given out when the graphics card has all of it.
  *   homes               where dragons live in it (homesIn in room.js)
  *   live(list)          who lives there: [{ id, home: one of these, picture: a finished dragonImage(), lies }]; who is not in the next list is gone
+ *   alive(pictureOf, changed)   those of them that are alive show pictureOf(id), of the shape LIVELY (dragons/lively.js), or null; changed: the ids of those whose picture is another one now
+ *   hides(id)           whether it is somewhere else just now, as a guest at the front or at work
  *   comeTo(home)        close up the camera is before that bed, whoever lies in it, and not before the live dragon (null: as always)
  *   hide(id, as)        that one is not at its place: it comes to the child, or helps (as: 'guest' or 'helper'; null: that one is back)
  *   follow(canvas, floor, home, bow, stays)   the live dragon's own canvas, where it lives and how it comes from there (flight.js), or it stays there; null: there is none
@@ -191,7 +194,8 @@ export async function createWorldStage(canvas, world, arrival) {
     const cameraAt = (at, sway) => { const flight = flightNow(); return through(bed() ? { ...toBed(flight, bed()), aspect: flight.aspect } : flight, at, sway); };
     let rests = null; // the flight of this window for which the things have their facing: they stand still while the eye sways and flies, only a dragon that walks turns with it
     const settle = () => { const flight = flightNow(); if (flight !== rests) { rests = flight; stage.rest(through(flight, INSIDE)); } };
-    let live = null, view = null, spot = null, lamps = [], living = [], watched = null;
+    let live = null, view = null, spot = null, lamps = [], living = [], watched = null, lives = () => null; // lives: friend id -> the picture of one that is alive
+    const fresh = new Set(), hides = (id) => [...away.values()].includes(id); // fresh: whose picture is another one than in the last drawing
     const away = new Map(); // 'guest' or 'helper' -> who is not at its place
     const bed = () => watched ?? (live?.stays ? live.home : null);
     const { front } = world.flight, homes = homesIn(world, deep?.depth), [brood = null] = world.brood ? homesIn({ ...world, homes: [world.brood] }, deep?.depth) : [], before = { at: front, tall: TALL, nest: null };
@@ -210,6 +214,8 @@ export async function createWorldStage(canvas, world, arrival) {
             for (const { id } of living) if (!list.some((one) => one.id === id)) stage.remove(`home-${id}`);
             living = list;
         },
+        alive(pictureOf, changed) { lives = pictureOf; for (const id of changed) fresh.add(id); },
+        hides,
         comeTo(home) { watched = home; },
         hide(id, as = 'guest') { away.set(as, id); if (id !== null) stage.remove(`home-${id}`); },
         follow(canvasOfIt, floor, home, bow, stays = false) {
@@ -226,11 +232,13 @@ export async function createWorldStage(canvas, world, arrival) {
             view = cameraAt(at, sway);
             settle();
             for (const [index, { id, home, picture: still, lies }] of living.entries()) {
-                if ([...away.values()].includes(id)) continue;
-                const size = home.tall / STILL.figure, haze = [...AIR, Math.min(0.25, Math.max(0, -home.at[2] / 60))];
+                if (hides(id)) continue;
+                const alive = lives(id), { floor, figure, aspect = 1 } = alive ? LIVELY : STILL, size = home.tall / figure, wide = size * aspect, haze = [...AIR, Math.min(0.25, Math.max(0, -home.at[2] / 60))];
                 const breath = 1 + Math.sin((seconds / BREATH.seconds + index * 0.37) * Math.PI * 2) * BREATH.share;
-                stage.sheet(`home-${id}`, { at: lies ? bedOf(home) : home.at, width: looksFrom(home) === 'left' ? -size : size, height: size * breath, below: 1 - STILL.floor, onTop: !deep, lies: !home.nest, picture: still, haze, light: lies ? light.mates : light.dragon, form: deep ? 'tint' : null });
+                stage.sheet(`home-${id}`, { at: lies ? bedOf(home) : home.at, width: looksFrom(home) === 'left' ? -wide : wide, height: size * breath, below: 1 - floor, onTop: !deep, lies: !home.nest, picture: alive ?? still, haze, light: lies ? light.mates : light.dragon, form: deep ? 'tint' : null });
+                if (alive && fresh.has(id)) stage.repaint(`home-${id}`);
             }
+            fresh.clear();
             spot = spotAt(at);
             growClose(bed() ? INSIDE : at); // what stands by the feet of one that has come is not at a bed
             if (live?.picture.width) {
