@@ -28,6 +28,9 @@ PLACES = {
     'river': 'water wind sky', 'river-wide': 'water wind sky crowns',
     'meadow': 'wind sky', 'meadow-wide': 'wind sky crowns',
     'field': 'wind sky', 'field-wide': 'wind sky crowns',  # the upright paintings of these three have only a far row of trees, too small to be seen swaying
+    # the meadows put together by code (build-meadows.py): one painting each. Their far blue hills are no falling water, and crowns and slopes that face the eye are as flat as sky;
+    # the rock faces under the peaks are as rough as crowns, so there only the grass sways
+    'meadow-valley-wide': 'wind sky crowns above', 'meadow-trees-wide': 'wind sky crowns above', 'meadow-peaks-wide': 'wind sky above',
     'mountain': 'wind sky', 'mountain-wide': 'wind sky',
     'town': 'sky', 'town-wide': 'sky',  # the roses on its walls hang on stone
     'water': 'water fall', 'water-wide': 'water fall',
@@ -46,7 +49,7 @@ FALLS = {
     'forest': [(.468, .354, .516, .392), (.446, .424, .480, .455), (.443, .500, .489, .571), (.466, .681, .516, .716), (.471, .776, .532, .824), (.446, .876, .509, .915)],
     'snow': [(.487, .310, .529, .345), (.510, .376, .552, .405), (.525, .448, .575, .505), (.696, .619, .743, .678), (.807, .571, .848, .690)],
 }
-CHANNELS = ('water', 'wind', 'sky', 'fall')  # 'leaves' or 'crowns' beside them: the leaves of the place sway with the wind, and its trunks hold (leafy(), ROUGH)
+CHANNELS = ('water', 'wind', 'sky', 'fall')  # 'leaves' or 'crowns' beside them: the leaves of the place sway with the wind, and its trunks hold (leafy(), ROUGH); 'above': sky is only what hangs together with the upper edge
 STANDS = ('water', 'water-wide', 'forest')  # places whose near layer does not sway: lily pads lie on water, the forest's is a mossy trunk with its boughs
 
 FLAT = 5               # of 255: a spot that faces neither right nor up is sky
@@ -126,12 +129,15 @@ def leafy(shape, grey, rough):
     return cv2.blur(cv2.erode(drawn, np.ones((FADE, FADE), np.uint8)), (FADE, FADE))
 
 
-def far_layer(picture, shape, horizon, trees=None):
+def far_layer(picture, shape, horizon, trees=None, above=False):
     height, width = picture.shape[:2]
     rows = np.arange(height)[:, None] / height
     colour = hsv(picture)
     flat = (np.abs(shape[..., 0].astype(int) - 128) < FLAT) & (np.abs(shape[..., 1].astype(int) - 128) < FLAT)
     sky = flat & (rows < horizon + 0.08)
+    if above:
+        _, labels = cv2.connectedComponents(sky.astype(np.uint8), connectivity=4)
+        sky = np.isin(labels, np.setdiff1d(labels[0], [0]))
     grey = cv2.cvtColor(picture, cv2.COLOR_RGB2GRAY).astype(np.float32)
     thin = upright(grey)
     green = between(colour[..., 0], *PLANT_HUES)
@@ -274,7 +280,7 @@ def main():
                 mask = view_far(np.ascontiguousarray(half[..., :3]), numbers) if layer == 'behind' else view_near(half)
             elif layer == 'behind':
                 shape = np.asarray(Image.open(DEEP / f'{place}-behind-shape.webp').convert('RGB').resize((half.shape[1], half.shape[0])))
-                mask = far_layer(np.ascontiguousarray(half[..., :3]), shape, numbers['horizon'], next((word for word in PLACES.get(place, 'leaves').split() if word in ROUGH), None))
+                mask = far_layer(np.ascontiguousarray(half[..., :3]), shape, numbers['horizon'], next((word for word in PLACES.get(place, 'leaves').split() if word in ROUGH), None), 'above' in PLACES.get(place, '').split())
             else:
                 mask = near_layer(half)
             mask = cv2.resize(cv2.GaussianBlur(mask, (0, 0), 1.0), (picture.shape[1] // SMALLER, picture.shape[0] // SMALLER), interpolation=cv2.INTER_AREA)
