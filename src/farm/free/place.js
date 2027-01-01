@@ -21,7 +21,7 @@ import { WALL } from '../walls.js';
 import { DOWN, eyeOver, groundUnder, pointOf } from './eye.js';
 import { crestAlong, flagOf, plantMeshes, runsOut, stringMeshes } from './meshes.js';
 
-const LIVE_ASPECT = 1.5, FIGURE = 0.85, DRAGON = 1.75; // of the live dragon's canvas; metres high
+const LIVE_ASPECT = 1.5, FIGURE = 0.85, DRAGON = 1.75, CLOSER = 0.7; // of the live dragon's canvas; metres high; metres
 const HIGH = 0.17, ROUNDED = 0.3, EARTH = { dry: [1.12, 1.12, 1.1], wet: [0.72, 0.68, 0.7] }, LEAN = DOWN * 0.62, SPROUT = 0.34, SMALL = 0.82; // metres; colours over the earth; how far plants lean away; how high a sprout is; plants stand closer here than in the old beds
 const PEG = 0.62, FLAG = 1, SIGN = 0.62, SHOOTS_MS = 700, STRING = { free: [0.96, 0.9, 0.74], tight: [0.78, 0.42, 0.3] };
 const LAND = { left: -24, right: 24, near: 17, far: -56, step: 0.8 };
@@ -164,7 +164,8 @@ export async function createFreeField(canvas, { light, lost }) {
             if (live?.width) {
                 const high = DRAGON / FIGURE / Math.sqrt(Math.cos(DOWN));
                 stage.sheet('dragon-shade', { at: [x, height(x, z), z], width: DRAGON * 1.1, height: DRAGON * 0.5, below: 0.5, picture: spot, onTop: true, shared: true });
-                stage.sheet('dragon', { at: [x, height(x, z), z], width: high * LIVE_ASPECT, height: high, below, picture: live, light: light.dragon });
+                const foot = [x, height(x, z), z], { eye } = view ??= see(), nearer = CLOSER / Math.hypot(...eye.map((one, i) => one - foot[i])), part = high * (1 - nearer); // so much towards the eye and as much smaller: it looks the same, and the ground does not cut off its toes
+                stage.sheet('dragon', { at: foot.map((one, i) => one + (eye[i] - one) * nearer), width: part * LIVE_ASPECT, height: part, below, picture: live, light: light.dragon });
                 stage.repaint('dragon');
             }
             stage.look(view = see());
