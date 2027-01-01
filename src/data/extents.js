@@ -4,7 +4,6 @@
 // tall: how much of its picture's height is solid; a tree is only its trunk and roots for what stands on the ground.
 // touches: it may touch its like (two clouds). grows: it is a plant; on paving only a low one stands, in a joint.
 // sunk: so much of its height lies in the ground. runs: over so much of it it goes over into the ground (else scene3d/rooted.js). shade: how strong the shadow at its foot is. soft: how softly.
-// fades: so broad are its two sides, as a share of its picture's width, where it is painted running out into nothing.
 // takes: so much of the ground's own colour it takes on, 0 to 1: the same heap is pale in one desert and red in another.
 const built = { sunk: 0.03, shade: 1, soft: 0.7 };
 const round = (foot, tall = 0.8) => ({ foot, deep: 0.8, tall, sunk: 0.22, shade: 0.7, soft: 0.4 });
@@ -44,7 +43,7 @@ export const EXTENTS = {
     'encounter/waterline': { ...heap(0.75), sunk: 0.46, runs: 0.58, takes: 0.9 }, // the water round what stands in it (scripts/draw-waterline.py)
     'encounter/spikes-fire': heap(0.92),
     'encounter/spikes-fire-slim': heap(0.99),
-    'encounter/cloud-high': { ...heap(0.66), touches: true, takes: 0.5, fades: 0.08 },
+    'encounter/cloud-high': { ...heap(0.66), touches: true, takes: 0.5 },
     'encounter/cloud-wide': { ...heap(0.69), touches: true, takes: 0.5 },
     'encounter/reeds': plant(thin(0.77)),
     'encounter/reeds-2': plant(thin(0.62)),

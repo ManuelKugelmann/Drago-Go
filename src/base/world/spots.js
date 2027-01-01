@@ -48,6 +48,12 @@ export function withRims(depth, nests) {
 /** On the ground, body: { x, y, half, up }: near a wall the painting's depth is no sharp edge, the wall reaches a little over what is beside it. */
 export const groundAway = (depth, body, most) => clearOf(depth, body, Math.min(most, depth(body.x, body.y)), 0.89);
 
+/** How much of one that is seen there stands beside the window, 0 .. 1. { x: of its middle, height }: px; wide: its length by its height; window: px. */
+export function beside({ x, height }, wide, window) {
+    const long = height * wide;
+    return Math.min(1, Math.max(0, long / 2 - x, x + long / 2 - window) / long);
+}
+
 /** How much of the smaller one of two who are seen, { x: its middle, y: its feet, height } px, is where the other one is, 0 .. 1. wide: their width, share of the height */
 export function sharedBy(a, b, wide) {
     const across = Math.min(a.x + (a.height * wide) / 2, b.x + (b.height * wide) / 2) - Math.max(a.x - (a.height * wide) / 2, b.x - (b.height * wide) / 2), up = Math.min(a.y, b.y) - Math.max(a.y - a.height, b.y - b.height);

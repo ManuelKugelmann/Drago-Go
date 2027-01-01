@@ -1,6 +1,5 @@
 // What a dragon not met yet hides behind in a land of the book: it grows out of the painted ground and takes on its colour (foot.js).
 import { artPath } from '../art.js';
-import { EXTENTS } from '../data/extents.js';
 import { pointsOf, sizeOf, unpacked } from '../unpacked.js';
 import { element } from './element.js';
 import { footOf, HIDE, toneOf } from './foot.js';
@@ -41,8 +40,7 @@ export function createHide({ art, turned }) {
         ctx.drawImage(picture, 0, 0);
         const ratio = sharp(), by = Math.min(size / drawn.width, size * HIDE / drawn.height) * ratio;
         [node.width, node.height] = [drawn.width, drawn.height].map((one) => Math.max(1, Math.round(one * by)));
-        const fades = EXTENTS[art]?.fades, wide = node.width / ratio; // a cloud whose sides are painted soft: the press cuts hard edges, so they run out as the washes do
-        printOn(node, drawn, { px: ratio, ...(fades && { frame: [wide * fades / 2, -2 * wide, wide * (1 - fades / 2), 3 * wide], runs: wide * fades }) });
+        printOn(node, drawn, { px: ratio });
     }
     return { nodes: [shadow, node], stand };
 }
