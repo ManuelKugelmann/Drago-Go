@@ -30,7 +30,7 @@ export const KINDS = {
     },
     clauseKind: {
         shape: 'sort', question: 'Welcher Nebensatz ist das?  {text}', groups: CLAUSE_NAMES, even: true, items: CLAUSES,
-        source: 'Gym Deutsch 6, 4.2: Relativsatz, temporale, kausale, finale Adverbialsätze; 7: konditional, konzessiv',
+        source: 'Gym Deutsch 6, 4.2: Relativsatz, temporale, kausale, finale Adverbialsätze; 7: konditional, konsekutiv, konzessiv',
     },
     relativeWord: { shape: 'gap', question: 'Welches Wort passt?  {text}', items: RELATIVES, source: 'Gym Deutsch 6, 4.2: Relativsatz; RS Deutsch 5 and MS Deutsch 7, 4.2: Relativpronomen' },
     proverb: { shape: 'pick', question: 'Was bedeutet „{word}“?', items: PROVERBS, source: 'RS Deutsch 6, 4.1 and MS Deutsch 6 and 7, 4.1: Redensarten und Sprichwörter; at the Gymnasium only Redensarten (game\'s own there)' },

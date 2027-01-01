@@ -72,7 +72,8 @@ export const WHY = {
         Kausalsatz: 'Er nennt den Grund: weil oder da.',
         Finalsatz: 'Er nennt ein Ziel: damit.',
         Konditionalsatz: 'Er nennt eine Bedingung: wenn, falls oder sofern.',
-        Konzessivsatz: 'Er nennt etwas, das trotzdem nicht hindert: obwohl oder obgleich.'
+        Konzessivsatz: 'Er nennt etwas, das trotzdem nicht hindert: obwohl oder obgleich.',
+        Konsekutivsatz: 'Er nennt eine Folge: sodass, oder erst „so“ und dann „dass“.'
     },
     passive: '„{full}“ {rule}',
     dasDass: {

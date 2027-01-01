@@ -269,7 +269,7 @@ export const COMMAS = [
     ...UPPER_COMMAS.flatMap((rows) => comma(...rows))
 ];
 
-export const CLAUSE_NAMES = ['Relativsatz', 'Temporalsatz', 'Kausalsatz', 'Finalsatz', 'Konditionalsatz', 'Konzessivsatz'];
+export const CLAUSE_NAMES = ['Relativsatz', 'Temporalsatz', 'Kausalsatz', 'Finalsatz', 'Konditionalsatz', 'Konzessivsatz', 'Konsekutivsatz'];
 export const CLAUSES = [
     ...sorted('Kausalsatz', ['…, weil es regnet.', '…, da er krank ist.', '…, weil sie müde war.', '…, da der Bus ausfiel.', '…, weil ich dich mag.', '…, da es schon spät ist.', '…, weil niemand fragte.', '…, da die Tür klemmte.', '…, weil wir gewonnen haben.',
         '…, weil das Buch spannend ist.', '…, da wir Ferien haben.', '…, weil der Akku leer war.', '…, da alle Plätze besetzt sind.', '…, weil er sich freute.',
@@ -301,6 +301,11 @@ export const CLAUSES = [
         '…, obwohl sie gewonnen hat.',
         '…, obwohl es dunkel war.', '…, obgleich er verloren hatte.', '…, obwohl das Zelt nass war.', '…, auch wenn keiner zusieht.', '…, obwohl sie den Weg kennt.',
         '…, obwohl der Akku voll war.'], 7),
+    ...sorted('Konsekutivsatz', ['…, sodass niemand etwas sah.', '…, sodass wir umkehren mussten.', '…, sodass alle lachten.', '…, sodass der Bach überlief.', '…, sodass die Milch überkochte.', '…, sodass ich aufwachte.', '…, sodass der Zug warten musste.',
+        '…, sodass das Spiel ausfiel.', '…, sodass keiner mehr stehen konnte.', '…, sodass der Turm umfiel.', '…, sodass die Scheibe zersprang.', '…, sodass wir den Bus verpassten.'], 7),
+    ...sorted('Konsekutivsatz', ['Es war so laut, dass alle aufwachten.', 'Er war so müde, dass er einschlief.', 'Es regnete so stark, dass wir umkehrten.', 'Sie lief so schnell, dass sie gewann.', 'Der Tee ist so heiß, dass er dampft.',
+        'Sie sang so schön, dass alle klatschten.', 'Der Berg ist so hoch, dass oben Schnee liegt.', 'Es war so dunkel, dass niemand etwas sah.', 'Er lachte so sehr, dass er weinen musste.',
+        'Die Tasche war so schwer, dass sie riss.'], 7).map((row) => ({ ...row, hint: 'Achte auf „so“ und „dass“. Was kam dabei heraus?' })),
 ];
 
 // The passive: the form of "werden" that fits the subject.

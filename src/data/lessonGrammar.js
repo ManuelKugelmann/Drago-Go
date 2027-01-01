@@ -39,6 +39,7 @@ export const LITTLE_WORDS = [ // sentences with one of each kind: [pronoun, verb
 export const TELLING_CLAUSES = [ // [the main clause, its other half, what that tells, its name, from which class on]
     ['Er bleibt im Bett,', 'weil er krank ist', 'den Grund', 'Kausalsatz'], ['Wir setzen uns,', 'da wir müde sind', 'den Grund', 'Kausalsatz'], ['Sie rennt,', 'damit sie den Bus erreicht', 'das Ziel', 'Finalsatz'], ['Er übt,', 'damit er besser wird', 'das Ziel', 'Finalsatz'],
     ['Wir gehen los,', 'falls es aufhört zu regnen', 'die Bedingung', 'Konditionalsatz', 7], ['Ich helfe dir,', 'sofern du es willst', 'die Bedingung', 'Konditionalsatz', 7], ['Sie lacht,', 'obwohl sie verloren hat', 'den Gegengrund', 'Konzessivsatz', 7],
+    ['Es regnete,', 'sodass der Weg nass wurde', 'die Folge', 'Konsekutivsatz', 7], ['Ich rief laut,', 'sodass sie mich hörte', 'die Folge', 'Konsekutivsatz', 7],
     ['Er ging,', 'nachdem er gegessen hatte', 'die Zeit', 'Temporalsatz'], ['Ich las,', 'während du schliefst', 'die Zeit', 'Temporalsatz'],
 ];
 export const NOUN_CLAUSES = [['Der Hund, der bellt, …', 'Hund', 'bellt'], ['Das Rad, das im Hof steht, …', 'Rad', 'Hof'], ['Die Stadt, die am Meer liegt, …', 'Stadt', 'Meer']]; // [the beginning, the noun the clause belongs to, another word]

@@ -114,18 +114,18 @@ export function littleWords(random) {
     };
 }
 
-const CLAUSE_ROWS = [['den Grund', 'Kausalsatz'], ['das Ziel', 'Finalsatz'], ['die Bedingung', 'Konditionalsatz'], ['den Gegengrund', 'Konzessivsatz'], ['die Zeit', 'Temporalsatz']];
-/** What the clause tells, then its name; and the one that belongs to a noun. Condition and counter-reason come in class 7, as in the tasks. */
+const CLAUSE_ROWS = [['den Grund', 'Kausalsatz'], ['das Ziel', 'Finalsatz'], ['die Bedingung', 'Konditionalsatz'], ['den Gegengrund', 'Konzessivsatz'], ['die Folge', 'Konsekutivsatz'], ['die Zeit', 'Temporalsatz']];
+/** What the clause tells, then its name; and the one that belongs to a noun. Condition, counter-reason and outcome come in class 7, as in the tasks. */
 export function whatItTells(random, grade) {
     const known = ([, , , name, from = 1]) => from <= grade, rows = TELLING_CLAUSES.filter(known), names = CLAUSE_ROWS.map(([, one]) => one).filter((name) => rows.some((row) => row[3] === name)), [main, clause, tells, name] = pick(random, rows), [other, second, , last] = pick(random, rows.filter((one) => one[3] !== name)), others = twoOf(random, names, name), beside = twoOf(random, names, last), [begins, noun, wrong] = pick(random, NOUN_CLAUSES);
     return {
         key: clause,
         steps: [
-            { say: 'Der Nebensatz sagt dir etwas zum Hauptsatz. Was nennt er hier?', line: `${main} ${clause}.\n_`, answer: tells, wrong: twoOf(random, rows.map(([, , one]) => one), tells), help: `Welche Frage beantwortet der Nebensatz: Warum? Wozu? Wann?${grade > 6 ? ' In welchem Fall? Oder trotz was?' : ''}` },
+            { say: 'Der Nebensatz sagt dir etwas zum Hauptsatz. Was nennt er hier?', line: `${main} ${clause}.\n_`, answer: tells, wrong: twoOf(random, rows.map(([, , one]) => one), tells), help: `Welche Frage beantwortet der Nebensatz: Warum? Wozu? Wann?${grade > 6 ? ' In welchem Fall? Trotz was? Oder mit welcher Folge?' : ''}` },
             { say: 'Such das in der Tabelle. Wie heißt so ein Nebensatz?', draw: rowsWith(CLAUSE_ROWS, [name, ...others]), line: '_', answer: name, wrong: others, help: 'Bleib in deiner Zeile.' },
             { say: 'Ein Relativsatz ist anders: Er beschreibt ein Nomen. Welches ist es hier?', draw: null, line: `${begins}\n_`, answer: noun, wrong: [wrong], help: 'Es steht direkt vor dem ersten Komma.', once: true },
         ],
-        alone: { draw: null, line: `${other} ${second}.\n_`, answer: last, wrong: beside, helped: rowsWith(CLAUSE_ROWS, [last, ...beside]), help: grade > 6 ? 'Was nennt er: Grund, Ziel, Bedingung, Gegengrund oder Zeit?' : 'Was nennt er: Grund, Ziel oder Zeit?' },
+        alone: { draw: null, line: `${other} ${second}.\n_`, answer: last, wrong: beside, helped: rowsWith(CLAUSE_ROWS, [last, ...beside]), help: grade > 6 ? 'Was nennt er: Grund, Ziel, Bedingung, Gegengrund, Folge oder Zeit?' : 'Was nennt er: Grund, Ziel oder Zeit?' },
     };
 }
 
