@@ -21,12 +21,23 @@ export const dragonHigh = ({ half, high }) => Math.min(high, half * 2, DRAGON);
 const PLACES = [[0, 6, 0.82], [-0.62, 2, 0.7], [0.62, -1, 0.64], [1.05, 8, 0.66]]; // before an opening: how far aside (shares of half its width, or of a dragon's height), units nearer to the child, how high; the last one is a visitor's
 // where the board of a cavern stands on its ledge, not below it: who would hide it stands behind it, and beside it. [units aside, up, nearer] from the place of its opening, by place
 const BY_THE_BOARD = { 'cave-fire': { 1: [-134, 11, -84] }, 'cave-desert': { 0: [9, 0, 6], 1: [-72, 6, -56] } };
+// where the ledge reaches higher than the opening ends, or rock stands beside it: on the upper edge of that ledge, before the rock. The same numbers.
+const ON_THE_LEDGE = {
+    'cave-ice': { 0: [30, -17, 121], 1: [-42, -26, 141], 2: [108, -11, 109], 3: [157, -8, 75] },
+    nest: { 2: [50, 5, 17] },
+    play: { 2: [33, 6, 68] },
+    sea: { 0: [33, -11, 119], 1: [-24, -8, 120], 2: [84, -8, 83] },
+    gate: { 0: [-15, -14, 74], 1: [-75, -8, 72], 2: [50, -9, 52] },
+};
 /** Where the first, second, third dragon stands before an opening. -> { at, tall } */
 export function placeBefore(id, place) {
     const { at: [x, y, z], half } = HOLLOW.doors[id], high = dragonHigh(HOLLOW.doors[id]), [aside, nearer, small] = PLACES[Math.min(place, PLACES.length - 1)];
-    const by = BY_THE_BOARD[id]?.[place] ?? [aside * Math.min(half, high), 0, nearer];
+    const by = (BY_THE_BOARD[id] ?? ON_THE_LEDGE[id])?.[place] ?? [aside * Math.min(half, high), 0, nearer];
     return { at: [x + by[0], y + by[1], z + by[2]], tall: high * small };
 }
+const WIDE = 150; // units, half an opening: beside three dragons a fourth is seen there, at a narrower one it would stand in the rock
+/** Whether a visitor finds a place before an opening where so many dragons live. */
+export const hasRoom = (id, crowd) => crowd < PLACES.length - 1 || HOLLOW.doors[id].half > WIDE;
 
 const EGG = [0.5, 16, 0.6], UP = 5; // the same of the egg: beside the first one, before the third, so far out that the stones of its bed lie on the ledge
 /** Where the egg lies in the opening of its cavern. -> { at, tall } */
@@ -50,7 +61,7 @@ export function hollowOn(width, height) {
     const doors = Object.fromEntries(Object.entries(HOLLOW.doors).map(([id, door]) => {
         const { box: [left, top, right, bottom], at } = door;
         const px = (u, v) => [middle[0] + (u - 0.5) * wide * unit, middle[1] + (v - 0.5) * whole * unit];
-        const [x0, y0] = px(left, top), [x1, y1] = px(right, bottom), broad = Math.max(LEAST, x1 - x0), deep = Math.max(LEAST, y1 - y0), [fx, fy] = flat(at);
+        const [x0, y0] = px(left, top), [x1, y1] = px(right, bottom), broad = Math.max(LEAST, x1 - x0), deep = Math.max(LEAST, y1 - y0), [fx, fy] = flat(placeBefore(id, 0).at);
         return [id, { x: (x0 + x1 - broad) / 2, y: (y0 + y1 - deep) / 2, width: broad, height: deep, foot: { x: middle[0] + fx * unit, y: middle[1] - fy * unit }, tall: dragonHigh(door) * unit * (HOLLOW.away / (HOLLOW.away - at[2])) }];
     }));
     return { unit, middle, size: [wide * (END[1] - END[0]), whole], away: HOLLOW.away, sides: SIDES, above: ABOVE, below: BELOW, front, first: Math.max(FIRST, LETTERS.px / LETTERS.units / unit), top: middle[1] - (whole / 2 - ABOVE) * unit, doors };
@@ -99,6 +110,8 @@ const STANDS = [96, 104]; // px: how wide and high the basket and the notice boa
 /** Whether a thought whose upper edge has its middle at x, y (px of the window) would hang behind the way out or the name, or behind what stands in the lower corners. */
 export const isBehind = (x, y, width, height) => (y > -THOUGHT && y < SIGNS_END - THOUGHT / 2 && (x < WAY_OUT + THOUGHT / 2 || Math.abs(x - width / 2) < NAME))
     || (y > height - STANDS[1] - THOUGHT / 2 && (x < STANDS[0] || x > width - STANDS[0]));
+/** Whether a thought there would hang over these words: [left, top, right, bottom] px of the window. */
+export const isOnWords = (x, y, [left, top, right, bottom]) => x > left - THOUGHT / 2 && x < right + THOUGHT / 2 && y > top - THOUGHT && y < bottom;
 /** Whether something at this spot is in the window and not behind what stands or hangs at its edges. */
 export const isSeen = (x, y, width, height) => x > 0 && x < width && y > SIGNS_END && y < height && !(y > height - STANDS[1] && (x < STANDS[0] || x > width - STANDS[0]));
 const AIR = 16; // px: beside a dragon that shall be seen

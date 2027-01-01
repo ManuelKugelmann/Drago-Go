@@ -3,12 +3,12 @@ import { HOLLOW } from '../../data/hollow.js';
 import { dragonStripSteps, natureOf } from '../../dragons/canvas.js';
 import { createStrolls } from './strolls.js';
 import { pathBetween, wayOf } from './ways.js';
-import { placeBefore } from './window.js';
+import { hasRoom, placeBefore } from './window.js';
 
 const FRAMES = { walk: 12, fly: 8 }, KEPT = 4; // pictures of a round of steps and of a wingbeat; the strips of so many dragons are kept
 const FIGURE = 0.8; // so much of its picture a grown one fills
 
-/** -> { step(seconds, { dragons: [{ id, room, place, friend, look }], doors, relief, size (px), most }) -> Map of friend id -> what scene.js travel() takes, walking(): somebody is on the way, at(id) } */
+/** -> { step(seconds, { dragons: [{ id, room, place, friend, look }], crowd(room): how many live there, doors, relief, size (px), most }) -> Map of friend id -> what scene.js travel() takes, walking(): somebody is on the way, at(id) } */
 export function createTravellers(random = Math.random) {
     const strolls = createStrolls(random), strips = new Map(), ways = new Map(); // friend id -> { key, walk, fly, cell, frame }; -> { part: of the stroll, way }
     function stripOf({ id, friend, look }, how, size) {
@@ -39,11 +39,13 @@ export function createTravellers(random = Math.random) {
 
     return {
         walking: () => strolls.out().size > 0,
-        step(seconds, { dragons, doors, relief, size, most }) {
-            const known = new Map(dragons.map((one) => [one.id, one])), crowd = (room) => dragons.filter((one) => one.room === room).length;
+        step(seconds, { dragons, crowd, doors, relief, size, most }) {
+            const known = new Map(dragons.map((one) => [one.id, one]));
             const stand = (id, room) => placeBefore(room, known.get(id).room === room ? known.get(id).place : crowd(room));
+            const visited = [...strolls.out().values()].filter((one) => one.part !== 'back' && !one.round).map((one) => one.to);
             const out = strolls.step(seconds, {
-                dragons, doors, most,
+                dragons, most,
+                doors: doors.filter((id) => hasRoom(id, crowd(id)) && !visited.includes(id)),
                 walkable: (from, to) => pathBetween(from, to) !== null,
                 takes(one) {
                     if (!stripOf(known.get(one.id), one.how, size)) return null;

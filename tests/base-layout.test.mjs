@@ -11,7 +11,7 @@ import { heapBefore, heapInside, lampInside, openOf, pieceBehind, vistaBehind } 
 import { FEET, LEDGE, LEDGES } from '../src/data/heaps.js';
 import { STONES } from '../src/data/heapStones.js';
 import { boardBox, boardShape, pieceMesh, wordsMesh } from '../src/base/hollow/signs.js';
-import { SIGNS_END, doorAt, dragonSeen, firstLook, hollowOn, isBehind, isCut, isSeen, lookFor, placeBefore, standsAt, walkIn, walkedPast, WALKED } from '../src/base/hollow/window.js';
+import { SIGNS_END, doorAt, dragonSeen, firstLook, hasRoom, hollowOn, isBehind, isCut, isOnWords, isSeen, lookFor, placeBefore, standsAt, walkIn, walkedPast, WALKED } from '../src/base/hollow/window.js';
 import { FLOORS } from '../src/data/hollowFloors.js';
 import { SPILLS } from '../src/data/hollowSpills.js';
 import { HOLLOW_THINGS } from '../src/data/hollowThings.js';
@@ -326,6 +326,17 @@ test('nobody who stands before an opening hides the name of the cavern, and who 
     }
 });
 
+test('nobody before an opening stands in the rock; a visitor goes where a place is free, or where the opening is so wide that it is seen beside the three who live there', () => {
+    const relief = hollowRelief(), [wide, high] = HOLLOW.unit, ids = Object.keys(HOLLOW.doors);
+    assert.ok(ids.every((id) => hasRoom(id, 2)));
+    assert.deepEqual(ids.filter((id) => hasRoom(id, 3) && id.startsWith('nest')), []);
+    for (const [id, place] of ids.flatMap((one) => [0, 1, 2, ...(hasRoom(one, 3) ? [3] : [])].map((place) => [one, place]))) {
+        const { at: [x, y, z], tall } = placeBefore(id, place), share = HOLLOW.away / (HOLLOW.away - z), spots = [-1, 0, 1].flatMap((i) => [0.35, 0.6, 0.85].map((j) => [0.5 + ((x + 0.3 * i * tall) * share) / wide, 0.5 - ((y + 0.85 * j * tall) * share) / high]));
+        if (spots.some(([u]) => u < 0 || u > 1)) continue; // in a wing, whose rock is a net of its own
+        assert.ok(spots.filter(([u, v]) => farAt(relief, u, v) < HOLLOW.away - z - 2).length <= 2, `${id}, place ${place}: in the rock`);
+    }
+});
+
 test('every dragon before an opening is known where it is seen: the first in its middle, the others beside it', () => {
     const seen = hollowOn(360, 640);
     for (const id of Object.keys(HOLLOW.doors)) {
@@ -338,6 +349,11 @@ test('every dragon before an opening is known where it is seen: the first in its
 test('a thought behind the name, the way out, the basket or the notice board is left out, one beside, above or below them is shown', () => {
     assert.deepEqual([[390, 10], [40, 20], [390, 60], [700, 10], [390, -60]].map(([x, y]) => isBehind(x, y, 780, 360)), [true, true, false, false, false]);
     assert.deepEqual([[755, 275], [40, 300], [390, 300], [755, 200]].map(([x, y]) => isBehind(x, y, 780, 360)), [true, true, false, false]);
+});
+
+test('a thought that would hang over what another dragon says is left out, one beside, above or below the words is shown', () => {
+    const words = [60, 120, 300, 160];
+    assert.deepEqual([[180, 110], [180, 150], [310, 130], [180, 75], [180, 165], [340, 130], [20, 130]].map(([x, y]) => isOnWords(x, y, words)), [true, true, true, false, false, false, false]);
 });
 
 test('a dragon in the kitchen asks for cooking only when cooking is among its wishes', () => {
