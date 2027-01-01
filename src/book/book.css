@@ -24,9 +24,12 @@
 /* A dragon one knows, a still picture (press/still.js): five thirds as large as its place, as a grown one takes three fifths of it. Its shade is on the ground, a few strokes across; of one that flies far below it. */
 .book-print-dragon { position: absolute; left: -33.3%; bottom: -46.7%; width: 166.7%; height: 166.7%; pointer-events: none; filter: var(--light-dragon, none); }
 .book-print-dragon > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.book-print-turned { scale: -1 1; }
 .book-shade { position: absolute; left: 16.5%; top: 95.4%; width: 67%; height: 10%; pointer-events: none; }
 .book-air-shade { position: absolute; left: 14%; top: calc(97% + var(--high, 0px)); width: 72%; height: 9%; opacity: 0.6; pointer-events: none; }
-.book-shade:has(+ :empty), .book-air-shade:has(+ :empty) { visibility: hidden; } /* no shade without its dragon */
+.book-shade:has(+ :empty), .book-air-shade:has(+ :empty) { visibility: hidden; } /* no shade without its dragon, and no name */
+.book-spot:has(> .book-print-dragon:empty) > .book-name { opacity: 0; }
+.book-print-dragon ~ .book-name { transition: opacity 0.26s; }
 .book-shade, .book-air-shade, .book-hide-shadow { background: repeating-linear-gradient(177deg, var(--engraved) 0 1.3px, transparent 1.9px 3.5px); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
 .book-name {
     position: absolute;

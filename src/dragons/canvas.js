@@ -9,7 +9,7 @@ import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
 export { TURN_SECONDS } from './painted/motion.js';
 
 export { natureOf, tallOf } from './painted/body.js'; // the mood a dragon has by nature, for good; (growth) -> how tall it is beside a grown one
-export { soonestStill, stillPainted } from './painted/canvas.js'; // (canvas of dragonImage) -> resolves when the dragon is on it; with the first canvas there is to show of it: on slow devices one that stands in until then
+export { showsForm, soonestStill, stillPainted } from './painted/canvas.js'; // (canvas of dragonImage) -> whether its 3D form is on it; resolves when the dragon is on it; with the first canvas there is to show of it: on slow devices one that stands in until then
 /** (dragon, { mood, growth, fed }) -> { seconds, stride }: one round of its steps, stride as a share of its height */
 /** far: px it is moved on the ground, wide: px its live picture is wide -> the same in heights of a grown one, as went() and setsOff() want it */
 export const heightsIn = (far, wide) => far / ((wide / LIVE_ASPECT) * LIVE.height);
@@ -28,7 +28,7 @@ const copy = (from, to) => to.getContext('2d').drawImage(from, 0, 0, to.width, t
 /**
  * A still picture of the dragon: a square canvas of `size` CSS px, transparent. Same dragon, same picture.
  * It has its size at once and is painted when all pictures it needs are there: whoever takes a copy waits for stillPainted(canvas).
- * options: { mood?, pose?, view?: 'halfFront' (half to who looks at it), growth?, fed?, compact?: true, shadow?: false (the place has its own), place?, sun? (as for mountDragon), patient?: true (nobody misses it yet: it comes when it can be seen as itself), facing?: 'left', roomy?: true (as for a strip), plate? (what it does just then, a row of data/bookPlates.js: for a 3D form, what stands in for that only rests) } – compact fills the square, for the map;
+ * options: { mood?, pose?, view?: 'halfFront' (half to who looks at it), growth?, fed?, compact?: true, shadow?: false (the place has its own), place?, sun? (as for mountDragon), patient?: true or ms (nobody misses it yet: it comes when it can be seen as itself; so long it is waited for), facing?: 'left', roomy?: true (as for a strip), plate? (what it does just then, a row of data/bookPlates.js: for a 3D form, what stands in for that only rests) } – compact fills the square, for the map;
  * it has no shadow, the map lays one on its ground. In every other picture a young dragon is smaller than a grown one (tallOf).
  */
 export function dragonImage(dragon, size, options) {

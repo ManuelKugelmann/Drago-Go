@@ -16,7 +16,7 @@ export const PLATES = {
     skies: { small: 'skies', at: 0.12, turned: 0.35 }, // higher up its face is lost behind its chin
     sniffs: { small: 'sniffs', at: 0.34, turned: 0 },
     preens: { small: 'preens', at: 0.45, turned: 0.1 },
-    wings: { small: 'beats', at: 0.32, turned: 0.45 },
+    wings: { small: 'beats', at: 0.225, turned: 0.4 }, // both of them up: later, or nearer to the front, the far one is seen on its edge
     flies: { flies: true, at: 0.17, turned: 0.45 }, // its wings up, and it comes nearer
     glides: { flies: true, at: 0.86, turned: 0.25 }, // and here they are down
     lies: {},
@@ -30,6 +30,6 @@ export const DRAWN_AS = {
     plitschling: ['skies', 'offers'], wellenwusel: ['listens', 'pauses', 'left'], perlenauge: ['leans', 'skies', 'left'], seerosenschweif: ['preens', 'leans'],
     glutnase: ['listens', 'sniffs'], funkenfloh: ['offers', 'pauses'], kohlebauch: ['leans', 'thinks', 'left'], flackerschweif: ['leans', 'wings'],
     kieselkopf: ['listens', 'offers'], gipfelgucker: ['leans', 'skies', 'left'], felsenpurzel: ['greets', 'stoops', 'left'], echohorn: ['leans', 'offers'],
-    wogenlocke: ['offers', 'wings'], flammenlocke: ['leans', 'preens', 'left'], sandlocke: ['listens', 'stretches'], laubschopf: ['leans', 'skies', 'left'],
+    wogenlocke: ['offers', 'stretches'], flammenlocke: ['leans', 'preens', 'left'], sandlocke: ['listens', 'stretches'], laubschopf: ['leans', 'skies', 'left'],
     skystorm: ['listens', 'wings'], skymoon: ['thinks', 'skies', 'left'], skystars: ['skies', 'listens'], skyrainbow: ['wings', 'preens'],
 };

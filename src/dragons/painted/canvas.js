@@ -79,6 +79,9 @@ const inTurn = createQueue();
 const stills = new WeakMap(); // canvas of a still picture -> the promise that it is painted
 /** Resolves when this still picture is on its canvas: what a dragon wears or has grown is painted some turns after its sheet is there. */
 export const stillPainted = (canvas) => stills.get(canvas) ?? Promise.resolve();
+const themselves = new WeakSet(); // canvases that show the dragon drawn from its 3D form, not what stands in for that
+/** Whether a painted picture shows its 3D form, and so what `plate` says. */
+export const showsForm = (canvas) => themselves.has(canvas);
 const meantime = new WeakMap(); // canvas of a still picture -> a promise of a copy of it, made while a still picture of its 3D form stands in for that
 /** Resolves with the first there is to show of it: another canvas with what stands in for its 3D form until stillPainted(), or, as nearly always, this one. */
 export const soonestStill = (canvas) => Promise.race([stillPainted(canvas).then(() => canvas), meantime.get(canvas)].filter(Boolean));
@@ -137,13 +140,14 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         tell(copy);
         return null;
     };
-    const late = solid && setTimeout(meanwhile, options.patient ? (isStrange(dragon, options.growth) ? STRANGE_MS : PATIENT_MS) : standing ? OWN_MS : FORM_MS);
+    const late = solid && setTimeout(meanwhile, options.patient > 1 ? options.patient : options.patient ? (isStrange(dragon, options.growth) ? STRANGE_MS : PATIENT_MS) : standing ? OWN_MS : FORM_MS);
     const drawn = solid ? solid().then((figures) => inTurn(() => {
         clearTimeout(late);
         formed = true;
         if (stands) standing -= 1;
         canvas.getContext('2d').clearRect(0, 0, pixels, pixels);
         try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), options.plate ? plateFrame(options, dragon.look?.gait === 'four') : lookingOut(rests), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above, lit: options.sun && { sun: options.sun, lights: [] } }); } catch (error) { figures.drop(); throw error; }
+        themselves.add(canvas);
         if (isMissing()) oneByOne(() => remember(figures).catch(console.warn).finally(figures.drop)); else figures.drop(); // that one is large: while much is still on its way to the graphics card the whole page would wait for it
     })).catch((error) => { clearTimeout(late); formed = false; console.warn(error); return meanwhile(); }) : flat();
     /** A wild one on the map may be met next, and is to be seen as itself there at once: whether there is no picture of it yet that stands in for its form. */
