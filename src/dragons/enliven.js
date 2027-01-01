@@ -7,6 +7,7 @@ import { createLively } from './lively.js';
 import { COMPACT, covered, LIVE, LIVE_ASPECT, SQUARE, stillPainted } from './painted/canvas.js';
 
 const AWAY_MS = 300; // ms it waits while none of them is in sight
+const APART = 1.3; // seconds one breathes later than the one before it
 
 /** Where the live picture lies over the still one, shares of that one's side. */
 export function boxOver(compact) {
@@ -16,47 +17,52 @@ export function boxOver(compact) {
 
 /**
  * stands: [{ id, dragon, picture: its dragonImage(), alone in a box that is as large as it and is positioned, size: px of its side, options: as it was asked for, near: 0..1, asleep }]
- * -> { liveOf(id): { set, action, setsOff } as of mountDragon, or null as long as its still picture is seen, can(id): whether it will come alive, leave() }
+ * -> { add(stand): one more, liveOf(id): { set, action, setsOff } as of mountDragon, or null as long as its still picture is seen, can(id): whether it will come alive, leave() }
+ * It ends by itself once all their pictures have left the page.
  */
-export function enliven(stands) {
-    const seen = new Map(stands.map(({ id }) => [id, false])), on = new Map(), breaths = [];
-    const lively = createLively((id) => seen.get(id));
-    const watcher = new IntersectionObserver((entries) => {
-        for (const { target, isIntersecting } of entries) seen.set(stands.find(({ picture }) => picture === target).id, isIntersecting);
+export function enliven(stands = []) {
+    const ones = new Map(), entries = [], lively = createLively((id) => ones.get(id).seen); // id -> { picture, place: shares of its box, late: seconds, seen, live: its canvas once it is alive }
+    let hung = false, gone = false;
+    const watcher = new IntersectionObserver((news) => {
+        for (const { target, isIntersecting } of news) for (const one of ones.values()) if (one.picture === target) one.seen = isIntersecting;
         loop.wake();
     });
-    /** Its picture gets a little taller and shorter, which costs nothing: nothing is drawn for it. */
-    function breathe(node, asleep, floor, late) {
+    const loop = createLoop((ms) => {
+        const all = [...ones.values()], here = all.some(({ picture }) => picture.isConnected);
+        if (hung && !here) { leave(); return AWAY_MS; }
+        hung ||= here;
+        if (calm() || !all.some(({ seen }) => seen)) return AWAY_MS;
+        for (const id of lively.round(ms)) if (!ones.get(id).live) layOver(id);
+        return lively.busy() ? 0 : ALIVE_GAP.looks[detail('scene')] / 2;
+    }, () => { const [{ picture }] = ones.values(); return picture.isConnected && covered(picture); });
+
+    /** Its picture gets a little taller and shorter, which costs next to nothing: it is not drawn anew for that. */
+    function breathe(node, { late, breathes: { seconds, much } }, floor) {
         if (calm()) return;
-        const { seconds, much } = BREATHES[asleep ? 'asleep' : 'awake'];
         node.style.transformOrigin = `50% ${floor * 100}%`;
-        breaths.push(node.animate([{ transform: 'scaleY(1)' }, { transform: `scaleY(${1 + much})` }], { duration: seconds * 1000, delay: -late * 1000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', composite: 'add' }));
+        node.animate([{ transform: 'scaleY(1)' }, { transform: `scaleY(${1 + much})` }], { duration: seconds * 1000, delay: -late * 1000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', composite: 'add' });
     }
-    const entries = stands.map(({ id, dragon, picture, size, options = {}, near = 0, asleep = false }, index) => {
+    function add({ id, dragon, picture, size, options = {}, near = 0, asleep = false }) {
+        const one = { picture, compact: Boolean(options.compact), late: ones.size * APART, seen: false, live: null, breathes: BREATHES[asleep ? 'asleep' : 'awake'] };
         let itself = false;
+        ones.set(id, one);
         stillPainted(picture).finally(() => { itself = true; loop.wake(); });
         watcher.observe(picture);
-        breathe(picture, asleep, (options.compact ? COMPACT : SQUARE).floor, index * 1.3);
-        return { id, dragon, size: size * boxOver(options.compact).high, options, key: id, near, asleep, ready: () => itself };
-    });
-    const loop = createLoop((ms) => {
-        if (calm() || ![...seen.values()].includes(true)) return AWAY_MS;
-        for (const id of lively.round(ms)) if (!on.has(id)) layOver(id);
-        return lively.busy() ? 0 : ALIVE_GAP.looks[detail('scene')] / 2;
-    }, () => covered(stands[0].picture));
-
-    function layOver(id) {
-        const index = stands.findIndex((one) => one.id === id), { picture, options } = stands[index], canvas = lively.pictureOf(id), { left, top, wide, high } = boxOver(options?.compact), share = (value) => `${value * 100}%`;
-        canvas.style.cssText = `position:absolute;left:${share(left)};top:${share(top)};width:${share(wide)} !important;height:${share(high)} !important;max-width:none`;
-        on.set(id, canvas);
-        picture.after(canvas);
-        picture.style.visibility = 'hidden';
-        breathe(canvas, false, LIVE.floor, index * 1.3);
+        breathe(picture, one, (one.compact ? COMPACT : SQUARE).floor);
+        entries.push({ id, dragon, size: size * boxOver(one.compact).high, options, key: id, near, asleep, ready: () => itself });
+        lively.show(entries);
+        if (!gone) loop.start();
     }
-    if (stands.length) { lively.show(entries); loop.start(); }
-    return {
-        liveOf: (id) => (on.has(id) ? lively.liveOf(id) : null),
-        can: lively.can,
-        leave() { loop.stop(); watcher.disconnect(); for (const one of breaths) one.cancel(); lively.leave(); },
-    };
+    function layOver(id) {
+        const one = ones.get(id), { left, top, wide, high } = boxOver(one.compact), share = (value) => `${value * 100}%`;
+        one.live = lively.pictureOf(id);
+        one.live.style.cssText = `position:absolute;left:${share(left)};top:${share(top)};width:${share(wide)} !important;height:${share(high)} !important;max-width:none`;
+        one.picture.after(one.live);
+        one.picture.style.visibility = 'hidden';
+        breathe(one.live, one, LIVE.floor);
+    }
+    function leave() { gone = true; loop.stop(); watcher.disconnect(); lively.leave(); }
+
+    for (const stand of stands) add(stand);
+    return { add, liveOf: (id) => (ones.get(id)?.live ? lively.liveOf(id) : null), can: lively.can, leave };
 }

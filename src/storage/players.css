@@ -18,10 +18,11 @@
 .asking .name-shelf { min-width: 0; min-height: 0; height: 100%; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; display: flex; flex-direction: column; align-items: stretch; container-type: inline-size; }
 .shelf-stands { flex: 1; min-height: 0; display: flex; justify-content: center; align-items: flex-end; position: relative; z-index: 1; container-type: size; pointer-events: none; }
 /* the pictures have air around the dragon, a young one more than a grown one: they lie over each other, --apart from middle to middle */
-.shelf-stands canvas { --side: min(125cqh, 90cqw); --apart: var(--side); flex: none; width: var(--side); height: auto; margin: 0 calc((var(--apart) - var(--side)) / 2) calc(var(--side) * -0.055); filter: drop-shadow(0 3px 2px rgb(20 12 4 / 0.4)); }
-.shelf-stands canvas:first-child:nth-last-child(2), .shelf-stands canvas:nth-child(2):last-child { --side: min(125cqh, 78cqw); --apart: min(75cqh, 44cqw); }
-.shelf-stands canvas:first-child:nth-last-child(3), .shelf-stands canvas:first-child:nth-last-child(3) ~ canvas { --side: min(125cqh, 66cqw); --apart: min(70cqh, 33cqw); }
-.shelf-stands canvas:nth-child(2) { z-index: 1; }
+.shelf-stands > span { --side: min(125cqh, 90cqw); --apart: var(--side); position: relative; flex: none; width: var(--side); margin: 0 calc((var(--apart) - var(--side)) / 2) calc(var(--side) * -0.055); filter: drop-shadow(0 3px 2px rgb(20 12 4 / 0.4)); }
+.shelf-stands > span > canvas { display: block; width: 100%; height: auto; }
+.shelf-stands > span:first-child:nth-last-child(2), .shelf-stands > span:nth-child(2):last-child { --side: min(125cqh, 78cqw); --apart: min(75cqh, 44cqw); }
+.shelf-stands > span:first-child:nth-last-child(3), .shelf-stands > span:first-child:nth-last-child(3) ~ span { --side: min(125cqh, 66cqw); --apart: min(70cqh, 33cqw); }
+.shelf-stands > span:nth-child(2) { z-index: 1; }
 .shelf-nest { width: min(70cqw, 150cqh); height: auto; margin-bottom: -3px; }
 .shelf-ledge { flex: none; height: 9px; margin: 0 -2%; background: linear-gradient(#c39461, #8b613a 45%, #64421f); border-radius: 2px; box-shadow: 0 4px 4px rgb(20 12 4 / 0.5); }
 .asking .name-shelf .name-sign { flex: none; display: grid; place-content: center; height: calc(0.82 * var(--sign)); margin-top: -2px; padding: 0 5%; background-position: center; background-size: 100% 100%, 96% 84%; font-size: max(12.5px, min(var(--pen), 138cqw / var(--letters))); line-height: 1.02; text-wrap: balance; white-space: normal; pointer-events: none; }
