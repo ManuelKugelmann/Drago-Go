@@ -2,6 +2,9 @@
 import { shade, shadeOf } from './light.js';
 import { SURFACE } from './surfaces.js';
 
+/** A slope no longer than this beside its shadow lies level: it rises less than 2.5 in a hundred. */
+const LEVEL = 1.0003;
+
 /** A roof slope: faces up, lit by its tilt. u = metres along the eaves, v = metres up the slope, so tiles lie in rows. */
 export function slope(builder, [a, b, c], height, roof, tiles = SURFACE.tiles, rise = 0) {
     const turn = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
@@ -14,8 +17,8 @@ export function slope(builder, [a, b, c], height, roof, tiles = SURFACE.tiles, r
     const dx = flat > 1e-9 ? (nx / flat) * side : 0, dy = flat > 1e-9 ? (ny / flat) * side : -1, longer = Math.hypot(flat, turn) / Math.abs(turn);
     builder.paint(tiles);
     for (const p of turn > 0 ? [a, b, c] : [a, c, b]) {
-        // how far up the roof it is
-        builder.mark(0, 0, 0, rise ? (255 * p[2]) / rise : 128);
+        // how far up the roof it is; what lies level between two slopes has no eaves that would be darker
+        builder.mark(0, 0, 0, rise && longer > LEVEL ? (255 * p[2]) / rise : 128);
         builder.vertex(p[0], p[1], height + p[2], p[1] * dx - p[0] * dy, -(p[0] * dx + p[1] * dy) * longer, roof[0] * light, roof[1] * light, roof[2] * light);
     }
     builder.triangle(first, first + 1, first + 2);

@@ -45,5 +45,5 @@ test('a device that can do less never has more of it', () => {
         assert.equal(list.length, 4);
         list.forEach((many, i) => assert.ok(many >= 1 && (!i || many <= list[i - 1])));
     }
-    assert.ok(ALIVE_GAP.does <= ALIVE_GAP.looks);
+    ALIVE_GAP.does.forEach((gap, step) => assert.ok(gap <= ALIVE_GAP.looks[step] && gap >= (ALIVE_GAP.does[step - 1] ?? 0)));
 });

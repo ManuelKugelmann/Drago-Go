@@ -11,7 +11,7 @@
 export const HOUSE_STEPS = 8192, STEP_M = 0.2;
 
 import { boxOf } from './decode.js';
-import { middle } from '../three/rings.js';
+import { middle, signedArea } from '../three/rings.js';
 import { underRoof } from '../three/survey.js';
 
 function reader(bytes) {
@@ -41,9 +41,10 @@ export function withSurvey(things, bytes, tile, frame) {
         });
         const like = middle(parts[0].rings?.[0] ?? parts[0].roof.points); // all parts of a house have one colour, and the land under them is that in one place
         if (!inRow || !row) row = like;
-        for (const { wall, rings, roof } of parts) {
-            const shape = roof && underRoof(roof), all = rings ?? shape?.rings;
-            if (all) found.push({ layer: 'building', class: undefined, kind: 'area', parts: [all], box: boxOf(all[0]), props: { render_height: wall + (shape?.rise ?? 0), colour, survey: { wall, roof: shape && { ...roof, rise: shape.rise }, like, row } } });
+        const all = parts.map(({ wall, rings, roof }) => { const under = roof && underRoof(roof); return { wall, rings: rings ?? under?.rings, roof: under && { ...roof, rise: under.rise } }; }).filter((one) => one.rings);
+        const area = all.reduce((sum, one) => sum + Math.abs(signedArea(one.rings[0])), 0), high = Math.max(...all.map((one) => one.wall)); // of the whole house: what its walls are made of goes by that
+        for (const { wall, rings, roof } of all) {
+            found.push({ layer: 'building', class: undefined, kind: 'area', parts: [rings], box: boxOf(rings[0]), props: { render_height: wall + (roof?.rise ?? 0), colour, survey: { wall, roof, like, row, area, high } } });
         }
     });
     let at = -1;

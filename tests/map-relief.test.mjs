@@ -146,11 +146,11 @@ test('squares: a river runs with its line, a lake lies still', () => {
     assert.ok(seen.river > 4 && seen.lake > 4, JSON.stringify(seen));
 });
 
-test('squares: the furrows of a field run along its longest edge, but not along the cut between two pieces of the map', () => {
+test('squares: a field tells nothing of itself, so it looks the same on both sides of a cut between two pieces of the map', () => {
     const field = (ring) => ({ layer: 'landcover', kind: 'area', class: 'farmland', props: {}, parts: [[ring]] });
-    const mesh = groundOf([field([[10, 10], [110, 60], [90, 100], [10, 60]])]), square = squaresOf(mesh, [0, 0, SQUARE_M, SQUARE_M]).find((one) => one.col === 0 && one.row === 0), cut = cutSquare(mesh, square), long = Math.hypot(100, 50);
-    assert.ok(cut.ons.length > 8);
-    for (let i = 0; i < cut.ons.length; i += 2) if (cut.looks[i * 2 + 3] === SURFACE.field) { close((cut.ons[i] - CURRENT) / CURRENT_STEPS, 100 / long, 0.01); close((cut.ons[i + 1] - CURRENT) / CURRENT_STEPS, 50 / long, 0.01); }
+    const mesh = groundOf([field([[10, 10], [110, 60], [90, 100], [10, 60]])]), square = squaresOf(mesh, [0, 0, SQUARE_M, SQUARE_M]).find((one) => one.col === 0 && one.row === 0), cut = cutSquare(mesh, square);
+    const told = Array.from({ length: cut.ons.length / 2 }, (_, i) => i).filter((i) => cut.looks[i * 4 + 3] === SURFACE.field).map((i) => [cut.ons[i * 2], cut.ons[i * 2 + 1]]);
+    assert.ok(told.length > 3 && told.every(([u, v]) => u === NOWHERE && v === NOWHERE));
 });
 
 test('streets: a bend becomes an arc within the corner, the ends stay, and junctions are found', () => {

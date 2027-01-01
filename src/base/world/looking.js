@@ -1,6 +1,6 @@
 // Where the child looks in a cavern that is larger than the window. The eye stays where the painter stood; only the part of the picture the window shows is moved and brought nearer,
 // so nothing painted is ever stretched (scene3d/crop.js). A look is a camera of kit/pan.js, { x, y, zoom }, px of the picture at rest. Pure.
-import { asideOf } from '../../kit/pan.js';
+import { asideOf, edgeAt, onwardTo, within } from '../../kit/pan.js';
 
 const NEAREST = 1.8; // so many times larger at most: nearer than that a painting is only a blur
 const ENDS = 0.01, LEANS = 0.6; // of the painting's width at either side, never shown; how far the eye goes aside with the look, as a share of a leaning phone: near rock passes what lies behind it
@@ -12,6 +12,17 @@ export function spanOf({ inside: { eye, target, fov }, seen }, width, height, en
     return { unit: 1, middle: [width / 2, height / 2], size: [width * Math.max(1, edge), height], sides: 0, most: NEAREST };
 }
 
+
+/** A tap near the left or the right edge of the window: where the child looks after it, or null: it was none, or the picture ends there. look: where it looks now; x: px in the window */
+export function onward(span, look, x, width, height) {
+    const side = edgeAt(x, width);
+    return side ? onwardTo(span, look, [side, 0], width, height) : null;
+}
+/** The look with that place (px of the picture at rest) in its middle, as far as the picture goes; null: it is that already. */
+export function movedTo(span, look, x, width, height) {
+    const next = within(span, { ...look, x }, width, height);
+    return Math.abs(next.x - look.x) * look.zoom < 1 ? null : next;
+}
 /** How far the eye goes aside, for a phone that leans so far; -1 .. 1 */
 export const leaning = (span, look, lean) => Math.max(-1, Math.min(1, lean + LEANS * (look ? asideOf(span, look) : 0)));
 /** Whether there is so much more to the sides that it is worth telling. */

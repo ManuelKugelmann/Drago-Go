@@ -24,10 +24,19 @@ State: 2026-12-31. **Code is English** (identifiers, file names, comments); **UI
 
 | Wish | In the owner's words | Who | State |
 | --- | --- | --- | --- |
-| Dragons that live | "Wing flappin, blinking, looking around, breathjng, idling, scratching..." | techartist (`src/dragons/`; lent: `src/base/world/homes.js`, `src/base/hollow/hollow.js`, `src/garden/dragons.js`) | films first, then the rest; who sleeps lies still, a touch or an answer goes before an idle |
+| Dragons that live | "Wing flappin, blinking, looking around, breathjng, idling, scratching..." | techartist (`src/dragons/`; lent: `src/base/world/homes.js`, `src/base/hollow/hollow.js`, `src/garden/dragons.js`) | built for the live ones (wing beats, blinking, looking round, scratching, stronger breath); who sleeps lies still, a touch or an answer goes before an idle |
 | All dragons live in 3D, full variety | "All dragons live 3d rendering please. Roll out full ragkn variety" | techartist | begun: the spread of looks and the thirteen postures first (told to the owner, who may still say no to them), then caverns and ledges, garden, map and adventure, book and boards |
 | Dev pages | "Foldable dev menus to better view dragons. Smaller dev buttons" | map session (`src/dev/`) | built: `menu.js`; folded at first on a phone |
-| Real roofs on the map | "Pull lod2 data for better building shapes." | techartist (data), map session (map) | built for the 16 tiles around the town (`public/map/houses.bin`, 386 KB: 14,633 houses); the other 128 tiles of the built-in map (about 2 GB to download, about 4 MB more in the game) only after the owner has said so |
+| Real roofs on the map | "Pull lod2 data for better building shapes."; then "Yes, download the rest" | techartist (data), map session (map) | built for the whole map that comes with the game: 128,295 houses, `public/map/houses.bin`, 3,330 KB; at the densest place 17 % more triangles at step 2, as many draw calls as before; not measured on a phone yet |
+| Trees | "Properly root tree branches at trunks"; "Brances anime like" | map session | built (`src/map/three/boughs.js`) |
+| Dragons cost less | "Optimize dragons" | techartist | begun: cost of one live dragon first, measured in meeting, map and cavern before and after |
+| A voice | "Try the small one that runs on the phone. Try built in tts service ?" | map session (`src/voice/`) | page `?voice` with the voices built into a device (only such that speak on the device itself); a sample of the small one (57 MB, would be fetched once) is with the owner |
+| Names | "Glutbrunnen"; "Keep “Drachenland”" | map session | both final |
+| Summit of the Glutgipfel | "More volcano, less well. More magical ember, not lava" | artist | a sample is with the owner; nothing is built before the answer |
+| Sky over Brückenbauer | "Keep skies almost normal. Just faint distant structures hinting at cavern. At first glance mistakable for clouds" | coder | a sample first |
+| Meadows put together by code | "Yes, build three or four meadows. Detail by placesbke plants and props" | artist | a sample first |
+| Ways through rooms | "Move by panning or clicking at position near screen border ir walkable trail. Poknt and click adventure like. Dragon walks ?" | map session | a tap near the window's edge leads on in all caverns, the main cavern, the market and the station; in kitchen and library a dragon walks to where the floor is tapped (`src/base/world/stroll.js`), a film of it is with the owner: whether it walks like that in all caverns |
+| A repair for the public version | "Yes, release only this repair" | map session | live since 18:40 (726666d8a: in the kitchen a tap hits the thing that is seen) |
 
 ## Wishes of the evening of 2026-12-31
 
@@ -45,7 +54,7 @@ State: 2026-12-31. **Code is English** (identifiers, file names, comments); **UI
 | Depth in the cavern's walls | "3d drpth of cavern wall layers ? Parallax. 3d mesh with prohected pajnting texture ?" | map session | built: whoever moves the picture walks along it, near rock passes far rock (`walkIn` in `src/base/hollow/window.js`, `scripts/round-relief.py`) |
 | Seams in steps | "More hoirizontalky staggered seams in cavern" | map session | built: `scripts/stagger-joints.py` |
 | The market's table in the scene | "Market: paynentzkne integrated and uoomsbke." | map session | built: the table is a thing on the square, the eye glides to it and back (`src/market/layout.js`, `scripts/build-market-table.py`) |
-| Zooming as the way to move about | "Generalky favor miro style zoom in/out navigation ir panning" | map session | the market is the sample, films are with the owner; kitchen, station, library and the row of stalls seen as a whole wait for the answer |
+| Zooming as the way to move about | "Generalky favor miro style zoom in/out navigation ir panning" | map session | the market is the sample, films are with the owner; the answer of 1 January: by panning, or by a tap near the edge (ways through rooms, above) |
 | Walls in the garden | "Wall in garden not natural enough. Weathetjng and shading" | artist | built: `scripts/dry_stone.py`, in garden, farm, well and Drachenland |
 | Dragons that walk | "Walking snim for dragons" | techartist | built: map, cavern and garden |
 | Moving backgrounds | "Bg anims" (to the coder) | coder | the start hill comes next, then the adventure places; at most about 100 kB a place, 600 kB in all; paintings behind games stay as they are |

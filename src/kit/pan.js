@@ -4,6 +4,8 @@
 
 const MOST = 5, BY_HAND = 2.2; // nearer than this a painting is only a blur; so near one comes by hand
 const ROOM = 1.3;
+const EDGE = { share: 0.18, least: 64 }; // so much of the window at either side means "go on there", px at least: a phone keeps its outermost strip for its own way back
+const STEP = 0.6; // so much of the window the view goes on then
 
 // A camera is { x, y, zoom }: the point (px of the picture at rest) that is in the middle of the window, and how much larger it is seen.
 
@@ -18,6 +20,16 @@ export function within({ unit, middle, size, sides, above = 0, below = 0, most =
  * It can be brought nearer by hand: up to `room` times it stays sharp.
  */
 export const pixelsAcross = ([wide, high], width, height, ratio, room = ROOM) => Math.ceil((wide / Math.min(wide, high)) * Math.max(width, height) * ratio * room);
+/** Where a tap means "go on there", as in a game to point and click in: -1 near the left edge of the window, 1 near the right one, else 0. */
+export function edgeAt(x, width) {
+    const edge = Math.max(EDGE.least, width * EDGE.share);
+    return x < edge ? -1 : x > width - edge ? 1 : 0;
+}
+/** The camera gone on by one step. across, down: of edgeAt(). null: it cannot go on there. */
+export function onwardTo(seen, camera, [across, down], width, height) {
+    const next = within(seen, { ...camera, x: camera.x + (across * STEP * width) / camera.zoom, y: camera.y + (down * STEP * height) / camera.zoom }, width, height);
+    return Math.hypot(next.x - camera.x, next.y - camera.y) * camera.zoom < 1 ? null : next;
+}
 /** The point of the picture at a point of the window. */
 export const pointAt = ({ x, y, zoom }, [px, py], width, height) => [x + (px - width / 2) / zoom, y + (py - height / 2) / zoom];
 /** Two fingers, or a wheel: what was at `from` of the window is now at `to`, and so many times larger. */

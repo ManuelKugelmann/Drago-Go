@@ -1,6 +1,7 @@
 // Dragons that stand in the page as still pictures (dragonImage) come alive where they stand: lively.js draws them, here their pictures are laid in the place of the still ones. All of them breathe, asleep or not.
 import { calm } from '../calm.js';
 import { ALIVE_GAP, BREATHES } from '../data/dragonsAlive.js';
+import { detail } from '../fidelity.js';
 import { createLoop } from '../loop.js';
 import { createLively } from './lively.js';
 import { COMPACT, covered, LIVE, LIVE_ASPECT, SQUARE, stillPainted } from './painted/canvas.js';
@@ -41,7 +42,7 @@ export function enliven(stands) {
     const loop = createLoop((ms) => {
         if (calm() || ![...seen.values()].includes(true)) return AWAY_MS;
         for (const id of lively.round(ms)) if (!on.has(id)) layOver(id);
-        return lively.busy() ? 0 : ALIVE_GAP.looks / 2;
+        return lively.busy() ? 0 : ALIVE_GAP.looks[detail('scene')] / 2;
     }, () => covered(stands[0].picture));
 
     function layOver(id) {

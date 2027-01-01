@@ -20,6 +20,11 @@ export const STEMS = [{ at: [0, 0.07, 0.28, 0.62], half: [0.139, 0.060, 0.028, 0
 /** Each of the first so many masses is held by a limb, which leaves the stem below the crown and has an elbow; low, climb: where the lowest one leaves it and how much higher the next one does;
  * foot, elbow, tip: half its width, uneven: the slightest one is so much slighter; out: a mass nearer to the stem than that needs none. */
 export const LIMBS = { count: 3, low: 0.17, climb: 0.035, foot: 0.027, elbow: 0.018, tip: 0.007, uneven: 0.65, out: 0.1 };
+/** Without leaves a mass is a bough that grows out of the wood: out of the tip of the limb that holds it, else out of the stem, so much lower as it is far out (steep), but between low and top;
+ * it goes on beyond its mass by so much of the size of that, and its card is so wide beside its length. Near by two fine ones grow out of each limb, at its elbow and above it. end: so wide to either side
+ * the stem then ends, in the boughs that go on from there; wood: as brown as its bark they are where they begin; behind: so much paler and flatter those are that point away.
+ * veil: from some way off one soft tone of twigs lies behind the whole crown, so it reads as one shape: how large, how high its middle, how thick, and how dark beside the twigs. */
+export const BOUGHS = { low: 0.22, top: 0.61, steep: 0.62, beyond: 1.05, wide: 0.92, held: 1.9, fine: 1.35, back: 0.02, end: 0.006, wood: [0.47, 0.37, 0.30], behind: 0.55, veil: { size: 0.47, high: 0.66, much: 0.30, dark: 0.92 } };
 /** How much a stem leans at its foot, at least and at most, and how much less a conifer does; further up it bends back. */
 export const LEAN = { least: 0.07, most: 0.17, conifer: 0.25, back: 0.6 };
 /** Bark in the shade and in the sun, as factors on the painted one. */

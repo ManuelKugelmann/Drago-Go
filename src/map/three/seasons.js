@@ -18,6 +18,8 @@ export const TURNED = [[0.93, 0.74, 0.32], [0.90, 0.61, 0.28], [0.82, 0.50, 0.29
 export const YOUNG = [0.76, 0.84, 0.42];
 /** Bare twigs in the light, as a crown of them is seen: a warm grey. */
 export const TWIGS = [0.70, 0.60, 0.52];
+/** The two sides of a bare bough: where the sunny one begins and is whole, in which light it lies, how dark the shady one is and the line along that. */
+export const SIDES = { edge: [0.24, 0.38], lit: [1.06, 1.05, 1.00], shade: 0.84, line: 0.55 };
 /** The shade of a crown in another colour than green, as a factor on that colour. */
 export const SHADED = [0.44, 0.40, 0.50];
 /** Bushes: how far they go over into the colours of the trees; some of them are evergreen. */

@@ -7,8 +7,8 @@ import { solidOf } from './canvas.js';
 import { LIVE, LIVE_ASPECT } from './painted/canvas.js';
 import { bodyOf } from './painted/body.js';
 import { fitting, leapIn } from './painted/headroom.js';
-import { setOff } from './painted/going.js';
-import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, leave, setBody, setLook, setQuiet, step, stillFrame } from './painted/motion.js';
+import { goes, setOff } from './painted/going.js';
+import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, leave, lookingOut, setBody, setLook, setQuiet, step, stillFrame } from './painted/motion.js';
 import { littleRoom } from './painted/sheets.js';
 import { stirs } from './painted/stir.js';
 import { hashText, seeded } from './random.js';
@@ -26,8 +26,8 @@ function createOne({ dragon, size, options, after }, beside) {
     const canvas = document.createElement('canvas'), high = Math.round(size * Math.min(window.devicePixelRatio || 1, SHARPEST[littleRoom() ? 1 : 0])), wide = Math.round(high * LIVE_ASPECT);
     const motion = createMotion({ ...options, look: 'child' }, seeded((dragon.seed ^ hashText('lively')) >>> 0));
     setBody(motion, bodyOf(dragon, options));
-    letTurn(motion); letPose(motion, true); letMorph(motion, true); letLookAhead(motion); letPuff(motion, dragon.species, beside);
-    let figures = null, figure = null, spare = 0, shown = null, at = 0, flow = 0, frame = null, gone = false, work = null, wag = 0;
+    letTurn(motion); letPose(motion, true); letMorph(motion, true); letLookAhead(motion, true); letPuff(motion, dragon.species, beside);
+    let figures = null, figure = null, spare = 0, shown = null, at = 0, owed = 0, flow = 0, frame = null, gone = false, work = null, wag = 0;
     let solid = solidOf(dragon, { ...options, small: true });
     function* made(got) { ({ figure, spare } = yield* fitting((height) => got.make({ height, growth: options.growth, fed: options.fed, fills: Boolean(options.compact) }), LIVE.height * high, LIVE.floor * high)); }
     return {
@@ -40,6 +40,8 @@ function createOne({ dragon, size, options, after }, beside) {
         /** Its body is there. */
         get up() { return Boolean(figure); },
         get does() { return Boolean(motion.alive?.small); },
+        /** It does something small, or what its place wants of it. */
+        get acts() { return this.does || goes(motion.going) || motion.walk > 0 || motion.cheer > 0 || Boolean(motion.turn); },
         wake() {
             if (work || figure || gone || !solid) return;
             const mine = work = solid().then((got) => { if (work !== mine) { got.drop(); return; } figures = got; work = made(got); }, (error) => { console.warn(error); solid = null; });
@@ -50,13 +52,18 @@ function createOne({ dragon, size, options, after }, beside) {
         step(seconds) {
             if (work?.next) { if (work.next().done) work = null; return 0; }
             if (!figure) return 0;
+            const { acts } = this;
+            owed += seconds;
+            if (shown && owed * 1000 < now(acts ? ALIVE_GAP.does : ALIVE_GAP.looks) / 2) return 0; // more often nobody would see it
+            seconds = Math.min(MAX_STEP, owed);
+            owed = 0;
             if (shown) { setQuiet(motion, calm(), detail('scene') >= PLAIN_FROM); step(motion, seconds, figure.stride?.()); }
-            const own = frameOf(motion), does = this.does || own.walk > 0 || own.joy > 0 || Boolean(motion.turn) || Boolean(own.posture && shown?.frame.posture?.much !== own.posture.much);
+            const own = frameOf(motion), does = acts || Boolean(own.posture && shown?.frame.posture?.much !== own.posture.much);
             flow = Math.max(0, Math.min(1, flow + (this.does ? seconds : -seconds) / FLOWS));
             wag += flow ? own.mood.wag * Math.PI * 2 * seconds : 0;
-            frame = shown ? { ...own, breath: 0, wag, swing: own.swing * flow, tail: 0, lean: own.lean * flow, hop: leapIn(own.hop, spare) } : stillFrame(options);
+            frame = shown ? { ...own, breath: 0, wag, swing: own.swing * flow, tail: 0, lean: own.lean * flow, hop: leapIn(own.hop, spare) } : lookingOut(stillFrame(options));
             if (!shown) return 1;
-            return flow > 0 || stirs(shown.frame, frame) ? (does || flow ? ALIVE_GAP.does : ALIVE_GAP.looks) : 0;
+            return flow > 0 || stirs(shown.frame, frame) ? now(does || flow ? ALIVE_GAP.does : ALIVE_GAP.looks) : 0;
         },
         waits: (ms) => (shown ? ms - at : Infinity),
         draw(ms) {
@@ -112,7 +119,7 @@ export function createLively(sees = () => true) {
         can: (id) => Boolean(ones.get(id)?.one.can),
         /** -> { set, action, setsOff } as of mountDragon(), or null: there is none of it. */
         liveOf: (id) => ones.get(id)?.one.live ?? null,
-        busy: () => alive.some((id) => ones.get(id)?.one.does),
+        busy: () => alive.some((id) => ones.get(id)?.one.acts),
         leave() { for (const { one } of ones.values()) one.drop(); ones.clear(); alive = []; },
     };
 }
