@@ -9,8 +9,8 @@ const MOVED_M = 0.5;
 const OPEN_MS = 350;
 
 /** still: nothing may move, and the map is drawn only when something has changed: then every picture counts.
- *  housesNear(x, y, metres): the houses the map knows there. landAt(x, y): the height of the land. */
-export function createOpening({ housesNear, landAt, still }) {
+ *  housesBetween(a, b): the houses the map knows in the box from one point to the other. landAt(x, y): the height of the land. */
+export function createOpening({ housesBetween, landAt, still }) {
     let lookedAt = -Infinity, hiddenAt = -Infinity, hidden = false, from = null, share = 0, before = 0;
     /** now: ms; child, eye: [x, y, z]. -> 0 (closed) to 1 */
     return (now, child, eye) => {
@@ -18,7 +18,7 @@ export function createOpening({ housesNear, landAt, still }) {
         if (still || now - lookedAt >= (moved ? LOOK_MS : LOOK_AGAIN_MS)) {
             lookedAt = now;
             from = places;
-            hidden = isHidden(housesNear(child[0], child[1], Math.hypot(eye[0] - child[0], eye[1] - child[1])), child, eye, landAt);
+            hidden = isHidden(housesBetween(child, eye), child, eye, landAt);
         }
         if (hidden) hiddenAt = now;
         const wanted = now - hiddenAt < (still ? 1 : STAY_MS) ? 1 : 0, step = still ? 1 : (now - before) / OPEN_MS;

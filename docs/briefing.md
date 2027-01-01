@@ -24,6 +24,8 @@ State: 2026-12-31. **Code is English** (identifiers, file names, comments); **UI
 
 | Wish | In the owner's words | Who | State |
 | --- | --- | --- | --- |
+| **A clean, rounded release** | "work toward a cluan, rounded release" | all | goes before everything else: no new features or branches until the release candidate is through; finish, check, mend. The release itself (`main`) still needs the owner's own word |
+| Everything in progress goes in | "integrate all WIP" | all | the open branches are finished, seen working and merged one after the other: live dragons everywhere, feet that step, the livelier map, garden and adventures (techartist), bare trees in winter (artist). What nobody has seen working stays out. It answers none of the open questions: summit, sky, voices and walking in all caverns wait |
 | Dragons that live | "Wing flappin, blinking, looking around, breathjng, idling, scratching..." | techartist (`src/dragons/`; lent: `src/base/world/homes.js`, `src/base/hollow/hollow.js`, `src/garden/dragons.js`) | built for the live ones (wing beats, blinking, looking round, scratching, stronger breath); who sleeps lies still, a touch or an answer goes before an idle |
 | All dragons live in 3D, full variety | "All dragons live 3d rendering please. Roll out full ragkn variety" | techartist | begun: the spread of looks and the thirteen postures first (told to the owner, who may still say no to them), then caverns and ledges, garden, map and adventure, book and boards |
 | Dev pages | "Foldable dev menus to better view dragons. Smaller dev buttons" | map session (`src/dev/`) | built: `menu.js`; folded at first on a phone |
@@ -33,8 +35,8 @@ State: 2026-12-31. **Code is English** (identifiers, file names, comments); **UI
 | A voice | "Try the small one that runs on the phone. Try built in tts service ?" | map session (`src/voice/`) | page `?voice` with the voices built into a device (only such that speak on the device itself); a sample of the small one (57 MB, would be fetched once) is with the owner |
 | Names | "Glutbrunnen"; "Keep “Drachenland”" | map session | both final |
 | Summit of the Glutgipfel | "More volcano, less well. More magical ember, not lava" | artist | a sample is with the owner; nothing is built before the answer |
-| Sky over Brückenbauer | "Keep skies almost normal. Just faint distant structures hinting at cavern. At first glance mistakable for clouds" | coder | a sample first |
-| Meadows put together by code | "Yes, build three or four meadows. Detail by placesbke plants and props" | artist | a sample first |
+| Sky over Brückenbauer | "Keep skies almost normal. Just faint distant structures hinting at cavern. At first glance mistakable for clouds" | coder | a sample is with the owner; nothing is built before the answer |
+| Meadows put together by code | "Yes, build three or four meadows. Detail by placesbke plants and props" | artist | built: `meadow-valley`, `meadow-trees`, `meadow-peaks` beside the old meadow (`scripts/build-meadows.py`, `src/data/meetings.js`); which one is met is decided by the place on the map; seasons and snow are in them; clouds and wind in them may follow (coder) |
 | Ways through rooms | "Move by panning or clicking at position near screen border ir walkable trail. Poknt and click adventure like. Dragon walks ?" | map session | a tap near the window's edge leads on in all caverns, the main cavern, the market and the station; in kitchen and library a dragon walks to where the floor is tapped (`src/base/world/stroll.js`), a film of it is with the owner: whether it walks like that in all caverns |
 | A repair for the public version | "Yes, release only this repair" | map session | live since 18:40 (726666d8a: in the kitchen a tap hits the thing that is seen) |
 

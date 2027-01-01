@@ -30,6 +30,8 @@ export function createHelper({ node, stage, homes, make = createDigger }) {
         now: () => (leaves ? null : digger),
         /** The id of who helps just now, or null. */
         who: () => (leaves ? null : id),
+        /** How often one was called: whoever called it last has it, and what was asked of it before is over. */
+        calls: () => called,
         /** It runs back to its place, or out of sight. */
         rest() {
             if (!digger || leaves || held) return;

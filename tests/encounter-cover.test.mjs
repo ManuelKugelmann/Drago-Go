@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { PLACES, STAGE } from '../src/data/meetings.js';
+import { SCENES, paintingsNamed } from '../src/data/scenes.js';
 import { bestFor } from '../src/encounter/backdrop.js';
 import { coverWith, shiftAtEdge } from '../src/encounter/cover.js';
 import { frameFor, mostSeen, seenBy } from '../src/encounter/frame.js';
@@ -92,7 +93,8 @@ test('no window of a phone, tablet or desktop sees past a painting, wherever the
     const windows = [[246, 437], [320, 568], [360, 780], [412, 915], [768, 1024], [1024, 768], [1100, 600], [1366, 768], [1920, 1080], [568, 320], [844, 390], [2560, 1080]];
     let looked = 0;
     for (const [id, place] of Object.entries(PLACES)) {
-        const names = (place.wide ? [id, `${id}-wide`] : [id]).filter((name) => existsSync(new URL(`../public/art/deep/${name}.json`, import.meta.url)));
+        assert.equal(paintingsNamed(id).includes(`${id}-wide`), Boolean(place.wide), id);
+        const names = paintingsNamed(id).filter((name) => existsSync(new URL(`../public/art/deep/${name}.json`, import.meta.url)));
         if (!names.length) continue;
         for (const [width, height] of windows) {
             const plain = frameFor({ width, height }), most = mostSeen({ width, height }), sees = { ...most, across: Math.min(WIDEST, most.across), top: most.top + DOWN, bottom: most.bottom - DOWN * 1.5 }, paintings = names.map((name) => painting(name, sees));
@@ -129,7 +131,7 @@ test('a phone that is turned gets the place\'s other painting, and keeps it when
     const both = (a, b) => ({ wide: Math.max(a.wide, b.wide), across: Math.max(a.across, b.across), top: Math.max(a.top, b.top), bottom: Math.min(a.bottom, b.bottom) });
     let places = 0;
     for (const [id, place] of Object.entries(PLACES)) {
-        if (!place.wide || !existsSync(new URL(`../public/art/deep/${id}-wide.json`, import.meta.url))) continue;
+        if (!place.wide || SCENES[id].wide.alone || !existsSync(new URL(`../public/art/deep/${id}-wide.json`, import.meta.url))) continue;
         const known = [id, `${id}-wide`].map(numbersOf);
         places++;
         for (const [width, height] of [[320, 568], [360, 640], [390, 780], [412, 915], [768, 1024]]) {

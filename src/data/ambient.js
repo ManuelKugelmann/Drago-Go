@@ -17,6 +17,12 @@ const BIRD = { kind: 'bird', every: 27, takes: 13.5, size: 0.08, way: [1.16, -0.
 const WIDE = 0.4; // a wide painting shows as much more of the place, so things take this share of it
 const WIDER = 0.28; // and of those that were carried on to both sides (scripts/carry_on.py, carry_by_seam.py)
 
+/** A flock far off and seeds in the air: the meadows of scripts/build-meadows.py. */
+const OVER_MEADOWS = [
+    { ...BIRD, at: [[-0.04, 0.24], [-0.04, 0.2]], way: [1.08, -0.03], every: 33, takes: 21, size: 0.08 * WIDER, tint: '#5d6a78' },
+    { ...DUST, at: [[0.42, 0.7], [0.56, 0.66], [0.66, 0.72]], way: [0.03, -0.05], size: 0.3 * WIDER, tint: '#fffbe0' },
+];
+
 export const AMBIENT = {
     'game-bridge': [
         { ...LEAF, at: [[0.26, 0.2], [0.76, 0.24], [0.3, 0.48]], way: [0.1, 0.5], tint: '#7f9a4f' },
@@ -202,6 +208,9 @@ export const AMBIENT = {
         { ...DUST, at: [[0.36, 0.7], [0.58, 0.66], [0.71, 0.72]], way: [0.03, -0.05], size: 0.3 * WIDER, tint: '#fffbe0' },
         { ...LEAF, at: [[0.4, 0.34], [0.62, 0.32]], way: [0.035, 0.2], size: 0.045 * WIDER, tint: '#8fae4a' },
     ],
+    'encounter-meadow-valley-wide': [...OVER_MEADOWS, { ...LEAF, at: [[0.28, 0.2], [0.24, 0.28]], way: [0.035, 0.3], size: 0.045 * WIDER, tint: '#8fae4a' }],
+    'encounter-meadow-trees-wide': [...OVER_MEADOWS, { ...LEAF, at: [[0.2, 0.3], [0.25, 0.36]], way: [0.035, 0.2], size: 0.045 * WIDER, tint: '#9db04e' }],
+    'encounter-meadow-peaks-wide': OVER_MEADOWS,
     'encounter-field': [
         { ...BIRD, at: [[-0.08, 0.22], [-0.08, 0.15]], tint: '#5d6a78' },
         { ...DUST, at: [[0.2, 0.58], [0.76, 0.6], [0.5, 0.7]], way: [0.08, -0.05], tint: '#fff3c4' },

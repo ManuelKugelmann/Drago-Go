@@ -27,7 +27,7 @@ USUAL, MORE, GIVES = 0.6, 0.55, (1, 1.16)  # how bright a ground usually is, how
 
 def floors():
     scenes = (ROOT / 'src/data/scenes.js').read_text(encoding='utf-8')
-    found = {name: float(floor) for name, floor in re.findall(r'^\s*(\w+): \{ floor: ([\d.]+)', scenes, re.M)}
+    found = {name: float(floor) for name, floor in re.findall(r"^\s*'?([\w-]+)'?: \{ floor: ([\d.]+)", scenes, re.M)}
     worlds = (ROOT / 'src/data/worlds.js').read_text(encoding='utf-8')
     return found | {name: float(at) for name, at in re.findall(r"deep: '([\w-]+)', horizon: ([\d.]+)", worlds)} | HOME
 
@@ -40,7 +40,7 @@ def paintings():
         if re.sub(r'^(deep/|encounter-)|-behind$', '', art) not in found:
             found[art] = (ROOT / f'public/art/{art}.webp', GAME)
     for name, floor in ADVENTURE.items():
-        found |= {file.stem: (file, floor) for file in sorted((ROOT / 'public/art/deep').glob(f'{name}.webp'))}
+        found |= {file.stem: (file, floor) for file in sorted((ROOT / 'public/art/deep').glob(f'{name}.webp')) if not file.stem.endswith('-living')}
     return found | {name: (ROOT / f'public/art/deep/{name}-behind.webp', HILL) for name in HILLS}
 
 
