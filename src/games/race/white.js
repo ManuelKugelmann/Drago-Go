@@ -6,7 +6,7 @@ import { RACE_LANDS } from '../../data/raceLands.js';
 import { copyOf, snowOn } from '../../kit/snow.js';
 import { addressIn, madeOf, snowyAddress } from '../../kit/snowy.js';
 import { isWinter, snowPoint, whitenPoint } from '../../kit/winter.js';
-import { skyInside } from '../../map/outdoors.js';
+import { landInside, skyInside } from '../../map/outdoors.js';
 import { breather } from './art.js';
 import { HALF } from './track.js';
 
@@ -45,29 +45,40 @@ export function dressOf({ painting, sheets, plants, far, row, rim = [], wood = [
     return [[(across && painting.wide ? painting.wide : painting).art, 'land'], [sheets.way, 'trodden'], [sheets.ground, 'far'], ...[...new Set(names)].map((name) => [name, liesOn(name)])];
 }
 
+const MOUNTAINS = RACE_LANDS.ice.painting.wide.art; // behind the land of ice in a wide window: all else is white there already, but these have a green meadow at their foot
 const made = new Map(); // land and shape of the window -> null while it is worked out, then { picture: address }
 const wideNow = () => window.innerWidth > window.innerHeight;
+const readyFor = (land) => made.get(`${land} ${wideNow()}`) ?? null;
 
-/** The flight of a dragon of this kind will begin soon. -> a promise, done when its snowy pictures are there */
-export async function prepareWhite(kind) {
-    const land = RACE_LANDS[kind], across = wideNow(), key = `${kind} ${across}`;
-    if (!land?.snow || !isWinter(skyInside()) || made.has(key)) return;
+/** kind: of the dragon that flies. -> the land it goes over in snow: its own in winter, that of ice, or null: no snow lies */
+const snowyOf = (kind) => (isWinter(skyInside()) && RACE_LANDS[kind]?.snow ? kind : landInside(kind) === 'ice' ? 'ice' : null);
+
+async function make(land) {
+    const across = wideNow(), key = `${land} ${across}`, needed = land !== 'ice' ? dressOf(RACE_LANDS[land], across) : across ? [[MOUNTAINS, 'land']] : [];
+    if (!needed.length || made.has(key)) return;
     made.set(key, null);
     const address = (art, how) => (HERE[how] ? snowyAddress(`${how} ${art}`, () => madeOf(art, HERE[how]), artPath(art)) : addressIn(art, how));
     const pictures = new Map();
-    for (const [art, how] of dressOf(land, across)) { // one after the other: all at once, their pieces of work would come in a heap
+    for (const [art, how] of needed) { // one after the other: all at once, their pieces of work would come in a heap
         pictures.set(art, await address(art, how));
         await breather();
     }
     made.set(key, pictures);
 }
 
-/** -> { land, pictures: those worked out, or null where all of them are white already }, or null: no snow lies */
+/** The flight of a dragon of this kind will begin soon. -> a promise, done when its snowy pictures are there */
+export async function prepareWhite(kind) {
+    const land = snowyOf(kind);
+    if (land) await make(land);
+}
+
+/** -> { land, pictures: those worked out, or null where there are none yet }, or null: no snow lies */
 export function whiteLand(kind) {
-    const land = RACE_LANDS[kind];
-    if (!isWinter(skyInside())) return null;
-    const pictures = made.get(`${kind} ${wideNow()}`);
-    if (!pictures) { prepareWhite(kind).catch(() => {}); return { land: { ...RACE_LANDS.ice, place: 'ice' }, pictures: null }; }
-    const { foot, ...colours } = land.snow;
+    const at = snowyOf(kind);
+    if (!at) return null;
+    const pictures = readyFor(at);
+    if (!pictures) make(at).catch(() => {});
+    if (at === 'ice' || !pictures) return { land: { ...RACE_LANDS.ice, place: 'ice' }, pictures: readyFor('ice') };
+    const land = RACE_LANDS[at], { foot, ...colours } = land.snow;
     return { land: { ...land, sheets: { ...land.sheets, ...colours }, foot, sky: RACE_LANDS.ice.sky, place: 'ice' }, pictures }; // ice: the light of the hour on snow, and ivy in frost
 }

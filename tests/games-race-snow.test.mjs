@@ -27,6 +27,10 @@ test('every picture of a land that is white in winter is there, and its painting
     }
 });
 
+test('the mountains behind the land of ice in a wide window have their form, for snow on the meadow at their foot', () => {
+    assert.ok(there(`${RACE_LANDS.ice.painting.wide.art}-shape`));
+});
+
 test('the middle of the way stays free of snow, its edge is under it, and the meadow has its own', () => {
     for (let along = 0; along < 1; along += 0.01) {
         for (const across of [0, 0.2, 0.4]) assert.equal(blownOver(across, along), 0);
@@ -40,12 +44,12 @@ test('the snow on the way goes on over the ends of its picture', () => {
 });
 
 test('snow from outside changes nothing about the flight; behind a portal of the ice dragons it goes over the land of ice where a land has no winter', () => {
+    globalThis.window = { innerWidth: 390, innerHeight: 780 };
     for (const weather of [WEATHERS.rain, WEATHERS.snow]) {
         tellSky(weather);
-        for (const kind of Object.keys(RACE_LANDS)) assert.equal(whiteLand(kind), null, kind);
+        for (const kind of Object.keys(RACE_LANDS)) assert.equal(whiteLand(kind)?.land.painting ?? null, kind === 'ice' ? RACE_LANDS.ice.painting : null, kind); // in the land of ice it always lies
     }
     tellSky(WEATHERS.rain);
-    globalThis.window = { innerWidth: 390, innerHeight: 780 };
     tellValley('ice');
     for (const kind of Object.keys(RACE_LANDS)) if (!RACE_LANDS[kind].snow) {
         const { land, pictures } = whiteLand(kind);
