@@ -2,9 +2,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import {
-    SLOPED, addArea, addHouse, addWay, areaMesh, createBuilder, houseMesh, merge, roofChoice, shade, shadeOf, wayMesh
-} from '../src/map/three/mesh.js';
+import { addArea, areaMesh } from '../src/map/three/area.js';
+import { createBuilder } from '../src/map/three/builder.js';
+import { SLOPED, addHouse, houseMesh, roofChoice } from '../src/map/three/house.js';
+import { shade, shadeOf } from '../src/map/three/light.js';
+import { addWay, wayMesh } from '../src/map/three/way.js';
 
 /* ---------- helpers ---------- */
 
@@ -61,7 +63,7 @@ function distanceTo(line, x, y) {
     return best;
 }
 
-/* ---------- builder and merge ---------- */
+/* ---------- builder ---------- */
 
 test('mesh builder: grows as needed and keeps every number', () => {
     const builder = createBuilder({ colors: true });
@@ -75,22 +77,6 @@ test('mesh builder: grows as needed and keeps every number', () => {
     assert.deepEqual([...mesh.colors.slice(-3)], [1, 0.5, 0.25], 'a colour brighter than white is cut to white');
     assert.equal(mesh.indices.length, 998 * 3);
     assert.equal(createBuilder().mesh().colors, undefined);
-});
-
-test('mesh merge: counts add up, indices move along, a part without colours is white', () => {
-    const meadow = areaMesh([[[0, 0], [10, 0], [10, 10], [0, 10]]]);
-    const house = houseMesh([[20, 0], [30, 0], [30, 8], [20, 8]], null, 6, 0, { wall: [0.9, 0.8, 0.7], roof: [0.7, 0.3, 0.2] });
-    const all = merge([meadow, areaMesh([[[0, 0], [1, 0]]]), null, house]);
-    sound(all);
-    assert.equal(all.positions.length, meadow.positions.length + house.positions.length);
-    assert.equal(all.indices.length, meadow.indices.length + house.indices.length);
-    assert.ok(all.colors.slice(0, 12).every((c) => c === 1));
-    assert.deepEqual([...all.colors.slice(12)], [...house.colors]);
-    assert.deepEqual([...all.indices.slice(meadow.indices.length)], [...house.indices].map((i) => i + 4));
-    assert.ok(Math.abs(planArea(merge([meadow, meadow])) - 200) < 1e-3);
-    const none = merge([]);
-    assert.equal(none.positions.length + none.indices.length, 0);
-    assert.equal(merge([meadow]).colors, undefined);
 });
 
 /* ---------- areas ---------- */
