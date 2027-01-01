@@ -139,7 +139,7 @@
 .market.across .market-table .market-lies { --coin: min(7.5cqw, 20cqh); }
 .market.across .market-till { left: auto; right: 0; top: 20cqh; height: 57cqh; width: 55cqw; translate: none; }
 .market.across .market-table .market-pay { left: 72cqw; bottom: 3cqh; height: 22cqh; }
-.market.across .market-scales > .market-pay.market-pay { left: 58cqw; } /* between what was laid and the money */
+.market.across .market-scales > .market-pay.market-pay { left: 58cqw; width: 32cqw; min-width: 0; min-height: 48px; bottom: max(1px, 3cqh - 8px); font-size: clamp(16px, 4cqw, 27px); } /* between what was laid and the money */
 .market.across .market-table[data-shows='count'] > .market-tray { left: 0; top: 23cqh; width: 33cqw; height: auto; }
 .market.across .market-table[data-shows='count'] .market-lies { --coin: min(6cqw, 18cqh); }
 .market.across .market-basket { --creel-left: 17cqw; --creel-top: -40cqh; --creel-high: 66cqh; inset: 0 -3cqw; justify-content: flex-start; padding: 0 37cqw 31cqh 2cqw; }
@@ -152,7 +152,7 @@
 .market.across .market-money { right: 2cqw; top: -14cqh; }
 .market.across .market-table[data-shows='weigh'] > .market-money { top: auto; bottom: 1cqh; }
 .market.across .market-balance { --size: min(34cqw, 108cqh); left: 17cqw; top: calc(62cqh - 0.855 * var(--size)); }
-.market.across .market-laid-text { left: -2cqw; right: 57cqw; top: 79cqh; font-size: clamp(12px, min(7cqh, 2.9cqw), 21px); text-wrap: balance; } /* eight weights are two rows */
+.market.across .market-laid-text { left: -2cqw; right: 57cqw; top: 79cqh; font-size: clamp(14px, min(7cqh, 2.9cqw), 21px); text-wrap: balance; } /* eight weights are two rows */
 .market.across .market-weights { --row: 54cqw; left: 72cqw; top: 8cqh; height: 66cqh; }
 .market.across .market-weight > b { font-size: clamp(14px, 2.7cqw, 24px); }
 .market.across .market-weight > img { width: calc(var(--wide) * min(var(--row) / 410, 0.42cqh)); }
