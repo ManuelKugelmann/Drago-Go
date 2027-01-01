@@ -41,3 +41,12 @@ test('its head goes where its place wants it, to both sides', () => {
     const turned = (head) => { const { turns } = poseOf(form.rest, 'stand', 0, { look: head }); return ['neck1', 'neck2', 'head'].reduce((sum, bone) => sum + turns[bone][1], 0); };
     for (const head of [0.8, -0.8]) assert.ok(Math.abs(side(head) - turned(head)) < 0.1 && Math.abs(side(head) - side(0)) > 0.4, `${head}: ${side(head)} ${turned(head)} ${side(0)}`);
 });
+
+test('where it turns on the spot its feet step there, and then it rests again', () => {
+    const one = stands(), legs = [];
+    for (let i = 0; i < 40; i++) { const moves = one.step(SCREEN, { turned: 0.04 }); assert.ok(moves); legs.push(moves.pose.turns.hind1L[1]); }
+    assert.ok(Math.max(...legs) - Math.min(...legs) > 0.3, 'its leg stays behind and goes ahead');
+    let still = 0;
+    for (let i = 0; i < 180; i++) if (!one.step(SCREEN)) still += 1;
+    assert.ok(still > 60, `${still} pictures without a new pose`);
+});

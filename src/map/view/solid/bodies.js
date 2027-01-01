@@ -22,8 +22,6 @@ const FADE_SECONDS = 0.4;
 const SIZE = 0.86;
 /** Radians a second it turns, on the spot and on its way. */
 const TURNS = 2.6;
-/** Heights it would go for one radian that it turns on the spot: its feet take steps for it. */
-const TREADS = 0.12;
 /** So high, of its own height, no hop of joy goes: there it flies. And seconds until its wings carry it. */
 const FLIES = 0.15, TAKES_OFF = 0.2;
 /** Its contour, points of the screen, on one that is so many points high or more; thinner on smaller ones. */
@@ -94,7 +92,7 @@ export function createBodies(scene, ready) {
                     root.position.z += hop * size;
                     form.group.scale.setScalar(size);
                     form.group.rotation.y = this.heading;
-                    const next = afoot.step(calm() ? 0 : dt, { far: (goes ? Math.max(0, gone - was) / size : 0) + TREADS * Math.abs(this.heading - before), head, spared: detail('map') >= PLAIN_FROM });
+                    const next = afoot.step(calm() ? 0 : dt, { far: goes ? Math.max(0, gone - was) / size : 0, turned: this.heading - before, head, spared: detail('map') >= PLAIN_FROM });
                     was = goes ? gone : 0;
                     const flew = wings > 0;
                     wings = closer(wings, hop > FLIES ? 1 : 0, dt / TAKES_OFF);
