@@ -28,9 +28,8 @@
     right: 31%;
     top: calc(var(--dragon-floor, 91%) - 4%);
     height: 8.5%;
-    background: repeating-linear-gradient(177deg, var(--engraved) 0 1.3px, transparent 1.9px 3.5px);
-    mask-image: radial-gradient(closest-side, #000 72%, transparent);
 }
+.book-stand:has(> .book-print)::before, .book-air-shade, .book-hide-shadow { background: repeating-linear-gradient(177deg, var(--engraved) 0 1.3px, transparent 1.9px 3.5px); mask-image: radial-gradient(closest-side, #000 72%, transparent); }
 .book-name {
     position: absolute;
     left: 50%;
@@ -65,7 +64,7 @@
 /* One that flies: its pictures side by side (flier.js), five thirds as large as its place, as a grown dragon takes three fifths of them; its shade is on the ground. */
 .book-air { position: absolute; left: -33.3%; bottom: -46.7%; width: 166.7%; height: 166.7%; overflow: hidden; pointer-events: none; filter: var(--light-dragon, none); }
 .book-air-turned { scale: -1 1; }
-.book-air-shade { position: absolute; left: 14%; top: calc(97% + var(--high, 0px)); width: 72%; height: 9%; background: radial-gradient(closest-side, rgb(30 20 25 / 0.42), rgb(30 20 25 / 0.2) 55%, transparent); pointer-events: none; }
+.book-air-shade { position: absolute; left: 14%; top: calc(97% + var(--high, 0px)); width: 72%; height: 9%; opacity: 0.6; pointer-events: none; }
 .book-air-shade:has(+ .book-air:empty) { visibility: hidden; } /* no shade without its dragon */
 .book-rests .book-air > canvas { animation-play-state: paused !important; }
 @keyframes book-beat { to { transform: translateX(-100%); } }
@@ -88,13 +87,12 @@
     pointer-events: none;
     filter: var(--light-place, none);
 }
-.book-hide-shadow { /* dark and soft, where it goes into the ground */
+.book-hide-shadow { /* where it goes into the ground */
     position: absolute;
     left: calc(54% - var(--wide, 0%) * 0.62);
     bottom: calc(-1 * var(--before, 5%) - var(--sinks, 0%) * 0.72 + var(--cut, 0%) * 0.72 - 3%);
     width: calc(var(--wide, 0%) * 1.24);
     height: 15%;
-    background: radial-gradient(closest-side, rgb(30 20 25 / 0.55), rgb(30 20 25 / 0.3) 55%, transparent);
     pointer-events: none;
 }
 .book-ducks .book-stand { animation: book-duck 1.6s ease-in-out; }
