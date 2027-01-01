@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PAIRS, NEEDED, newPair, newRound, difference, isRight, isWon } from '../src/games/compare/rules.js';
+import { isPlain } from '../src/games/compare/plain.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = Array.from({ length: 13 }, (_, index) => index + 1);
@@ -54,6 +55,14 @@ test('the terms are close together, so the size of the numbers does not give it 
             assert.ok(Math.abs(a - b) <= Math.max(12, 0.6 * Math.max(Math.abs(a), Math.abs(b))), `grade ${grade}: ${pair.left.text} | ${pair.right.text}`);
         }
     }
+});
+
+test('no pair shows which is more number by number: it has to be worked out', () => {
+    const term = (text) => ({ text }), told = (a, b) => isPlain(term(a), term(b));
+    assert.ok(told('5 · 4', '4 · 4') && told('4 · 5', '6 · 4') && told('6 + 10', '6 + 9') && told('20 − 4', '20 − 7') && told('48 : 8', '56 : 8') && told('64 : 8', '64 : 4') && told('75\u00a0% von\u00a0192', '75\u00a0% von\u00a0200') && told('7²', '6²'));
+    assert.ok(!told('5 · 4', '3 · 7') && !told('20 − 4', '19 − 2') && !told('16 : 4', '40 : 8') && !told('6 + 7', '2 · 6') && !told('5³', '10²') && !told('25\u00a0% von\u00a080', '50\u00a0% von\u00a044'));
+    assert.ok(!told('1/6', '1/4') && !told('0,5', '0,45') && !told('−21', '−17'), 'what a fraction, a comma or a minus says is the thing to be known there');
+    for (const grade of GRADES) for (const pair of pairs(grade, 400)) assert.ok(!isPlain(pair.left, pair.right), `grade ${grade}: ${pair.left.text} | ${pair.right.text}`);
 });
 
 test('the larger term is on both sides about equally often', () => {

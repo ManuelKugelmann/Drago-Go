@@ -5,6 +5,7 @@
 import { MAZE_BY_GRADE } from '../../data/maze.js';
 import { integer, pick, shuffled, weighted } from '../../tasks/chance.js';
 import { bracketed, MINUS, whole } from '../../tasks/notation.js';
+import { fromBothSides } from '../both-sides.js';
 import { howMany } from '../how-many.js';
 
 export const TUNNELS = 8; // tunnels in a round
@@ -120,9 +121,7 @@ function slips(level, from, signs) {
 function chambersOf(random, level, from, signs, many) {
     const right = signs.at(-1).to, wrong = shuffled(random, slips(level, from, signs));
     const lower = wrong.filter((value) => value < right), higher = wrong.filter((value) => value > right);
-    const below = integer(random, 0, many - 1), few = Math.min(below, lower.length), rest = many - 1 - few;
-    const picked = [...lower.slice(0, Math.max(few, many - 1 - higher.length)), ...higher.slice(0, rest)].slice(0, many - 1);
-    const numbers = shuffled(random, [right, ...picked]);
+    const numbers = shuffled(random, [right, ...fromBothSides(lower, higher, many - 1, integer(random, 0, many - 1))]);
     return { chambers: numbers, right: numbers.indexOf(right) };
 }
 

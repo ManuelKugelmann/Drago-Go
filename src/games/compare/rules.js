@@ -9,9 +9,11 @@ import { integer, pick, weighted } from '../../tasks/chance.js';
 import { whole, decimal, MINUS } from '../../tasks/notation.js';
 import { reachOf, within } from '../../tasks/reach.js';
 import { HIGHER, higherForm } from './higher.js';
+import { isPlain } from './plain.js';
 
 export const PAIRS = 10; // pairs in a round
 export const NEEDED = 8; // right answers to win – tapping at random wins about once in 18 rounds
+const TRIES = 20; // draws for a pair that has to be worked out
 
 const SUPERSCRIPT = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶'];
 const POWERS = [[2, 3], [2, 4], [2, 5], [2, 6], [3, 2], [3, 3], [3, 4], [4, 2], [4, 3], [5, 2], [5, 3], [6, 2], [7, 2], [8, 2], [9, 2], [10, 2]];
@@ -119,7 +121,9 @@ function kindsOf(level, closed) {
 // -> { left, right, larger: 'left' | 'right', chapter: of the exercise book }
 export function newPair({ grade, random, closed = [] }) {
     const level = mathsLevel(grade);
-    const kind = weighted(random, kindsOf(level, closed)), terms = KINDS[kind](random, level, reachOf(grade, closed));
+    const kind = weighted(random, kindsOf(level, closed)), draw = () => KINDS[kind](random, level, reachOf(grade, closed));
+    let terms = draw();
+    for (let turn = 1; turn < TRIES && isPlain(...terms); turn++) terms = draw(); // 5 · 4 and 4 · 4: seen, not reckoned (plain.js)
     const [left, right] = either(random) ? terms : [terms[1], terms[0]];
     return { left, right, larger: difference(left, right) > 0 ? 'left' : 'right', chapter: CHAPTERS[kind] };
 }

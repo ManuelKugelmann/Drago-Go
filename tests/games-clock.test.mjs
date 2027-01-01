@@ -145,6 +145,26 @@ test('from class 5 on times are reckoned: what comes out follows from what is to
     }
 });
 
+test('among the times on offer for a reckoned one, the right one stands at every place equally often, counted on from the clock', () => {
+    // The slips fall short of the right time (a hundred minutes to the hour, the wrong way round): with them on offer every time, "the time farthest on" was right in four of five.
+    const minutes = (text) => { const [hours, rest] = text.match(/\d+/g).map(Number); return hours * 60 + rest; };
+    for (const grade of [5, 7, 10, 13]) {
+        const random = seeded(grade + 40), places = {};
+        for (let i = 0; i < 700; i++) for (const item of newRound({ grade, random }).filter(({ how, choices }) => how && choices)) {
+            const sign = item.ask.includes(' vor ') ? -1 : 1, on = (text) => ((sign * (minutes(text) - item.time) + 2160) % 1440) - 720; // minutes on from the clock, the way that is asked; the wrong way round lies behind it
+            const at = item.choices.filter((each) => on(each) < on(item.answer)).length, row = (places[item.choices.length] ??= { sets: 0, at: [] });
+            assert.equal(new Set(item.choices).size, item.choices.length, 'no time twice');
+            row.sets++;
+            row.at[at] = (row.at[at] ?? 0) + 1;
+        }
+        assert.deepEqual(Object.keys(places), ['2', '3', '4', '5'], `class ${grade}`);
+        for (const [many, { sets, at }] of Object.entries(places)) for (let place = 0; place < many; place++) {
+            const share = (at[place] ?? 0) / sets;
+            assert.ok(sets > 300 && Math.abs(share - 1 / many) < 0.08, `class ${grade}, ${many} times: the right one is number ${place + 1} from the clock in ${Math.round(share * 100)} of 100`);
+        }
+    }
+});
+
 test('six of eight win; pressing through without thinking does not', () => {
     assert.ok(isWon(NEEDED) && !isWon(NEEDED - 1));
     const random = seeded(99);
