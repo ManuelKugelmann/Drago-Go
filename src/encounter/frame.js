@@ -8,6 +8,7 @@ export const TALL = 2; // how high the dragon is, world units
 const LONG = 2.9; // how much width it needs
 const TOP = 62; // px of the row with its name, where nobody has measured it
 const SPEECH = 112, SPEECH_SHORT = 70; // px for the bubble over its head
+const KEPT = { from: 640, share: 0.21, most: 180, roomy: 215, unit: 70 }; // px for a question with a line that helps under it, also while only the question is there, so the dragon keeps its size: in windows so high, a share of that height, and only as long as the dragon stays so large
 const WISHES = 150, EDGE = 14; // px under its feet: for the wishes, or just a rim
 const ROOMY = { width: 700, height: 700, speech: 150, short: 84, wishes: 206 }; // from this size on bubbles.css makes them larger
 const LARGEST = 0.46; // of the screen's height
@@ -26,8 +27,9 @@ export function frameFor({ width, height, panel = null, speech = 0, top = TOP })
     const beside = panel && isWide(width, height);
     const low = !panel && isLow(width, height), right = beside ? width - panel.width : low ? width * 0.6 : width, bottom = panel && !beside ? height - panel.height : height;
     const roomy = width >= ROOMY.width && height >= ROOMY.height;
-    const over = panel ? Math.max(roomy ? ROOMY.short : SPEECH_SHORT, speech) : roomy ? ROOMY.speech : SPEECH;
     const under = panel || low ? EDGE : roomy ? ROOMY.wishes : WISHES;
+    const kept = height < KEPT.from ? 0 : Math.min(roomy ? KEPT.roomy : KEPT.most, height * KEPT.share, bottom - top - under - KEPT.unit * TALL);
+    const over = panel ? Math.max(roomy ? ROOMY.short : SPEECH_SHORT, kept, speech) : roomy ? ROOMY.speech : SPEECH;
     const room = bottom - top - over - under;
     const unit = Math.max(SMALLEST, Math.min(room / TALL, right / LONG, (height * (low ? 1 : LARGEST)) / TALL));
     const spare = room - unit * TALL, sinks = panel && !beside ? HIDDEN * unit * TALL + under : 0; // only behind the answers

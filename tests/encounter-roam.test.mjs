@@ -71,6 +71,13 @@ test('its ways start and end on the ground, and it looks where it goes', () => {
     assert.equal(facingOn(from, [0.1, 0, -0.1], 'left'), 'left');
 });
 
+test('with a question or with a line that helps under it, the dragon keeps its size and its place', () => {
+    for (const [width, height] of [[360, 640], [360, 720], [360, 800], [412, 915], [768, 1024]]) for (const high of [210, 270]) {
+        const [short, long] = [70, Math.min(160, height * 0.2)].map((speech) => frameFor({ width, height, panel: { width, height: high }, speech }));
+        assert.deepEqual([long.unit, long.y], [short.unit, short.y], `${width}x${height}`);
+    }
+});
+
 test('the dragon has room on every screen, also with a task beside or below it', () => {
     for (const [width, height] of [[320, 568], [360, 640], [360, 780], [412, 915], [768, 1024], [1024, 768], [1440, 900], [780, 360]]) {
         for (const panel of [null, { width: Math.min(420, width), height: 330 }]) {
