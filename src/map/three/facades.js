@@ -5,7 +5,7 @@ import { SURFACE } from './surfaces.js';
 const colors = (...list) => list.map(rgbOf);
 /** The kinds of walls, each with the colours it comes in. stones: how many in ten have large stones at their corners. */
 const KINDS = {
-    wall: { walls: colors('#fbeccb', '#f7ecd6', '#f3d79c', '#eec39c', '#eab9ae', '#cfdcc6', '#c9d9e2', '#efe2cf'), stones: 4 },
+    wall: { walls: colors('#fbeccb', '#f7ecd6', '#f3d79c', '#eec39c', '#eab9ae', '#c9d9e2', '#efe2cf', '#cfdcc6'), stones: 4, green: 1 }, // green: so many at the end are like a meadow, and a large block would sink into it
     timber: { walls: colors('#fbf0d8', '#f5e6c8', '#f0d9b4', '#f3e3da'), stones: 0 },
     lodge: { walls: colors('#fff4e0', '#f6e8d2', '#f3dfc0'), stones: 0 },
     brick: { walls: colors('#fff2e6', '#f4dfd0', '#ffe6d2', '#eadbd4'), stones: 6 },
@@ -34,6 +34,6 @@ export function facadeOf(pick, { lat, area, floors = 1, colour = null }) {
     // where somebody has told the colour, it is that of plaster
     const high = floors > LOW, large = area > LARGE_M2;
     if (colour || (kind === 'timber' && large) || (kind === 'lodge' && (large || high)) || (kind === 'brick' && large && high)) kind = 'wall';
-    const { walls, stones } = KINDS[kind];
-    return { facade: SURFACE[kind], wall: walls[(pick >>> 16) % walls.length], trim: (pick >>> 11) % TRIMS.length, stones: (pick >>> 21) % 10 < stones, shift: (pick >>> 25) % 4 };
+    const { walls, stones, green = 0 } = KINDS[kind];
+    return { facade: SURFACE[kind], wall: walls[(pick >>> 16) % (walls.length - (large ? green : 0))], trim: (pick >>> 11) % TRIMS.length, stones: (pick >>> 21) % 10 < stones, shift: (pick >>> 25) % 4 };
 }

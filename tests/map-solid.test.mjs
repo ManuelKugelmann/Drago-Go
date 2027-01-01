@@ -375,6 +375,8 @@ test('walls: every kind comes up, more wood in the south and more timber frames 
     assert.ok(!large[SURFACE.lodge] && !large[SURFACE.timber] && large[SURFACE.brick]);
     const high = count({ lat: 47.5, floors: 3 });
     assert.ok(!high[SURFACE.lodge] && high[SURFACE.timber] && high[SURFACE.brick]);
+    const walls = (area) => new Set(Array.from({ length: 3000 }, (_, i) => facadeOf(hash(i, 7, 31), { lat: 48.2, area, floors: 3 })).filter(({ facade }) => facade === SURFACE.wall).map(({ wall }) => String(wall)));
+    assert.equal(walls(120).size - walls(2000).size, 1, 'no large block as green as its meadow');
     const both = count({ lat: 47.5, floors: 3, area: 2000 });
     assert.deepEqual(Object.keys(both).map(Number).toSorted((a, b) => a - b), [SURFACE.wall, SURFACE.masonry].toSorted((a, b) => a - b));
     assert.ok(Object.values(SURFACE).every((surface) => REPEAT_M[surface] > 0), 'every surface has a size');
