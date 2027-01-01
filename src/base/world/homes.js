@@ -1,5 +1,7 @@
 // Who lives in a cavern: each dragon at its place in the painted world, and over it, on the page, what is tapped and what it needs.
+import { calm } from '../../calm.js';
 import { dragonImage, soonestStill, stillPainted } from '../../dragons/canvas.js';
+import { createLively } from '../../dragons/lively.js';
 import { carryBerries, isOn } from '../carry.js';
 import { element } from '../dom.js';
 import { thinksOf } from '../../kit/thinks.js';
@@ -15,6 +17,7 @@ import { fitWords } from './bubbles.js';
 const SHARP = 280; // px: a still dragon is painted no larger
 const FIGURE = 0.8; // how much of its picture a dragon fills
 const SHADE = { from: 0.6, to: 0.86, much: 0.55, less: 3.2, dark: 30, rich: 3 }; // of a nest's rim on who lies in it: shares of the picture's height, how much there is at the rim, how much less for light from the ground, how dark, how much richer in colour than that light
+const NEAREST = 300; // px: one that is so high is as near as they get
 const LEAST = 48, EDGE = 18, NEAR = 18; // px: what can be tapped, what stays free under the things, and how near to a dragon a berry still means it
 const SEEN_STEP = 0.5, BLIND_STEP = 6; // px in which a button follows its dragon: with something to be seen on it, and without. Every step has the page styled anew
 
@@ -37,7 +40,7 @@ export function createHomes({ node, stage, world, level, onPick, onThing }) {
     // the things that have a place of their own in the cavern (stands of data/worlds.js) stand there; the others lie in a row before the child
     const placed = element('div', 'world-homes world-placed');
     node.append(all, placed, row);
-    const homes = new Map(); // friend id -> { button, need, spot, shown, picture }
+    const homes = new Map(), lively = createLively(inSight); // friend id -> { button, need, spot, shown, picture }
     let turn = 0;
 
     function buttonOf(id) {
@@ -108,15 +111,32 @@ export function createHomes({ node, stage, world, level, onPick, onThing }) {
         }
     }
 
+    /** Whether who lives there is in the window. */
+    function inSight(id) {
+        const one = homes.get(id);
+        if (!one?.rest || stage.hides(id)) return false;
+        const { x, y, height } = stage.seen(spots[one.spot], null);
+        return x > -height && x < node.clientWidth + height && y > 0 && y < node.clientHeight + height;
+    }
+    const highOf = ({ spot }) => stage.seen(spots[spot], INSIDE).height / FIGURE; // px of its picture
+    const looksNow = ({ friend, look }) => ({ ...look, growth: friend.growth, fed: friend.fed, place: stage.place, sun: stage.sun });
+    const shadedIn = ({ spot }) => (spots[spot].nest ? (shown) => shadeByRim(shown, SURROUNDINGS[stage.place.name] ?? { below: [1, 1, 1], gives: 1 }) : null);
+    const enliven = () => lively.show([...homes].filter(([, one]) => !one.now.gone).map(([id, one]) => {
+        const high = Math.ceil(highOf(one));
+        return { id, dragon: one.now.friend, size: high, options: looksNow(one.now), key: `${one.now.key}/${high}/${one.spot}`, near: Math.min(1, high / NEAREST), asleep: one.now.asleep, ready: () => one.itself, after: shadedIn(one) }; // its body is made for its still picture first, and is there then
+    }));
+
     // Their pictures one after the other: all at once would hold the page up.
     async function paint(mine) {
         for (const one of homes.values()) {
-            const { friend, look, key } = one.now;
+            const { friend, key } = one.now;
             if (one.shown === key || one.now.gone) continue;
-            const size = Math.min(SHARP, Math.ceil(stage.seen(spots[one.spot], INSIDE).height / FIGURE)), picture = dragonImage(friend, size, { ...look, growth: friend.growth, fed: friend.fed, place: stage.place, sun: stage.sun });
-            const nest = spots[one.spot].nest, first = await soonestStill(picture);
+            const picture = dragonImage(friend, Math.min(SHARP, Math.ceil(highOf(one))), looksNow(one.now)), shaded = shadedIn(one);
+            one.itself = false;
+            stillPainted(picture).finally(() => { one.itself = true; });
+            const first = await soonestStill(picture);
             const seen = (shown) => {
-                if (nest) shadeByRim(shown, SURROUNDINGS[stage.place.name] ?? { below: [1, 1, 1], gives: 1 });
+                shaded?.(shown);
                 one.picture = shown;
                 show();
             };
@@ -158,8 +178,12 @@ export function createHomes({ node, stage, world, level, onPick, onThing }) {
             row.replaceChildren(...things.filter((thing) => !own(thing)).map(thingOf));
             show();
             if (node.classList.contains('world-inside')) place();
+            enliven();
             paint(turn).catch((error) => { console.warn(error); for (const one of homes.values()) one.button.classList.remove('unpainted'); });
         },
+        /** Before the picture of the cavern is drawn: those who are awake move. */
+        stir(now) { if (!calm()) stage.alive(lively.pictureOf, lively.round(now)); },
+        leave: lively.leave,
         place,
         follow,
         placeOf: (id) => (homes.has(id) ? spots[homes.get(id).spot] : null),

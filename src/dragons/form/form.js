@@ -209,7 +209,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
     shadow.position.y = LIES;
     group.add(shadow);
     const ends = Math.min(MEASURED, uniforms.mouthEnd.value.x * SHORT), room = Math.max(0.02, (eyeL.at[1] - EYE_SIZE * eyes.size * UNDER_EYE - uniforms.headAt.value.y + uniforms.mouthFit.value.y * (rig.lips ?? []).reduce((sum, part) => sum * ends + part, 0)) / STEEPEST); // from its corner up to its eye
-    const brows = uniforms.browLine.value.map(({ y }) => y), { fierce } = eyes, corner = uniforms.mouthEnd.value.y, headIndex = list.findIndex(({ key }) => key === 'head'), toHead = new Matrix4();
+    const brows = uniforms.browLine.value.map(({ y }) => y), { fierce } = eyes, corner = uniforms.mouthEnd.value.y, headIndex = list.findIndex(({ key }) => key === 'head'), toHead = new Matrix4(), inward = new Matrix4();
 
     tie(own && ribbonTone(dragon));
     return {
@@ -257,6 +257,7 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         /** After pose() and once it stands where it is seen. */
         light({ width, height, line, view, sun = null, lamps = [], place = null }) {
             group.updateMatrixWorld(true);
+            inward.copy(group.matrixWorld).invert();
             uniforms.size.value.set(width, height);
             uniforms.line.value = line;
             const around = SURROUNDINGS[place?.name];
@@ -268,19 +269,19 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
                 const lamp = lamps[i];
                 if (lamp) { tone.setRGB(...lamp.color).multiplyScalar(lamp.strength); uniforms.lampAt.value[i].set(...lamp.at); } else tone.setScalar(0);
             });
-            if (shadow.visible) spotsUnder(rest.at, (bone) => group.worldToLocal(bones[bone].getWorldPosition(here)).toArray(), shadow.position.y - LIES, rest.fours).forEach((spot, i) => spots[i].set(...spot));
+            if (shadow.visible) spotsUnder(rest.at, (bone) => here.setFromMatrixPosition(bones[bone].matrixWorld).applyMatrix4(inward).toArray(), shadow.position.y - LIES, rest.fours).forEach((spot, i) => spots[i].set(...spot));
             toHead.multiplyMatrices(bones.head.matrixWorld, skeleton.boneInverses[headIndex]).invert();
             const to = uniforms.eyeView.value.copy(view).transformDirection(toHead).toArray(), upright = uprightOf(to, here.set(0, 1, 0).transformDirection(toHead).toArray()), glint = (i, way, sky) => uniforms.glintAt.value[i].set(...besideHead(glintOf(view.toArray(), way.toArray(), sky), upright));
             uniforms.upright.value.set(...upright);
             uniforms.glintTone.value[0].setRGB(...sunToneOf(uniforms.sun.value.toArray()));
             glint(0, here.copy(uniforms.sun.value), true);
-            uniforms.lampAt.value.forEach((lamp, i) => { bones.head.getWorldPosition(here); glint(i + 1, here.subVectors(lamp, here), false); uniforms.glintTone.value[i + 1].copy(uniforms.lampTone.value[i]); });
+            uniforms.lampAt.value.forEach((lamp, i) => { here.setFromMatrixPosition(bones.head.matrixWorld); glint(i + 1, here.subVectors(lamp, here), false); uniforms.glintTone.value[i + 1].copy(uniforms.lampTone.value[i]); });
         },
         /** What comes off it (data/dragonAuras.js), after light(). at: 0..1 round and round, null: nothing; blows: 0..1 how hard it breathes that out, wind: how fast it flies, heights in a second */
         floats(at, { blows = 0, wind = 0 } = {}) {
             if (!about) return;
             if (at === null) return about.clear();
-            const large = group.scale.y, placeOf = (bone, [x, y, z]) => bones[bone].localToWorld(here.set(x, y, z)), placed = (bone, off) => placeOf(bone, off).toArray().map((value) => value / large);
+            const large = group.scale.y, placeOf = (bone, [x, y, z]) => here.set(x, y, z).applyMatrix4(bones[bone].matrixWorld), placed = (bone, off) => placeOf(bone, off).toArray().map((value) => value / large);
             lips ??= lipsOf({ positions: net.position.array, made: (net.made ?? net.position).array, rough: net.rough.array }, rig).map((value, i) => value - rest.at.head[i]);
             const mouth = placed('head', [...lips, 0]), way = here.set(1, BREATH_DOWN, 0).transformDirection(bones.head.matrixWorld).toArray(), back = here.set(-wind, 0, 0).applyQuaternion(group.quaternion).toArray();
             about.show(at, placeOf, large, shadow.visible ? group.position.y + shadow.position.y * large : undefined, { tip: placed('tail6', tip), wind: back, mouth, way, blows });
@@ -295,8 +296,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         room: (pose, heading, up) => lowest.room(pose, heading, up),
         /** How high its tail reaches in this pose, seen like that, heights. */
         tailTop: (pose, heading, up) => lowest.tailTop(pose, heading, up),
-        /** place: from the bone of its head, heights -> the same Vector3, in the world */
-        from: (bone, place) => bones[bone].localToWorld(place),
+        /** place: from the bone of its head, heights -> the same Vector3, in the world, after light() */
+        from: (bone, place) => place.applyMatrix4(bones[bone].matrixWorld),
         shadow(on) { shadow.visible = on; },
         /** What its shade falls on. ground: how high it lies there, as group.position counts; shade: [r, g, b] 0..1, much: 0..1 how dark */
         rests({ ground = group.position.y, shade = SHADE, much = 1 } = {}) { shadow.position.y = (ground - group.position.y) / group.scale.y + LIES; dark.uniforms.shade.value.set(...shade, much); },

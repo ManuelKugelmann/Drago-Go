@@ -13,6 +13,7 @@ import { FLOORS } from '../../data/hollowFloors.js';
 import { SPILLS } from '../../data/hollowSpills.js';
 import { LIGHTS } from '../../data/light.js';
 import { WORLDS } from '../../data/worlds.js';
+import { LIVELY } from '../../dragons/lively.js';
 import { PLAIN_FROM, detail } from '../../fidelity.js';
 import { VIEW } from '../../hatch/shell.js';
 import { farAt, netMesh, placeOf, unpackFar } from '../../kit/net.js';
@@ -302,6 +303,8 @@ export async function createHollowScene(canvas) {
         stage.sheet(`fire-${id}`, { at: [x, y + high * 0.42 - size / 2, z], width: size, height: size, picture: shines.get(tint), glow: 1, shared: true });
     }
 
+    let lives = () => null; // friend id -> the picture of one that is alive (dragons/lively.js), or null
+    const fresh = new Set(); // whose picture is another one than in the last drawing
     const lanternBeat = (seconds, index, still) => (still ? 1 : 0.96 + 0.04 * Math.sin(seconds * (0.8 + 0.07 * (index % 5)) + index * 2.3)); // it swells and sinks, slowly, each in its own time
     const glows = ({ id, state }) => Boolean(FIRES[id]) && (state !== 'rock' || id === 'cave-fire');
     /** All that throws light on the rock. */
@@ -321,12 +324,14 @@ export async function createHollowScene(canvas) {
             stage.sheet('egg', { at, width: (size * VIEW.wide) / VIEW.high, height: size, below: 1 - VIEW.foot[1] / VIEW.high, picture: egg, haze: airAt(at[2]), light: light.mates });
         }
         for (const [index, { id, room, place, picture: drawn, asleep, lies }] of living.entries()) {
-            const way = ways.get(id), { at: [x, y, z], tall } = way ?? placeBefore(room, place), moves = still || lies || way?.picture ? null : idling(seconds, index), size = tall / STILL.figure;
+            const way = ways.get(id), alive = way?.picture ? null : lives(id), { floor, figure, aspect = 1 } = alive ? LIVELY : STILL;
+            const { at: [x, y, z], tall } = way ?? placeBefore(room, place), moves = still || lies || way?.picture || alive ? null : idling(seconds, index), size = tall / figure, wide = size * aspect;
             const breath = still || way?.picture ? 1 : 1 + Math.sin(seconds * (asleep ? 1.2 : 2.1) + index * 1.7) * (asleep ? 0.03 : 0.016), left = way ? way.left : (place === 2) !== Boolean(moves?.turned), up = way ? 0 : (moves?.up ?? 0) * tall;
-            stage.sheet(`dragon-${id}`, { at: [x, y + up, z], width: left ? -size : size, height: size * breath, below: 1 - STILL.floor, picture: way?.picture ?? drawn, haze: airAt(z), light: asleep ? light.mates : light.dragon }); // one that sleeps lies in the shade, not in the light that falls on who is awake
-            if (way?.changed) stage.repaint(`dragon-${id}`);
-            if (way && !way.grounded) stage.remove(`under-${id}`); else shadeUnder(`under-${id}`, [x, y, z], size * 0.62);
+            stage.sheet(`dragon-${id}`, { at: [x, y + up, z], width: left ? -wide : wide, height: size * breath, below: 1 - floor, picture: way?.picture ?? alive ?? drawn, haze: airAt(z), light: asleep ? light.mates : light.dragon }); // one that sleeps lies in the shade, not in the light that falls on who is awake
+            if (way?.changed || (alive && fresh.has(id))) stage.repaint(`dragon-${id}`);
+            if (way && !way.grounded) stage.remove(`under-${id}`); else shadeUnder(`under-${id}`, [x, y, z], (tall / STILL.figure) * 0.62);
         }
+        fresh.clear();
         const lights = rich();
         for (const one of openings) {
             if (lights || !glows(one)) { stage.remove(`pool-${one.id}`); continue; }
@@ -357,6 +362,8 @@ export async function createHollowScene(canvas) {
             news += 1;
         },
         travel(next) { ways = next; },
+        /** pictureOf(id), and the ids of those whose picture has changed since the last drawing */
+        alive(pictureOf, changed) { lives = pictureOf; for (const id of changed) fresh.add(id); },
         /** picture: of hatch/far.js, or null: none lies in the nests. */
         egg(picture) { if (egg) stage?.remove('egg'); egg = picture; news += 1; },
         relief: () => relief,
