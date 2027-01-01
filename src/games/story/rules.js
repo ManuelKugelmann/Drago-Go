@@ -21,10 +21,19 @@ const rows = (answers) => { const short = answers.filter((answer) => answer.leng
 /** `at` of a row as a list of sentence numbers. */
 const places = (at) => (Array.isArray(at) ? at : [at]);
 
-/** An ask of the data -> { ask, proof: [sentence], answers, right } or, where the sentence itself is tapped, { ask, proof, tap: true }. */
-function question(random, [ask, at, right, wrong], many) {
+const wordsOf = (text) => text.toLowerCase().match(/[\p{L}\d]+/gu) ?? [];
+/** Whether an answer can be found on a page: each of its words begins one of the page's ("drei Tage" in "Seit drei Tagen"). say: the sentences of the page. */
+export function standsOn(say, answer) {
+    const told = say.flatMap(wordsOf);
+    return wordsOf(answer).every((word) => told.some((one) => one.startsWith(word)));
+}
+
+/** An ask of the data -> { ask, proof: [sentence], answers, right } or, where the sentence itself is tapped, { ask, proof, tap: true }.
+ *  A wrong answer that can be found on the page is on offer before the others: else the one answer that stands there is the right one, and is found without reading the question. */
+function question(random, say, [ask, at, right, wrong], many) {
     if (right === undefined) return { ask, proof: places(at), tap: true };
-    const answers = [right, ...shuffled(random, wrong).slice(0, many - 1)];
+    const found = shuffled(random, wrong.filter((one) => standsOn(say, one))).slice(0, 1);
+    const answers = [right, ...found, ...shuffled(random, wrong.filter((one) => !found.includes(one)))].slice(0, many);
     while (answers.length > 2 && rows(answers) > ROWS) answers.pop();
     return { ask, proof: places(at), right, answers: shuffled(random, answers) };
 }
@@ -35,7 +44,7 @@ export function newRound({ subject, grade, random, fresh = createFresh() }) {
     const pages = story.pages.map((page, number) => {
         const rows = fresh.take(random, page.asks, EACH, (row) => `${story.id}:${row[0]}`);
         rows.sort((a, b) => places(a[1])[0] - places(b[1])[0]); // asked in the order it is told
-        return { say: page.say, asks: rows.map((row, k) => question(random, row, many[number * EACH + k])) };
+        return { say: page.say, asks: rows.map((row, k) => question(random, page.say, row, many[number * EACH + k])) };
     });
     return { id: story.id, title: story.title, place: story.place, sky: story.sky, at: story.at, subject: STORIES[subject] ? subject : 'german', pages };
 }

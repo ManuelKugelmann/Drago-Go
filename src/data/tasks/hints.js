@@ -33,7 +33,7 @@ export const HINTS = {
     passive: ['Wann passiert es? Und wer oder was ist gemeint: einer oder mehrere?'],
     dasDass: ['Setz „dieses“ oder „welches“ ein. Klingt es dann noch richtig?'],
     subjunctive: ['{rule} Nimm nicht die gewöhnliche Form.'],
-    figure: ['Steht „wie“ da? Oder tut ein Ding etwas, das sonst Menschen tun?'],
+    figure: ['Steht „wie“ oder „als“ da? Oder tut ein Ding etwas, das sonst Menschen tun?'],
     styleDevice: ['Beginnt etwas gleich? Fehlt etwas? Ist es zu viel? Oder ganz anders gemeint?'],
     register: ['Wo redet man so: im Fach, im Amt, unter Freunden, in einer Gegend, bei einem Fest?'],
     nominalisation: ['Sprich alle laut. Welches Wort gibt es wirklich?'],
