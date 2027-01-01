@@ -96,11 +96,15 @@ export function mistakes(random, a) {
 
 /**
  * The question when two balls of `step - 1` join: { a, sum, choices: [{ value, kind }] } with kind 'right', a kind of
- * mistakes(), or 'sign' (below zero: the minus lost). Values as numbers of the round's row.
+ * mistakes(), or 'sign' (below zero: the minus lost, always on offer there). Values as numbers of the round's row.
+ * How many of the wrong ones are smaller than the sum is drawn: the telling mistakes all lie on one side of it, and with
+ * both of them every time the right answer would be the largest every time (tests/games-double.test.mjs).
  */
 export function question(random, round, step) {
     const a = round.values[step - 1], sum = round.values[step], wrong = mistakes(random, Math.abs(a)).map((each) => ({ ...each, value: Math.sign(a) * each.value }));
-    if (a < 0) wrong.unshift({ kind: 'sign', value: -sum });
-    const many = Math.max(integer(random, FEWEST, MOST), 1 + wrong.filter(({ kind }) => kind !== 'near').length); // the telling mistakes are always among them
-    return { a, sum, choices: shuffled(random, [{ kind: 'right', value: sum }, ...wrong.slice(0, many - 1)]) };
+    const sign = a < 0 ? [{ kind: 'sign', value: -sum }] : [], room = integer(random, FEWEST, MOST) - 1 - sign.length;
+    const side = (lies) => { const there = wrong.filter(lies); return [...shuffled(random, there.filter(({ kind }) => kind !== 'near')), ...there.filter(({ kind }) => kind === 'near')]; }; // the telling mistakes first
+    const under = side(({ value }) => value < sum), over = side(({ value }) => value > sum), telling = room > 1 && under[0] && under[0].kind !== 'near' ? 1 : 0; // among three answers and more one of them is always on offer
+    const low = Math.min(under.length, Math.max(integer(random, telling, room), room - over.length));
+    return { a, sum, choices: shuffled(random, [{ kind: 'right', value: sum }, ...sign, ...under.slice(0, low), ...over.slice(0, room - low)]) };
 }

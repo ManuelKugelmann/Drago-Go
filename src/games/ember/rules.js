@@ -7,6 +7,7 @@ import { ambiguous } from '../../tasks/oneRight.js';
 import { asked, grouped, whyText } from '../../tasks/question.js';
 import { sumParts } from '../sum-parts.js';
 import { createFresh } from '../fresh.js';
+import { othersInQuestion } from '../in-question.js';
 import { LEAST, MOST } from '../how-many.js';
 import { chapterOf } from '../../tasks/chapters.js';
 import { EMBER_BY_GRADE, EMBER_TEXT, MORE_NEEDS, SPARK_SORTS } from '../../data/ember.js';
@@ -104,7 +105,8 @@ export function nearMisses(question, answer, random, count = GATES - 1) {
     const free = (numbers, taken) => numbers.filter((each) => each >= 0 && each !== right && !taken.includes(each));
     const rows = [Number(a), Number(b)].filter((each) => each > 0), ten = right >= 20 ? 10 : 2; // no row of 0
     const away = rows.length ? pick(random, rows) : ten;
-    const wrong = [pick(random, free([right + away, right - away], []))];
+    const seen = othersInQuestion(question, right); // one of them first, where the answer itself can be read in the question
+    const wrong = [pick(random, seen.length ? seen : free([right + away, right - away], []))];
     while (wrong.length < count) {
         const beside = pick(random, [right, ...wrong]);
         const near = free([beside + 1, beside - 1, beside + 1, beside - 1, right + 3, right - 3], wrong);
@@ -132,13 +134,14 @@ function someOf(random, most, many) {
 }
 
 // "25 Funken. Wo werden es am meisten?" – one gate times (or carries a number of the class), the others add. The largest result is right; no two are equal.
-// The sums lie close to what the other gate makes, so the child has to work them out, and it is the best as often as any of them: so many of the sums lie over it.
+// The sums lie close to what the other gate makes, so the child has to work them out, and it is the best every second time: who always takes the largest sum
+// is wrong as often as right (tests/games-guessing.test.mjs).
 function moreTask(random, level, many, signs, grade, closed) {
     for (let tries = 0; tries < MORE_TRIES; tries++) {
         const other = otherGate(random, level, grade, closed);
         if (!other) return null;
         const { count, makes } = other, [least, largest] = level.plus, near = Math.max(2, Math.round(makes * 0.25));
-        const sums = gatesFor([other.text, ...Array(many - 1).fill(`+ ${largest}`)], signs) - 1, above = integer(random, 0, sums);
+        const sums = gatesFor([other.text, ...Array(many - 1).fill(`+ ${largest}`)], signs) - 1, above = random() < 0.5 ? 0 : integer(random, 1, sums);
         const over = someOf(random, Math.min(near, largest - (makes - count), MOST_SUM - makes), above), under = someOf(random, Math.min(near, makes - count - least), sums - above);
         if (!over || !under) continue;
         const gates = [{ text: other.text, makes }, ...[...over, ...under.map((by) => -by)].map((by) => ({ text: `+ ${makes + by - count}`, makes: makes + by }))];

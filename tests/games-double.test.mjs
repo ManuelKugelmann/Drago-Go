@@ -223,12 +223,16 @@ test('the mistakes that are offered: a lost carry, only the front digit doubled,
     for (let a = 1; a <= 3000; a++) assert.ok(mistakes(seeded(a), a).length >= 2, `${a}`);
 });
 
-test('who wins: who doubles right, also with one slip; not who guesses, and not who always makes the same mistake', () => {
+test('who wins: who doubles right, also with one slip; not who guesses, not who goes by a trick, and not who always makes the same mistake', () => {
     const slide = (random) => () => WAYS[Math.floor(random() * 4)];
     const right = (asked) => asked.choices.find((choice) => choice.kind === 'right');
     const always = (kind) => (asked) => asked.choices.find((choice) => choice.kind === kind) ?? right(asked);
+    const ranked = (place) => (asked) => [...asked.choices].sort((a, b) => a.value - b.value).at(place); // a trick: always the smallest, the second smallest, the largest
+    const TRICKS = { smallest: ranked(0), 'second smallest': ranked(1), largest: ranked(-1) };
     let guessed = 0, games = 0;
     for (const grade of GRADES) {
+        const tricked = Object.fromEntries(Object.keys(TRICKS).map((name) => [name, 0]));
+        let halved = 0;
         rounds(grade, 80).forEach((round, seed) => {
             const random = seeded(seed + 77);
             const won = (answer) => { const { asked, missed } = play(round, random, slide(random), answer); return isWon(asked, missed); };
@@ -236,8 +240,11 @@ test('who wins: who doubles right, also with one slip; not who guesses, and not 
             games += 1;
             if (won((asked) => asked.choices[Math.floor(random() * asked.choices.length)])) guessed += 1;
             if (round.values[0] < 0) assert.ok(!won(always('sign')), 'the minus lost every time');
-            if (grade === 3) assert.ok(!won(always('half')), `only the front digit doubled, from ${round.values[0]}`);
+            if (grade === 3 && won(always('half'))) halved += 1;
+            for (const [name, trick] of Object.entries(TRICKS)) if (won(trick)) tricked[name] += 1;
         });
+        if (grade === 3) assert.ok(halved < 80 * 0.1, `only the front digit doubled wins ${halved} of 80 rounds`);
+        for (const [name, won] of Object.entries(tricked)) assert.ok(won < 80 * 0.15, `class ${grade}: always the ${name} wins ${won} of 80 rounds`);
     }
     assert.deepEqual([8, 12, 15, 16, 20].map(forgiven), [2, 3, 3, 4, 5]); // one of four may go wrong
     assert.ok(isWon(12, 3) && !isWon(12, 4));
