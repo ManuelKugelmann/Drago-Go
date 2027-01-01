@@ -5,6 +5,7 @@ import { createAfoot, RESTS } from '../src/dragons/form/afoot.js';
 import { poseOf } from '../src/dragons/form/poses.js';
 import { bonesOf } from '../src/dragons/form/rig.js';
 import { strideOf } from '../src/dragons/form/steps.js';
+import { placesIn } from './dragon-bones.mjs';
 
 const rig = JSON.parse(readFileSync(new URL('../public/art/dragons/form/glutnase-coarse.json', import.meta.url))), list = bonesOf(rig.bones), at = Object.fromEntries(list.map(({ key, at: place }) => [key, place]));
 const form = { rest: { at, tip: list.at(-1).at, wings: rig.wings, folded: rig.wings, curls: [] }, stride: strideOf(at) }, SCREEN = 1 / 60;
@@ -59,4 +60,26 @@ test('where it turns on the spot its feet step there, and then it rests again', 
     let still = 0;
     for (let i = 0; i < 180; i++) if (!one.step(SCREEN)) still += 1;
     assert.ok(still > 60, `${still} pictures without a new pose`);
+});
+
+test('a foot on the ground of the map stays there while it walks, also where it goes aslant', () => {
+    for (const way of [0, 0.7]) for (const speed of [0.25, 0.9]) {
+        const one = stands();
+        let gone = 0, worst = 0;
+        const down = {};
+        for (let i = 0; i < 20; i++) one.step(SCREEN);
+        for (let i = 0; i < 200; i++) {
+            const far = i < 130 ? speed * SCREEN : 0, moves = one.step(SCREEN, { far, way });
+            gone += far;
+            if (!moves) continue;
+            const places = placesIn(list, moves.pose, 0);
+            for (const foot of ['hind4L', 'hind4R']) {
+                const [x, y, z] = places[foot].place, now = [x + gone * Math.cos(way), y, z - gone * Math.sin(way)];
+                if (y > places.hind4L.rest[1] + 0.012) { down[foot] = null; continue; }
+                down[foot] ??= now;
+                worst = Math.max(worst, Math.hypot(now[0] - down[foot][0], now[2] - down[foot][2]));
+            }
+        }
+        assert.ok(worst < 0.06, `it slides ${worst.toFixed(3)} of its height, ${speed} a second, ${way} aslant`);
+    }
 });
