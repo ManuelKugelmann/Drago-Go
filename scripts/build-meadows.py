@@ -258,7 +258,13 @@ def numbers_of(land, yonder):
     columns, rows = KNOTS
     at = lambda count, px: np.clip(np.round(np.arange(count + 1) / count * px), 0, px - 1).astype(int)
     spots = np.ix_(at(rows, HIGH), at(columns, WIDE))
-    near = np.round(255 * nearness(np.where(land.ground, land.far, yonder)[spots])).clip(1, 255).astype(np.uint8)
+    near = np.float32(255 * nearness(np.where(land.ground, land.far, yonder)))
+    below = np.roll(near, -12, 0)
+    lifted = np.where(land.ground, near, np.maximum(near, below))                                   # the grass on the edge belongs to the land
+    beside = np.arange(HIGH)[:, None] - np.argmax(land.ground, 0)[None]                              # px under the edge of the land
+    edge = np.exp(-(beside / 44.0) ** 2)
+    near = near + (soft(lifted, 15) - near) * edge                                                   # over a breadth of the net the one goes over into the other: a jump would be steps in fog
+    near = np.round(near[spots]).clip(1, 255).astype(np.uint8)
     return dict(horizon=HORIZON, slope=SLOPE, columns=columns, rows=rows, near=None, behind=base64.b64encode(near.tobytes()).decode())
 
 
