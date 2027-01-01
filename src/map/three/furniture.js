@@ -3,7 +3,7 @@
 // vines: a list for the painted leaves, which belong to another mesh (houses.js, edging).
 import { box, slab } from './box.js';
 import { CLOTHS, LINEN, awning, hanging } from './cloth.js';
-import { GABLE } from './marks.js';
+import { GABLE, OPEN, SHELTERED } from './marks.js';
 import { shade } from './light.js';
 import { shadowWay } from './shadows.js';
 import { SURFACE } from './surfaces.js';
@@ -115,7 +115,9 @@ export function shelter(builder, place, z, roll, wood, roof) {
     cast(builder, place, [-u - 0.3, -v - 0.4, u + 0.3, v + 0.3], 1.9, 2.4, roof);
     deck(builder, place, z, roll, wood, roof, u + 0.25, v + 0.2);
     for (const [pu, pv, high] of [[-u, -v, 1.95], [u, -v, 1.95], [u, v, 2.5], [-u, v, 2.5]]) box(builder, place, [pu - 0.07, pv - 0.07, pu + 0.07, pv + 0.07], z + 0.2, z + high, wood, { lid: false });
+    builder.mark(...SHELTERED);
     box(builder, place, [-u + 0.3, v - 0.75, u - 0.3, v - 0.3], z + 0.2, z + 0.65, shaded(wood, 1.1), { foot: 0.6 });
+    builder.mark(...OPEN);
     awning(builder, place, u + 0.25, [-v - 0.4, z + 2], [v + 0.25, z + 2.6], cloth, 6);
 }
 
