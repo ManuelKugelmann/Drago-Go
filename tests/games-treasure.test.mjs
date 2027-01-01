@@ -134,6 +134,7 @@ test('points: never the origin, few easy ones, and where numbers below zero are 
 test('from grade 5 three clues of a round go the other way: the map shows the treasure, the child names its point', () => {
     for (const grade of [1, 2, 3, 4]) for (const round of rounds(grade, 40)) assert.ok(round.clues.every((clue) => !clue.choices));
     const first = new Set();
+    let many = 0, told = 0;
     for (const [grade, more] of [[5, { closed: NO_MINUS }], [5, {}], [6, {}], [8, {}], [8, { fit: { across: 5, up: 7 } }]]) {
         for (const round of rounds(grade, 300, more)) {
             const reads = round.clues.filter((clue) => clue.kind === 'read');
@@ -147,12 +148,17 @@ test('from grade 5 three clues of a round go the other way: the map shows the tr
                 assert.deepEqual(clue.note.lines, ['(?|?)']);
                 assert.ok(clue.choices.some((place) => !isRight(clue, place) && place.x === clue.at.y && place.y === clue.at.x), 'the numbers exchanged are always offered');
                 assert.notEqual(Math.abs(clue.at.x), Math.abs(clue.at.y));
-                if (round.grid.fromX < 0 && clue.choices.length > 2) assert.ok(clue.choices.some((place) => !isRight(clue, place) && slip(clue, place) === 'sign'), 'and a sign turned, where there are signs');
+                if (round.grid.fromX < 0 && clue.choices.length > 2) assert.ok(clue.choices.some((place) => !isRight(clue, place) && [place, { x: place.y, y: place.x }].some((read) => !isRight(clue, read) && slip(clue, read) === 'sign')), 'and a sign turned, where there are signs, of the point or of the exchanged one');
                 first.add(clue.choices.findIndex((place) => isRight(clue, place)));
+                if (clue.choices.length !== 3) continue;
+                const like = ({ x, y }) => clue.choices.reduce((sum, one) => sum + (one.x === x) + (one.y === y) + [one.x, one.y].includes(x) + [one.x, one.y].includes(y), 0), most = Math.max(...clue.choices.map(like)), alike = clue.choices.filter((place) => like(place) === most);
+                many++;
+                told += alike.some((place) => isRight(clue, place)) / alike.length;
             }
         }
     }
     assert.deepEqual([...first].sort(), [0, 1, 2, 3], 'the right one stands in every place');
+    assert.ok(told / many < 0.65, `the one most like the others is right in ${Math.round((100 * told) / many)} of 100`);
 });
 
 test('lines come from grade 8: the treasure lies on the line at the x that is named', () => {

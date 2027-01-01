@@ -91,12 +91,13 @@ const exchanged = ({ x, y }) => ({ x: y, y: x });
 /**
  * What a child may read instead of `at`, the telling mistakes first: the two numbers exchanged; where the map has numbers
  * below zero, a sign turned; then a place one line off. All lie on the map – a number the map does not have is no choice.
+ * Each of these slips comes beside `at` and, as often, beside the exchanged place: else the one most like the others were the right one.
  */
 function misreadings(random, grid, at) {
     const signs = grid.fromX < 0 || grid.fromY < 0 ? shuffled(random, [{ x: -at.x, y: at.y }, { x: at.x, y: -at.y }, { x: -at.x, y: -at.y }]) : [];
     const beside = shuffled(random, [[1, 0], [-1, 0], [0, 1], [0, -1]]).map(([dx, dy]) => ({ x: at.x + dx, y: at.y + dy }));
     const wrong = [];
-    for (const place of [exchanged(at), ...signs, ...beside]) {
+    for (const place of [exchanged(at), ...[...signs, ...beside].flatMap((place) => shuffled(random, [place, exchanged(place)]))]) {
         if (onMap(grid, place) && !same(place, at) && !wrong.some((other) => same(other, place))) wrong.push(place);
     }
     return wrong.slice(0, integer(random, FEWEST, MOST) - 1);
