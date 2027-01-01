@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { PLACES, STAGE } from '../src/data/meetings.js';
+import { SCENES, paintingsNamed } from '../src/data/scenes.js';
 import { wayRound } from '../src/encounter/room.js';
 import { hangRelief, reliefMesh, unpackLayer } from '../src/scene3d/relief.js';
 import { groundUnder, reachOn } from '../src/scene3d/under.js';
@@ -42,17 +43,19 @@ function groundOf(name, largest = false) {
 // These are hung level: their painted ground does not lie in the plane where the dragon meets the child, so there it still floats.
 // A painting that is cut anew (scripts/cut-places.py) may leave this list; none may join it.
 const TILTED = [];
+// the paintings of a place and the windows they are seen in: one that is alone in every window
+const seenIn = (id) => (SCENES[id].wide?.alone ? Object.values(WINDOWS).map((window) => [`${id}-wide`, window]) : paintingsNamed(id).map((name) => [name, name === id ? WINDOWS.phone : WINDOWS.wide]));
 const STEP = 0.1, RISE = 0.2; // how fine a way is walked, and how much the ground may rise or fall in one such step: more is a ledge
 
 test('in every meeting place the dragon has ground under its feet on all its ways, and no ledge in them', () => {
     let walked = 0;
-    for (const [id, place] of Object.entries(PLACES)) for (const name of place.wide ? [id, `${id}-wide`] : [id]) for (const largest of [false, true]) {
+    for (const id of Object.keys(PLACES)) for (const [name, window] of seenIn(id)) for (const largest of [false, true]) {
         if (!existsSync(new URL(`../public/art/deep/${name}.json`, import.meta.url))) continue; // no painting with depth: its floor is level
         const ground = groundOf(name, largest);
         if (Math.abs(ground.heightAt(0, 0) ?? 1) > LEVEL) { assert.ok(TILTED.includes(name), `${name}: its painted ground lies ${ground.heightAt(0, 0)?.toFixed(2)} from where the dragon meets the child`); continue; }
         const front = [0, 0, 0], far = reachOn(ground, front, STAGE.far);
         assert.ok(far[2] < -4, `${name}: it can run off only to ${far[2].toFixed(1)}`);
-        const { around, hiding, things, spots } = stand(id, name === id ? WINDOWS.phone : WINDOWS.wide, true);
+        const { around, hiding, things, spots } = stand(id, window, true);
         // every thing that stands there stands on ground
         things.forEach((thing, n) => { if (spots[n] && thing.role !== 'edge') assert.ok(ground.heightAt(spots[n].x, spots[n].z) !== null, `${name}: ${thing.art} at ${spots[n].x.toFixed(1)}, ${spots[n].z.toFixed(1)} has no ground under it`); });
         // the ways it goes (encounter/roam.js): out of the back and out of a hide to the child, off to the back and into a hide, between the hides

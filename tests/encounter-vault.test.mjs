@@ -56,12 +56,13 @@ test('every sky that gives way to the vault is known for the upright and for the
     const sizeOf = (name) => { const url = new URL(`../public/art/${name}.webp`, import.meta.url); assert.ok(existsSync(url), name); return packedSize(readFileSync(url).subarray(0, 32)); };
     sizeOf('encounter/vault');
     for (const [id, { sky, down, upright, wide }] of Object.entries(VAULT)) {
-        const [across, high] = sizeOf(`deep/${id}-behind`), [masked, low] = sizeOf(`encounter/sky-${sky}`);
+        const { alone } = SCENES[id].wide, name = alone ? '-wide' : ''; // one painting for every window
+        const [across, high] = sizeOf(`deep/${id}${name}-behind`), [masked, low] = sizeOf(`encounter/sky-${sky}${name}`);
         assert.ok(masked === across && Math.abs(low / high - down) < 1e-9, id);
         assert.ok(PLACES[id].wide, id);
         assert.equal(sizeOf(`encounter/sky-${sky}-wide`)[0], sizeOf(`deep/${id}-wide-behind`)[0], id);
-        sizeOf(`deep/${id}-near`); // it lies before the vault in the flat picture
-        for (const [from, to] of [upright, wide]) assert.ok(from >= 0 && to <= 1 && to > from, id);
+        if (!alone) sizeOf(`deep/${id}-near`); // it lies before the vault in the flat picture
+        for (const [from, to] of alone ? [wide] : [upright, wide]) assert.ok(from >= 0 && to <= 1 && to > from, id);
     }
     assert.ok(VAULT_SKY.every((tone) => /^#[0-9a-f]{6}$/.test(tone)) && VAULT_SKY.length === 2);
 });

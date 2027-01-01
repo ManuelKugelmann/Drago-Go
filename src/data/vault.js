@@ -7,6 +7,7 @@
 // What is not named here shows no sky: the wood, the pond under its waterfall, the ice cave. The land above the clouds is nothing but sky, nobody is met there on the map.
 export const VAULT = {
     meadow: { sky: 'meadow', down: 520 / 1344, upright: [0.27, 0.57], wide: [0, 1] },
+    'meadow-valley': { sky: 'meadow-valley', down: 552 / 1344, wide: [0, 1] }, // one painting for every window
     field: { sky: 'meadow', down: 520 / 1344, upright: [0.4, 0.7], wide: [0.14, 1] },
     river: { sky: 'meadow', down: 520 / 1344, upright: [0.33, 0.63], wide: [0, 0.86] },
     town: { sky: 'town', down: 400 / 1344, upright: [0.55, 0.85], wide: [0, 1] },
