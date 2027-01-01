@@ -13,6 +13,7 @@ import { closed } from '../../storage/learned.js';
 import { explained } from '../../tasks/question.js';
 import { TREASURE_FLAG, TREASURE_TEXT as TEXT } from '../../data/treasure.js';
 import { answered as counted } from '../counted.js';
+import { boxOf } from '../zoom.js';
 import { CLUES, NEEDED, bandFor, chapterOf, isRight, isWon, newRound, slip } from './rules.js';
 import { createBoard, fitOf } from './board.js';
 import { drawWhatFails, iconImage } from './icons.js';
@@ -43,7 +44,7 @@ export function start(stage, { friend, grade, random, say, nod, finish, count, t
     lined(Array(band.kind === 'way' ? Math.max(...band.legs) : band.lines > 0 ? 2 : 1).fill('\u00a0'));
     stage.append(screen);
     say(TEXT.first(NEEDED, CLUES));
-    $('.treasure-note').style.minHeight = `${$('.treasure-note').offsetHeight}px`;
+    $('.treasure-note').style.minHeight = `${boxOf($('.treasure-note')).height}px`; // not offsetHeight: that one is rounded, and the slip of the longest clue would be a part of a px higher than the others
     map.focus({ preventScroll: true }); // the arrow keys work at once
     const round = newRound({ grade, random, closed: closed(), fit: fitOf({ width: map.clientWidth, height: map.clientHeight }) });
 
