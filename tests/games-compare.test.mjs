@@ -65,6 +65,20 @@ test('no pair shows which is more number by number: it has to be worked out', ()
     for (const grade of GRADES) for (const pair of pairs(grade, 400)) assert.ok(!isPlain(pair.left, pair.right), `grade ${grade}: ${pair.left.text} | ${pair.right.text}`);
 });
 
+test('of two products the one with the largest factor is more about every second time: the more even one is no rule', () => {
+    const factors = ({ text }) => text.match(/^(\d+) · (\d+)$/)?.slice(1).map(Number);
+    for (const grade of [2, 3, 4, 5]) {
+        let both = 0, widest = 0;
+        for (const pair of pairs(grade, 1500)) {
+            const left = factors(pair.left), right = factors(pair.right);
+            if (!left || !right) continue;
+            both++;
+            if ((Math.max(...left) > Math.max(...right)) === (pair.larger === 'left')) widest++;
+        }
+        assert.ok(both > 200 && widest / both > 0.4 && widest / both < 0.6, `grade ${grade}: ${widest} of ${both}`);
+    }
+});
+
 test('the larger term is on both sides about equally often', () => {
     for (const grade of [1, 4, 7]) {
         const left = pairs(grade).filter((pair) => pair.larger === 'left').length;

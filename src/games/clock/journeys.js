@@ -43,8 +43,8 @@ export function journeyToRead(random, level, write, many) {
     const sign = random() < (level.back ?? 0) ? -1 : 1, end = day(start + sign * length);
     // what comes out when it is reckoned with a hundred minutes to the hour, the wrong way round, or an hour, half an hour or a little off
     const hundred = Math.floor(start / HOUR) * 100 + (start % HOUR) + sign * (Math.floor(length / HOUR) * 100 + (length % HOUR)), asDecimal = Math.floor(hundred / 100) * HOUR + Math.min(55, hundred % 100);
-    const wrong = [...new Set([asDecimal, ...shuffled(random, [start - sign * length, ...[HOUR, HOUR / 2, 10, STEP].flatMap((off) => [end + off, end - off])])].map(day))].filter((time) => (time - end) % (DAY / 2) !== 0);
-    // The first two fall short of the right time, seen from the clock. With them on offer every time the time farthest on was the right one in four of five; so it is drawn how many fall short (both-sides.js).
+    const wrong = [...new Set([asDecimal, ...shuffled(random, [start - sign * length, ...[HOUR, HOUR / 2, 10, STEP].flatMap((off) => [end + off, end - off])])].map(day))].filter((time) => [end, start].every((told) => (time - told) % (DAY / 2) !== 0)); // never the time the clock itself shows
+    // The two slips fall short of the right time, seen from the clock. With the first of them on offer every time, the time farthest on was the right one in four of five; so it is drawn how many fall short (both-sides.js).
     const short = (time) => sign * (((time - end + 1.5 * DAY) % DAY) - DAY / 2) < 0;
     const others = fromBothSides(wrong.filter(short), wrong.filter((time) => !short(time)), many - 1, integer(random, 0, many - 1));
     return {

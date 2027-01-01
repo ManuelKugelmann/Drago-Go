@@ -154,6 +154,7 @@ test('among the times on offer for a reckoned one, the right one stands at every
             const sign = item.ask.includes(' vor ') ? -1 : 1, on = (text) => ((sign * (minutes(text) - item.time) + 2160) % 1440) - 720; // minutes on from the clock, the way that is asked; the wrong way round lies behind it
             const at = item.choices.filter((each) => on(each) < on(item.answer)).length, row = (places[item.choices.length] ??= { sets: 0, at: [] });
             assert.equal(new Set(item.choices).size, item.choices.length, 'no time twice');
+            assert.ok(item.choices.every((each) => (minutes(each) - item.time) % 720 !== 0), `the time the clock shows is no answer: ${item.ask} ${item.choices.join(' ')}`);
             row.sets++;
             row.at[at] = (row.at[at] ?? 0) + 1;
         }
