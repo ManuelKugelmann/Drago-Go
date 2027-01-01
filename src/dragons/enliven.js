@@ -18,9 +18,10 @@ export function boxOver(compact) {
 /**
  * stands: [{ id, dragon, picture: its dragonImage(), alone in a box that is as large as it and is positioned, size: px of its side, options: as it was asked for, near: 0..1, asleep }]
  * -> { add(stand): one more, liveOf(id): { set, action, setsOff } as of mountDragon, or null as long as its still picture is seen, can(id): whether it will come alive, leave() }
+ * drawn: false where the device has too little to give for so many: they breathe as still pictures
  * It ends by itself once all their pictures have left the page.
  */
-export function enliven(stands = []) {
+export function enliven(stands = [], { drawn = true } = {}) {
     const ones = new Map(), entries = [], lively = createLively((id) => ones.get(id).seen); // id -> { picture, place: shares of its box, late: seconds, seen, live: its canvas once it is alive }
     let hung = false, gone = false;
     const watcher = new IntersectionObserver((news) => {
@@ -45,11 +46,12 @@ export function enliven(stands = []) {
     function add({ id, dragon, picture, size, options = {}, near = 0, asleep = false }) {
         if (gone) return; // whoever asked has waited too long
         const one = { picture, compact: Boolean(options.compact), late: ones.size * APART, seen: false, live: null, breathes: BREATHES[asleep ? 'asleep' : 'awake'] };
-        let itself = false;
         ones.set(id, one);
-        stillPainted(picture).finally(() => { itself = true; loop.wake(); });
-        watcher.observe(picture);
         breathe(picture, one, (one.compact ? COMPACT : SQUARE).floor);
+        if (!drawn) return;
+        let itself = false;
+        watcher.observe(picture);
+        stillPainted(picture).finally(() => { itself = true; loop.wake(); });
         entries.push({ id, dragon, size: size * boxOver(one.compact).high, options, key: id, near, asleep, ready: () => itself });
         lively.show(entries);
         loop.start();

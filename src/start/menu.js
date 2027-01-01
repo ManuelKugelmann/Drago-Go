@@ -1,6 +1,6 @@
 // What can be changed, behind the three dots of the start screen: name, school and class, how far the class is, languages; begin anew; and for whoever builds the game its own pages.
 // It is a page of the exercise book, like the first questions.
-import { NAMELESS } from '../data/players.js';
+import { NO_NAME } from '../data/players.js';
 import { beginAnew } from '../storage/anew.js';
 import { openAsking, wall } from '../storage/asking.js';
 import { className, schoolOf, validGrade } from '../storage/grade-value.js';
@@ -36,7 +36,7 @@ export async function openMenu({ workshop = false } = {}) {
         const grade = validGrade(await load('grade', null)), school = await ensureSchool(grade), subjects = grade && await ensureSubjects(grade), class_ = schoolOf(school);
         const learns = SWITCHES.filter(({ id }) => subjects?.[id]).map(({ name }) => name).join(' und ');
         const lines = [
-            ['name', 'Mein Name', currentName(getPlayers()) || NAMELESS],
+            ['name', 'Mein Name', currentName(getPlayers()) || NO_NAME],
             grade && ['class', class_.adult ? 'Meine Stufe' : 'Schule und Klasse', class_.adult ? className(school, grade) : `${class_.name}, ${className(school, grade)}`],
             grade && !class_.adult && ['topics', 'Wie weit seid ihr?', 'alle Themen'],
             grade >= CHOICE_FROM_GRADE && ['subjects', 'Sprachen', learns || 'nur Deutsch'],
