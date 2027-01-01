@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIELD, FIRST, LEAST, MOST, MOST_PLOTS, areaOf, caught, drawn, fits, freeId, placed, roundOf, touch, validPlots } from '../src/care/plots.js';
+import { FIELD, FIRST, LEAST, MOST, MOST_PLOTS, areaOf, caught, drawn, fits, freeId, placed, roundOf, touch, validPlots, within } from '../src/care/plots.js';
 
 const bed = (id, x, z, wide = 2, deep = 2, turn = 0) => ({ id, x, z, wide, deep, turn });
 const random = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -23,9 +23,9 @@ test('two beds touch where one sees it, at any angle', () => {
 test('what the finger draws has a size to reckon with and begins where the finger began', () => {
     assert.deepEqual(drawn('g', [0.1, 0.1], [3.2, 2.1]), { id: 'g', x: 1.5, z: 1, wide: 3, deep: 2, turn: 0 });
     assert.deepEqual(drawn('g', [3, 2], [0, 0]), { id: 'g', x: 1.5, z: 1, wide: 3, deep: 2, turn: 0 }, 'from the other corner the same bed');
-    const tap = drawn('g', [0, 0], [0.1, 0]), far = drawn('g', [-8, -6], [8, 6]);
+    const tap = drawn('g', [0, 0], [0.1, 0]), far = drawn('g', [-6, -7], [6, 7]);
     assert.deepEqual([tap.wide, tap.deep, far.wide, far.deep], [LEAST, LEAST, MOST.wide, MOST.deep]);
-    for (const one of [0.24, 1.26, 2.5]) assert.equal((drawn('g', [0, 0], [one, one]).wide * 2) % 1, 0);
+    for (const one of [0.24, 1.26, 2.5]) assert.equal(drawn('g', [0, 0], [one, one]).wide % 1, 0, 'whole metres');
 });
 
 test('half a turn is the same bed', () => {
@@ -67,4 +67,11 @@ test('area and way round', () => {
     assert.equal(areaOf(bed('a', 0, 0, 3, 2)), 6);
     assert.equal(roundOf(bed('a', 0, 0, 3, 2)), 10);
     assert.ok(FIELD.wide * FIELD.deep > MOST_PLOTS * 6, 'room for all of them');
+});
+
+test('a finger on a turned bed finds it, beside it finds nothing', () => {
+    const long = bed('a', 1, 1, 5, 1, 45);
+    assert.ok(within(long, [2.5, 2.5]));
+    assert.ok(!within(long, [2.5, -0.5]));
+    assert.ok(within(long, [2.5, 1.5], 0.4), 'with some air round it');
 });

@@ -1,14 +1,14 @@
 // The field as the child lays it out: beds of any size, anywhere, at any angle, on a field measured in metres. Pure. What grows in them stays in crops.js, by the id of the bed.
 // A plot: { id, x, z: its middle, metres from the middle of the field (x to the right, z towards the child), wide, deep: metres, turn: degrees }
 
-export const FIELD = { wide: 16, deep: 12 };
-/** Half a metre and fifteen degrees: the finger feels it as a soft catch, nothing of it is drawn. */
-export const STEP = 0.5, TURN = 15;
-export const LEAST = 1, MOST = { wide: 6, deep: 4 }, MOST_PLOTS = 12;
+export const FIELD = { wide: 12, deep: 14 };
+/** Where beds may lie, and at which angles: half a metre and fifteen degrees, which the finger feels as a soft catch; their sizes are whole metres, to reckon with. */
+export const STEP = 0.5, TURN = 15, METRE = 1;
+export const LEAST = 1, MOST = { wide: 5, deep: 4 }, MOST_PLOTS = 12;
 const AIR = 0.25; // metres between two beds, so that a dragon finds a place for its feet
 
 const near = (value, step) => Math.round(value / step) * step;
-const within = (value, least, most) => Math.max(least, Math.min(most, value));
+const held = (value, least, most) => Math.max(least, Math.min(most, value));
 /** Half a turn is the same bed again. -> -75 .. 90 */
 const turned = (turn) => { const one = ((near(turn, TURN) % 180) + 180) % 180; return one > 90 ? one - 180 : one; };
 
@@ -33,19 +33,19 @@ export const fits = (plots, plot) => inField(plot) && plots.every((other) => oth
 
 /** A plot on the soft grid, of a size that is allowed. */
 export const caught = ({ id, x, z, wide, deep, turn = 0 }) => ({
-    id, x: near(x, STEP / 2), z: near(z, STEP / 2), wide: within(near(wide, STEP), LEAST, MOST.wide), deep: within(near(deep, STEP), LEAST, MOST.deep), turn: turned(turn),
+    id, x: near(x, STEP / 2), z: near(z, STEP / 2), wide: held(near(wide, METRE), LEAST, MOST.wide), deep: held(near(deep, METRE), LEAST, MOST.deep), turn: turned(turn),
 });
 
 /** What the finger has drawn from one corner to the other. */
 export function drawn(id, [ax, az], [bx, bz]) {
-    const size = { wide: within(near(Math.abs(bx - ax), STEP), LEAST, MOST.wide), deep: within(near(Math.abs(bz - az), STEP), LEAST, MOST.deep) };
+    const size = { wide: held(near(Math.abs(bx - ax), METRE), LEAST, MOST.wide), deep: held(near(Math.abs(bz - az), METRE), LEAST, MOST.deep) };
     return { id, x: near(ax, STEP) + (Math.sign(bx - ax) || 1) * size.wide / 2, z: near(az, STEP) + (Math.sign(bz - az) || 1) * size.deep / 2, ...size, turn: 0 };
 }
 
 /** The nearest place where it fits, looked for in rings round where it was put; null: the field is full. */
 export function placed(plots, plot) {
     const at = caught(plot);
-    for (let far = 0; far <= FIELD.wide; far += STEP / 2) {
+    for (let far = 0; far <= FIELD.deep; far += STEP / 2) {
         const many = far ? Math.ceil((2 * Math.PI * far) / STEP) : 1;
         const ring = Array.from({ length: many }, (_, i) => caught({ ...at, x: at.x + far * Math.cos((i / many) * 2 * Math.PI), z: at.z + far * Math.sin((i / many) * 2 * Math.PI) }));
         const free = ring.filter((one) => fits(plots, one)).sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0];
@@ -56,8 +56,8 @@ export function placed(plots, plot) {
 
 /** Where the six beds of a farm lie that was never laid out: about where they have always been. */
 export const FIRST = [
-    { id: 'a', x: -4, z: -0.5, wide: 2.5, deep: 1.5, turn: 0 }, { id: 'b', x: 0, z: -0.75, wide: 3, deep: 1.5, turn: 0 }, { id: 'c', x: -3.5, z: 3, wide: 3, deep: 1.5, turn: 0 },
-    { id: 'd', x: 0.25, z: 3, wide: 2, deep: 2, turn: 0 }, { id: 'e', x: 4, z: -0.5, wide: 2.5, deep: 2, turn: -15 }, { id: 'f', x: 4, z: 3, wide: 3, deep: 1.5, turn: 15 },
+    { id: 'a', x: -3.75, z: -4.5, wide: 3, deep: 2, turn: 0 }, { id: 'b', x: 0.5, z: -5, wide: 3, deep: 2, turn: -15 }, { id: 'c', x: -3.5, z: -0.5, wide: 4, deep: 2, turn: 15 },
+    { id: 'd', x: 1, z: -1.5, wide: 2, deep: 2, turn: 0 }, { id: 'e', x: 4, z: -3, wide: 2, deep: 3, turn: 15 }, { id: 'f', x: 3.5, z: 2, wide: 3, deep: 2, turn: -15 },
 ];
 const IDS = Array.from({ length: MOST_PLOTS }, (_, i) => String.fromCharCode(97 + i)); // a .. l
 /** An id nobody has, or null: there are as many beds as there may be. */
@@ -75,3 +75,9 @@ export function validPlots(value) {
 
 export const areaOf = ({ wide, deep }) => wide * deep;
 export const roundOf = ({ wide, deep }) => 2 * (wide + deep);
+
+/** Whether a place of the field lies in the bed. more: as for cornersOf */
+export function within({ x, z, wide, deep, turn }, [px, pz], more = 0) {
+    const angle = (turn * Math.PI) / 180, [dx, dz] = [px - x, pz - z];
+    return Math.abs(dx * Math.cos(angle) + dz * Math.sin(angle)) <= wide / 2 + more && Math.abs(dz * Math.cos(angle) - dx * Math.sin(angle)) <= deep / 2 + more;
+}
