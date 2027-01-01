@@ -148,7 +148,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         const { left, top } = node.getBoundingClientRect(), other = homes.at(clientX - left, clientY - top, CLOSE);
         if (other !== null && other !== guest?.id) onPick(other); else onLeave();
     }
-    canvas.addEventListener('click', (event) => { if (partner) beside(event); else clearing?.rest(); });
+    canvas.addEventListener('click', (event) => { if (partner) beside(event); else if (!clearing?.meant(event)) clearing?.rest(); });
 
     const lookAt = (next) => { look = next; back = null; moved = performance.now(); shift(); loop.wake(); };
     const letGrip = gripPicture(node, {
@@ -208,7 +208,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
             await there;
         },
         async come({ friend, kind, look, onWish, onTie, stays = false, from = null }) {
-            clearing?.rest();
+            await clearing?.rest(friend.id); // who helps just now comes from its place
             if (partner) await go(INSIDE); // who was here goes home first
             sendAway();
             const own = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, home = from ? { at: from, tall: METRE, nest: null } : own, bow = homes.bowOf(friend.id, clearing?.solids() ?? [], home);

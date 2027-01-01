@@ -9,9 +9,9 @@ import { upright } from '../../space/solids.js';
 import { calm } from '../../calm.js';
 import { pause, toRead } from '../../pause.js';
 import { element } from '../dom.js';
-import { createDigger } from './digger.js';
 import { INSIDE } from './flight.js';
 import { createHatchling } from './hatchling.js';
+import { createHelper } from './helper.js';
 import { METRE } from './room.js';
 
 const ID = 'egg', LEAST = 64, STEP = 6; // px: what a finger finds; in such steps the button follows when somebody leans
@@ -33,9 +33,9 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
     holder.append(button);
     node.append(holder);
     const purse = createPurse({ host: node, sign: name });
-    let have = materials, shell = null, digger = null, hatchling = null, over = false, wanted = false, told = false, news = null, rest = null, off = '';
+    let have = materials, shell = null, hatchling = null, over = false, wanted = false, told = false, news = null, rest = null, off = '';
     let gave = -99, mistFrom = 0, mistGone = -99, opened = null, near = false, painted = '', dark = 0;
-    const now = () => performance.now() / 1000, state = () => warmth() ?? { embers: 0, step: 0, glow: 0, missing: 1, lost: 0 };
+    const helper = who && createHelper({ node, stage, homes, who }), now = () => performance.now() / 1000, state = () => warmth() ?? { embers: 0, step: 0, glow: 0, missing: 1, lost: 0 };
     purse.show(have);
     mistFrom = state().missing ? Math.min(1, MIST.from + 0.1 * state().lost) : 0;
     dark = Math.min(1, state().lost / DARKEST);
@@ -44,8 +44,8 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
     const ask = createAsk({
         host: node, subject: who?.friend.subject ?? 'maths', grade, own: question,
         async onAnswer(_, right) {
-            if (!right) { digger?.think(); missed(); return; }
-            digger?.leap();
+            if (!right) { helper.now()?.think(); missed(); return; }
+            helper.now()?.leap();
             const before = state().step, given = await give();
             if (over) return;
             have = given.materials;
@@ -57,22 +57,15 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
         done: () => again(),
     });
     /** Where the dragon is that asks; the egg beside it stays in sight. */
-    const beside = () => { const egg = place.box(), half = (egg.height * SHAPE) / 2, { x, y, height } = digger?.box() ?? egg; return { x, y, height: Math.max(height, y - egg.y + egg.height), keep: [egg.x - half, egg.x + half] }; };
+    const beside = () => { const egg = place.box(), half = (egg.height * SHAPE) / 2, { x, y, height } = helper?.now()?.box() ?? egg; return { x, y, height: Math.max(height, y - egg.y + egg.height), keep: [egg.x - half, egg.x + half] }; };
     const offer = (text, ways = []) => ask.offer(text, ways, { ...beside(), top: head() });
 
-    function come() {
-        if (digger) return digger;
-        const home = homes.placeOf(who.friend.id);
-        digger = createDigger({ node, stage, friend: who.friend, look: who.look, from: home });
-        if (digger && home) stage.hide(who.friend.id);
-        return digger;
-    }
     async function pick() {
         if (wanted || opened !== null) return;
         if (!who) { onQuiet(); return; }
         wanted = true;
         if (state().lost && !told) { told = true; news = EGG_TEXT.lost; }
-        await come()?.goAt(asks, asks[0] > spot.at[0] ? 1 : -1);
+        await helper.come()?.goAt(asks, asks[0] > spot.at[0] ? 1 : -1);
         if (wanted && !over) again();
     }
     function again() {
@@ -80,7 +73,7 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
         if (news) { offer(news); pause(node, toRead(news), again); news = null; return; } // a new crack is looked at first
         if (!state().missing) { hatch(); return; }
         if (have.crystal >= 1) { ask.open(ID); ask.place(beside(), head()); return; }
-        offer(EGG_TEXT.none, [{ text: EGG_TEXT.game, act: () => { rests(); onPlay(); } }, { text: EGG_TEXT.later, act: rests }]);
+        offer(EGG_TEXT.none, [{ text: EGG_TEXT.game, act: () => { rests(); onPlay(); } }, { text: EGG_TEXT.later, act: () => rests() }]);
     }
     function hatch() {
         if (opened !== null) return;
@@ -92,12 +85,11 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
         near = true;
         watch(nest);
     }
-    function rests() {
+    function rests(called) {
         wanted = false;
         ask.close();
-        digger?.drop();
-        if (digger) stage.hide(null);
-        digger = null;
+        const home = helper?.rest();
+        return called && called === who?.friend.id ? home : undefined;
     }
 
     function place() {
@@ -112,7 +104,7 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
     /** The picture of the egg stands with the egg's foot at its place. */
     const stands = (key, picture, nearer) => stage.stand(key, picture, { at: [spot.at[0], spot.at[1], spot.at[2] + nearer], width: (VIEW.wide / VIEW.egg) * high, height: (VIEW.high / VIEW.egg) * high, below: 1 - VIEW.foot[1] / VIEW.high, live: true });
     function paint(ms) {
-        digger?.paint(ms);
+        helper?.paint(ms);
         if (!shell) return;
         const seconds = ms / 1000, { glow, step } = state(), open = opened === null ? null : opening(seconds - opened), since = seconds - gave;
         const mist = mistGone > 0 ? mistFrom * Math.max(0, 1 - (seconds - mistGone) / MIST.goes) : mistFrom;
@@ -150,14 +142,16 @@ export function createEgg({ node, stage, homes, name, head, watch, who, grade, m
             if (next !== off) button.style.translate = off = next;
         },
         rest: rests,
+        meant: (event) => Boolean(helper?.meant(event)),
         asks: () => wanted || (opened !== null && opened > 0),
         come() { pick(); },
         solids: () => [upright(spot.at, (high * SHAPE) / 2, high)],
         first: () => (wanted ? null : button),
-        pause(on) { digger?.pause(on); hatchling?.pause(on); },
+        pause(on) { helper?.pause(on); hatchling?.pause(on); },
         drop() {
             over = true;
             rests();
+            helper?.drop();
             ask.drop();
             purse.drop();
             hatchling?.drop();
