@@ -17,6 +17,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from bare_crowns import leafless
 from by_example import painted
 from land import HIGH, HORIZON, LENS, SLOPE, WIDE, Land, nearness, step
 from snow_faces import LEVEL, grain
@@ -268,7 +269,13 @@ def save(name, rgb, land, near, sky, trodden):
         kept.append(path)
     keep(Image.fromarray(np.uint8(np.round(rgb))), deep / f'meadow-{name}-wide-behind.webp', quality=74)
     keep(faded(rgb, land, trodden), deep / f'meadow-{name}-wide-behind-bare.webp', quality=60, alpha_quality=40)
-    keep(faces_of(rgb, land, near, sky), deep / f'meadow-{name}-wide-behind-shape.webp', quality=70)
+    bare = leafless(rgb, name)
+    if bare:                                                                                       # in snow the trees are always bare: it lies as on them
+        winter, over, (left, top, wide, high) = bare
+        piece = np.s_[top:top + high, left:left + wide]
+        keep(Image.fromarray(np.uint8(np.dstack([np.where(over[piece][..., None] > 0, winter[piece], 0), over[piece] * 255]).round())), deep / f'meadow-{name}-wide-behind-boughs.webp', quality=70, alpha_quality=40)
+        print('BOUGHS', (left, top), 'of', (wide, high))
+    keep(faces_of(bare[0] if bare else rgb, land, near, sky), deep / f'meadow-{name}-wide-behind-shape.webp', quality=70)
     down = int(np.flatnonzero((sky > 0.02).any(1)).max() + 9) // 8 * 8
     keep(Image.fromarray(np.dstack([np.zeros((down, WIDE, 3), np.uint8), np.uint8(sky[:down] * 255)])), ART / 'encounter' / f'sky-meadow-{name}-wide.webp', quality=60, alpha_quality=70)
     numbers = deep / f'meadow-{name}-wide.json'

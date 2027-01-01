@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { paleAt } from '../src/encounter/pale.js';
-import { BARE, PICKED } from '../src/data/meetings.js';
-import { blossomsOf, fadedIn, goneOf } from '../src/encounter/blossoms.js';
+import { BARE, BOUGHS, PICKED } from '../src/data/meetings.js';
+import { blossomsOf, fadedIn, goneOf, leaflessIn } from '../src/encounter/blossoms.js';
 import { SUMMER } from '../src/map/three/seasons.js';
 import { packedSize } from '../src/packed-size.js';
 
@@ -22,6 +22,19 @@ test('what lies over the blossoms is as large as its painting, and small to fetc
         const cover = packed(`${art}-bare`);
         assert.deepEqual(packedSize(cover), packedSize(packed(art)), art);
         assert.ok(cover.length < 200 * 1024, `${art}: ${Math.round(cover.length / 1024)} KB`);
+    }
+});
+
+test('painted trees keep their leaves while they turn and are bare in winter and under snow', () => {
+    assert.deepEqual([SUMMER, [0, 1, 0, 0], [0, 0.3, 0.7, 0], [0, 0, 1, 0]].map((season) => leaflessIn({ light: dry, season })), [0, 0, 0.7, 1]);
+    assert.equal(leaflessIn({ light: { white: 1 }, season: [0, 1, 0, 0] }), 1);
+});
+
+test('the bare trees lie in their painting, as large as they are drawn', () => {
+    for (const [art, [left, top, wide, high]] of Object.entries(BOUGHS)) {
+        const [width, height] = packedSize(packed(art));
+        assert.deepEqual(packedSize(packed(`${art}-boughs`)), [wide, high], art);
+        assert.ok(left >= 0 && top >= 0 && left + wide <= width && top + high <= height, art);
     }
 });
 

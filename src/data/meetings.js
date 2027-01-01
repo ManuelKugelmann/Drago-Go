@@ -56,6 +56,8 @@ export const PAST_BLOOM = { ...Object.fromEntries(Object.keys(IN_SNOW).filter((a
 export const LEAFLESS = { 'sprites/tree-oak': 'sprites/tree-oak-bare' };
 /** Paintings with blossoms in them: from autumn on the picture of the same name and `-bare` lies over those (encounter/blossoms.js, scripts/after-bloom.py, after-lilies.py). */
 export const BARE = [...['meadow-wide', 'meadow-valley-wide', 'meadow-trees-wide', 'meadow-peaks-wide', 'mountain-wide', 'river-wide', 'town-wide', 'town', 'field-wide', 'field', 'water-wide'].map((name) => `deep/${name}-behind`), 'deep/water-near', 'deep/water-wide-near'];
+/** Paintings with trees that stand bare in winter: where in them the picture of the same name and `-boughs` lies then, [left, top, width, height] in points of the painting (scripts/build-meadows.py writes and tells it). */
+export const BOUGHS = { 'deep/meadow-trees-wide-behind': [784, 408, 928, 256] };
 const NEAREST = [[76, 1164, 34], [142, 1192, 32], [66, 1247, 38], [165, 1239, 30], [525, 1206, 32], [657, 1186, 29], [714, 1161, 34], [619, 1241, 36], [696, 1258, 38]];
 /** Blossoms that are cut out for themselves in a near layer, circles in points of the picture [x, y, how far]: they are taken out, the meadow goes on behind them. What is in BARE, too, has something else in the same circles: pads and stems where water lilies were. */
 export const PICKED = {
