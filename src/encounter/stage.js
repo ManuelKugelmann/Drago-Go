@@ -2,7 +2,7 @@
 // dragon among them. The view never turns; the eye only moves a little to the sides, so near things pass far ones.
 import { artPath } from '../art.js';
 import { LIGHTS } from '../data/light.js';
-import { FORMS, PAINTED_SUN, PLACES, REEDS, STAGE, STRAW } from '../data/meetings.js';
+import { BEARS_BERRIES, FORMS, PAINTED_SUN, PLACES, REEDS, STAGE, STRAW } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { VAULT_SKY } from '../data/vault.js';
 import { fidelity } from '../fidelity.js';
@@ -89,7 +89,8 @@ const shaded = ([r, g, b, faded = 0], [red, green, blue]) => [r * red, g * green
  *   painted(now, glows)     to be called whenever the dragon has painted itself: draws the picture; glows: what shines on the dragon (dragons/canvas.js)
  *   lights()                what shines near the dragon right now, as dragons/canvas.js wants it
  *   moving()                it is on its way
- *   where()                 the dragon on the screen: { x, y of its feet, height }, px
+ *   where()                 the dragon on the screen: { x, y of its feet, height }, px, and z: how far back it stands
+ *   bushes()                the berry bushes of the place: [{ picture, z, left, top, width, height }] where each picture lies in the place at rest, px
  *   lay(buttons)            the things it wishes for stand in the place, each where its button lies
  *   leave()
  * }
@@ -191,7 +192,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     const blank = SHOWS_BODIES && Object.assign(document.createElement('canvas'), { width: 2, height: 2 });
     if (blank) { const ctx = blank.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 2, 2); }
     const body = dragonBody(extentsOf(growth, pose), TALL), stance = extentsOf(growth, pose).rump * TALL * STANCE, roomIn = rememberedRoom(body);
-    let inWay = [];
+    let inWay = [], berried = []; // berried: the berry bushes as they stand: { at, width, height, below, picture }
     /** Where the ground carries nothing a flat stone lies under a hiding place, too. -> it, as slabMesh says */
     function restOn([x, , z], i) {
         const slab = layRest(i, restAt(x, z - Math.max(0, restAt(x, z).front - (place.hides[i].z - REST.behind))));
@@ -217,11 +218,13 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         inWay = room.around; // not the stones: it stands on them
         if (blank) stage.mesh('bodies', shownMesh([...fixed, ...feet, ...room.bodies, ...room.hiding.flatMap((spot) => posed(body, spot, spot[0] < 0 ? 0 : Math.PI))]), blank, { soft: true });
         let stands = 0;
+        berried = [];
         for (const [index, card] of cards.entries()) {
             const picture = seen(card), wish = wishes[index], spot = wish && room.spots[stands++];
             if (!picture || !spot || (card.role === 'edge' && coversFeet(card.art, spot, wish.wide, back))) { for (const key of ['shadow', 'card', 'drift']) stage.remove(`${key}${index}`); continue; }
             const width = wish.wide, { x, z } = spot, pale = Math.max(z < HAZE.from ? Math.min(HAZE.most, (HAZE.from - z) * 0.08) : 0, sight ? Math.max(0, (back - z - sight.near) / (sight.far - sight.near)) : 0);
             const at = [x, standsAt([...slabs, ...rests], x, z) || lowestUnder(ground, card.art, spot, width), z], { shade, takes, sheet } = rootedIn(card.art, card.height), toned = card.shade ?? card.tone, shadow = shade && shadowSheet({ at, width, height: card.height, sun: light.sun, shade, tone: dark });
+            if (BEARS_BERRIES.includes(card.art)) berried.push({ at, width, height: card.height, below: card.below ?? sheet.below ?? 0, picture });
             if (shadow) stage.sheet(`shadow${index}`, { ...shadow, at: [shadow.at[0], at[1], shadow.at[2]], lies: onStone(x, z) });
             stage.sheet(`card${index}`, { ...sheet, ...(card.below && { below: card.below }), at, width, height: card.height, picture, onTop: true, haze: [...(sight?.color ?? air), Math.min(1, pale)], tufts: place.tufts && !winter && !card.wet, form: formOf.get(card.art), outside: !winter, grown: EXTENTS[card.art]?.grows ? (STRAW.includes(card.art) ? 'grass' : 'leaves') : null, light: takes && !winter ? shaded(light.place, tintTo(nowOf(backdrop.toneAt(x, z)), nowOf(footOf.get(card.art)), takes)) : toned && shaded(light.place, toned) });
             // what the wind has blown up against its foot
@@ -292,6 +295,11 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     if (!await stage.ready()) { leave(); return null; } // the graphics card has taken everything: the first picture makes nobody wait
     backdrop.handedOver(); // so the page need not hold the painting too
     const atRest = () => { const { window, back: near } = change?.to ?? shown; return windowCamera({ eye: [0, up, back * near], window, near: 0.1, far: 100 }); };
+    /** Something that stands at `on` and is so high, in the place at rest: the middle of its foot and its height, px, and how far back it stands. */
+    const seenAtRest = (on, high) => {
+        const rest = atRest(), feet = project(rest, on), head = project(rest, [on[0], on[1] + high, on[2]]), y = (value) => ((1 - value) / 2) * canvas.clientHeight;
+        return { x: ((feet.x + 1) / 2) * canvas.clientWidth, y: y(feet.y), height: y(feet.y) - y(head.y), z: on[2] };
+    };
 
     return {
         show(canvasNow, floor) { dragon = canvasNow; below = 1 - floor; },
@@ -387,12 +395,8 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
         moving: () => !!walk,
         /** The things in front of it (scene3d/props.js). */
         lay(buttons) { props.lay(buttons, atRest()); },
-        where() {
-            const rest = atRest();
-            const on = stood(at), feet = project(rest, on), head = project(rest, [on[0], on[1] + TALL, on[2]]);
-            const y = (value) => ((1 - value) / 2) * canvas.clientHeight;
-            return { x: ((feet.x + 1) / 2) * canvas.clientWidth, y: y(feet.y), height: y(feet.y) - y(head.y) };
-        },
+        where: () => seenAtRest(stood(at), TALL),
+        bushes: () => berried.map(({ at: foot, width, height, below: sunk, picture }) => { const { x, y, height: high, z } = seenAtRest(foot, height), wide = (high * width) / height; return { picture, z, left: x - wide / 2, top: y - high * (1 - sunk), width: wide, height: high }; }),
         leave,
     };
 }

@@ -40,6 +40,8 @@ const WOODS = [0.62, 0.68, 0.7], GLADE = [0.86, 0.82, 0.68]; // GLADE: where the
 // tone: the same as long as no snow lies there, which would take on that colour: things of the forest, grass between the walls of the town as dull as the leaves on them, bush and grass of the mountain as warm as its slopes.
 const ALLEY = [0.92, 0.78, 0.88], SLOPE = [1.06, 0.95, 0.74];
 const SNOW_BUSH = 'adventure/snow-bush'; // the berry bush with snow on it; its picture is a square with sky above, so it is taller for the same bush
+/** The things with berries on them: touched, they are the basket (encounter/bush.js). */
+export const BEARS_BERRIES = ['encounter/berry-bush', 'encounter/berry-tub', 'encounter/berry-tub-snow', SNOW_BUSH];
 /** What stands there instead while snow lies; null: it has withered or is harvested. taller: how much higher its picture is. On all the rest snow is laid (kit/snow.js). */
 export const IN_SNOW = {
     ...Object.fromEntries(['encounter/flowers', 'encounter/poppies', 'encounter/barley-low', 'garden/plant-1', 'garden/plant-2', 'garden/plant-3', 'garden/plant-4'].map((art) => [art, null])),
