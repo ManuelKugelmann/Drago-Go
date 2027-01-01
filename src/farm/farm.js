@@ -30,6 +30,7 @@ import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { natureQuestion } from '../tasks/nature.js';
 import { heldNumbers } from '../tasks/question.js';
+import { basketLine } from './basket.js';
 import { showWork } from './effects.js';
 import { flatBed } from './flat.js';
 import { bubbleAt, loweredTo, MOUTH } from './bubble.js';
@@ -70,6 +71,13 @@ export async function openFarm({ friend, grade }) {
             button.dataset.bed = id;
             button.addEventListener('click', () => tapped(id));
             beds.append(button);
+            return [id, button];
+        }));
+        const things = new Map(Object.entries({ well: ['Brunnen', toWell], basket: ['Korb', tellBasket] }).map(([id, [name, act]]) => {
+            const button = Object.assign(element('button', 'farm-bed'), { type: 'button', hidden: true });
+            button.setAttribute('aria-label', name);
+            button.addEventListener('click', act);
+            beds.prepend(button); // under the beds
             return [id, button];
         }));
         const sites = new Map(Object.keys(BUILDS).map((id) => {
@@ -143,6 +151,7 @@ export async function openFarm({ friend, grade }) {
         function lay() {
             if (!place) return;
             for (const [id, button] of [...buttons, ...(yard.hidden ? [] : sites)]) { const { x, y, width, height } = place.boxOf(id); button.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`; }
+            for (const [id, button] of things) { const { x, y, width, height } = place.thingBox(id); button.style.cssText = `left:${x}px;top:${y}px;width:${width}px;height:${height}px`; button.hidden = false; }
             place.stand(place.dragonAt(here));
             spot.style.width = `${canvasWide(Math.max(...[...BEDS, ...sites.keys()].map((id) => place.dragonAt(id).tall)))}px`; // as large as it is anywhere here: it stays the same when it walks
             point();
@@ -170,7 +179,7 @@ export async function openFarm({ friend, grade }) {
             screen.style.setProperty('--bubble-wide', `${at.width}px`);
             screen.style.setProperty(at.side ? '--mouth' : '--tail', `${at.side ? at.mouth : at.tail}px`);
             says.style.top = '';
-            if (place && !says.hidden && !at.side && !place.rear(here)) { const { y, tall } = place.dragonAt(here); says.style.top = `${loweredTo(says.offsetTop, y - MOUTH[1] * tall, says.offsetHeight)}px`; }
+            if (place && !says.hidden && !at.side && !place.rear(here)) { const { y, tall } = place.dragonAt(here); const hidden = BEDS.map((id) => place.boxOf(id)).filter((bed) => bed.x < at.left + at.width && bed.x + bed.width > at.left); says.style.top = `${loweredTo(says.offsetTop, y - MOUTH[1] * tall, says.offsetHeight, hidden)}px`; }
             says.classList.toggle('above', Boolean(at.side) && at.mouth > says.offsetTop + says.offsetHeight); // one short line ends higher than the mouth: its tip points down to it
             balloon.again();
         }
@@ -192,6 +201,20 @@ export async function openFarm({ friend, grade }) {
             quiet();
             await goTo(id);
             if (chosen === id && !over) open(id);
+        }
+        /** Somebody touches the well: it goes to the bed that is thirsty, where water is drawn first. */
+        function toWell() {
+            const [dry] = thirsty(farm, now());
+            if (dry) return tapped(dry);
+            hand.stop();
+            chosen = null;
+            say(FARM.well);
+        }
+        async function tellBasket() {
+            hand.stop();
+            chosen = null;
+            const [food, treats] = await Promise.all([load('food', START_FOOD), load('treats', {})]);
+            if (chosen === null && !over) say(basketLine(food, treats));
         }
         /** What there is to do at this bed. */
         async function open(id) {

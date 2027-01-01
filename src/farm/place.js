@@ -23,8 +23,9 @@ import { signOf } from './stake.js';
 import { LIT, TUFT, TURF, turfRow } from './turf.js';
 import { WALL_ARTS, layWalls, stonesOf } from './walls.js';
 
-const EARTH = { dry: [1.12, 1.12, 1.1], wet: [0.72, 0.68, 0.7] }, UNDUG = { heap: 0.2, part: 0.86 }; // colours over the painted earth; the earth of a bed that is not cleared yet: shares of its heap and size
+const EARTH = { dry: [1.12, 1.12, 1.1], wet: [0.72, 0.68, 0.7] }, UNDUG = { heap: 0.2, part: 0.86 }, STONES = 0.4; // colours over the painted earth; the earth of a bed that is not cleared yet: shares of its heap and size; how high what lies on it stands, units
 const EDGE = { art: 'farm/edging', tall: 0.36 }, NET = 0.36, GRASS = 0.3; // pictures of field stones, units high; how fine the net of the ground is; how high the grass round a bed stands
+const WELL = 'farm/well'; // of FIELD_PLANTS
 const FINGER = 48, LOW_PX = 480, SPROUT = 0.42; // px; units high
 const RISING_MS = 900, SPRING_MS = 720, APART_MS = 45, SETTLED_MS = GONE_AFTER * 1000 + 60; // a plant shoots up, one after the other; until everything at a bed stands still again
 const LOOKS = { whole: '', cracked: '-cracked', gone: '-rest' };
@@ -55,6 +56,7 @@ const ARTS = [...WALL_ARTS, 'farm/soil', 'farm/soil-hard', PATH.art, ...TURF, ED
  *   dragonAt(id)           where the dragon stands when it works there, px, as for stand(); null: beside the first bed, before anything is chosen
  *   go(from, to, tells)    it goes there; resolves when it has come
  *   basket()               where the basket stands, px: { x, y }
+ *   thingBox(id)           what else is there to be touched, 'well' or 'basket', on the screen, px: { x, y, width, height }
  *   seenFrom(), painted(now) */
 export async function createFarmPlace(canvas, { light, lost, rubble = [], bees = false, turned }) {
     const looks = new Map(), springs = new Map(), struck = new Map(); // bed -> what is seen there; bed -> when its plants began to shoot up; bed -> id of the piece that was struck then
@@ -175,8 +177,14 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
                 return { x: foot.x - wide / 2, y: foot.y - Math.max(FINGER, tall), width: wide, height: Math.max(FINGER, tall) };
             }
             const bed = at.beds.get(id), { left, right, back, front } = roomOf(bed, bed.seed), middle = (left + right) / 2, low = place.land.pxOf([middle, height(middle, front), front]), top = place.land.pxOf([middle, height(middle, back) + bed.high, back]);
-            const wide = Math.max(FINGER, (right - left) * low.unit), tall = Math.max(FINGER, low.y - top.y);
+            const wide = Math.max(FINGER, (right - left) * low.unit), tall = Math.max(FINGER, low.y - top.y + (looks.get(id)?.stage === 'stones' ? STONES * low.unit : 0));
             return { x: low.x - wide / 2, y: low.y - tall, width: wide, height: tall };
+        },
+        thingBox(id) {
+            const plant = FIELD_PLANTS.find(({ art }) => art === WELL), { x, z } = canvas.clientHeight <= LOW_PX ? { ...plant, ...plant.low } : plant;
+            const [at3, high, art] = id === 'well' ? [[x, height(x, z), z], plant.height, WELL] : [at.basket, BASKET, 'things/basket'];
+            const [w, h] = sizeOf(picture(art)), foot = place.land.pxOf(at3), tall = Math.max(FINGER, high * foot.unit), wide = Math.max(FINGER, (high * foot.unit * w) / h);
+            return { x: foot.x - wide / 2, y: foot.y - tall, width: wide, height: tall };
         },
         dragonAt(id) {
             const [x, z] = standOf(id), { x: left, y, unit } = place.land.pxOf([x, height(x, z), z]);

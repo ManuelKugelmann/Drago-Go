@@ -189,13 +189,14 @@ export async function openGarden() {
             }
             return looks;
         }
-        /** What is finished can be touched, for a riddle or to look different. */
+        /** What is finished can be touched, for a riddle or to look different, and what is still to be made just like its sign. */
         function showThings() {
-            things.replaceChildren(...touchBoxes(garden).map(({ step, box: [x, y, width, height] }) => {
+            things.replaceChildren(...touchBoxes(garden, open).map(({ step, offer, box: [x, y, width, height] }) => {
                 const thing = button('garden-thing', '');
-                thing.setAttribute('aria-label', `${step.name}: Rätsel oder anderes Aussehen`);
+                if (offer) { thing.tabIndex = -1; thing.setAttribute('aria-hidden', 'true'); } // its sign says the same
+                else thing.setAttribute('aria-label', `${step.name}: Rätsel oder anderes Aussehen`);
                 thing.style.cssText = `left:${(x / SCENE.width) * 100}%;top:${(y / SCENE.height) * 100}%;width:${(width / SCENE.width) * 100}%;height:${(height / SCENE.height) * 100}%`;
-                thing.addEventListener('click', (event) => { event.stopPropagation(); lead(step); ask(step); });
+                thing.addEventListener('click', (event) => { event.stopPropagation(); if (offer) return tapped(offer); lead(step); ask(step); });
                 return thing;
             }));
         }

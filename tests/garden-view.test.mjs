@@ -106,3 +106,12 @@ test('no price sign stands before a signpost, also on a phone held sideways, whe
         assert.ok(b < y - high || Math.abs(a - x) > (sign + post) / 2 - touch, `${step.id} before the way to ${id}: ${Math.abs(a - x)}`);
     }
 });
+
+test('what is on offer can be touched itself, not only its sign, and what is finished stays what it was', () => {
+    const garden = { done: {} }, { steps } = gardenView(99, garden), boxes = touchBoxes(garden, steps);
+    assert.deepEqual(boxes.map(({ step }) => step.id).sort(), steps.map(({ step }) => step.id).sort());
+    assert.ok(boxes.every(({ step, offer }) => offer.step === step));
+    const [first] = steps, later = { done: { [first.step.id]: first.step.looks[0].id } }, next = touchBoxes(later, gardenView(99, later).steps);
+    assert.equal(next.find(({ step }) => step === first.step).offer, null);
+    assert.ok(next.some(({ offer }) => offer));
+});

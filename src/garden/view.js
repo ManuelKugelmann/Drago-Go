@@ -29,12 +29,13 @@ const LOW_SIGN = 590;
 /** Where the sign of a step stands, in scene units: at the foot of the thing, a few of them a bit aside. */
 export const signSpot = ({ at: [x, y], sign: [dx, dy] = [0, 34] }) => [x + dx, Math.min(LOW_SIGN, y + dy)];
 
-/** Where the finished things can be touched, to give them another look: [{ step, box: [left, top, width, height] in scene units }]. Small things lie over large ones; none is too small for a finger. */
+/** Where the finished things can be touched, to give them another look, and those that are on offer (`offers` as in gardenView), not only their signs: [{ step, offer: null for a finished one, box: [left, top, width, height] in scene units }]. Small things lie over large ones; none is too small for a finger. */
 const FINGER = 56;
-export function touchBoxes(garden) {
-    return STEPS.filter((step) => garden.done[step.id]).map((step) => {
+export function touchBoxes(garden, offers = []) {
+    const offerOf = (step) => offers.find((one) => one.step === step) ?? null;
+    return STEPS.filter((step) => garden.done[step.id] || offerOf(step)).map((step) => {
         const [x, y, width, height] = GARDEN_ART[step.id].map((n) => n * step.size), wide = Math.max(width, FINGER), high = Math.max(height, FINGER);
-        return { step, box: [step.at[0] + x + (width - wide) / 2, step.at[1] + y + (height - high) / 2, wide, high] };
+        return { step, offer: garden.done[step.id] ? null : offerOf(step), box: [step.at[0] + x + (width - wide) / 2, step.at[1] + y + (height - high) / 2, wide, high] };
     }).sort((a, b) => b.box[2] * b.box[3] - a.box[2] * a.box[3]);
 }
 

@@ -26,6 +26,9 @@ test('elsewhere it hangs over them, and its tip points at the dragon', () => {
 test('what it only says comes down to its head, but never lies on it, and never hangs higher than the others', () => {
     assert.equal(loweredTo(68, 360, 50) + 50, 304);
     assert.equal(loweredTo(68, 160, 50), 68);
+    assert.equal(loweredTo(68, 360, 50, [{ y: 290, height: 80 }]) + 50, 288, 'a little higher, where it hides no bed');
+    assert.equal(loweredTo(68, 360, 50, [{ y: 100, height: 300 }]) + 50, 304, 'as low as ever where that helps nothing');
+    assert.ok(loweredTo(240, 360, 50, [{ y: 280, height: 80 }]) >= 240, 'never above its place');
 });
 
 test('what the dragon only says hangs away from the middle, where the price signs are', () => {
