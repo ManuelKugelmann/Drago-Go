@@ -97,7 +97,7 @@ export function dress(box, now) {
 /** Hangs the picture so that level ground lies under the dragon, or a flat stone where there is none. frame: of frameFor, where its feet are. */
 export function standOn(box, frame) {
     const scene = SCENES[box.dataset.scene], backdrop = box.querySelector('.encounter-backdrop'), stone = backdrop.querySelector('.encounter-stone');
-    const { clientWidth: width, clientHeight: height } = box, broad = Boolean(scene.wide) && isWide(width, height), { floor, before = floor, level, stone: lies } = broad ? scene.wide : scene;
+    const { clientWidth: width, clientHeight: height } = box, broad = Boolean(scene.wide) && (scene.wide.alone || isWide(width, height)), { floor, before = floor, level, stone: lies } = broad ? scene.wide : scene;
     if (box.dataset.painted !== (broad ? 'wide' : 'upright')) paint(box, scene, broad);
     const { off, ...at } = hang({ width, height, feet: frame.y, x: frame.x, floor: before, level, ...(broad ? { painting: scene.wide.shape } : {}) });
     const px = (lengths, style) => { for (const [side, length] of Object.entries(lengths)) style[side] = `${length}px`; };

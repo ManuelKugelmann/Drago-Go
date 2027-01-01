@@ -7,11 +7,12 @@ import { PLACES } from '../src/data/meetings.js';
 import { SCENES } from '../src/data/scenes.js';
 import { VAULT, VAULT_SKY } from '../src/data/vault.js';
 import { movesIn } from '../src/encounter/backdrop.js';
-import { placeOf, sceneAt } from '../src/encounter/place.js';
+import { meadowAt, placeOf, sceneAt } from '../src/encounter/place.js';
 import { packedSize } from '../src/packed-size.js';
 
 const on = (layer, name) => ({ under: () => [{ layer, class: name }] });
-const met = (view, below) => placeOf(sceneAt(view, 48, 11, below));
+const AT = [9.998, 20.0001]; // a spot on our old meadow
+const met = (view, below) => placeOf(sceneAt(view, ...AT, below));
 
 test('in the hollow world ice and sand are lands of their own, everything else is met where it would be outside', () => {
     assert.deepEqual(met(on('landcover', 'ice'), true), { id: 'ice', vaulted: false }); // the ice cave shows no sky
@@ -27,6 +28,14 @@ test('in the hollow world ice and sand are lands of their own, everything else i
     }
     assert.deepEqual(met(on('transportation', 'path'), true), { id: 'meadow', vaulted: true }, 'nothing known');
     assert.equal(placeOf(undefined).id, undefined);
+});
+
+test('every meadow is found, each beside another one, and a spot always has the same', () => {
+    const patches = Array.from({ length: 8 }, (_, north) => Array.from({ length: 8 }, (_, east) => meadowAt(-0.01 + 0.0031 * north, -0.01 + 0.0046 * east)));
+    assert.deepEqual([...new Set(patches.flat())].sort(), Object.keys(SCENES).filter((id) => id.startsWith('meadow')).sort());
+    for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) assert.ok(patches[i][j] !== patches[i + 1][j] && patches[i][j] !== patches[i][j + 1], `${i}, ${j}`);
+    assert.equal(meadowAt(...AT), 'meadow');
+    for (const id of new Set(patches.flat())) assert.ok(PLACES[id] && VAULT[id], id);
 });
 
 test('the rock under the whole hollow world makes no mountain of a meadow that lies on it', () => {
@@ -56,12 +65,13 @@ test('every sky that gives way to the vault is known for the upright and for the
     const sizeOf = (name) => { const url = new URL(`../public/art/${name}.webp`, import.meta.url); assert.ok(existsSync(url), name); return packedSize(readFileSync(url).subarray(0, 32)); };
     sizeOf('encounter/vault');
     for (const [id, { sky, down, upright, wide }] of Object.entries(VAULT)) {
-        const [across, high] = sizeOf(`deep/${id}-behind`), [masked, low] = sizeOf(`encounter/sky-${sky}`);
+        const { alone } = SCENES[id].wide, name = alone ? '-wide' : ''; // one painting for every window
+        const [across, high] = sizeOf(`deep/${id}${name}-behind`), [masked, low] = sizeOf(`encounter/sky-${sky}${name}`);
         assert.ok(masked === across && Math.abs(low / high - down) < 1e-9, id);
         assert.ok(PLACES[id].wide, id);
         assert.equal(sizeOf(`encounter/sky-${sky}-wide`)[0], sizeOf(`deep/${id}-wide-behind`)[0], id);
-        sizeOf(`deep/${id}-near`); // it lies before the vault in the flat picture
-        for (const [from, to] of [upright, wide]) assert.ok(from >= 0 && to <= 1 && to > from, id);
+        if (!alone) sizeOf(`deep/${id}-near`); // it lies before the vault in the flat picture
+        for (const [from, to] of alone ? [wide] : [upright, wide]) assert.ok(from >= 0 && to <= 1 && to > from, id);
     }
     assert.ok(VAULT_SKY.every((tone) => /^#[0-9a-f]{6}$/.test(tone)) && VAULT_SKY.length === 2);
 });

@@ -129,6 +129,9 @@ test('known: the same answer as asking every thing, and null where the piece is 
         }
     }
     assert.deepEqual(known.around('building', 1e5, 1e5, 50), [], 'no piece there');
+    const a = things[7].box, b = things[20].box, [x0, x1] = [a[0], b[0]].sort((p, q) => p - q), [y0, y1] = [a[1], b[1]].sort((p, q) => p - q);
+    const lying = known.between('building', [b[0], b[1]], [a[0], a[1]]), wanted = things.filter(({ layer, box }) => layer === 'building' && box[0] <= x1 && box[2] >= x0 && box[1] <= y1 && box[3] >= y0);
+    assert.ok(lying.length === wanted.length && wanted.every((one) => lying.includes(one)), 'between two points: what touches the box from one to the other');
     known.drop(tile);
     assert.equal(known.things().length, 0);
 });
