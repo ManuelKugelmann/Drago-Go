@@ -87,7 +87,14 @@ export const JOINS = [
         + '|Emil hofft, ___ er gewinnt./dass/damit/bevor|Ich sehe, ___ du lachst./dass/damit/bevor|Weißt du, ___ der Bus schon weg ist?/ob/damit/bevor|Ich bin froh, ___ du mir hilfst./dass/ob/sondern|Wir gehen rein, ___ es blitzt./wenn/ob/damit'
         + '|Mach das Licht aus, ___ du gehst./bevor/dass/ob|Klopf an, ___ du eintrittst./bevor/dass/ob|Opa lachte, ___ er mich sah./als/ob/damit|Ich fiel hin, ___ ich zu schnell lief./weil/damit/ob|Nele singt ___ Paul trommelt./und/dass/ob'
         + '|Er isst Suppe, ___ er sie nicht mag./obwohl/damit/ob|Sie geht raus, ___ es regnet./obwohl/damit/ob|Das Kleid ist alt, ___ noch schön./aber/weil/dass|Wir üben, ___ das Lied klappt./bis/ob/sondern'
-        + '|Zieh dich warm an, ___ es schneit./wenn/ob/damit|Gib dem Hund Wasser, ___ er trinken kann./damit/ob/sondern'),
+        + '|Zieh dich warm an, ___ es schneit./wenn/ob/damit|Gib dem Hund Wasser, ___ er trinken kann./damit/ob/sondern'
+        + '|Die Katze miaut, ___ sie Hunger hat./weil/damit/ob|Mach die Tür auf, ___ die Katze rauskann./damit/ob/sondern|Ich lese noch, ___ das Licht ausgeht./bis/ob/sondern|Ich mag Hunde ___ Katzen./und/dass/weil'
+        + '|Er ist klein, ___ sehr stark./aber/weil/dass|Willst du rechnen ___ schreiben?/oder/dass/weil|Ich hoffe, ___ du bald gesund bist./dass/ob/damit|Weißt du, ___ es morgen schneit?/ob/damit/sondern'
+        + '|Das Schiff ist nicht neu, ___ alt./sondern/weil/ob|Wir singen, ___ Mia Geburtstag hat./weil/damit/ob|Iss langsam, ___ die Suppe heiß ist./weil/damit/ob|Puste die Kerze aus, ___ du gehst./bevor/dass/ob'
+        + '|Zähl bis zehn, ___ du suchst./bevor/dass/ob|Er lief los, ___ der Pfiff kam./als/ob/damit|Die Kinder jubelten, ___ das Tor fiel./als/ob/sondern|Ich deckte mich zu, ___ mir kalt war./weil/ob/damit'
+        + '|Sie malt, ___ ihr Bruder schläft./während/ob/dass|Ich helfe dir, ___ du willst./wenn/ob/damit|Trink etwas, ___ du Durst hast./wenn/ob/damit|Er spielt weiter, ___ er müde ist./obwohl/ob/sondern'
+        + '|Der Hund friert, ___ er ein Fell hat./obwohl/ob/damit|Stell die Milch kalt, ___ sie frisch bleibt./damit/ob/sondern|Gieß die Blume, ___ sie wächst./damit/ob/sondern|Das ist keine Maus, ___ ein Hamster./sondern/weil/dass'
+        + '|Er bekam Bauchweh, ___ er zu viel aß./weil/damit/ob|Oma freut sich, ___ wir kommen./dass/ob/damit'),
     ...joined(4, 'Es läutete, ___ wir gerade aßen./als/wenn/damit|Wir spielten, ___ wir gegessen hatten./nachdem/ob/damit|Sie fragt, ___ wir mitkommen./ob/dass/sondern|Beeil dich, ___ wir den Zug erreichen!/damit/obwohl/ob|Ich glaube, ___ es bald regnet./dass/weil/ob|'
         + 'Kühl die Milch, ___ sie nicht sauer wird./damit/weil/ob|Er friert, ___ er eine Jacke trägt./obwohl/damit/ob|Ich habe gewartet, ___ du kamst./bis/damit/sondern|Er wusste nicht, ___ der Laden offen war./ob/damit/bevor|Es wurde dunkel, ___ wir wanderten./während/damit/ob|'
         + 'Sag Bescheid, ___ du Hilfe brauchst./wenn/obwohl/sondern|Sie sparte, ___ sie das Rad kaufen konnte./bis/ob/sondern|'
@@ -102,5 +109,9 @@ export const JOINS = [
         + 'Er half, ___ er die Taschen trug./indem/ob/dass|Ich bleibe da, ___ alle fertig sind./bis/dass/ob'
         + '|Er winkte, ___ er mich sah./sobald/ob/damit|Nimm Geld mit, ___ du etwas kaufen willst./falls/ob/dass|Es schneite viel, ___ die Schule ausfiel./sodass/ob/damit|Weder Regen ___ Wind hielt uns auf./noch/oder/und'
         + '|Je länger er lief, ___ müder wurde er./desto/als/wie|Je kälter es ist, ___ dicker wird das Eis./desto/als/wie|Ich spiele Geige, ___ ich acht bin./seit/ob/damit|Du hilfst mir, ___ du zuhörst./indem/ob/dass'
-        + '|Man spart Wasser, ___ man kurz duscht./indem/ob/damit|Sie kam nicht mit, ___ blieb daheim./sondern/weil/dass|Wir essen, ___ alle da sind./sobald/ob/dass'),
+        + '|Man spart Wasser, ___ man kurz duscht./indem/ob/damit|Sie kam nicht mit, ___ blieb daheim./sondern/weil/dass|Wir essen, ___ alle da sind./sobald/ob/dass'
+        + '|Je früher du kommst, ___ besser ist es./desto/als/wie|Weder Hund ___ Katze ist zu sehen./noch/oder/und|Ich melde mich, ___ ich zu Hause bin./sobald/damit/sondern|Nimm eine Karte mit, ___ du dich verläufst./falls/ob/dass'
+        + '|Es war glatt, ___ wir langsam gingen./sodass/ob/falls|Er wohnt hier, ___ er fünf ist./seit/ob/damit|Du hältst dich fit, ___ du viel läufst./indem/ob/als|Sie gab nicht auf, ___ lief weiter./sondern/weil/dass'
+        + '|Wir baden, ___ das Wasser warm ist./sofern/ob/als|Je höher wir steigen, ___ kälter wird es./desto/als/wie|Man lernt Wörter, ___ man sie oft liest./indem/ob/als|Die Lampe war kaputt, ___ es dunkel war./sodass/ob/falls'
+        + '|Ich übe weiter, ___ ich es kann./bis/ob/sondern|Weder Salz ___ Pfeffer war im Haus./noch/oder/und'),
 ];

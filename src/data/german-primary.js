@@ -567,6 +567,25 @@ export const WORD_FAMILIES = [
     { word: 'raten', forms: ['Rätsel', 'Ratte', 'Rad'] }, { word: 'schlafen', forms: ['Schläfer', 'schlau', 'Schleife'] },
     { word: 'fragen', forms: ['fraglich', 'Frack', 'Frosch'] }, { word: 'Luft', forms: ['lüften', 'Lust', 'Loch'] },
     { word: 'wachsen', forms: ['Gewächs', 'Wache', 'Woche'] }, { word: 'sprechen', forms: ['Gespräch', 'Specht', 'springen'] },
+    { word: 'hoch', forms: ['Höhe', 'Hocker', 'Höhle'] }, { word: 'Schlaf', forms: ['schläfrig', 'schlau', 'Schlag'] },
+    { word: 'Hunger', forms: ['hungrig', 'Hund', 'hundert'] }, { word: 'Durst', forms: ['durstig', 'Dorf', 'durch'] },
+    { word: 'Arbeit', forms: ['arbeiten', 'Arm', 'Art'] }, { word: 'Ruhe', forms: ['ruhig', 'Ruf', 'Rute'] },
+    { word: 'finden', forms: ['Fund', 'Finger', 'finster'] }, { word: 'binden', forms: ['Band', 'Bein', 'Biene'] },
+    { word: 'schließen', forms: ['Schloss', 'schlafen', 'Schlitten'] }, { word: 'tragen', forms: ['Träger', 'Traum', 'traurig'] },
+    { word: 'graben', forms: ['Grube', 'Gras', 'grau'] }, { word: 'waschen', forms: ['Wäsche', 'Wachs', 'Wade'] },
+    { word: 'klug', forms: ['Klugheit', 'Klang', 'Kluft'] }, { word: 'gesund', forms: ['Gesundheit', 'Gesicht', 'Gesang'] },
+    { word: 'Ordnung', forms: ['ordentlich', 'Ort', 'Orgel'] }, { word: 'Punkt', forms: ['pünktlich', 'Pumpe', 'Pudding'] },
+    { word: 'Kreis', forms: ['kreisen', 'Kreide', 'Krebs'] }, { word: 'Wolke', forms: ['bewölkt', 'Wolle', 'Wolf'] },
+    { word: 'Nebel', forms: ['neblig', 'neben', 'Nabel'] }, { word: 'Sturm', forms: ['stürmisch', 'Storch', 'stumm'] },
+    { word: 'Regen', forms: ['verregnet', 'Regal', 'Regel'] }, { word: 'Feuer', forms: ['feurig', 'Feier', 'Feder'] },
+    { word: 'Erde', forms: ['Erdbeere', 'Ernte', 'erst'] }, { word: 'Gras', forms: ['grasen', 'grau', 'Graf'] },
+    { word: 'Stein', forms: ['steinig', 'Stern', 'steil'] }, { word: 'Fisch', forms: ['Fischer', 'frisch', 'Finger'] },
+    { word: 'Tanz', forms: ['Tänzerin', 'Tanne', 'Tante'] }, { word: 'Schmutz', forms: ['schmutzig', 'Schmuck', 'Schmied'] },
+    { word: 'Geduld', forms: ['geduldig', 'Geld', 'Gedicht'] }, { word: 'Musik', forms: ['Musiker', 'Muschel', 'Muskel'] },
+    { word: 'richtig', forms: ['berichtigen', 'reich', 'riechen'] }, { word: 'hell', forms: ['Helligkeit', 'Helm', 'Held'] },
+    { word: 'dunkel', forms: ['verdunkeln', 'Dünger', 'dünn'] }, { word: 'nass', forms: ['Nässe', 'Nase', 'Nest'] },
+    { word: 'trocken', forms: ['trocknen', 'Trommel', 'Trost'] }, { word: 'scharf', forms: ['schärfen', 'Schaf', 'Schal'] },
+    { word: 'hart', forms: ['Härte', 'Herz', 'Harfe'] }, { word: 'müde', forms: ['ermüden', 'Mütze', 'Mühle'] }
 ];
 
 // One part of the sentence stands in [ ]; it stays on one line (no-break spaces inside the brackets).

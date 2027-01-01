@@ -304,7 +304,7 @@ export const CLAUSES = [
     ...sorted('Konsekutivsatz', ['…, sodass niemand etwas sah.', '…, sodass wir umkehren mussten.', '…, sodass alle lachten.', '…, sodass der Bach überlief.', '…, sodass die Milch überkochte.', '…, sodass ich aufwachte.', '…, sodass der Zug warten musste.',
         '…, sodass das Spiel ausfiel.', '…, sodass keiner mehr stehen konnte.', '…, sodass der Turm umfiel.', '…, sodass die Scheibe zersprang.', '…, sodass wir den Bus verpassten.'], 7),
     ...sorted('Konsekutivsatz', ['Es war so laut, dass alle aufwachten.', 'Er war so müde, dass er einschlief.', 'Es regnete so stark, dass wir umkehrten.', 'Sie lief so schnell, dass sie gewann.', 'Der Tee ist so heiß, dass er dampft.',
-        'Sie sang so schön, dass alle klatschten.', 'Der Berg ist so hoch, dass oben Schnee liegt.', 'Es war so dunkel, dass niemand etwas sah.', 'Er lachte so sehr, dass er weinen musste.',
+        'Sie sang so schön, dass alle klatschten.', 'Der Berg ist so hoch, dass Schnee liegt.', 'Es war so dunkel, dass niemand etwas sah.', 'Er lachte so sehr, dass er weinen musste.',
         'Die Tasche war so schwer, dass sie riss.'], 7).map((row) => ({ ...row, hint: 'Achte auf „so“ und „dass“. Was kam dabei heraus?' })),
 ];
 
