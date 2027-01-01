@@ -62,7 +62,7 @@ export const ITALIAN = [
             ['Quale frase dice fino a quando hanno parlato?', 0],
         ] },
         { say: ['Alle cinque e dieci è partito il primo treno.', 'Dal finestrino Giulia ha salutato con la mano.', 'Solo allora ha capito che non gli aveva chiesto il nome.', 'Da quel giorno, quando passa da quella stazione, porta sempre due panini.'], asks: [
-            ['Perché adesso porta due panini?', 3, 'Spera di incontrare di nuovo il signore.', ['In treno ha sempre molta fame.', 'Sua sorella ne vuole uno ogni mattina.', 'Il bar è chiuso.']],
+            ['Perché adesso porta due panini?', 3, 'Spera di incontrare di nuovo il signore.', ['In treno ha sempre molta fame.', 'Sua sorella ne vuole uno ogni mattina.', 'Il bar della stazione ora è sempre chiuso.']],
             ['Che cosa ha dimenticato di fare?', 2, 'di chiedere il nome', ['di salutare', 'di comprare il biglietto', 'di ringraziare il cane']],
             ['A che ora è partito il treno?', 0, 'alle 5:10', ['alle 4:00', 'alle 5:50', 'alle 6:10', 'alle 15:10']],
         ] },
@@ -86,7 +86,7 @@ export const ITALIAN = [
         { say: ['La sera tutti tornano a casa.', 'Un’onda porta via il castello.', 'Ma Sara lascia il secchio al granchio.', 'Adesso il granchio ha una casa nuova.'], asks: [
             ['Wann gehen alle nach Hause?', 0, 'am Abend', ['am Morgen', 'am Mittag', 'in der Nacht']],
             ['Was bekommt der Krebs?', 2, 'den Eimer', ['einen Stein', 'das Eis', 'einen Ball', 'ein Boot']],
-            ['Was passiert mit der Burg?', 1, 'Eine Welle nimmt sie mit.', ['Sara macht sie größer.', 'Der Bruder tritt darauf.', 'Sie bleibt stehen.']],
+            ['Was passiert mit der Burg?', 1, 'Eine Welle nimmt sie mit.', ['Sara macht sie größer.', 'Der Bruder macht sie beim Spielen kaputt.', 'Sie bleibt stehen.']],
         ] },
     ] },
     { id: 'torre', from: 8, to: 13, place: 'encounter-town', title: 'La torre che non cade', pages: [
@@ -96,7 +96,7 @@ export const ITALIAN = [
             ['Quale frase dice quando comincia la costruzione?', 0],
         ] },
         { say: ['Gli architetti successivi cercano di correggere l’errore.', 'Costruiscono i piani nuovi un po’ più alti da un lato che dall’altro.', 'Per questo la torre non è solo storta: è anche leggermente curva.', 'Nel 1372 è finalmente finita, con la cella delle campane in cima.'], asks: [
-            ['Perché la torre è anche curva?', [1, 2], 'I piani nuovi hanno un lato più alto.', ['Il vento l’ha piegata con gli anni.', 'L’ultimo piano pesa troppo.', 'È fatta di legno.']],
+            ['Perché la torre è anche curva?', [1, 2], 'I piani nuovi hanno un lato più alto.', ['Il vento l’ha piegata con gli anni.', 'L’ultimo piano è di una pietra molto pesante.', 'È fatta di legno.']],
             ['Che cosa c’è in cima?', 3, 'le campane', ['un orologio', 'una statua', 'una bandiera']],
             ['In che anno è finita la torre?', 3, 'nel 1372', ['nel 1173', 'nel 1272', 'nel 1732', 'nel 1990']],
         ] },
@@ -106,7 +106,7 @@ export const ITALIAN = [
             ['Quale frase dice quando la torre viene riaperta?', 3],
         ] },
         { say: ['Gli ingegneri avrebbero potuto raddrizzarla ancora di più, ma non hanno voluto.', 'Una torre di Pisa dritta sarebbe solo una bella torre come tante.', 'Ogni giorno migliaia di persone fanno finta di sostenerla con le mani per una foto.', 'Nessuna di loro viene per vedere qualcosa di perfetto.'], asks: [
-            ['Perché non l’hanno raddrizzata del tutto?', 1, 'Non sarebbe più speciale.', ['Costava troppo.', 'Era troppo difficile.', 'Mancava il tempo.']],
+            ['Perché non l’hanno raddrizzata del tutto?', 1, 'Non sarebbe più speciale.', ['Costava troppo.', 'Era un lavoro troppo difficile.', 'Mancava il tempo.']],
             ['Che cosa fanno molti turisti?', 2, 'una foto divertente', ['un disegno', 'un corso di architettura', 'una gara di corsa']],
             ['Qual è il messaggio del testo?', 3, 'Anche un difetto può avere valore.', ['Gli errori si devono sempre correggere.', 'Le foto sono inutili.', 'Le torri alte sono pericolose.']],
         ] },
@@ -129,7 +129,7 @@ export const ITALIAN = [
         ] },
         { say: ['Andrea è diventato rosso come un pomodoro.', 'Ha ammesso di averlo venduto per comprare due biglietti del cinema.', '“Per il nostro primo appuntamento”, ha aggiunto piano.', 'Elena mi ha ridato il libro: “Allora lo tenga, sono stati soldi spesi bene.”'], asks: [
             ['Perché Andrea ha venduto il libro?', 1, 'per pagare il cinema', ['per comprare un anello', 'perché era noioso', 'per andare al mare']],
-            ['Perché alla fine Elena non è arrabbiata?', [2, 3], 'Quei soldi sono serviti per il loro amore.', ['Ha già letto il libro.', 'Andrea le compra un altro libro.', 'Il libro non era suo.']],
+            ['Perché alla fine Elena non è arrabbiata?', [2, 3], 'Quei soldi sono serviti per il loro amore.', ['Ha già letto il libro.', 'Andrea le ha comprato un’altra copia del libro.', 'Il libro non era suo.']],
             ['Quale frase descrive la faccia di Andrea?', 0],
         ] },
     ] },
@@ -191,11 +191,11 @@ export const ITALIAN = [
         { say: ['I libri non si comprano, si prendono in prestito.', 'Dopo due settimane Vito torna e li riprende.', 'A ogni bambino chiede: “Com’è andata a finire?”', 'Così nessuno può fare finta di aver letto.'], asks: [
             ['Quanto costano i libri?', 0, 'niente', ['due euro', 'dipende dal libro', 'molto']],
             ['Quando torna Vito?', 1, 'dopo due settimane', ['ogni giorno', 'dopo due mesi', 'una volta all’anno']],
-            ['Perché chiede il finale?', [2, 3], 'Vuole sapere se hanno letto davvero.', ['Non conosce la storia.', 'Ha dimenticato a casa il suo libro.', 'Vuole scrivere un libro.']],
+            ['Perché chiede il finale?', [2, 3], 'Vuole sapere se hanno letto davvero.', ['Non conosce la storia.', 'Ha dimenticato a casa il suo libro.', 'Vuole scrivere un libro con i bambini.']],
         ] },
         { say: ['Un giorno una bambina gli ha restituito un libro con un foglio dentro.', 'C’era scritto un altro finale, “perché quello vero era troppo triste”.', 'Vito l’ha letto due volte.', 'Poi ha rimesso il foglio nel libro, per il prossimo lettore.'], asks: [
-            ['Perché la bambina ha scritto un altro finale?', 1, 'Quello del libro era troppo triste.', ['Mancava l’ultima pagina.', 'Era un compito di scuola.', 'Non aveva capito la storia.']],
-            ['Che cosa ha fatto Vito con il foglio?', 3, 'L’ha lasciato nel libro.', ['L’ha buttato via.', 'L’ha portato a casa.', 'L’ha dato alla bambina.']],
+            ['Perché la bambina ha scritto un altro finale?', 1, 'Quello del libro era troppo triste.', ['Mancava l’ultima pagina.', 'Era un compito per la lezione d’italiano.', 'Non aveva capito la storia.']],
+            ['Che cosa ha fatto Vito con il foglio?', 3, 'L’ha lasciato nel libro.', ['L’ha buttato via.', 'L’ha tenuto a casa come ricordo.', 'L’ha dato alla bambina.']],
             ['Quale frase dice quante volte Vito ha letto il testo?', 2],
         ] },
     ] },
@@ -203,22 +203,22 @@ export const ITALIAN = [
     { id: 'mose', from: 8, to: 13, place: 'story-bay', title: 'Una porta contro il mare', pages: [
         { say: ['Venezia vive con il mare da più di mille anni.', 'Ma quando il vento spinge l’acqua e la marea è alta, il mare entra in città.', 'Nel novembre 2019 è arrivata la marea più alta da 53 anni.', 'Negozi, case e chiese erano sott’acqua.'], asks: [
             ['Che cosa porta il mare in città?', 1, 'il vento e la marea', ['la pioggia e i fiumi', 'le barche', 'la neve']],
-            ['Che cosa è successo nel 2019?', [2, 3], 'Molti edifici erano sott’acqua.', ['È stato costruito un ponte.', 'La laguna era asciutta.', 'È caduta molta neve.']],
+            ['Che cosa è successo nel 2019?', [2, 3], 'Molti edifici erano sott’acqua.', ['È stato costruito un nuovo ponte.', 'La laguna era asciutta.', 'È caduta molta neve.']],
             ['Quale frase dice da quanto tempo Venezia vive con il mare?', 0],
         ] },
         { say: ['Dal 2020 la laguna ha una specie di porta.', 'Sul fondo del mare ci sono 78 paratoie gialle, alte come case.', 'Di solito sono piene d’acqua e nessuno le vede.', 'Quando serve, l’aria spinge fuori l’acqua e le paratoie si alzano.'], asks: [
             ['Dove sono le paratoie?', 1, 'sul fondo del mare', ['in piazza', 'sulla spiaggia', 'sotto i ponti']],
-            ['Perché di solito le paratoie non si vedono?', 2, 'Sono piene d’acqua e restano giù.', ['Sono trasparenti.', 'Sono molto piccole.', 'Sono troppo lontane dalla città.']],
+            ['Perché di solito le paratoie non si vedono?', 2, 'Sono piene d’acqua e restano giù.', ['Sono trasparenti.', 'Sono molto piccole.', 'Sono troppo lontane dal centro della città.']],
             ['Quale frase spiega come si alzano le paratoie?', 3],
         ] },
         { say: ['Il 3 ottobre 2020 la porta si è chiusa per la prima volta con l’acqua alta.', 'Fuori il mare era alto, ma la piazza è rimasta asciutta.', 'Chi aveva preparato gli stivali li ha rimessi nell’armadio.'], asks: [
             ['Com’era la piazza quel giorno?', 1, 'asciutta', ['sott’acqua', 'chiusa', 'piena di neve']],
-            ['Perché gli stivali non servivano più?', [1, 2], 'L’acqua non era entrata.', ['Erano rotti.', 'Erano troppo piccoli.', 'Faceva troppo caldo.']],
+            ['Perché gli stivali non servivano più?', [1, 2], 'L’acqua non era entrata.', ['Erano rotti.', 'Erano troppo piccoli.', 'Faceva troppo caldo per portarli.']],
             ['Quale frase dice quando è successo?', 0],
         ] },
         { say: ['Ma chiudere la porta costa molto, ogni volta.', 'Quando è chiusa, le navi devono aspettare.', 'E il livello del mare continua a salire.', 'La porta regala tempo a Venezia, ma non per sempre.'], asks: [
             ['Che cosa succede alle navi quando la porta è chiusa?', 1, 'Devono aspettare.', ['Entrano più in fretta.', 'Vanno sott’acqua.', 'Restano sempre in città.']],
-            ['Che cosa vuol dire l’ultima frase?', 3, 'La porta aiuta, ma non risolve tutto.', ['La porta è un regalo per i turisti.', 'La porta è arrivata troppo tardi.', 'A Venezia non serve la porta.']],
+            ['Che cosa vuol dire l’ultima frase?', 3, 'La porta aiuta, ma non risolve tutto.', ['La porta è un regalo per i turisti.', 'La porta è arrivata troppo tardi per Venezia.', 'A Venezia non serve la porta.']],
             ['Quale frase dice che il problema cresce?', 2],
         ] },
     ] },

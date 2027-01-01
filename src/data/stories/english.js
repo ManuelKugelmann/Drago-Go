@@ -47,7 +47,7 @@ export const ENGLISH = [
     ] },
     { id: 'lighthouse', from: 5, to: 7, place: 'story-lighthouse', at: 28, title: 'The Girl Who Fixed the Light', pages: [
         { say: ['Last summer, Maya visited her grandfather on a small island.', 'He looked after the old lighthouse there.', 'One evening he fell on the stairs and hurt his leg.', 'Outside, a storm was coming.'], asks: [
-            ['Why was Maya on the island?', 0, 'She was visiting her grandfather.', ['She went to school there.', 'She worked there.', 'She was lost.', 'She bought a house.']],
+            ['Why was Maya on the island?', 0, 'She was visiting her grandfather.', ['She went to school there.', 'She worked there.', 'She was lost.', 'She wanted to buy a house near the beach.']],
             ['What happened to her grandfather?', 2, 'He hurt his leg.', ['He lost his keys.', 'He went fishing.', 'He fell asleep.', 'He missed the boat.']],
             ['What was his job?', 1, 'He looked after the lighthouse.', ['He was a doctor on the island.', 'He was a teacher.', 'He built boats for the village.']],
         ] },
@@ -74,7 +74,7 @@ export const ENGLISH = [
             ['How many nerve cells does an octopus have?', 1, 'about 500 million', ['about 500', 'eight', 'about 5 million', 'nobody knows']],
         ] },
         { say: ['Octopuses are also masters of disguise.', 'They can change their colour in less than a second.', 'Strangely, scientists believe that most of them are colour-blind.', 'Nobody knows exactly how they still find the right colour.'], asks: [
-            ['What is strange about their colours?', 2, 'They probably can’t see colours.', ['They only change at night.', 'They have only one colour.', 'They need hours to change.']],
+            ['What is strange about their colours?', 2, 'They probably can’t see colours.', ['They only change at night.', 'They have only one colour.', 'They need many hours to change them.']],
             ['How fast can octopuses change colour?', 1, 'in less than a second', ['in about ten minutes', 'in an hour', 'in about half a day', 'very slowly']],
             ['Which sentence shows that there is still an open question?', 3],
         ] },
@@ -84,25 +84,25 @@ export const ENGLISH = [
             ['Where was Inky’s tank?', 2, 'in New Zealand', ['in Canada', 'in Ireland', 'in Japan', 'in a zoo in London']],
         ] },
         { say: ['Sadly, even clever octopuses don’t live long.', 'Most species reach an age of only one to three years.', 'A mother guards her eggs for weeks without eating, and dies soon after they hatch.', 'So every little octopus has to learn everything alone.'], asks: [
-            ['Why do young octopuses have to learn alone?', 2, 'Their mother dies soon after they hatch.', ['Their mother leaves them for food.', 'They live in different seas.', 'They don’t like each other.']],
+            ['Why do young octopuses have to learn alone?', 2, 'Their mother dies soon after they hatch.', ['Their mother leaves them to look for food.', 'They live in different seas.', 'They don’t like each other.']],
             ['How old do most octopuses get?', 1, 'one to three years', ['ten years', 'thirty years', 'a few weeks', 'one hundred years']],
             ['What does the mother not do while she guards the eggs?', 2, 'eat', ['sleep', 'move', 'breathe', 'watch']],
         ] },
     ] },
     { id: 'noise', from: 8, to: 13, place: 'encounter-forest', title: 'The Sound of Nothing', pages: [
         { say: ['When was the last time you heard nothing at all?', 'Not music, not traffic, not the hum of a fridge?', 'Acoustic ecologist Gordon Hempton has spent decades recording quiet places, and he says they are disappearing fast.', 'By silence he does not mean the absence of sound, but the absence of noise.'], asks: [
-            ['How does Hempton understand silence?', 3, 'as freedom from man-made noise', ['as a complete lack of sound', 'as a kind of music', 'as something dangerous']],
+            ['How does Hempton understand silence?', 3, 'as freedom from man-made noise', ['as the complete absence of any sound', 'as a kind of music', 'as something dangerous']],
             ['What is happening to quiet places?', 2, 'There are fewer and fewer of them.', ['They are getting louder at night only.', 'They are protected everywhere.', 'More are being built.']],
             ['Why does the text begin with questions?', [0, 1], 'to make readers think of their own lives', ['to test the readers’ hearing', 'because the author does not know the answer', 'to introduce Hempton']],
         ] },
         { say: ['Noise is more than a nuisance.', 'Studies link constant traffic noise to poor sleep, stress and heart disease.', 'Birds in cities have begun to sing at a higher pitch, simply to be heard above the engines.', 'Whales, on the other hand, have nowhere to raise their voices: ship propellers drown out the very frequencies they use.'], asks: [
             ['How have city birds adapted?', 2, 'They sing higher.', ['They sing at a lower pitch.', 'They have stopped singing.', 'They have moved to the sea.']],
-            ['What is the whales’ problem?', 3, 'Ship noise drowns out their calls.', ['They cannot sing.', 'They are afraid of birds.', 'The water is too warm for them.']],
+            ['What is the whales’ problem?', 3, 'Ship noise drowns out their calls.', ['They cannot sing.', 'They are afraid of birds.', 'They have nowhere to raise their young.']],
             ['Which sentence deals with human health?', 1],
         ] },
         { say: ['Not everybody agrees that quiet is good for us.', 'In a famous experiment, people were left alone in a room for fifteen minutes with nothing but their thoughts and a button.', 'Pressing it gave them a mild electric shock.', 'A surprising number of them pressed it rather than just sit and think.'], asks: [
             ['What does the experiment suggest?', [1, 2, 3], 'Many people find it hard to be alone with their thoughts.', ['Electric shocks are healthier than people used to think.', 'Silence makes most people sleepy after a few minutes.', 'People like pressing buttons at work.']],
-            ['What is the function of this page?', 0, 'It gives another point of view.', ['It sums up the text.', 'It repeats the first page.', 'It explains how sound works.']],
+            ['What is the function of this page?', 0, 'It gives another point of view.', ['It sums up the whole text in a few words.', 'It repeats the first page.', 'It explains how sound works.']],
             ['How long were the people alone?', 1, 'fifteen minutes', ['fifty minutes', 'one night', 'five hours']],
         ] },
         { say: ['Perhaps silence is like cold water: unpleasant for the first minute, then oddly refreshing.', 'You do not need a rainforest to try it.', 'Switch off one thing tonight and listen to what is left.', 'If it is only the fridge, you have at least met it properly.'], asks: [
@@ -143,11 +143,11 @@ export const ENGLISH = [
         ] },
         { say: ['In 2009 a Dutch journalist, Martine Postma, opened the first Repair Café in Amsterdam.', 'Visitors brought broken lamps, jackets and radios, and volunteers mended them for free over a cup of coffee.', 'The idea spread, and today there are several thousand such cafés around the world.', 'Most people come for a repaired radio and stay for the conversation.'], asks: [
             ['Who mends the things?', 1, 'volunteers', ['journalists', 'shop owners', 'waiters']],
-            ['What does the last sentence suggest?', 3, 'The cafés are also places to meet people.', ['The coffee is better than the repairs.', 'Most radios cannot be mended.', 'People have to wait too long.']],
+            ['What does the last sentence suggest?', 3, 'The cafés are also places to meet people.', ['The coffee is usually better than the repairs.', 'Most radios cannot be mended.', 'People have to wait too long.']],
             ['Which sentence shows that the idea was a success?', 2],
         ] },
         { say: ['Manufacturers have their reasons.', 'Glued parts make phones thinner and keep water out, and a battery changed at the kitchen table can catch fire.', 'They also admit, if you ask politely, that a customer who repairs is a customer who does not buy.', 'That is why several countries have passed laws that force companies to sell spare parts.'], asks: [
-            ['Which advantage of glued phones is mentioned?', 1, 'They are better protected against water.', ['They are cheaper.', 'They are easier to open and repair.', 'They last longer than others.']],
+            ['Which advantage of glued phones is mentioned?', 1, 'They are better protected against water.', ['They are cheaper.', 'They are easier to open and repair.', 'They last many years longer than other phones.']],
             ['What are manufacturers worried about?', 2, 'selling less', ['rude customers', 'old kitchens', 'new cafés']],
             ['What do the new laws demand?', 3, 'Spare parts must be on sale.', ['Phones must be thicker.', 'Repairs must be free.', 'Old phones must be returned.']],
         ] },
@@ -219,7 +219,7 @@ export const ENGLISH = [
         ] },
         { say: ['The man looked into his pocket and laughed.', '“I was a maths teacher for thirty years,” he said, “and I didn’t see it.”', 'He gave the money back and shook Ben’s hand.', 'Since then he has bought his honey there every Saturday.'], asks: [
             ['What was the man’s job?', 1, 'He was a teacher.', ['He sold honey.', 'He drove a bus.', 'He was a doctor.', 'He worked in a bank.']],
-            ['Why did he laugh?', [0, 1], 'He had missed the mistake, too.', ['Ben looked funny.', 'He wanted to keep the money.', 'He had lost his hat.']],
+            ['Why did he laugh?', [0, 1], 'He had missed the mistake, too.', ['Ben looked funny.', 'He wanted to keep the money for himself.', 'He had lost his hat.']],
             ['What has he done every Saturday since then?', 3, 'He has bought honey.', ['He has helped at the stall.', 'He has taught Ben.', 'He has counted money.']],
         ] },
     ] },

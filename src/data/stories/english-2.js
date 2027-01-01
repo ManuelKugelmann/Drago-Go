@@ -9,10 +9,10 @@ export const ENGLISH_2 = [
         { say: ['The next bus back went in forty minutes.', '“You can wait in the cold,” the driver said, “or you can help me with a problem.”', 'She pointed to a box on the front seat, and something inside it was scratching.', 'It was a small brown hen, and somebody had left it on the bus.'], asks: [
             ['What is in the box?', 3, 'a hen', ['a cat', 'a phone', 'a mouse', 'some eggs']],
             ['How long must Ellie wait for the next bus?', 0, 'forty minutes', ['four minutes', 'fourteen minutes', 'two hours', 'all night']],
-            ['What does the driver ask Ellie to do?', 1, 'help her with a problem', ['pay for a new ticket', 'clean the bus', 'go home on foot alone', 'cook some soup']],
+            ['What does the driver ask Ellie to do?', 1, 'help her with a problem', ['pay for a new ticket', 'clean the bus', 'walk home alone in the dark', 'cook some soup']],
         ] },
         { say: ['There was a label on the box, but the rain had washed most of the words away.', 'Ellie could only read “Hill”, a seven and the words “red gate”.', 'She looked through the window at the dark village street.', '“There!” she shouted. “Number seven, and the gate is red!”'], asks: [
-            ['What helps Ellie to find the house?', [1, 3], 'the number and the red gate', ['the smell of hens', 'a map on the bus', 'a photo on her phone', 'an old neighbour']],
+            ['What helps Ellie to find the house?', [1, 3], 'the number and the red gate', ['the smell of hens', 'a map on the bus', 'a photo of the house on her phone', 'an old neighbour']],
             ['Why can’t she read the whole label?', 0, 'The rain washed words away.', ['The light was broken.', 'The hen ate it.', 'It was too small.', 'She lost her glasses.']],
             ['Which word was still on the label?', 1, 'Hill', ['Street', 'Village', 'Hen', 'Bus']],
         ] },
@@ -26,7 +26,7 @@ export const ENGLISH_2 = [
     { id: 'pitch', from: 8, to: 11, place: 'game-clock', at: 10, title: 'Waiting for a Drop', pages: [
         { say: ['In 1927 a professor in Brisbane poured hot pitch into a glass funnel.', 'Pitch looks like black stone, and if you hit it with a hammer, it breaks.', 'Professor Parnell wanted to show his students that it is really a liquid.', 'He let it settle for three years, opened the funnel and began to wait.'], asks: [
             ['What did Parnell want to prove?', 2, 'that pitch is a liquid', ['that glass can melt', 'that hammers are useless', 'that pitch is a kind of stone']],
-            ['Why does pitch seem to be solid?', 1, 'Pitch breaks like a stone.', ['Pitch cannot be seen.', 'Pitch burns easily.', 'Pitch floats on water.']],
+            ['Why does pitch seem to be solid?', 1, 'Pitch breaks like a stone.', ['Pitch cannot be seen.', 'Pitch burns easily.', 'Pitch floats on water like wood.']],
             ['In which year did he open the funnel?', [0, 3], '1930', ['1927', '1924', '1937']],
         ] },
         { say: ['The first drop took about eight years to fall.', 'Eight more had followed by 2014, roughly one every ten years.', 'So pitch does flow, but billions of times more slowly than water.', 'The funnel in Brisbane is one of the longest-running laboratory experiments in the world.'], asks: [

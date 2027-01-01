@@ -14,13 +14,13 @@ export const GERMAN_SECONDARY = [
             ['Welcher Satz zeigt, was das viele Zählen bewirkt hat?', 3],
         ] },
         { say: ['Dann schickte Orlanda sie ins Hochtal, das auf keiner Karte stand.', 'Der Nebel hing so dicht, dass Mira ihre eigenen Hände kaum erkannte.', 'Sie fluchte, setzte sich auf einen Stein und lauschte: links ein Bach, rechts der Wind in hohen Fichten, vor ihr nichts.', 'Vor ihr nichts – also ging sie keinen Schritt weiter.'], asks: [
-            ['Warum geht Mira nicht weiter?', [2, 3], 'Dort könnte ein Abgrund sein.', ['Sie hat Hunger.', 'Der Bach ist zu tief.', 'Sie hat sich verletzt.', 'Orlanda hat es verboten.']],
+            ['Warum geht Mira nicht weiter?', [2, 3], 'Dort könnte ein Abgrund sein.', ['Sie hat Hunger.', 'Der Bach ist zu tief.', 'Sie hat sich verletzt.', 'Orlanda hat es ihr streng verboten.']],
             ['Welchen Sinn benutzt Mira im Nebel?', 2, 'das Gehör', ['den Geruch', 'den Geschmack', 'den Sehsinn', 'den Tastsinn']],
             ['Was ist an dem Hochtal besonders?', 0, 'Es steht auf keiner Karte.', ['Es gibt dort Drachen.', 'Es ist immer sonnig.', 'Orlanda wohnt dort.', 'Es ist bewohnt.']],
         ] },
         { say: ['Als der Nebel aufriss, lag eine Handbreit vor ihren Stiefeln die Kante einer Schlucht.', 'Mira zeichnete sie mit ruhiger Hand.', 'Orlanda betrachtete das Blatt lange und schob ihr dann die beste Feder über den Tisch.', '„Eine gute Karte“, sagte sie, „erkennt man an den Stellen, an denen jemand stehen geblieben ist.“'], asks: [
-            ['Wie zeigt Orlanda, dass sie zufrieden ist?', 2, 'Sie gibt Mira ihre beste Feder.', ['Sie lacht laut.', 'Sie zahlt ihr mehr Lohn.', 'Sie umarmt sie.', 'Sie lobt die Farben.']],
-            ['Was meint Orlanda mit ihrem letzten Satz?', 3, 'Sorgfalt ist wichtiger als Eile.', ['Karten sind nie fertig.', 'Man soll oft Pause machen.', 'Schluchten sind schön.', 'Karten braucht man nicht.']],
+            ['Wie zeigt Orlanda, dass sie zufrieden ist?', 2, 'Sie gibt Mira ihre beste Feder.', ['Sie lacht laut.', 'Sie zahlt ihr von nun an mehr Lohn.', 'Sie umarmt sie.', 'Sie lobt die Farben.']],
+            ['Was meint Orlanda mit ihrem letzten Satz?', 3, 'Sorgfalt ist wichtiger als Eile.', ['Karten sind nie fertig.', 'Man soll oft Pause machen.', 'Schluchten sind schön.', 'Karten braucht man in den Bergen nicht.']],
             ['Wie nah war die Schlucht?', 0, 'eine Handbreit vor den Stiefeln', ['hundert Schritte entfernt', 'auf der anderen Seite des Bachs', 'weit unten im Tal', 'hinter dem Stein']],
         ] },
     ] },
@@ -32,7 +32,7 @@ export const GERMAN_SECONDARY = [
         ] },
         { say: ['In diesem Torf steckt Kohlenstoff, den die Pflanzen einst aus der Luft geholt haben.', 'Moore bedecken nur rund drei Prozent der Landfläche der Erde.', 'Sie speichern aber mehr Kohlenstoff als die Bäume aller Wälder zusammen.', 'Wird ein Moor entwässert, gelangt Luft an den Torf, und der Kohlenstoff entweicht als Kohlendioxid.'], asks: [
             ['Was passiert, wenn man ein Moor entwässert?', 3, 'Es setzt Kohlendioxid frei.', ['Es wächst schneller.', 'Es wird zu einem See.', 'Es speichert mehr Kohlenstoff.', 'Es gefriert.']],
-            ['Was ist an den drei Prozent erstaunlich?', [1, 2], 'So wenig Fläche speichert so viel.', ['Früher war es weniger.', 'Wälder bedecken weniger.', 'Es gibt dort keine Pflanzen.', 'Die Fläche wächst schnell.']],
+            ['Was ist an den drei Prozent erstaunlich?', [1, 2], 'So wenig Fläche speichert so viel.', ['Früher war es weniger.', 'Wälder bedecken weniger.', 'Es gibt dort überhaupt keine Pflanzen.', 'Die Fläche wächst schnell.']],
             ['Woher kommt der Kohlenstoff im Torf?', 0, 'aus der Luft', ['aus dem Regen', 'aus Steinen', 'aus dem Meer', 'aus Fabriken']],
         ] },
         { say: ['Das saure Wasser bewahrt noch etwas anderes auf: die Vergangenheit.', 'Forscherinnen bohren lange Kerne aus dem Torf und finden darin Blütenstaub, der tausende Jahre alt ist.', 'Je tiefer eine Schicht liegt, desto älter ist sie.', 'So lässt sich ablesen, wann es Birkenwälder gab und wann die ersten Bauern Getreide säten.'], asks: [
@@ -50,7 +50,7 @@ export const GERMAN_SECONDARY = [
         { say: ['In unserer Stadt gab es einen Uhrmacher, bei dem man sich Zeit leihen konnte.', 'Das klang verlockend, und so stand ich am Abend vor der Mathearbeit in seinem Laden.', '„Eine Stunde, bitte“, sagte ich.', 'Er zog ein Schubfach auf, in dem es leise tickte, und fragte: „Und wann bringst du sie zurück?“'], asks: [
             ['Warum braucht die erzählende Person Zeit?', 1, 'Sie muss noch für Mathe lernen.', ['Sie will länger schlafen.', 'Sie hat den Bus verpasst.', 'Sie will spielen.', 'Sie hat Geburtstag.']],
             ['Was will der Uhrmacher wissen?', 3, 'wann er die Stunde zurückbekommt', ['wofür die Stunde gebraucht wird', 'wie viel Geld jemand dabeihat', 'wie spät es gerade ist', 'wer morgen in den Laden kommt']],
-            ['Aus welcher Sicht wird erzählt?', 2, 'Eine Person erzählt von sich selbst.', ['Der Uhrmacher erzählt.', 'Die Uhr erzählt.', 'Jemand erzählt über fremde Leute.']],
+            ['Aus welcher Sicht wird erzählt?', 2, 'Eine Person erzählt von sich selbst.', ['Der Uhrmacher erzählt.', 'Die Uhr erzählt.', 'Jemand von außen erzählt über fremde Leute.']],
         ] },
         { say: ['Daran hatte ich nicht gedacht.', '„Am Sonntag“, versprach ich schnell, denn der Sonntag war weit weg.', 'Die geliehene Stunde fühlte sich seltsam an, dünn und ein wenig zu hell, aber ich lernte darin alle Formeln.', 'Die Arbeit lief gut.'], asks: [
             ['Warum sagt die Person „am Sonntag“?', 1, 'Der Sonntag schien weit weg.', ['Sonntags hat der Laden offen.', 'Der Uhrmacher verlangt es.', 'Am Sonntag ist Ferienbeginn.', 'Sie mag den Sonntag nicht.']],
@@ -71,13 +71,13 @@ export const GERMAN_SECONDARY = [
     { id: 'gehen', from: 8, to: 11, place: 'encounter-town', title: 'Lob der Umwege', pages: [
         { say: ['Wer sein Ziel ins Telefon tippt, bekommt den kürzesten Weg, auf die Minute genau.', 'Das ist praktisch, und niemand muss sich dafür rechtfertigen.', 'Trotzdem behaupte ich: Eine Stadt lernt nur kennen, wer sich ab und zu in ihr verläuft.', 'Der kürzeste Weg führt immer an denselben Schaufenstern vorbei.'], asks: [
             ['Welche Meinung vertritt der Text?', 2, 'Umwege lohnen sich.', ['Telefone sind schädlich.', 'Städte sind zu groß.', 'Der kürzeste Weg ist der beste.', 'Man soll zu Hause bleiben.']],
-            ['Wie steht der Text zur Navigation mit dem Telefon?', [1, 2], 'Er findet sie praktisch, aber nicht ausreichend.', ['Er lehnt sie für jeden Weg völlig ab.', 'Er hält sie für ungenau.', 'Er wirbt für sie, ohne zu zweifeln.']],
+            ['Wie steht der Text zur Navigation mit dem Telefon?', [1, 2], 'Er findet sie praktisch, aber nicht ausreichend.', ['Er lehnt sie für jeden Weg völlig ab.', 'Er hält sie für ungenau.', 'Er wirbt für sie und nennt nur ihre guten Seiten.']],
             ['In welchem Satz steht die Behauptung des Textes?', 2],
         ] },
         { say: ['Dafür spricht mehr als ein Gefühl.', 'Im Hippocampus, einer kleinen Region tief im Gehirn, entsteht beim Orientieren eine Art innere Karte.', 'Bei Londoner Taxifahrern, die tausende Straßen auswendig lernen mussten, war ein Teil dieser Region vergrößert.', 'Wer nur Abbiegehinweisen folgt, beansprucht sie dagegen kaum.'], asks: [
             ['Wozu nennt der Text die Taxifahrer?', 2, 'als Beleg für seine Behauptung', ['als Gegenbeispiel', 'als Scherz', 'um London vorzustellen', 'um vor dem Beruf zu warnen']],
             ['Was entsteht im Hippocampus?', 1, 'eine innere Karte', ['ein Zeitgefühl', 'ein Bild der Straße', 'ein Abbiegehinweis', 'ein Umweg']],
-            ['Wann wird der Hippocampus wenig beansprucht?', 3, 'wenn man nur Hinweisen folgt', ['wenn man sich verläuft', 'wenn man auswendig lernt', 'wenn man Taxi fährt', 'wenn man Karten zeichnet']],
+            ['Wann wird der Hippocampus wenig beansprucht?', 3, 'wenn man nur Hinweisen folgt', ['wenn man sich verläuft', 'wenn man viele Straßen auswendig lernt', 'wenn man Taxi fährt', 'wenn man Karten zeichnet']],
         ] },
         { say: ['Nun lässt sich einwenden, dass nicht jeder Zeit zum Trödeln hat.', 'Wer zwei Arbeitsstellen und drei Kinder hat, wird über mein Lob der Umwege müde lächeln.', 'Der Einwand ist berechtigt.', 'Umwege sind ein Luxus, aber einer, der kein Geld kostet, sondern gelegentlich zehn Minuten.'], asks: [
             ['Was geschieht auf dieser Seite?', [0, 2], 'Der Text prüft ein Gegenargument.', ['Der Text wechselt das Thema.', 'Der Text nimmt alles zurück.', 'Der Text erzählt eine Geschichte.', 'Der Text fasst zusammen.']],
@@ -92,7 +92,7 @@ export const GERMAN_SECONDARY = [
     ] },
     { id: 'raumstation', from: 8, to: 11, place: 'start-night', at: 8, title: 'Wachwechsel', pages: [
         { say: ['Um 03:12 Uhr Bordzeit meldete die Station Aurelia einen Druckabfall in Modul vier.', 'Jonna las die Zeile, trank ihren kalten Tee aus und schwebte los.', 'In elf Monaten hatte Modul vier neunmal Alarm geschlagen, und neunmal war es der Sensor gewesen.', 'Den Anzug ließ sie im Schrank.'], asks: [
-            ['Warum bleibt Jonna so gelassen?', 2, 'Bisher war es immer ein Fehlalarm.', ['Sie ist noch halb im Schlaf.', 'Modul vier ist unwichtig.', 'Ihr Anzug ist kaputt.', 'Jemand anders kümmert sich.']],
+            ['Warum bleibt Jonna so gelassen?', 2, 'Bisher war es immer ein Fehlalarm.', ['Sie ist noch halb im Schlaf.', 'Modul vier ist unwichtig.', 'Ihr Anzug ist kaputt.', 'Jemand anders kümmert sich schon darum.']],
             ['Welcher Satz zeigt, dass sie auf ihren Schutz verzichtet?', 3],
             ['Wo spielt die Geschichte?', [0, 1], 'auf einer Raumstation', ['in einem U-Boot', 'in einem Flugzeug', 'in einem Labor auf der Erde', 'auf einem Schiff']],
         ] },
@@ -102,7 +102,7 @@ export const GERMAN_SECONDARY = [
             ['Was denkt Jonna jetzt über den Alarm?', 3, 'Diesmal stimmt er.', ['Er ist wieder falsch.', 'Er kommt zu spät.', 'Er ist ihr gleich.', 'Er gilt nicht ihr.']],
         ] },
         { say: ['Sie weckte Teodor, und sie weckte ihn nicht freundlich.', 'Zu zweit brauchten sie vierzig Minuten, um den Riss zu flicken; er war kaum länger als ein Fingernagel.', '„Neunmal blinder Alarm“, sagte Teodor danach, „und beim zehnten Mal ziehst du den Anzug nicht an.“', 'Jonna antwortete nicht sofort.'], asks: [
-            ['Was wirft Teodor Jonna vor?', 2, 'Sie hat sich an die Gefahr gewöhnt.', ['Sie hat ihn zu spät geweckt.', 'Sie hat zu langsam gearbeitet.', 'Sie hat Tee verschüttet.', 'Sie hat schlecht gezählt.']],
+            ['Was wirft Teodor Jonna vor?', 2, 'Sie hat sich an die Gefahr gewöhnt.', ['Sie hat ihn zu spät geweckt.', 'Sie hat beim Flicken zu langsam gearbeitet.', 'Sie hat Tee verschüttet.', 'Sie hat schlecht gezählt.']],
             ['Wie groß war das Leck?', 1, 'etwa wie ein Fingernagel', ['etwa wie eine Hand', 'etwa wie eine Luke', 'etwa wie eine Tasse', 'unsichtbar klein']],
             ['Wie ist die Stimmung zwischen den beiden?', [0, 2, 3], 'angespannt', ['ausgelassen', 'feierlich', 'gleichgültig']],
         ] },
@@ -114,18 +114,18 @@ export const GERMAN_SECONDARY = [
     ] },
     { id: 'schwarm', from: 8, to: 11, place: 'start-dusk', at: 8, title: 'Niemand führt', pages: [
         { say: ['An Herbstabenden ziehen Stare in Wolken aus zehntausenden Vögeln über die Felder.', 'Die Wolke dehnt sich, faltet sich, schnürt sich ein, und kein Vogel stößt mit einem anderen zusammen.', 'Lange vermutete man einen Anführer oder gar Gedankenübertragung.', 'Beides ist falsch.'], asks: [
-            ['Welche Erklärung gilt heute als widerlegt?', [2, 3], 'dass ein Vogel den Schwarm anführt', ['dass Stare im Herbst schwärmen', 'dass die Vögel sich sehen', 'dass der Schwarm sich faltet']],
+            ['Welche Erklärung gilt heute als widerlegt?', [2, 3], 'dass ein Vogel den Schwarm anführt', ['dass Stare im Herbst schwärmen', 'dass die Vögel sich sehen', 'dass der Schwarm sich dehnt und faltet']],
             ['Was ist an dem Schwarm erstaunlich?', 1, 'Es gibt keine Zusammenstöße.', ['Er ist ganz still.', 'Er fliegt nur nachts.', 'Er bleibt immer gleich groß.', 'Er fliegt im Kreis.']],
             ['Welcher Satz weist die alten Vermutungen zurück?', 3],
         ] },
         { say: ['Ein Forschungsteam aus Rom fotografierte Schwärme gleichzeitig aus mehreren Richtungen und berechnete die Lage jedes einzelnen Tieres.', 'Das Ergebnis: Jeder Star achtet auf etwa sieben Nachbarn, gleichgültig, wie weit sie entfernt sind.', 'Er gleicht Richtung und Tempo an sie an und hält Abstand.', 'Mehr ist nicht nötig.'], asks: [
             ['Worauf achtet jeder Star?', 1, 'auf etwa sieben Nachbarn', ['auf den Anführer ganz vorn', 'auf alle anderen Vögel', 'auf den Wind', 'auf den Boden']],
-            ['Wozu fotografierte man aus mehreren Richtungen?', 0, 'um die Lage im Raum zu berechnen', ['um schönere Bilder zu haben', 'um die Federn zu vergleichen', 'um die Vögel nicht zu stören', 'um Fehler zu verstecken']],
+            ['Wozu fotografierte man aus mehreren Richtungen?', 0, 'um die Lage im Raum zu berechnen', ['um schönere Bilder zu haben', 'um die Farben der Federn zu vergleichen', 'um die Vögel nicht zu stören', 'um Fehler zu verstecken']],
             ['Was tut ein Star laut Text nicht?', [2, 3], 'einem Leittier folgen', ['Abstand halten', 'das Tempo anpassen', 'die Richtung anpassen']],
         ] },
         { say: ['Aus wenigen einfachen Regeln entsteht also ein Muster, das niemand geplant hat.', 'Fachleute nennen das Selbstorganisation.', 'Man findet sie auch bei Ameisen, bei Fischen und bei Fußgängern, die sich in einem vollen Tunnel von selbst in Spuren ordnen.', 'Taucht ein Falke auf, läuft die Nachricht in Sekundenbruchteilen durch den ganzen Schwarm.'], asks: [
             ['Was bedeutet „Selbstorganisation“ im Text?', [0, 1], 'Ordnung ohne Plan und ohne Leitung', ['Jeder arbeitet für sich allein.', 'Ein Tier organisiert die anderen.', 'Man räumt selbst auf.', 'Alle stimmen ab.']],
-            ['Was zeigt das Beispiel der Fußgänger?', 2, 'Auch Menschen ordnen sich von selbst.', ['Menschen sind klüger als Stare.', 'Tunnel sind gefährlich.', 'Menschen brauchen Schilder.']],
+            ['Was zeigt das Beispiel der Fußgänger?', 2, 'Auch Menschen ordnen sich von selbst.', ['Menschen sind klüger als Stare.', 'Tunnel sind gefährlich.', 'Menschen brauchen überall Pfeile und Schilder.']],
             ['Welcher Satz nennt den Vorteil bei Gefahr?', 3],
         ] },
         { say: ['Ingenieurinnen haben die Regeln auf kleine Drohnen übertragen, die gemeinsam nach Vermissten suchen sollen.', 'Fällt eine aus, machen die übrigen weiter, denn keine ist unersetzlich.', 'Gerade darin liegt freilich auch ein Problem.', 'Wo niemand führt, ist im Ernstfall schwer zu sagen, wer die Verantwortung trägt.'], asks: [
