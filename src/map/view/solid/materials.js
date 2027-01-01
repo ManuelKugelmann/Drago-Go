@@ -17,7 +17,7 @@ import { HOLLOW } from '../../../data/hollowWorld.js';
 import { shadowWay } from '../../three/shadows.js';
 import { CURRENT, CURRENT_STEPS, NOWHERE, WAY_STEPS } from '../../three/squares.js';
 import { TRIMS } from '../../three/facades.js';
-import { GABLE, HEWN, STONES } from '../../three/marks.js';
+import { GABLE, HEWN, SHELTERED, STONES } from '../../three/marks.js';
 import { FACADES, REPEAT_M, SKIN_PX, SURFACE, WALL_LIGHT, WINDOW_M } from '../../three/surfaces.js';
 import { BackSide, CustomBlending, DoubleSide, EqualStencilFunc, FrontSide, GreaterDepth, IncrementStencilOp, NotEqualStencilFunc, OneFactor, ReplaceStencilOp, ShaderMaterial, Vector2, Vector3, Vector4, ZeroFactor } from 'three';
 
@@ -285,7 +285,9 @@ export const CLOUDS = `uniform float time, lamps; vec3 clouds(vec2 at, float sno
     }
     vec3 clouds(vec2 at) { return clouds(at, weather.w); }`;
 // Snow that lies. bed: the painting under it, 1 in the middle; what is dark there shows through. bare: how much of it is trodden or slides off.
-const SNOW = `vec3 snowed(vec3 c, float bed, float bare) { return mix(c, vec3(0.95, 0.99, 1.04) * (0.84 + 0.16 * bed), weather.w * (1.0 - bare) * smoothstep(0.50, 0.85, bed)); }`;
+const SNOW = `vec3 snowed(vec3 c, float bed, float bare) { return mix(c, vec3(0.95, 0.99, 1.04) * (0.84 + 0.16 * bed), weather.w * (1.0 - bare) * smoothstep(0.50, 0.85, bed)); }
+    // how far a face looks up, for snow: 1 on a roof, 0 on what stands upright and on what is seen from below
+    float upward() { vec3 face = cross(dFdx(vSeen), dFdy(vSeen)); return smoothstep(0.34, 0.52, -sign(dot(face, vSeen)) * dot(face, viewMatrix[2].xyz) / max(length(face), 0.000001)); }`;
 
 /**
  * The ground, a square of it at a time (three/squares.js); look: red, green, blue, surface. Its triangles lie on each other and leave
@@ -441,6 +443,7 @@ export function houseMaterial(skins, opens = false) {
                     // a roof is darker towards the eaves, and its ridge catches the light
                     if (surface == ${SURFACE.tiles}.0 || surface == ${SURFACE.shingles}.0) { float up = vMark.w / 255.0; c *= 0.86 + 0.2 * smoothstep(0.0, 0.5, up) + 0.3 * near * smoothstep(0.94, 0.99, up); c = drawnLine(snowed(c, paint.g, 0.1), min(up, 1.0 - up)); }
                     else if (surface == ${SURFACE.paving}.0 || surface == ${SURFACE.lid}.0 || surface == ${SURFACE.terrace}.0) c = snowed(c, paint.g, surface == ${SURFACE.lid}.0 ? 0.05 : 0.3);
+                    else if (surface == ${SURFACE.plain}.0) c = snowed(c, paint.g, distance(vMark, vec4(${SHELTERED.join('.0, ')}.0)) < 0.5 ? 1.0 : 1.0 - 0.9 * upward()); // stalls, benches, boxes
                     gl_FragColor = vec4(hazed(c * clouds(vAt)), there); return;
                 }
                 // the painting has four floors; above them the upper three come again, for there is only one ground floor
@@ -592,12 +595,12 @@ export function edgingMaterial(skins) {
                 vec2 fine = fwidth(vUv) * ${SKIN_PX}.0;
                 vec4 strip = textureLod(skins, vec3(vUv, ${SURFACE.edging}.0), max(0.0, min(log2(max(fine.x, fine.y)), 3.0) - halves()));
                 float there = clamp((strip.a - 0.5) / max(fwidth(strip.a), 0.05) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(${EDGING_M[0]}.0, ${EDGING_M[1]}.0, length(vSeen))) * smoothstep(16.0, 34.0, length(vSeen)) * whole();
-                vec3 face = cross(dFdx(vSeen), dFdy(vSeen));
+                float up = upward();
                 if (there < 0.05) discard;
-                // the grass at the foot of the walls dries like all high grass; snow lies on what faces up (up: 1, upright: 0, seen from below: less), not on pipes and boards
-                vec3 c = vColor * strip.rgb * 2.0; float up = -sign(dot(face, vSeen)) * dot(face, viewMatrix[2].xyz) / max(length(face), 0.000001);
+                // the grass at the foot of the walls dries like all high grass; snow lies on what faces up, not on pipes and boards
+                vec3 c = vColor * strip.rgb * 2.0;
                 if (floor((1.0 - vUv.y) * ${ROWS}.0) == ${EDGINGS.grass.row}.0) c = dried(c);
-                gl_FragColor = vec4(hazed(snowed(c, strip.g * 2.0, 1.0 - 0.85 * smoothstep(0.34, 0.52, up)) * clouds(vAt)), there);
+                gl_FragColor = vec4(hazed(snowed(c, strip.g * 2.0, 1.0 - 0.85 * up) * clouds(vAt)), there);
             }`,
         side: DoubleSide, ...CUT, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4
     });

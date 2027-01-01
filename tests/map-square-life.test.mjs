@@ -1,13 +1,16 @@
 // What stands on paved squares and in courtyards: on the paving, clear of ways, houses and places, the same every time.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { placeAt } from '../src/map/three/box.js';
+import { createBuilder } from '../src/map/three/builder.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 import { distanceToLine } from '../src/map/tiles/ask.js';
 import { groundOf } from '../src/map/three/ground.js';
 import { blocksOf, raiseBlock } from '../src/map/three/houses.js';
+import { SHELTERED } from '../src/map/three/marks.js';
 import { signedArea } from '../src/map/three/rings.js';
 import { squareLife } from '../src/map/three/square-life.js';
-import { SQUARE_THINGS, treeOf } from '../src/map/three/square-things.js';
+import { SQUARE_THINGS, addSquareThing, treeOf } from '../src/map/three/square-things.js';
 
 const frame = createFrame({ lat: 48, lon: 11 }), piece = [0, 0, 400, 400];
 const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
@@ -71,4 +74,19 @@ test('they are built with the houses, but are none: no strip around them, their 
     }
     assert.equal(raised.flatMap((one) => one.trees).length, furniture.filter((one) => one.thing === 'seats').length);
     assert.equal(treeOf({ thing: 'well', at: [0, 0], pick: 3 }), null);
+});
+
+test('no snow falls on the fruit of a stall, for it stands under the cloth; the cloth itself and all other things lie in the open', () => {
+    const dry = (kind) => {
+        const builder = createBuilder({ colors: true, surfaces: true, marks: true });
+        builder.mark(3, 1, 4, 2); // a wall came before it
+        addSquareThing(builder, kind, placeAt([0, 0], [1, 0]), 5, []);
+        const { positions, marks } = builder.mesh(), heights = [[], []];
+        for (let i = 0; i < positions.length / 3; i++) heights[+SHELTERED.every((byte, n) => marks[i * 4 + n] === byte)].push(positions[i * 3 + 2]);
+        return { open: heights[0], dry: heights[1] };
+    };
+    const stall = dry('stall');
+    assert.ok(stall.dry.length && Math.min(...stall.dry) > 0.8 && Math.max(...stall.dry) < 1.2, 'table and crates');
+    assert.ok(Math.max(...stall.open) > 2.6, 'the cloth');
+    for (const kind of Object.keys(SQUARE_THINGS).filter((one) => one !== 'stall')) assert.equal(dry(kind).dry.length, 0, kind);
 });

@@ -4,6 +4,7 @@ import { box, slab } from './box.js';
 import { CLOTHS, awning } from './cloth.js';
 import { HALF, WOODS, arbour, deck, planters, rolls, shaded } from './furniture.js';
 import { shade } from './light.js';
+import { OPEN, SHELTERED } from './marks.js';
 import { CELLS } from './sheet-cells.js';
 import { SURFACE } from './surfaces.js';
 
@@ -61,12 +62,14 @@ function stall(builder, place, roll, wood) {
     const u = 1.75, v = 1.1, cloth = CLOTHS[Math.floor(roll() * CLOTHS.length)];
     for (const [pu, pv] of [[-u, -v], [u, -v], [u, v], [-u, v]]) box(builder, place, [pu - 0.07, pv - 0.07, pu + 0.07, pv + 0.07], -ROOTS, pv < 0 ? 2.1 : 2.55, wood, { lid: false });
     box(builder, place, [-u + 0.1, -v + 0.1, u - 0.1, 0.1], -ROOTS, 0.85, shaded(wood, 0.8), { foot: 0.7 });
+    builder.mark(...SHELTERED);
     slab(builder, place, [-u, -v, u, 0.2], 0.9, shaded(wood, 1.1));
     for (let i = 0; i < 4; i++) {
         const at = -u + 0.25 + i * 0.85, fruit = [[0.66, 0.30, 0.22], [0.76, 0.58, 0.26], [0.48, 0.54, 0.26], [0.50, 0.30, 0.40]][Math.floor(roll() * 4)];
         box(builder, place, [at, -v + 0.12, at + 0.65, -0.1], 0.9, 1.08, shaded(wood, 0.95));
         slab(builder, place, [at + 0.06, -v + 0.18, at + 0.59, -0.16], 1.1, fruit);
     }
+    builder.mark(...OPEN);
     awning(builder, place, u + 0.25, [-v - 0.45, 2.05], [v + 0.2, 2.65], cloth);
 }
 
@@ -87,6 +90,6 @@ export const SQUARE_THINGS = {
 /** kind: one of SQUARE_THINGS; place: box.js; pick: its number, the same every time; vines: a list for painted leaves (furniture.js). */
 export function addSquareThing(builder, kind, place, pick, vines) {
     builder.paint(SURFACE.plain);
-    builder.mark(0, 0, 0, 0);
+    builder.mark(...OPEN);
     SQUARE_THINGS[kind].build(builder, place, rolls(pick), WOODS[pick % WOODS.length], vines);
 }

@@ -8,3 +8,5 @@
 export const STONES = 64, GABLE = 255;
 /** In the second place of a gable: it is a wall of hewn stones, without any painting (castle.js). 1: one of the windows is in it. */
 export const HEWN = 2;
+/** Of a thing on a square or a flat roof: it stands under a cloth, and no snow falls on it. In the open all four are 0. */
+export const SHELTERED = [1, 0, 0, 0], OPEN = [0, 0, 0, 0];
