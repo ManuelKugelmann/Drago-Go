@@ -221,5 +221,27 @@ export const MORE = {
         l’anno: gli anno, i anno; l’asino: gli asino, i asino; l’onda: i onde, gli onda; l’insalata: i insalate, gli insalata;
         la banca: le banca, la banche; la riga: le riga, la righe; il parco: i parco, gli parchi; l’oca: le oca, i oche;
         la giacca: le giacca, la giacche; il dito: i dito, le diti; il braccio: i braccio, le bracci; il re: gli re, le ri;
-        la moto: i moti, la moti; il tè: gli tè, le ti`),
+        la moto: i moti, la moti; il tè: gli tè, le ti;
+        il muro: i muro, le muro; il prato: i prato, le prato; il collo: i collo, le collo; il vento: i vento, le vento; il biscotto: i biscotto, le biscotto;
+        il coltello: i coltello, le coltello; il lupo: i lupo, le lupo; il pollo: i pollo, le pollo; il maestro: i maestro, le maestro; il teatro: i teatro, le teatro;
+        il semaforo: i semaforo, le semaforo; il castello: i castello, le castello; il regalo: i regalo, le regalo; il naso: i naso, le naso; il cugino: i cugino, le cugino;
+        il numero: i numero, le numero; il quadro: i quadro, le quadro; il palazzo: i palazzo, le palazzo; il panino: i panino, le panino; il telefono: i telefono, le telefono;
+        la matita: le matita, la matite; la cucina: le cucina, la cucine; la camera: le camera, la camere; la torta: le torta, la torte; la rana: le rana, la rane;
+        la capra: le capra, la capre; la pecora: le pecora, la pecore; la tazza: le tazza, la tazze; la bottiglia: le bottiglia, la bottiglie; la forchetta: le forchetta, la forchette;
+        la lampada: le lampada, la lampade; la chitarra: le chitarra, la chitarre; la collina: le collina, la colline; la nuvola: le nuvola, la nuvole; la bicicletta: le bicicletta, la biciclette;
+        la macchina: le macchina, la macchine; la scarpa: le scarpa, la scarpe; la carota: le carota, la carote; la patata: le patata, la patate; la cipolla: le cipolla, la cipolle;
+        la fragola: le fragola, la fragole; la montagna: le montagna, la montagne; la strada: le strada, la strade; la foresta: le foresta, la foreste; la festa: le festa, la feste;
+        la candela: le candela, la candele; il mese: le mese, gli mesi; il serpente: le serpente, gli serpenti; il colore: le colore, gli colori; il giornale: le giornale, gli giornali;
+        il limone: le limone, gli limoni; il melone: le melone, gli meloni; il maiale: le maiale, gli maiali; il dente: le dente, gli denti; il pallone: le pallone, gli palloni;
+        il fiume: le fiume, gli fiumi; la torre: la torri, i torre; la voce: la voci, i voce; la classe: la classi, i classe; la tigre: la tigri, i tigre;
+        la stazione: la stazioni, i stazione; la parete: la pareti, i parete; la frase: la frasi, i frase; lo stivale: i stivale, le stivali; lo sbaglio: gli sbaglio, i sbaglio;
+        lo scaffale: i scaffale, le scaffali; lo squalo: gli squalo, i squalo; lo spettacolo: gli spettacolo, i spettacolo; lo strumento: gli strumento, i strumento; lo stadio: gli stadio, i stadio;
+        l’aereo: gli aereo, i aereo; l’ospedale: i ospedale, le ospedali; l’elefante: i elefante, le elefanti; l’ombrello: gli ombrello, i ombrello; l’esercizio: gli esercizio, i esercizio;
+        l’ape: i api, gli ape; l’ombra: i ombre, gli ombra; l’aquila: i aquile, gli aquila; l’idea: i idee, gli idea; l’anatra: i anatre, gli anatra;
+        l’estate: i estati, gli estate; l’altalena: i altalene, gli altalena; il disco: i disco, le disco; il bosco: i bosco, le bosco; il fuoco: i fuoco, le fuoco;
+        il gioco: i gioco, le gioco; la formica: le formica, la formiche; la domenica: le domenica, la domeniche; la tasca: le tasca, la tasche; il drago: i drago, le drago;
+        la strega: le strega, la streghe; l’albicocca: i albicocche, gli albicocca; il labbro: le labbro, la labbra; il paio: le paio, la paia; l’ala: i ali, gli ala;
+        il programma: i programma, le programma; il poeta: i poeta, le poeta; il pianeta: i pianeta, le pianeta; l’autobus: le autobus, lo autobus; la radio: la radie, i radie;
+        il computer: gli computer, le computeri; la bici: la bice, i bice; il cinema: gli cinema, le cinemi; lo yogurt: gli yogurte, i yogurti; il menù: gli menù, le meni;
+        l’auto: i auto, gli auti`),
 };
