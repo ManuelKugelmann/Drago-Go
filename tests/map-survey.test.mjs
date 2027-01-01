@@ -9,6 +9,7 @@ import { fromUtm } from '../scripts/area/utm.mjs';
 import { distanceMeters } from '../src/map/geo.js';
 import { blocksOf, dressOf, raiseBlock } from '../src/map/three/houses.js';
 import { simpleHouse } from '../src/map/three/simple-house.js';
+import { slope } from '../src/map/three/roof.js';
 import { ridgeOf, risen, surveyRoof, underRoof } from '../src/map/three/survey.js';
 import { openArea } from '../src/map/tiles/area.js';
 import { decodeTile } from '../src/map/tiles/decode.js';
@@ -59,6 +60,14 @@ test('a measured roof is drawn with its gables, and pressed down where it is ver
     assert.ok(Math.abs(Math.abs(along[0]) - 1) < 1e-9 && long >= 5);
 });
 
+test('a level strip between two hips is not as dark as eaves', () => {
+    const marks = []; let count = 0;
+    const builder = { get count() { return count; }, paint() {}, mark: (...four) => marks.push(four[3]), vertex: () => { count++; }, triangle() {} };
+    slope(builder, [[0, 0, 0], [9, 0, 0], [9, 3, 0]], 6, [1, 1, 1], 0, 2);
+    slope(builder, [[0, 0, 0], [9, 0, 0], [9, 3, 2]], 6, [1, 1, 1], 0, 2);
+    assert.deepEqual(marks, [128, 128, 128, 0, 0, 255]);
+});
+
 test('the houses of the survey take the place of those on the map, in a row under one roof', () => {
     const things = [onMap(200, 200), onMap(600, 600), { layer: 'water', kind: 'area', parts: [], box: [0, 0, 1, 1], props: {} }];
     const houses = [[1000, 1000], [1050, 1000], [3000, 2000]].map(([x, y], i) => ({ colour: i ? undefined : '#ffeedd', inRow: i === 1, parts: partsOf(moved(GABLED, x, y), step).parts }));
@@ -77,6 +86,19 @@ test('the houses of the survey take the place of those on the map, in a row unde
     assert.equal(simpleHouse(drawn[0], frame)[0].roof, 4);
     assert.equal(withSurvey([things[0]], bytes, tile, frame).length, 1, 'rows made for another map are not used');
     assert.equal(withSurvey(things, undefined, tile, frame), things);
+});
+
+test('the walls of a house go by all its parts, its flat roof is tiled, and only a large part that is no low hall becomes a castle', () => {
+    const flat = (x, y, wide, deep, high) => [[[x, -y, high], [x + wide, -y, high], [x + wide, -y + deep, high], [x, -y + deep, high]]];
+    const partsIn = (...planes) => { const bytes = houseRows({ known: 1, stay: [], houses: [{ inRow: false, parts: partsOf(planes, step).parts }] }); return blocksOf(withSurvey([onMap(200, 200)], bytes, tile, frame), edgesOf(tile, frame, tile.z)).flatMap((block) => block.houses); };
+    const side = Math.ceil(21 / step), two = partsIn(flat(1000, 1000, side, side, 60), flat(1000 + side, 1000, Math.ceil(side / 2), side, 15));
+    assert.equal(two.length, 2);
+    const [large, low] = two.toSorted((a, b) => b.survey.wall - a.survey.wall), looks = [large, low].map((one) => dressOf(one, frame));
+    assert.ok(large.survey.area > 600 && large.survey.area === low.survey.area && large.survey.high === low.survey.high, 'both know how large the house is');
+    assert.deepEqual(looks[0].face, looks[1].face);
+    assert.deepEqual(looks.map(({ deck, tone }) => deck === tone), [true, true]);
+    assert.deepEqual(looks.map(({ castle }) => Boolean(castle)), [true, false]);
+    assert.ok(!dressOf(partsIn(flat(1000, 1000, side * 2, side, 15))[0], frame).castle, 'a low hall');
 });
 
 test('the file that comes with the game fits its map, and all its houses can be drawn', async () => {

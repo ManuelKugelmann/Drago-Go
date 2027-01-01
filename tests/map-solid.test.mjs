@@ -365,7 +365,7 @@ test('churches drawn as one outline: a tower at the west end inside it, a turret
     assert.ok(positions.every(Number.isFinite) && stands.length / 2 === surfaces.length);
 });
 
-test('walls: every kind comes up, more wood in the south and more timber frames in the north; a told colour is plaster, a large block never of wood', () => {
+test('walls: every kind comes up, more wood in the south and more timber frames in the north; a told colour is plaster, a large block never of wood, a high house not of logs', () => {
     const count = (place) => { const seen = {}; for (let i = 0; i < 3000; i++) { const { facade } = facadeOf(hash(i, 7, 31), { area: 120, ...place }); seen[facade] = (seen[facade] ?? 0) + 1; } return seen; };
     const south = count({ lat: 47.5 }), middle = count({ lat: 48.2 }), north = count({ lat: 49.9 });
     for (const surface of [SURFACE.wall, SURFACE.timber, SURFACE.lodge, SURFACE.brick, SURFACE.masonry]) for (const seen of [south, middle, north]) assert.ok(seen[surface] > 60, `${surface}`);
@@ -373,6 +373,10 @@ test('walls: every kind comes up, more wood in the south and more timber frames 
     assert.deepEqual(Object.keys(count({ lat: 48.2, colour: '#5a81a0' })), [String(SURFACE.wall)]);
     const large = count({ lat: 47.5, area: 2000 });
     assert.ok(!large[SURFACE.lodge] && !large[SURFACE.timber] && large[SURFACE.brick]);
+    const high = count({ lat: 47.5, floors: 3 });
+    assert.ok(!high[SURFACE.lodge] && high[SURFACE.timber] && high[SURFACE.brick]);
+    const both = count({ lat: 47.5, floors: 3, area: 2000 });
+    assert.deepEqual(Object.keys(both).map(Number).toSorted((a, b) => a - b), [SURFACE.wall, SURFACE.masonry].toSorted((a, b) => a - b));
     assert.ok(Object.values(SURFACE).every((surface) => REPEAT_M[surface] > 0), 'every surface has a size');
 });
 
@@ -477,7 +481,7 @@ test('edging: tiles hang over the eaves and the gables of a house with gutters, 
     for (const { down } of valleys) for (const way of down) assert.ok(way[2] > 0, 'from a valley the way goes up');
     assert.equal(addHouse(builder, house, [], 6, 0, look, 'flat'), null);
 
-    const raise = (pick, wall = 6, kind = 'gabled') => { const edging = createBuilder({ colors: true }), stands = []; addEdging(edging, { outline: house, roof: addHouse(builder, house, [], 6, 0, look, kind), tone: look.roof, wall, floor: [0, 0], pick }, (x, y) => stands.push(x, y)); return { ...edging.mesh(), stands }; };
+    const raise = (pick, wall = 6, kind = 'gabled', tight = undefined) => { const edging = createBuilder({ colors: true }), stands = []; addEdging(edging, { outline: house, roof: addHouse(builder, house, [], 6, 0, look, kind), tone: look.roof, wall, floor: [0, 0], pick, tight }, (x, y) => stands.push(x, y)); return { ...edging.mesh(), stands }; };
     for (let pick = 0; pick < 60; pick++) {
         const { positions, uvs, stands, indices } = raise(pick, 6, pick % 2 ? 'gabled' : 'hipped');
         assert.ok(positions.every(Number.isFinite) && stands.length === (positions.length / 3) * 2 && indices.length / 3 < 150);
@@ -487,6 +491,7 @@ test('edging: tiles hang over the eaves and the gables of a house with gutters, 
     // every house has a pipe down to the ground; what stands on another part has none
     const metalAt = ({ positions, uvs }, deep) => { let there = false; for (let i = 0; i < uvs.length; i += 2) { const row = Math.floor((1 - uvs[i + 1]) * 8); if (row === 5 && positions[(i / 2) * 3 + 2] < deep) there = true; } return there; };
     for (let pick = 1; pick < 40; pick++) assert.ok(metalAt(raise(pick), 0.2) && !metalAt(raise(pick, 0), 5));
+    for (let pick = 1; pick < 40; pick++) assert.ok(!metalAt(raise(pick, 6, 'gabled', () => true), Infinity), 'no gutter where another part of the house stands close');
     const lowest = (mesh) => Math.min(...mesh.positions.filter((_, i) => i % 3 === 2));
     assert.ok(lowest(raise(1)) === 0 && lowest(raise(1, 0)) > 5, 'no grass on a part that stands on another');
 });
