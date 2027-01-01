@@ -3,7 +3,9 @@ import { artPath } from '../art.js';
 import { BARE, PICKED } from '../data/meetings.js';
 import { isWinter } from '../kit/winter.js';
 import { letGo, sizeOf, unpacked } from '../unpacked.js';
+import { paleAt } from './pale.js';
 
+const PATCHES = [96, 64], PALE = [205, 197, 158]; // the patches, in points, and the colour of dry grass
 const PATIENCE = 400; // ms after the painting is there: a place never waits longer for what lies over its flowers
 
 /** How much of the blossoms is gone, 0 .. 1. now: { light: of weathered(), season: of seasonMix() } */
@@ -23,6 +25,7 @@ export function blossomsOf(art, now) {
         const canvas = redrawn(painting, (pen, width, height) => {
             if (PICKED[art]) { pick(pen, goneOf(PICKED[art], share)); pen.clip(); pen.globalCompositeOperation = 'lighter'; } else pen.globalAlpha = share; // in the circles, so that nothing shows at their rims
             pen.drawImage(cover, 0, 0, width, height);
+            if (!isWinter(now.light) && art.includes('meadow')) layPatches(pen, width, height, share);
         });
         letGo(cover);
         return canvas;
@@ -35,6 +38,16 @@ function redrawn(painting, change) {
     change(pen, width, height);
     letGo(painting);
     return canvas;
+}
+
+/** A meadow that is no longer green is paler in patches: a tiny picture of them, drawn large and so softly. */
+function layPatches(pen, width, height, share) {
+    const small = Object.assign(document.createElement('canvas'), { width: PATCHES[0], height: PATCHES[1] }), ctx = small.getContext('2d'), all = ctx.createImageData(...PATCHES);
+    for (let i = 0; i < all.data.length / 4; i++) all.data.set([...PALE, 255 * paleAt((i % PATCHES[0]) / PATCHES[0], Math.floor(i / PATCHES[0]) / PATCHES[1])], i * 4);
+    ctx.putImageData(all, 0, 0);
+    pen.globalAlpha = share;
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(small, 0, 0, width, height);
 }
 
 /** Leaves the circles as the pen's path. */

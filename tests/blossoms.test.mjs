@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { paleAt } from '../src/encounter/pale.js';
 import { BARE, PICKED } from '../src/data/meetings.js';
 import { blossomsOf, fadedIn, goneOf } from '../src/encounter/blossoms.js';
 import { SUMMER } from '../src/map/three/seasons.js';
@@ -40,4 +41,11 @@ test('where nothing blooms, and in summer, the painting is given back as it is a
     const painting = {};
     assert.equal(await blossomsOf('deep/forest-behind', { light: dry, season: [0, 1, 0, 0] })(painting), painting);
     for (const art of [BARE[0], Object.keys(PICKED)[0]]) assert.equal(await blossomsOf(art, { light: dry, season: SUMMER })(painting), painting);
+});
+
+test('a meadow without its green is paler in patches, the sky never', () => {
+    const all = Array.from({ length: 40 }, (_, i) => Array.from({ length: 20 }, (_, j) => paleAt(i / 40, 0.7 + j * 0.015))).flat();
+    assert.ok(all.every((much) => much >= 0 && much <= 0.5));
+    assert.ok(all.filter((much) => much > 0.25).length > all.length * 0.1 && all.filter((much) => much < 0.05).length > all.length * 0.25);
+    assert.equal(Math.max(...Array.from({ length: 50 }, (_, i) => paleAt(i / 50, 0.5))), 0);
 });
