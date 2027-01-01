@@ -95,7 +95,7 @@ src/fit-words.js        words in a bubble of a fixed size: too long ones are wri
 src/page-turn.js        lists as pages that are turned, by a button or a wiping finger
 src/diary.js            fault diary on the device (shown in "Über das Spiel"), without places or names
 src/sound.js            code-made tunes for game events (data in src/data/tunes.js)
-src/dev/                pages for developing: ?games lists every mini-game and adventure place, ?dragons every dragon side by side, ?questions every question with its answers
+src/dev/                pages for developing: ?games lists every mini-game and adventure place, ?dragons every dragon side by side, ?questions every question with its answers; menu.js: their small keys and the menu that folds away from the dragon
 src/unpainted.js        a picture that does not arrive is hidden, so what the style sheet draws under it is seen instead of the mark of a broken one
 src/style.css           global style + colour tokens
 src/events.js           tiny event bus between modules

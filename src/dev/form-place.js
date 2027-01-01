@@ -137,11 +137,12 @@ export function openFormPlace(asked) {
     });
     const telling = setInterval(() => { const lines = panes.map((pane) => pane.line()).filter(Boolean); if (lines.length) note.textContent = lines.join('\n'); }, 500);
     leave.addEventListener('click', () => { clearInterval(telling); turn++; for (const pane of panes.splice(0)) pane.leave(); page.remove(); });
-    const menu = make('div', 'dev-menu');
+    const menu = make('div', 'dev-menu'), room = make('div', 'form-room');
     head.append(copy, foldKey(page, menu), leave);
     keys.append(choice('Ort', [...Object.keys(SCENES), ...Object.keys(WORLDS)].map((one) => [one, one]), 'id'), choice('Zeit', TIMES, 'time'), choice('Zu sehen', SHOWN, 'shown'), choice('Wie viele', MANY.map((many) => [String(many), many]), 'many'));
-    menu.append(note, keys);
-    page.append(head, stage, menu);
+    menu.append(keys);
+    room.append(stage, note);
+    page.append(head, room, menu);
     document.body.append(page);
     show().catch(fail);
 }

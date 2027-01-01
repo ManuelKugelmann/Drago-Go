@@ -206,11 +206,12 @@ export function openForm() {
     });
     for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, ({ pointerId }) => { if (held?.pointerId === pointerId) held = null; });
 
-    const keys = make('div', 'form-keys'), menu = make('div', 'dev-menu');
+    const keys = make('div', 'form-keys'), menu = make('div', 'dev-menu'), room = make('div', 'form-room');
     head.append(measure, copy, foldKey(page, menu), leave);
     keys.append(choice('Körper', BODIES, 'body'), choice('Arten', Array.from({ length: Math.ceil(MATCHED_FORMS.length / AT_ONCE) }, (_, i) => [`${i * AT_ONCE + 1} bis ${Math.min(MATCHED_FORMS.length, (i + 1) * AT_ONCE)}`, i]), 'page'), choice('Er', ACTIONS, 'action'), choice('Haut', [['glatt', false], ['eigene', true]], 'skin'), choice('Pinsel', [['aus', false], ['an', true]], 'brush'), choice('Bild', PAINTINGS, 'most'), choice('Flossen', FINS, 'fins'), choice('Mund', [['zu', false], ['spricht', true]], 'talk'), choice('Wie viele', MANY.map((many) => [String(many), many]), 'many'));
-    menu.append(note, keys);
-    page.append(head, stage, menu);
+    menu.append(keys);
+    room.append(stage, note); // what it measures is read with the menu folded, too
+    page.append(head, room, menu);
     document.body.append(page);
     press();
     measureStage();
