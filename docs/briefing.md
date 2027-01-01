@@ -34,7 +34,7 @@ State: 2026-12-31. **Code is English** (identifiers, file names, comments); **UI
 | Names | "Glutbrunnen"; "Keep “Drachenland”" | map session | both final |
 | Summit of the Glutgipfel | "More volcano, less well. More magical ember, not lava" | artist | a sample is with the owner; nothing is built before the answer |
 | Sky over Brückenbauer | "Keep skies almost normal. Just faint distant structures hinting at cavern. At first glance mistakable for clouds" | coder | a sample first |
-| Meadows put together by code | "Yes, build three or four meadows. Detail by placesbke plants and props" | artist | a sample first |
+| Meadows put together by code | "Yes, build three or four meadows. Detail by placesbke plants and props" | artist | built: `meadow-valley`, `meadow-trees`, `meadow-peaks` beside the old meadow (`scripts/build-meadows.py`, `src/data/meetings.js`); which one is met is decided by the place on the map; seasons and snow are in them; clouds and wind in them may follow (coder) |
 | Ways through rooms | "Move by panning or clicking at position near screen border ir walkable trail. Poknt and click adventure like. Dragon walks ?" | map session | a tap near the window's edge leads on in all caverns, the main cavern, the market and the station; in kitchen and library a dragon walks to where the floor is tapped (`src/base/world/stroll.js`), a film of it is with the owner: whether it walks like that in all caverns |
 | A repair for the public version | "Yes, release only this repair" | map session | live since 18:40 (726666d8a: in the kitchen a tap hits the thing that is seen) |
 
