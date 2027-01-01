@@ -92,7 +92,7 @@ export function createBodies(scene, ready) {
                     root.position.z += hop * size;
                     form.group.scale.setScalar(size);
                     form.group.rotation.y = this.heading;
-                    const next = afoot.step(calm() ? 0 : dt, { far: goes ? Math.max(0, gone - was) / size : 0, turned: this.heading - before, head, spared: detail('map') >= PLAIN_FROM });
+                    const next = afoot.step(dt, { far: goes ? Math.max(0, gone - was) / size : 0, turned: this.heading - before, head, still: calm(), spared: detail('map') >= PLAIN_FROM });
                     was = goes ? gone : 0;
                     const flew = wings > 0;
                     wings = closer(wings, hop > FLIES ? 1 : 0, dt / TAKES_OFF);

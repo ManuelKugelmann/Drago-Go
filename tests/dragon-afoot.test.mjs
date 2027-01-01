@@ -36,6 +36,15 @@ test('it walks as far as its place takes it: every picture shows another step, a
     assert.ok(Math.abs(last.pose.turns.hind1L[2] - stood.pose.turns.hind1L[2]) < 0.35);
 });
 
+test('with little movement it still walks step by step, and then stands still', () => {
+    const one = stands(), legs = [];
+    for (let i = 0; i < 90; i++) { const moves = one.step(SCREEN, { far: 0.01, still: true }); assert.ok(moves); legs.push(moves.pose.turns.hind1L[2]); }
+    assert.ok(Math.max(...legs) - Math.min(...legs) > 0.3, 'it does not slide');
+    let posed = 0;
+    for (let i = 0; i < 600; i++) if (one.step(SCREEN, { still: true }) && i > 120) posed += 1;
+    assert.equal(posed, 0);
+});
+
 test('its head goes where its place wants it, to both sides', () => {
     const side = (head) => { const moves = stands().step(SCREEN, { head }); return ['neck1', 'neck2', 'head'].reduce((sum, bone) => sum + moves.pose.turns[bone][1], 0); };
     const turned = (head) => { const { turns } = poseOf(form.rest, 'stand', 0, { look: head }); return ['neck1', 'neck2', 'head'].reduce((sum, bone) => sum + turns[bone][1], 0); };
