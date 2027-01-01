@@ -248,6 +248,26 @@ export const CAPITALS = [
     'der nächste morgen', 'nach kurzem überlegen', 'zwischen zwei bäumen', 'mein liebstes spielzeug',
 ].map(capital);
 
+// The same where the noun does not stand at the end, so that nobody learns to tap the last word. *: the noun; +: a noun made of a verb.
+const capitalWithin = (marked) => {
+    const words = marked.split(' '), noun = words.find((word) => /^[*+]/.test(word));
+    return { text: marked.replace(/[*+]/, ''), forms: [noun.slice(1), ...words.filter((word) => word !== noun)], rule: noun[0] === '+' ? 'capitalVerb' : 'capitalAnywhere' };
+};
+export const CAPITALS_WITHIN = [
+    'einen *brief schreiben', 'den *ball werfen', 'die *tür öffnen', 'das *fenster schließen', 'eine *geschichte erzählen', 'ein *lied singen', 'den *hund streicheln',
+    'die *zähne putzen', 'keine *angst haben', 'viel *glück wünschen', 'im *garten spielen', 'am *morgen aufwachen', 'zur *schule gehen', 'nach *hause laufen',
+    'ohne *jacke frieren', 'auf *bäume klettern', 'aus *versehen stolpern', 'durch *pfützen springen', 'unter *wasser tauchen', 'vor *kälte zittern', 'in *ruhe nachdenken',
+    'zu *fuß gehen', 'der *hund bellt', 'die *sonne scheint', 'unsere *katze schläft', 'dein *bruder lacht', 'das *baby weint', 'mein *zahn wackelt',
+    'der *wind pfeift', 'eine *idee haben', 'den *tisch decken', 'seine *schuhe suchen', 'neue *wörter lernen', 'kleine *schritte machen', 'frische *brötchen holen',
+    'warme *milch trinken', 'am *abend vorlesen', 'ins *bett gehen', 'beim *bäcker warten', 'mit *absicht schubsen', 'um *hilfe rufen', 'ein *geheimnis verraten',
+    'die *wahrheit sagen', 'keinen *streit wollen', 'großen *durst haben', 'das *rätsel lösen', 'einen *fehler finden', 'beim +lesen einschlafen', 'das +schwimmen lernen',
+    'zum +lachen bringen', 'vom +rennen müde', '*hunger haben alle', '*hund schläft noch', '*jacke ist nass', '*vogel singt schon', '*zug kommt bald',
+    '*kuchen schmeckt gut', '*lehrerin lacht freundlich', '*himmel wird dunkel', '*nase läuft ständig', '*freundin wohnt nebenan', '*fenster steht offen', '*idee war toll',
+    '*pause beginnt gleich', '*regen hört auf', '*treppe knarrt leise', '*bus hält hier', '*mond scheint hell', '*geduld hilft immer', '*freude steckt an',
+    '*mut gehört dazu', '*nudeln kochen schon', '*ferien sind vorbei', '*angst haben viele', '*schnee bleibt liegen', '*schere schneidet schlecht', '*wecker klingelt früh',
+    '+turnen fällt aus', '+aufräumen dauert lange',
+].map(capitalWithin);
+
 // The verb in the form that fits the person.
 export const PERSON_FORMS = [
     { text: 'Du ___ schnell. (laufen)', forms: ['läufst', 'laufst', 'läuft'], rule: 'pfUmlaut' },
@@ -527,6 +547,54 @@ export const COMPARISONS = [
     { text: 'Sie springt ___ als alle anderen.', forms: ['höher', 'hocher', 'höcher'], rule: 'hoch' },
     { text: 'Dieser Baum ist am ___.', forms: ['höchsten', 'hochsten', 'höher'], rule: 'hoch' },
     { text: 'Am Montag waren ___ Kinder da als heute.', forms: ['mehr', 'vieler', 'mehrer'], rule: 'besser' },
+    { text: 'Ein Riese ist ___ als ein Zwerg.', forms: ['größer', 'großer', 'mehr groß'], rule: 'umlaut' },
+    { text: 'Der Winter ist hier ___ als am Meer.', forms: ['kälter', 'kalter', 'kälteste'], rule: 'umlaut' },
+    { text: 'Der Schal ist ___ als der Gürtel.', forms: ['länger', 'langer', 'längste'], rule: 'umlaut' },
+    { text: 'Der Kakao ist ___ als die Milch.', forms: ['wärmer', 'warmer', 'wärmste'], rule: 'umlaut' },
+    { text: 'Ein Bär ist ___ als ein Fuchs.', forms: ['stärker', 'starker', 'stärkste'], rule: 'umlaut' },
+    { text: 'Das Schloss ist ___ als unser Haus.', forms: ['älter', 'alter', 'älteste'], rule: 'umlaut' },
+    { text: 'Der Kies ist ___ als der Sand.', forms: ['gröber', 'grober', 'gröbste'], rule: 'umlaut' },
+    { text: 'Der Ritter war ___ als der König.', forms: ['ärmer', 'armer', 'ärmste'], rule: 'umlaut' },
+    { text: 'Meine Haare sind ___ als deine.', forms: ['kürzer', 'kurzer', 'kürzesten'], rule: 'umlaut' },
+    { text: 'Meine Schwester ist ___ als mein Bruder.', forms: ['jünger', 'junger', 'jüngste'], rule: 'umlaut' },
+    { text: 'Pfeffer ist ___ als Salz.', forms: ['schärfer', 'scharfer', 'schärfste'], rule: 'umlaut' },
+    { text: 'Der Mond ist uns ___ als die Sonne.', forms: ['näher', 'naher', 'nächste'], rule: 'umlaut' },
+    { text: 'Das Radio ist ___ als der Wecker.', forms: ['leiser', 'leiseste', 'mehr leise'], rule: 'er' },
+    { text: 'Die Limo ist ___ als das Wasser.', forms: ['süßer', 'süßeste', 'mehr süß'], rule: 'er' },
+    { text: 'Die Schachtel ist ___ als die Kiste.', forms: ['kleiner', 'kleinste', 'mehr klein'], rule: 'er' },
+    { text: 'Der neue Film ist ___ als der alte.', forms: ['lustiger', 'lustigste', 'mehr lustig'], rule: 'er' },
+    { text: 'Unser Hund ist ___ als eurer.', forms: ['braver', 'bravste', 'mehr brav'], rule: 'er' },
+    { text: 'Der Frosch springt ___ als die Kröte.', forms: ['weiter', 'weiteste', 'mehr weit'], rule: 'er' },
+    { text: 'Die Straße ist ___ als der Weg.', forms: ['breiter', 'breiteste', 'mehr breit'], rule: 'er' },
+    { text: 'Das Meer ist ___ als der See.', forms: ['salziger', 'salzigste', 'mehr salzig'], rule: 'er' },
+    { text: 'Der Boden ist ___ als der Tisch.', forms: ['schmutziger', 'schmutzigste', 'mehr schmutzig'], rule: 'er' },
+    { text: 'Mein Bett ist ___ als der Teppich.', forms: ['gemütlicher', 'gemütlichste', 'mehr gemütlich'], rule: 'er' },
+    { text: 'Der Spiegel ist ___ als das Fenster.', forms: ['sauberer', 'sauberste', 'mehr sauber'], rule: 'er' },
+    { text: 'Die Rakete ist ___ als das Flugzeug.', forms: ['schneller', 'schnellste', 'mehr schnell'], rule: 'er' },
+    { text: 'Am See ist es im Sommer am ___.', forms: ['schönsten', 'schönste', 'schöner'], rule: 'amSten' },
+    { text: 'Von uns allen ist mein Bruder am ___.', forms: ['kleinsten', 'kleinste', 'kleiner'], rule: 'amSten' },
+    { text: 'Am Abend bin ich am ___.', forms: ['müdesten', 'müdeste', 'müder'], rule: 'amSten' },
+    { text: 'Im Keller ist es am ___.', forms: ['dunkelsten', 'dunkelste', 'dunkler'], rule: 'amSten' },
+    { text: 'Die rote Tasche ist am ___.', forms: ['leichtesten', 'leichteste', 'leichter'], rule: 'amSten' },
+    { text: 'In der Bücherei ist es am ___.', forms: ['leisesten', 'leiseste', 'leiser'], rule: 'amSten' },
+    { text: 'Mittags ist es draußen am ___.', forms: ['heißesten', 'heißeste', 'heißer'], rule: 'amSten' },
+    { text: 'Im Januar ist es am ___.', forms: ['kältesten', 'kaltesten', 'kälter'], rule: 'amSten' },
+    { text: 'Das war der ___ Witz von allen.', forms: ['lustigste', 'lustigster', 'lustigsten'], rule: 'ste' },
+    { text: 'Das ist die ___ Straße der Stadt.', forms: ['längste', 'langste', 'längster'], rule: 'ste' },
+    { text: 'Wir wohnen im ___ Dorf im Tal.', forms: ['kleinsten', 'kleinste', 'kleinster'], rule: 'ste' },
+    { text: 'Heute war der ___ Tag der Woche.', forms: ['wärmste', 'warmste', 'wärmster'], rule: 'ste' },
+    { text: 'Sie hat das ___ Zimmer im Haus.', forms: ['hellste', 'hellster', 'hellstes'], rule: 'ste' },
+    { text: 'Ich nehme das ___ Stück Kuchen.', forms: ['größte', 'großte', 'größtes'], rule: 'ste' },
+    { text: 'Er ist der ___ Läufer der Schule.', forms: ['schnellste', 'schnellster', 'schnellsten'], rule: 'ste' },
+    { text: 'Mit Brille sehe ich ___ als ohne.', forms: ['besser', 'guter', 'güter'], rule: 'besser' },
+    { text: 'Am ___ gefällt mir das blaue Rad.', forms: ['besten', 'gutesten', 'besser'], rule: 'besser' },
+    { text: 'Im Winter fahre ich ___ Schlitten als Rad.', forms: ['lieber', 'gerner', 'liebsten'], rule: 'besser' },
+    { text: 'Ich habe ___ Murmeln als du.', forms: ['mehr', 'vieler', 'mehrer'], rule: 'besser' },
+    { text: 'Im Sommer gibt es die ___ Beeren.', forms: ['meisten', 'mehrsten', 'vielsten'], rule: 'besser' },
+    { text: 'Der Drachen steigt ___ als der Turm.', forms: ['höher', 'hocher', 'höcher'], rule: 'hoch' },
+    { text: 'Das ist das ___ Haus der Stadt.', forms: ['höchste', 'hochste', 'höherer'], rule: 'hoch' },
+    { text: 'Am ___ fliegt die Rakete.', forms: ['höchsten', 'hochsten', 'höher'], rule: 'hoch' },
+    { text: 'hoch, höher, am ___', forms: ['höchsten', 'hochsten', 'höhersten'], rule: 'hoch' },
 ];
 
 // A word of the same family first, then two words that only look alike.

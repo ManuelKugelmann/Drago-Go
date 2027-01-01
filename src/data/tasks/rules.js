@@ -3,6 +3,7 @@
 export const RULES = {
     german: {
         capitalNoun: 'Nomen schreibt man groß, auch wenn etwas dazwischensteht.',
+        capitalAnywhere: 'Nomen schreibt man groß, egal wo sie im Satz stehen.',
         capitalVerb: 'Hier wird aus dem Verb ein Nomen, und Nomen schreibt man groß.',
         attributeBefore: 'Es steht vor dem Nomen und beschreibt es genauer.',
         attributeOwner: 'Frag: Wessen? So ein Attribut steht im Genitiv.',

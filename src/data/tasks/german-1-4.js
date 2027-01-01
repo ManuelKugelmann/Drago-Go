@@ -13,7 +13,7 @@ import { PLURALS, SPELLINGS, CASE_GAPS } from '../german.js';
 import { TENSE_NAMES, TENSE_TIMES, byTense } from '../german-tenses.js';
 import { SPELLINGS_MORE } from '../german-secondary.js';
 import {
-    SYLLABLES, VOWELS, RHYMES, OPPOSITES, COMPOUNDS, CAPITALS, PERSON_FORMS, VERB_FORMS, COMPARISONS, WORD_FAMILIES,
+    SYLLABLES, VOWELS, RHYMES, OPPOSITES, COMPOUNDS, CAPITALS, CAPITALS_WITHIN, PERSON_FORMS, VERB_FORMS, COMPARISONS, WORD_FAMILIES,
     SENTENCE_PARTS, SENTENCE_PART_NAMES,
 } from '../german-primary.js';
 
@@ -42,7 +42,7 @@ export const KINDS = {
     opposite: { shape: 'pick', question: 'Was ist das Gegenteil von „{word}“?', items: OPPOSITES, source: 'game\'s own' },
     compound: { shape: 'pick', question: 'Was wird aus {word}?', items: COMPOUNDS, source: 'GS Deutsch 1/2, 4.3: Zusammensetzungen aus Nomen' },
     personForm: { shape: 'gap', question: 'Was passt?  {text}', items: PERSON_FORMS, source: 'GS Deutsch 1/2, 4.3: Verben in der passenden Personalform' },
-    capital: { shape: 'gap', question: 'Welches Wort schreibt man groß?  … {text} …', items: CAPITALS, source: 'GS Deutsch 3/4, 4.4: Großschreibung des Nomens' },
+    capital: { shape: 'gap', question: 'Welches Wort schreibt man groß?  … {text} …', items: [...CAPITALS, ...CAPITALS_WITHIN], source: 'GS Deutsch 3/4, 4.4: Großschreibung des Nomens' },
     verbForm: { shape: 'gap', question: 'Was passt?  {text}', items: VERB_FORMS, source: 'GS Deutsch 3/4, 4.3: Verben in den verschiedenen Zeitformen' },
     comparison: { shape: 'gap', question: 'Was passt?  {text}', items: COMPARISONS, source: 'GS Deutsch 3/4, 4.4: Adjektive steigern, vergleichen' },
     wordFamily: { shape: 'pick', question: 'Was gehört zur Wortfamilie „{word}“?', items: WORD_FAMILIES, source: 'GS Deutsch 3/4, 4.3: Wortfamilien bilden' },

@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FIELD_WORDS, LOOKED_UP, NEIGHBOUR_LETTERS, PARTED } from '../src/data/german-lookup.js';
+import { CAPITALS, CAPITALS_WITHIN } from '../src/data/german-primary.js';
 import { END_MARKS, JOINS, QUOTE_MARKS, SENTENCE_KINDS } from '../src/data/german-sentences.js';
 
 const NTH = ['erste', 'zweite', 'dritte', 'vierte'], NOT = 'gar nicht';
@@ -43,4 +44,16 @@ test('sentences: marks where they belong, gaps once, no word in two fields', () 
     for (const { text } of [...JOINS, ...QUOTE_MARKS]) assert.equal(text.split('___').length, 2, text);
     for (const { text } of QUOTE_MARKS) assert.equal((text.match(/„/g) ?? []).length, (text.match(/“/g) ?? []).length, text);
     assert.equal(new Set(FIELD_WORDS.map(({ word }) => word)).size, FIELD_WORDS.length);
+});
+
+test('which word is written large: three words, no place the noun always has, no other word it could be found in', () => {
+    const all = [...CAPITALS, ...CAPITALS_WITHIN], places = [0, 0, 0];
+    for (const { text, forms: [noun, ...others] } of all) {
+        const words = text.split(' ');
+        assert.deepEqual([...words].sort(), [noun, ...others].sort(), text);
+        assert.ok(text.indexOf(noun) === 0 || text[text.indexOf(noun) - 1] === ' ', `${text}: ${noun} begins inside another word`);
+        places[words.indexOf(noun)]++;
+    }
+    assert.ok(Math.max(...places) < 0.6 * all.length && Math.min(...places) > 0.15 * all.length, `${places}`);
+    assert.equal(new Set(all.map(({ text }) => text)).size, all.length);
 });
