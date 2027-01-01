@@ -232,6 +232,11 @@
 @container game (min-aspect-ratio: 1 / 1) and (min-height: 440px) {
     .bridge-stones { --stone: clamp(48px, (var(--span) - (var(--per-row) - 1) * var(--gap)) / var(--per-row), 60px); --gap: 8px; --row-gap: 10px; bottom: calc(6 * var(--vh)); } /* in the water between the rocks */
 }
+/* a phone held sideways: the bridge hangs so low that the dragon stands under the way out and the "?", not behind them */
+@container game (min-aspect-ratio: 1 / 1) and (max-height: 480px) {
+    .bridge-gorge { --deck: calc(50 * var(--vh)); }
+    .bridge-dragon { --tall: calc(24 * var(--vh)); }
+}
 /* lower than any phone held sideways: one with its writing set large (780x360 becomes 600x277). 40 px are 52 px on its glass. */
 @container game (min-aspect-ratio: 1 / 1) and (max-height: 300px) {
     .bridge-stones { --stone: 40px; --gap: 5px; --row-gap: 4px; bottom: 4px; }
