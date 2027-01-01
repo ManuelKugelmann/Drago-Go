@@ -75,6 +75,8 @@ export const RULE_HINTS = {
     worden: 'Vorn steht eine Form von „sein“. Wie heißt das Partizip von „werden“ im Passiv?',
     spLonger: 'Mach das Wort länger. Welchen Buchstaben hörst du dann?',
     withWem: 'Schau auf das kleine Wort vor der Lücke. Welcher Fall kommt danach immer?',
+    withWessen: 'Danach steht der Fall, nach dem du mit „Wessen?“ fragst.',
+    weakNoun: 'Denk an „der Mensch“: Ich sehe den Menschen, ich helfe dem Menschen.',
     withWen: 'Schau auf das kleine Wort vor der Lücke. Welcher Fall kommt danach immer?',
     besser: 'Das ist unregelmäßig. Sag die ganze Reihe auf, bis „am …“.',
     ste: 'Mehr geht nicht. Nach „am“ endet es auf -sten. Und nach „der“, „die“ oder „das“?',

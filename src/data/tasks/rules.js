@@ -53,6 +53,8 @@ export const RULES = {
         wer: 'Frag: Wer oder was? Das ist der Nominativ.',
         withWem: 'Nach „mit“, „nach“, „aus“, „bei“ und „seit“ steht immer der Dativ.',
         withWen: 'Nach „durch“, „für“, „ohne“ und „um“ steht immer der Akkusativ.',
+        withWessen: 'Nach „wegen“, „trotz“, „während“ schreibt man den Genitiv.',
+        weakNoun: 'Ein -n oder -en am Ende, nur nicht im Nominativ Singular.',
         where: 'Frag: Wo? Nach in, auf, an, unter steht dann der Dativ.',
         whereTo: 'Frag: Wohin? Nach in, auf, neben steht dann der Akkusativ.',
         waitFor: 'Frag: Auf wen oder was? Das ist der Akkusativ.',
