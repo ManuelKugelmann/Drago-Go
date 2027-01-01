@@ -141,9 +141,17 @@ goButton.addEventListener('click', async () => {
         await openMap(app, { test, weather });
     } catch (error) {
         console.error(error);
+        playing = false;
+        hill?.rest(false);
         goButton.disabled = false;
         write('Nochmal versuchen');
     }
+});
+
+/** What else opens from the start screen; once the map is on its way, or the questions before it, nothing more comes on top of them. fetch(): its code */
+const opens = (button, fetch, open) => button.addEventListener('click', async () => {
+    const code = playing ? null : await fetch();
+    if (code && !playing) await open(code);
 });
 
 // Small sounds for right answers, new dragons, berries: on by default, the child can switch them off.
@@ -160,18 +168,14 @@ soundButton.addEventListener('click', async () => {
     soundButton.classList.toggle('rings', soundOn());
 });
 
-document.getElementById('about').addEventListener('click', async () => {
-    const { openAbout } = await import('./about.js');
-    await openAbout();
-});
+opens(document.getElementById('about'), () => import('./about.js'), ({ openAbout }) => openAbout());
 
 const pages = { games: () => import('./dev/lineup.js').then((made) => made.openLineup), dragons: () => import('./dev/dragons.js').then((made) => made.openDragons), questions: () => import('./dev/questions.js').then((made) => made.openQuestions), kit: () => import('./dev/kit.js').then((made) => made.openKit), form: () => import('./dev/form.js').then((made) => made.openForm), tempo: () => import('./dev/tempo.js').then((made) => made.openTempo) };
 const openPage = async (name) => {
     (await pages[name]())();
 };
 const RELEASE = '/Drago-Go/';
-document.getElementById('menu').addEventListener('click', async () => {
-    const { openMenu } = await import('./start/menu.js');
+opens(document.getElementById('menu'), () => import('./start/menu.js'), async ({ openMenu }) => {
     const wish = await openMenu({ workshop: Boolean(test) || import.meta.env.BASE_URL !== RELEASE });
     showPlayer();
     if (wish) await openPage(wish);
@@ -188,8 +192,7 @@ const showPlayer = () => {
     playerButton.setAttribute('aria-label', `Spieler: ${currentName(getPlayers()) || NAMELESS}. Tippe, um den Namen zu ändern oder zu wechseln.`);
 };
 showPlayer();
-playerButton.addEventListener('click', async () => {
-    const { askPlayer } = await import('./storage/playersPanel.js');
+opens(playerButton, () => import('./storage/playersPanel.js'), async ({ askPlayer }) => {
     await askPlayer();
     showPlayer();
 });
