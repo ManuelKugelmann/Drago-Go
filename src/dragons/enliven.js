@@ -43,6 +43,7 @@ export function enliven(stands = []) {
         node.animate([{ transform: 'scaleY(1)' }, { transform: `scaleY(${1 + much})` }], { duration: seconds * 1000, delay: -late * 1000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', composite: 'add' });
     }
     function add({ id, dragon, picture, size, options = {}, near = 0, asleep = false }) {
+        if (gone) return; // whoever asked has waited too long
         const one = { picture, compact: Boolean(options.compact), late: ones.size * APART, seen: false, live: null, breathes: BREATHES[asleep ? 'asleep' : 'awake'] };
         let itself = false;
         ones.set(id, one);
@@ -51,7 +52,7 @@ export function enliven(stands = []) {
         breathe(picture, one, (one.compact ? COMPACT : SQUARE).floor);
         entries.push({ id, dragon, size: size * boxOver(one.compact).high, options, key: id, near, asleep, ready: () => itself });
         lively.show(entries);
-        if (!gone) loop.start();
+        loop.start();
     }
     function layOver(id) {
         const one = ones.get(id), { left, top, wide, high } = boxOver(one.compact), share = (value) => `${value * 100}%`;
