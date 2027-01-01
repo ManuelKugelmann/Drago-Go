@@ -7,7 +7,7 @@ const LEVEL = 0.07; // what is painted there is so much nearer than the floor wo
 const CLEAR = 0.08, BODY = 0.42; // world units between it and what stands there, where it stops; how thick it is, a share of its height
 const ROUND = 12, RINGS = [0, 0.35, 0.7, 1.05, 1.4, 1.8, 2.2, 2.7]; // where it stops if something stands in the very place: so many spots on rings so far away
 const STEP = 0.4, MOST = 1600, TRIES = 3; // how far one spot of its way lies from the next; so many of them are looked at, at most; for so many places to stop, then there is no way
-const THICK = 0.26; // half of how thick a thing is, as a share of its height, where nobody has measured it
+export const THICK = 0.26; // half of how thick a thing is, as a share of its height, where nobody has measured it
 const AROUND = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /** Whether the painting shows its floor at that point of the ground. picture: of data/worlds.js; depth: depthIn() of spots.js */
@@ -15,8 +15,10 @@ export function isFloor({ eye, horizon, ...picture }, depth, [x, , z]) {
     const away = eye[2] - z, seen = reach(picture) * away, px = 0.5 + (x - eye[0]) / (PAINTED * seen), py = horizon + eye[1] / seen;
     return away > 0 && py < 1.02 && depth(px, Math.min(1, py)) > away * (1 - LEVEL);
 }
-/** The things of a room that stand on its floor, as bodies. stands: standsIn() of room.js */
-export const bodiesOf = (stands) => Object.values(stands).filter(({ at, hangs }) => !hangs && at[1] < 0.3).map(({ at: [x, , z], tall }) => upright([x, 0, z], tall * THICK, tall));
+/** The things of a room that stand on its floor. stands: standsIn() of room.js */
+export const standing = (stands) => Object.values(stands).filter(({ at, hangs }) => !hangs && at[1] < 0.3);
+/** The same as bodies. */
+export const bodiesOf = (stands) => standing(stands).map(({ at: [x, , z], tall }) => upright([x, 0, z], tall * THICK, tall));
 
 /**
  * The shortest way over free spots, straightened. free(at): whether it can walk there. reached: spots it came to on its way to other goals, filled here. -> the places it goes to one after the other, without the first one; null: there is none
