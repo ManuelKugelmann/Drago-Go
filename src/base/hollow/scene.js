@@ -77,13 +77,19 @@ export async function createHollowScene(canvas) {
     try { stage = createStage(canvas); } catch (error) { console.warn(error); }
     if (!stage) { onScreen.leave(); return null; }
     const pictures = new Map(), shines = new Map(), dark = plain(DARK), shade = shadow();
-    // name -> { shape: width by height, on: the picture itself, by which the stage knows what it has shown }, or null
-    async function picture(name, part) {
-        if (!pictures.has(name)) {
-            const found = await loadPicture(name, part && VISTA, part), size = found && sizeOf(found);
-            pictures.set(name, found && { shape: size[0] / size[1], on: found });
-        }
+    // name -> a promise of { shape: width by height, on: the picture itself, by which the stage knows what it has shown }, or of null
+    function picture(name, part) {
+        if (!pictures.has(name)) pictures.set(name, loadPicture(name, part && VISTA, part).then((found) => { const size = found && sizeOf(found); return found && { shape: size[0] / size[1], on: found }; }));
         return pictures.get(name);
+    }
+    const ahead = new Map(); // what has been sent for before its turn has come: name -> its picture
+    const sendFor = (name) => { if (!ahead.has(name)) ahead.set(name, loadPicture(name)); };
+    /** What has been sent for, or is now. */
+    function sent(name) {
+        sendFor(name);
+        const painted = ahead.get(name);
+        ahead.delete(name);
+        return painted;
     }
     /** Shows it, or a part of it; then the graphics card has it, and the page needs it no longer. */
     const show = (key, corners, one, uv, to) => { stage.panel(key, corners, one.on, uv, to); letGo(one.on); };
@@ -185,7 +191,7 @@ export async function createHollowScene(canvas) {
     async function spill(id) {
         if (!SPILLS[id] || spilt.has(id)) return;
         spilt.add(id);
-        const painted = await loadPicture(`deep/things/spill-${id}`);
+        const painted = await sent(`deep/things/spill-${id}`);
         if (stage && painted) stage.mesh(`spill-${id}`, pieceMesh(world, relief, SPILLS[id]), painted, { edges: true });
         letGo(painted);
     }
@@ -194,7 +200,7 @@ export async function createHollowScene(canvas) {
     async function join(id) {
         if (!FLOORS[id] || joined.has(id)) return;
         joined.add(id);
-        const painted = await loadPicture(`deep/things/way-in-${id}`);
+        const painted = await sent(`deep/things/way-in-${id}`);
         if (stage && painted && joined.has(id)) stage.mesh(`way-in-${id}`, pieceMesh(world, relief, FLOORS[id]), painted, { soft: true });
         letGo(painted);
     }
@@ -235,11 +241,13 @@ export async function createHollowScene(canvas) {
     async function furnish() {
         if (!world) return;
         furnishing += 1;
-        for (const { id, state, left } of openings) {
-            if (state !== 'rock' && SPILLS[id] && !spilt.has(id)) keepPlace(`spill-${id}`);
+        for (const { id, vista: { art, part }, state, left } of openings) { // all their pictures are on their way at once: one after the other, a phone would wait for each of them
+            if (state !== 'rock') picture(art, part);
+            if (state === 'open' && FLOORS[id] && !joined.has(id)) sendFor(`deep/things/way-in-${id}`);
+            if (state !== 'rock' && SPILLS[id] && !spilt.has(id)) { sendFor(`deep/things/spill-${id}`); keepPlace(`spill-${id}`); }
             const lies = state === 'open' ? (FEET[id] ?? []).map(([group]) => `foot-${group}`) : ['heap'];
             if (!lies.length || heaped.get(id) === (state === 'open' ? 0 : left)) continue;
-            pile(id); // all are on their way at once
+            pile(id);
             for (const name of lies) for (const kind of ['shadow', 'near']) if (!hungAt.get(`${name}-${kind}-${id}`)) keepPlace(`${name}-${kind}-${id}`);
         }
         try { for (const one of openings) await furnishOne(one); } finally {
@@ -370,7 +378,8 @@ export async function createHollowScene(canvas) {
             onScreen.leave();
             stage?.dispose();
             stage = null;
-            pictures.forEach((one) => letGo(one?.on));
+            pictures.forEach((coming) => coming.then((one) => letGo(one?.on)));
+            ahead.forEach((coming) => coming.then(letGo));
         },
     };
 }
