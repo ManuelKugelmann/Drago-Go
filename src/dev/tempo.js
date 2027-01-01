@@ -21,10 +21,10 @@ const STORED_MS = 600000; // so long it waits for the newest version to be on th
 const RENEWS_MS = 3000; // the page loads itself anew for it (update.js) and then begins here again
 const dragon = (species, id) => { const { name, category, subject } = SPECIES.find((one) => one.id === species); return { id, species, name, category, subject, seed: 20261229, growth: 0.5 }; };
 const FRIEND = dragon('frostling', 'tempo'), GRADE = 3;
-const GUESTS = ['frostling', 'glutnase', 'pilzhuetchen', 'perlenauge'].map((species, i) => dragon(species, `tempo-${i}`)); // who eats where fewer than four live
+const GUESTS = ['frostling', 'glutnase', 'pilzhuetchen', 'perlenauge'].map((species, i) => dragon(species, `tempo-${i}`)); // who lives there where fewer than four do
 const BEDS = { a: 'carrot', b: 'wheat', c: 'strawberry', d: 'tomato', e: 'pumpkin', f: 'potato' }, GROWN_MS = 9e8; // all that can be harvested on the field at once
 const game = (id) => async () => (await import('../games/games.js')).playGame(id, { friend: FRIEND, grade: GRADE });
-/** The four that eat at home; it is kept in memory only (pretend()). */
+/** Four that live at home at least; it is kept in memory only (pretend()). */
 async function guests() {
     const own = await load('friends', []);
     if (own.length >= GUESTS.length) return own.slice(0, GUESTS.length);
@@ -40,11 +40,12 @@ async function farm() {
     await save('farm', { beds, dug: 99, built: [], water: 6, seen: [] });
     return (await import('../farm/farm.js')).openFarm({ friend: FRIEND, grade: GRADE });
 }
-const home = (to) => async () => (await import('../base/base.js')).openBase({ to });
+const home = (to) => async () => { await guests(); return (await import('../base/base.js')).openBase({ to }); }; // with four dragons that live there and move
 // [what it is called, the part of the game whose step of detail it goes by (fidelity.js), how it is opened]; the map comes last, there is no way back from it
 const PLACES = [
     ['Treffen', 'scene', async () => (await import('../encounter/encounter.js')).startEncounter(FRIEND, { scene: 'town' })],
     ['Drachenhöhle', 'scene', home(null)],
+    ['Nester', 'scene', home('nest')],
     ['Küche', 'scene', home('pantry')],
     ['Garten', 'scene', async () => (await import('../garden/garden.js')).openGarden()],
     ['Acker', 'scene', farm],
