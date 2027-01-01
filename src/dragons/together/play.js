@@ -4,7 +4,7 @@ import { extentsOf, standOf } from '../extents.js';
 import { LIVE } from '../painted/canvas.js';
 import { beatsOf, longOf, nearOf, nextGame, pauseOf } from './games.js';
 
-const TURNING = 250; // ms it takes to face the other way before it walks
+const TURNING = 420; // ms it takes to face the other way before it walks
 const AT_EACH_OTHER = 0.6; // how far to the side the other one is, for its eyes
 
 /** px a grown one is high in its box. */
