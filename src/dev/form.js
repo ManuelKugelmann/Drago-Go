@@ -1,7 +1,6 @@
 // For the people who build the game: a dragon as a 3D form (src/dragons/form/), on trial. A finger turns it, and the page tells how smoothly it runs.
 // Opened by ?form in the address. Nothing here is linked for children.
 import './lineup.css';
-import './dragons.css';
 import './form.css';
 import { PerspectiveCamera, Scene, LinearSRGBColorSpace, Vector3, WebGLRenderer } from 'three';
 import { DRAGON_FORMS, MATCHED_FORMS } from '../data/dragonForms.js';
@@ -12,6 +11,7 @@ import { createForm, loadForm } from '../dragons/form/form.js';
 import { lidsAt } from '../dragons/form/poses.js';
 import { coloursReady } from '../dragons/form/tint.js';
 import { openFormPlace } from './form-place.js';
+import { foldKey, make } from './menu.js';
 import { paceLine, paceOf } from './pace-note.js';
 
 const GAME = 'game', ALL = 'all', BODIES = [['wie im Spiel', GAME], ['Versuche', ALL], ...DRAGON_FORMS.map(({ file, name }) => [name, file]), ['wie bisher', null]];
@@ -31,13 +31,12 @@ const BY_FINGER = 0.011, SWAY = 0.45, SWAY_PACE = 0.5; // radians for a px; how 
 const LOWEST = -0.05, STEEP = 0.62, HIGHEST = 1.1; // radians the eye looks down; steep for three rows, so none hides the next
 const FORGET = 200, SETTLE_MS = 700, MEASURE_MS = 4000;
 
-const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 export function openForm() {
     const place = new URLSearchParams(location.search).get('place');
     if (place) { openFormPlace(place); return; }
-    const page = make('div', 'lineup form-page'), head = make('header', ''), stage = make('div', 'form-stage'), canvas = make('canvas', ''), today = make('div', 'form-today'), note = make('p', 'form-note', 'Lädt …');
+    const page = make('div', 'lineup dev-page form-page'), head = make('header', ''), stage = make('div', 'form-stage'), canvas = make('canvas', ''), today = make('div', 'form-today'), note = make('p', 'form-note', 'Lädt …');
     page.setAttribute('role', 'dialog');
     page.setAttribute('aria-modal', 'true');
     page.setAttribute('aria-label', 'Drache in 3D');
@@ -207,10 +206,11 @@ export function openForm() {
     });
     for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, ({ pointerId }) => { if (held?.pointerId === pointerId) held = null; });
 
-    head.append(measure, copy, leave);
-    const keys = make('div', 'form-keys');
+    const keys = make('div', 'form-keys'), menu = make('div', 'dev-menu');
+    head.append(measure, copy, foldKey(page, menu), leave);
     keys.append(choice('Körper', BODIES, 'body'), choice('Arten', Array.from({ length: Math.ceil(MATCHED_FORMS.length / AT_ONCE) }, (_, i) => [`${i * AT_ONCE + 1} bis ${Math.min(MATCHED_FORMS.length, (i + 1) * AT_ONCE)}`, i]), 'page'), choice('Er', ACTIONS, 'action'), choice('Haut', [['glatt', false], ['eigene', true]], 'skin'), choice('Pinsel', [['aus', false], ['an', true]], 'brush'), choice('Bild', PAINTINGS, 'most'), choice('Flossen', FINS, 'fins'), choice('Mund', [['zu', false], ['spricht', true]], 'talk'), choice('Wie viele', MANY.map((many) => [String(many), many]), 'many'));
-    page.append(head, stage, note, keys);
+    menu.append(note, keys);
+    page.append(head, stage, menu);
     document.body.append(page);
     press();
     measureStage();

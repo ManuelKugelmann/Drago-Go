@@ -1,0 +1,17 @@
+/* a page with one picture and a menu (menu.js): the menu lies under it, in a wide window beside it, and folded away it leaves all to the picture */
+.lineup.dev-page { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); overflow: hidden; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
+:is(.dev-page, .dragons-head) h2 { flex: 1 1 0; min-width: 0; overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.dev-menu { max-height: 44vh; max-height: 44dvh; overflow-y: auto; }
+.dev-menu[hidden] { display: none; }
+.dev-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.dev-group { margin-top: 4px; border-radius: 8px; background: rgb(255 255 255 / 0.07); }
+.dev-group > summary { padding: 7px 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.dev-group > :not(summary) { margin: 0 8px 8px; }
+.dev-slides { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 14px; }
+.dev-slides label { display: grid; grid-template-columns: 6em 1fr; align-items: center; min-height: 34px; font-size: 13px; }
+@media (orientation: landscape) {
+    .lineup.dev-page { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(260px, 32%); column-gap: 10px; }
+    .lineup.dev-page.dev-folded { grid-template-columns: minmax(0, 1fr); }
+    .dev-page > header { grid-column: 1 / -1; }
+    .dev-menu { max-height: none; }
+}
