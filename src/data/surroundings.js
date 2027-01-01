@@ -8,6 +8,8 @@ export const SURROUNDINGS = {
     desert: { above: [0.95, 1.03, 1.0], behind: [1.18, 0.99, 0.68], below: [1.24, 0.96, 0.68], gives: 1.02 },
     mountain: { above: [0.71, 1.09, 1.23], behind: [0.93, 1.04, 0.99], below: [1.06, 1.05, 0.68], gives: 1.0 },
     meadow: { above: [0.8, 1.07, 1.14], behind: [0.94, 1.05, 0.92], below: [1.04, 1.07, 0.68], gives: 1.07 },
+    'meadow-peaks': { above: [0.93, 1.03, 1.04], behind: [0.89, 1.05, 1.05], below: [0.96, 1.11, 0.68], gives: 1.0 },
+    'meadow-trees': { above: [0.94, 1.03, 1.02], behind: [0.92, 1.06, 0.94], below: [0.96, 1.11, 0.68], gives: 1.0 },
     'meadow-valley': { above: [0.9, 1.04, 1.05], behind: [0.94, 1.03, 1.0], below: [0.98, 1.1, 0.68], gives: 1.0 },
     field: { above: [0.81, 1.07, 1.13], behind: [0.98, 1.06, 0.84], below: [1.1, 1.03, 0.68], gives: 1.0 },
     river: { above: [0.86, 1.06, 1.07], behind: [0.97, 1.08, 0.75], below: [0.95, 1.12, 0.68], gives: 1.0 },

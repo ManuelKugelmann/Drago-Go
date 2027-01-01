@@ -38,7 +38,7 @@ const stone = (x, z) => ({ art: 'encounter/stone-flat', x, z, wide: 1.7, top: 0.
 // shade: a card stands in the shade of the place: so much of the red, green and blue light reaches it.
 const WOODS = [0.62, 0.68, 0.7], GLADE = [0.86, 0.82, 0.68]; // GLADE: where the sun comes in between the trunks
 // tone: the same as long as no snow lies there, which would take on that colour: things of the forest, grass between the walls of the town as dull as the leaves on them, bush and grass of the mountain as warm as its slopes.
-const ALLEY = [0.92, 0.78, 0.88], SLOPE = [1.06, 0.95, 0.74];
+const ALLEY = [0.92, 0.78, 0.88], SLOPE = [1.06, 0.95, 0.74], SPRUCE = [0.8, 0.8, 0.62];
 const SNOW_BUSH = 'adventure/snow-bush'; // the berry bush with snow on it; its picture is a square with sky above, so it is taller for the same bush
 /** The things with berries on them: touched, they are the basket (encounter/bush.js). */
 export const BEARS_BERRIES = ['encounter/berry-bush', 'encounter/berry-tub', 'encounter/berry-tub-snow', SNOW_BUSH];
@@ -55,7 +55,7 @@ export const PAST_BLOOM = { ...Object.fromEntries(Object.keys(IN_SNOW).filter((a
 /** In a winter without snow: a tree without its leaves (scripts/bare-oak.py). */
 export const LEAFLESS = { 'sprites/tree-oak': 'sprites/tree-oak-bare' };
 /** Paintings with blossoms in them: from autumn on the picture of the same name and `-bare` lies over those (encounter/blossoms.js, scripts/after-bloom.py, after-lilies.py). */
-export const BARE = [...['meadow-wide', 'mountain-wide', 'river-wide', 'town-wide', 'town', 'field-wide', 'field', 'water-wide'].map((name) => `deep/${name}-behind`), 'deep/water-near', 'deep/water-wide-near'];
+export const BARE = [...['meadow-wide', 'meadow-valley-wide', 'meadow-trees-wide', 'meadow-peaks-wide', 'mountain-wide', 'river-wide', 'town-wide', 'town', 'field-wide', 'field', 'water-wide'].map((name) => `deep/${name}-behind`), 'deep/water-near', 'deep/water-wide-near'];
 const NEAREST = [[76, 1164, 34], [142, 1192, 32], [66, 1247, 38], [165, 1239, 30], [525, 1206, 32], [657, 1186, 29], [714, 1161, 34], [619, 1241, 36], [696, 1258, 38]];
 /** Blossoms that are cut out for themselves in a near layer, circles in points of the picture [x, y, how far]: they are taken out, the meadow goes on behind them. What is in BARE, too, has something else in the same circles: pads and stems where water lilies were. */
 export const PICKED = {
@@ -88,6 +88,26 @@ export const PLACES = {
         cards: [
             tuft(-1, 'garden/plant-2', 1.1), tuft(1, 'encounter/poppies', 0.75), byFeet(-0.44, 'encounter/grass', 0.28), byFeet(0.2, 'encounter/grass', 0.2),
             { art: 'sprites/tree-oak', x: -6.7, z: -8.4, height: 6.2 }, { art: 'sprites/bush-wide', x: 6.9, z: -9.6, height: 1.7 }, { art: 'garden/things/fence-wood', x: 5.4, z: -7.4, height: 0.8 }, // beside what a window held upright sees
+        ],
+        flat: [],
+    },
+    'meadow-trees': { // a path past a great tree, a rise on the other side
+        wide: true,
+        tufts: true,
+        hides: [{ art: 'encounter/haystack', x: 1.6, z: -3.2, height: 2 }, { art: 'encounter/berry-bush', x: -1.55, z: -2.3, height: 1.3 }],
+        cards: [
+            tuft(-1, 'encounter/flowers', 0.8), tuft(1, 'garden/plant-3', 1.15), byFeet(-0.46, 'encounter/grass', 0.24), byFeet(0.22, 'encounter/flowers', 0.26),
+            { art: 'garden/things/bench-wood', x: -6.1, z: -7.2, height: 1 }, { art: 'farm/hive', x: 5.9, z: -7.4, height: 1.25 }, { art: 'sprites/bush-tall', x: 7.6, z: -9, height: 1.9 },
+        ],
+        flat: [],
+    },
+    'meadow-peaks': { // under the mountains, two ruts lead over a rise
+        wide: true,
+        tufts: true,
+        hides: [{ art: 'encounter/rock', x: -1.5, z: -3.4, height: 1.55 }, { art: 'encounter/berry-bush', x: 1.6, z: -2.4, height: 1.25 }],
+        cards: [
+            tuft(-1, 'garden/plant-1', 1.2), tuft(1, 'encounter/grass', 0.9), byFeet(-0.42, 'encounter/rock-2', 0.16), byFeet(0.24, 'encounter/grass', 0.24),
+            { art: 'sprites/tree-spruce', x: 6.6, z: -7.8, height: 6.4, tone: SPRUCE }, { art: 'sprites/tree-fir', x: 3.5, z: -9.6, height: 1.9, tone: SPRUCE }, { art: 'encounter/rock-3', x: -5.8, z: -8.2, height: 1.5 },
         ],
         flat: [],
     },

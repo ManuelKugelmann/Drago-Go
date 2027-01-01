@@ -92,7 +92,8 @@ const seenAt = ([x, y, z], aside) => { const [, up, back] = STAGE.eye, t = back 
 test('no window of a phone, tablet or desktop sees past a painting, wherever the eye leans', () => {
     const windows = [[246, 437], [320, 568], [360, 780], [412, 915], [768, 1024], [1024, 768], [1100, 600], [1366, 768], [1920, 1080], [568, 320], [844, 390], [2560, 1080]];
     let looked = 0;
-    for (const id of Object.keys(PLACES)) {
+    for (const [id, place] of Object.entries(PLACES)) {
+        assert.equal(paintingsNamed(id).includes(`${id}-wide`), Boolean(place.wide), id);
         const names = paintingsNamed(id).filter((name) => existsSync(new URL(`../public/art/deep/${name}.json`, import.meta.url)));
         if (!names.length) continue;
         for (const [width, height] of windows) {

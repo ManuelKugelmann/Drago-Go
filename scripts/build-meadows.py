@@ -4,10 +4,11 @@ trodden into it, and behind its edge lies the far land and the sky of one of our
   python -X utf8 scripts/build-meadows.py <folder of paintings> <meadow-bare.png> [name ...] [--to=<folder>] [--quick]
 
 <folder of paintings>: the originals of the lands of Brückenbauer before they were cut (open-<land>-41.png, 2016 x 1408), <meadow-bare.png>: our meadow without its trees; neither lies in the
-repository. Writes public/art/deep/meadow-<name>-wide-behind.webp, its -shape, its numbers and public/art/encounter/sky-meadow-<name>-wide.webp; one painting for every window (`alone` in
+repository. Writes public/art/deep/meadow-<name>-wide-behind.webp, its -bare (what lies over it from autumn on), its -shape, its numbers and public/art/encounter/sky-meadow-<name>-wide.webp; one painting for every window (`alone` in
 src/data/scenes.js). --to: into another folder, for a look, with the painting as a png; --quick: without the strokes of grass. About a minute for each.
 """
 import base64
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -22,6 +23,7 @@ from snow_faces import LEVEL, grain
 from tone import to_lab, to_rgb
 from trodden import EARTH, FINE, PALE, blade, curve
 
+bloom = importlib.import_module('after-bloom')
 ART = Path(__file__).parent.parent / 'public' / 'art'
 SUN = np.float32((-0.45, 0.6, 0.66)) / np.linalg.norm((-0.45, 0.6, 0.66))     # PAINTED_SUN of data/meetings.js
 TONES = np.float32([(40, 78, 58), (96, 136, 70), (166, 190, 96), (212, 216, 124)])  # grass from deep shade to full sun, as in the paintings that lie behind
@@ -30,8 +32,9 @@ KNOTS = (184, 84)            # of the relief: pieces across and down
 FAINT = (WIDE * 3 // 8, HIGH * 3 // 8)  # px of the picture that says which way everything faces
 YONDER = 90                  # how far away hills and sky lie: farther than the scene in depth goes
 
-# behind: the painting, how much larger it lies here, the px of it that lies at the left edge, its row that lies at the row `at` here; skyline: where its land ends before the sky, px of it.
-# edge: how far away the near land ends, [x, far]; knolls: x, far, how high, how wide, how deep; way: [x, far]; sunny: where the sun falls through the clouds, x, far, how wide, how deep, how much
+# behind: the painting, how much larger it lies here, the px of it that lies at the left edge, its row that lies at the row `at` here; lower: above this row of it all is this much lower, so that mountains stay in the picture;
+# skyline: where its land ends before the sky, px of it.
+# edge: how far away the near land ends, [x, far]; knolls: x, far, how high, how wide, how deep; way: [x, far]; tracks: how far beside it each rut lies; sunny: where the sun falls through the clouds, x, far, how wide, how deep, how much
 MEADOWS = {
     'valley': dict(seed=3,
         behind=dict(painting='open-forest-41', size=1.5, left=60, row=893, at=742, skyline=((0, 548), (40, 548), (80, 570), (105, 582), (130, 560), (160, 545), (200, 525), (240, 520), (270, 512), (300, 525), (320, 515), (350, 530), (380, 545), (410, 548), (440, 565), (470, 590), (500, 603), (530, 622), (570, 640), (620, 648), (660, 645), (690, 650), (730, 665), (780, 680), (830, 695), (870, 715), (920, 716), (980, 722), (1040, 738), (1080, 752), (1104, 760), (1150, 750), (1200, 738), (1240, 715), (1280, 695), (1320, 692), (1370, 694), (1410, 700), (1440, 685), (1470, 670), (1500, 655), (1540, 635), (1580, 610), (1620, 590), (1660, 560), (1700, 550), (1740, 548), (1790, 550), (1815, 530), (1850, 500), (1890, 485), (1940, 480), (1980, 470), (2016, 475))),
@@ -39,6 +42,18 @@ MEADOWS = {
         knolls=((3.9, 19.5, 0.62, 2.3, 4), (10.5, 20, 1.15, 5, 5), (-3.4, 18.5, 0.34, 1.6, 3), (-14, 19, 0.7, 6, 5)),
         way=((-1.55, 3.0), (-1.05, 5.2), (-0.55, 7.6), (-0.05, 10), (0.12, 12.4), (0.0, 14.6), (0.55, 17), (1.9, 19.5), (3.4, 22)),
         sunny=((3.5, 14, 7, 3.2, 1.0), (-7, 16, 5, 2.4, 0.8), (-2.2, 9.4, 2.6, 1.3, 0.55), (9, 9.5, 4, 1.6, 0.6))),
+    'peaks': dict(seed=8,
+        behind=dict(painting='open-mountain-41', size=1.47, left=6, row=968, at=742, lower=(730, 0.72), skyline=((0, 280), (40, 245), (115, 238), (150, 255), (230, 345), (290, 328), (385, 400), (450, 350), (540, 430), (590, 430), (680, 412), (760, 490), (880, 605), (960, 690), (990, 685), (1040, 715), (1180, 592), (1235, 595), (1265, 545), (1300, 520), (1335, 530), (1372, 575), (1410, 532), (1460, 570), (1515, 545), (1580, 575), (1615, 555), (1655, 580), (1720, 527), (1780, 560), (1810, 540), (1920, 470), (2016, 480))),
+        edge=((-22, 27), (-10, 24), (-4.5, 21), (-1, 18.6), (2, 16.8), (5, 16.2), (9, 18), (22, 23)),
+        knolls=((-6.2, 18.5, 1.25, 3.6, 4.5), (-13, 20, 1.5, 5, 5), (5.2, 15.5, 0.34, 2.0, 3), (13, 18, 0.5, 5, 5)),
+        way=((2.3, 3.0), (1.6, 5.2), (0.75, 7.6), (0.1, 10), (-0.25, 12.4), (-0.75, 14.6), (-1.9, 17), (-3.9, 19.5), (-6.4, 22)),
+        sunny=((-5, 15, 6, 3, 1.0), (6, 14.5, 5, 2.2, 0.8), (2.4, 9.6, 2.8, 1.3, 0.5), (-10, 9.5, 4, 1.6, 0.6))),
+    'trees': dict(seed=21,
+        behind=dict(painting='open-forest-11', size=1.47, left=8, row=1046, at=752, lower=(800, 0.66), skyline=((0, 560), (30, 545), (70, 575), (125, 590), (160, 540), (210, 515), (270, 515), (330, 520), (400, 560), (470, 590), (540, 640), (610, 690), (660, 715), (740, 720), (830, 752), (885, 742), (960, 760), (1045, 790), (1110, 768), (1170, 757), (1275, 795), (1340, 740), (1450, 690), (1560, 625), (1640, 590), (1690, 540), (1730, 535), (1790, 560), (1850, 595), (1905, 590), (1960, 540), (2016, 545))),
+        edge=((-22, 21), (-13, 19), (-9, 16.6), (-4, 17.6), (-1, 18.2), (2, 20.5), (5, 23), (10, 25), (22, 27)),
+        knolls=((7.0, 19.5, 1.35, 4.2, 4.5), (14, 20, 1.3, 5, 6), (-2.9, 15.6, 0.3, 1.8, 2.5), (-12, 15, 0.4, 5, 4)),
+        way=((-2.6, 3.0), (-1.7, 4.4), (-0.8, 6.0), (-0.1, 7.8), (0.26, 9.8), (0.2, 12), (-0.35, 14.2), (-1.5, 16.4), (-3.2, 18.6)), tracks=(0,),
+        sunny=((5, 15, 6, 3.2, 1.0), (-6, 13.5, 4.5, 2.0, 0.75), (2.0, 9.0, 2.4, 1.2, 0.5), (11, 9.5, 4, 1.8, 0.7), (-9, 8.5, 3, 1.2, 0.5))),
 }
 
 
@@ -113,16 +128,16 @@ def grass(land, plan, bare, seed):
     return out
 
 
-def tread(land, rgb, light, way, chance):
-    """Two ruts with grass between them, pale earth with flat brown streaks, a dark seam under the grass beyond them."""
+def tread(land, rgb, light, way, tracks, chance):
+    """Two ruts with grass between them, or one trodden path: pale earth with flat brown streaks, a dark seam under the grass beyond them."""
     line = curve(np.float32(way), 0.05)
     line = line[np.argsort(line[:, 1])]
     course = np.interp(land.far, line[:, 1], line[:, 0])
     px = LENS / land.far
     wobble = 0.03 * chance.drift(44, 15) * np.clip(land.far / 7, 0.7, 2)
     off = land.x - course + wobble
-    half = 0.15 * (1 + 0.16 * np.sin(land.far * 1.7) + 0.12 * chance.drift(60, 12))
-    inside = (half - np.minimum(np.abs(off - 0.40), np.abs(off + 0.40))) * px
+    half = (0.15 if len(tracks) > 1 else 0.19) * (1 + 0.16 * np.sin(land.far * 1.7) + 0.12 * chance.drift(60, 12))
+    inside = (half - np.min([np.abs(off - track) for track in tracks], 0)) * px
     inside = np.minimum(inside, (1.05 - chance.drift(40, 9) - 0.25 * chance.drift(12, 4)) * 0.22 * px)     # here and there it has grown over
     shown = land.ground & (land.far < way[-1][1])
     on = np.clip((inside + 2.5 * chance.drift(5, 3)) / 4 + 0.5, 0, 1) * shown
@@ -185,8 +200,11 @@ def far_land(behind, folder):
     known[(known == cv2.GC_PR_FGD) & (np.arange(high)[:, None] < np.interp(np.arange(wide), line[:, 0], line[:, 1])[None])] = cv2.GC_PR_BGD
     cv2.grabCut(cv2.cvtColor(picture, cv2.COLOR_RGB2BGR), known, None, np.zeros((1, 65)), np.zeros((1, 65)), 4, cv2.GC_INIT_WITH_MASK)
     hills = cv2.morphologyEx(np.uint8(np.isin(known, (1, 3))), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
-    move = np.float32([[size, 0, -behind['left'] * size], [0, size, behind['at'] - behind['row'] * size]])
-    lay = lambda what, how: cv2.warpAffine(what, move, (WIDE, HIGH), flags=how, borderMode=cv2.BORDER_REPLICATE)
+    from_row, share = behind.get('lower', (0, 1))
+    across, down = np.arange(WIDE) / size + behind['left'], (np.arange(HIGH) - behind['at']) / size + behind['row']
+    above = np.maximum(0, from_row - down)
+    down += above - above / (1 - (1 - share) * step(0, 90, above))                                  # goes over into the lower part without a bend
+    lay = lambda what, how: cv2.remap(what, *(np.float32(one) for one in np.meshgrid(across, down)), how, borderMode=cv2.BORDER_REPLICATE)
     laid = lay(picture.astype(np.float32), cv2.INTER_CUBIC)
     laid += 0.55 * (laid - np.dstack([soft(laid[..., c], 1.6) for c in range(3)]))                 # it lies larger than it was painted
     return laid.clip(0, 255), 1 - lay(np.float32(hills), cv2.INTER_LINEAR)
@@ -199,7 +217,7 @@ def meadow_of(name, folder, bare, quick):
     plan = tones_of(light)
     plan = np.dstack([soft(plan[..., c], 1.5) for c in range(3)])
     rgb = to_rgb((plan if quick else grass(land, plan, bare, meadow['seed'])) / 100) * 255
-    rgb, inside, on = tread(land, rgb, light, meadow['way'], chance)
+    rgb, inside, on = tread(land, rgb, light, meadow['way'], meadow.get('tracks', (-0.40, 0.40)), chance)
     behind, sky = far_land(meadow['behind'], folder)
     top = np.argmax(land.ground, 0)
     over = np.clip(soft(np.float32(top)[None], 40)[0] - np.arange(HIGH)[:, None], 0, None)          # px over the edge of the land
@@ -209,7 +227,7 @@ def meadow_of(name, folder, bare, quick):
     rgb = behind * (1 - seen) + rgb * seen
     rgb, leaves = grown(land, rgb, plan, inside, on, chance)
     near = np.maximum(seen[..., 0], leaves)                                                        # the land and the grass on its edge
-    return rgb.clip(0, 255), land, near, sky * (1 - near)
+    return rgb.clip(0, 255), land, near, sky * (1 - near), on
 
 
 def faces_of(rgb, land, near, sky):
@@ -231,12 +249,25 @@ def numbers_of(land):
     return dict(horizon=HORIZON, slope=SLOPE, columns=columns, rows=rows, near=None, behind=base64.b64encode(near.tobytes()).decode())
 
 
-def save(name, rgb, land, near, sky):
+def faded(rgb, land, trodden):
+    """What lies over the meadow from autumn on (src/encounter/blossoms.js): grass where a flower was."""
+    paint, seen = np.uint8(np.round(rgb)), cv2.erode(np.uint8(land.ground), np.ones((9, 9))) > 0
+    def small(paint, base):
+        light, rest = paint.max(2), base.max(2)
+        pale = (light > rest + 20) & ((paint[..., 2] > paint[..., 1] * 0.76) & (light > 150) | (paint[..., 0] > paint[..., 1] + 1) & (light > 158))
+        return (np.abs(paint - base).max(2) > 34) & (pale | (paint[..., 2] > paint[..., 1] + 8) & (light > 105)) & seen & (soft(trodden, 3) < 0.04)
+    now, over = bloom.bare(paint, {'spot': small, 'top': 0, 'ways': [], 'least': 6, 'large': 900, 'grow': 3, 'reach': (160, 46)})
+    now[over == 0] = 0
+    return Image.fromarray(np.dstack([now, over]))
+
+
+def save(name, rgb, land, near, sky, trodden):
     deep, kept = ART / 'deep', []
     def keep(picture, path, **how):
         picture.save(path, 'WEBP', method=6, **how)
         kept.append(path)
-    keep(Image.fromarray(np.uint8(np.round(rgb))), deep / f'meadow-{name}-wide-behind.webp', quality=80)
+    keep(Image.fromarray(np.uint8(np.round(rgb))), deep / f'meadow-{name}-wide-behind.webp', quality=74)
+    keep(faded(rgb, land, trodden), deep / f'meadow-{name}-wide-behind-bare.webp', quality=60, alpha_quality=40)
     keep(faces_of(rgb, land, near, sky), deep / f'meadow-{name}-wide-behind-shape.webp', quality=70)
     down = int(np.flatnonzero((sky > 0.02).any(1)).max() + 9) // 8 * 8
     keep(Image.fromarray(np.dstack([np.zeros((down, WIDE, 3), np.uint8), np.uint8(sky[:down] * 255)])), ART / 'encounter' / f'sky-meadow-{name}-wide.webp', quality=60, alpha_quality=70)
@@ -249,10 +280,10 @@ if __name__ == '__main__':
     given = [one for one in sys.argv[1:] if not one.startswith('--')]
     to = next((Path(one[5:]) for one in sys.argv if one.startswith('--to=')), None)
     for name in given[2:] or MEADOWS:
-        rgb, land, near, sky = meadow_of(name, given[0], given[1], '--quick' in sys.argv)
+        rgb, land, near, sky, trodden = meadow_of(name, given[0], given[1], '--quick' in sys.argv)
         picture = Image.fromarray(np.uint8(np.round(rgb)))
         if to:
             picture.save(to / f'meadow-{name}.png')
             Image.fromarray(np.uint8(sky * 255)).save(to / f'meadow-{name}-sky.png')
             np.savez_compressed(to / f'meadow-{name}.npz', far=land.far[::8, ::8], ground=land.ground[::8, ::8])
-        else: save(name, rgb, land, near, sky)
+        else: save(name, rgb, land, near, sky, trodden)

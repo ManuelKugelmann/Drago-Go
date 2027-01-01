@@ -68,6 +68,7 @@ export const EXTENTS = {
     'garden/plant-3': plant(thin(0.62)),
     'garden/plant-4': plant(thin(0.78)),
     'sprites/fence': { ...thin(0.91, 0.1), ...built }, 'garden/things/fence-wood': { ...thin(0.94, 0.06), ...built, shade: 0.45 },
+    'garden/things/bench-wood': { ...thin(0.84, 0.3), ...built, shade: 0.5 }, 'farm/hive': { ...built, foot: 0.7, deep: 1, tall: 0.95, shade: 0.7 },
     'sprites/tree-apple': trunk(0.48),
     'sprites/tree-blossom': trunk(0.37),
     'sprites/tree-fir': trunk(0.38),
