@@ -177,7 +177,7 @@ src/adventure/          adventure places, story and finale; island/: the map whe
 src/quests/             what there is to do today: two rounds that go on day by day, two pieces of work about the house (market, water, cooking, clearing up ...) and something else (something new in the library, an adventure, going out ...; src/data/quests.js), as lanterns over the evening hill, opened from the notice board in front of the home (src/base/notices.js) and in the bar of the map (src/map/notice-board.js), where a tap leads straight to the place; told by the dragons (telling*.js); how many sums there are in it is counted (crystal, contentment), never told as a goal; crystal*.js: the ember crystal of learning, which grows with every day, is charged by the right answers of the day, freezes when a day is missed and is freed by right answers
 public/manifest.json    PWA manifest (relative paths – release and dev share one origin)
 scripts/gen-icons.mjs   generates PWA icons (prebuild)
-tests/                  node --test
+tests/                  node --test; guessing.test.mjs: no trick (the longest answer, the number in the middle ...) finds the right one of the answers on offer, in every kind and class: run it after every new row
 ```
 
 ## Commands
