@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { createAfoot, RESTS } from '../src/dragons/form/afoot.js';
+import { poseOf } from '../src/dragons/form/poses.js';
+import { bonesOf } from '../src/dragons/form/rig.js';
+import { strideOf } from '../src/dragons/form/steps.js';
+
+const rig = JSON.parse(readFileSync(new URL('../public/art/dragons/form/glutnase-coarse.json', import.meta.url))), list = bonesOf(rig.bones), at = Object.fromEntries(list.map(({ key, at: place }) => [key, place]));
+const form = { rest: { at, tip: list.at(-1).at, wings: rig.wings, folded: rig.wings, curls: [] }, stride: strideOf(at) }, SCREEN = 1 / 60;
+const stands = (seed = 3, beside = new Set()) => createAfoot({ species: 'glutnase', seed, growth: 0.6 }, form, beside);
+
+test('on the map it blinks, looks about and does something small by itself, and is posed anew only now and then meanwhile', () => {
+    const one = stands(), heads = new Set();
+    let posed = 0, shut = 0, arms = 0, rests = null;
+    for (let t = 0; t < 90; t += SCREEN) {
+        const moves = one.step(SCREEN);
+        if (!moves) continue;
+        posed += 1;
+        rests ??= JSON.stringify(moves.pose.turns.fore1L);
+        if (moves.shut > 0.9) shut += 1;
+        if (JSON.stringify(moves.pose.turns.fore1L) !== rests) arms += 1;
+        heads.add(Math.round(moves.pose.turns.neck2[1] * 10));
+    }
+    assert.ok(shut > 5 && heads.size > 3 && arms > 20, JSON.stringify({ shut, heads: heads.size, arms }));
+    assert.ok(posed / 90 >= 0.9 / RESTS / 2 && posed / 90 < 45, `${posed / 90} a second`);
+});
+
+test('it walks as far as its place takes it: every picture shows another step, and it stands still again afterwards', () => {
+    const one = stands(), legs = [];
+    for (let i = 0; i < 90; i++) { const moves = one.step(SCREEN, { far: 0.01 }); assert.ok(moves); legs.push(moves.pose.turns.hind1L[2]); }
+    assert.ok(Math.max(...legs) - Math.min(...legs) > 0.3);
+    let last = null;
+    for (let i = 0; i < 60; i++) last = one.step(SCREEN) ?? last;
+    const stood = stands().step(SCREEN);
+    assert.ok(Math.abs(last.pose.turns.hind1L[2] - stood.pose.turns.hind1L[2]) < 0.35);
+});
+
+test('its head goes where its place wants it, to both sides', () => {
+    const side = (head) => { const moves = stands().step(SCREEN, { head }); return ['neck1', 'neck2', 'head'].reduce((sum, bone) => sum + moves.pose.turns[bone][1], 0); };
+    const turned = (head) => { const { turns } = poseOf(form.rest, 'stand', 0, { look: head }); return ['neck1', 'neck2', 'head'].reduce((sum, bone) => sum + turns[bone][1], 0); };
+    for (const head of [0.8, -0.8]) assert.ok(Math.abs(side(head) - turned(head)) < 0.1 && Math.abs(side(head) - side(0)) > 0.4, `${head}: ${side(head)} ${turned(head)} ${side(0)}`);
+});
