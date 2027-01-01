@@ -25,10 +25,10 @@ void main() {
 }`;
 
 /**
- * fine: as for BLUR; px: points of the canvas for one of the strokes' own px; size: of the canvas, in points; range: its darkest and brightest; engraved: 0 .. 1, how much of the shade is cut; whole: 1 for a painting without a silhouette
+ * fine: as for BLUR; px: points of the canvas for one of the strokes' own px; size: of the canvas, in points; range: its darkest and brightest; engraved: 0 .. 1, how much of the shade is cut; whole: 1 for a painting without a silhouette; far: 0 .. 1, how far it sinks into the paper
  */
 export const PRINT = `${HEAD}
-uniform sampler2D art, lines; uniform vec2 size, range; uniform vec3 paper, ink; uniform float px, fine, engraved, whole, wash, shade;
+uniform sampler2D art, lines; uniform vec2 size, range; uniform vec3 paper, ink; uniform float px, fine, engraved, whole, wash, shade, far;
 const float TAU = 6.2831853;
 vec4 soft(vec2 p, float wide) { // a wide blur out of small copies: six places round about
     float lod = max(0.0, log2(wide * px) - 0.4); vec4 sum = textureLod(art, p, lod);
@@ -84,6 +84,6 @@ void main() {
     laid = mix(laid, own, smoothstep(0.17, 0.3, abs(brightness(own) - b)) * body);
     vec3 under = mix(paper, laid * mix(vec3(1.0), paper * 1.08, 0.55), wash);
     float inked = clamp(max(max(line, rim), cuts * 0.86), 0.0, 1.0), solid4 = max(body, rim * step(0.02, solid));
-    made = vec4(mix(under, ink, inked) * solid4, solid4);
+    made = vec4(mix(mix(under, ink, inked), paper, far) * solid4, solid4);
     if (shade > 0.5) made = vec4(ink, 1.0) * max(rim * step(0.02, solid), body * max(stroke(spot, 1.15, high, 0.85, 3.6), stroke(spot, -0.62, high * 0.6, 0.55, 3.6)));
 }`;

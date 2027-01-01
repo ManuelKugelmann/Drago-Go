@@ -11,7 +11,7 @@ export const BOOK_LANDS = {
     ice: { lives: [{ id: 'zapfenzahn', does: 'sit', mood: 'proud' }, { id: 'schneeflitz', does: 'fly', mood: 'happy' }, { id: 'frostling', does: 'stand', mood: 'happy' }, { id: 'glitzerfirn', does: 'lie', mood: 'calm' }],
         ground: 0.68, pale: true, across: { art: ['deep/ice-wide-near', 'deep/ice-wide-behind'], aspect: ACROSS, ground: 0.72 }, likes: 'Eisdrachen mögen Schnee und Eis.' },
     desert: { lives: [{ id: 'sandlocke', does: 'stand', mood: 'happy' }, { id: 'sonnenschuppe', does: 'fly', mood: 'proud' }, { id: 'duenenhuepfer', does: 'stand', mood: 'happy' }, { id: 'sandschnauz', does: 'lie', mood: 'sleepy' }, { id: 'kaktuskralle', does: 'fly', mood: 'curious' }],
-        ground: 0.6, across: { art: ['deep/desert-wide-behind'], aspect: ACROSS, ground: 0.6 }, likes: 'Wüstendrachen mögen Sand.' },
+        ground: 0.6, pale: true, across: { pale: true, art: ['deep/desert-wide-behind'], aspect: ACROSS, ground: 0.6 }, likes: 'Wüstendrachen mögen Sand.' },
     forest: { lives: [{ id: 'laubschopf', does: 'stand', mood: 'proud' }, { id: 'blattwedel', does: 'fly', mood: 'happy' }, { id: 'pilzhuetchen', does: 'stand', mood: 'curious' }, { id: 'moosruecken', does: 'lie', mood: 'sleepy' }, { id: 'farnfluegel', does: 'fly', mood: 'proud' }],
         ground: 0.66, shade: 0.58, across: { shade: 0.6, art: ['deep/forest-wide-behind'], aspect: ACROSS, ground: 0.72 }, likes: 'Walddrachen mögen Wald und Park.' },
     water: { lives: [{ id: 'wogenlocke', does: 'stand', mood: 'happy' }, { id: 'plitschling', does: 'fly', mood: 'happy' }, { id: 'seerosenschweif', does: 'stand', mood: 'proud' }, { id: 'wellenwusel', does: 'lie', mood: 'calm' }, { id: 'perlenauge', does: 'fly', mood: 'curious' }],
