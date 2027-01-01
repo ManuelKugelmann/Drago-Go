@@ -43,6 +43,7 @@ test('with little movement it still walks step by step, and then stands still', 
     let posed = 0;
     for (let i = 0; i < 600; i++) if (one.step(SCREEN, { still: true }) && i > 120) posed += 1;
     assert.equal(posed, 0);
+    assert.ok(one.step(SCREEN, { still: true, head: 0.5 }), 'but it looks where its place wants it to');
 });
 
 test('its head goes where its place wants it, to both sides', () => {
