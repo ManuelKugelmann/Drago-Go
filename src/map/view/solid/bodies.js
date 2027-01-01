@@ -1,14 +1,15 @@
-// Dragons near by as bodies in the scene (dragons/form/): they turn, walk on their own feet and look round, and the map needs no strips of pictures for them.
+// Dragons near by as bodies in the scene (dragons/form/): they turn, walk on their own feet, look round and do what dragons do (form/afoot.js), and the map needs no strips of pictures for them.
 // Farther away, on slow phones and while a kind has no form yet they stay pictures (figures.js), which show the same dragon.
 import { Group, SkinnedMesh, Vector3 } from 'three';
+import { calm } from '../../../calm.js';
+import { createAfoot } from '../../../dragons/form/afoot.js';
 import { createForm, loadForm } from '../../../dragons/form/form.js';
-import { lidsAt } from '../../../dragons/form/poses.js';
 import { netReady } from '../../../dragons/form/nets.js';
 import { coloursReady } from '../../../dragons/form/tint.js';
 import { inTurn, takePlace } from '../../../dragons/form/turns.js';
 import { formFor } from '../../../dragons/form/which.js';
-import { createGoing, goOn, stepGoing } from '../../../dragons/painted/going.js';
 import { WINGBEAT_SECONDS } from '../../../dragons/painted/motion.js';
+import { PLAIN_FROM, detail } from '../../../fidelity.js';
 import { closer, glance } from '../../three/stance.js';
 import { LIGHT } from '../../three/light.js';
 import { CUT, VEIL, bodyShadowMaterial, shared } from './materials.js';
@@ -34,7 +35,7 @@ const AIR = `${VEIL} uniform vec3 light; uniform float shown, away;
 
 /** ready(object) -> Promise: the graphics card has the shaders of what is in it (solid.js). -> { embody(dragon, heading) -> Promise of a body or null, drop(body) } */
 export function createBodies(scene, ready) {
-    const files = new Map(); // form -> { asked: Promise, used: by so many }
+    const files = new Map(), beside = new Set(); // form -> { asked: Promise, used: by so many }; what they do just now (form/alive.js)
     const view = new Vector3();
 
     async function filesOf(wanted) {
@@ -69,8 +70,8 @@ export function createBodies(scene, ready) {
             root.add(form.group);
             scene.add(root);
             await ready(root); // its picture stands there meanwhile: drawn at once, the whole map would stand still for it
-            const going = createGoing(); // how its steps follow its way
-            let head = 0, was = 0, rounds = 0, wings = 0;
+            const afoot = createAfoot(dragon, form, beside);
+            let head = 0, was = 0, wings = 0, moves = null;
             return {
                 heading,
                 /** 0: not there yet, 1: all of it is seen. */
@@ -84,17 +85,19 @@ export function createBodies(scene, ready) {
                     shown.value = closer(shown.value, hidden ? 0 : 1, dt / FADE_SECONDS);
                     root.visible = shown.value > 0;
                     if (!root.visible) return;
+                    const before = this.heading;
                     if (to) this.heading = closer(this.heading, this.heading + glance(this.heading, to[0], to[1], Math.PI), TURNS * dt);
                     head = closer(head, watches ? glance(this.heading, watches[0], watches[1]) : 0, TURNS * dt);
                     root.position.copy(spot);
                     root.position.z += hop * size;
                     form.group.scale.setScalar(size);
                     form.group.rotation.y = this.heading;
-                    if (goes) goOn(going, Math.max(0, gone - was) / size);
+                    const next = afoot.step(dt, { far: goes ? Math.max(0, gone - was) / size : 0, turned: this.heading - before, head, still: calm(), spared: detail('map') >= PLAIN_FROM });
                     was = goes ? gone : 0;
-                    rounds += stepGoing(going, dt, form.stride);
+                    const flew = wings > 0;
                     wings = closer(wings, hop > FLIES ? 1 : 0, dt / TAKES_OFF);
-                    form.pose({ action: goes ? 'walk' : 'stand', time: goes ? rounds : seconds, run: going.run, air: wings, flaps: seconds / WINGBEAT_SECONDS, look: head, shut: lidsAt(seconds) });
+                    moves = next ?? moves;
+                    if (next || wings || flew) form.pose({ ...moves, air: wings, flaps: seconds / WINGBEAT_SECONDS });
                     thrown.uniforms.foot.value = spot.z;
                     thrown.uniforms.deck.value = deck;
                     thrown.uniforms.there.value = shown.value;
@@ -103,7 +106,7 @@ export function createBodies(scene, ready) {
                     root.updateMatrixWorld(true);
                     form.light({ width: screen.width * screen.ratio, height: screen.height * screen.ratio, line: LINE * Math.min(1, high / LINED) * screen.ratio, view: view.normalize(), sun: LIGHT });
                 },
-                drop() { scene.remove(root); form.dispose(); thrown.dispose(); release(got.held); },
+                drop() { afoot.leave(); scene.remove(root); form.dispose(); thrown.dispose(); release(got.held); },
             };
         },
     };
