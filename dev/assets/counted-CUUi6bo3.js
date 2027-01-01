@@ -1,0 +1,1 @@
+import{Ac as e,Wi as t}from"./index-DDB3lBKF.js";function n(n,r,i=``){n&&e(r?`task:right`:`task:missed`,{chapter:n,fact:t(i)})}export{n as t};
