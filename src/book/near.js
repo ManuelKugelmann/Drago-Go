@@ -1,4 +1,4 @@
-// A dragon of the book that was tapped has a page of its own: it stands there on a ground of gold, its name and what it likes are written under it. Its crystals lie there, those not
+// A dragon of the book that was tapped has a page of its own: it stands there before a thin wash of colour, its name and what it likes are written under it. Its crystals lie there, those not
 // found yet as shadows, and the camera to take its photo.
 import './near.css';
 import { openPhoto } from '../ar/photo.js';
@@ -15,8 +15,8 @@ import { flip } from '../page-turn.js';
 import { asSignpost } from '../signpost.js';
 import { element } from './element.js';
 import { drawCarried, drawVines } from './leaf/draw.js';
-import { drawField, drawFrame, outlineOf } from './leaf/gilding.js';
-import { drawHills } from './leaf/hills.js';
+import { drawFrame, outlineOf } from './leaf/gilding.js';
+import { drawAir, drawHills } from './leaf/hills.js';
 import { lay, LETTER, pictures, writing } from './leaf/leaf.js';
 import { nearLayout } from './leaf/near-layout.js';
 import { layParchment, sized } from './leaf/page.js';
@@ -24,7 +24,7 @@ import { borderOf } from './leaf/vines.js';
 import { mountPrinted } from './press/living.js';
 import { hangPrint, SHARP } from './press/picture.js';
 
-const CRYSTALS = 5, FINE = 0.8; // pictures of them; how fine the strokes on small things are
+const CRYSTALS = 5, FINE = 0.8, AIR = 1.75; // pictures of them; how fine the strokes on small things are; how high the wash behind the dragon goes, in heights of a dragon
 
 function thing(words, label, open) {
     const node = element('button', 'book-camera'), picture = element('span', 'book-thing');
@@ -64,14 +64,14 @@ export function bringNear(screen, sheet, entry, crystals, onClose) {
     screen.append(near);
 
     let live = null, painted = null;
-    async function paint({ box, arch, dragon: { floor }, small, plan }, width, height) {
+    async function paint({ box, arch, dragon: { floor, size }, small, plan }, width, height) {
         const ctx = sized(border, width, height, SHARP);
         if (!ctx) return;
         const vines = painted = borderOf(width, height, plan, seed), colours = [look.ground, look.leaves[0]];
         drawVines(ctx, vines, look, seed);
         ctx.save();
         ctx.clip(new Path2D(outlineOf(box, arch)));
-        drawField(ctx, box, look.field, small ? 22 : 30);
+        drawAir(ctx, { ...box, top: Math.max(box.top, floor - size * AIR) }, look.field);
         drawHills(ctx, box, floor, look.hills, seed);
         ctx.restore();
         drawFrame(ctx, box, arch, colours, small ? 8 : 11);

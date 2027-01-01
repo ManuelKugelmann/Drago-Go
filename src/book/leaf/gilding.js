@@ -65,25 +65,6 @@ export function drawGround(ctx, box, colours, pitch) {
     ctx.restore();
 }
 
-/** What is behind a dragon on its own page: one deep colour under a net of thin gold, a little flower of gold in every mesh; lighter in the middle. */
-export function drawField(ctx, { left, top, right, bottom }, colour, pitch) {
-    const middle = (left + right) / 2, broad = right - left, high = bottom - top, half = pitch / 2, glow = ctx.createRadialGradient(middle, top + high * 0.55, 0, middle, top + high * 0.55, Math.hypot(broad, high) * 0.56);
-    glow.addColorStop(0, shade(colour, 0.2)); glow.addColorStop(0.55, colour); glow.addColorStop(1, shade(colour, -0.42));
-    ctx.save();
-    ctx.beginPath(); ctx.rect(left, top, broad, high); ctx.clip();
-    ctx.fillStyle = glow; ctx.fillRect(left, top, broad, high);
-    const far = Math.max(broad, high) * 2, many = Math.ceil(far / pitch), lines = new Path2D();
-    for (let n = -many; n <= many; n++) for (const way of [1, -1]) { lines.moveTo(middle + n * pitch, top); lines.lineTo(middle + n * pitch + way * far, top + far); }
-    for (const [ink, wide] of [['rgb(40 18 8 / 0.28)', 2], ['rgb(226 180 92 / 0.36)', 0.9]]) { ctx.strokeStyle = ink; ctx.lineWidth = wide; ctx.stroke(lines); }
-    ctx.fillStyle = 'rgb(232 192 108 / 0.42)'; // pale: the dragon stands before it
-    for (let row = 0; top + row * half <= bottom + half; row++) for (let n = -many; n <= many; n++) {
-        const x = middle + (n + (row % 2 ? 0 : 0.5)) * pitch, y = top + row * half;
-        if (x < left - half || x > right + half) continue;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.beginPath(); ctx.ellipse(x + dx * pitch * 0.1, y + dy * pitch * 0.1, pitch * (dx ? 0.075 : 0.045), pitch * (dx ? 0.045 : 0.075), 0, 0, 7); ctx.fill(); }
-    }
-    ctx.restore();
-}
-
 /** The frame of a picture: patterned corners beside its bow, a painted bar between two lines of gold, a golden square at every corner. colours: [the main one, another]; broad: px */
 export function drawFrame(ctx, box, arch, colours, broad) {
     const { left, top, right, bottom } = box, { up, down } = bowOf(box, arch), bow = `M${left} ${top + arch}${up}${down}`;

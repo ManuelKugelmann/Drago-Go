@@ -27,10 +27,10 @@ const HOLDER = 1.5 / 0.85; // a live dragon's box: so many times as wide as a gr
 
 const px = (node, places) => Object.entries(places).forEach(([name, value]) => node.style.setProperty(name, `${value.toFixed(1)}px`));
 
-/** The painting of a land for a window that is wide or not: { art: its layers, shade, pale } (bookLands.js) */
+/** The painting of a land for a window that is wide or not: { art: its layers, shade } (bookLands.js) */
 export function paintingOf(category, broad) {
-    const { across, shade, pale } = BOOK_LANDS[category];
-    return broad ? across : { art: [SCENES[category].art], shade, pale };
+    const { across, shade } = BOOK_LANDS[category];
+    return broad ? across : { art: [SCENES[category].art], shade };
 }
 
 /** page: one of bookPages().pages. onDragon(entry, button): a dragon that was met was tapped. -> { root, light(dark: of darkNow()), place(layout, width, height): resolves when the painting is there or cannot be, wake(), rest(), destroy() } */
@@ -59,22 +59,19 @@ export function createScene(page, onDragon) {
     }
 
     // The painting for this window: only the one that is needed is loaded.
-    let hung = null, shown = null, painted = null, dark = 0, onPale = false;
-    const write = () => root.classList.toggle('book-pale', onPale && nameOf(dark) !== 'night'); // how the names are written (book.css)
-    async function hang(broad, width, height) {
-        const { art: layers, shade, pale } = paintingOf(category, broad), mine = shown = landPrint(layers, width, height), asked = performance.now();
-        dressFor(layers, shade, pale);
+    let hung = null, shown = null, painted = null, dark = 0;
+    async function hang(layout) {
+        const { art: layers, shade } = paintingOf(category, layout.picture.across), mine = shown = landPrint(layers, layout), asked = performance.now();
+        dressFor(layers, shade);
         const print = await mine;
         if (!print || shown !== mine) return;
         picture.replaceChildren(print);
         if (performance.now() - asked > LATE && !calm()) print.animate({ opacity: [0, 1] }, 240);
     }
-    function dressFor(layers, shade, pale) {
+    function dressFor(layers, shade) {
         if (hung === layers[0]) return;
         hung = layers[0];
         if (shade) root.style.setProperty('--shade', shade); else root.style.removeProperty('--shade');
-        onPale = Boolean(pale);
-        write();
         painted = page.entries.every(({ known }) => known) ? null : groundOf(layers.at(-1));
     }
     const behind = hidesFor(hides, page.entries.filter(({ known }) => !known).length);
@@ -126,13 +123,13 @@ export function createScene(page, onDragon) {
 
     return {
         root,
-        light(now) { dark = now; inLandLight(root, category, dark); write(); },
+        light(now) { dark = now; inLandLight(root, category, dark); root.classList.toggle('book-night', nameOf(dark) === 'night'); }, // then the names are written bright (book.css)
         /** layout: from leafLayout(), for a screen of so many px. Dragons are painted when they first have a place. */
         place(layout, screenWide, screenHigh) {
-            const { picture: { left, top, width, height, across: broad }, sign: board, places } = layout;
+            const { picture: { left, top, width, height }, sign: board, places } = layout;
             dressed(layout, screenWide, screenHigh);
             px(picture, { left, top, width, height });
-            const there = hang(broad, width, height);
+            const there = hang(layout);
             px(sign, { left: board.left, top: board.top, 'max-width': board.width }); // as wide as the name
             spots.forEach((one) => {
                 const at = places[one.at], { size } = at, { x, ground } = one.entry.known ? at : { ...at, ...at.hidden }, y = one.flier ? at.y : ground; // hidden: where one not met yet stands, if elsewhere

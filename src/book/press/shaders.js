@@ -25,10 +25,11 @@ void main() {
 }`;
 
 /**
- * fine: as for BLUR; px: points of the canvas for one of the strokes' own px; size: of the canvas, in points; range: its darkest and brightest; engraved: 0 .. 1, how much of the shade is cut; whole: 1 for a painting without a silhouette; far: 0 .. 1, how far it sinks into the paper
+ * fine: as for BLUR; px: points of the canvas for one of the strokes' own px; size: of the canvas, in points; range: its darkest and brightest; engraved: 0 .. 1, how much of the shade is cut; whole: 1 for a painting without a silhouette; far: 0 .. 1, how far it sinks into the paper;
+ * frame: left, top, right, lower edge of the room it may fill, px; runs: px, so broad is the edge in which its colours run out into the bare paper
  */
 export const PRINT = `${HEAD}
-uniform sampler2D art, lines; uniform vec2 size, range; uniform vec3 paper, ink; uniform float px, fine, engraved, whole, wash, shade, far;
+uniform sampler2D art, lines; uniform vec2 size, range; uniform vec3 paper, ink; uniform vec4 frame; uniform float px, fine, engraved, whole, wash, shade, far, runs;
 const float TAU = 6.2831853;
 vec4 soft(vec2 p, float wide) { // a wide blur out of small copies: six places round about
     float lod = max(0.0, log2(wide * px) - 0.4); vec4 sum = textureLod(art, p, lod);
@@ -54,6 +55,12 @@ vec4 flattened(vec2 p) { // one colour for each small patch and sharp edges betw
         all += sum * w / 5.0; much += w;
     }
     return all / much;
+}
+float within(vec2 spot) { // how far inside its room, in breadths of the edge; the edge wavers, as wet colour has it
+    vec2 half2 = (frame.zw - frame.xy) * 0.5; float corner = min(min(half2.x, half2.y), 4.0 * runs);
+    vec2 off = abs(spot - frame.xy - half2) - half2 + corner;
+    float deep = corner - length(max(off, 0.0)) - min(max(off.x, off.y), 0.0);
+    return deep / runs + (cloud(spot / 71.0 + 7.0) - 0.5) * 1.7 + (cloud(spot / 23.0 + 60.0) - 0.5) * 0.5 + (brushed(spot) - 0.5) * 0.24;
 }
 float stroke(vec2 spot, float angle, float high, float dark, float apart) { // engraved lines: the darker the wider, and where it gets light they run out
     float along = (dot(spot, vec2(cos(angle), sin(angle))) + high) / apart, off = abs(fract(along) - 0.5) * 2.0, soft = 1.6 / (apart * px);
@@ -84,6 +91,11 @@ void main() {
     laid = mix(laid, own, smoothstep(0.17, 0.3, abs(brightness(own) - b)) * body);
     vec3 under = mix(paper, laid * mix(vec3(1.0), paper * 1.08, 0.55), wash);
     float inked = clamp(max(max(line, rim), cuts * 0.86), 0.0, 1.0), solid4 = max(body, rim * step(0.02, solid));
-    made = vec4(mix(mix(under, ink, inked), paper, far) * solid4, solid4);
+    // where it ends: two thin coats, the second one smaller, a darker rim where the first one dried, and the pen goes a little further than the brush
+    float deep = within(spot), coats = smoothstep(1.1, 1.3, deep) * 0.34 + smoothstep(1.4, 2.8, deep) * 0.66, dried = smoothstep(1.1, 1.3, deep) * (1.0 - smoothstep(1.3, 1.55, deep));
+    under *= 1.0 - 0.2 * dried * whole;
+    float thin = coats * (1.0 - far * whole) * (1.0 - 0.6 * whole * smoothstep(0.35, 0.95, tone)), drawn = inked * smoothstep(0.4, 1.5, deep) * (1.0 - far * whole); // in a painting the paper itself is the light
+    float laid4 = max(thin, drawn) * solid4;
+    made = vec4(mix(mix(under, ink, drawn / max(max(thin, drawn), 0.001)), paper, far * (1.0 - whole)) * laid4, laid4);
     if (shade > 0.5) made = vec4(ink, 1.0) * max(rim * step(0.02, solid), body * max(stroke(spot, 1.15, high, 0.85, 3.6), stroke(spot, -0.62, high * 0.6, 0.55, 3.6)));
 }`;
