@@ -5,7 +5,7 @@ import { MATERIALS, enough, gather, spend, validMaterials } from '../src/care/ma
 import { INSIDE, cameraOn } from '../src/base/world/flight.js';
 import { flightIn } from '../src/base/world/framing.js';
 import { besideOf, homesIn, pieceIn, restingAt, solidOf, standsIn, thingsIn } from '../src/base/world/room.js';
-import { TALL, coveredBy, depthIn, hiddenShare, sharedBy, withRims } from '../src/base/world/spots.js';
+import { TALL, beside, coveredBy, depthIn, hiddenShare, sharedBy, withRims } from '../src/base/world/spots.js';
 import { THICK, bodiesOf, standing } from '../src/base/world/walk.js';
 import { extentsOf } from '../src/dragons/extents.js';
 import { lying } from '../src/space/solids.js';
@@ -176,4 +176,11 @@ test('the bubble with the question is seen, whichever style sheet comes last', (
     const [clear, world] = ['clear/clear.css', 'base/world/world.css'].map((name) => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8'));
     assert.match(world, /\.world > :is\(\.world-bubble[^{]*\{ opacity: 0; visibility: hidden;/); // two classes: it needs three to be seen
     assert.match(clear, /:is\(\.world, \.garden\) > \.world-bubble\.clear-ask \{[^}]*opacity: 1;[^}]*visibility: visible;/);
+});
+
+test('who stands half beside the window is half seen', () => {
+    assert.equal(beside({ x: 180, height: 100 }, 0.8, 360), 0);
+    assert.equal(beside({ x: 0, height: 100 }, 0.8, 360), 0.5);
+    assert.equal(beside({ x: 360, height: 100 }, 0.8, 360), 0.5);
+    assert.equal(beside({ x: -200, height: 100 }, 0.8, 360), 1);
 });
