@@ -1,7 +1,7 @@
 import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { LANGUAGE_BY_GRADE, MATHS_BY_GRADE, MATHS_ELSEWHERE } from '../src/data/curriculum.js';
-import { ADULT_ROWS, LANGUAGES_COME_IN, MATHS_YEARS, RULES_COME_IN, SCHOOLS, SCHOOL_SAMPLES } from '../src/data/schools.js';
+import { ADULT_ROWS, LANGUAGES_COME_IN, MATHS_YEARS, RULES_COME_IN, SCHOOLS, SCHOOL_SAMPLES, TENSES_COME_IN } from '../src/data/schools.js';
 import { LONGEST_SAMPLE, TOPIC_SAMPLES } from '../src/data/topicSamples.js';
 import { LANGUAGE_KINDS } from '../src/data/tasks/index.js';
 import { freshTopics, forTasks, nextQuestion, sampleOf, topicsFor, withGuess } from '../src/storage/topics-value.js';
@@ -70,6 +70,13 @@ test('every class of every school has tasks in every subject, also while nothing
             }
         }
     }
+});
+
+test('the tenses come in the class of the plan', () => {
+    const named = (id, grade) => { setSchool(id); return [...new Set(LANGUAGE_KINDS.tense.items.filter((item) => { const [from, to] = classesFor(LANGUAGE_KINDS.tense, item); return from <= grade && grade <= to; }).map(({ group }) => group))]; };
+    assert.deepEqual(named('mittelschule', 5), ['Präsens', 'Präteritum', 'Perfekt']);
+    for (const name of Object.keys(TENSES_COME_IN.mittelschule)) assert.ok(named('mittelschule', 6).includes(name) && named('realschule', 5).includes(name), name);
+    for (const id of OWN) assert.ok(!named(id, 6).includes('Futur II') && named(id, 7).includes('Futur II'), id);
 });
 
 test('English grammar comes in the class of the plan', () => {

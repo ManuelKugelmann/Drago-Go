@@ -65,11 +65,11 @@ export function sharpAndAgain(random) {
     };
 }
 
-const TIMES = [['Perfekt', 'ich *bin* geflogen'], ['Plusquamperfekt', 'ich *war* geflogen'], ['Futur', 'ich *werde* fliegen']];
+const TIMES = [['Perfekt', 'ich *bin* geflogen'], ['Plusquamperfekt', 'ich *war* geflogen'], ['Futur I', 'ich *werde* fliegen']];
 /** One word or two, and which one helps. */
 export function whichHelper(random) {
     const [verb, now, then, third, helper, rest] = pick(random, CHANGED), before = { bin: 'war', habe: 'hatte' }[helper], names = ['Präsens', 'Präteritum', ...TIMES.map(([name]) => name)];
-    const said = { Präsens: `Ich ${now} ${rest}.`, Präteritum: `Ich ${then} ${rest}.`, Perfekt: `Ich ${helper} ${rest} ${third}.`, Plusquamperfekt: `Ich ${before} ${rest} ${third}.`, Futur: `Ich werde ${rest} ${verb}.` }, last = pick(random, names);
+    const said = { Präsens: `Ich ${now} ${rest}.`, Präteritum: `Ich ${then} ${rest}.`, Perfekt: `Ich ${helper} ${rest} ${third}.`, Plusquamperfekt: `Ich ${before} ${rest} ${third}.`, 'Futur I': `Ich werde ${rest} ${verb}.` }, last = pick(random, names);
     return {
         key: verb,
         steps: [

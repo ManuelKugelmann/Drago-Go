@@ -381,30 +381,3 @@ export const CASE_GAPS = [
     { text: 'Er fällt in ___ Wasser.', forms: ['das', 'dem', 'der'], rule: 'whereTo' },
     { text: 'Wir freuen uns auf ___ Sommer.', forms: ['den', 'dem', 'der'], rule: 'waitFor' },
 ];
-
-// Tenses: the same sentence in four tenses.
-export const TENSE_NAMES = { present: 'Präsens', past: 'Präteritum', perfect: 'Perfekt', future: 'Futur' };
-// Grades 3 and 4 know no tense names yet (LehrplanPLUS: "Zeitformen", "Zeitstufe"): they say when it happens.
-export const TENSE_TIMES = { present: 'jetzt', past: 'früher', perfect: 'früher', future: 'später' };
-export const TENSE_SENTENCES = [
-    { present: 'Ich laufe nach Hause.', past: 'Ich lief nach Hause.', perfect: 'Ich bin nach Hause gelaufen.', future: 'Ich werde nach Hause laufen.' },
-    { present: 'Der Drache schläft.', past: 'Der Drache schlief.', perfect: 'Der Drache hat geschlafen.', future: 'Der Drache wird schlafen.' },
-    { present: 'Wir essen Kuchen.', past: 'Wir aßen Kuchen.', perfect: 'Wir haben Kuchen gegessen.', future: 'Wir werden Kuchen essen.' },
-    { present: 'Sie singt ein Lied.', past: 'Sie sang ein Lied.', perfect: 'Sie hat ein Lied gesungen.', future: 'Sie wird ein Lied singen.' },
-    { present: 'Du schreibst einen Brief.', past: 'Du schriebst einen Brief.', perfect: 'Du hast einen Brief geschrieben.', future: 'Du wirst einen Brief schreiben.' },
-    { present: 'Die Kinder spielen im Garten.', past: 'Die Kinder spielten im Garten.', perfect: 'Die Kinder haben im Garten gespielt.', future: 'Die Kinder werden im Garten spielen.' },
-    { present: 'Ich male ein Bild.', past: 'Ich malte ein Bild.', perfect: 'Ich habe ein Bild gemalt.', future: 'Ich werde ein Bild malen.' },
-    { present: 'Er liest ein Buch.', past: 'Er las ein Buch.', perfect: 'Er hat ein Buch gelesen.', future: 'Er wird ein Buch lesen.' },
-    { present: 'Wir gehen in den Wald.', past: 'Wir gingen in den Wald.', perfect: 'Wir sind in den Wald gegangen.', future: 'Wir werden in den Wald gehen.' },
-    { present: 'Die Katze trinkt Milch.', past: 'Die Katze trank Milch.', perfect: 'Die Katze hat Milch getrunken.', future: 'Die Katze wird Milch trinken.' },
-    { present: 'Du findest einen Stein.', past: 'Du fandest einen Stein.', perfect: 'Du hast einen Stein gefunden.', future: 'Du wirst einen Stein finden.' },
-    { present: 'Der Vogel fliegt weg.', past: 'Der Vogel flog weg.', perfect: 'Der Vogel ist weggeflogen.', future: 'Der Vogel wird wegfliegen.' },
-    { present: 'Ihr baut eine Höhle.', past: 'Ihr bautet eine Höhle.', perfect: 'Ihr habt eine Höhle gebaut.', future: 'Ihr werdet eine Höhle bauen.' },
-    { present: 'Oma backt einen Kuchen.', past: 'Oma backte einen Kuchen.', perfect: 'Oma hat einen Kuchen gebacken.', future: 'Oma wird einen Kuchen backen.' },
-    { present: 'Es regnet stark.', past: 'Es regnete stark.', perfect: 'Es hat stark geregnet.', future: 'Es wird stark regnen.' },
-    { present: 'Ich helfe meinem Bruder.', past: 'Ich half meinem Bruder.', perfect: 'Ich habe meinem Bruder geholfen.', future: 'Ich werde meinem Bruder helfen.' },
-    { present: 'Sie schwimmt im See.', past: 'Sie schwamm im See.', perfect: 'Sie ist im See geschwommen.', future: 'Sie wird im See schwimmen.' },
-    { present: 'Der Hund rennt zum Tor.', past: 'Der Hund rannte zum Tor.', perfect: 'Der Hund ist zum Tor gerannt.', future: 'Der Hund wird zum Tor rennen.' },
-    { present: 'Wir lernen neue Wörter.', past: 'Wir lernten neue Wörter.', perfect: 'Wir haben neue Wörter gelernt.', future: 'Wir werden neue Wörter lernen.' },
-    { present: 'Papa kocht Nudeln.', past: 'Papa kochte Nudeln.', perfect: 'Papa hat Nudeln gekocht.', future: 'Papa wird Nudeln kochen.' },
-];

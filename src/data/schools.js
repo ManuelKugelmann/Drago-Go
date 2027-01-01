@@ -53,6 +53,9 @@ export const LANGUAGES_COME_IN = {
     },
 };
 
+/** The same for the tenses (`group` of the kind `tense`): the first class has three of them there (M5, 4.2), these come a year later (M6, 4.2). */
+export const TENSES_COME_IN = { mittelschule: { Plusquamperfekt: 6, 'Futur I': 6 } };
+
 const never = (...kinds) => Object.fromEntries(kinds.map((kind) => [kind, null]));
 /** The same for the rules of English grammar (`rule` in data/tasks/). */
 export const RULES_COME_IN = {

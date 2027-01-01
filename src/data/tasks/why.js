@@ -45,8 +45,10 @@ export const WHY = {
     tense: {
         'Präsens': 'Präsens: ich gehe. So spricht man über jetzt.',
         'Präteritum': 'Präteritum: ich ging. So erzählt man in Geschichten von früher.',
-        Perfekt: 'Perfekt: ich bin gegangen, ich habe gelacht. Es braucht „haben“ oder „sein“.',
-        Futur: 'Futur: ich werde gehen. Es braucht „werden“.'
+        Perfekt: 'Perfekt: ich bin gegangen, ich habe gelacht. „Sein“ oder „haben“ steht im Präsens.',
+        Plusquamperfekt: 'Plusquamperfekt: ich war gegangen, ich hatte gelacht. „Sein“ oder „haben“ steht im Präteritum.',
+        'Futur I': 'Futur I: ich werde gehen. „Werden“ steht mit dem Infinitiv.',
+        'Futur II': 'Futur II: ich werde gegangen sein, ich werde gelacht haben. Dann ist es schon vorbei.'
     },
     wordKindMore: {
         Pronomen: '„{text}“ ist ein Pronomen: Es steht für ein Nomen oder begleitet es.',

@@ -3,7 +3,8 @@ import { COMMAS } from '../src/data/german-secondary.js';
 import assert from 'node:assert/strict';
 import { newTask, check } from '../src/tasks/tasks.js';
 import { NOUNS, VERBS, ADJECTIVES } from '../src/data/words.js';
-import { PLURALS, SPELLINGS as FIRST_SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_TIMES, TENSE_SENTENCES } from '../src/data/german.js';
+import { PLURALS, SPELLINGS as FIRST_SPELLINGS, CASE_GAPS } from '../src/data/german.js';
+import { TENSE_NAMES, TENSE_TIMES, TENSE_SENTENCES, byTense } from '../src/data/german-tenses.js';
 import { SPELLINGS_MORE } from '../src/data/german-secondary.js';
 import { MORE_WORDS, GRAMMAR_GAPS } from '../src/data/english.js';
 import { THEMES_ITALIAN } from '../src/data/italianThemes.js';
@@ -98,7 +99,10 @@ test('the lists are complete, have no doubles, and every entry has one right and
     for (const entry of [...CASE_GAPS, ...GRAMMAR_GAPS]) assert.equal(entry.text.split('___').length, 2, entry.text);
     for (const list of [CASE_GAPS, GRAMMAR_GAPS]) assert.equal(new Set(list.map((entry) => entry.text)).size, list.length);
     const sentences = TENSE_SENTENCES.flatMap((sentence) => Object.keys(TENSE_NAMES).map((key) => sentence[key]));
-    assert.equal(new Set(sentences).size, TENSE_SENTENCES.length * 4);
+    assert.equal(new Set(sentences).size, TENSE_SENTENCES.length * 6);
+    assert.deepEqual(['Der Vogel ist weggeflogen.', 'Der Vogel war weggeflogen.', 'Der Vogel wird weggeflogen sein.'], ['perfect', 'pluperfect', 'futurePerfect'].map((tense) => TENSE_SENTENCES.find(({ present }) => present === 'Der Vogel fliegt weg.')[tense]));
+    const names = (grade) => new Set(byTense(TENSE_NAMES).filter(({ from, to = 13 }) => from <= grade && grade <= to).map(({ group }) => group));
+    assert.deepEqual([5, 6, 7, 13].map((grade) => names(grade).size), [5, 5, 6, 6]);
 });
 
 test('German grows with the grade: articles first, then plural, word kinds, spelling, tenses, cases', () => {

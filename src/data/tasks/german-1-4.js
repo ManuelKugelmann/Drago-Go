@@ -9,7 +9,8 @@ import { PICTURE_SOUNDS, syllablesBack, vowelsBack } from './sounds.js';
 import { FIELD_WORDS, LOOKED_UP, NEIGHBOUR_LETTERS, PARTED } from '../german-lookup.js';
 import { IDIOMS } from '../german-usage.js';
 import { END_MARK_NAMES, END_MARKS, JOINS, QUOTE_MARKS, SENTENCE_KIND_NAMES, SENTENCE_KINDS } from '../german-sentences.js';
-import { PLURALS, SPELLINGS, CASE_GAPS, TENSE_NAMES, TENSE_TIMES, TENSE_SENTENCES } from '../german.js';
+import { PLURALS, SPELLINGS, CASE_GAPS } from '../german.js';
+import { TENSE_NAMES, TENSE_TIMES, byTense } from '../german-tenses.js';
 import { SPELLINGS_MORE } from '../german-secondary.js';
 import {
     SYLLABLES, VOWELS, RHYMES, OPPOSITES, COMPOUNDS, CAPITALS, PERSON_FORMS, VERB_FORMS, COMPARISONS, WORD_FAMILIES,
@@ -19,8 +20,6 @@ import {
 // A primary-school spelling is asked for three grades (2 -> 2–4, 3 -> 3–5, 4 -> 4–6); later ones stay.
 const spellings = [...SPELLINGS.map((row) => (row.from <= 4 ? { ...row, to: row.from + 2 } : row)), ...SPELLINGS_MORE];
 const grouped = (words, group) => words.map((word) => ({ text: word.de, group }));
-// Every sentence in every tense, sorted by the names in `names`.
-const byTense = (names) => TENSE_SENTENCES.flatMap((sentence) => Object.keys(names).map((tense) => ({ text: sentence[tense], group: names[tense] })));
 
 export const KINDS = {
     article: {
@@ -72,11 +71,11 @@ export const KINDS = {
     wordBreak: { shape: 'pick', question: 'Wie trennt man „{word}“ am Ende der Zeile?', items: PARTED, source: 'GS Deutsch 3/4, 4.4; Gym Deutsch 5, 4.3: Silbentrennung; MS Deutsch 5 and 7, 4.3: Worttrennung' },
     // grades 3 and 4: when does it happen; the names of the tenses come from grade 5 on
     tenseTime: {
-        shape: 'sort', question: 'Wann passiert das?  „{text}“', groups: ['jetzt', 'früher', 'später'], items: byTense(TENSE_TIMES),
+        shape: 'sort', question: 'Wann passiert das?  „{text}“', groups: ['jetzt', 'früher', 'später'], items: byTense(TENSE_TIMES, 4),
         source: 'GS Deutsch 3/4, 4.3: Zeitformen, Zeitstufe',
     },
     tense: {
         shape: 'sort', question: 'Welche Zeit ist das?  „{text}“', groups: Object.values(TENSE_NAMES), items: byTense(TENSE_NAMES),
-        source: 'from grade 5 (the names are not in GS Deutsch 3/4)',
+        source: 'RS Deutsch 5 and 6, MS Deutsch 5 to 7, 4.2: Tempora, Zeiten; Gym Deutsch 5 and 6, 4.2 (the names are not in GS Deutsch 3/4)',
     },
 };

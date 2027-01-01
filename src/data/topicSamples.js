@@ -176,7 +176,7 @@ export const TOPIC_SAMPLES = {
     'german:caseGap': 'Ich helfe dem Hund.',
     'german:sentencePart': 'Wer? Das ist das Subjekt.',
     'german:wordKindMore': 'mein, dieser: Pronomen',
-    'german:tense': 'ich werde gehen: Futur',
+    'german:tense': 'ich werde gehen: Futur I',
     'german:sentencePartMore': 'Wo? Wann? Adverbiale',
     'german:comma': 'Er weiß, dass du kommst.',
     'german:clauseKind': '…, weil es regnet.',

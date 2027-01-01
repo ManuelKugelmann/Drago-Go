@@ -1,7 +1,7 @@
 // Which school the child goes to, kept for the running game (src/storage/grade.js sets it), and the tables of the curriculum as they are there. Pure but for that one word.
 // A topic that comes in another class than at the Gymnasium (data/schools.js) brings its whole course along: how often it is asked in its first, second, third year.
 import { LANGUAGE_BY_GRADE, MATHS_BY_GRADE, MATHS_ELSEWHERE } from '../data/curriculum.js';
-import { ADULT_ROWS, LANGUAGES_COME_IN, MATHS_YEARS, RULES_COME_IN, SCHOOLS, SCHOOL_SAMPLES, WORDS_OF } from '../data/schools.js';
+import { ADULT_ROWS, LANGUAGES_COME_IN, MATHS_YEARS, RULES_COME_IN, SCHOOLS, SCHOOL_SAMPLES, TENSES_COME_IN, WORDS_OF } from '../data/schools.js';
 import { LANGUAGE_KINDS } from '../data/tasks/index.js';
 
 export const MATHS = 'math';
@@ -72,7 +72,8 @@ const firstOf = new Map(); // rule -> the first class that has it
 for (const { rule, from = 1 } of LANGUAGE_KINDS.grammar.items) firstOf.set(rule, Math.min(from, firstOf.get(rule) ?? LAST_GRADE));
 
 /** From which class to which an item of a kind of language tasks is asked: [from, to] */
-export function classesFor(kind, { rule, from = 1, to = LAST_GRADE }) {
+export function classesFor(kind, { rule, group, from = 1, to = LAST_GRADE }) {
+    if (kind === LANGUAGE_KINDS.tense) return [Math.max(from, TENSES_COME_IN[school]?.[group] ?? from), to];
     const here = kind === LANGUAGE_KINDS.grammar ? RULES_COME_IN[school]?.[rule] : undefined;
     if (here === undefined) return [from, to];
     if (here === null) return [Infinity, Infinity];
