@@ -187,11 +187,11 @@ export function createView(container, { at, metres, on }) {
     // the child itself; how far it reaches is drawn with the ground
     const marker = createMarker(scene, touch);
 
-    const housesNear = (x, y, metres) => known.around('building', x, y, metres), opening = createOpening({ housesNear, landAt, still });
+    const housesBetween = (a, b) => known.between('building', a, b), opening = createOpening({ housesBetween, landAt, still });
     /** Whether no house stands before that place: seen from where the eye is now, or, if the place is not in sight, from where it will be once the view has turned there (greet). */
     const isFree = (x, y) => {
         const turned = inSight(x, y) ? view : { ...view, bearing: view.bearing + sideways(view, x, y) }, { at: [ex, ey] } = eyeOf(turned);
-        return !isHidden(housesNear(x, y, Math.hypot(ex - x, ey - y)), [x, y, landAt(x, y) + SHINS_M], [ex, ey, overLand(turned, landAt)], landAt);
+        return !isHidden(housesBetween([x, y], [ex, ey]), [x, y, landAt(x, y) + SHINS_M], [ex, ey, overLand(turned, landAt)], landAt);
     };
     const inSight = (x, y) => { const foot = new Vector3(x, y, landAt(x, y) + world.deck(x, y)).project(camera); return foot.z < 1 && Math.abs(foot.x) < NEARLY && Math.abs(foot.y) < NEARLY; };
 

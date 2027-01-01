@@ -101,7 +101,7 @@ test('what lies under a point: the topmost first, a way also a step beside its m
 
 test('what lies around a place: only what comes near enough', () => {
     const things = [way('path', [0, 0], [0, 100]), way('motorway', [5, 0], [5, 100]), way('minor', [300, 0], [300, 100])];
-    const count = (gap) => sortIntoSquares(things, [0, 0, 400, 400])(20, 50, gap).filter((thing) => near(thing.box, 20, 50, gap)).length;
+    const count = (gap) => sortIntoSquares(things, [0, 0, 400, 400]).box([20 - gap, 50 - gap, 20 + gap, 50 + gap]).filter((thing) => near(thing.box, 20, 50, gap)).length;
     assert.equal(count(80), 2);
     assert.equal(count(400), 3);
 });

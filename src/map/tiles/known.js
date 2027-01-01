@@ -1,6 +1,6 @@
 // The map pieces that are there, and what lies where on them. Pure.
 import { tileAt } from '../geo.js';
-import { near, sortIntoSquares } from './ask.js';
+import { sortIntoSquares, touch } from './ask.js';
 
 /** frame: createFrame(). zoom: the level of the pieces. A piece is { x, y } with its things (decode.js). */
 export function createKnown(frame, zoom) {
@@ -8,6 +8,7 @@ export function createKnown(frame, zoom) {
     let all = null, byLayer = {};
     const pieceAt = (lat, lon) => { const at = tileAt(lat, lon, zoom); return pieces.get(`${Math.floor(at.x)}/${Math.floor(at.y)}`); };
     const squaresOf = (piece) => (piece.squares ??= sortIntoSquares(piece.things, piece.edges));
+    const inBox = (layer, box) => [...pieces.values()].filter(({ edges }) => touch(edges, box)).flatMap((piece) => squaresOf(piece).box(box).filter((thing) => (!layer || thing.layer === layer) && touch(thing.box, box)));
     return {
         add(tile, things) { pieces.set(`${tile.x}/${tile.y}`, { tile, things, edges: edgesOf(tile, frame, zoom), squares: null }); all = null; byLayer = {}; },
         drop(tile) { if (pieces.delete(`${tile.x}/${tile.y}`)) { all = null; byLayer = {}; } },
@@ -24,8 +25,9 @@ export function createKnown(frame, zoom) {
             return squaresOf(piece)(...frame.toXY(lat, lon));
         },
         /** The things of one layer (null: of all) whose box comes within `gap` metres of a point, in metres of the frame. */
-        around: (layer, x, y, gap) => [...pieces.values()].filter(({ edges }) => near(edges, x, y, gap))
-            .flatMap((piece) => squaresOf(piece)(x, y, gap).filter((thing) => (!layer || thing.layer === layer) && near(thing.box, x, y, gap)))
+        around: (layer, x, y, gap) => inBox(layer, [x - gap, y - gap, x + gap, y + gap]),
+        /** The same for those whose box touches the one from one point to another, [x, y]. */
+        between: (layer, [ax, ay], [bx, by]) => inBox(layer, [Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by)])
     };
 }
 
