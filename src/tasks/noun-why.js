@@ -22,6 +22,7 @@ export const plain = (text) => ROUNDED.reduce((all, [after, before]) => all.repl
 /** What changes from one to many. */
 export function pluralTip(one, many) {
     const end = many.slice(one.length), head = many.slice(0, one.length).toLowerCase(), changed = head !== one.toLowerCase();
+    if (many === one) return PLURAL_TIPS.same;
     if (!changed && end === 's') return PLURAL_TIPS.s;
     if (!changed && end === 'n' && one.endsWith('e')) return PLURAL_TIPS.n;
     if (!changed && end === 'se') return PLURAL_TIPS.twice;

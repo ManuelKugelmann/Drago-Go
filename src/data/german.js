@@ -91,9 +91,20 @@ export const PLURALS = [
     { word: 'Traum', forms: ['Träume', 'Traume', 'Traumen'] },
     { word: 'Floh', forms: ['Flöhe', 'Flohe', 'Flöher'] },
     { word: 'Schwein', forms: ['Schweine', 'Schweiner', 'Schweins'] },
+    ...('Arm/Arme/Ärme/Arms Finger/Finger/Fingers/Fingere Fenster/Fenster/Fensters/Fenstere Messer/Messer/Messers/Messere Teller/Teller/Tellers/Tellere Löffel/Löffel/Löffels/Löffele'
+        + ' Schlüssel/Schlüssel/Schlüssels/Schlüssele Mädchen/Mädchen/Mädchens/Mädchene Junge/Jungen/Jünge/Jungene Bein/Beine/Beinere/Beins Brot/Brote/Bröte/Broter Pilz/Pilze/Pilzer/Pülze'
+        + ' Wurm/Würmer/Würmere/Wurme Huhn/Hühner/Hühne/Huhne Lamm/Lämmer/Lämme/Lamme Kalb/Kälber/Kälbe/Kalber Ziege/Ziegen/Ziegens/Zieges Hase/Hasen/Häsen/Häse'
+        + ' Igel/Igel/Igels/Igele Esel/Esel/Esels/Esele Tiger/Tiger/Tigers/Tigere Biene/Bienen/Biener/Bienes Spinne/Spinnen/Spinnes/Spünne Schlange/Schlangen/Schlänge/Schlanges'
+        + ' Rose/Rosen/Röse/Roses Wiese/Wiesen/Wieser/Wieses Ast/Äste/Aste/Äster Pflanze/Pflanzen/Pflänze/Pflanzes Weg/Wege/Weger/Wegs Brücke/Brücken/Brücker/Brückens'
+        + ' Zimmer/Zimmer/Zimmers/Zimmere Tag/Tage/Täge/Tager Jahr/Jahre/Jähre/Jahrer Woche/Wochen/Wöche/Wocher Minute/Minuten/Minuter/Minutes Hose/Hosen/Höse/Hoser'
+        + ' Jacke/Jacken/Jäcke/Jacker Mütze/Mützen/Mützer/Mützes Knopf/Knöpfe/Knopfe/Knöpfer Strumpf/Strümpfe/Strumpfe/Strümpfer Sack/Säcke/Sacke/Säcker Wand/Wände/Wande/Wänder'
+        + ' Stock/Stöcke/Stocke/Stocker Rock/Röcke/Rocke/Röcker Eimer/Eimer/Eimers/Eimere Radio/Radios/Radioe/Radioen Pony/Ponys/Ponyen/Ponyer Foto/Fotos/Fotoe/Fotoen'
+        + ' Opa/Opas/Opaen/Opae Schiff/Schiffe/Schüffe/Schiffs Bad/Bäder/Bäde/Bade Schrank/Schränke/Schränker/Schranks Tochter/Töchter/Tochters/Tochtere Onkel/Onkel/Onkele/Onkeler'
+        + ' Tante/Tanten/Tänte/Tanter Fisch/Fische/Füsche/Fischs Birne/Birnen/Birner/Birnes').split(' ').map((row) => { const [word, ...forms] = row.split('/'); return { word, forms }; }),
 ];
 
 // Spelling: the right spelling first, then two typical mistakes.
+const rowsOf = (rule, rows) => rows.split('|').map((row) => { const [right, one, two, root] = row.split('/'); return { from: 2, forms: [right, one, two], rule, ...(root && { root }) }; });
 export const SPELLINGS = [
     { from: 2, forms: ['Schule', 'Schuhle', 'Shule'], rule: 'spNoH' },
     { from: 2, forms: ['Mutter', 'Muter', 'Mutta'], rule: 'spDouble' },
@@ -280,6 +291,19 @@ export const SPELLINGS = [
     { from: 5, forms: ['Bibliothek', 'Bibliotek', 'Biblothek'], rule: 'spSpot', root: 'lioth' },
     { from: 5, forms: ['Interesse', 'Interresse', 'Intresse'], rule: 'spSpot', root: 'teress' },
     { from: 5, forms: ['Rhythmus', 'Rythmus', 'Rhytmus'], rule: 'spSpot', root: 'Rhyth' },
+    // Rows as text: right, then two mistakes; behind them what the rule speaks of.
+    ...rowsOf('spNoH', 'Dose/Dohse/Dosse|Rose/Rohse/Roose|Ofen/Ohfen/Oofen|Tafel/Tahfel/Taffel|Schal/Schahl/Schaal|Hase/Hahse/Haase|Name/Nahme/Namme|Krone/Krohne/Kronne|Löwe/Löhwe/Lööwe|Nadel/Nahdel/Naddel'),
+    ...rowsOf('spDouble', 'Hammer/Hamer/Hamma|Nuss/Nus/Nuhs|Himmel/Himel/Himml|Schiff/Schif/Schieff|Treppe/Trepe/Träppe|Kette/Kete/Kätte|Pfanne/Pfane/Fanne|Kissen/Kisen/Kiessen|rennen/renen/rännen|essen/esen/ehsen|Koffer/Kofer/Koffa|Wolle/Wole/Woole|Roller/Roler/Rolla|Kanne/Kane/Kannä|hell/hel/häll|dünn/dün/dühn'),
+    ...rowsOf('spCkTz', 'Decke/Deke/Däcke|Stück/Stük/Schtück|Brücke/Brüke/Brükke|backen/baken/bakken|Platz/Plaz/Blatz|Glocke/Gloke/Glokke|Blitz/Bliz/Blits|dick/dik/dikk|Witz/Wiz/Wietz|Socke/Soke/Sokke'),
+    ...rowsOf('spIe', 'lieb/lib/liep|Dieb/Dib/Diep|sieben/siben/siehben|fliegen/fligen/vliegen|Ziege/Zige/Ziehge|Riese/Rise/Rieße|liegen/ligen/liehgen|tief/tif/tieff|nie/ni/nieh'),
+    ...rowsOf('spSt', 'Stadt/Schtadt/Stat|Stunde/Schtunde/Stunnde|Sturm/Schturm/Sturrm|Spaß/Schpaß/Spahs|Storch/Schtorch/Storsch|sprechen/schprechen/spreschen|Spur/Schpur/Spuhr|Stock/Schtock/Stok'),
+    ...rowsOf('spLonger', 'Bild/Bilt/Bildt/Bilder|Zug/Zuk/Zuhg/Züge|Kleid/Kleit/Klaid/Kleider|Hemd/Hemt/Hämd/Hemden|rund/runt/rundt/runde|Abend/Abent/Abendt/Abende|Weg/Wek/Wehg/Wege|Burg/Burk/Buhrg/Burgen|Zwerg/Zwerk/Zwärg/Zwerge'),
+    ...rowsOf('spSch', 'Frosch/Froch/Frohsch|Busch/Bush/Buhsch|Fleisch/Fleich/Flaisch|Mensch/Mench/Mänsch'),
+    ...rowsOf('spEe', 'See/Se/Seeh|Meer/Mer/Määr|Klee/Kle/Kleh|Idee/Ide/Ideh|leer/ler/läär'),
+    ...rowsOf('spSz', 'groß/gros/grohs|süß/süs/sühs|heiß/heis/haiß|Strauß/Straus/Strauhs'),
+    ...rowsOf('spSilentH', 'Zahn/Zan/Zaan|Ohr/Or/Oor|Uhr/Uur/Uhrr|zehn/zeen/zähn|fahren/faren/faaren|Sohn/Son/Soon|Mehl/Mel/Meel|Fahne/Fane/Faane|Bohne/Bone/Boone|Kohle/Kole/Koole|zählen/zälen/zehlen|wohnen/wonen/woonen|Hahn/Han/Haan'),
+    ...rowsOf('spSyllables', 'Pinsel/Pinsl/Pinzel/Pin - sel|Ampel/Ampl/Amppel/Am - pel|Banane/Banahne/Bannane/Ba - na - ne|Wolke/Wolge/Wokle/Wol - ke|Hunger/Hunga/Hungger/Hun - ger'),
+    ...rowsOf('spV', 'von/fon/vonn|vor/for/vohr'),
 ];
 
 // Cases: a sentence with a gap; the fitting word first, then two that do not fit.

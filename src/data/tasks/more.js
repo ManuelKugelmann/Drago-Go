@@ -31,7 +31,17 @@ export const MORE = {
         Dorf: Dorfs, Dorfer; Schloss: Schlossen, Schlosses; Rad: Rads, Raden; Bär: Bärs, Bärene; Löwe: Löwene, Lowen; Nase: Nases, Näse; Gans: Gansen, Ganser; Nuss: Nussen, Nusser; Bus: Buser, Büse;
         Ente: Änten, Entene; Insel: Inseler, Insels; Gabel: Gabels, Gabeler; Mutter: Müttes, Muttere; Vater: Vatere, Vateren; Bruder: Brudere, Bruderen; Schwester: Schwestre, Schwesteren; Garten: Gartene, Gärter;
         Zelt: Zeltse, Zeltens; Boot: Boots, Bootes; Baby: Babyen, Babyer; Zebra: Zebraen, Zebrer; Tür: Turen, Türene; Straße: Straßes, Sträße; Schule: Schules, Schüle; Freund: Freundes, Fründe; Arzt: Arzts, Arzten;
-        Traum: Traums, Traumer; Floh: Flohs, Flohen; Schwein: Schweinse, Schweines`),
+        Traum: Traums, Traumer; Floh: Flohs, Flohen; Schwein: Schweinse, Schweines;
+        Arm: Ärmen, Armse; Finger: Fingeren, Fünger; Fenster: Fensteren, Fänster; Messer: Messeren, Mässer; Teller: Telleren, Täller; Löffel: Löffeler, Loffel;
+        Schlüssel: Schlüsseler, Schlussel; Mädchen: Mädcher, Madchen; Junge: Jüngen, Jungere; Bein: Bäine, Beinse; Brot: Bröter, Brots; Pilz: Pilzes, Pilzse;
+        Wurm: Wurms, Wurmer; Huhn: Huhner, Huhns; Lamm: Lammer, Lamms; Kalb: Kalbs, Kälbs; Ziege: Ziegene, Ziegs; Hase: Haser, Hases;
+        Igel: Igeler, Ügel; Esel: Eseler, Ösel; Tiger: Tigeren, Täger; Biene: Büne, Bienene; Spinne: Spinnens, Spinnene; Schlange: Schlanger, Schlängen;
+        Rose: Roser, Rösen; Wiese: Wüsen, Wiesene; Ast: Asten, Asts; Pflanze: Pflänzen, Pflanzene; Weg: Wäge, Weges; Brücke: Brückes, Brückene;
+        Zimmer: Zimmeren, Zümmer; Tag: Täger, Tägen; Jahr: Jahrs, Jährer; Woche: Woches, Wöchen; Minute: Minüte, Minutene; Hose: Hoses, Hösen;
+        Jacke: Jackes, Jäcken; Mütze: Mutzen, Mützene; Knopf: Knopfen, Knopfs; Strumpf: Strumpfen, Strumpfs; Sack: Sacken, Sacks; Wand: Wanden, Wands;
+        Stock: Stocken, Stöcks; Rock: Rocken, Röcks; Eimer: Eimeren, Äimer; Radio: Radier, Rädios; Pony: Pönys, Ponye; Foto: Fötos, Foter;
+        Opa: Öpas, Opaer; Schiff: Schiffse, Schüffer; Bad: Bads, Bäds; Schrank: Schrankes, Schränk; Tochter: Töchtere, Tochtern; Onkel: Önkel, Onkelen;
+        Tante: Tantes, Tänten; Fisch: Fischse, Füscher; Birne: Bürne, Birnene`),
     opposite: words(`groß: rund, neu; heiß: hart, süß; hell: grau, weiß; laut: leer, müde; schnell: weit, hoch; alt: klug, groß; voll: rund, satt; nass: sauber, glatt;
         hart: rund, neu; schwer: groß, rund; lang: dick, hoch; dick: lang, rund; früh: heute, immer; oben: links, vorne; links: oben, hinten; innen: links, hinten;
         Tag: Morgen, Stunde; Anfang: Weg, Teil; Freund: Vater, Gast; Sommer: Urlaub, Wärme; fragen: lachen, malen; kommen: sitzen, rennen; lachen: reden, tanzen;

@@ -25,10 +25,13 @@ test('a plural: what is said makes the word that is right', () => {
     assert.equal(pluralTip('Haus', 'Häuser'), 'Aus „au“ wird „äu“, und hinten kommt „er“ dazu.');
     assert.equal(pluralTip('Apfel', 'Äpfel'), 'Aus „a“ wird „ä“, hinten bleibt es gleich.');
     assert.match(pluralTip('Bus', 'Busse'), /doppelt/);
+    assert.match(pluralTip('Igel', 'Igel'), /gleich/);
     for (const { word, forms: [many] } of plural.items) {
         const tip = pluralTip(word, many), [, before, after] = tip.match(/Aus „(.+?)“ wird „(.+?)“/) ?? [], end = tip.match(/hinten kommt „(.+?)“|Hinten kommt „(.+?)“/)?.slice(1).find(Boolean);
         const made = (before ? word.toLowerCase().replace(before, after) : word.toLowerCase()) + (/ein s dazu/.test(tip) ? 's' : /ein n\./.test(tip) ? 'n' : /doppelt/.test(tip) ? 'se' : end ?? '');
         assert.equal(made, many.toLowerCase(), `${word}: ${tip}`);
+        if (word === many) assert.match(word, /(er|el|chen)$/); // what is said then
+        assert.doesNotMatch(tip, /„“/);
         if (/ein s dazu/.test(tip)) assert.match(word, /[aioy]$/);
     }
 });

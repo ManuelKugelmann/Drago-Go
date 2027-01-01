@@ -81,7 +81,7 @@ function candidates(subject, grade) {
         .map(({ word, clue }) => ({ prompt: 'Was ist das?', clue, ...painted.get(word), lead: articles.get(word), answer: word, solved: `${articles.get(word)} ${word}`, chapter: 'german:spelling' }));
     const nouns = described.map((word) => ({ ...word, prompt: 'Welches Wort ist das?', gaps: (random) => gapsFor(random, word.answer) }));
     if (grade < PLURALS_FROM_GRADE) return nouns;
-    const plurals = PLURALS.map(({ word, forms }) => ({ prompt: 'Wie heißt die Mehrzahl?', clue: `${word} – viele …`, answer: forms[0], solved: `${word} – viele ${forms[0]}`, chapter: 'german:plural' }));
+    const plurals = PLURALS.filter(({ word, forms }) => forms[0] !== word).map(({ word, forms }) => ({ prompt: 'Wie heißt die Mehrzahl?', clue: `${word} – viele …`, answer: forms[0], solved: `${word} – viele ${forms[0]}`, chapter: 'german:plural' }));
     return [...(grade > GAPS_TO_GRADE ? [] : nouns), ...plurals, ...(grade < DEFINITIONS_FROM_GRADE ? [] : described)];
 }
 

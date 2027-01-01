@@ -21,6 +21,7 @@ export const ARTICLE_TIPS = {
 };
 
 export const PLURAL_TIPS = {
+    same: 'Viele Nomen auf er, el und chen bleiben in der Mehrzahl gleich.',
     s: 'Nach a, i, o und y kommt hinten meistens ein s dazu.',
     n: 'Nomen auf e bekommen hinten ein n.',
     twice: 'Das s wird doppelt, und hinten kommt „e“ dazu.',
