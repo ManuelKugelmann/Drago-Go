@@ -1,4 +1,4 @@
-// A paw that goes to a place on its own body, a hand behind its ear or a hind paw at its neck, and moves to and fro there. Every body finds its own way: where its neck is just now, and how long its limbs are. Pure.
+// A paw that goes to a place on its own body, a hand at its neck or to its muzzle, and moves to and fro there. Every body finds its own way: where its neck is just now, and how long its limbs are. Pure.
 import { limbTurns } from './aim.js';
 
 const TRUNK = { fore: ['chest', ['neck1', 'neck2', 'head']], hind: ['hip', ['chest', 'neck1', 'neck2', 'head']] }; // what such a limb hangs on, and the bones from there to its head
