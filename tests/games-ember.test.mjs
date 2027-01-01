@@ -182,7 +182,7 @@ test('maths gates in every grade: one right value, two to five that can be read,
     }
 });
 
-test('from class 7 on the gate that is no sum carries a number of the class, counts for its chapter, and is the best as often as any gate', () => {
+test('from class 7 on the gate that is no sum carries a number of the class, counts for its chapter, and is the best every second time', () => {
     const sorts = { 7: ['decimal', 'fraction', 'percent'], 8: ['decimal', 'fraction', 'percent'], 9: ['root', 'power', 'percent'], 11: ['growth', 'root', 'power'], 13: ['growth', 'root', 'power'] };
     const sortOf = (text) => Object.keys(SPARK_SORTS).find((id) => SPARK_SORTS[id].gates.some(([sign]) => sign === text));
     for (const [grade, wanted] of Object.entries(sorts)) {
@@ -203,7 +203,7 @@ test('from class 7 on the gate that is no sum carries a number of the class, cou
         assert.ok(texts.size >= 15, `grade ${grade}: ${texts.size} different gates`);
         for (let many = 3; many <= 4; many++) {
             assert.ok(sets[many] > 300, `grade ${grade}: ${sets[many]} sets of ${many}`);
-            assert.ok(best[many] > (sets[many] / many) * 0.75 && best[many] < (sets[many] / many) * 1.3, `grade ${grade}, ${many} gates: the other gate is best in ${best[many]} of ${sets[many]}`);
+            assert.ok(best[many] > sets[many] * 0.4 && best[many] < sets[many] * 0.6, `grade ${grade}, ${many} gates: the other gate is best in ${best[many]} of ${sets[many]}`); // so neither "the largest sum" nor "the gate that is no sum" is a way through
         }
     }
     // every sign makes whole sparks out of every number of sparks that can go in

@@ -7,6 +7,7 @@ import { integer, pick, shuffled } from '../../tasks/chance.js';
 import { ambiguous } from '../../tasks/oneRight.js';
 import { asked, questionText, whyText } from '../../tasks/question.js';
 import { createFresh } from '../fresh.js';
+import { othersInQuestion } from '../in-question.js';
 import { toRead } from '../../pause.js';
 import { howMany, MOST } from '../how-many.js';
 
@@ -83,11 +84,12 @@ function nearby(question, answer, far) {
 
 /** `many` wrong numbers (fewer where so many are not near), on either side of the right one or all on one side, so its place among them tells nothing. */
 export function wrongNumbers(random, question, answer, many = 2) {
-    const all = [...new Set(nearby(question, answer, many > 2))].filter((each) => each >= 0 && each !== answer);
+    const seen = shuffled(random, othersInQuestion(question, answer)).slice(0, 1); // where the answer itself can be read in the question, another number of it is on offer
+    const all = [...new Set(nearby(question, answer, many > 2))].filter((each) => each >= 0 && each !== answer && !seen.includes(each));
     const below = shuffled(random, all.filter((each) => each < answer)), above = shuffled(random, all.filter((each) => each > answer));
-    const wanted = integer(random, 0, many);
-    const low = below.slice(0, Math.max(wanted, many - above.length));
-    return [...low, ...above.slice(0, many - low.length), ...below.slice(low.length)].slice(0, many);
+    const rest = many - seen.length, wanted = integer(random, 0, rest);
+    const low = below.slice(0, Math.max(wanted, rest - above.length));
+    return [...seen, ...low, ...above.slice(0, rest - low.length), ...below.slice(low.length)].slice(0, many);
 }
 
 // many: answers wanted. A question of the task engine that comes with its answers has as many as it has: three, and up to two further wrong ones (`more`).
