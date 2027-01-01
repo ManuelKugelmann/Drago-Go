@@ -359,7 +359,7 @@ export function chooseLevel(places, friend, map, { at, picture, shown: seenNow }
 
         document.body.append(root);
         if (detail('scene') < LAST_DETAIL) { // on the slowest devices it stays a still picture
-            try { walker = createWalker(root, friend, () => { fresh = true; if (few()) loop.wake(); }, thrownBack('island', 'grass', dark), 'calm', () => seenFrom(ISLAND, onPath(stands))); } catch (error) { console.warn(error); }
+            try { walker = createWalker(root, friend, () => { fresh = true; if (few()) loop.wake(); }, thrownBack('island', 'grass', dark), true, () => seenFrom(ISLAND, onPath(stands))); } catch (error) { console.warn(error); }
         }
         stillPainted(picture).then(() => { fresh = true; }, (error) => console.warn(error));
         sizes.observe(world);

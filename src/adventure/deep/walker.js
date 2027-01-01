@@ -2,7 +2,9 @@
 // It paints itself unseen; deep.js stands its picture on the ground.
 import { calm } from '../../calm.js';
 import { RIGGED } from '../../data/dragonArt.js';
-import { TURN_SECONDS, mountDragon } from '../../dragons/canvas.js';
+import { LIVE, LIVE_ASPECT, TURN_SECONDS, mountDragon } from '../../dragons/canvas.js';
+import { boxAt } from '../../dragons/painted/seen.js';
+import { touched } from '../../dragons/touched.js';
 import { facingOn } from '../../scene3d/facing.js';
 import { createTurning } from '../../scene3d/turning.js';
 import { standsAt } from '../poked.js';
@@ -15,15 +17,16 @@ const FIGURE = 0.85; // how much of its picture's height a grown one takes
 const GAPS = { full: { stands: 50, moves: 14 }, calm: { stands: 90, moves: 50 }, least: { stands: 160, moves: 80 } };
 const BUSY = { turn: 500, cheer: 1600, wave: 1800, felt: 4000 }; // ms it moves quickly for that
 const LEVEL_RESTS = 1000; // ms
+const NEAR = 14; // px: a finger that misses it by so much still means it
 
 /**
- * root: the level's screen. paint(): the dragon looks different, the level has to be drawn again. place: what the painting throws back on it, of thrownBack() in ../light.js. pace: how many pictures of it a second, of GAPS ('full', 'calm', 'least'). above(): from how high it is seen just now, radians. -> {
+ * root: the level's screen. paint(): the dragon looks different, the level has to be drawn again. place: what the painting throws back on it, of thrownBack() in ../light.js. pace: how many pictures of it a second, of GAPS ('full', 'least'; true: 'calm'). above(): from how high it is seen just now, radians. -> {
  *   fit(tile)       CSS px of a tile where it stands
  *   go(from, to)    it walks from tile to tile, looking that way
  *   went(tiles)     so far it has come since the last picture: its legs go as fast
  *   stay(side)      it stands and looks to a side ('left', 'right'), so the child sees its face; without one: as it looked before
  *   cheer(), wave()
- *   feel(canvas, spot, means)   from now on it feels a finger on the level's canvas where it is seen there, and looks after it. spot(): { x, y, unit } of its square in there; means(event): whether a finger that comes down means the dragon
+ *   feel(canvas, spot, means)   from now on it feels a finger on the level's canvas where it is seen there, and looks after it. spot(): { x, y, unit } of its square in there; means(event): whether one that comes down may mean the dragon
  *   felt()          whether the last finger came down on it: then it strokes or pokes it, and does not move the picture
  *   stroked()       the same, and it went away from there: the click that follows means nothing else
  *   slow(pace)      from now on fewer pictures of it a second
@@ -32,8 +35,8 @@ const LEVEL_RESTS = 1000; // ms
  * }
  */
 export function createWalker(root, friend, paint, place, pace = 'full', above = undefined) {
-    const holder = document.createElement('div');
-    let gaps = GAPS[pace];
+    const holder = document.createElement('div'), picture = () => holder.querySelector('canvas');
+    let gaps = GAPS[pace === true ? 'calm' : pace];
     holder.className = 'adventure-live';
     root.append(holder);
     let side = 'right', facing = side, walks = false, calms = 0, turnsAt = 0, onIt = false, letFeel = null; // onIt: the last finger came down on it
@@ -76,15 +79,16 @@ export function createWalker(root, friend, paint, place, pace = 'full', above = 
         cheer() { stir(BUSY.cheer); live.action('happy'); },
         wave() { stir(BUSY.wave); live.action('wave'); },
         feel(canvas, spot, means) {
-            const down = (event) => { onIt = event.isPrimary && means(event); if (onIt) stir(BUSY.felt); }; // a second finger brings the picture nearer
+            const stands = () => standsAt(spot(), canvas.getBoundingClientRect(), LIVING.tall * FIGURE);
+            const down = (event) => { onIt = event.isPrimary && means(event) && Boolean(picture()) && touched(picture(), boxAt(stands(), LIVE, LIVE_ASPECT), event.clientX, event.clientY, NEAR); if (onIt) stir(BUSY.felt); }; // a second finger brings the picture nearer
             canvas.addEventListener('pointerdown', down);
             letFeel = () => canvas.removeEventListener('pointerdown', down);
-            live.feel(canvas, () => standsAt(spot(), canvas.getBoundingClientRect(), LIVING.tall * FIGURE), { quiet: () => !onIt });
+            live.feel(canvas, stands, { quiet: () => !onIt });
         },
         felt: () => onIt,
         stroked: () => onIt && !live.tapped(),
         slow(next) { gaps = GAPS[next]; live.set({ gap: walks ? gaps.moves : gaps.stands }); },
-        picture: () => holder.querySelector('canvas'),
+        picture,
         leave() { letFeel?.(); clearTimeout(calms); clearTimeout(turnsAt); live.destroy(); holder.remove(); },
     };
 }
