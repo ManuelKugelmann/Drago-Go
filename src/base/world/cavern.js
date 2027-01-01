@@ -35,6 +35,7 @@ const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is 
 const FLIGHT_GAP = 14, CALM_GAP = 30; // ms from picture to picture at least: while the camera flies, and afterwards, when it only drifts and the dragon is painted as seldom
 const LOOKS_BACK = 500, GLIDES = { least: 450, most: 1100, far: 1 }, LAYERS = '.world-homes, .world-things'; // ms the view takes back to the middle, and to where the child has tapped (most: so many windows far); what of the page goes along with the picture
 const ON_PURPOSE = 0.58; // in the calm the judge of slow devices is told less: 33 to 42 ms are meant there, 50 are slow
+const IN_SIGHT = 0.34; // so far from the middle of the window, a share of its width, a dragon may stop that walks there
 const LOWEST = 0.95; // of the window's height: lower than that a finger means the floor just above
 const SIGNS_LIGHT = '--light-signs'; // kit/grounded.js
 const FADE_MS = 300; // as .world in world.css
@@ -157,8 +158,9 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
     /** As in a game to point and click in: near the edge of the window the view goes on to that side, and on the floor a dragon walks to where the child has tapped. */
     function goThere({ clientX, clientY }) {
         const box = node.getBoundingClientRect(), [width, height] = size(), here = look ?? atRest(span()), tap = [clientX - box.left, Math.min(height * LOWEST, clientY - box.top)];
-        const goal = stroll.to(walker, (x, y = tap[1]) => stage.groundAt(...pointAt(here, [x, y], width, height)), tap[0], width, clearing?.solids());
-        const next = onward(span(), here, tap[0], width, height) ?? (goal && movedTo(span(), here, stage.seen({ at: goal, tall: TALL }, INSIDE).x, width, height));
+        const on = onward(span(), here, tap[0], width, height), xOf = (at) => stage.seen({ at, tall: TALL }, INSIDE).x, lookTo = (at) => on ?? movedTo(span(), here, xOf(at), width, height);
+        const seen = (at) => { const { x, zoom } = lookTo(at) ?? here; return Math.abs(xOf(at) - x) * zoom < width * IN_SIGHT; };
+        const goal = stroll.to(walker, (x, y = tap[1]) => stage.groundAt(...pointAt(here, [x, y], width, height)), tap[0], width, { more: clearing?.solids(), seen }), next = goal ? lookTo(goal) : on;
         if (next) glide = { from: here, to: next, since: performance.now(), lasts: GLIDES.least + (GLIDES.most - GLIDES.least) * Math.min(GLIDES.far, (Math.abs(next.x - here.x) * here.zoom) / width) };
         if (next || goal) { onLook?.(); loop.wake(); }
     }
@@ -167,7 +169,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         const free = mayLook();
         if (free && stroll.out() && helper.hit(event)) { onPick(helper.who()); return; }
         if (helper.meant(event)) return;
-        clearing?.rest();
+        if (!free || !stroll.out()) clearing?.rest(); // who is out for a walk stays
         if (free) goThere(event);
     });
 

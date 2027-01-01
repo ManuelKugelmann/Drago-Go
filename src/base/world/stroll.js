@@ -17,13 +17,13 @@ export function createStroll({ world, stage, homes, helper }) {
         out: () => out,
         /** It goes home, or is needed for something else. */
         ends,
-        /** walker(): who goes, as in cavern.js. ground(x, y): the point of the ground that is seen there in the window, px, or null; y: where the child has tapped. x: there. more: solids of what lies about. -> the point it goes to, null: nobody goes */
-        to(walker, ground, x, width, more = []) {
+        /** walker(): who goes, as in cavern.js. ground(x, y): the point of the ground that is seen there in the window, px, or null; y: where the child has tapped. x: there. more: solids of what lies about. seen(at): whether it would be in sight there. -> the point it goes to, null: nobody goes */
+        to(walker, ground, x, width, { more = [], seen } = {}) {
             const tapped = world.walks && ground(x), who = tapped && stage.floor(tapped) ? walker() : null;
             if (!who) return null;
             const beside = (side) => ground(side < 0 ? -COMES * width : (1 + COMES) * width), here = helper.who() === who.friend.id ? helper.now().where() : homes.placeOf(who.friend.id)?.at;
             const from = here ?? [x < width / 2 ? -1 : 1, x < width / 2 ? 1 : -1].map(beside).find((at) => at && stage.floor(at)) ?? beside(-1);
-            const others = [...homes.solidsBut(who.friend.id), ...thingsIn(world), ...bodiesOf(stage.stands), ...more], spots = wayTo(from, tapped, { long, tall: TALL, others, floor: stage.floor });
+            const others = [...homes.solidsBut(who.friend.id), ...thingsIn(world), ...bodiesOf(stage.stands), ...more], spots = wayTo(from, tapped, { long, tall: TALL, others, floor: stage.floor, seen });
             const dragon = spots && helper.come(who, here ? null : { at: from, tall: TALL });
             if (!dragon) return null;
             const mine = way += 1;

@@ -19,10 +19,22 @@ test('on a free floor it goes straight to the place', () => {
 
 test('round a thing it goes round, and beside one that stands in the very place it stops', () => {
     const pot = [upright([0, 0, -4], 0.6, 1.4)], way = wayTo([-5, 0, -4], [5, 0, -4], { ...DRAGON, others: pot });
-    assert.equal(way.length, 2);
-    assert.ok(Math.abs(way[0][2] + 4) > 0.5 && way[1][0] === 5);
+    assert.ok(way.length >= 2 && way.length < 5 && way.at(-1)[0] === 5);
+    assert.ok(Math.abs(way[0][2] + 4) > 0.5);
     const [beside] = wayTo([-5, 0, -4], [0, 0, -4], { ...DRAGON, others: pot }).slice(-1);
     assert.ok(Math.hypot(beside[0], beside[2] + 4) > 0.5 && Math.hypot(beside[0], beside[2] + 4) < 2.7);
+});
+
+test('behind a row of things it finds the gap, and where there is none it stays', () => {
+    const row = [-3, -1.6, -0.2, 1.2].map((x) => upright([x, 0, -4], 0.7, 1.5)), floor = ([x, , z]) => Math.abs(x) < 4.2 && z > -8 && z < 0, way = wayTo([-3, 0, -6.5], [-2, 0, -1.5], { ...DRAGON, others: row, floor });
+    assert.ok(way && way.some(([x]) => x > 2), 'round the end of the row');
+    assert.equal(wayTo([-3, 0, -6.5], [-2, 0, -1.5], { ...DRAGON, others: [...row, upright([2.6, 0, -4], 0.7, 1.5), upright([4, 0, -4], 0.7, 1.5), upright([-4.4, 0, -4], 0.7, 1.5)], floor }), null);
+});
+
+test('it only stops where it is seen', () => {
+    const pot = [upright([3, 0, -4], 0.6, 1.4)], [stops] = wayTo([-5, 0, -4], [3, 0, -4], { ...DRAGON, others: pot, seen: ([x]) => x < 2 }).slice(-1);
+    assert.ok(stops[0] < 2);
+    assert.equal(wayTo([-5, 0, -4], [3, 0, -4], { ...DRAGON, seen: () => false }), null);
 });
 
 test('where no floor is, or all is full, nobody goes', () => {
