@@ -6,6 +6,7 @@ import { choicesFor, likingsOf } from './likings.js';
 import { lookOf, shoulderOf, wayRound } from './neck.js';
 import { createPivot, pivotIn, stepPivot } from './pivot.js';
 import { createTrail, stepTrail, trailIn } from './trail.js';
+import { createTread, stepTread, treadIn } from './tread.js';
 
 const TURNS = { two: 4, four: 3.4 }; // radians a second, on two legs and on four: it turns round and does not jump, and its feet have time to step
 const COMES_AFTER = 7, TIPS = 5; // per second: how fast its head makes up for a turn of its body, and goes askew
@@ -16,21 +17,23 @@ const towards = (value, goal, by) => (value < goal ? Math.min(goal, value + by) 
 const smooth = (t) => t * t * (3 - 2 * t);
 
 /** beside: a set all dragons of one picture are in, so that no two do the same at once; its `most`, where it has one: so many of them do something at the same time */
-export const createAlive = (chance, species, beside = new Set()) => ({ chance, beside, likes: likingsOf(species, chance), pace: some(IDLE_PACE, chance), heading: null, pivot: createPivot(), trail: createTrail(), high: 0, looked: null, carry: 0, over: 0, looks: false, overIn: 0.8 + chance(), to: 1, askew: 0, tips: 0, tipsIn: some(ASKEW.off, chance), small: null, last: null, smallIn: some(IDLE_AFTER, chance) });
+export const createAlive = (chance, species, beside = new Set()) => ({ chance, beside, likes: likingsOf(species, chance), pace: some(IDLE_PACE, chance), heading: null, pivot: createPivot(), tread: createTread(), trail: createTrail(), high: 0, looked: null, carry: 0, over: 0, looks: false, overIn: 0.8 + chance(), to: 1, askew: 0, tips: 0, tipsIn: some(ASKEW.off, chance), small: null, last: null, smallIn: some(IDLE_AFTER, chance) });
 
-/** goal: where it is to stand (headingFor), spin: null, or where it is on its way round and round; free: it stands on its feet and goes nowhere, hangs: what hangs on it may swing, high: how high it is over the ground, heights, fours: it goes on four legs */
-export function stepHeading(alive, goal, dt, { spin = null, free = false, hangs = false, high = 0, fours = false } = {}) {
-    const from = alive.heading ?? goal;
+/** goal: where it is to stand (headingFor), spin: null, or where it is on its way round and round; free: it stands on its feet and goes nowhere, goes: null, or what its place does with it: { walks, rounds, run, way } of stepTread(), way as its heading, hangs: what hangs on it may swing, high: how high it is over the ground, heights, fours: it goes on four legs */
+export function stepHeading(alive, goal, dt, { spin = null, free = false, goes = null, hangs = false, high = 0, fours = false } = {}) {
+    const from = alive.heading ?? goal, comesHome = goes && !goes.walks && treadIn(alive.tread);
+    if (comesHome && spin === null) goal = from; // first its feet, then it turns
     if (alive.heading === null) alive.heading = goal;
     else if (spin !== null) alive.heading = spin;
     else { const most = TURNS[fours ? 'four' : 'two'] * dt; alive.heading += Math.max(-most, Math.min(most, wayRound(alive.heading, goal))); }
-    stepPivot(alive.pivot, { from, to: alive.heading, goal: spin === null ? goal : null, free }, dt);
+    if (goes) stepTread(alive.tread, { ...goes, way: wayRound(alive.heading, goes.way), turned: alive.heading - from, near: Math.cos(alive.heading), fours }, dt);
+    stepPivot(alive.pivot, { from, to: alive.heading, goal: spin === null ? goal : null, free: free && !comesHome }, dt);
     stepTrail(alive.trail, dt > 0 ? [(alive.heading - from) / dt, (high - alive.high) / dt] : [0, 0], hangs, dt);
     alive.high = high;
 }
 
 /** Its feet are still on their way. */
-export const turning = ({ pivot, heading }) => Boolean(pivotIn(pivot, heading));
+export const turning = ({ pivot, tread, heading }) => Boolean(pivotIn(pivot, heading) || treadIn(tread));
 
 /** seen: from which side it is seen, stands: how, for lookOf (neck.js), shows: () => the gaze it shows just now. When the side changes, its head begins where it was. */
 export function stepCarry(alive, seen, stands, shows, dt) {
@@ -83,4 +86,4 @@ export function stepSmall(alive, { may, spared, ...fits }, dt) {
 }
 
 /** What of all that shows in a frame of motion.js. */
-export const aliveIn = ({ heading, pivot, trail, carry, over, to, askew, small }) => ({ heading, pivot: pivotIn(pivot, heading), trail: trailIn(trail), carry, over: smooth(over), to, tilt: askew, small: small && { ...small } });
+export const aliveIn = ({ heading, pivot, tread, trail, carry, over, to, askew, small }) => ({ heading, pivot: pivotIn(pivot, heading), tread: treadIn(tread), trail: trailIn(trail), carry, over: smooth(over), to, tilt: askew, small: small && { ...small } });

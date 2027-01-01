@@ -17,7 +17,7 @@ import { createGoing, goes, stepGoing } from './going.js';
 import { LINE, morphAt, towardsPose } from './morph.js';
 import { createGaze, gazeOf, lookedAt, stepGaze } from './rig/gaze.js';
 import { AT_REST, swayed } from './signs.js';
-import { HALF_FRONT, headingFor, STANDS, STANDS_FOR, turnedFor, wayTo } from './turned.js';
+import { goesTo, HALF_FRONT, headingFor, STANDS, STANDS_FOR, turnedFor, wayTo } from './turned.js';
 
 const TAU = Math.PI * 2;
 const SWAP_SECONDS = 0.28; // from one picture to the next: the dragon ducks, changes and stretches up again
@@ -196,7 +196,7 @@ function stepAlive(motion, dt) {
     if (!motion.alive) return;
     const { alive, look, view, side, turned, turn, quiet, cell } = motion, up = cell === 'stand' || cell === 'sit', child = look.look === 'child', speaks = motion.talk > 0 || motion.voice !== null, behind = view === 'halfBack' || view === 'back';
     const busy = motion.eat > 0 || motion.cheer > 0 || Boolean(turn) || motion.yawn > 0 || motion.felt.much > 0 || Boolean(morphAt(motion.line ?? 0)), still = up && !busy && !quiet;
-    stepHeading(alive, headingFor(view, side, turned), dt, { spin: turn === 'spin' ? spunTo(motion) : null, free: cell === 'stand' && !quiet && !motion.walking && !motion.walk && !(motion.cheer > 0) && turn !== 'pounce', hangs: cell === 'stand' && !quiet && !motion.spared, high: hopOf(motion) * HOP, fours: motion.body.fours });
+    stepHeading(alive, headingFor(view, side, turned), dt, { spin: turn === 'spin' ? spunTo(motion) : null, free: cell === 'stand' && !quiet && !motion.walking && !motion.walk && !(motion.cheer > 0) && turn !== 'pounce', goes: { ...motion.treads, run: motion.going.run, way: goesTo(look.way, view, side) }, hangs: cell === 'stand' && !quiet && !motion.spared, high: hopOf(motion) * HOP, fours: motion.body.fours });
     stepOver(alive, { behind, child, calls: child && (speaks || turn === 'wave'), may: (still || turn === 'wave') && (child || !look.look) && !motion.target, side, spared: motion.spared }, dt);
     stepAskew(alive, { may: still && !motion.walking, mood: look.mood }, dt);
     stepSmall(alive, { may: still && !motion.walking && !turning(alive) && !speaks && !motion.nod && !motion.lick && !motion.target && !alive.over, lively: look.lively, posed: Boolean(motion.postured.now), sits: cell === 'sit', fours: motion.body.fours, mood: look.mood, spared: motion.spared }, dt);
@@ -374,7 +374,9 @@ export function step(motion, dt, stride = STRIDE) {
     if (!motion.turnLeft) { if (motion.turn === 'hatch') motion.cheer = CHEER_SECONDS; motion.turn = null; }
     stepIdle(motion, dt);
     stepLick(motion, dt);
-    motion.walk = towards(motion.walk, motion.walking && motion.cell === 'stand' && !motion.eat && !morphAt(motion.line ?? 0) ? 1 : 0, dt / WALK_IN);
+    const walks = motion.walking && motion.cell === 'stand' && !motion.eat && !morphAt(motion.line ?? 0);
+    motion.treads = { walks, rounds: walks ? rounds : 0 };
+    motion.walk = towards(motion.walk, walks ? 1 : 0, dt / WALK_IN);
     motion.stride = motion.walk ? motion.stride + (motion.walking ? rounds : dt / gaitOf(mood, motion.body).seconds) : 0;
     motion.nod = Math.max(0, motion.nod - dt);
     motion.teased = Math.max(0, motion.teased - TEASED.fades * dt);
