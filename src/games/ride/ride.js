@@ -41,6 +41,7 @@ const POST = { share: 0.45, most: 340, ring: 40, dragon: 55 };
 const POST_GONE = -220; // px left of the window at which it is out of sight
 const lit = (many, done) => Array.from({ length: many }, (_, index) => (index < done ? 'lit' : ''));
 
+const HILL_MS = 3000; // so long a leg waits for its painted hill, as the screen does (kit/appear.js): then the dragon sets off on the drawn one
 const LONG = 10; // letters of "10er-Reihe": a longer name is written smaller on the signpost (ride.css)
 
 export function start(stage, { friend, grade, random, fresh, say, finish, memory = {}, teach = NO_TEACH, time = 'day', leg = false }) {
@@ -48,7 +49,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     root.className = 'ride';
     stage.append(root);
     const land = landInside(friend.category), theme = themeFor(land), hour = forQuickEyes(hourOfPlace(placeOf(land), time, true), time); // one light on hill, plants and the painting behind
-    const painting = createPainter(theme, hour), ratio = pixelsPerUnit(stage.closest('.game') ?? stage), around = placeOfLand(placeOf(land), time), slider = createSlider(friend, tallFor(friend), { ratio, place: around });
+    const painting = createPainter(theme, hour).catch((error) => { console.warn(error); return null; }), ratio = pixelsPerUnit(stage.closest('.game') ?? stage), around = placeOfLand(placeOf(land), time), slider = createSlider(friend, tallFor(friend), { ratio, place: around });
     const walker = createWalker(friend, tallFor(friend), ratio, around);
     const warm = () => { if (root.isConnected && (slider.next() || walker.next())) requestAnimationFrame(warm); }; // one of its pictures a frame, so nothing stops
     requestAnimationFrame(warm);
@@ -204,8 +205,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     canvas.focus({ preventScroll: true });
     if (leg) { // the dragon says which row it is, waits a moment at the top, and off it goes
         say(`Sammle ${wordsOf(row).all}!`);
-        return void setTimeout(() => { if (root.isConnected) begin(); }, LEG.ride.waits);
+        Promise.race([painting, new Promise((go) => { setTimeout(go, HILL_MS); })]).then(() => setTimeout(() => { if (root.isConnected) begin(); }, LEG.ride.waits));
+        return painting;
     }
     say(`Sammle mindestens ${NEEDED} Zahlen aus deiner Reihe. Lass die anderen liegen!`);
     explain();
+    return painting; // the game comes into sight with its painted hill
 }
