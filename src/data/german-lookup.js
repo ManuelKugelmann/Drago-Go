@@ -37,16 +37,22 @@ export const LOOKED_UP = LISTS.flatMap(([nth, from, to, list]) => {
 // Word fields: every word belongs to one of them only.
 const FIELDS = [
     ['Wie macht man das? Mach es einmal vor.', {
-        gehen: 'schlendern bummeln stapfen schleichen wandern marschieren humpeln spazieren trippeln tappen',
-        sagen: 'flüstern rufen murmeln antworten erzählen behaupten erwidern plaudern berichten stottern',
-        sehen: 'blicken gucken beobachten erblicken betrachten entdecken starren schielen spähen anschauen',
-        essen: 'naschen kauen knabbern futtern speisen schlemmen verschlingen schmausen mampfen löffeln',
+        gehen: 'schlendern bummeln stapfen schleichen wandern marschieren humpeln spazieren trippeln tappen stolzieren schreiten latschen waten',
+        sagen: 'flüstern rufen murmeln antworten erzählen behaupten erwidern plaudern berichten stottern verkünden nuscheln entgegnen mitteilen',
+        sehen: 'blicken gucken beobachten erblicken betrachten entdecken starren schielen spähen anschauen mustern glotzen lugen',
+        essen: 'naschen kauen knabbern futtern speisen schlemmen verschlingen schmausen mampfen löffeln verspeisen verdrücken',
         lachen: 'kichern grinsen schmunzeln lächeln prusten feixen',
-        schlafen: 'dösen schlummern ruhen einnicken ratzen',
+        schlafen: 'dösen schlummern ruhen einnicken ratzen pennen',
+        weinen: 'schluchzen heulen wimmern flennen',
+        arbeiten: 'schuften ackern werkeln rackern jobben',
+        schreiben: 'kritzeln notieren krakeln verfassen tippen',
+        nehmen: 'greifen packen schnappen ergreifen fassen',
     }],
-    ['Was könnte so sein? Sag es zusammen mit einem Ding.', {
+    ['Wer oder was könnte so sein? Sag es zusammen mit einem Nomen.', {
         groß: 'riesig gewaltig mächtig enorm gigantisch', klein: 'winzig zwergenhaft mickrig klitzeklein', schnell: 'flink rasch flott eilig blitzartig', schön: 'hübsch herrlich wunderbar prächtig bezaubernd',
         müde: 'schläfrig erschöpft schlapp matt', klug: 'schlau gescheit intelligent pfiffig',
+        mutig: 'tapfer kühn furchtlos wagemutig beherzt', fröhlich: 'vergnügt glücklich ausgelassen heiter', traurig: 'betrübt bekümmert niedergeschlagen unglücklich geknickt',
+        wütend: 'zornig sauer verärgert aufgebracht erbost', kalt: 'eisig frostig kühl', langsam: 'gemächlich schleppend bedächtig',
     }],
 ];
 export const FIELD_WORDS = FIELDS.flatMap(([tip, fields]) => {
