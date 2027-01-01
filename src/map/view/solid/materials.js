@@ -414,6 +414,12 @@ export function houseMaterial(skins, opens = false) {
                 float most = max(paint.r, max(paint.g, paint.b)), hue = most - min(paint.r, min(paint.g, paint.b)), green = paint.g - max(paint.r, paint.b);
                 return max(0.42 * max(smoothstep(0.02, 0.045, green), smoothstep(0.24, 0.28, hue)), 0.13 * smoothstep(0.13, 0.18, hue) * step(0.0, side));
             }
+            // in winter twigs of fir stick in the boxes under the windows, where red and yellow flowers were; while snow lies, some of it lies on them
+            vec3 boxed(vec3 paint) {
+                vec3 seen = paint * ${WALL_LIGHT.toFixed(2)};
+                float red = smoothstep(0.34, 0.46, seen.r - seen.g), yellow = smoothstep(0.54, 0.64, seen.r - seen.b) * (1.0 - red);
+                return mix(paint, mix(vec3(0.26, 0.36, 0.25), vec3(0.92, 0.95, 1.00), yellow * step(0.01, weather.w)) / ${WALL_LIGHT.toFixed(2)}, season.z * max(red, yellow));
+            }
             // rows of hewn stones, wide and narrow ones: each of them sandy, ochre or a blue grey, with its joints and its lit upper edge
             vec3 hewn(vec2 at, vec2 size, float near) {
                 vec2 one = at / size; float row = floor(one.y);
@@ -448,6 +454,7 @@ export function houseMaterial(skins, opens = false) {
                 } else if (at.y >= ${WINDOW_M * 4}.0) at.y = WINDOW + mod(at.y - WINDOW, WINDOW * 3.0);
                 vec2 grain = vUv / ${WINDOW_M * 4}.0;
                 vec4 painted = textureGrad(skins, vec3(at / ${WINDOW_M * 4}.0, surface), dFdx(grain), dFdy(grain));
+                painted.rgb = boxed(painted.rgb);
                 // in the evening somebody is at home behind every other window
                 float home = church ? 1.0 : fract(sin(dot(floor(vUv / ${WINDOW_M}.0), vec2(12.99, 78.23))) * 4375.5);
                 float lamp = painted.a * lamps * step(0.45, home) * (1.0 - far());
