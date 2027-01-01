@@ -17,6 +17,7 @@ import { drawCut } from './cut.js';
 import { findSvg } from './finds.js';
 import { paintPit } from './pit.js';
 import { openShelf } from './shelf.js';
+import { brushArrow } from '../../kit/brush-arrow.js';
 import { isWinter } from '../../kit/winter.js';
 import { skyInside } from '../../map/outdoors.js';
 import { boxOf } from '../zoom.js';
@@ -53,8 +54,8 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         <div class="dig-card" hidden></div>
         <div class="dig-foot">
             <div class="dig-tools">
-                <button type="button" class="secondary dig-fine" data-way="-1" aria-label="${TEXT.up}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-8 7 8"/></svg></button>
-                <button type="button" class="secondary dig-fine" data-way="1" aria-label="${TEXT.down}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 8 7-8"/></svg></button>
+                <button type="button" class="brush-step painted dig-fine" data-way="-1" aria-label="${TEXT.up}">${brushArrow('up')}</button>
+                <button type="button" class="brush-step painted dig-fine" data-way="1" aria-label="${TEXT.down}">${brushArrow('down')}</button>
                 <button type="button" class="dig-go act" disabled>${TEXT.dig}</button>
             </div>
             <div class="dig-after" hidden><button type="button" class="secondary act dig-open"></button><button type="button" class="dig-on act">${TEXT.on}</button></div>

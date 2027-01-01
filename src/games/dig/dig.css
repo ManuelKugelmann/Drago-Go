@@ -100,8 +100,7 @@
 
 .dig-foot { flex: none; }
 .dig-tools, .dig-after { display: flex; gap: 8px; }
-.dig-fine { flex: none; width: 54px; min-height: 52px; padding: 0; touch-action: none; }
-.dig-fine svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; }
+.dig-fine { flex: none; width: 54px; min-height: 52px; touch-action: none; }
 .dig-go, .dig-on { flex: 1; min-width: 0; min-height: 52px; padding: 0 6px; font-size: 19px; }
 .dig-open { flex: none; min-height: 52px; padding: 0 12px; font-size: 16px; }
 @container game (max-width: 300px) { .dig-tools, .dig-after { gap: 6px; } .dig-fine { width: 50px; } .dig-open { padding: 0 8px; } }
@@ -148,7 +147,7 @@
 .dig-shelf .dig-tag.free { filter: brightness(0.86); color: var(--soft-ink); } /* nothing lies there yet */
 .dig-shelf-foot { flex: none; height: 52px; display: flex; gap: 8px; }
 .game .dig-shelf-shut { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 0 8px; font-size: 18px; white-space: nowrap; }
-.game .dig-leaf { flex: none; width: 48px; min-height: 52px; padding: 0; font-size: 28px; line-height: 1; }
+.game .dig-leaf { flex: none; width: 48px; min-height: 52px; }
 @container game (max-width: 300px) {
     .game .dig-shelf-shut { padding: 0 2px; font-size: 16px; line-height: 1.1; white-space: normal; }
     .dig-shelf h3 { font-size: 17px; white-space: nowrap; }

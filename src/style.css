@@ -539,6 +539,10 @@ button.way-sign.painted { display: grid; place-items: center; border: 0; border-
 .way-sign svg { display: block; width: 100%; overflow: visible; }
 :where(.way-sign) { position: relative; }
 .way-sign::before { content: ''; position: absolute; inset: min(0px, (100% - 48px) / 2); } /* what a finger hits is never smaller than 48 px, however small the arrow */
+/* the same arrow for a step on or back, up or down (kit/brush-arrow.js) */
+button.brush-step.painted { display: grid; place-items: center; padding: 0; border: 0; border-image: none; border-radius: 12px; background: none; box-shadow: none; filter: none; }
+.brush-step svg { display: block; width: 44px; overflow: visible; filter: drop-shadow(0 2px 2px rgb(20 12 8 / 0.5)); }
+.brush-step:active path { fill: #ffd07a; }
 @media (max-height: 480px) { :root { --way: 48px; } }
 /* a tablet or a desk; a game is enlarged as a whole there (games/zoom.js), so its signs stay as they are */
 @media (min-width: 760px) and (min-height: 760px) {

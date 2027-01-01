@@ -21,6 +21,7 @@ import { hourOfPlace, placeOfLand } from '../hour.js';
 import { forQuickEyes } from '../hour-colour.js';
 import { placeOf, themeFor, themeInHour } from './themes.js';
 import { createSlider } from '../../dragons/slider.js';
+import { brushArrow } from '../../kit/brush-arrow.js';
 import { kitMark } from '../../kit/kit.js';
 import { lights } from '../../kit/lights.js';
 import { reply } from '../../kit/reply.js';
@@ -66,9 +67,9 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
         </div>
         <div class="ride-post"><div class="ride-boards">
             <div class="ride-picker">
-                <button type="button" class="secondary" data-step="-1" aria-label="Kleinere Reihe">−</button>
+                <button type="button" class="brush-step painted" data-step="-1" aria-label="Kleinere Reihe">${brushArrow('left')}</button>
                 <p class="ride-picked"><b class="ride-row"></b><small class="ride-example"></small></p>
-                <button type="button" class="secondary" data-step="1" aria-label="Größere Reihe">+</button>
+                <button type="button" class="brush-step painted" data-step="1" aria-label="Größere Reihe">${brushArrow('right')}</button>
             </div>
             <button type="button" class="ride-go act">Los!</button>
         </div></div>`;
