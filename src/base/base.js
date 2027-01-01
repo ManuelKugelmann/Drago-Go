@@ -141,7 +141,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
         let residents = [], rooms = []; // who lives here, the neediest first, and the caverns with those who are in them (layout.js)
         let doors = null; // where the openings are on the screen (hollow/window.js)
         let known = knownAtOpen; // what the child has been shown of the game (unlock/rules.js)
-        let due = nextToShow(known, earnedAtOpen, 'home', homeNow(homeAtOpen, known).done), ahead = null, posing = null; // what a dragon shows it at this visit; { friend, room, text, way }: the one that stands before the stones it wants to have cleared, or before a way to the market, or, way null, before all of them; who asks for a photo
+        let [due, beside] = ['home', 'dragon'].map((where) => nextToShow(known, earnedAtOpen, where, homeNow(homeAtOpen, known).done)), ahead = null, posing = null; // what is shown to it at this visit, in the main cavern or by a dragon that has come; { friend, room, text, way }: the one that stands before the stones it wants to have cleared, or before a way to the market, or, way null, before all of them; who asks for a photo
         const withKnown = (stored) => homeNow(stored, known), may = (id) => isKnown(known, home.done, id);
         let home = withKnown(homeAtOpen); // what is discovered
         let stars = Math.max(0, earnedAtOpen - spentOnGarden(validGarden(gardenAtOpen))); // earned stars that the garden has not spent
@@ -417,18 +417,18 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
         /** It has been shown: from now on it is there. */
         function met(id) {
             if (!known || known.includes(id)) return;
-            if (due?.id === id) due = null;
+            if ([due?.id, beside?.id].includes(id)) due = beside = null; // one new thing a visit
             known = withShown(known, id);
             keepShown(id).catch((error) => console.warn(error));
         }
-        /** In the main cavern: a star flies into the purse, or one of the dragons goes to stones that can be cleared now. What belongs to a dragon that has come is shown there (greet). -> whether there was something */
+        /** In the main cavern: a star flies into the purse, or one of the dragons goes to stones that can be cleared now. What belongs to a dragon that has come is shown there (showBeside). -> whether there was something */
         async function showNew() {
             if (due && hollow.waits()) { // on a slow phone the child may be somewhere else by the time there is something to be seen: then it is shown another time
                 await hollow.seen();
                 if (closed || busy || cavern || partner) return true;
             }
             const who = due && helper(), work = who && DISCOVERIES.find((one) => one.id === due.id), { id, line, way: along } = due ?? {};
-            if (!who || (!work && !along && id !== 'purse')) return false;
+            if (!who) return false;
             met(id);
             if (work || along) {
                 const lead = () => leadTo(work ?? { room: 'station', way: along }, line, (residents.find((one) => one.mood === 'happy' && one.friend.id !== gone && !isTired(one)) ?? who).friend.id);
@@ -705,6 +705,18 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             else playWith(chosen, gamesOf(residentOf(chosen)).find((game) => game.id === id));
         };
 
+        /** The chest, or a photo: shown by the dragon that has come, as soon as it needs nothing. -> what it says to that, or null */
+        function showBeside(resident) {
+            const shows = pastimeOf(resident) && beside;
+            if (!shows) return null;
+            met(shows.id);
+            if (shows.id === 'photo') posing = chosen;
+            else { // the hand points at it until the child does something
+                hand.show(() => { const box = screen.querySelector('.world-other svg')?.getBoundingClientRect(); return box?.width ? { points: [[box.left + box.width / 2, box.top + box.height * 0.6]], taps: true } : null; }, 1200);
+                screen.addEventListener('pointerdown', () => hand.hide(), { once: true });
+            }
+            return shows.line;
+        }
         let lacking = false, asks = 0; // whether something has to be bought, and how often a dragon has said so
         let proposed = null; // the chapter the dragon that has come would like to practise once more: its tasks are of that then
         /** It has come: what it needs comes first, then what has to be bought; who needs nothing tells of the goals of the day now and then, or says what there is to be practised. */
@@ -712,14 +724,8 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             const resident = residentOf(chosen);
             const easy = pastimeOf(resident), call = isTired(resident) || needSigns(resident).resting ? null : await errandCall(asks), short = asksToShop(resident, Boolean(keeper.eats(chosen))) ? call : null;
             lacking = Boolean(call);
-            const shows = easy && ['chest', 'photo'].includes(due?.id) ? due : null;
-            if (shows) met(shows.id);
-            posing = shows?.id === 'photo' ? chosen : null;
-            if (shows?.id === 'chest') { // the hand points at it until the child does something
-                hand.show(() => { const box = screen.querySelector('.world-other svg')?.getBoundingClientRect(); return box?.width ? { points: [[box.left + box.width / 2, box.top + box.height * 0.6]], taps: true } : null; }, 1200);
-                screen.addEventListener('pointerdown', () => hand.hide(), { once: true });
-            }
-            const told = shows?.line ?? (easy ? goalNews() : null) ?? short ?? (easy ? await goalWish() : null);
+            posing = null;
+            const told = showBeside(resident) ?? (easy ? goalNews() : null) ?? short ?? (easy ? await goalWish() : null);
             if (short && told === short) asks += 1;
             const [chapter = null] = easy && !told ? practice.weakIn(asked(resident.friend.subject), keeper.grade, notYet()) : [];
             proposed = chapter;
@@ -754,6 +760,8 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             partner?.action(tied ? 'happy' : 'nod');
             return tied;
         }
+        /** What it has to tell when it has eaten or jumped for joy, if it is still there by then and nothing else goes on. lineOf(resident) -> the line, or null */
+        const tellLater = (near, seconds, lineOf) => setTimeout(() => { const line = partner === near && !busy && lineOf(residentOf(chosen)); if (line) showPartner(line); }, seconds * 1000);
         function answer(id, says) {
             if (partner && id === chosen) showPartner(says);
             else tell(`${residentOf(id).friend.name}: ${cured.get(id) ?? says}`);
@@ -778,7 +786,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             near.action('eat', { food: thing });
             near.say(says);
             // it eats in peace; then it may have grown or become well
-            setTimeout(() => { if (partner === near) showPartner(says); }, EAT_SECONDS * 1000);
+            tellLater(near, EAT_SECONDS, (resident) => showBeside(resident) ?? says);
         });
 
         /** Tasks with one dragon. only: of one chapter (src/tasks/chapters.js); teach(chapter id): the child wants to be shown what was hard. -> { solved, says: what it has to tell when it has grown } */
@@ -848,8 +856,11 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
         async function cheer(id, says) {
             await readPurse(standOf(id));
             settle();
-            if (partner && id === chosen) partner.action('happy'); else showHearts(standOf(id));
-            answer(id, Object.values(REPLIES).includes(says) ? goalNews() ?? says : says); // that it has grown is told first
+            const near = id === chosen ? partner : null, grown = !Object.values(REPLIES).includes(says); // that it has grown is told first
+            const fresh = (resident) => (grown ? says : (near && showBeside(resident)) ?? goalNews());
+            if (near) near.action('happy'); else showHearts(standOf(id));
+            if (near && cured.has(id)) { answer(id, says); tellLater(near, CHEER_SECONDS, (resident) => { cured.delete(id); return fresh(resident); }); } // first it is glad to be well
+            else answer(id, fresh(residentOf(id)) ?? says);
         }
 
         // ---------- discovering the home ----------

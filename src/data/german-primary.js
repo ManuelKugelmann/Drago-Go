@@ -76,7 +76,7 @@ export const RHYMES = [
     { word: 'Blatt', forms: ['satt', 'Blume', 'süß'] }, { word: 'Besen', forms: ['lesen', 'Becher', 'lachen'] },
     { word: 'Kette', forms: ['Wette', 'Katze', 'Wolke'] }, { word: 'Rock', forms: ['Stock', 'Rind', 'Stuhl'] },
     { word: 'Schal', forms: ['Wal', 'Schaf', 'Wolf'] }, { word: 'Pferd', forms: ['Herd', 'Pfote', 'Hemd'] },
-    { word: 'Nagel', forms: ['Hagel', 'Nudel', 'Hügel'] }, { word: 'Fenster', forms: ['Gespenster', 'Finger', 'Geschenke'] },
+    { word: 'Nagel', forms: ['Hagel', 'Nebel', 'Hügel'] }, { word: 'Fenster', forms: ['Gespenster', 'Finger', 'Geschenke'] },
     { word: 'Wolle', forms: ['Rolle', 'Wolke', 'Rose'] }, { word: 'Zelt', forms: ['Welt', 'Zahl', 'Wind'] },
     { word: 'Traum', forms: ['Raum', 'Traube', 'Rauch'] }, { word: 'Korn', forms: ['Horn', 'Korb', 'Hirsch'] },
     { word: 'Zeh', forms: ['Reh', 'Zahn', 'Rad'] }, { word: 'Gabel', forms: ['Schnabel', 'Gans', 'Schnecke'] },

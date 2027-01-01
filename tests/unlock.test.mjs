@@ -23,7 +23,7 @@ test('unlock: a save from before the order has everything open and is shown noth
         const known = await store.knownNow(), open = await store.whatIsOpen();
         assert.equal(known, null, key);
         for (const id of [...ALL, 'sea']) assert.ok(open(id), id);
-        for (const where of ['home', 'map']) assert.equal(nextToShow(known, 10_000, where), null);
+        for (const where of ['home', 'dragon', 'map']) assert.equal(nextToShow(known, 10_000, where), null);
         await store.keepShown('garden');
         assert.equal(await store.load('unlocks', null), null, 'and stays without a mark');
     }
@@ -74,13 +74,21 @@ test('unlock: one thing a visit, in the order, each where it is', () => {
     assert.equal(nextToShow(known, 1000, 'map').id, 'portals', 'what is at home does not hold it up');
     const met = [];
     for (let visit = 0; visit < ALL.length; visit++) {
-        const one = nextToShow(known, 1000, 'home') ?? nextToShow(known, 1000, 'map');
+        const one = nextToShow(known, 1000, 'home') ?? nextToShow(known, 1000, 'dragon') ?? nextToShow(known, 1000, 'map');
         met.push(one.id);
         known = withShown(known, one.id);
     }
     assert.deepEqual(known, ALL);
     assert.deepEqual([...met].sort(), [...ALL].sort());
-    for (const where of ['home', 'map']) assert.equal(nextToShow(known, 1000, where), null);
+    for (const where of ['home', 'dragon', 'map']) assert.equal(nextToShow(known, 1000, where), null);
+});
+
+test('unlock: a child whose dragons always need something when it comes still gets to everything in the home', () => {
+    let known = [];
+    for (let one; (one = nextToShow(known, 1000, 'home'));) known = withShown(known, one.id);
+    assert.deepEqual(known, UNLOCKS.filter(({ where }) => where === 'home').map(({ id }) => id));
+    for (const id of ['garden', 'market', 'train', 'hollow']) assert.ok(known.includes(id), id);
+    assert.equal(nextToShow(known, 1000, 'dragon').id, 'chest', 'and what a dragon shows comes later');
 });
 
 // The market was only reached through the station until 31 December 2026, and its stones were kept as `market`: { known, base } as such a save has them -> what is open today, and what is still shown.
@@ -148,7 +156,7 @@ test('unlock: the things come after the first dragon and apart from each other, 
     const first = 5 * STARS_FOR.task + STARS_FOR.dragon;
     for (const [i, { id, stars, line, where }] of UNLOCKS.entries()) {
         assert.ok(!i || stars >= UNLOCKS[i - 1].stars + 5, id);
-        assert.ok(line.length <= 60 && ['home', 'map'].includes(where), id);
+        assert.ok(line.length <= 60 && ['home', 'dragon', 'map'].includes(where), id);
     }
     assert.ok(UNLOCKS.find(({ id }) => id === 'library').stars <= first, 'lessons are there as soon as somebody asks for tasks');
     for (const { id, cost, room } of WAYS) assert.ok(ALL.includes(id) && cost === 0 && ROOMS.some((one) => one.id === room), id);
