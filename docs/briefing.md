@@ -20,6 +20,13 @@ State: 2026-12-31. **Code is English** (identifiers, file names, comments); **UI
 6. Record decisions you had to make alone under "Open decisions" below, with your default.
 - A finished build that is looked at on this machine needs its base: `MSYS_NO_PATHCONV=1 npx vite build --base=/`. Without it the base is `./`, and every painting a style sheet takes out of `var(--art)` is missing.
 
+## Wishes of 2027-01-01
+
+| Wish | In the owner's words | Who | State |
+| --- | --- | --- | --- |
+| Dragons that live | "Wing flappin, blinking, looking around, breathjng, idling, scratching..." | techartist (`src/dragons/`; lent: `src/base/world/homes.js`, `src/base/hollow/hollow.js`, `src/garden/dragons.js`) | films first, then the rest; who sleeps lies still, a touch or an answer goes before an idle |
+| Real roofs on the map | "Pull lod2 data for better building shapes." | techartist fetches the tiles, map session builds (`scripts/area/`, `src/map/three/`, `src/map/view/solid/`) | begun |
+
 ## Wishes of the evening of 2026-12-31
 
 | Wish | In the owner's words | Who | State |
