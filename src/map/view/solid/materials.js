@@ -2,6 +2,7 @@
 // of them fading into the same haze. Colours are used as they are, without conversion.
 import { PER_STRIP, PER_WIDTH, STRIPS } from '../../three/borders.js';
 import { REACHES_M } from '../../three/cover.js';
+import { EDGINGS, ROWS } from '../../three/edge-strips.js';
 import { CROWN_STEP } from '../../three/country.js';
 import { COOLER } from '../../three/daylight.js';
 import { UPRIGHT } from '../../three/eye.js';
@@ -591,8 +592,12 @@ export function edgingMaterial(skins) {
                 vec2 fine = fwidth(vUv) * ${SKIN_PX}.0;
                 vec4 strip = textureLod(skins, vec3(vUv, ${SURFACE.edging}.0), max(0.0, min(log2(max(fine.x, fine.y)), 3.0) - halves()));
                 float there = clamp((strip.a - 0.5) / max(fwidth(strip.a), 0.05) + 0.5, 0.0, 1.0) * (1.0 - smoothstep(${EDGING_M[0]}.0, ${EDGING_M[1]}.0, length(vSeen))) * smoothstep(16.0, 34.0, length(vSeen)) * whole();
+                vec3 face = cross(dFdx(vSeen), dFdy(vSeen));
                 if (there < 0.05) discard;
-                gl_FragColor = vec4(hazed(snowed(vColor * strip.rgb * 2.0, strip.g * 2.0, 0.15) * clouds(vAt)), there);
+                // the grass at the foot of the walls dries like all high grass; snow lies on what faces up (up: 1, upright: 0, seen from below: less), not on pipes and boards
+                vec3 c = vColor * strip.rgb * 2.0; float up = -sign(dot(face, vSeen)) * dot(face, viewMatrix[2].xyz) / max(length(face), 0.000001);
+                if (floor((1.0 - vUv.y) * ${ROWS}.0) == ${EDGINGS.grass.row}.0) c = dried(c);
+                gl_FragColor = vec4(hazed(snowed(c, strip.g * 2.0, 1.0 - 0.85 * smoothstep(0.34, 0.52, up)) * clouds(vAt)), there);
             }`,
         side: DoubleSide, ...CUT, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4
     });
