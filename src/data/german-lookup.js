@@ -13,18 +13,26 @@ const LISTS = [
     [1, 2, 3, 'Affe Ball Clown Dach Esel Fisch Gabel Hund Igel Jacke Katze Lampe Maus Nase Ofen Pilz Qualle Rabe Sonne Tisch Uhr Vogel Wolke Zebra'],
     [1, 2, 3, 'Apfel Birne Dose Ente Feder Garten Hase Insel Junge König Löwe Mond Nest Oma Pferd Regen Schule Tasse Vater Wald Zaun'],
     [1, 2, 3, 'Ameise Banane Computer Dorf Elefant Feuer Geige Hexe Idee Jahr Kuh Lied Mutter Nacht Ohr Pinguin Quark Rock Sack Telefon Urlaub Veilchen Wind Ziel'],
+    [1, 2, 3, 'Arm Bus Cent Daumen Eis Frage Glas Haus Insekt Juli Käse Lupe Möhre Nudel Onkel Paket Quiz Radio Seil Teich Unfall Vase Wiese Zitrone'],
+    [1, 2, 3, 'Abend Brille Chor Dose Esel Flöte Gans Hut Imker Jäger Korb Laub Mantel Nadel Opa Puppe Qualm Ring Schuh Turm Ufer Vater Wurm Zelt'],
     ...['Bach Berg Bild Blatt Boden Brot Burg', 'Hafen Heft Hilfe Hof Hunger', 'Kamm Keller Kind Klasse Knopf Kopf Kreis Kuchen', 'Salz Schaf Seife Sieb Sofa Spiel Stein Suppe', 'Tafel Teller Tiger Topf Traum Tulpe',
         'Faden Fenster Finger Flasche Foto Frosch Fuchs', 'Gans Geld Giraffe Glas Gold Gras Gurke', 'Land Leiter Licht Loch Luft', 'Mantel Meer Milch Motor Musik', 'Nadel Nebel Nilpferd Note Nuss',
-        'Papier Perle Pinsel Platz Post Preis Puppe', 'Rad Regal Ring Rose Ruder', 'Wand Wecker Wiese Wolle Wurm', 'Zahn Zelt Ziege Zoo Zucker'].map((words) => [2, 3, 5, words]),
-    ...['Kabel Kaffee Kamel Kante Karte Kasse Katze', 'Stab Stein Stift Stock Strand Stuhl', 'Blasen Blech Blitz Block Blume', 'Brand Brett Brief Brot Bruder', 'Krach Kreide Krimi Krone Krug', 'Flagge Fleck Fliege Floh Flug',
-        'Wabe Wagen Wald Wange Ware Wasser', 'Halle Hammer Hand Hase Haus', 'Mais Maler Mann Markt Maus', 'Tag Tal Tanne Tasche Tat Taube', 'Radio Rahmen Rakete Rand Rasen Raupe', 'Trab Treppe Tritt Trommel Truhe'].map((words) => [3, 4, 6, words]),
-    ...['Schaf Schere Schiff Schloss Schnee Schokolade Schrank Schuh', 'Sprache Sprecher Springer Sprosse Sprung', 'Straße Strecke Strich Strom Strumpf', 'Kanal Kandis Kanne Kante Kanu'].map((words) => [4, 5, 6, words]),
+        'Papier Perle Pinsel Platz Post Preis Puppe', 'Rad Regal Ring Rose Ruder', 'Wand Wecker Wiese Wolle Wurm', 'Zahn Zelt Ziege Zoo Zucker',
+        'Abend Affe Ampel Anker Apfel Arm Ast Auto', 'Dach Decke Ding Dorf Drache Dusche', 'Eber Ecke Eis Elch Ente Erde Esel', 'Hals Hexe Himmel Honig Huhn', 'Igel Iltis Imker Insel',
+        'Kabel Kegel Kino Klavier Knie Koch Kran Kuh', 'Obst Ofen Ohr Onkel Opa Ort Osten', 'Sand Schiff See Silber Socke Sport Stern Suppe', 'Vase Vers Vieh Vogel Vulkan'].map((words) => [2, 3, 5, words]),
+    ...['Kabel Kaffee Kamel Kante Karte Kasse Katze', 'Stachel Stein Stift Stock Strand Stuhl', 'Blasen Blech Blitz Block Blume', 'Brand Brett Brief Brot Bruder', 'Krach Kreide Krimi Krone Krug', 'Flagge Fleck Fliege Floh Flug',
+        'Wabe Wagen Wald Wange Ware Wasser', 'Halle Hammer Hand Hase Haus', 'Mais Maler Mann Markt Maus', 'Tag Tal Tanne Tasche Tat Taube', 'Radio Rahmen Rakete Rand Rasen Raupe', 'Trab Treppe Tritt Trommel Truhe',
+        'Becher Beere Bein Berg Besen Bett Beule', 'Fach Fahne Falke Farbe Fass Faust', 'Gabel Gans Garten Gast Gaul', 'Hebel Hecke Heft Heide Held Hemd Herz Heu', 'Kegel Keks Keller Kerze Kessel Kette', 'Lager Lamm Land Lappen Laterne Laub',
+        'Nacht Nadel Nagel Name Nase Natur', 'Pfad Pfeife Pfiff Pflaume Pfote', 'Regen Reh Reis Rest Rettich', 'See Seife Semmel Senf Sessel', 'Spaß Specht Spiegel Sport Spritze Spur', 'Tee Teich Teller Tempel Teppich Test Teufel', 'Weg Weide Welle Wespe Wetter'].map((words) => [3, 4, 6, words]),
+    ...['Schaf Schere Schiff Schloss Schnee Schokolade Schrank Schuh', 'Sprache Sprecher Springer Sprosse Sprung', 'Straße Strecke Strich Strom Strumpf', 'Kanal Kandis Kanne Kante Kanu',
+        'Garage Garbe Garderobe Garn Garten', 'Karate Karneval Karotte Karpfen Karte', 'Marder Margarine Marke Marmelade Marsch', 'Herbst Herd Hering Herz', 'Linde Lineal Linie Linse', 'Parade Park Parlament Party', 'Salat Salbe Salto Salz', 'Wald Walnuss Walross Walze',
+        'Winde Winkel Winter Winzer', 'Tank Tanne Tante Tanz'].map((words) => [4, 5, 6, words]),
 ];
-/** Which of three stands before `word`: the one just before it, or one of the two behind it. nth: the letter that decides. */
+/** Which of three stands before `word`: the one just before it, or one of the two behind it. nth: the letter that decides. Every word is asked about once, where it comes first. */
 export const LOOKED_UP = LISTS.flatMap(([nth, from, to, list]) => {
     const words = list.split(' ');
     return words.slice(1, -2).map((word, i) => ({ word, forms: [words[i], words[i + 2], words[i + 3]], nth: NTH[nth - 1], from, to }));
-});
+}).filter(({ word }, i, all) => all.findIndex((one) => one.word === word) === i);
 
 // Word fields: every word belongs to one of them only.
 const FIELDS = [
