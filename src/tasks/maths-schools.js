@@ -32,7 +32,7 @@ const ROUNDED = [...new Set(NEVER_ENDS)].flatMap((bottom) => tops(bottom).map((t
 const anyOf = (random, bottoms) => { const bottom = pick(random, bottoms); return [pick(random, tops(bottom)), bottom]; };
 export function periodic(random) {
     const way = integer(random, 0, 6), [top, bottom] = way === 5 ? pick(random, ROUNDED) : anyOf(random, way === 3 || way === 4 ? [11, 27, 33] : NEVER_ENDS), [once, again] = digitsOf(top, bottom), long = endless([once, again]), short = `${top}/${bottom}`;
-    if (way < 2) return tapped(random, `Welche Dezimalzahl ist ${short}?`, long, [`0,${top}${bottom}`, `0,${[...once, ...again].join('')}`, `0,${bottom}`], `Rechne ${top} : ${bottom}. Derselbe Rest kommt immer wieder, darum wiederholt sich die ${again.join('')} ohne Ende.`);
+    if (way < 2) return tapped(random, `Welche Dezimalzahl ist ${short}?`, long, [`0,${[...once, ...again].join('')}`, endless(digitsOf(pick(random, tops(bottom).filter((one) => one !== top)), bottom))], `Rechne ${top} : ${bottom}. Derselbe Rest kommt immer wieder, darum wiederholt sich die ${again.join('')} ohne Ende.`);
     if (way === 2) {
         const cut = [...once, ...again], other = pick(random, tops(bottom).filter((one) => one !== top));
         return tapped(random, `Welcher Bruch ist ${long}?`, short, [`${Number(cut.join(''))}/${10 ** cut.length}`, `${other}/${bottom}`], `Rechne nach: ${top} geteilt durch ${bottom} gibt ${long}`);

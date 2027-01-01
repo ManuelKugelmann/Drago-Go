@@ -1,7 +1,7 @@
 // Powers of fractions and with a minus above (class 6), terms put together (7), lines that cross and inequalities (8), figures made larger and the vertex of a parabola (9).
 // Placed after LehrplanPLUS Gymnasium Mathematik: 6, 1.4; 7, 1; 8, 2; 9, 2 and 4.
 import { tapped, typed } from './answers.js';
-import { integer, pick } from './chance.js';
+import { integer, pick, shuffled } from './chance.js';
 import { meetingFigure, vertexFigure } from './graph-figures.js';
 import { MINUS } from './notation.js';
 import { linesFigure, stepsFigure } from './written-figures.js';
@@ -68,14 +68,14 @@ export function inequality(random) {
     const steep = integer(random, 2, 9), x = integer(random, 2, 9), below = integer(random, 0, 1), turned = integer(random, 0, 2) === 0, add = integer(random, 1, 9), [sign, other] = below ? ['<', '>'] : ['>', '<'];
     if (turned) { // −3x < 12: the sign turns round
         const right = -steep * x;
-        return tapped(random, `Was gilt für x?  ${term(-steep)} ${sign} ${MINUS}${steep * x}`, `x ${other} ${x}`, [`x ${sign} ${x}`, `x ${other} ${MINUS}${x}`, `x ${sign} ${MINUS}${x}`], `Geteilt durch ${MINUS}${steep}: ${MINUS}${-right} : (${MINUS}${steep}) = ${x}. Beim Teilen durch Minus dreht sich das Zeichen um.`, turnedFigure([term(-steep), `${MINUS}${steep * x}`, `: (${MINUS}${steep})`, sign], x, other));
+        return tapped(random, `Was gilt für x?  ${term(-steep)} ${sign} ${MINUS}${steep * x}`, `x ${other} ${x}`, shuffled(random, [`x ${sign} ${x}`, `x ${other} ${MINUS}${x}`, `x ${sign} ${MINUS}${x}`]), `Geteilt durch ${MINUS}${steep}: ${MINUS}${-right} : (${MINUS}${steep}) = ${x}. Beim Teilen durch Minus dreht sich das Zeichen um.`, turnedFigure([term(-steep), `${MINUS}${steep * x}`, `: (${MINUS}${steep})`, sign], x, other));
     }
     const all = steep * x + add;
-    return tapped(random, `Was gilt für x?  ${term(steep, add)} ${sign} ${all}`, `x ${sign} ${x}`, [`x ${other} ${x}`, `x ${sign} ${x + add}`, `x ${sign} ${x + 1}`], `Zuerst ${MINUS} ${add}: ${term(steep)} ${sign} ${steep * x}. Dann durch ${steep}: x ${sign} ${x}.`, turnedFigure([term(steep, add), all, `${MINUS} ${add}`, sign], x, sign, [[term(steep), steep * x, `: ${steep}`, sign]]));
+    return tapped(random, `Was gilt für x?  ${term(steep, add)} ${sign} ${all}`, `x ${sign} ${x}`, shuffled(random, [`x ${other} ${x}`, `x ${sign} ${x + add}`, `x ${other} ${x + add}`]), `Zuerst ${MINUS} ${add}: ${term(steep)} ${sign} ${steep * x}. Dann durch ${steep}: x ${sign} ${x}.`, turnedFigure([term(steep, add), all, `${MINUS} ${add}`, sign], x, sign, [[term(steep), steep * x, `: ${steep}`, sign]]));
 }
 
 export function vertex(random) {
     const x = integer(random, 1, 9), side = pick(random, [1, -1]), y = integer(random, 1, 9) * pick(random, [1, -1]), signed = (one) => (one < 0 ? `${MINUS}${-one}` : `${one}`), at = (a, b) => `(${signed(a)}${GAP}|${GAP}${signed(b)})`;
     if (integer(random, 0, 2) === 0) return typed(`y = x² ${MINUS} ${2 * x}x ${y < 0 ? MINUS : '+'} ${Math.abs(y)};  x-Wert des Scheitels`, x, `Die Hälfte von ${2 * x}, denn (x ${MINUS} ${x})² = x² ${MINUS} ${2 * x}x + ${x * x}.`);
-    return tapped(random, `Wo liegt der Scheitel?  y = (x ${side < 0 ? '+' : MINUS} ${x})² ${y < 0 ? MINUS : '+'} ${Math.abs(y)}`, at(side * x, y), [at(-side * x, y), at(side * x, -y), at(y, side * x)], `Die Klammer wird 0 bei x = ${signed(side * x)}. Dann ist y = ${signed(y)}.`, vertexFigure(side * x, y, at(side * x, y)));
+    return tapped(random, `Wo liegt der Scheitel?  y = (x ${side < 0 ? '+' : MINUS} ${x})² ${y < 0 ? MINUS : '+'} ${Math.abs(y)}`, at(side * x, y), shuffled(random, [at(-side * x, y), at(side * x, -y), at(-side * x, -y)]), `Die Klammer wird 0 bei x = ${signed(side * x)}. Dann ist y = ${signed(y)}.`, vertexFigure(side * x, y, at(side * x, y)));
 }

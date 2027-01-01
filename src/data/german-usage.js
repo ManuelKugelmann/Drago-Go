@@ -128,13 +128,13 @@ export const RELATIVES = [
 
 // Attributes: the answer, then two other parts of the same sentence, so all three choices stand in it. What stands behind its noun must make no sense alone in front ("Aus Rom kam der Brief" does): the child is told to try that. What comes after "sein" (ist neu) is none.
 export const ATTRIBUTES = [
-    ...relative('attributeBefore', 6, 'Der kleine Drache schläft heute./kleine/heute/schläft|Mia isst gern süße Kirschen./süße/gern/isst|Ein lauter Knall weckte uns nachts./lauter/nachts/uns|Morgen wandern wir zum alten Schloss./alten/morgen/wandern'
+    ...relative('attributeBefore', 6, 'Heute schläft der kleine Drache./kleine/heute/schläft|Mia isst gern süße Kirschen./süße/gern/isst|Nachts weckte ein lauter Knall Oma./lauter/nachts/Oma|Morgen wandern wir zum alten Schloss./alten/morgen/wandern'
         + '|Die alte Uhr tickt leise./alte/leise/tickt|Papa kocht schnell eine heiße Suppe./heiße/schnell/kocht|Der neue Nachbar grüßt freundlich./neue/freundlich/grüßt|Ida trägt heute eine rote Mütze./rote/heute/trägt'
         + '|Das müde Kind gähnt laut./müde/laut/gähnt|Im tiefen Wald ruft laut ein Uhu./tiefen/laut/ruft|Der Zug fährt durch einen langen Tunnel./langen/fährt/Tunnel|Opa repariert geduldig das kaputte Rad./kaputte/geduldig/repariert'
-        + '|Der Hund trinkt gierig frisches Wasser./frisches/gierig/trinkt|Der fleißige Biber arbeitet nachts./fleißige/nachts/arbeitet|Nachts leuchtet der volle Mond hell./volle/hell/leuchtet'
-        + '|Ein dichter Nebel lag früh im Tal./dichter/früh/lag|Tom sucht überall seinen blauen Schal./blauen/überall/sucht|Das kleine Boot schaukelt sanft./kleine/sanft/schaukelt'
-        + '|Nele hat gestern ein spannendes Buch gelesen./spannendes/gestern/gelesen|Der alte Kapitän erzählt gern./alte/gern/erzählt|Im dunklen Keller tropft es leise./dunklen/leise/tropft|Wir essen heute frisches Brot./frisches/heute/essen'
-        + '|Die schwere Tür knarrt laut./schwere/laut/knarrt|Ben putzt gründlich seine schmutzigen Schuhe./schmutzigen/gründlich/putzt|Ein warmer Wind weht abends./warmer/abends/weht|Die flinke Maus entkommt knapp./flinke/knapp/entkommt'
+        + '|Der Hund trinkt gierig frisches Wasser./frisches/gierig/trinkt|Nachts arbeitet der fleißige Biber./fleißige/nachts/arbeitet|Nachts leuchtet der volle Mond hell./volle/hell/leuchtet'
+        + '|Früh stieg dichter Nebel auf./dichter/früh/auf|Tom sucht überall seinen blauen Schal./blauen/überall/sucht|Das kleine Boot schaukelt sanft./kleine/sanft/schaukelt'
+        + '|Nele hat gestern ein spannendes Buch gelesen./spannendes/gestern/gelesen|Der alte Kapitän erzählt gern./alte/gern/erzählt|Leise tropft es im dunklen Keller./dunklen/leise/tropft|Wir essen heute frisches Brot./frisches/heute/essen'
+        + '|Die schwere Tür knarrt laut./schwere/laut/knarrt|Ben putzt gründlich seine schmutzigen Schuhe./schmutzigen/gründlich/putzt|Abends weht ein warmer Wind./warmer/abends/weht|Die flinke Maus entkommt knapp./flinke/knapp/entkommt'
         + '|Oben kreist ein großer Adler./großer/oben/kreist'),
     ...relative('attributeOwner', 6, 'Das Fahrrad meiner Tante ist neu./meiner Tante/neu/das Fahrrad|Die Blätter des Baumes fallen bald./des Baumes/bald/die Blätter|Der Hund des Nachbarn bellt oft./des Nachbarn/oft/bellt'
         + '|Wir hören das Rauschen des Meeres./des Meeres/wir/hören|Das Dach der Schule ist undicht./der Schule/undicht/das Dach|Morgen ist das Fest der Drachen./der Drachen/morgen/das Fest'
@@ -144,19 +144,19 @@ export const ATTRIBUTES = [
         + '|Die Arbeit der Bienen ist wichtig./der Bienen/wichtig/die Arbeit|Ich mag den Geruch des Waldes./des Waldes/ich/mag|Die Schuhe meines Bruders stehen hier./meines Bruders/hier/die Schuhe'
         + '|Der Rand der Tasse ist golden./der Tasse/golden/der Rand|Heute beginnt die Zeit der Ernte./der Ernte/heute/beginnt|Das Nest der Schwalbe ist leer./der Schwalbe/leer/das Nest'
         + '|Die Lösung des Rätsels fiel mir ein./des Rätsels/mir/die Lösung'),
-    ...relative('attributeBehind', 6, 'Das Haus am See gehört Oma./am See/Oma/gehört|Der Mann mit dem Bart winkt uns./mit dem Bart/uns/winkt|Die Brücke über den Fluss ist alt./über den Fluss/alt/die Brücke|Der Weg zur Burg endet am Tor./zur Burg/am Tor/endet'
-        + '|Die Tür zum Keller klemmt seit gestern./zum Keller/seit gestern/klemmt|Die Reise nach Rom beginnt am Montag./nach Rom/am Montag/beginnt|Das Buch über Wale liegt im Regal./über Wale/im Regal/liegt'
-        + '|Das Kleid mit Punkten gehört Mia./mit Punkten/Mia/gehört|Der Baum am Tor ist eine Eiche./am Tor/eine Eiche/ist|Die Angst vor Spinnen verging schnell./vor Spinnen/schnell/verging'
-        + '|Das Kind auf der Schaukel heißt Paul./auf der Schaukel/Paul/heißt|Der Vogel im Käfig ist ein Papagei./im Käfig/ein Papagei/ist|Die Lust auf Eis wächst im Sommer./auf Eis/im Sommer/wächst'
-        + '|Der Schlüssel zum Tor ist rostig./zum Tor/rostig/der Schlüssel|Das Mädchen mit dem Zopf ist Lena./mit dem Zopf/Lena/ist|Die Lampe über dem Tisch kostet viel./über dem Tisch/viel/kostet'
-        + '|Die Tasche aus Leder gehört Opa./aus Leder/Opa/gehört|Der Junge mit der Brille heißt Ben./mit der Brille/Ben/heißt|Der Brief an Oma ist lang./an Oma/lang/der Brief|Das Lied über den Mond gefällt uns./über den Mond/uns/gefällt'
+    ...relative('attributeBehind', 6, 'Oma gehört das Haus am See./am See/Oma/gehört|Uns winkt der Mann mit dem Bart./mit dem Bart/uns/winkt|Die Brücke über den Fluss ist alt./über den Fluss/alt/die Brücke|Am Tor endet der Weg zur Burg./zur Burg/am Tor/endet'
+        + '|Seit gestern klemmt die Tür zum Keller./zum Keller/seit gestern/klemmt|Am Montag beginnt die Reise nach Rom./nach Rom/am Montag/beginnt|Im Regal liegt das Buch über Wale./über Wale/im Regal/liegt'
+        + '|Mia gehört das Kleid mit Punkten./mit Punkten/Mia/gehört|Der Baum am Tor ist eine Eiche./am Tor/eine Eiche/ist|Schnell verging die Angst vor Spinnen./vor Spinnen/schnell/verging'
+        + '|Das Kind auf der Schaukel heißt Paul./auf der Schaukel/Paul/das Kind|Der Vogel im Käfig ist ein Papagei./im Käfig/ein Papagei/ist|Im Sommer wächst die Lust auf Eis./auf Eis/im Sommer/wächst'
+        + '|Der Schlüssel zum Tor ist rostig./zum Tor/rostig/der Schlüssel|Das Mädchen mit dem Zopf ist Lena./mit dem Zopf/Lena/das Mädchen|Die Lampe über dem Tisch kostet viel./über dem Tisch/viel/die Lampe'
+        + '|Opa gehört die Tasche aus Leder./aus Leder/Opa/gehört|Der Junge mit der Brille heißt Ben./mit der Brille/Ben/der Junge|Der Brief an Oma ist lang./an Oma/lang/der Brief|Uns gefällt das Lied über den Mond./über den Mond/uns/gefällt'
         + '|Die Burg auf dem Berg ist uralt./auf dem Berg/uralt/die Burg|Die Suche nach dem Schatz dauert Tage./nach dem Schatz/Tage/dauert|Der Hund von nebenan heißt Bello./von nebenan/Bello/heißt'
         + '|Der Kuchen mit Kirschen gehört mir./mit Kirschen/mir/gehört|Der Tunnel unter dem Fluss ist neu./unter dem Fluss/neu/der Tunnel'),
-    ...relative('attributeClause', 6, 'Der Hund, der bellt, ist klein./der bellt/klein/der Hund|Das Kind, das lacht, heißt Emil./das lacht/Emil/heißt|Die Frau, die singt, ist berühmt./die singt/berühmt/die Frau'
-        + '|Der Apfel, den du isst, ist sauer./den du isst/sauer/der Apfel|Das Boot, das dort liegt, ist leck./das dort liegt/leck/das Boot|Die Stadt, in der wir wohnen, wächst./in der wir wohnen/wächst/die Stadt'
-        + '|Der Drache, der schläft, schnarcht./der schläft/schnarcht/der Drache|Das Lied, das Mia summt, ist alt./das Mia summt/alt/das Lied|Der Bus, der jetzt kommt, ist voll./der jetzt kommt/voll/der Bus'
-        + '|Der Zug, der hier hält, fährt bis Rom./der hier hält/bis Rom/der Zug|Die Blume, die dort blüht, ist giftig./die dort blüht/giftig/die Blume|Das Bild, das Ida malt, wird bunt./das Ida malt/bunt/das Bild'
-        + '|Der Mann, dem ich winke, ist mein Onkel./dem ich winke/mein Onkel/der Mann|Die Geschichte, die Opa erzählt, ist wahr./die Opa erzählt/wahr/die Geschichte|Der Fluss, an dem wir sitzen, ist flach./an dem wir sitzen/flach/der Fluss'
+    ...relative('attributeClause', 6, 'Der Hund, der bellt, ist klein./der bellt/ist klein/der Hund|Das Kind, das lacht, heißt Emil./das lacht/heißt Emil/das Kind|Die Frau, die singt, ist berühmt./die singt/ist berühmt/die Frau'
+        + '|Der Apfel, den du isst, ist sauer./den du isst/ist sauer/der Apfel|Das Boot, das dort liegt, ist leck./das dort liegt/ist leck/das Boot|Die Stadt, in der wir wohnen, wächst./in der wir wohnen/wächst/die Stadt'
+        + '|Der Drache, der schläft, schnarcht laut./der schläft/schnarcht laut/der Drache|Das Lied, das Mia summt, ist sehr alt./das Mia summt/ist sehr alt/das Lied|Der Bus, der jetzt kommt, ist voll./der jetzt kommt/ist voll/der Bus'
+        + '|Der Zug, der hier hält, fährt bis Rom./der hier hält/fährt bis Rom/der Zug|Die Blume, die dort blüht, ist sehr giftig./die dort blüht/ist sehr giftig/die Blume|Das Bild, das Ida malt, wird bunt./das Ida malt/wird bunt/das Bild'
+        + '|Der Mann, dem ich winke, ist mein Onkel./dem ich winke/ist mein Onkel/der Mann|Die Geschichte, die Opa erzählt, ist wahr./die Opa erzählt/wahr/die Geschichte|Der Fluss, an dem wir sitzen, ist flach./an dem wir sitzen/flach/der Fluss'
         + '|Das Eis, das du isst, tropft./das du isst/tropft/das Eis|Das Haus, das leer steht, ist uralt./das leer steht/uralt/das Haus'),
 ];
 

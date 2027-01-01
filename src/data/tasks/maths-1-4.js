@@ -50,10 +50,14 @@ export const KNOWN = {
         { from: 3, text: 'Wie schwer ist ein Brief ungefähr?', forms: ['20 g', '2 kg', '20 kg'], why: 'Er ist ganz leicht, nur ein paar Blätter: ungefähr 20 g.' }
     ],
     litres: [
-        { from: 3, text: 'Wie viel passt in ein Trinkglas ungefähr?', forms: ['200 ml', '2 ml', '20 l'], why: 'Fünf Gläser füllen eine Flasche mit 1 l: ungefähr 200 ml.' },
-        { from: 3, text: 'Wie viel passt in einen Putzeimer ungefähr?', forms: ['10 l', '10 ml', '1 000 l'], why: 'So viel wie in 10 Milchtüten: ungefähr 10 l.' },
+        { from: 3, text: 'Wie viel passt in ein Trinkglas ungefähr?', forms: ['200 ml', '20 l', '2 l'], why: 'Fünf Gläser füllen eine Flasche mit 1 l: ungefähr 200 ml.' },
+        { from: 3, text: 'Wie viel passt in einen Putzeimer ungefähr?', forms: ['10 l', '10 ml', '500 ml'], why: 'So viel wie in 10 Milchtüten: ungefähr 10 l.' },
         { from: 3, text: 'Wie viel passt in eine Badewanne ungefähr?', forms: ['150 l', '150 ml', '2 l'], why: 'So viel wie in 15 Putzeimer: ungefähr 150 l.' },
-        { from: 3, text: 'Wie viel passt auf einen Teelöffel ungefähr?', forms: ['5 ml', '500 ml', '5 l'], why: 'Nur ein kleiner Schluck: ungefähr 5 ml.' }
+        { from: 3, text: 'Wie viel passt auf einen Teelöffel ungefähr?', forms: ['5 ml', '500 ml', '5 l'], why: 'Nur ein kleiner Schluck: ungefähr 5 ml.' },
+        { from: 3, text: 'Wie viel passt in eine Gießkanne ungefähr?', forms: ['8 l', '80 ml', '800 l'], why: 'So viel wie in 8 Milchtüten: ungefähr 8 l.' },
+        { from: 3, text: 'Wie viel passt in eine Teekanne ungefähr?', forms: ['1 l', '10 ml', '100 ml'], why: 'Das reicht für 4 oder 5 Tassen: ungefähr 1 l.' },
+        { from: 3, text: 'Wie viel passt in eine Regentonne ungefähr?', forms: ['300 l', '300 ml', '3 l'], why: 'So viel wie in 30 Putzeimer: ungefähr 300 l.' },
+        { from: 3, text: 'Wie viel passt in eine Suppenschüssel ungefähr?', forms: ['3 l', '30 ml', '300 l'], why: 'Das reicht für etwa 10 Teller Suppe: ungefähr 3 l.' }
     ],
     shapes: [
         { from: 2, text: 'Wie viele Ecken hat ein Dreieck?', forms: ['3', '4', '2'], why: 'Das Wort verrät es: Drei-Eck. Es hat 3 Ecken.' },

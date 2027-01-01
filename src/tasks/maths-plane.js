@@ -63,5 +63,5 @@ export function matchTerm(random) {
         const n = integer(random, 5, 20), all = more * n + rest;
         return showing(typed(`Wie viele Hölzchen braucht das ${n}. Bild?`, all, `Das 1. Bild hat ${first}, jedes weitere ${more} mehr: ${first} + ${n - 1} · ${more} = ${all}.`), { kind: 'sticks', form });
     }
-    return showing(tapped(random, 'Welcher Term passt?  Hölzchen im n-ten Bild:', term, [`${first}n`, `n + ${more}`], `Von Bild zu Bild sind es ${more} mehr, also ${more}n. Beim 1. Bild sind es ${first}, darum noch + ${rest}: ${term}.`), { kind: 'sticks', form });
+    return showing(tapped(random, 'Welcher Term passt?  Hölzchen im n-ten Bild:', term, [`${more}n + ${first}`, pick(random, [`${first}n`, `n + ${more}`, `${first}n + ${rest}`])], `Von Bild zu Bild sind es ${more} mehr, also ${more}n. Beim 1. Bild sind es ${first}, darum noch + ${rest}: ${term}.`), { kind: 'sticks', form });
 }

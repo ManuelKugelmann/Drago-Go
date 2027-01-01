@@ -11,13 +11,14 @@ const upOrDown = (digit) => (digit > 4 ? 'ab 5 geht es nach oben' : 'bis 4 bleib
 
 const near = (number, step) => Math.max(1, Math.round(number / step)) * step;
 /** Which of three results can be the one of 612 · 19 or 4 879 + 3 112? The wrong ones end in the same digit, so only an estimate tells. */
+const BESIDE = [[-1, 1], [1, 2], [-1, -2]]; // where two wrong numbers lie, in steps: the right one is not always the one in the middle
 function whichFits(random) {
     if (integer(random, 0, 2)) {
-        const a = integer(random, 111, 989), b = integer(random, 12, 98), right = a * b, last = right % 10, short = Math.floor(right / 100) * 10 + last, long = Math.floor(right / 10) * 100 + 10 * integer(random, 0, 9) + last;
-        return tapped(random, `Welches Ergebnis passt zu ${a} · ${b}?`, whole(right), [short, long].map(whole), `Rund gerechnet: ${near(a, 100)} · ${near(b, 10)} = ${whole(near(a, 100) * near(b, 10))}. In der Nähe liegt nur ${whole(right)}.`);
+        const a = integer(random, 111, 989), b = integer(random, 12, 98), right = a * b, last = right % 10, moved = (by) => (by < 0 ? Math.floor(right / 10 ** (1 - by)) * 10 + last : Math.floor(right / 10) * 10 ** (by + 1) + 10 * integer(random, 0, 10 ** by - 1) + last);
+        return tapped(random, `Welches Ergebnis passt zu ${a} · ${b}?`, whole(right), pick(random, BESIDE).map((by) => whole(moved(by))), `Rund gerechnet: ${near(a, 100)} · ${near(b, 10)} = ${whole(near(a, 100) * near(b, 10))}. In der Nähe liegt nur ${whole(right)}.`);
     }
     const plus = integer(random, 0, 1), one = integer(random, 1200, 8900), other = integer(random, 1200, 8900), [a, b] = plus ? [one, other] : [one + other, other], right = plus ? a + b : a - b, [low, high] = [near(a, 100), near(b, 100)], sign = plus ? '+' : MINUS;
-    return tapped(random, `Welches Ergebnis passt zu ${whole(a)} ${sign} ${whole(b)}?`, whole(right), [right + 1000, right - 1000].map(whole), `Rund gerechnet: ${whole(low)} ${sign} ${whole(high)} = ${whole(plus ? low + high : low - high)}. In der Nähe liegt nur ${whole(right)}.`);
+    return tapped(random, `Welches Ergebnis passt zu ${whole(a)} ${sign} ${whole(b)}?`, whole(right), pick(random, BESIDE.filter((pair) => pair.every((by) => right + by * 1000 > 0))).map((by) => whole(right + by * 1000)), `Rund gerechnet: ${whole(low)} ${sign} ${whole(high)} = ${whole(plus ? low + high : low - high)}. In der Nähe liegt nur ${whole(right)}.`);
 }
 
 export function rounding(random, { from }) {
@@ -31,7 +32,7 @@ export function rounding(random, { from }) {
     const [step, name] = pick(random, PLACES), low = integer(random, 1, step < 1000 ? 99 : 60) * step, digit = integer(random, 0, 9), off = Math.round((digit * step) / 10) + (step > 10 ? integer(random, 1, step / 10 - 1) : 0), all = low + off, up = digit > 4, right = up ? low + step : low;
     if (way === 5 && step > 10) {
         const fits = low + (integer(random, 0, 1) ? integer(random, 1, step / 2 - 1) : -integer(random, 1, step / 2));
-        return tapped(random, `Welche Zahl wird auf ${name} gerundet zu ${whole(low)}?`, whole(fits), [low + step / 2 + integer(random, 0, step / 4), low - step / 2 - integer(random, 1, step / 4)].map(whole), `Zu ${whole(low)} gehört alles von ${whole(low - step / 2)} bis ${whole(low + step / 2 - 1)}.`);
+        return tapped(random, `Welche Zahl wird auf ${name} gerundet zu ${whole(low)}?`, whole(fits), pick(random, BESIDE.filter((pair) => pair.every((by) => low + by * step > 0))).map((by) => whole(low + (by - Math.sign(by) / 2) * step + Math.sign(by) * integer(random, 1, step / 4))), `Zu ${whole(low)} gehört alles von ${whole(low - step / 2)} bis ${whole(low + step / 2 - 1)}.`);
     }
     return number(random, `${whole(all)} auf ${name} gerundet = ?`, right, [up ? low : low + step, right + step, right * 10], `Hinter ${step === 10 ? 'dem Zehner' : `dem ${name}`} steht die ${digit}, und ${upOrDown(digit)}: ${whole(right)}.`);
 }
