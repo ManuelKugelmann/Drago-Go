@@ -5,14 +5,14 @@ const CELL_M = 40, GRID = 8;
 /** A house stands inside another with nearly all of itself, or beside it; hardly anything lies between the two. */
 const INSIDE = 0.85;
 
-const boxOf = (ring) => {
+export const boxOf = (ring) => {
     const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
     return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 };
 const covers = ([ring, ...holes], x, y) => inside(x, y, ring) && !holes.some((hole) => inside(x, y, hole));
 
-/** The share of a house that lies in another one, 0 to 1. */
-function shareIn({ rings, box: [x0, y0, x1, y1] }, other) {
+/** The share of a house that lies in another one, 0 to 1. Both: { rings, box } */
+export function shareIn({ rings, box: [x0, y0, x1, y1] }, other) {
     let all = 0, shared = 0;
     for (let i = 0; i < GRID; i++) for (let k = 0; k < GRID; k++) {
         const x = x0 + ((i + 0.5) / GRID) * (x1 - x0), y = y0 + ((k + 0.5) / GRID) * (y1 - y0);

@@ -18,6 +18,7 @@ import { inside, middle, signedArea, wound } from './rings.js';
 import { raised } from './scale.js';
 import { addSquareThing, treeOf } from './square-things.js';
 import { SURFACE, WINDOW_M } from './surfaces.js';
+import { surveyRoof } from './survey.js';
 import { dropInner } from './within.js';
 
 export const BLOCK_M = 160;
@@ -32,8 +33,10 @@ const LIDS = ['#cdbd97', '#c2b18c', '#cdac84', '#b9b6a2'].map(rgbOf);
 
 /** A shed has straight edges. */
 const EDGED_FROM_M2 = 20;
+/** A hut in a garden has no chimney. */
+const HEATED_FROM_M2 = 45;
 const LID_FROM_M2 = 2500;
-/** A house with a flat roof is a small castle from this area on, with pointed roofs in one of these colours. */
+/** A house with a flat roof is a small castle from this area on, where its roof has been measured as flat only a large one (SLOPED in house.js), with pointed roofs in one of these colours. */
 const CASTLE_FROM_M2 = 160, POINTED = ['#5f809a', '#c9683f', '#5b8f82', '#7d6d8f', '#c98246'].map(rgbOf);
 export const TERRACE = rgbOf('#cdbf9f');
 
@@ -121,7 +124,7 @@ const ARCHWAY_M = 5;
  * walls go down to the ground, or it would float. outlines: the rings of buildings that are drawn in parts.
  */
 function settle(houses, outlines) {
-    for (const house of houses) house.stand = middle(house.rings[0]);
+    for (const house of houses) house.stand = house.survey?.like ?? middle(house.rings[0]);
     for (const part of houses.filter((one) => one.base > 0).sort((a, b) => a.base - b.base)) {
         const [x, y] = part.stand;
         let nearest = Infinity;
@@ -135,7 +138,10 @@ function settle(houses, outlines) {
     }
 }
 
-/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, modern, top, church, guessed, lean, eaves }] (the last five: churches.js), bridges: bridges.js, furniture: square-life.js }] */
+/** A place inside the piece, the nearest to this one. */
+const within = ([x, y], [x0, y0, x1, y1]) => [Math.min(Math.max(x, x0), x1 - 1), Math.min(Math.max(y, y0), y1 - 1)];
+
+/** things: of one piece; piece: its edges [x0, y0, x1, y1]. -> [{ x, y (its middle), houses: [{ rings, height, base, colour, stand, survey (tiles/house-rows.js), modern, top, church, guessed, lean, eaves }] (the last five: churches.js), bridges: bridges.js, furniture: square-life.js }] */
 export function blocksOf(things, piece) {
     const blocks = new Map(), blockAt = (x, y) => {
         const col = Math.floor((x - piece[0]) / BLOCK_M), row = Math.floor((y - piece[1]) / BLOCK_M), key = `${col}:${row}`;
@@ -146,6 +152,8 @@ export function blocksOf(things, piece) {
     for (const thing of things) {
         if (thing.layer !== 'building' || thing.kind !== 'area' || thing.props.hide_3d) continue;
         if (thing.props.thing) { const at = middle(thing.parts[0][0]); blockAt(...at).furniture.push({ rings: thing.parts[0], height: thing.props.render_height, at, ...thing.props }); continue; }
+        const { survey } = thing.props;
+        if (survey) { blockAt(...within(survey.like, piece)).houses.push({ rings: thing.parts[0], height: raised(survey.wall), base: 0, colour: thing.props.colour, survey }); continue; }
         const height = Number(thing.props.render_height) || HEIGHT_UNKNOWN_M, base = Number(thing.props.render_min_height) || 0;
         for (const rings of thing.parts) {
             if (!(rings[0]?.length >= 3)) continue;
@@ -158,14 +166,15 @@ export function blocksOf(things, piece) {
     }
     for (const bridge of bridgesOf(things, piece)) blockAt(...bridge.line[0]).bridges.push(bridge);
     const all = [...blocks.values()];
-    const houses = all.flatMap((block) => block.houses);
+    // what has been measured needs no guess: no tower, no church, no other height
+    const houses = all.flatMap((block) => block.houses), guessed = houses.filter((house) => !house.survey);
     const outlines = things.filter((thing) => thing.layer === 'building' && thing.kind === 'area' && thing.props.hide_3d).flatMap((thing) => thing.parts).filter(([ring]) => ring?.length >= 3);
     markModern(houses, things);
-    crownTowers(houses);
+    crownTowers(guessed);
     settle(houses, outlines);
-    for (const { hall, tower } of markChurches(houses, things, outlines, HEIGHT_UNKNOWN_M)) all.find((block) => block.houses.includes(hall)).houses.push(tower);
+    for (const { hall, tower } of markChurches(guessed, things, outlines, HEIGHT_UNKNOWN_M)) all.find((block) => block.houses.includes(hall)).houses.push(tower);
     guessHeights(houses);
-    dropInner(houses, storeyed);
+    dropInner(guessed, storeyed);
     for (const block of all) block.houses = block.houses.filter((house) => !house.gone);
     liftTowers(all.flatMap((block) => block.houses));
     return all;
@@ -178,9 +187,11 @@ export const isTower = (top) => top === 'spire' || top === 'dome' || top === 'te
  * How a house of a block is dressed: drawn from a number made of its place on earth, so it looks the same every time and from every distance.
  * -> { pick: that number, area, kind and tone: its roof, top: what its tower ends in, spire, castle: the colour of its pointed roofs or null, face: its walls (facades.js), lid: the colour of a flat roof, deck }
  */
-export function dressOf({ rings: [ring], base, colour, top: told, church, guessed }, frame) {
-    // the parts of a church look alike
-    const { lat, lon } = frame.toPlace(...(church ?? ring[0])), pick = hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31), { kind, tone } = roofChoice(pick, ROOFS);
+export function dressOf({ rings: [ring], base, colour, survey, top: told, church, guessed }, frame) {
+    // the parts of a church look alike, and those of a surveyed house
+    const numberAt = ({ lat, lon }) => hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31), place = frame.toPlace(...(church ?? survey?.like ?? ring[0])), { lat, lon } = place, pick = numberAt(place);
+    // a row of houses has one roof
+    const { kind, tone } = roofChoice(survey ? numberAt(frame.toPlace(...survey.row)) : pick, ROOFS);
     // more than half of the churches have a tower as of an old temple
     const top = church && (told === 'spire' || told === 'dome') && (pick >>> 4) % 5 < 3 ? 'temple' : guessed && pick % 2 ? 'dome' : told, area = Math.abs(signedArea(ring));
     const face = church ? { wall: WALLS[(pick >>> 16) % WALLS.length] } : facadeOf(pick, { lat, area, colour }), deck = LIDS[(pick >>> 20) % LIDS.length];
@@ -188,7 +199,7 @@ export function dressOf({ rings: [ring], base, colour, top: told, church, guesse
         pick, area, kind, tone, top, deck,
         // two towers side by side have the same roof
         spire: top === 'dome' ? COPPER : SPIRES[(church ? pick >>> 12 : hash(Math.round(lon * 700), Math.round(lat * 1000), 37)) % SPIRES.length],
-        castle: !church && !top && !base && area >= CASTLE_FROM_M2 ? POINTED[(pick >>> 9) % POINTED.length] : null,
+        castle: !church && !top && !base && area >= (survey ? SLOPED.large : CASTLE_FROM_M2) ? POINTED[(pick >>> 9) % POINTED.length] : null,
         face: { ...face, wall: wallOf(colour, face.wall) },
         // a flat roof is tiled like the sloped ones, only a hall gets a light lid
         lid: church ? tone : area > LID_FROM_M2 ? deck : ROOFS[(pick >>> 20) % TILES]
@@ -203,11 +214,11 @@ export function raiseBlock(block, frame) {
     const builder = createBuilder({ colors: true, surfaces: true, marks: true }), stands = [], edging = createBuilder({ colors: true }), edges = [], under = (x, y) => edges.push(x, y), strip = strips(edging, under);
     const hang = (vines, floor) => vines.forEach(({ upper, lower, long, at, light }) => strip('ivy', upper, lower, long, at, [light / 2, light / 2, light / 2], floor));
     for (const house of block.houses) {
-        const { rings: [ring, ...holes], height, base, stand, modern, church, lean, eaves } = house, { pick, area, kind, tone, top, spire, castle, face, lid, deck } = dressOf(house, frame);
+        const { rings: [ring, ...holes], height, base, stand, survey, modern, church, lean, eaves } = house, { pick, area, kind, tone, top, spire, castle, face, lid, deck } = dressOf(house, frame);
         // the tip of a tower is as high as it is told; what stands on something begins where that ends
         const wall = church || top ? height : storeyed(height), foot = church ? base : storeyed(base);
-        const vines = [], roof = addHouse(builder, ring, holes, wall, foot, { ...face, castle, life: church || top ? null : pick, vines, roof: isTower(top) ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, lean, eaves, tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, top ?? kind);
-        if (roof && !church) addChimneys(builder, roof, pick);
+        const vines = [], roof = addHouse(builder, ring, holes, wall, foot, { ...face, castle, life: church || top ? null : pick, vines, roof: isTower(top) ? spire : tone, top: castle ? TERRACE : lid, deck, church: Boolean(church), modern, lean, eaves, measured: survey?.roof && surveyRoof(survey.roof), tiles: top !== 'dome' && (pick >>> 5) % 3 === 0 ? SURFACE.shingles : SURFACE.tiles }, survey ? 'flat' : top ?? kind);
+        if (roof && !church && area >= HEATED_FROM_M2) addChimneys(builder, roof, pick);
         while (stands.length < builder.count * 2) stands.push(...stand);
         const outline = wound(cleanRing(ring), true);
         if (outline.length >= 3 && area >= EDGED_FROM_M2) addEdging(edging, { outline, roof, tone, wall: foot ? 0 : wall, floor: stand, pick }, under);

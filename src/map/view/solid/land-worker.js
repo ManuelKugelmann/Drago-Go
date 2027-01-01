@@ -26,6 +26,7 @@ import { createFrame } from '../../tiles/frame.js';
 import { buffersOf, pack } from '../../tiles/pack.js';
 import { HEIGHTS_URL, MAP_URL, TREES_URL } from '../../tiles/sources.js';
 import { edgesOf } from '../../tiles/known.js';
+import { withSurvey, withoutRoof } from '../../tiles/house-rows.js';
 import { createTileStore } from '../../tiles/store.js';
 import { readTrees } from '../../tiles/tree-rows.js';
 import { WANTED, WANTED_FAR, WANTED_NAMES, WANTED_TREES } from '../../tiles/wanted.js';
@@ -84,14 +85,15 @@ function layOut(turn, anchor) {
     };
     const built = land = createLand(frame, { counted, lonely: landOf(anchor).vault ? LONELY : 1 }, send);
     const onTrouble = (error) => send({ what: 'trouble', text: String(error) });
+    const { houses } = landOf(anchor), surveyed = houses ? piecesOf({ file: houses, whole: false })('houses', (bytes) => bytes) : () => null;
     const things = (wanted) => (bytes, tile) => (bytes.length ? decodeTile(bytes, tile, frame, wanted) : []);
     const pieces = createTileStore({
-        template, zoom: PIECE_ZOOM, decode: things({ ...WANTED, ...WANTED_NAMES }), own: ownPieces('map', things({ ...WANTED, ...WANTED_NAMES })), frame, onTrouble,
+        template, zoom: PIECE_ZOOM, decode: things({ ...WANTED, ...WANTED_NAMES }), own: async (tile) => { const [map, houses] = await Promise.all([ownPieces('map', things({ ...WANTED, ...WANTED_NAMES }))(tile), surveyed(tile)]); return map && withSurvey(map, houses, tile, frame); }, frame, onTrouble,
         onTile(tile, content) {
             // the names are for the signs only; the page asks for what lies where
             const named = (one) => one.layer in WANTED_NAMES, names = content.filter(named), rest = content.filter((one) => !named(one));
             rest.push(...squareLife(rest, edgesOf(tile, frame, PIECE_ZOOM), frame));
-            send({ what: 'things', tile: { x: tile.x, y: tile.y }, packed: pack(rest) });
+            send({ what: 'things', tile: { x: tile.x, y: tile.y }, packed: pack(rest.map(withoutRoof)) });
             built.addPiece(tile, rest, names);
             ring();
             // what is far away comes last

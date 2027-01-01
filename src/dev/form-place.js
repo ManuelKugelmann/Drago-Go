@@ -1,7 +1,6 @@
 // For the people who build the game: a dragon as a 3D form beside the painted one, each in the real picture of the same place, in the light of the same hour.
 // Opened by ?form&place=forest (a meeting place of data/scenes.js or a cavern of data/worlds.js). On trial, nothing here is linked for children.
 import './lineup.css';
-import './dragons.css';
 import './form.css';
 import { CLOSE, INSIDE } from '../base/world/flight.js';
 import { TALL } from '../base/world/spots.js';
@@ -19,6 +18,7 @@ import { lightOf } from '../encounter/light.js';
 import { createMeetingStage } from '../encounter/stage.js';
 import { createPacer } from '../games/pace.js';
 import { sceneRatio } from '../scene3d/fitted.js';
+import { foldKey, make } from './menu.js';
 import { paceLine, paceOf } from './pace-note.js';
 
 const FRIEND = { species: 'frostling', category: 'ice', seed: 1, name: 'Frostling' }, GROWTH = 0.5, BODY = 'long', MOST = 1024;
@@ -31,7 +31,6 @@ const LINE = 1.6, MOST_PIXELS = 600; // of the canvas's height, as many as the p
 const PAINTED_GAP = 28, FORM_GAP = 14; // ms from picture to picture at least
 const FORGET = 200, AT_ONCE = 2; // of several residents so many are painted anew in one picture, the others in the next
 
-const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
 
 /** Where the dragon stands: a meeting place or a cavern, both with the same few words. In a cavern several are at home there: homes ({ side: 1 or -1, the way its dragon looks, high() }), settle(i, floor, { canvas, across, up }: its picture is the middle of the lower edge of a canvas so many times larger). -> { show(canvas, floor), draw(now), shadow: the dragon has to bring its own, sun, lights(), aside(), eye, high() (px), leave() } or null */
 async function openPlace(canvas, id, time, many) {
@@ -102,7 +101,7 @@ async function openPane(node, { kind, id, time, many }) {
 }
 
 export function openFormPlace(asked) {
-    const id = SCENES[asked] || WORLDS[asked] ? asked : 'forest', page = make('div', 'lineup form-page'), head = make('header', ''), stage = make('div', 'form-stage form-pair'), note = make('p', 'form-note', 'Lädt …'), keys = make('div', 'form-keys');
+    const id = SCENES[asked] || WORLDS[asked] ? asked : 'forest', page = make('div', 'lineup dev-page form-page'), head = make('header', ''), stage = make('div', 'form-stage form-pair'), note = make('p', 'form-note', 'Lädt …'), keys = make('div', 'form-keys');
     page.setAttribute('role', 'dialog');
     page.setAttribute('aria-modal', 'true');
     page.setAttribute('aria-label', 'Drache in 3D an einem Ort');
@@ -138,9 +137,12 @@ export function openFormPlace(asked) {
     });
     const telling = setInterval(() => { const lines = panes.map((pane) => pane.line()).filter(Boolean); if (lines.length) note.textContent = lines.join('\n'); }, 500);
     leave.addEventListener('click', () => { clearInterval(telling); turn++; for (const pane of panes.splice(0)) pane.leave(); page.remove(); });
-    head.append(copy, leave);
+    const menu = make('div', 'dev-menu'), room = make('div', 'form-room');
+    head.append(copy, foldKey(page, menu), leave);
     keys.append(choice('Ort', [...Object.keys(SCENES), ...Object.keys(WORLDS)].map((one) => [one, one]), 'id'), choice('Zeit', TIMES, 'time'), choice('Zu sehen', SHOWN, 'shown'), choice('Wie viele', MANY.map((many) => [String(many), many]), 'many'));
-    page.append(head, stage, note, keys);
+    menu.append(keys);
+    room.append(stage, note);
+    page.append(head, room, menu);
     document.body.append(page);
     show().catch(fail);
 }

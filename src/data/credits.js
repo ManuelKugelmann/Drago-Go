@@ -2,6 +2,7 @@
 // Keep in step with CREDITS.md (that file is for people reading the repository).
 export const CREDITS = [
     { what: 'Karte', who: 'OpenFreeMap © OpenMapTiles, Daten von OpenStreetMap', link: 'https://www.openstreetmap.org/copyright', licence: 'ODbL' },
+    { what: 'Formen der Häuser rund um Fürstenfeldbruck (vereinfacht)', who: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de', link: 'https://www.geodaten.bayern.de', licence: 'CC BY 4.0' },
     { what: 'Bäume und Grundstücksgrenzen in Bayern', who: 'Bayerische Vermessungsverwaltung – www.geodaten.bayern.de', link: 'https://www.geodaten.bayern.de', licence: 'CC BY 4.0' },
     { what: 'Geländerelief', who: 'Mapterhorn', link: 'https://mapterhorn.com/attribution', licence: 'frei mit Namensnennung' },
     { what: 'Wetter', who: 'Weather data by Open-Meteo.com, für die Karte vereinfacht', link: 'https://open-meteo.com/', licence: 'CC BY 4.0' },

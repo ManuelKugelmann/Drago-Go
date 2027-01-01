@@ -42,7 +42,7 @@ export default defineConfig(({ command }) => ({
             srcDir: 'src',
             filename: 'sw.js', // src/sw.js: how the files are kept, and the pieces of the map
             injectManifest: {
-                globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json', 'art/dragons/form/*-coarse.{json,bin}', 'art/kit/kit.json', 'art/deep/*.json', 'map/{town,hollow}.bin'],
+                globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json', 'art/dragons/form/*-coarse.{json,bin}', 'art/kit/kit.json', 'art/deep/*.json', 'map/{town,houses,hollow}.bin'],
                 // the map of the area is one large file (scripts/area/), that of the hollow world a small one; everything else stays far below
                 maximumFileSizeToCacheInBytes: 10_000_000,
                 globIgnores: [

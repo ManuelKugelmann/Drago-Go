@@ -9,22 +9,9 @@ import { dragonStripSteps, mountDragon } from '../dragons/canvas.js';
 import { hashText } from '../dragons/random.js';
 import { wildLook } from '../care/wild.js';
 import { AGES, AXES, LIVE, seedOf } from './dragon-axes.js';
+import { createGroups, foldKey, key, make } from './menu.js';
 
-const SIDE = 128; // px of a picture
-
-const make = (tag, className, text = '') => {
-    const element = document.createElement(tag);
-    element.className = className;
-    element.textContent = text;
-    return element;
-};
-const key = (text, run, pressed) => {
-    const button = make('button', 'secondary', text);
-    button.type = 'button';
-    if (pressed !== undefined) button.setAttribute('aria-pressed', String(pressed));
-    button.addEventListener('click', run);
-    return button;
-};
+const SIDES = [['klein', 88], ['mittel', 128], ['groß', 220]]; // px of a picture
 
 /** Pictures are painted one after the other, those in sight first asked for: one step for every picture of the page. */
 function createPainter() {
@@ -35,7 +22,7 @@ function createPainter() {
         busy = Boolean(job);
         if (!job) return;
         if (!job.cell.isConnected) return next();
-        const strip = dragonStripSteps(job.dragon, SIDE, { ...job.options, frames: 1 });
+        const strip = dragonStripSteps(job.dragon, job.side, { ...job.options, frames: 1 });
         const paint = () => {
             if (strip.next()) return requestAnimationFrame(paint);
             job.cell.append(strip.canvas);
@@ -52,62 +39,67 @@ function createPainter() {
         if (!busy) next();
     }, { rootMargin: '200px' });
     return {
-        ask(cell, dragon, options) { cell.job = { cell, dragon, options }; watcher.observe(cell); },
-        clear() { watcher.disconnect(); waiting.length = 0; }
+        ask(cell, dragon, options, side) { cell.job = { cell, dragon, options, side }; watcher.observe(cell); },
+        clear() { watcher.disconnect(); waiting.length = 0; },
     };
 }
 
 /** One dragon alive, with a button for everything it can do. */
 function showLive(kind, dragon, options) {
-    const page = make('div', 'lineup dragons-live');
-    page.setAttribute('role', 'dialog');
-    page.setAttribute('aria-modal', 'true');
-    page.setAttribute('aria-label', kind.name);
-    const head = make('header', ''), stage = make('div', 'dragons-stage');
+    const page = make('div', 'lineup dev-page dragons-live'), head = make('header', ''), room = make('div', 'dragons-room'), stage = make('div', 'dragons-stage'), menu = make('div', 'dev-menu'), slides = make('div', 'dev-slides'), group = createGroups(['Bewegung']);
+    for (const [name, value] of [['role', 'dialog'], ['aria-modal', 'true'], ['aria-label', kind.name]]) page.setAttribute(name, value);
     let live = null;
     const leave = key('Zurück', () => { live.destroy(); page.remove(); });
     leave.classList.add('lineup-close');
-    head.append(make('h2', '', `${kind.name} · ${CATEGORIES[kind.category].one}`), key('Umbauen', async () => (await import('./kit.js')).openKit(dragon)), leave);
-    page.append(head, stage);
+    head.append(make('h2', '', `${kind.name} · ${CATEGORIES[kind.category].one}`), key('Umbauen', async () => (await import('./kit.js')).openKit(dragon)), foldKey(page, menu), leave);
     const now = { mood: options.mood ?? 'calm', growth: options.growth ?? 0.5, fed: options.fed ?? 0.65 };
     for (const [name, id] of [['Alter', 'growth'], ['Futter', 'fed']]) {
-        const label = make('label', 'dragons-slide', name), slide = document.createElement('input');
+        const label = make('label', '', name), slide = document.createElement('input');
         Object.assign(slide, { type: 'range', min: 0, max: 1, step: 0.01, value: now[id] });
         slide.addEventListener('input', () => live.set({ [id]: Number(slide.value) }));
         label.append(slide);
-        page.append(label);
+        slides.append(label);
     }
-    for (const { name, set = [], action = [], speed = [] } of LIVE) {
-        const row = make('div', 'dragons-row');
-        row.append(make('strong', '', name), ...set.map(([text, change]) => key(text, () => live.set(change))), ...action.map(([text, what]) => key(text, () => live.action(what))), ...speed.map(([text, fast]) => key(text, () => live.setsOff(fast * 1e4, fast && 1e4))));
-        page.append(row);
-    }
+    menu.append(...LIVE.map(({ name, set = [], action = [], speed = [] }) => {
+        const row = make('div', 'dev-row');
+        row.append(...set.map(([text, change]) => key(text, () => live.set(change))), ...action.map(([text, what]) => key(text, () => live.action(what))), ...speed.map(([text, fast]) => key(text, () => live.setsOff(fast * 1e4, fast && 1e4))));
+        return group(name, row);
+    }), group('Alter und Futter', slides));
+    room.append(stage);
+    page.append(head, room, menu);
     document.body.append(page);
     live = mountDragon(stage, dragon, { ...now, ground: true });
 }
 
 export function openDragons() {
-    let axis = AXES[0], age = AGES[1];
+    let axis = AXES[0], age = AGES[1], side = SIDES[1][1];
     const painter = createPainter(), page = make('div', 'lineup');
     page.setAttribute('role', 'dialog');
     page.setAttribute('aria-modal', 'true');
     page.setAttribute('aria-label', 'Alle Drachen');
-    const head = make('header', ''), choice = make('div', 'dragons-choice'), table = make('div', 'dragons-table');
+    const head = make('header', ''), choice = make('div', 'dragons-choice dev-menu'), table = make('div', 'dragons-table');
     const leave = key('Zurück', () => {
         painter.clear();
         page.remove();
     });
     leave.classList.add('lineup-close');
-    head.append(make('h2', '', `Alle Drachen (${SPECIES.length} Arten)`), leave);
+    const menu = foldKey(page, choice, () => `${axis.name}${axis.id === 'age' ? '' : ` · ${age.name}`}`);
+    head.classList.add('dragons-head');
+    head.append(make('h2', '', `${SPECIES.length} Drachenarten`), menu, leave);
     page.append(head, choice, table);
 
     function show() {
         painter.clear();
-        const ages = make('div', 'dragons-row'), columns = make('div', 'dragons-row');
-        columns.append(make('strong', '', 'Nebeneinander'), ...AXES.map((one) => key(one.name, () => { axis = one; show(); }, one === axis)));
-        ages.append(make('strong', '', 'Alter'), ...AGES.map((one) => key(one.name, () => { age = one; show(); }, one === age)));
+        const row = (name, all, chosen, choose) => {
+            const node = make('div', 'dev-row');
+            node.append(make('strong', '', name), ...all.map(([text, value]) => key(text, () => { choose(value); show(); }, value === chosen)));
+            return node;
+        };
+        const ages = row('Alter', AGES.map((one) => [one.name, one]), age, (value) => { age = value; });
         ages.hidden = axis.id === 'age';
-        choice.replaceChildren(columns, ages);
+        choice.replaceChildren(row('Nebeneinander', AXES.map((one) => [one.name, one]), axis, (value) => { axis = value; }), ages, row('Bilder', SIDES, side, (value) => { side = value; }));
+        menu.fold();
+        table.style.setProperty('--side', `${side}px`);
         table.style.setProperty('--columns', axis.columns.length);
         table.replaceChildren(make('span', 'dragons-name'), ...axis.columns.map((one) => make('span', 'dragons-column', one.name)));
         for (const kind of SPECIES) {
@@ -122,7 +114,7 @@ export function openDragons() {
                 cell.className = 'dragons-cell';
                 cell.setAttribute('aria-label', `${kind.name}, ${column.name}`);
                 table.append(cell);
-                painter.ask(cell, dragon, options);
+                painter.ask(cell, dragon, options, side);
             }
         }
     }

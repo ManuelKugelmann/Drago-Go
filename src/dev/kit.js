@@ -10,20 +10,13 @@ import { createForm, loadForm } from '../dragons/form/form.js';
 import { formFor } from '../dragons/form/which.js';
 import { PARTS, seedOf } from './dragon-axes.js';
 import { anyLook, noteOf, without } from './kit-look.js';
+import { createGroups, foldKey, key, make } from './menu.js';
 
 const PAINTING = 1024, SHARP = 2, LINE = 1.3; // px of its painting; px of the picture for one of the screen at the most; how thick its contour is
 const ROUND = 6; // seconds, as in painted/motion.js
 const BY_FINGER = 0.011, NEAREST = 5, LOW = -0.35, HIGH = 1.2, HEAD = [0.08, 0.8], MIDDLE = [-0.12, 0.52], TALL = 1.32, WIDE = 1.45; // radians for a px; how much nearer than the whole dragon the eye comes; radians it looks down; heights: where its head is, its middle, how much is seen of it
 const POSES = [['steht', 'stand', 0.3], ['geht', 'walk', 0.9], ['fliegt', 'fly', 0.9], ['sitzt', 'sit', 0.3], ['liegt', 'lie', 0.3]]; // rounds in a second
 const SLIDES = [['Alter', 'growth', 0, 2], ['Futter', 'fed', 0, 1], ['Mund auf', 'talk', 0, 1], ['Atem', 'blows', 0, 1], ['Lächeln', 'smile', -0.01, 0.02], ['Lider zu', 'shut', 0, 1]], BUILDS = ['growth', 'fed']; // for these it is made anew
-
-const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
-function key(text, run, pressed) {
-    const button = Object.assign(make('button', 'secondary', text), { type: 'button' });
-    if (pressed !== undefined) button.setAttribute('aria-pressed', String(pressed));
-    button.addEventListener('click', run);
-    return button;
-}
 
 /** choices: [[name, value]], run: gets the value that is chosen */
 function list(name, choices, chosen, run) {
@@ -37,7 +30,7 @@ function list(name, choices, chosen, run) {
 /** first: { species, look, seed }, the dragon it begins with */
 export function openKit(first = {}) {
     const now = { species: first.species ?? 'frostling', look: { ...first.look }, seed: first.seed ?? seedOf(0), growth: 0.6, fed: 0.65, talk: 0, blows: 0, smile: 0, shut: 0, pose: POSES[0], part: PARTS[0].key };
-    const page = make('div', 'lineup kit'), head = make('header', ''), stage = make('div', 'kit-stage'), canvas = make('canvas', ''), note = make('p', 'kit-note'), tools = make('div', 'kit-tools');
+    const page = make('div', 'lineup dev-page kit'), head = make('header', ''), stage = make('div', 'kit-stage'), canvas = make('canvas', ''), note = make('p', 'kit-note'), tools = make('div', 'dev-menu'), group = createGroups(['Teile', 'Haltung']);
     for (const [name, value] of [['role', 'dialog'], ['aria-modal', 'true'], ['aria-label', 'Drachen-Baukasten']]) page.setAttribute(name, value);
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' }), scene = new Scene(), camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 20), back = new Vector3(), middle = new Vector3();
     renderer.outputColorSpace = LinearSRGBColorSpace; // the shaders work in the colours of the painting
@@ -112,20 +105,20 @@ export function openKit(first = {}) {
         const kinds = list('Drachenart', SPECIES.map(({ id, name, category }) => [`${name} · ${CATEGORIES[category].name}`, id]), now.species, (value) => { now.species = value; build(); });
         const parts = list('Teil', PARTS.map(({ key: value, name }) => [now.look[value] ? `${name} •` : name, value]), now.part, (value) => { now.part = value; show(); });
         const copy = key('Kopieren', async () => { try { await navigator.clipboard.writeText(JSON.stringify({ species: now.species, look: now.look, growth: now.growth, fed: now.fed })); copy.textContent = 'Kopiert'; } catch { copy.textContent = 'Geht hier nicht'; } });
-        const lists = make('div', 'kit-lists'), whole = make('div', 'dragons-row'), choices = make('div', 'dragons-row kit-choices'), poses = make('div', 'dragons-row'), slides = make('div', 'kit-slides');
+        const lists = make('div', 'kit-lists'), whole = make('div', 'dev-row'), choices = make('div', 'dev-row'), poses = make('div', 'dev-row'), slides = make('div', 'dev-slides');
         lists.append(kinds, parts);
         whole.append(key('Zufall', () => change(anyLook(PARTS))), key('Wie auf der Karte', () => { now.seed = Math.floor(Math.random() * 2 ** 32); change(wildLook(now.seed, now.species)); }), key('Wie gemalt', () => change({})), copy);
         const part = PARTS.find((one) => one.key === now.part);
         choices.append(key('eigene', () => change(without(now.look, part.key)), !now.look[part.key]), ...part.choices.map(([name, value]) => key(name, () => change({ ...now.look, [part.key]: value }), now.look[part.key] === value)));
         poses.append(...POSES.map((pose) => key(pose[0], () => { now.pose = pose; show(); }, now.pose === pose)), key('Kopf', () => { near = near > 1.5 ? 1 : 2.6; }));
         for (const [name, id, least, most] of SLIDES) {
-            const label = make('label', 'kit-slide', name), slide = Object.assign(document.createElement('input'), { type: 'range', min: least, max: most, step: (most - least) / 50 });
+            const label = make('label', '', name), slide = Object.assign(document.createElement('input'), { type: 'range', min: least, max: most, step: (most - least) / 50 });
             slide.value = now[id];
             slide.addEventListener('input', () => { now[id] = Number(slide.value); if (BUILDS.includes(id)) build(); });
             label.append(slide);
             slides.append(label);
         }
-        tools.replaceChildren(lists, choices, poses, slides, whole);
+        tools.replaceChildren(group('Teile', lists, choices), group('Haltung', poses), group('Regler', slides), group('Ganzer Drache', whole));
     }
 
     const leave = key('Zurück', () => {
@@ -139,7 +132,7 @@ export function openKit(first = {}) {
         page.remove();
     });
     leave.classList.add('lineup-close');
-    head.append(make('h2', '', 'Drachen-Baukasten'), leave);
+    head.append(make('h2', '', 'Drachen-Baukasten'), foldKey(page, tools), leave);
     stage.append(canvas, note);
     page.append(head, stage, tools);
     document.body.append(page);
