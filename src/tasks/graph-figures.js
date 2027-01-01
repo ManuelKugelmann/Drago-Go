@@ -5,6 +5,8 @@
 //   { kind: 'square', says: [a, ab, bb] }                                                        (x + a)², cut into its four parts
 //   { kind: 'turn', degrees, name: 'sin' | 'cos', says }
 // hint: as in figures.js
+import { whole } from './notation.js';
+
 export const valueOf = (curve, x) => curve.reduce((sum, one, power) => sum + one * x ** power, 0);
 
 /** Lines that meet at x, or one that meets the axis there. */
@@ -27,10 +29,10 @@ export function vertexFigure(x, y, words) {
     const curve = [x * x + y, -2 * x, 1], top = Math.max(y + REACH ** 2, 1), low = Math.min(y, 0);
     return { kind: 'graph', curves: [curve], x: [Math.min(0, x - REACH), Math.max(0, x + REACH)], y: [low, top], point: [x, y], says: { at: words }, hint: { says: { at: '?' } } };
 }
-/** (x - low) · (x - high): where it meets the axis on the right. */
+/** (x - low) · (x - high): where it meets the axis for the last time. */
 export function zerosFigure(low, high) {
     const curve = [low * high, -(low + high), 1], wide = high - low, deep = (wide / 2) ** 2;
-    return { kind: 'graph', curves: [curve], x: [Math.min(0, low - wide * 0.2), high + wide * 0.5], y: [-deep, deep * 0.8], point: [high, 0], says: { beside: `x = ${high}` }, hint: { says: { beside: 'x = ?' } } };
+    return { kind: 'graph', curves: [curve], x: [Math.min(0, low - wide * 0.2), Math.max(0, high + wide * 0.5)], y: [-deep, deep * 0.8], point: [high, 0], says: { beside: `x = ${whole(high)}` }, hint: { says: { beside: 'x = ?' } } };
 }
 /** The highest or the lowest point of a parabola that starts at (0|start). */
 export function turningFigure(start, steep, at) {

@@ -20,7 +20,7 @@ export function drawGraph({ curves, x: [x0, x1], y: [y0, y1], point, legs, from:
     } else {
         const [px, py] = to(point);
         if (says.x) marks.push(path(`M${at(px)} ${at(py)}V${at(ground)}`, 'ghost'), text(px, py > ground + 1 ? ground - 6 : ground + 16, says.x, says.y ? '' : 'found'));
-        if (says.beside) marks.push(text(px + 4, ground + 16, says.beside, 'side found'));
+        if (says.beside) marks.push(px < zero ? text(px - 4, ground - 6, says.beside, 'end found') : text(px + 4, ground + 16, says.beside, 'side found')); // where neither curve nor axis is
         if (says.y) marks.push(path(`M${at(px)} ${at(py)}H${at(zero)}`, 'ghost'), text(zero - 5, py + 5, says.y, 'end found'));
         if (says.at) marks.push(text(px, py + 17, says.at, 'found'));
         marks.push(`<circle class="point" cx="${at(px)}" cy="${at(py)}" r="3"/>`);

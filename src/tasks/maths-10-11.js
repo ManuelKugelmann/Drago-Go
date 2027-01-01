@@ -1,7 +1,7 @@
 // Classes 10 and 11: solids with a tip and the sphere, chance in several stages, radians, zeros of products (10); asymptotes, chance under a condition, average rate of change, highest and lowest points (11).
 // Placed after LehrplanPLUS Gymnasium Mathematik: 10, 2 to 5; 11, 2, 3 and 4.2. What holds π is asked as "how many times π", so nobody multiplies by 3,14 in the head.
 import { tapped, typed } from './answers.js';
-import { integer, pick } from './chance.js';
+import { integer, pick, shuffled } from './chance.js';
 import { turningFigure, zerosFigure } from './graph-figures.js';
 import { MINUS, whole } from './notation.js';
 import { sharePartFigure, solidFigure, treeFigure } from './shape-figures.js';
@@ -51,8 +51,8 @@ const bracket = (zero) => `(x ${zero < 0 ? '+' : MINUS} ${Math.abs(zero)})`;
 export function manyZeros(random) {
     const way = integer(random, 0, 2), a = integer(random, 1, 9), b = integer(random, 1, 9);
     if (way === 0) {
-        const low = -b, right = a;
-        return tapped(random, `f(x) = ${bracket(low)} · ${bracket(a)};  größte Nullstelle = ?`, whole(right), [whole(low), whole(-low === right ? right + 1 : -low), whole(-right)], `Ein Faktor muss 0 sein: x = ${whole(low)} oder x = ${right}.`, zerosFigure(low, right));
+        const near = integer(random, 1, 6), far = integer(random, near + 3, 9), [low, right] = pick(random, [[-b, a], [-b, a], [near, far], [-far, -near]]); // on both sides of 0, or both on one: then the largest is not the one with the minus
+        return tapped(random, `f(x) = ${shuffled(random, [low, right]).map(bracket).join(' · ')};  größte Nullstelle = ?`, whole(right), [whole(low), whole(-low === right ? right + 1 : -low), whole(-right)], `Ein Faktor muss 0 sein: x = ${whole(low)} oder x = ${whole(right)}.`, zerosFigure(low, right));
     }
     if (way === 1) return typed(`f(x) = x² ${MINUS} ${a + 1}x;  größte Nullstelle`, a + 1, `x ausklammern: x · (x ${MINUS} ${a + 1}). Also x = 0 oder x = ${a + 1}.`, zerosFigure(0, a + 1));
     const [first, second] = [integer(random, 2, 4), integer(random, 2, 4)];

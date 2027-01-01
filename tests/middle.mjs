@@ -324,7 +324,7 @@ const WAYS = [
     [/^Beutel: (\d+) (\S+)e, (\d+) (?!\2)\S+e\. Zwei (mit|ohne) Zurücklegen\. {2}P\(beide \2\) = \?$/, (m) => { const all = +m[1] + +m[3], gone = m[4] === 'mit' ? 0 : 1; return (m[1] / all) * ((m[1] - gone) / (all - gone)); }],
     [/^(\d+)° im Bogenmaß = \?$/, (m) => ({ pi: m[1] / 180 })],
     [/^(\d*)π(?:\/(\d))? in Grad = \?$/, (m) => [((m[1] || 1) / (m[2] ?? 1)) * 180, '°']],
-    [/^f\(x\) = \(x \+ (\d)\) · \(x - (\d)\); {2}größte Nullstelle = \?$/, (m) => +m[2]],
+    [/^f\(x\) = \(x ([+-]) (\d)\) · \(x ([+-]) (\d)\); {2}größte Nullstelle = \?$/, (m) => Math.max(m[1] === '+' ? -m[2] : +m[2], m[3] === '+' ? -m[4] : +m[4])],
     [/^f\(x\) = x² - (\d+)x; {2}größte Nullstelle(?: = \?)?$/, (m) => +m[1]],
     [/^f\(x\) = x([²³⁴]) · \(x - \d\)([²³⁴]); {2}Grad(?: = \?)?$/, (m) => raised(m[1]) + raised(m[2])],
     [/^f\(x\) = \(\d+x \+ \d\) : \((\d?)x - (\d+)\); {2}senkrechte Asymptote bei x(?: = \?)?$/, (m) => m[2] / (m[1] || 1)],

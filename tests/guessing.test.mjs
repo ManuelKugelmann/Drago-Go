@@ -36,7 +36,7 @@ for (const [subject, grades] of ['math', 'german', 'english', 'italian'].map((ea
             let picked = 0;
             for (let i = 0; i < DRAWS; i++) {
                 const task = newTask({ subject, grade, random, closed: [], only: { subject, kind }, shown: () => true });
-                if (!task?.choices || task.entry || task.choices.length < 3) continue;
+                if (!task?.choices || task.choices.length < 3) continue; // typed ones, too: games put their choices on gates
                 picked++;
                 for (const [name, choose] of Object.entries(TRICKS)) { // who finds nothing with a trick guesses
                     const one = choose(task.choices, task.question);

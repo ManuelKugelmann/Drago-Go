@@ -5,8 +5,9 @@ const PICKED = /^(Wo|Was ist|Welche[rsnm]?) |ungefähr/; // one of the things th
 const UNIT = /\u00a0[cdkm]?m[²³]$/; // m², cm³: no power anybody has to write
 const MOST = 3; // numbers in one answer
 
-const cut = (text) => ({ between: text.split(NUMBER), numbers: text.match(NUMBER) ?? [] });
-const valueOf = (number) => Number(String(number).replace(/\u00a0| /g, '').replace('−', '-').replace(',', '.'));
+/** The numbers of an answer as they are written, and what stands between them. */
+export const numbersIn = (text) => ({ between: text.split(NUMBER), numbers: text.match(NUMBER) ?? [] });
+export const valueOf = (number) => Number(String(number).replace(/\u00a0| /g, '').replace('−', '-').replace(',', '.'));
 
 /**
  * task: of a maths generator. -> { between: what stands before, between and behind the numbers, numbers: the right ones as they are written, signs: the keys it takes
@@ -15,10 +16,10 @@ const valueOf = (number) => Number(String(number).replace(/\u00a0| /g, '').repla
  */
 export function entryOf(task) {
     if (task.input === 'number') return { between: ['', ''], numbers: [String(task.answer)], signs: [], ...(task.places && { places: task.places }), ...(task.bits && { bits: true }) };
-    const right = cut(task.answer), like = right.between.join('#');
+    const right = numbersIn(task.answer), like = right.between.join('#');
     if (!right.numbers.length || right.numbers.length > MOST || PICKED.test(task.question) || task.answer.includes('|')) return null; // a point in space: three numbers and a minus have no room
-    if (/[a-zα]²|[²³]\S|x/.test(right.between.join('').replace(UNIT, '')) || !task.choices.every((choice) => cut(choice).between.join('#') === like)) return null;
-    return { ...right, signs: ['−', ','].filter((sign) => task.choices.some((choice) => cut(choice).numbers.some((number) => number.includes(sign)))) };
+    if (/[a-zα]²|[²³]\S|x/.test(right.between.join('').replace(UNIT, '')) || !task.choices.every((choice) => numbersIn(choice).between.join('#') === like)) return null;
+    return { ...right, signs: ['−', ','].filter((sign) => task.choices.some((choice) => numbersIn(choice).numbers.some((number) => number.includes(sign)))) };
 }
 
 /** typed: what the child wrote, one text for every number. A fraction counts by its value, except where it is to be shortened; "7 und 8" is as right as "8 und 7". */
