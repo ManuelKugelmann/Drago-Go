@@ -62,7 +62,7 @@ export function significance(random) {
     if (way > 3) { // on which side of the limit does the result lie, and on which side is H₀ given up?
         const high = way === 4, limit = high ? integer(random, 12, 60) : integer(random, 3, 30), off = integer(random, -3, 3), hits = Math.max(0, limit + off), out = high ? hits >= limit : hits <= limit, from = high ? `ab ${limit}` : `bis ${limit}`;
         return tapped(random, `H₀ wird ${from} Treffer${high ? 'n' : ''} abgelehnt. Gezählt: ${hits}.  Was gilt?`, out ? 'H₀ ablehnen' : 'H₀ behalten', [out ? 'H₀ behalten' : 'H₀ ablehnen', 'H₀ ist bewiesen'],
-            out ? `${hits} liegt im Ablehnungsbereich ${from}. Das spricht deutlich gegen H₀.` : `${hits} liegt nicht im Ablehnungsbereich ${from}. H₀ bleibt, bewiesen ist es damit nicht.`);
+            out ? `${hits} liegt im Ablehnungsbereich ${from}. Das spricht deutlich gegen H₀.` : `${hits} liegt nicht im Ablehnungsbereich ${from}. H₀ bleibt, bewiesen ist sie damit nicht.`);
     }
     if (way > 1) { const { text, forms: [right, ...wrong], why } = pick(random, SIGNIFICANCE); return tapped(random, text, right, wrong, why); }
     const level = pick(random, [1, 5, 10]), tests = integer(random, 2, 20) * (level === 5 ? 20 : 100), right = (level * tests) / 100;

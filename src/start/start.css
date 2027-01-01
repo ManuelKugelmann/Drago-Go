@@ -1,17 +1,18 @@
 /* The start screen: a dragon on its hill, before it a sign on two posts, and in the grass at the lower edge the things for everything else. */
 
-/* the top of the painted hill lies at --top hundredths of the picture (src/data/hills.js): placed like this it is at the same share of the screen, whatever
-   its shape, and the dragon stands on it; --front: how much farther down its canvas ends, which goes on a little below its feet */
+/* the top of the painted hill lies at --top hundredths of the picture (src/data/hills.js) and at --stand hundredths of the screen, if the picture is high enough for it, and the dragon stands on it; --front: how much farther down its canvas ends, which goes on a little below its feet */
 .start {
-    --top: 57;
+    --top: 64.3;
+    --stand: var(--top);
+    --tall: max(168.5vw, 106dvh); /* the picture covers a little more than the screen: the eye moves (window.js) */
     --light: 1; /* how much of the light of the hour falls on the things */
-    --hill: calc(var(--top) * 1dvh);
+    --hill: calc(var(--stand) * 1dvh);
     --dragon: min(76vw, 40dvh, 520px); /* leaves room for the title and the controls on a 360x640 phone */
     --front: calc(var(--dragon) * 0.06 + 2.5dvh);
     --edge-top: max(24px, env(safe-area-inset-top));
     --thing: clamp(56px, 9.5dvh, 104px);
     --post: 24px;
-    background: center calc(var(--top) * 1%) / max(116%, 73dvh) auto no-repeat; /* a little more than the screen: the eye moves (window.js) */
+    background: center clamp(100dvh - var(--tall), var(--stand) * 1dvh - var(--top) * var(--tall) / 100, 0px) / auto var(--tall) no-repeat;
     background-image: var(--art, none); /* two layers, the hill and the valley */
     text-shadow: 0 2px 6px rgb(0 0 0 / 0.55);
     position: relative;
@@ -242,13 +243,13 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
 
 /* a phone held sideways: the sign stands between the things, so the page is as high as the screen and the dragon stands on the hill */
 @media (min-width: 560px) and (max-height: 480px) and (orientation: landscape) {
-    .start { --edge-top: max(8px, env(safe-area-inset-top)); --thing: 54px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+    .start { --stand: 50; --edge-top: max(8px, env(safe-area-inset-top)); --thing: 54px; padding-bottom: max(8px, env(safe-area-inset-bottom)); } /* all that stands on the hill has room on it */
     .start-sky { padding-top: 0; }
     .start h1 { margin-top: 0; font-size: 12dvh; line-height: 1.1; }
     .start .start-sky > h1 { font-size: min(36px, 10dvh); }
     .start-claim { width: auto; min-height: 1.35em; margin: 0; font-size: 16px; }
     .start-sign { position: absolute; inset: auto 0 max(14px, env(safe-area-inset-bottom)); margin: 0 auto; width: 200px; }
-    .start-low { grid-template-columns: 0.95fr 0.85fr 208px 0.95fr 0.85fr; width: min(100%, 760px); margin: auto 0 0; } /* as much on both sides: the sign stands in the middle of the window */
+    .start-low { grid-template-columns: 0.95fr 0.85fr 208px 0.95fr 0.85fr; width: min(100%, 600px); margin: auto 0 0; } /* as much on both sides: the sign stands in the middle of the window */
     #sound { grid-column: 1 / 3; }
     #about { grid-column: 4; }
     #install { grid-column: 5; }
@@ -266,7 +267,9 @@ body:has(> .about) .start > :not(.start-hill) { visibility: hidden; }
 @media (min-width: 700px) and (min-height: 700px) { .start-thing span { font-size: 18px; } }
 @media (max-width: 440px) and (min-height: 480.1px) { .start-thing span { max-width: 88px; } } /* two words one below the other, so that there is air beside them */
 @media (max-width: 340px) { .start-thing span { font-size: 12.5px; } }
-@media (max-height: 600px) { .start { --thing: 48px; --post: 18px; } }
+@media (max-height: 700px) { .start { --thing: 52px; --post: 14px; --front: calc(var(--dragon) * 0.06 + 2dvh); } }
+@media (max-height: 600px) { .start { --thing: 48px; } }
+@media (max-height: 600px) and (orientation: portrait) { .start { --thing: 44px; --front: calc(var(--dragon) * 0.06 + 1dvh); gap: 3px; padding-bottom: max(24px, env(safe-area-inset-bottom)); } } /* while the browser shows its address bar on a small phone */
 /* half a phone's screen, about as wide as high: the name of the game beside the sign with the player, below the dragon everything close together */
 @media (min-width: 301px) and (max-width: 559px) and (max-height: 480px) {
     .start { --edge-top: max(8px, env(safe-area-inset-top)); --dragon: min(34dvh, 140px); --thing: 36px; --post: 11px; gap: 2px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }

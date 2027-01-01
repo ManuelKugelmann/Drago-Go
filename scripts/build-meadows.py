@@ -6,6 +6,7 @@ trodden into it, and behind its edge lies the far land and the sky of one of our
 <folder of paintings>: the originals of the lands of Brückenbauer before they were cut (open-<land>-41.png, 2016 x 1408), <meadow-bare.png>: our meadow without its trees; neither lies in the
 repository. Writes public/art/deep/meadow-<name>-wide-behind.webp, its -bare (what lies over it from autumn on), its -shape, its numbers and public/art/encounter/sky-meadow-<name>-wide.webp; one painting for every window (`alone` in
 src/data/scenes.js). --to: into another folder, for a look, with the painting as a png; --quick: without the strokes of grass. About a minute for each.
+  python -X utf8 scripts/build-meadows.py --numbers    only how far away everything is, out of the finished pictures
 """
 import base64
 import importlib
@@ -17,6 +18,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from bare_crowns import leafless
 from by_example import painted
 from land import HIGH, HORIZON, LENS, SLOPE, WIDE, Land, nearness, step
 from snow_faces import LEVEL, grain
@@ -30,7 +32,7 @@ TONES = np.float32([(40, 78, 58), (96, 136, 70), (166, 190, 96), (212, 216, 124)
 MIST = np.float32((216, 229, 214))
 KNOTS = (184, 84)            # of the relief: pieces across and down
 FAINT = (WIDE * 3 // 8, HIGH * 3 // 8)  # px of the picture that says which way everything faces
-YONDER = 90                  # how far away hills and sky lie: farther than the scene in depth goes
+YONDER, BEYOND = 90, 23      # how far away sky and blue hills lie, farther than the scene in depth goes, and how far the trees and slopes right behind the meadow: in fog those stay as pale shapes
 
 # behind: the painting, how much larger it lies here, the px of it that lies at the left edge, its row that lies at the row `at` here; lower: above this row of it all is this much lower, so that mountains stay in the picture;
 # skyline: where its land ends before the sky, px of it.
@@ -241,11 +243,22 @@ def faces_of(rgb, land, near, sky):
     return Image.fromarray(np.uint8(np.dstack([picture, np.zeros_like(up)]).clip(0, 255).round()))
 
 
-def numbers_of(land):
+def yonder_of(rgb, ground, sky):
+    """How far away what lies behind the meadow is: air makes far things blue and light, so what is warm or dark is near, and what lies lower in the picture is no farther than what is over it."""
+    lab = to_lab(np.float32(rgb) / 255) * 100
+    near = np.clip(np.maximum((lab[..., 2] - 1) / 6, (50 - lab[..., 0]) / 8), 0, 1) * (1 - sky) * ~ground
+    free = np.float32(~ground)
+    near = np.maximum.accumulate(soft(near, 14) / np.maximum(soft(free, 14), 0.05), 0)
+    high = np.clip((np.argmax(ground, 0)[None] - np.arange(HIGH)[:, None]) / 600, 0, 1)
+    near = np.clip(soft(near * (1 - 0.5 * high), 30), 0, 1) * (1 - sky)
+    return 1 / ((1 - near) / YONDER + near / BEYOND)
+
+
+def numbers_of(land, yonder):
     columns, rows = KNOTS
     at = lambda count, px: np.clip(np.round(np.arange(count + 1) / count * px), 0, px - 1).astype(int)
     spots = np.ix_(at(rows, HIGH), at(columns, WIDE))
-    near = np.round(255 * nearness(np.where(land.ground, land.far, YONDER)[spots])).clip(1, 255).astype(np.uint8)
+    near = np.round(255 * nearness(np.where(land.ground, land.far, yonder)[spots])).clip(1, 255).astype(np.uint8)
     return dict(horizon=HORIZON, slope=SLOPE, columns=columns, rows=rows, near=None, behind=base64.b64encode(near.tobytes()).decode())
 
 
@@ -261,6 +274,20 @@ def faded(rgb, land, trodden):
     return Image.fromarray(np.dstack([now, over]))
 
 
+def write_numbers(name, rgb, land, sky):
+    path = ART / 'deep' / f'meadow-{name}-wide.json'
+    path.write_text(json.dumps(numbers_of(land, yonder_of(rgb, land.ground, sky)), separators=(',', ':')), encoding='utf-8', newline='\n')
+    return path
+
+
+def numbers_again(name):
+    """Out of the finished pictures."""
+    rgb, over = (np.asarray(Image.open(ART / path)) for path in (f'deep/meadow-{name}-wide-behind.webp', f'encounter/sky-meadow-{name}-wide.webp'))
+    sky = np.zeros((HIGH, WIDE), np.float32)
+    sky[:len(over)] = over[..., 3] / 255
+    print(write_numbers(name, rgb[..., :3], land_of(MEADOWS[name], Chance(MEADOWS[name]['seed'])), sky).name)
+
+
 def save(name, rgb, land, near, sky, trodden):
     deep, kept = ART / 'deep', []
     def keep(picture, path, **how):
@@ -268,18 +295,25 @@ def save(name, rgb, land, near, sky, trodden):
         kept.append(path)
     keep(Image.fromarray(np.uint8(np.round(rgb))), deep / f'meadow-{name}-wide-behind.webp', quality=74)
     keep(faded(rgb, land, trodden), deep / f'meadow-{name}-wide-behind-bare.webp', quality=60, alpha_quality=40)
-    keep(faces_of(rgb, land, near, sky), deep / f'meadow-{name}-wide-behind-shape.webp', quality=70)
+    bare = leafless(rgb, name)
+    if bare:                                                                                       # in snow the trees are always bare: it lies as on them
+        winter, over, (left, top, wide, high) = bare
+        piece = np.s_[top:top + high, left:left + wide]
+        keep(Image.fromarray(np.uint8(np.dstack([np.where(over[piece][..., None] > 0, winter[piece], 0), over[piece] * 255]).round())), deep / f'meadow-{name}-wide-behind-boughs.webp', quality=70, alpha_quality=40)
+        print('BOUGHS', (left, top), 'of', (wide, high))
+    keep(faces_of(bare[0] if bare else rgb, land, near, sky), deep / f'meadow-{name}-wide-behind-shape.webp', quality=70)
     down = int(np.flatnonzero((sky > 0.02).any(1)).max() + 9) // 8 * 8
     keep(Image.fromarray(np.dstack([np.zeros((down, WIDE, 3), np.uint8), np.uint8(sky[:down] * 255)])), ART / 'encounter' / f'sky-meadow-{name}-wide.webp', quality=60, alpha_quality=70)
-    numbers = deep / f'meadow-{name}-wide.json'
-    numbers.write_text(json.dumps(numbers_of(land), separators=(',', ':')), encoding='utf-8', newline='\n')
+    numbers = write_numbers(name, rgb, land, sky)
     print(name, 'sky down to', down, 'px,', ', '.join(f'{path.name} {path.stat().st_size / 1024:.0f} KB' for path in [*kept, numbers]))
 
 
 if __name__ == '__main__':
     given = [one for one in sys.argv[1:] if not one.startswith('--')]
     to = next((Path(one[5:]) for one in sys.argv if one.startswith('--to=')), None)
-    for name in given[2:] or MEADOWS:
+    for name in MEADOWS if '--numbers' in sys.argv else ():
+        numbers_again(name)
+    for name in () if '--numbers' in sys.argv else given[2:] or MEADOWS:
         rgb, land, near, sky, trodden = meadow_of(name, given[0], given[1], '--quick' in sys.argv)
         picture = Image.fromarray(np.uint8(np.round(rgb)))
         if to:

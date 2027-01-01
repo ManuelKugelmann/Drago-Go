@@ -7,7 +7,7 @@ export const TALL = 2;
 /** The shape of the middle of every painted world, width / height: x of a place is a share of its width. The painting goes on to both sides, and the shape of all of it. */
 export const PAINTED = 768 / 1344, PAINTED_WIDE = 128 / 84;
 
-const BEHIND = 0.96; // what is painted nearer than this share of its way hides it: the ground under its feet does not
+const BEHIND = 0.96, THICK = 0.15; // what is painted nearer than this share of its way hides its feet, but not the ground under them; half of how thick its body is, a share of its height: over its feet it needs that much room before a rock
 
 /** So many world units high is what the painter sees, a unit away from the eye. */
 export const reach = ({ fov }) => 2 * Math.tan((fov * Math.PI) / 360);
@@ -68,7 +68,7 @@ export function hiddenShare({ eye, fov, horizon }, depth, [x, y, z], long, tall)
         if (v > 2 && Math.abs(u) > 2) continue;
         const [px, py] = [0.5 + (x + (u / 8) * long - eye[0]) / (PAINTED * seen), horizon + (eye[1] - y - (v / 4) * tall) / seen];
         all += 1;
-        if (py < 1 && depth(px, py) < away * BEHIND) hidden += 1;
+        if (py < 1 && depth(px, py) < (v ? away + THICK * tall : away * BEHIND)) hidden += 1;
     }
     return hidden / all;
 }

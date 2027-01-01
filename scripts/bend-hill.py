@@ -1,4 +1,4 @@
-"""The hill of the start screen, uneven as in nature: its way of stones winds, its right side falls lower than its left one, and what stands in the valley behind it no longer hangs on it.
+"""The hill of the start screen, uneven as in nature and low enough that one sees the village behind it: its way of stones winds, its right side falls lower than its left one, and what stands in the valley behind it no longer hangs on it.
 
   python scripts/bend-hill.py   -> public/art/deep/start[-<season>][-<hour>]-near.webp and the relief `near` in start[-<hour>].json
 
@@ -24,6 +24,7 @@ ROOFS = [(560, 640), (705, 800), (812, 902), (955, 1032)]  # px across: there da
 TOP = .585     # share of the height: where the way begins, on the crest
 WAY = [(0, 0), (.07, -.018), (.17, -.004), (.38, .085), (.58, .14), (.78, .125), (1, .06)]  # from there to the lower edge: so far aside its stones lie, shares of the width
 FALLS, RISES = .085, .03  # at the edges: how much lower the right side is, how much higher the left one, shares of the height
+LOWER, FLANKS = 6 / 84, .03  # all of it lies so much lower than it was painted (whole rows of the relief), its flanks as much again: `top` in src/data/hills.js is where it is highest then
 
 
 def read(path):
@@ -55,7 +56,7 @@ def bent(picture, last=0):
     """last: 1 for a net of knots, whose last one lies on the edge"""
     high, wide = [side - last for side in picture.shape[:2]]; y, x = np.mgrid[:high + last, :wide + last].astype(np.float32); side = (x / wide - .5) * 2
     along = lambda v: np.clip((v - TOP) / (1 - TOP), 0, 1)
-    down = np.where(side > 0, FALLS, -RISES) * np.abs(side) ** 1.35 * (1 - along(y / high)) ** .8
+    down = np.where(side > 0, FALLS, -RISES) * np.abs(side) ** 1.35 * (1 - along(y / high - LOWER)) ** .8 + LOWER + FLANKS * np.abs(side) ** 1.5
     aside = PchipInterpolator(*zip(*WAY))(along(y / high - down)) * np.cos(side * np.pi / 2).clip(0, 1) ** 1.15
     return cv2.remap(picture, (x - aside * wide).astype(np.float32), (y - down * high).astype(np.float32), cv2.INTER_LINEAR if last else cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_REPLICATE)
 

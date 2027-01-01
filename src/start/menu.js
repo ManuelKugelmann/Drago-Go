@@ -21,7 +21,7 @@ const WORKSHOP = [['games', 'Alle Spiele', 'und Abenteuer'], ['dragons', 'Alle D
 
 /** Begin anew: asked once more, and "no" comes first. */
 async function askAnew(scene) {
-    const world = scene.ask({ title: 'Wirklich neu anfangen?', hint: 'Alle deine Drachen und Sterne gehen dann weg. Das kann man nicht zurückholen.', world: wall('<div class="answers"></div>', 'short') }), signs = world.querySelector('.answers');
+    const world = scene.ask({ title: 'Wirklich neu anfangen?', hint: 'Alle deine Drachen und Sterne gehen dann weg. Man kann sie nicht zurückholen.', world: wall('<div class="answers"></div>', 'short') }), signs = world.querySelector('.answers');
     signs.append(woodenSign('Nein, behalten', { answer: 'no' }), woodenSign('Ja, neu anfangen', { answer: 'yes' }, { quiet: true }));
     signs.querySelector('button').focus({ preventScroll: true });
     const yes = await new Promise((resolve) => signs.addEventListener('click', (event) => { const sign = event.target.closest('[data-answer]'); if (sign) resolve(sign.dataset.answer === 'yes'); }));

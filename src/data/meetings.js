@@ -46,7 +46,7 @@ export const BEARS_BERRIES = ['encounter/berry-bush', 'encounter/berry-tub', 'en
 export const IN_SNOW = {
     ...Object.fromEntries(['encounter/flowers', 'encounter/poppies', 'encounter/barley-low', 'garden/plant-1', 'garden/plant-2', 'garden/plant-3', 'garden/plant-4'].map((art) => [art, null])),
     'encounter/bush': { art: 'encounter/bush-snow' }, 'encounter/berry-bush': { art: SNOW_BUSH, taller: 1.34 }, 'encounter/barley': { art: SNOW_BUSH, taller: 1.2 },
-    'encounter/berry-tub': { art: 'encounter/berry-tub-snow' }, 'encounter/well': { art: 'encounter/well-snow', taller: 338 / 330 }, 'encounter/haystack': { art: 'encounter/haystack-snow', taller: 328 / 320 }, 'encounter/rock': { art: 'encounter/rock-snow', taller: 299 / 285 }, 'encounter/rock-2': { art: 'adventure/snow-rock-2' }, 'encounter/rock-3': { art: 'adventure/snow-rock-3' },
+    'encounter/berry-tub': { art: 'encounter/berry-tub-snow' }, 'encounter/well': { art: 'encounter/well-snow', taller: 338 / 330 }, 'encounter/haystack': { art: 'encounter/haystack-snow', taller: 283 / 275 }, 'encounter/rock': { art: 'encounter/rock-snow', taller: 299 / 285 }, 'encounter/rock-2': { art: 'adventure/snow-rock-2' }, 'encounter/rock-3': { art: 'adventure/snow-rock-3' },
     'sprites/tree-fir': { art: 'adventure/snow-fir' }, 'sprites/tree-spruce': { art: 'adventure/snow-fir-2' }, 'sprites/tree-oak': { art: 'sprites/tree-oak-bare' },
 };
 export const REEDS = ['encounter/reeds', 'encounter/reeds-2', 'garden/things/reeds-green'], STRAW = ['encounter/grass', ...REEDS]; // straw-coloured then, with a little snow at the foot; reeds are so without snow, too, and half of it in autumn
@@ -56,6 +56,8 @@ export const PAST_BLOOM = { ...Object.fromEntries(Object.keys(IN_SNOW).filter((a
 export const LEAFLESS = { 'sprites/tree-oak': 'sprites/tree-oak-bare' };
 /** Paintings with blossoms in them: from autumn on the picture of the same name and `-bare` lies over those (encounter/blossoms.js, scripts/after-bloom.py, after-lilies.py). */
 export const BARE = [...['meadow-wide', 'meadow-valley-wide', 'meadow-trees-wide', 'meadow-peaks-wide', 'mountain-wide', 'river-wide', 'town-wide', 'town', 'field-wide', 'field', 'water-wide'].map((name) => `deep/${name}-behind`), 'deep/water-near', 'deep/water-wide-near'];
+/** Paintings with trees that stand bare in winter: where in them the picture of the same name and `-boughs` lies then, [left, top, width, height] in points of the painting (scripts/build-meadows.py writes and tells it). */
+export const BOUGHS = { 'deep/meadow-trees-wide-behind': [784, 408, 928, 256] };
 const NEAREST = [[76, 1164, 34], [142, 1192, 32], [66, 1247, 38], [165, 1239, 30], [525, 1206, 32], [657, 1186, 29], [714, 1161, 34], [619, 1241, 36], [696, 1258, 38]];
 /** Blossoms that are cut out for themselves in a near layer, circles in points of the picture [x, y, how far]: they are taken out, the meadow goes on behind them. What is in BARE, too, has something else in the same circles: pads and stems where water lilies were. */
 export const PICKED = {
@@ -77,7 +79,7 @@ export const PLACES = {
     meadow: {
         wide: true,
         tufts: true,
-        hides: [{ art: 'encounter/haystack', x: -1.4, z: -1.6, height: 2.1 }, { art: 'encounter/berry-bush', x: 1.5, z: -4.6, height: 1.3 }],
+        hides: [{ art: 'encounter/haystack', x: -1.4, z: -1.6, height: 1.8 }, { art: 'encounter/berry-bush', x: 1.5, z: -4.6, height: 1.3 }],
         cards: [tuft(-1, 'garden/plant-2', 1.2), tuft(1, 'encounter/flowers'), byFeet(-0.44, 'encounter/flowers', 0.34), byFeet(0.18, 'encounter/grass', 0.28)],
         flat: [{ art: 'sprites/tree-apple', x: 2.7, z: -6.5, height: 5.4 }, { art: 'sprites/tree-blossom', x: -4.4, z: -8, height: 5.4 }],
     },
@@ -94,7 +96,7 @@ export const PLACES = {
     'meadow-trees': { // a path past a great tree, a rise on the other side
         wide: true,
         tufts: true,
-        hides: [{ art: 'encounter/haystack', x: 1.6, z: -3.2, height: 2 }, { art: 'encounter/berry-bush', x: -1.55, z: -2.3, height: 1.3 }],
+        hides: [{ art: 'encounter/haystack', x: 1.6, z: -3.2, height: 1.75 }, { art: 'encounter/berry-bush', x: -1.55, z: -2.3, height: 1.3 }],
         cards: [
             tuft(-1, 'encounter/flowers', 0.8), tuft(1, 'garden/plant-3', 1.15), byFeet(-0.46, 'encounter/grass', 0.24), byFeet(0.22, 'encounter/flowers', 0.26),
             { art: 'garden/things/bench-wood', x: -6.1, z: -7.2, height: 1 }, { art: 'farm/hive', x: 5.9, z: -7.4, height: 1.25 }, { art: 'sprites/bush-tall', x: 7.6, z: -9, height: 1.9 },
@@ -114,7 +116,7 @@ export const PLACES = {
     field: { // a track that winds between ripe barley and stubble (scripts/build-field.py): the painting's field goes on in what stands there
         wide: true,
         tufts: true,
-        hides: [{ art: 'encounter/barley', x: -1.4, z: -1.6, height: 1.5 }, { art: 'encounter/haystack', x: 1.7, z: -5, height: 1.4 }],
+        hides: [{ art: 'encounter/barley', x: -1.4, z: -1.6, height: 1.5 }, { art: 'encounter/haystack', x: 1.7, z: -5, height: 1.3 }],
         cards: [tuft(-1, 'encounter/barley-low', 0.85), tuft(1, 'encounter/rock-3', 0.4), byFeet(-0.44, 'encounter/grass', 0.28), byFeet(0.2, 'encounter/grass', 0.2)],
         flat: [seam(-1, 'encounter/barley', 0.6, 1.3), seam(1, 'encounter/barley', 0.4, 1.4)],
     },

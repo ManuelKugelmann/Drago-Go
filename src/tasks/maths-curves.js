@@ -37,7 +37,7 @@ export function parabolaTerm(random) {
         const [right, other] = ask === 'x' ? [a, b] : [b, a];
         return showing(tapped(random, `Der Scheitel der Parabel: Wie groß ist ${ask}?`, whole(right), [whole(-right), whole(other), whole(right + 1)], `Der Scheitel ist der ${side > 0 ? 'tiefste' : 'höchste'} Punkt. Er liegt bei (${whole(a)}\u00a0|\u00a0${whole(b)}): ${ask} = ${whole(right)}.`), seen);
     }
-    return showing(tapped(random, 'Welcher Term gehört zur Parabel?', term, shuffled(random, [parabola(side, -a, b), ...(integer(random, 0, 1) ? [parabola(side, a, -b), parabola(side, -a, -b)] : [parabola(-side, a, b), parabola(-side, -a, b)])]), `Der Scheitel liegt bei (${whole(a)}\u00a0|\u00a0${whole(b)}), und sie ist nach ${side > 0 ? 'oben' : 'unten'} offen: ${term}.`), seen);
+    return showing(tapped(random, 'Welcher Term gehört zur Parabel?', term, shuffled(random, [parabola(side, -a, b), ...(integer(random, 0, 1) ? [parabola(side, a, -b), parabola(side, -a, -b)] : [parabola(-side, a, b), parabola(-side, -a, b)])]), `Der Scheitel liegt bei (${whole(a)}\u00a0|\u00a0${whole(b)}), und die Parabel ist nach ${side > 0 ? 'oben' : 'unten'} offen: ${term}.`), seen);
 }
 
 export function poleLine(random) {

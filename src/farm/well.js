@@ -179,7 +179,7 @@ export async function openWell({ friend, grade, thirsty }) {
         go.addEventListener('click', () => { if (!over && count() === full) settle.check(full); });
         back.addEventListener('click', () => leave(0));
         const goFlat = () => { place = mouth = null; placed({}); screen.classList.remove('deep'); spot.style.width = ''; crank.replaceChildren(pictures.well); lay(crank, { left: screen.clientWidth * 0.5, top: screen.clientHeight * 0.28, width: 150, height: 207 }); layFlat(); };
-        const plants = FIELD_PLANTS.filter(({ art, z }) => z < BEHIND && art !== 'farm/well'), grown = Object.values(YARDS).flatMap((one) => one.plants).map(({ art }) => art);
+        const plants = FIELD_PLANTS.filter(({ art, z }) => z < BEHIND && art !== 'farm/well-far'), grown = Object.values(YARDS).flatMap((one) => one.plants).map(({ art }) => art);
         const shape = (hill, seen, low, ends) => { const { steps } = yardIn(seen); return { height: stepped(hill, steps), step: NET, rowsAt: rowsBetween(steps, { ...ends, step: NET }) }; };
         const ready = createHillside(canvas, { light, plants, arts: [...new Set([SOIL, ...TURF, ...WALL_ARTS, ...grown])], far: farBehind('field'), shape, laid, lost: goFlat }).then((made) => {
             if (over) return made?.leave();

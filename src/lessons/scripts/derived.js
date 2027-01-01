@@ -151,7 +151,7 @@ export function tenAndNine(random) {
         key: `${there}`,
         given: `${there} + ? = 100`,
         steps: [
-            { say: `Fang bei den Einern an. Welche Zahl ist mit der ${ones} verliebt?`, line: `${ones} + _ = 10`, answer: 10 - ones, help: `Zähl von ${ones} hinauf bis 10.` },
+            { say: `Fang bei den Einern an. Welche Zahl ist in die ${ones} verliebt?`, line: `${ones} + _ = 10`, answer: 10 - ones, help: `Zähl von ${ones} hinauf bis 10.` },
             { say: 'Das ist schon ein ganzer Zehner. Die Zehner müssen also nur noch 9 werden, nicht 10.', line: `${tens} + _ = 9`, answer: 9 - tens, help: `Zähl von ${tens} hinauf bis 9.` },
             { say: 'Vorn stehen die Zehner, hinten die Einer. Welche Zahl fehlt?', line: `${there} + _ = 100`, answer: missing, help: 'Schreib deine beiden Zahlen nebeneinander, erst die Zehner.' },
         ],

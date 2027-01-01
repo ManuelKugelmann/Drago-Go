@@ -121,7 +121,7 @@ export function whatItTells(random, grade) {
     return {
         key: clause,
         steps: [
-            { say: 'Der Nebensatz sagt dir etwas zum Hauptsatz. Was nennt er hier?', line: `${main} ${clause}.\n_`, answer: tells, wrong: twoOf(random, rows.map(([, , one]) => one), tells), help: `Welche Frage beantwortet der Nebensatz: Warum? Wozu? Wann?${grade > 6 ? ' In welchem Fall? Trotz was? Oder mit welcher Folge?' : ''}` },
+            { say: 'Der Nebensatz sagt dir etwas zum Hauptsatz. Was nennt er hier?', line: `${main} ${clause}.\n_`, answer: tells, wrong: twoOf(random, rows.map(([, , one]) => one), tells), help: `Welche Frage beantwortet der Nebensatz: Warum? Wozu? Wann?${grade > 6 ? ' In welchem Fall? Trotz welcher Umstände? Oder mit welcher Folge?' : ''}` },
             { say: 'Such das in der Tabelle. Wie heißt so ein Nebensatz?', draw: rowsWith(CLAUSE_ROWS, [name, ...others]), line: '_', answer: name, wrong: others, help: 'Bleib in deiner Zeile.' },
             { say: 'Ein Relativsatz ist anders: Er beschreibt ein Nomen. Welches ist es hier?', draw: null, line: `${begins}\n_`, answer: noun, wrong: [wrong], help: 'Es steht direkt vor dem ersten Komma.', once: true },
         ],
