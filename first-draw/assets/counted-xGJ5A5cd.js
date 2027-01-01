@@ -1,0 +1,1 @@
+import{Gn as e,ca as t}from"./main-B_AQgwHi.js";function n(n,r,i=``){n&&t(r?`task:right`:`task:missed`,{chapter:n,fact:e(i)})}export{n as t};

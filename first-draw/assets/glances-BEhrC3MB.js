@@ -1,0 +1,1 @@
+import{a as e}from"./motion-steps-oZW4rcaZ.js";var t=(t,n,r)=>t?.set({sights:e(n.getBoundingClientRect(),r.map(e=>e.getBoundingClientRect()))});export{t};

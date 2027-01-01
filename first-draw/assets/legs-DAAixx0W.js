@@ -1,0 +1,1 @@
+var e={there:`Da vorn ist der Markt!`,stays:2400,path:`Hier geht es über den Teich!`,ride:{share:.3,needed:2,waits:2600}};export{e as t};

@@ -1,0 +1,1 @@
+function e(e,t){let n=function(e){let t=e.replace(/(?<=\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g,``).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,e=>` ${[...e].map(e=>`⁰¹²³⁴⁵⁶⁷⁸⁹`.indexOf(e)).join(``)} `);return[...new Set((t.match(/(?<![\d,])\d+(?![\d,])/g)??[]).map(Number))]}(e);return n.includes(t)?n.filter(e=>e!==t):[]}export{e as t};
