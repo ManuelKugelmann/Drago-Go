@@ -3,7 +3,7 @@
 // turns: bone -> [roll, turn, up], radians: lists of [when 0..1, how much], or one number that comes and goes softly. Rolls and turns are for its near side, what is seen of it.
 //   pairs of limbs (`wing1`) go alike on both sides. shakes: bone -> { axis: 0 roll, 1 turn, 2 up, much, times, from, to }: to and fro, so often, fading at both ends
 // on: 'two' or 'four': only while it stands on so many legs; who sits has its hands free, as on two. beats: its wings open and beat so often, and are folded again.
-// reach: a paw goes to a place on its own body (form/reached.js), times: so often it scratches there, from, to: meanwhile
+// reach: a paw goes to a place on its own body (form/reached.js), bouts: [from, to, how often it goes to and fro there], with a rest between them; gives: bone -> how far it gives way to each of these strokes
 export const IDLES = {
     // from one leg to the other
     shifts: { seconds: 3.2, turns: { hip: [0.055, 0, 0], chest: [-0.075, 0, 0], neck1: [-0.02, 0, 0], head: [0.05, 0, 0], tail1: [0, 0.12, 0], tail2: [0, 0.1, 0] } },
@@ -20,11 +20,11 @@ export const IDLES = {
     // puts something right on its shoulder
     preens: { seconds: 3.8, far: true, mouth: 0.16, turns: { neck1: [0, -0.42, 0.05], neck2: [0, -0.5, -0.1], head: [0.12, -0.62, -0.34] }, shakes: { head: { axis: 2, much: 0.06, times: 7, from: 0.3, to: 0.75 } } },
     // a paw at its neck, and it leans into that
-    scratches: { seconds: 2.7, sits: true, on: 'two', lids: 1, turns: { chest: [0.05, 0, -0.04], neck1: [0.12, 0, -0.1], neck2: [0.16, 0, -0.12], head: [0.3, 0.04, 0.02], tail1: [0, 0.1, 0] },
-        reach: { limb: 'fore', bone: 'neck2', spot: [0.055, 0.035, 0.105], paw: [0.3, 0.75, -0.55], bends: [0.45, -0.55, 1], strokes: [0.012, 0.026, 0], times: 9, from: 0.26, to: 0.78 } },
+    scratches: { seconds: 3.3, sits: true, on: 'two', lids: 1, turns: { chest: [0.05, 0, -0.04], neck1: [0.12, 0, -0.1], neck2: [0.16, 0, -0.12], head: [0.3, 0.04, 0.02], tail1: [0, 0.1, 0] },
+        reach: { limb: 'fore', bone: 'neck2', spot: [0.055, 0.035, 0.105], paw: [0.3, 0.75, -0.55], bends: [0.45, -0.55, 1], strokes: [0.014, 0.034, 0], bouts: [[0.26, 0.5, 4], [0.6, 0.72, 2]], gives: { head: [0.07, 0, 0], neck2: [0.035, 0, 0] } } },
     // licks a front paw, as a cat does
     licks: { seconds: 3.2, on: 'four', lids: 1, turns: { neck1: [0, 0, -0.16], neck2: [0.05, -0.1, -0.3], head: [0.08, -0.14, -0.3], tail1: [0, 0.1, 0] },
-        reach: { limb: 'fore', bone: 'head', spot: [0.15, -0.045, 0.03], paw: [0.35, 0.8, -0.2], bends: [-0.3, -0.7, 0.5], strokes: [0.012, 0.03, 0], times: 4, from: 0.26, to: 0.78 } },
+        reach: { limb: 'fore', bone: 'head', spot: [0.15, -0.045, 0.03], paw: [0.35, 0.8, -0.2], bends: [-0.3, -0.7, 0.5], strokes: [0.012, 0.03, 0], bouts: [[0.26, 0.78, 4]] } },
     // opens its wings, beats them and folds them again
     beats: { seconds: 2.3, beats: 2, turns: { chest: [0, 0, 0.05], neck1: [0, 0, 0.06], neck2: [0, 0, -0.03], tail1: [0, 0, -0.1] } },
     // from its head to its tail, like a dog out of the water

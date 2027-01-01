@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { IDLE_KINDS, IDLE_MOODS, IDLE_ONLY, IDLES, LIKED } from '../src/data/dragonIdles.js';
+import { MOODS } from '../src/data/dragonMoods.js';
 import { SPECIES } from '../src/data/dragons.js';
 import { createAlive, stepSmall } from '../src/dragons/form/alive.js';
 import { faceOf, idling } from '../src/dragons/form/idle.js';
@@ -51,6 +52,16 @@ test('a paw goes to where it itches, on every body, and only that one', () => {
         assert.ok(gap < 0.12, `${name}: ${gap.toFixed(3)} heights away`);
         for (const i of [1, 2]) assert.ok(turns[`fore${i}${far}`].slice(0, 3).every((value, k) => Math.abs(value - calm[`fore${i}${far}`][k]) < 0.3), `${name}: the other one stays`);
     }
+});
+
+test('it scratches, rests and scratches again, and its head gives way to that', () => {
+    const rolls = (at) => turnsAt('scratches', at).head[0], { bouts, gives } = IDLES.scratches.reach, [[from, to], [next]] = bouts, moved = ([a, b]) => { const all = Array.from({ length: 50 }, (_, i) => rolls(a + ((b - a) * (i + 0.5)) / 50)); return Math.max(...all) - Math.min(...all); };
+    assert.ok(moved([from, to]) > gives.head[0], 'it gives way');
+    assert.ok(moved([to + 0.001, next - 0.001]) < gives.head[0] / 2, 'in between it is quiet');
+});
+
+test('no mood holds its lids where they look haughty: half shut or less, or shut', () => {
+    for (const [name, { lid }] of Object.entries(MOODS)) assert.ok(lid <= 0.6 || lid >= 0.95, `${name}: ${lid}`);
 });
 
 test('it opens its wings for a beat, both alike, and has them folded before and after', () => {

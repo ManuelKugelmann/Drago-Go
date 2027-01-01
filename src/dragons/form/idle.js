@@ -26,19 +26,28 @@ export function wingsFor({ name, at, much = 1 }) {
     return { open: much * eased(Math.min(at / OPENS, (1 - at) / FOLDS)), beat: Math.cos(TAU * beats * u) };
 }
 
+/** Where a paw is just now that goes to and fro on its own body, -1..1. */
+function strokeOf({ bouts }, at) {
+    const bout = bouts.find(([from, to]) => at > from && at < to);
+    if (!bout) return 0;
+    const [from, to, times] = bout, u = (at - from) / (to - from);
+    return Math.sin(TAU * times * u) * Math.min(1, 6 * u, 6 * (1 - u));
+}
+
 /** A paw goes to where it itches, once its neck lies as it will. */
 export function scratching({ name, at, much = 1, to = 1 }, rest, turns) {
     const { reach } = IDLES[name];
     if (!reach) return;
-    const { times, from, to: until } = reach, u = (at - from) / (until - from), goes = u > 0 && u < 1 ? Math.sin(TAU * times * u) * Math.min(1, 6 * u, 6 * (1 - u)) : 0;
-    reachSelf(rest, turns, reach, to, much * between(0, 1, at), goes);
+    reachSelf(rest, turns, reach, to, much * between(0, 1, at), strokeOf(reach, at));
 }
 
 /** small: { name, at: 0..1 through it, much: 0..1, to: 1 its left side is seen, -1 its right one } (alive.js); add(bone, roll, turn, up) */
 export function idling({ name, at, much: all = 1, to = 1 }, add) {
-    const { turns = {}, shakes = {} } = IDLES[name];
+    const { turns = {}, shakes = {}, reach } = IDLES[name];
     const both = (bone, [roll, turn, up]) => { if (bone.startsWith('wing')) for (const [side, sign] of [['L', all], ['R', -all]]) add(bone + side, roll * sign, turn * sign, up * all); else add(bone, roll * to * all, turn * to * all, up * all); };
     for (const [bone, ways] of Object.entries(turns)) both(bone, ways.map((much) => along(much, at)));
+    const stroke = reach ? strokeOf(reach, at) : 0;
+    for (const [bone, way] of Object.entries(reach?.gives ?? {})) both(bone, way.map((much) => much * stroke));
     for (const [bone, { axis, much, times, from, to }] of Object.entries(shakes)) {
         if (at <= from || at >= to) continue;
         const u = (at - from) / (to - from), one = [0, 0, 0];
