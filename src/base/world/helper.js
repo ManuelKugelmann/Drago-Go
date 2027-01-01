@@ -1,37 +1,50 @@
-// Who helps in a cavern (digger.js), from when it is called until it is back at its place: it is never just gone. What it is called for: clearing.js, egg.js.
+// Who helps in a cavern (digger.js), from when it is called until it is back at its place: it is never just gone. One for all that is done there (clearing.js, egg.js),
+// so that it goes on from where it is when the next thing begins.
 import { createDigger } from './digger.js';
 
-/** node, stage, homes: of the cavern; who: { friend, look }. -> see below */
-export function createHelper({ node, stage, homes, who, make = createDigger }) {
-    let digger = null, leaving = null; // leaving: resolves when it is there
-    const { id } = who.friend, home = () => homes.placeOf(id);
+/** node, stage, homes: of the cavern. -> see below */
+export function createHelper({ node, stage, homes, make = createDigger }) {
+    let digger = null, id = null, leaves = false, held = false, called = 0;
+    const home = () => homes.placeOf(id);
     /** Its place is empty meanwhile, and nobody can be called there. */
     const isAway = (away) => { stage.hide(away ? id : null, 'helper'); const button = homes.buttonOf(id); if (button) button.hidden = away; };
-    function gone() {
-        digger?.drop();
-        digger = leaving = null;
+    function drop() {
+        if (!digger) return;
+        digger.drop();
         isAway(false);
+        digger = id = null;
+        leaves = held = false;
     }
     return {
-        /** It is there from now on, also on its way home it turns round. from: where it stands, if that is not its place. null where it cannot be shown. */
-        come(from = null) {
-            leaving = null;
+        /** It is there from now on; on its way home it turns round. from: where it stands, if that is not its place. null where it cannot be shown. */
+        come({ friend, look }, from = null) {
+            if (friend.id !== id) drop();
+            called += 1;
+            leaves = false;
             if (digger) return digger;
-            digger = make({ node, stage, friend: who.friend, look: who.look, from: from ?? home(), quiet: () => Boolean(leaving), onSeen: () => { if (home()) isAway(true); } });
+            id = friend.id;
+            digger = make({ node, stage, friend, look, from: from ?? home(), quiet: () => leaves || held, onSeen: () => { if (home()) isAway(true); } });
             return digger;
         },
         /** Who helps just now; null: nobody, or it goes home. */
-        now: () => (leaving ? null : digger),
-        /** It runs back to its place, or out of sight; resolves when it is there. */
+        now: () => (leaves ? null : digger),
+        /** It runs back to its place, or out of sight. */
         rest() {
-            if (!digger || leaving) return leaving ?? Promise.resolve();
-            const way = leaving = digger.leave(home()).then(() => { if (leaving === way) gone(); });
-            return way;
+            if (!digger || leaves || held) return;
+            const mine = called;
+            leaves = true;
+            digger.leave(home()).then(() => { if (leaves && mine === called) drop(); });
         },
-        /** Whether that click was none of somebody who is done with it: on the dragon itself, or a finger that stroked. */
-        meant: (event) => Boolean(digger && !leaving && digger.meant(event)),
+        /** Is it the one that is wanted for something else, it stays where it is, until drop(). -> { at, tall } there, or null */
+        holds(wanted) {
+            if (!digger || wanted !== id) return null;
+            held = true;
+            return digger.stops();
+        },
+        /** Whether that click was on the dragon itself, or a finger that stroked: then nobody is done with it. */
+        meant: (event) => Boolean(digger && !leaves && digger.meant(event)),
         paint(now) { digger?.paint(now); },
         pause(on) { digger?.pause(on); },
-        drop: gone,
+        drop,
     };
 }

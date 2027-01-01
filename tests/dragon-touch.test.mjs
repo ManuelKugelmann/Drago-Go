@@ -102,6 +102,24 @@ test('poked in the middle of something, no part of its pose is gone with the nex
     }
 });
 
+test('an arm that waves and legs that step keep their time, whatever comes next', () => {
+    const tiny = 1 / 2000, swings = ({ wave = 0, waved = 0, walk = 0, stride = 0 }) => [0, Math.PI / 2].flatMap((on) => [wave * Math.sin(waved + on), walk * Math.sin(stride * 2 * Math.PI + on)]);
+    for (const [first, next] of [['wave', 'wave'], ['wave', 'giggle'], ['spin', 'spin'], ['spin', 'wave'], ['spin', 'off'], ['wave', 'off']]) for (const at of [0.5, 0.63, 0.8]) {
+        const motion = createMotion({ mood: 'calm' }, seeded(4));
+        run(motion, 0.5);
+        act(motion, first);
+        for (let t = 0; t < TURNING[first] * at; t += tiny) step(motion, tiny);
+        let before = swings(frameOf(motion));
+        if (next === 'off') setOff(motion.going, 3, 3); else act(motion, next);
+        for (let t = 0; t < 0.5; t += tiny) {
+            step(motion, tiny);
+            const now = swings(frameOf(motion));
+            assert.ok(apart(before, now) < 0.04, `${first}, then ${next}, after ${t.toFixed(3)} s`);
+            before = now;
+        }
+    }
+});
+
 test('whatever it does, it begins and ends with how it stands', () => {
     const tiny = 1 / 2000;
     for (const [name, seconds] of Object.entries(TURNING)) {

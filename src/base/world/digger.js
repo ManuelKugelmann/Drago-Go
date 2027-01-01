@@ -56,6 +56,13 @@ export function createDigger({ node, stage, friend, look, from, quiet, onSeen })
             leaves = true;
             return there;
         },
+        /** It stays where it is. -> { at, tall } there */
+        stops() {
+            at ??= start;
+            goal = null;
+            live.set({ way: null });
+            return { at, tall: high };
+        },
         /** Whether that click was on it, or the end of a stroke. */
         meant({ clientX, clientY }) {
             const picture = holder.querySelector('canvas'), { x, y, height } = seen(), size = height / FIGURE;

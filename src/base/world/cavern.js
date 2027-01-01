@@ -18,6 +18,7 @@ import { groundSigns } from '../../kit/grounded.js';
 import { cameraBetween, gripped, pointAt, shiftOf, within } from '../../kit/pan.js';
 import { sharesOf } from '../hollow/lamps.js';
 import { dimmed, hourIn, withLantern } from './hours.js';
+import { createHelper } from './helper.js';
 import { createHomes } from './homes.js';
 import { atRest } from '../../scene3d/crop.js';
 import { goesOn, leaning, spanOf } from './looking.js';
@@ -75,7 +76,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
     }
     /** work() measures the page as it lies at rest. */
     const level = (work) => { shift(null); work(); shift(); };
-    const homes = createHomes({ node, stage, world, level, onPick, onThing }), light = () => { groundSigns(node, world.picture.art, hourIn(world, dark)); sign.style.setProperty(SIGNS_LIGHT, node.style.getPropertyValue(SIGNS_LIGHT)); };
+    const homes = createHomes({ node, stage, world, level, onPick, onThing }), helper = createHelper({ node, stage, homes }), light = () => { groundSigns(node, world.picture.art, hourIn(world, dark)); sign.style.setProperty(SIGNS_LIGHT, node.style.getPropertyValue(SIGNS_LIGHT)); };
     let clearing = null, share = 1, lamp = null, hour = hourIn(world, dark), at = 0, goal = INSIDE, last = performance.now(), paused = false, arrived = null, partner = null, guest = null, facing = 'right';
     const hourNow = () => withLantern(dimmed(hourIn(world, dark), share), lamp, dark);
     const pacer = createPacer(), pace = createPace(), lean = createLean(), noteGap = watchSpeed('visit');
@@ -112,6 +113,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
             partner.paint(at);
         }
         clearing?.paint(now, partner && !guest.stays ? Math.min(1, Math.max(0, (at - INSIDE) * MAKES_ROOM)) : 0);
+        helper.paint(now);
         stage.draw(at, calm() ? [0, 0] : [leaning(span(), look, lean.at(seconds) + 0.3 * Math.sin((now / 1000 / SWAY_SECONDS) * Math.PI * 2)), lean.up()], { look, hour, seconds: calm() ? 0 : now / 1000, glows: partner?.glows() ?? [] });
         if (at === INSIDE && !flies) { homes.follow(); clearing?.follow(); }
         const lights = partner ? stage.lights() : [];
@@ -148,7 +150,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         const { left, top } = node.getBoundingClientRect(), other = homes.at(clientX - left, clientY - top, CLOSE);
         if (other !== null && other !== guest?.id) onPick(other); else onLeave();
     }
-    canvas.addEventListener('click', (event) => { if (partner) beside(event); else if (!clearing?.meant(event)) clearing?.rest(); });
+    canvas.addEventListener('click', (event) => { if (partner) beside(event); else if (!helper.meant(event)) clearing?.rest(); });
 
     const lookAt = (next) => { look = next; back = null; moved = performance.now(); shift(); loop.wake(); };
     const letGrip = gripPicture(node, {
@@ -176,11 +178,12 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         resized.disconnect();
         partner?.drop();
         clearing?.drop();
+        helper.drop();
         stage.leave();
         sign.style.removeProperty(SIGNS_LIGHT); // it hangs on in the home, in the light there
         node.remove();
     }
-    function pause(on) { paused = on; partner?.pause(on); clearing?.pause(on); if (!on) loop.wake(); }
+    function pause(on) { paused = on; partner?.pause(on); clearing?.pause(on); helper.pause(on); if (!on) loop.wake(); }
 
     return {
         node,
@@ -193,7 +196,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         lantern(tint) { const spot = tint && stage.stands.lantern; lamp = spot ? { at: [spot.at[0], spot.at[1] + spot.tall / 2, spot.at[2] - spot.tall * 0.3], color: sharesOf(tint) } : null; hour = hourNow(); },
         clear(options, make = createClearing) {
             clearing?.drop();
-            clearing = options && make({ node, stage, homes, front: world.flight.front, name: sign, head, watch, ...options });
+            clearing = options && make({ node, stage, homes, helper, front: world.flight.front, name: sign, head, watch, ...options });
             if (clearing && at === INSIDE) clearing.place();
             shift();
             return clearing;
@@ -208,19 +211,21 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
             await there;
         },
         async come({ friend, kind, look, onWish, onTie, stays = false, from = null }) {
-            await clearing?.rest(friend.id); // who helps just now comes from its place
+            const stands = from ? { at: from, tall: METRE } : helper.holds(friend.id); // it is not at its place: just out of the egg, or helping
+            clearing?.rest();
             if (partner) await go(INSIDE); // who was here goes home first
             sendAway();
-            const own = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, home = from ? { at: from, tall: METRE, nest: null } : own, bow = homes.bowOf(friend.id, clearing?.solids() ?? [], home);
+            const own = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, home = stands ? { ...stands, nest: null } : own, bow = homes.bowOf(friend.id, clearing?.solids() ?? [], home);
             partner = createPartner({ node, stage, sign, head, friend, kind, look, home, bow, stays, onWish, onTie, onBeside: beside });
-            if (!partner) { if (from) this.clear(null); return null; }
+            const taken = () => { if (from) this.clear(null); else helper.drop(); };
+            if (!partner) { if (stands) taken(); return null; }
             guest = { id: friend.id, home, stays, bow, heads: null };
             facing = stays ? looksFrom(home) : facingAt(home, world.flight.front, INSIDE, true);
             partner.set({ facing });
             stage.hide(friend.id);
-            if (from) { await seenHere(); this.clear(null); } // until its own picture is there, the one that came out of the egg stands in its place
+            if (stands) { await seenHere(); taken(); } // until its own picture is there, the one that stood there stands in its place
             await go(CLOSE);
-            if (from) { Object.assign(guest, { home: own, bow: homes.bowOf(friend.id) }); partner.livesAt(guest.home, guest.bow); }
+            if (stands) { Object.assign(guest, { home: own, bow: homes.bowOf(friend.id) }); partner.livesAt(guest.home, guest.bow); }
             return partner;
         },
         async back() {
