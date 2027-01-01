@@ -5,12 +5,13 @@
 import '../../base/world/bubbles.css';
 import '../../encounter/answers.css';
 import './room.css';
-import { artPath, setArt } from '../../art.js';
+import { artPath } from '../../art.js';
 import { LEAST, MOST, ROOM_KINDS, ROOM_TEXT as TEXT } from '../../data/room.js';
 import { mountDragon } from '../../dragons/canvas.js';
 import { speak } from '../../dragons/speech.js';
 import { emit } from '../../events.js';
 import { fitWords } from '../../fit-words.js';
+import { hangPainting } from '../../games/place.js';
 import { zoomOf } from '../../games/zoom.js';
 import { kitMark } from '../../kit/kit.js';
 import { reply } from '../../kit/reply.js';
@@ -39,7 +40,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
         screen.setAttribute('aria-modal', 'true');
         screen.setAttribute('aria-label', `${TEXT.title} ${TEXT.open}`);
         bubble.setAttribute('role', 'status');
-        setArt(screen, 'game-tidy');
+        const cave = hangPainting(screen, 'game-tidy', true);
         header.append(element('h2', 'hanging-sign', TEXT.title), back);
         front.append(stand, bubble, row);
         screen.append(place, marks, front, header);
@@ -143,6 +144,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
         function choose() {
             for (const { node } of things) node.remove();
             things = [];
+            screen.classList.remove('room-floor');
             lay(TEXT.first, ROOM_KINDS.map((one) => thing(one.picture, { said: one.many }, () => { kind = one; if (first) guess(); else count(); })), 'room-kinds');
         }
         function guess() {
@@ -173,6 +175,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
         }
         /** Without a picture the child counts in its room; as many things lie down before the dragon. */
         function count() {
+            screen.classList.add('room-floor'); // they lie on it, so it is seen from near
             sayings(TEXT.count(kind.many), Array.from({ length: MOST - LEAST + 1 }, (_, i) => saying(String(LEAST + i), () => {
                 things = scattered(LEAST + i, Math.random).map(({ x, y }) => {
                     const node = markNode();
@@ -261,6 +264,7 @@ export async function openRoom(friend, { growth = 1 } = {}) {
             step += 1;
             document.removeEventListener('visibilitychange', hidden);
             sizes.disconnect();
+            cave.stop();
             cameraOff();
             forget(first);
             forget(second);
