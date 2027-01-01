@@ -82,6 +82,7 @@ import { flyBetween, visitCavern } from './world/visit.js';
 const GLIMPSE_MS = 1200; // longer the painting is not waited for: the home opens with the glimpse of it, and its openings can be tapped
 const HOME = 'Drachenhöhle'; // the name of all caverns together, on the sign
 const TASKS_IN_A_RUN = 5; // when a dragon asks to learn
+const SNOW_WAITS = 1200; // ms at most
 const TOY = 'toy-'; // and the game: a toy that lies ready in a cavern
 const NATURE = 'nature-'; // and the chapter: something out of nature there
 const EAT_SECONDS = 3.4; // the live dragon takes about this long for a berry; a change of its size would interrupt it
@@ -818,8 +819,8 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
         const gamesOf = (resident) => { const games = gamesFor(resident.friend, keeper.grade); return isTired(resident) && !games.some(({ id }) => id === STORY_GAME.id) ? [STORY_GAME, ...games] : games; };
         const playWith = (id, game) => once(async () => {
             const resident = residentOf(id), { friend } = resident, bed = game.id === STORY_GAME.id && isTired(resident);
-            import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game, friend)).catch(() => {}); // the flight of an ice dragon, while the child solves the tasks before it
-            const { won, missing, ended } = await away(async () => { if (game.id !== STORY_GAME.id) await tasksFirst(askBetween); return playGame(game.id, { friend: gamesFor(friend, keeper.grade).some(({ id: fits }) => fits === game.id) ? friend : { ...friend, subject: game.subjects.includes('german') ? 'german' : 'math' }, grade: keeper.grade }); });
+            const snowy = import('../games/in-snow.js').then(({ prepareSnow }) => prepareSnow(game, friend)).catch(() => {}); // the flight of an ice dragon, while the child solves the tasks before it; without any it waits a little
+            const { won, missing, ended } = await away(async () => { if (game.id !== STORY_GAME.id) await tasksFirst(askBetween); await Promise.race([snowy, new Promise((done) => setTimeout(done, SNOW_WAITS))]); return playGame(game.id, { friend: gamesFor(friend, keeper.grade).some(({ id: fits }) => fits === game.id) ? friend : { ...friend, subject: game.subjects.includes('german') ? 'german' : 'math' }, grade: keeper.grade }); });
             if (missing) sayGameMissing();
             if (bed && ended) {
                 if (won) await keeper.learned(id, 'game', now(), game.id);
