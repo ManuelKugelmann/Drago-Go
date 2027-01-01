@@ -1,5 +1,4 @@
 // Where everything lies on the page of one dragon: its picture, its name, the writing, its crystals, its things. Pure.
-const HOLDER = 1.5 / 0.85; // a live dragon's box: so many times as wide as a grown dragon is high
 const FLOOR = 0.13; // of the picture's height: how far over its lower edge the dragon stands
 const TALLEST = 1.28; // the picture: height by width
 // most: px, how broad the picture is at the most (more would only be empty round the dragon) and how large the dragon
@@ -7,7 +6,7 @@ const NEAR_SMALL = { side: 17, top: 60, name: 26, words: 82, crystals: 30, thing
 /** On an upright tablet the writing is larger, too (leaf.css, near.css). */
 const NEAR_LARGE = { ...NEAR_FULL, name: 42, words: 138, crystals: 66, things: 116, most: [660, 420] };
 
-/** -> { box, arch, words, name, crystals, things: each { left, top, width, height }, dragon: { x, floor, size, holder }, small, plan: for borderOf (vines.js) } */
+/** -> { box, arch, words, name, crystals, things: each { left, top, width, height }, dragon: { x, floor, size }, small, plan: for borderOf (vines.js) } */
 export function nearLayout(width, height) {
     const wide = width >= height, small = Math.min(width, height) < 330, { side, top, name, words, crystals, things, low, most: [broadest, largest] } = small ? NEAR_SMALL : width >= 700 && height >= 1000 && !wide ? NEAR_LARGE : NEAR_FULL, room = (left, y, broad, high) => ({ left, top: y, width: broad, height: high });
     let box, column, y;
@@ -27,7 +26,7 @@ export function nearLayout(width, height) {
     const edge = { swing: 4, beat: 27, long: side * 0.62 }, upright = (x, from) => ({ from: [x, from], to: [x, height - 24], ...edge });
     const rows = { name: at(0, name), words: at(name, words), crystals: at(name + words, crystals), things: at(name + words + crystals + 8, things) };
     return {
-        box, arch: Math.min(broad * 0.27, high * 0.3), ...rows, small, dragon: { x: (box.left + box.right) / 2, floor: box.bottom - high * FLOOR, size, holder: size * HOLDER },
+        box, arch: Math.min(broad * 0.27, high * 0.3), ...rows, small, dragon: { x: (box.left + box.right) / 2, floor: box.bottom - high * FLOOR, size },
         plan: {
             chains: wide ? (small ? [] : [{ from: [box.right + 18, 31], to: [width - 10, 31], half: 26 }]) : [{ from: [66, 31], to: [width - 10, 31], half: small ? 25 : 28 }],
             waves: [upright(width - side / 2 - 5, 64), ...(wide ? [] : [upright(side / 2 + 1, 76)])],

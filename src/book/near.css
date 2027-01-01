@@ -1,7 +1,7 @@
 /* The page of one dragon (near.js); where everything lies on it: leaf/near-layout.js. */
 .book-near { position: absolute; inset: 0; z-index: 3; overflow: hidden; background: var(--leather); }
 .book-near > .book-close { position: absolute; top: var(--at-top); left: var(--at-left); margin: 0; }
-.book-near-dragon { position: absolute; min-height: 0; padding: 0; border: 0; border-radius: 40%; background: none; }
+.book-near-dragon { position: absolute; }
 .book-near > .leaf-title { position: absolute; }
 .leaf-title > small { margin-left: 4px; color: #6d4a2a; font-size: 0.68em; font-weight: 600; }
 

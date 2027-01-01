@@ -99,16 +99,11 @@ export async function openBook() {
             if (scene && to === at) return;
             const old = scene;
             at = to;
-            scene = createScene(pages[at], (entry, spot) => {
-                scene.rest();
-                bringNear(screen, sheet, entry, crystals, () => { scene.wake(); spot.focus(); });
-            });
+            scene = createScene(pages[at], (entry, spot) => { bringNear(screen, sheet, entry, crystals, () => spot.focus()); });
             lands.append(scene.root);
             light(dark);
             const there = place();
-            scene.wake();
             if (!old) return there;
-            old.rest();
             if (calm()) old.destroy();
             else flip(side < 0 ? scene.root : old.root, side >= 0).then(() => old.destroy());
         }
