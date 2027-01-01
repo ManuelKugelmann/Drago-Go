@@ -12,7 +12,7 @@ const LIVES = Object.values(BOOK_LANDS).flatMap(({ lives }) => lives), FOUR = { 
 
 test('every dragon of the book has something to do on both of its pages, and not the same', () => {
     assert.deepEqual(Object.keys(DRAWN_AS).sort(), LIVES.map(({ id }) => id).sort());
-    for (const [species, [land, own]] of Object.entries(DRAWN_AS)) assert.ok(PLATES[land] && PLATES[own] && land !== own, species);
+    for (const [species, [land, own, side]] of Object.entries(DRAWN_AS)) assert.ok(PLATES[land] && PLATES[own] && land !== own && [undefined, 'left'].includes(side), species);
 });
 
 test('what it does can be done by who stands, sits or goes on four legs', () => {

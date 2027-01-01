@@ -17,19 +17,19 @@ export const PLATES = {
     sniffs: { small: 'sniffs', at: 0.34, turned: 0 },
     preens: { small: 'preens', at: 0.45, turned: 0.1 },
     wings: { small: 'beats', at: 0.32, turned: 0.45 },
-    flies: { flies: true, at: 0.08 }, // its wings well up
-    glides: { flies: true, at: 0.94 },
+    flies: { flies: true, at: 0.17, turned: 0.45 }, // its wings up, and it comes nearer
+    glides: { flies: true, at: 0.86, turned: 0.25 }, // and here they are down
     lies: {},
 };
 
-/** [on the page of its land, if it stands or sits there, and on its own one] */
+/** [on the page of its land, if it stands or sits there, and on its own one, 'left': it is seen from its other side there] */
 export const DRAWN_AS = {
-    frostling: ['listens', 'offers'], schneeflitz: ['skies', 'wings'], zapfenzahn: ['dreams', 'leans'], glitzerfirn: ['listens', 'preens'],
-    sandschnauz: ['stoops', 'sniffs'], duenenhuepfer: ['pauses', 'listens'], sonnenschuppe: ['leans', 'stretches'], kaktuskralle: ['offers', 'leans'],
-    moosruecken: ['leans', 'thinks'], blattwedel: ['listens', 'wings'], pilzhuetchen: ['thinks', 'skies'], farnfluegel: ['offers', 'preens'],
-    plitschling: ['skies', 'offers'], wellenwusel: ['listens', 'pauses'], perlenauge: ['leans', 'listens'], seerosenschweif: ['preens', 'leans'],
-    glutnase: ['listens', 'sniffs'], funkenfloh: ['offers', 'pauses'], kohlebauch: ['leans', 'thinks'], flackerschweif: ['leans', 'wings'],
-    kieselkopf: ['listens', 'offers'], gipfelgucker: ['leans', 'skies'], felsenpurzel: ['greets', 'stoops'], echohorn: ['skies', 'stretches'],
-    wogenlocke: ['offers', 'wings'], flammenlocke: ['leans', 'preens'], sandlocke: ['skies', 'stretches'], laubschopf: ['leans', 'skies'],
-    skystorm: ['listens', 'wings'], skymoon: ['thinks', 'skies'], skystars: ['skies', 'listens'], skyrainbow: ['wings', 'preens'],
+    frostling: ['listens', 'offers'], schneeflitz: ['skies', 'wings'], zapfenzahn: ['dreams', 'leans'], glitzerfirn: ['listens', 'preens', 'left'],
+    sandschnauz: ['stoops', 'sniffs'], duenenhuepfer: ['pauses', 'listens', 'left'], sonnenschuppe: ['leans', 'stretches'], kaktuskralle: ['offers', 'leans', 'left'],
+    moosruecken: ['leans', 'thinks'], blattwedel: ['listens', 'wings'], pilzhuetchen: ['thinks', 'offers'], farnfluegel: ['offers', 'preens'],
+    plitschling: ['skies', 'offers'], wellenwusel: ['listens', 'pauses', 'left'], perlenauge: ['leans', 'skies', 'left'], seerosenschweif: ['preens', 'leans'],
+    glutnase: ['listens', 'sniffs'], funkenfloh: ['offers', 'pauses'], kohlebauch: ['leans', 'thinks', 'left'], flackerschweif: ['leans', 'wings'],
+    kieselkopf: ['listens', 'offers'], gipfelgucker: ['leans', 'skies', 'left'], felsenpurzel: ['greets', 'stoops', 'left'], echohorn: ['skies', 'stretches'],
+    wogenlocke: ['offers', 'wings'], flammenlocke: ['leans', 'preens', 'left'], sandlocke: ['skies', 'stretches'], laubschopf: ['leans', 'skies', 'left'],
+    skystorm: ['listens', 'wings'], skymoon: ['thinks', 'skies', 'left'], skystars: ['skies', 'listens'], skyrainbow: ['wings', 'preens'],
 };

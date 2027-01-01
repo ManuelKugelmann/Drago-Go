@@ -20,7 +20,7 @@ import { lay, LETTER, pictures, writing } from './leaf/leaf.js';
 import { nearLayout } from './leaf/near-layout.js';
 import { layParchment, sized } from './leaf/page.js';
 import { borderOf } from './leaf/vines.js';
-import { plateFor } from './plates.js';
+import { standsIn } from './plates.js';
 import { hangPrint, SHARP } from './press/picture.js';
 import { createStill } from './press/still.js';
 
@@ -43,7 +43,7 @@ const told = ({ name, subject, count, discoveries: many, away, dragon }) => [
 /** screen: the book; sheet: the page of its land, which is turned over; entry: of bookPages(); crystals: how many one dragon can find. onClose(): after the page has been turned back. */
 export function bringNear(screen, sheet, entry, crystals, onClose) {
     const { category } = entry.dragon, look = BOOK_LEAVES[category], seed = hashText(entry.dragon.species), art = pictures(look.art);
-    const near = element('div', 'book-near'), skin = element('canvas', 'leaf-skin'), border = element('canvas', 'leaf-border'), dragon = element('div', 'book-near-dragon'), drawn = createStill(entry.dragon, { growth: entry.growth, mood: 'happy', plate: plateFor(entry.dragon), place: { name: category, much: 1 } });
+    const near = element('div', 'book-near'), skin = element('canvas', 'leaf-skin'), border = element('canvas', 'leaf-border'), dragon = element('div', 'book-near-dragon'), drawn = createStill(entry.dragon, { growth: entry.growth, ...standsIn(entry.dragon), place: { name: category, much: 1 } });
     near.setAttribute('role', 'dialog');
     near.setAttribute('aria-modal', 'true');
     near.setAttribute('aria-label', entry.name);
