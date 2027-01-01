@@ -90,7 +90,6 @@
 .room-row button { pointer-events: auto; }
 .room .room-thing { flex: 0 1 104px; min-width: 0; min-height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0; border: 0; border-radius: 24px; background: none; font-size: 16px; font-weight: 700; line-height: 1.1; }
 .room-thing img { max-width: 100%; height: 68px; object-fit: contain; filter: drop-shadow(0 5px 3px rgb(20 12 6 / 0.55)); }
-.room-thing .kit-mark { height: 68px; font-size: 66px; line-height: 1; -webkit-text-stroke: 0; }
 .room-kinds { gap: 4px; }
 .room .room-kinds .room-thing { min-height: 84px; justify-content: center; }
 .room .room-answers { max-width: none; }
@@ -101,9 +100,11 @@
 /* before and after: a rope that is pushed from side to side */
 .room-compare { touch-action: none; cursor: ew-resize; }
 .room-first { clip-path: inset(0 calc(100% - var(--cut)) 0 0); }
-.room .room-rope { position: absolute; left: var(--cut); top: 0; bottom: 0; width: 48px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; translate: -50% 0; background: linear-gradient(90deg, transparent 21px, #5c402c 21px, #d9b680 23px, #a97b4c 26px, #5c402c 27px, transparent 27px); }
-.room-rope::after { content: '‹ ›'; position: absolute; left: 0; top: 42%; width: 48px; height: 48px; box-sizing: border-box; border: var(--line) solid var(--edge); border-radius: 50%; background: #fffaf0; font: 700 22px/42px system-ui, sans-serif; }
-.room-label { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 58px); padding: 0.1em 0.5em 0.16em; border: 1px solid transparent; border-image: var(--frame-label); background: #c79f69 padding-box; font-family: var(--lettering); font-size: calc(15px * var(--large)); font-weight: 700; color: #2f1c10; pointer-events: none; }
+.room .room-rope { position: absolute; left: var(--cut); top: 0; bottom: 0; width: 48px; min-height: 0; margin: 0; padding: 0; border: 0; border-image: none; border-radius: 0; translate: -50% 0; background: url(/art/school/rope.webp) 50% 0 / 8px auto repeat-y; box-shadow: none; filter: drop-shadow(1px 1px 2px rgb(20 12 8 / 0.7)); }
+.room-rope svg { position: absolute; top: 42%; width: calc(34px * var(--large)); overflow: visible; }
+.room-rope svg:first-child { right: calc(50% + 7px); }
+.room-rope svg:last-child { left: calc(50% + 7px); }
+.room-label { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 58px); font: 700 calc(19px * var(--large))/1.2 var(--lettering); color: #fff4dc; text-shadow: var(--inked); pointer-events: none; }
 .room-then { left: 14px; }
 .room-today { right: 14px; }
 

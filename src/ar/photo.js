@@ -8,10 +8,10 @@ import { PHOTO_LOOKS, PHOTO_TEXT, photoBackdrop } from '../data/photo.js';
 import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { createHand, goOver } from '../games/hand.js';
 import { zoomOf } from '../games/zoom.js';
-import { kitMark } from '../kit/kit.js';
 import { reply } from '../kit/reply.js';
 import { asSignpost } from '../signpost.js';
 import { cameraBackdrop, FRONT, hasCamera } from './camera.js';
+import { cameraThing } from './camera-thing.js';
 import { moved, pinched, START_PLACE, startPlace, turnedOver } from './frame.js';
 import { takePhoto } from './snapshot.js';
 
@@ -63,9 +63,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         cameraButton.hidden = !hasCamera();
         const shutter = button('photo-shutter', '');
         shutter.setAttribute('aria-label', 'Foto machen');
-        const thing = Object.assign(new Image(), { alt: '', src: artPath('things/camera') });
-        thing.addEventListener('error', () => { shutter.innerHTML = kitMark('camera', '📷'); });
-        shutter.append(thing);
+        shutter.append(cameraThing());
         const turn = button('photo-turn secondary', 'Dreh dich!');
         controls.append(cameraButton, shutter, turn);
         tools.append(other, controls);

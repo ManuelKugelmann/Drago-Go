@@ -1,4 +1,6 @@
 // The two pictures of the room, held as canvases in memory only: never written, never sent, gone with the screen.
+import { brushArrow } from '../../kit/brush-arrow.js';
+
 const LONG_SIDE = 1280; // px: enough for the window of a phone
 
 /** The camera picture as it is now. -> canvas, or null before the camera shows anything */
@@ -28,6 +30,7 @@ export function compare(before, now, words) {
     before.classList.add('room-first');
     rope.type = 'button';
     rope.className = 'room-rope';
+    rope.innerHTML = brushArrow('left') + brushArrow('right');
     rope.setAttribute('role', 'slider');
     rope.setAttribute('aria-label', words.wipe);
     rope.setAttribute('aria-valuemin', '0');
