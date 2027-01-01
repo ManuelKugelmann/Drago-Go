@@ -1,4 +1,6 @@
-/** Nobody has to write a name (owner, 2026-12-30): who has none is said "du" to and stands on the wall like this. A name stays on the device like everything else. */
+/** Nobody has to write a name (owner, 2026-12-30): who has none is said "du" to, and on their sign stand three dots (owner, 2027-01-01). A name stays on the device like everything else. */
+export const NO_NAME = '…';
+/** What is read aloud instead of them. */
 export const NAMELESS = 'Ohne Namen';
 
 /** What the game called players for a while when they wrote nothing: in a save that is no name. */

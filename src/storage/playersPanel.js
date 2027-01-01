@@ -1,7 +1,7 @@
 // "Wer spielt?": the players on this device, each with a shelf on a wall where their dragons stand, over a wooden sign with the name. Tap one to play with those dragons; a new player types a name or
 // goes on without one, and the one who is playing can take another name. Nothing leaves the phone.
 import './players.css';
-import { NAMELESS, NAME_LETTERS } from '../data/players.js';
+import { NAME_LETTERS } from '../data/players.js';
 import { canAdd, canRemove, currentName, isTaken, tidyName } from './players-value.js';
 import { getPlayers, removeOther, renameMe, startNewPlayer, switchTo } from './players.js';
 import { openAsking, wall } from './asking.js';
@@ -36,7 +36,7 @@ export function askPlayer({ onlyName = false, back = false, scene: given = null 
                 world: WALL + FOOT(['rename', 'Name ändern'], ...(players.list.length > 1 ? [['remove', 'Entfernen']] : [])),
             });
             for (const player of players.list) {
-                const shelf = playerShelf(player.name || NAMELESS, { player: player.id }, player.id);
+                const shelf = playerShelf(player.name, { player: player.id }, player.id);
                 shelf.setAttribute('aria-pressed', String(player.id === players.current));
                 signs.append(shelf);
             }
@@ -80,7 +80,7 @@ export function askPlayer({ onlyName = false, back = false, scene: given = null 
         // Taking a player off the device: pick who, then say yes once more. The one who is playing cannot go.
         function showRemovable() {
             const { signs } = show({ title: 'Wer spielt nicht mehr mit?', hint: 'Du selbst bleibst hier.', back: showList, world: WALL });
-            for (const player of players.list) if (canRemove(players, player.id)) signs.append(playerShelf(player.name || NAMELESS, { remove: player.id }, player.id));
+            for (const player of players.list) if (canRemove(players, player.id)) signs.append(playerShelf(player.name, { remove: player.id }, player.id));
             signs.classList.add('name-shelves');
             signs.style.setProperty('--rows', Math.max(2, Math.ceil(signs.children.length / 2)));
         }
