@@ -7,7 +7,8 @@ import { createLively } from './lively.js';
 import { COMPACT, covered, LIVE, LIVE_ASPECT, SQUARE, stillPainted } from './painted/canvas.js';
 
 const AWAY_MS = 300; // ms it waits while none of them is in sight
-const APART = 1.3; // seconds one breathes later than the one before it
+/** Seconds one breathes later than the one before it. */
+export const APART = 1.3;
 
 /** Where the live picture lies over the still one, shares of that one's side. */
 export function boxOver(compact) {
@@ -15,13 +16,20 @@ export function boxOver(compact) {
     return { left: (1 - wide) / 2, top: place.floor - LIVE.floor * high, wide, high };
 }
 
+/** A picture of it, still or not, gets a little taller and shorter, which costs next to nothing: it is not drawn anew for that. late: seconds after the one beside it; floor: where its feet are, share of its height */
+export function breathe(picture, { late = 0, asleep = false, floor }) {
+    if (calm()) return;
+    const { seconds, much } = BREATHES[asleep ? 'asleep' : 'awake'];
+    picture.style.transformOrigin = `50% ${floor * 100}%`;
+    picture.animate([{ transform: 'scaleY(1)' }, { transform: `scaleY(${1 + much})` }], { duration: seconds * 1000, delay: -late * 1000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', composite: 'add' });
+}
+
 /**
  * stands: [{ id, dragon, picture: its dragonImage(), alone in a box that is as large as it and is positioned, size: px of its side, options: as it was asked for, near: 0..1, asleep }]
  * -> { add(stand): one more, liveOf(id): { set, action, setsOff } as of mountDragon, or null as long as its still picture is seen, can(id): whether it will come alive, leave() }
- * drawn: false where the device has too little to give for so many: they breathe as still pictures
  * It ends by itself once all their pictures have left the page.
  */
-export function enliven(stands = [], { drawn = true } = {}) {
+export function enliven(stands = []) {
     const ones = new Map(), entries = [], lively = createLively((id) => ones.get(id).seen); // id -> { picture, place: shares of its box, late: seconds, seen, live: its canvas once it is alive }
     let hung = false, gone = false;
     const watcher = new IntersectionObserver((news) => {
@@ -37,18 +45,11 @@ export function enliven(stands = [], { drawn = true } = {}) {
         return lively.busy() ? 0 : ALIVE_GAP.looks[detail('scene')] / 2;
     }, () => { const [{ picture }] = ones.values(); return picture.isConnected && covered(picture); });
 
-    /** Its picture gets a little taller and shorter, which costs next to nothing: it is not drawn anew for that. */
-    function breathe(node, { late, breathes: { seconds, much } }, floor) {
-        if (calm()) return;
-        node.style.transformOrigin = `50% ${floor * 100}%`;
-        node.animate([{ transform: 'scaleY(1)' }, { transform: `scaleY(${1 + much})` }], { duration: seconds * 1000, delay: -late * 1000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', composite: 'add' });
-    }
     function add({ id, dragon, picture, size, options = {}, near = 0, asleep = false }) {
         if (gone) return; // whoever asked has waited too long
-        const one = { picture, compact: Boolean(options.compact), late: ones.size * APART, seen: false, live: null, breathes: BREATHES[asleep ? 'asleep' : 'awake'] };
+        const one = { picture, compact: Boolean(options.compact), late: ones.size * APART, seen: false, live: null, asleep };
         ones.set(id, one);
-        breathe(picture, one, (one.compact ? COMPACT : SQUARE).floor);
-        if (!drawn) return;
+        breathe(picture, { ...one, floor: (one.compact ? COMPACT : SQUARE).floor });
         let itself = false;
         watcher.observe(picture);
         stillPainted(picture).finally(() => { itself = true; loop.wake(); });
@@ -62,7 +63,7 @@ export function enliven(stands = [], { drawn = true } = {}) {
         one.live.style.cssText = `position:absolute;left:${share(left)};top:${share(top)};width:${share(wide)} !important;height:${share(high)} !important;max-width:none`;
         one.picture.after(one.live);
         one.picture.style.visibility = 'hidden';
-        breathe(one.live, one, LIVE.floor);
+        breathe(one.live, { ...one, floor: LIVE.floor });
     }
     function leave() { gone = true; loop.stop(); watcher.disconnect(); lively.leave(); }
 

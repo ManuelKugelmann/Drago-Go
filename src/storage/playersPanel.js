@@ -2,8 +2,6 @@
 // goes on without one, and the one who is playing can take another name. Nothing leaves the phone.
 import './players.css';
 import { NAME_LETTERS } from '../data/players.js';
-import { enliven } from '../dragons/enliven.js';
-import { detail, PLAIN_FROM } from '../fidelity.js';
 import { canAdd, canRemove, currentName, isTaken, tidyName } from './players-value.js';
 import { getPlayers, removeOther, renameMe, startNewPlayer, switchTo } from './players.js';
 import { openAsking, wall } from './asking.js';
@@ -12,7 +10,6 @@ import { playerShelf } from './shelf.js';
 import { woodenSign } from './sign.js';
 
 const FOOT = (...buttons) => `<div class="asking-foot">${buttons.map(([name, text]) => `<button type="button" class="secondary" data-go="${name}">${text}</button>`).join('')}</div>`;
-const wakened = () => enliven([], { drawn: detail('scene') < PLAIN_FROM }); // six players have up to eighteen dragons here
 const WALL = wall('<div class="name-wall"><div class="name-signs"></div></div>');
 
 /**
@@ -38,9 +35,8 @@ export function askPlayer({ onlyName = false, back = false, scene: given = null 
                 back: done,
                 world: WALL + FOOT(['rename', 'Name ändern'], ...(players.list.length > 1 ? [['remove', 'Entfernen']] : [])),
             });
-            const alive = wakened();
             for (const player of players.list) {
-                const shelf = playerShelf(player.name, { player: player.id }, player.id, alive);
+                const shelf = playerShelf(player.name, { player: player.id }, player.id);
                 shelf.setAttribute('aria-pressed', String(player.id === players.current));
                 signs.append(shelf);
             }
@@ -84,8 +80,7 @@ export function askPlayer({ onlyName = false, back = false, scene: given = null 
         // Taking a player off the device: pick who, then say yes once more. The one who is playing cannot go.
         function showRemovable() {
             const { signs } = show({ title: 'Wer spielt nicht mehr mit?', hint: 'Du selbst bleibst hier.', back: showList, world: WALL });
-            const alive = wakened();
-            for (const player of players.list) if (canRemove(players, player.id)) signs.append(playerShelf(player.name, { remove: player.id }, player.id, alive));
+            for (const player of players.list) if (canRemove(players, player.id)) signs.append(playerShelf(player.name, { remove: player.id }, player.id));
             signs.classList.add('name-shelves');
             signs.style.setProperty('--rows', Math.max(2, Math.ceil(signs.children.length / 2)));
         }
