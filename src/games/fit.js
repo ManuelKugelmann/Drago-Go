@@ -21,8 +21,8 @@ const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver((entries
     }
 }) : null;
 
-/** A single word stays on one line, several words ("Gespräch zu zweit") on two, a sum on one if it can. smallest: px the writing may shrink to. -> does it fit */
-export function showFitted(card, text, smallest = SMALLEST) {
+/** A single word stays on one line, several words ("Gespräch zu zweit") on two, a sum on one if it can. smallest: px the writing may shrink to; inside: two lines must not be higher than the card within its padding, either. -> does it fit */
+export function showFitted(card, text, smallest = SMALLEST, { inside = false } = {}) {
     const sum = sumParts(text), label = document.createElement('span');
     const words = (sum?.map((part) => part.replaceAll(' ', HELD)) ?? text.split(' ')).map((word) => {
         const span = document.createElement('span');
@@ -31,20 +31,21 @@ export function showFitted(card, text, smallest = SMALLEST) {
     });
     label.append(...words.flatMap((span, index) => (index ? [' ', span] : [span])));
     card.replaceChildren(label);
-    const fits = sized(card, { words, sum, smallest });
-    shown.set(card, { label, words, sum, smallest, wide: card.clientWidth, high: card.clientHeight });
+    const fits = sized(card, { label, words, sum, smallest, inside });
+    shown.set(card, { label, words, sum, smallest, inside, wide: card.clientWidth, high: card.clientHeight });
     sizes?.observe(card);
     return fits;
 }
 
 // The size of the writing at which those words fit the card as it is now. -> do they fit
-function sized(card, { words, sum, smallest }) {
+function sized(card, { label, words, sum, smallest, inside }) {
     card.style.fontSize = '';
     const edge = getComputedStyle(card), room = () => card.clientWidth - parseFloat(edge.paddingLeft) - parseFloat(edge.paddingRight);
     // a word may hold spaces that do not break ("[vor dem Schlafen]."): then it is as long as a line and has to have room as one.
     // Both widths are counted in whole px: 1 px more is no word too wide, or a card as wide as its word would shrink it for nothing
     const whole = () => words.every((span) => span.getClientRects().length <= 1 && span.offsetWidth <= room() + 1);
-    const fits = () => whole() && new Set(words.map((span) => Math.round(span.getBoundingClientRect().top))).size <= LINES;
+    const low = () => !inside || label.offsetHeight <= card.clientHeight - parseFloat(edge.paddingTop) - parseFloat(edge.paddingBottom) + 1;
+    const fits = () => whole() && low() && new Set(words.map((span) => Math.round(span.getBoundingClientRect().top))).size <= LINES;
     const first = parseFloat(getComputedStyle(card).fontSize);
     if (sum) {
         const one = () => whole() && new Set(words.map((span) => span.offsetTop)).size === 1; // a stone may lie askew: its own top, not the screen's

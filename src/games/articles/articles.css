@@ -61,7 +61,7 @@
     height: auto;
     min-height: 0;
     aspect-ratio: 260 / 270;
-    padding: calc(var(--bw) * 0.04) calc(var(--bw) * 0.05) calc(var(--bw) * 0.57); /* the words stand on the two planks */
+    padding: calc(var(--bw) * 0.095) calc(var(--bw) * 0.05) calc(var(--bw) * 0.59); /* the words stand on the two planks: as high as those are in the picture */
     display: grid;
     place-items: center;
     border: 0;
@@ -79,6 +79,7 @@
     filter: var(--lit);
 }
 .game .sort-bin:nth-child(2) { --bw: min(104px, 37 * var(--vw)); }
+.game .sort-bin.wide { --bw: min(136px, 37.8 * var(--vw)); } /* for a word as long as "misunderstanding": the letters stay readable, the sign grows where it stands */
 .game .sort-bin.picked { filter: grayscale(0.8) var(--lit) brightness(0.92); }
 .game .sort-bin.right { filter: var(--lit) var(--good-rim); } /* a green rim of light says it; the letters stay dark, they are what is read */
 
