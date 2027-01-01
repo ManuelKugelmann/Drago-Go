@@ -62,7 +62,7 @@ function plain(colour) {
  *   seen(numbers)      the window has another size (hollowOn of window.js); resolves when the picture hangs
  *   doors(list)        [{ id, view: of its room (data/base.js), vista: { art, part } (vista.js), state: 'open' | 'work' | 'rock', left: share of the stones that still lie there, light: colour or null }]
  *   signs(list)        [{ id, text, cost: in stars or 0, ready: its star gleams }]: the caverns whose board and things are seen, and what is written there
- *   live(list)         [{ id, room, place: 0.., picture: canvas of dragonImage, asleep }]
+ *   live(list)         [{ id, room, place: 0.., picture: canvas of dragonImage, asleep, lies: it lies there, asleep or not, and turns to no side }]
  *   travel(ways)       who is on the way or on a visit: friend id -> { at, tall, left, grounded, picture: canvas or null (the still one), changed: there is something else on it }
  *   relief()           how far away the rock is (kit/net.js), or null as long as that is not known
  *   news()             how often something new has come to hang here: a picture arrives when it likes, and who draws only what has changed has to know
@@ -312,8 +312,8 @@ export async function createHollowScene(canvas) {
             const { at, tall } = eggIn(EGG_PLACE.room), size = (tall * VIEW.high) / VIEW.egg;
             stage.sheet('egg', { at, width: (size * VIEW.wide) / VIEW.high, height: size, below: 1 - VIEW.foot[1] / VIEW.high, picture: egg, haze: airAt(at[2]), light: light.mates });
         }
-        for (const [index, { id, room, place, picture: drawn, asleep }] of living.entries()) {
-            const way = ways.get(id), { at: [x, y, z], tall } = way ?? placeBefore(room, place), moves = still || asleep || way?.picture ? null : idling(seconds, index), size = tall / STILL.figure;
+        for (const [index, { id, room, place, picture: drawn, asleep, lies }] of living.entries()) {
+            const way = ways.get(id), { at: [x, y, z], tall } = way ?? placeBefore(room, place), moves = still || lies || way?.picture ? null : idling(seconds, index), size = tall / STILL.figure;
             const breath = still || way?.picture ? 1 : 1 + Math.sin(seconds * (asleep ? 1.2 : 2.1) + index * 1.7) * (asleep ? 0.03 : 0.016), left = way ? way.left : (place === 2) !== Boolean(moves?.turned), up = way ? 0 : (moves?.up ?? 0) * tall;
             stage.sheet(`dragon-${id}`, { at: [x, y + up, z], width: left ? -size : size, height: size * breath, below: 1 - STILL.floor, picture: way?.picture ?? drawn, haze: airAt(z), light: asleep ? light.mates : light.dragon }); // one that sleeps lies in the shade, not in the light that falls on who is awake
             if (way?.changed) stage.repaint(`dragon-${id}`);

@@ -236,7 +236,8 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
             await new Promise((next) => { setTimeout(next, 0); });
         }
     }
-    const bringIn = () => scene?.live([...stands].filter(([, one]) => one.picture).map(([id, one]) => ({ id, room: one.room, place: one.place, picture: one.picture, asleep: one.state.asleep })));
+    const liesDown = ({ state }) => optionsOf(state.resident).mood === 'sleepy'; // asleep, or dozing because it lacks something
+    const bringIn = () => scene?.live([...stands].filter(([, one]) => one.picture).map(([id, one]) => ({ id, room: one.room, place: one.place, picture: one.picture, asleep: one.state.asleep, lies: liesDown(one) })));
     function fill() {
         turn += 1;
         if (!now) return undefined;
@@ -255,7 +256,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
     }
     /** Where a dragon is seen in the scene, px as in hollowOn(); aside: how far to the right of its middle its head is, as a share of its width. */
     function placed({ room, place: at, state }) {
-        const { x, y, tall } = standsAt(now, room, at), lies = optionsOf(state.resident).mood === 'sleepy', { high, ...head } = lies ? HEAD.lies : HEAD.up, aside = at === 2 ? -head.aside : head.aside;
+        const { x, y, tall } = standsAt(now, room, at), lies = liesDown({ state }), { high, ...head } = lies ? HEAD.lies : HEAD.up, aside = at === 2 ? -head.aside : head.aside;
         return { left: x - tall / 2, top: y - tall * high, wide: tall, high: tall * high, aside, lies };
     }
     function place() {
