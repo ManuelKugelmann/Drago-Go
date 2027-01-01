@@ -47,7 +47,7 @@
 .garden-end { position: absolute; bottom: 0; height: 100%; } /* the walls to the left and right */
 .garden-end:first-child { left: 0; }
 .garden-end:last-child { right: 0; }
-.garden-front { bottom: 0; }
+.garden-front { bottom: 0; z-index: 1; } /* nearest to the eye: over the dragons, never over signs or the one that leads */
 .garden-plant { position: absolute; }
 .garden-viewport {
     position: absolute;
