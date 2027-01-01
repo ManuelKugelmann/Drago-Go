@@ -86,7 +86,7 @@ export const WHY = {
     foreignWord: '„{word}“ bedeutet „{answer}“.',
     figure: {
         Personifikation: 'Ein Ding tut etwas, das sonst Menschen tun: eine Personifikation.',
-        Vergleich: 'Zwei Dinge werden mit „wie“ verglichen: ein Vergleich.',
+        Vergleich: 'Zwei Dinge werden verglichen, mit „wie“ oder „als“: ein Vergleich.',
         Metapher: 'Ein Bild steht für etwas anderes, ganz ohne „wie“: eine Metapher.'
     },
     term: 'Merk dir „{answer}“. „{other}“ ist etwas anderes ({otherIs}).',

@@ -207,7 +207,7 @@ export const LESSONS = {
     passive: ['Aktiv: Jemand tut etwas. Passiv: Mit jemandem oder etwas geschieht etwas. Der Ball wird geworfen.', 'Passiv baut man mit werden und dem Partizip: wird gebaut, wurde gebaut, ist gebaut worden.'],
     dasDass: ['Kannst du „dieses“ oder „welches“ einsetzen? Dann schreibst du „das“. Sonst schreibst du „dass“.'],
     foreignWord: ['Such ein Wort, das du schon kennst: „Transport“ steckt auch in „transportieren“. Der Satz drumherum hilft auch.'],
-    figure: ['Ein Vergleich hat ein „wie“: stark wie ein Bär. Eine Metapher hat keines: ein Meer aus Blumen.', 'Bei der Personifikation tut ein Ding etwas, das sonst Menschen tun: Die Sonne lacht.'],
+    figure: ['Ein Vergleich sagt „wie“ oder „als“: stark wie ein Bär. Eine Metapher tut das nicht: ein Meer aus Blumen.', 'Bei der Personifikation tut ein Ding etwas, das sonst Menschen tun: Die Sonne lacht.'],
     subjunctive: ['Konjunktiv I gibt wieder, was jemand sagt: Er sagt, er sei krank.', 'Konjunktiv II sagt, was nur gedacht ist: Wenn ich Zeit hätte, käme ich. Auch Bitten klingen damit höflicher.'],
     term: ['Ein Fachbegriff bezeichnet in einem Fach etwas ganz genau. Lern ihn mit einem Beispiel.'],
     styleDevice: ['Beginnen Wörter gleich? Beginnen Sätze gleich? Stehen Gegensätze da? Wird übertrieben? Das verrät das Stilmittel.', 'Bei der Ironie ist das Gegenteil gemeint. Bei der Ellipse fehlen Teile des Satzes.',
