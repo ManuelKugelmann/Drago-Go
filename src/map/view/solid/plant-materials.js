@@ -1,7 +1,7 @@
 // What the plants of the 3D map are drawn with: pictures that turn to the eye, trees with a body, and the shadows of both.
 import { DoubleSide, ShaderMaterial, Vector4 } from 'three';
 import { CARDS, TIERS, cutOf } from '../../three/conifers.js';
-import { BARK, COMING_OUT, CROWN, CROWNS, FADE_M, LEAN, LIMBS, MASSES, STEM, STEMS, TREES, TRUNK } from '../../three/crowns.js';
+import { BARK, BOUGHS, COMING_OUT, CROWN, CROWNS, FADE_M, LEAN, LIMBS, MASSES, STEM, STEMS, TREES, TRUNK } from '../../three/crowns.js';
 import { UPRIGHT } from '../../three/eye.js';
 import { SOFT, SOFTLY } from '../../three/foliage.js';
 import { SEE_THROUGH } from '../../three/sight.js';
@@ -152,7 +152,7 @@ export function crownMaterial(sheet, side) {
                     seen = viewMatrix * vec4(foot + vec3(right * (at.x * girth + sway * at.y) * treeM, 0.0) + uprightAt(foot) * at.y * tall, 1.0);
                 } else if (n < -0.5) {
                     // a piece of the stem: twice the painted trunk, then only its bark up into the crown. Its foot comes out towards the eye, on the ground
-                    int i = int(part + 0.5) + (conifer ? 4 : 0); bool last = part > ${STEM - 1}.0 - 0.5; float small = thick * (conifer ? ${point(TRUNK.conifer)} : 1.0), wood = mix(stemHalf[i], stemHalf[i + 1], at.y) * thick;
+                    int i = int(part + 0.5) + (conifer ? 4 : 0); bool last = part > ${STEM - 1}.0 - 0.5; float small = thick * (conifer ? ${point(TRUNK.conifer)} : 1.0), wood = mix(stemHalf[i], last && !conifer && season.w > 0.5 ? ${point(BOUGHS.end)} : stemHalf[i + 1], at.y) * thick;
                     float h = mix(stemAt[i], stemAt[i + 1], at.y), wide = last ? wood : ${point(TRUNK.wide / 2)} * small;
                     vec3 place = foot + vec3((bow(h) + right * (at.x * 2.0 * wide + sway * h * h)) * treeM, h * tall);
                     if (h == 0.0) { place.xy += normalize(cameraPosition.xy - foot.xy + 0.01) * ${point(TRUNK.out)} * small * treeM; place.z = land(place.xy); }
@@ -201,17 +201,20 @@ export function crownMaterial(sheet, side) {
                     float strip = n - ${MASSES}.0, k = n - ${CROWN}.0; bool sprig = k > -0.5, limb = !sprig && strip > -0.5;
                     if (limb && strip > ${2 * LIMBS.count}.0 - 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                     // a fine card comes out of every other mass
-                    float m = sprig ? mod(2.0 * k + 1.0, ${MASSES - 1}.0) : limb ? floor(strip * 0.5 + 0.1) : n;
+                    float m = sprig ? (season.w > 0.5 && kind != ${CELLS.poplar} ? mod(k, ${LIMBS.count}.0) : mod(2.0 * k + 1.0, ${MASSES - 1}.0)) : limb ? floor(strip * 0.5 + 0.1) : n;
                     vec4 mass = masses[int((chance(61.0) < 0.5 ? form.y : form.z) * ${MASSES}.0 + m + 0.5)];
                     float turned = 6.2832 * chance(2.0), which = floor(mass.w), size = fract(mass.w) * mix(0.92, 1.12, chance(m + 3.0));
                     vec3 out_ = vec3((mat2(cos(turned), sin(turned), -sin(turned), cos(turned)) * mass.xy + (vec2(chance(m + 91.0), chance(m + 97.0)) - 0.5) * 0.05) * girth, mass.z * high);
                     float h = form.x + out_.z;
+                    // the limb that holds it: where it leaves the stem, its elbow, its tip
+                    bool held = length(mass.xy) >= ${point(LIMBS.out)} && m < ${LIMBS.count}.0 - 0.5; vec3 size3 = vec3(treeM, treeM, tall);
+                    float low = ${point(LIMBS.low)} + ${point(LIMBS.climb)} * (m + 0.8 * chance(m + 121.0) - 0.4), end = h - 0.25 * size, knee = mix(low, end, 0.42);
+                    vec3 leaves = vec3(bow(low) + right * sway * low * low, low), elbow = vec3(out_.xy * 0.52 + bow(knee) + right * sway * knee, knee), tip = vec3(out_.xy * 0.9 + bow(end) + right * sway * end * 1.4, end);
                     if (limb) {
-                        if (length(mass.xy) < ${point(LIMBS.out)}) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+                        if (!held) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
                         // in two pieces: out of the stem, over an elbow, up into its mass
-                        float low = ${point(LIMBS.low)} + ${point(LIMBS.climb)} * (m + 0.8 * chance(m + 121.0) - 0.4), end = h - 0.25 * size, knee = mix(low, end, 0.42), t = mod(strip, 2.0) + at.y;
-                        vec4 from = viewMatrix * vec4(foot + vec3((bow(low) + right * sway * low * low) * treeM, low * tall), 1.0), to = viewMatrix * vec4(foot + vec3((out_.xy * 0.9 + bow(end) + right * sway * end * 1.4) * treeM, end * tall), 1.0),
-                            mid = viewMatrix * vec4(foot + vec3((out_.xy * 0.52 + bow(knee) + right * sway * knee) * treeM, knee * tall), 1.0);
+                        float t = mod(strip, 2.0) + at.y;
+                        vec4 from = viewMatrix * vec4(foot + leaves * size3, 1.0), mid = viewMatrix * vec4(foot + elbow * size3, 1.0), to = viewMatrix * vec4(foot + tip * size3, 1.0);
                         vec2 side = across(t < 0.5 ? mid.xy - from.xy : t > 1.5 ? to.xy - mid.xy : to.xy - from.xy, treeM) * at.x * 2.0; bool first = t < 0.5;
                         // one that comes towards the eye grows out of the front of the stem, the others from behind it
                         float ahead = smoothstep(-0.1, 0.5, (mid.z - from.z) / distance(mid, from)), half_ = mix(${point(LIMBS.uneven)}, 1.08, chance(m + 111.0)) * (first ? ${point(LIMBS.foot)} * (1.0 - 0.9 * ahead) : t < 1.5 ? ${point(LIMBS.elbow)} : ${point(LIMBS.tip)});
@@ -219,14 +222,35 @@ export function crownMaterial(sheet, side) {
                         float on = clamp(side.x * half_ / ${point(STEMS[0].half[2])}, -1.0, 1.0);
                         vBall = vec3(first ? vec2(on, 0.0) : side, 1.0); vSoft.x = first ? 0.86 : 0.78;
                         cell = ${CELLS.trunk}.0; at = trunkAt(0.2 * at.x, 0.40 + 0.28 * t);
+                    } else if (season.w > 0.5) {
+                        // without leaves it is a bough on a card that lies along it, rooted in the wood
+                        vec3 root = tip, way = normalize(tip - elbow); float long_ = size * ${point(BOUGHS.held)};
+                        if (held && sprig) {
+                            root = mix(elbow, tip, k < ${LIMBS.count}.0 - 0.5 ? 0.06 : 0.52); long_ = size * ${point(BOUGHS.fine)} * near;
+                            way = normalize(way + 0.9 * (mod(k + m, 2.0) < 0.5 ? 1.0 : -1.0) * normalize(vec3(-way.y, way.x, 0.0)) + vec3(0.0, 0.0, 0.35));
+                        } else if (held) way = normalize(way + vec3(0.0, 0.0, 0.25));
+                        else {
+                            float from_ = clamp(h - ${point(BOUGHS.steep)} * length(out_.xy), ${point(BOUGHS.low)}, ${point(BOUGHS.top)});
+                            root = vec3(bow(from_) + right * sway * from_ * from_, from_);
+                            vec3 to_ = vec3(out_.xy + bow(h) + right * sway * h * 1.4, max(h, from_ + 0.12)) - root;
+                            if (sprig || m > ${MASSES}.0 - 1.5) to_.xy += 0.30 * (vec2(chance(k + 151.0), chance(k + 157.0)) - 0.5);
+                            way = normalize(to_); long_ = (length(to_) + ${point(BOUGHS.beyond)} * size) * (sprig ? 0.8 * near : 1.0);
+                        }
+                        vec4 from = viewMatrix * vec4(foot + (root - way * ${point(BOUGHS.back)}) * size3, 1.0), to = viewMatrix * vec4(foot + (root + way * long_) * size3, 1.0);
+                        // as with the limbs: one that comes towards the eye grows out of the front of the wood, the others from behind it
+                        from.z += mix(-0.02, 0.004, smoothstep(-0.1, 0.5, (to.z - from.z) / max(distance(to, from), 0.001))) * treeM;
+                        seen = mix(from, to, at.y); seen.xy += across(to.xy - from.xy, treeM) * at.x * long_ * ${point(BOUGHS.wide)} * treeM * up;
+                        vWhat = 2.0 + near; vBall = vec3(0.0, 0.0, ${point(ROUND.mass)}); vSun = 0.50 + 0.5 * ${point(ROUND.crown)} * dot(mat3(viewMatrix) * way, sunny);
+                        vSoft = vec3(0.9, 0.5 + 0.35 * way.z, sunward * smoothstep(0.3, 1.0, at.y));
+                        vLit = mix(${vec3(BOUGHS.wood)}, vLit, 0.15 + 0.85 * at.y); vDim = mix(${vec3(BOUGHS.wood)} * ${SHADE_OF}, vDim, 0.15 + 0.85 * at.y);
+                        cell = sprig ? ${CELLS.sprigs}.0 + mod(k, ${SPRIGS}.0) : ${CELLS.leaves}.0 + which;
+                        if (chance(m + 83.0) > 0.5) at.x = -at.x;
                     } else {
                         bool heart = !sprig && m > ${MASSES}.0 - 1.5;
                         // every mass moves a little on its own
                         float stir = heart ? 0.0 : 0.008 * sin(time * (1.6 + chance(m + 7.0)) + 6.2832 * chance(m + 11.0));
                         vec2 off = vec2(at.x, at.y - 0.5) * 2.0;
                         float hangs = dot(out_.xy, right) * -1.3 + (chance(m + 20.0) - 0.5) * 0.35; // the masses at the sides hang outwards
-                        // twigs grow away from the stem, and reach farther than leaves
-                        if (season.w > 0.5) { hangs = -0.9 * atan(dot(out_.xy, right), out_.z + 0.34) + (chance(m + 20.0) - 0.5) * 0.4; size *= 1.28; }
                         vec2 ball = vec2(off.x * cos(hangs) - off.y * sin(hangs), off.x * sin(hangs) + off.y * cos(hangs));
                         seen = viewMatrix * vec4(foot + vec3((out_.xy + bow(h) + right * (sway * h * 1.4 + stir)) * treeM, (h + stir * 0.7) * tall), 1.0);
                         if (sprig) {
@@ -243,7 +267,7 @@ export function crownMaterial(sheet, side) {
                         vSoft = heart ? vec3(0.40, 0.3, 0.0) : vec3(mix(0.40, 1.0, smoothstep(-0.85, 0.35, aside.y)), 0.5 + 0.35 * outward.z + 0.15 * ball.y, sunward * smoothstep(0.45, 1.05, length(aside)));
                         if (heart) vSun = 0.02;
                         // some of them are hung with fruit or petals; mirrored, every card is two
-                        cell = sprig ? ${CELLS.sprigs}.0 + mod(k, ${SPRIGS}.0) : form.w > 0.0 && season.w < 0.5 && (kind == ${CELLS.apple} || faded(kind) < 0.5) && mod(m, 2.0) < 0.5 ? (faded(kind) > 0.5 ? ${CELLS.petals}.0 : form.w) + mod(m * 0.5, ${HUNG}.0) : ${CELLS.leaves}.0 + which;
+                        cell = sprig ? ${CELLS.sprigs}.0 + mod(k, ${SPRIGS}.0) : form.w > 0.0 && (kind == ${CELLS.apple} || faded(kind) < 0.5) && mod(m, 2.0) < 0.5 ? (faded(kind) > 0.5 ? ${CELLS.petals}.0 : form.w) + mod(m * 0.5, ${HUNG}.0) : ${CELLS.leaves}.0 + which;
                         if (chance(m + 83.0) > 0.5) at.x = -at.x;
                     }
                 }

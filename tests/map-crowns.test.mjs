@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { CARDS, TIERS, cutOf } from '../src/map/three/conifers.js';
-import { COMING_OUT, CROWN, CROWNS, FINE, FORMS, LEAN, LIMBS, MASSES, STEM, STEMS, TREES, TRUNK, treeSquares } from '../src/map/three/crowns.js';
+import { BOUGHS, COMING_OUT, CROWN, CROWNS, FINE, FORMS, LEAN, LIMBS, MASSES, STEM, STEMS, TREES, TRUNK, treeSquares } from '../src/map/three/crowns.js';
+import { branches } from '../src/map/view/solid/twigs.js';
 import { STEPS } from '../src/map/quality.js';
 import { grovesOf } from '../src/map/three/plants.js';
 import { CELLS, FILES, HANGS_ON, HUNG, LEAVES, SHEET_SIDE, SPRIGS } from '../src/map/three/sheet-cells.js';
@@ -63,6 +64,27 @@ test('limbs leave the stem below the crown, to different sides, and end in their
             assert.ok(out >= LIMBS.out && 0.57 + up - 0.25 * half > last + 0.1, `${name}: a limb goes up`);
             for (const [other] of held) if (other !== around) assert.ok(Math.abs(((around - other + 540) % 360) - 180) > 70, `${name}: two limbs to the same side`);
         }
+    }
+});
+
+test('bare boughs: each begins in the wood, goes upward and reaches beyond its mass; the stem ends as thin as what goes on from it', () => {
+    const [{ at, half }] = STEMS;
+    assert.ok(BOUGHS.low > at[1] && BOUGHS.top < at.at(-1), 'on the stem, never above its end');
+    assert.ok(BOUGHS.end < half.at(-1) && BOUGHS.back > 0 && BOUGHS.back < 0.05);
+    for (const [name, form] of Object.entries(FORMS)) for (const [nth, [, out, up, size]] of form.entries()) {
+        if (nth < LIMBS.count && out >= LIMBS.out) continue; // that one begins at the tip of its limb
+        const h = 0.6 + up, from = Math.min(BOUGHS.top, Math.max(BOUGHS.low, h - BOUGHS.steep * out)), rise = Math.max(h, from + 0.12) - from;
+        assert.ok(rise > 0 && Math.atan2(rise, out) > 0.5, `${name} ${nth}: steeper than half a radian`);
+        assert.ok(Math.hypot(rise, out) + BOUGHS.beyond * size < 0.75 && BOUGHS.beyond * size > 0.04, `${name} ${nth}`);
+    }
+});
+
+test('bare boughs: drawn from the middle of the lower edge, every branch where another one is, thinner from fork to fork', () => {
+    const rows = branches(311, { x: 0.5, y: 0.995, turn: -Math.PI / 2, long: 0.3, wide: 0.046, depth: 5, forks: 2 });
+    assert.deepEqual(rows[0].from, [0.5, 0.995]);
+    for (const one of rows.slice(1)) {
+        const near = rows.filter(({ level }) => level === one.level - 1).some(({ from, to }) => Math.abs(Math.hypot(one.from[0] - from[0], one.from[1] - from[1]) + Math.hypot(one.from[0] - to[0], one.from[1] - to[1]) - Math.hypot(to[0] - from[0], to[1] - from[1])) < 1e-9);
+        assert.ok(near && one.wide < rows[0].wide);
     }
 });
 
