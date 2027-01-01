@@ -13,6 +13,7 @@ import { sizeOf } from '../unpacked.js';
 import { bedMesh, edgeMeshes, heapAt, roomOf, spotIn, turfMesh } from './bed.js';
 import { beePicture, beesAt } from './bees.js';
 import { layBuilding } from './buildings.js';
+import { BASKET_ARTS, fullBasket } from './full-basket.js';
 import { pathMesh, rowsBetween, stepped, tuftsAlong } from './ground.js';
 import { HEAPED, heapOfEarth } from './heaped.js';
 import { basketAt, fieldIn, plantsIn, sitesAt } from './layout.js';
@@ -44,7 +45,7 @@ const plantOf = ({ crop, stage }) => {
     const { high, count, art, foot } = CROPS[crop].plants;
     return { art: stage === 'sprout' ? 'farm/sprout' : art?.[stage] ?? artOf(crop, stage), high: stage === 'sprout' ? SPROUT : high[stage], count: stage === 'sprout' ? [3, 4] : count, foot: foot?.[stage] ?? 0 };
 };
-const ARTS = [...WALL_ARTS, 'farm/soil', 'farm/soil-hard', PATH.art, ...TURF, EDGE.art, 'things/basket', 'farm/can', WEED.art, 'farm/sprout', ...Object.values(BUILDS).map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit }]) => [sign, ...['leaves', 'tall', 'ripe'].map((stage) => plantOf({ crop, stage }).art)])];
+const ARTS = [...WALL_ARTS, 'farm/soil', 'farm/soil-hard', PATH.art, ...TURF, EDGE.art, ...BASKET_ARTS, 'farm/can', WEED.art, 'farm/sprout', ...Object.values(BUILDS).map(({ art }) => art), ...Object.entries(CROPS).flatMap(([crop, { fruit, sign = fruit }]) => [sign, ...['leaves', 'tall', 'ripe'].map((stage) => plantOf({ crop, stage }).art)])];
 
 /** canvas, light, lost: as for the hill; bees: whether they fly now; rubble: the kinds of data/rubble.js that still lie there; turned(): all lies anew, the window has another size. -> null where it cannot be shown, else its stand, hop, show and leave, and
  *   bed(id, look, fresh)   look: { crop, stage, grown, dry, weeds, pieces: as piecesOn() of care/crops.js } what is seen there now; fresh: it has just changed, the plants shoot up, a stone cracks or comes away
@@ -56,6 +57,7 @@ const ARTS = [...WALL_ARTS, 'farm/soil', 'farm/soil-hard', PATH.art, ...TURF, ED
  *   dragonAt(id)           where the dragon stands when it works there, px, as for stand(); null: beside the first bed, before anything is chosen
  *   go(from, to, tells)    it goes there; resolves when it has come
  *   basket()               where the basket stands, px: { x, y }
+ *   fill(berries, treats)  what is seen in it: so many berries, and ids of data/foods.js
  *   thingBox(id)           what else is there to be touched, 'well' or 'basket', on the screen, px: { x, y, width, height }
  *   seenFrom(), painted(now) */
 export async function createFarmPlace(canvas, { light, lost, rubble = [], bees = false, turned }) {
@@ -65,7 +67,7 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
     const arts = [...ARTS, ...tufts, ...litArts(light), ...rubble.flatMap((kind) => Object.values(LOOKS).map((end) => `clear/${kind}${end}`))];
     const onEarth = { dry: blend(light.place, [...light.things, 0], 0.5), wet: blend(light.place, [...light.things, 0], 0.12) }; // and by night dry earth and wet earth would look the same: what is dry is pale
     const heaps = new Map(); // earth round a foot: which piece -> its picture
-    let field = null, turf = null, at = null, laidFor = null, drawn = new Map(); // drawn: bed -> keys of its sheets
+    let field = null, turf = null, at = null, laidFor = null, drawn = new Map(), full = null; // drawn: bed -> keys of its sheets; full: the basket with what lies in it, one picture
     const place = await createHillside(canvas, { light, plants: FIELD_PLANTS, arts: [...new Set(arts)], far: farBehind('field'), shape, laid, lost });
     if (!place) return null;
     const { stage, height, picture } = place.land;
@@ -84,12 +86,15 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
         layWalls(land, field.steps);
         field.tufts.forEach((tuft, i) => land.plant(`tuft-${i}`, { ...tuft, turned: i % 2 === 1 }));
         at = { beds: new Map(BEDS.map((id, i) => [id, { ...beds[i], seed: i + 1 }])), basket: [x, land.height(x, z), z], ...placesIn(seen, [x, z]) };
-        const basket = land.picture('things/basket'), [w, h] = sizeOf(basket);
-        land.stage.sheet('basket-shadow', { at: [x + 0.05, at.basket[1], z - 0.02], width: BASKET * w / h * 1.2, height: BASKET * 0.34, below: 0.5, picture: land.shadow, onTop: true, shared: true });
-        land.stage.sheet('basket', { at: at.basket, width: (BASKET * w) / h, height: BASKET, below: 0.03, picture: basket, foot: 0.05, tufts: true, shared: true, light: light.things });
+        layBasket(land);
         for (const id of looks.keys()) lay(id);
         for (const id of sites.keys()) raise(id);
         turned();
+    }
+    function layBasket(land) {
+        const basket = full ?? land.picture('things/basket'), [w, h] = sizeOf(basket), [x, y, z] = at.basket;
+        land.stage.sheet('basket-shadow', { at: [x + 0.05, y, z - 0.02], width: BASKET * w / h * 1.2, height: BASKET * 0.34, below: 0.5, picture: land.shadow, onTop: true, shared: true });
+        land.stage.sheet('basket', { at: at.basket, width: (BASKET * w) / h, height: BASKET, below: 0.03, picture: basket, foot: 0.05, tufts: true, shared: true, light: light.things });
     }
     function placesIn(seen, basket) { const { behind, places } = sitesAt(seen, canvas.clientHeight <= LOW_PX, basket); return { behind, sites: new Map(Object.keys(BUILDS).map((id, i) => [id, places[i]])) }; }
     const turfOf = (land) => (turf ??= turfRow(TURF.map((name) => land.picture(name))));
@@ -192,6 +197,10 @@ export async function createFarmPlace(canvas, { light, lost, rubble = [], bees =
         },
         /** The dragon goes from one bed or thing to another, on foot where nothing lies before it. tells: { heads, went }, see go() of the hill */
         go(from, to, tells) { return place.go(this.dragonAt(to), { ...tells, leaps: !isOpen(standOf(from), standOf(to), [...at.beds.values()].map((bed) => roomOf(bed, bed.seed)), height) }); },
+        fill(berries, treats) {
+            full = fullBasket(picture, berries, treats);
+            layBasket(laidFor);
+        },
         basket: () => { const { x, y, unit } = place.land.pxOf(at.basket); return { x, y: y - BASKET * 0.55 * unit }; },
         /** Whether something falls or springs up now, and wants more pictures than a still field. */
         moves: () => springs.size > 0 || rising.size > 0 || poured.falls(),

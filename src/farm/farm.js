@@ -30,7 +30,7 @@ import { asSignpost, lightSigns } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { natureQuestion } from '../tasks/nature.js';
 import { heldNumbers } from '../tasks/question.js';
-import { basketLine } from './basket.js';
+import { basketLine, mostFirst } from './basket.js';
 import { showWork } from './effects.js';
 import { flatBed } from './flat.js';
 import { bubbleAt, loweredTo, MOUTH } from './bubble.js';
@@ -167,8 +167,8 @@ export async function openFarm({ friend, grade }) {
         /** The bubble hangs where its tip points at the dragon. */
         function point() {
             const wide = screen.clientWidth, bubble = parseFloat(getComputedStyle(screen).getPropertyValue('--bubble')), site = isSite(here);
-            const aside = wide > screen.clientHeight && !says.hidden && !yard.hidden;
-            const at = bubbleAt({ wide, high: screen.clientHeight, bubble: aside ? Math.min(bubble, wordsWide()) : bubble, aside, dragon: place?.dragonAt(here) ?? { x: wide / 2, y: 0, tall: 0 }, box: place?.boxOf(here ?? BEDS[0]) ?? { x: 0, width: wide } });
+            const told = wide > screen.clientHeight && !says.hidden, aside = told && !yard.hidden; // told: only said, in a wide window: no wider than its words, or they hang far from the dragon in the middle of an empty width
+            const at = bubbleAt({ wide, high: screen.clientHeight, bubble: told ? Math.min(bubble, wordsWide()) : bubble, aside, dragon: place?.dragonAt(here) ?? { x: wide / 2, y: 0, tall: 0 }, box: place?.boxOf(here ?? BEDS[0]) ?? { x: 0, width: wide } });
             screen.classList.toggle('behind', Boolean(place?.rear(here))); // what stands at the back would lie under the bubble
             if (place) screen.style.setProperty('--under', `${place.dragonAt(here).y + UNDER}px`);
             for (const [id, button] of sites) button.classList.toggle('quiet', (site || Boolean(place?.rear(here))) && id !== here); // the dragon stands before its sign
@@ -210,11 +210,16 @@ export async function openFarm({ friend, grade }) {
             chosen = null;
             say(FARM.well);
         }
+        const inBasket = () => Promise.all([load('food', START_FOOD), load('treats', {})]);
         async function tellBasket() {
             hand.stop();
             chosen = null;
-            const [food, treats] = await Promise.all([load('food', START_FOOD), load('treats', {})]);
+            const [food, treats] = await inBasket();
             if (chosen === null && !over) say(basketLine(food, treats));
+        }
+        async function fillBasket() {
+            const [food, treats] = await inBasket();
+            if (!over) place?.fill(food, mostFirst(treats));
         }
         /** What there is to do at this bed. */
         async function open(id) {
@@ -223,7 +228,7 @@ export async function openFarm({ friend, grade }) {
             chosen = id;
             if (!wants) return say(growsLine(left));
             if (wants === 'harvest') {
-                const [food, treats] = await Promise.all([load('food', START_FOOD), load('treats', {})]);
+                const [food, treats] = await inBasket();
                 if (chosen !== id || over) return;
                 if (!hasRoom(farm.beds[id].crop, { food, treats })) return say(FARM.full);
             }
@@ -284,9 +289,9 @@ export async function openFarm({ friend, grade }) {
             if (wants !== 'harvest') { if (place && wants !== 'weed') place.pour(id, wants); else showWork(screen, wants, box); show(id); return; }
             emit('farm:harvest');
             const gives = yieldOf(crop, farm.built);
-            if (gives.berries) update('food', START_FOOD, (food) => harvested(crop, { food }, farm.built).food); else if (gives.treat) update('treats', {}, (treats) => harvested(crop, { treats }, farm.built).treats);
-            else store((materials) => harvested(crop, { materials }, farm.built).materials);
-            showWork(screen, 'harvest', box, { art: CROPS[crop].fruit, many: gives.berries ?? gives.many, to: basket() });
+            const kept = gives.berries ? update('food', START_FOOD, (food) => harvested(crop, { food }, farm.built).food) : gives.treat ? update('treats', {}, (treats) => harvested(crop, { treats }, farm.built).treats)
+                : store((materials) => harvested(crop, { materials }, farm.built).materials);
+            Promise.all([kept, showWork(screen, 'harvest', box, { art: CROPS[crop].fruit, many: gives.berries ?? gives.many, to: basket() })]).then(fillBasket).catch((error) => console.warn(error)); // it is seen there when it has flown in
             show(id);
         }
         const basket = () => place?.basket() ?? { x: screen.clientWidth - 40, y: screen.clientHeight - 40 };
@@ -339,6 +344,7 @@ export async function openFarm({ friend, grade }) {
             lay();
             place?.show(() => spot.querySelector('canvas'), parseFloat(getComputedStyle(spot).getPropertyValue('--dragon-floor')) / 100 || 0.91);
             place?.painted();
+            return fillBasket().catch((error) => console.warn(error));
         }).catch((error) => { console.warn(error); goFlat(); });
         here = nextBed(farm, now()) ?? BEDS[0];
         try { live = mountDragon(spot, helps, { mood: 'happy', growth: helps.growth, ground: true, look: 'child', above: () => place?.seenFrom(), place: { name: 'meadow', much: light.thrown }, onPaint: (at) => { place?.painted(at); return place?.moves() ? 0 : QUICK_MS; } }); } catch (error) { console.warn(error); }
