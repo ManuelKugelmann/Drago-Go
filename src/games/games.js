@@ -3,8 +3,8 @@
 // art: the painted picture behind the game (public/art/), where one exists; without it the plain ground shows. A game that paints its own
 //   place over the whole window (Zahlenmauer, Wörter sortieren, Buchstaben-Brücke, Satz-Baumeister) names the painting of that place: it
 //   hangs behind the end of the round and is what a portal shows; a wide window gets the wide one (ACROSS in place.js).
-// end: a painting at the height of the eye, for a game whose board is seen from above: before it the dragon stands large, at the end of a round and when it asks about
-//   leaving. A dragon seen from the side on a ground seen from above would stand in two pictures at once.
+// end: a painting at the height of the eye, for a game whose board is seen from above, or whose picture is a wall without a floor: before it the dragon stands large, at the
+//   end of a round and when it asks about leaving. A dragon seen from the side on a ground seen from above would stand in two pictures at once, before a wall it would float.
 //   Both follow the hour, or neither: when the other one is hung up (shell.js), it does not take away the light the first one had.
 // sky: the picture has sky over its ground; a wide window, which shows only a band of it, shows the lower one (shell.css).
 // inside: a room, a cave, the page of a book: it does not follow the hour outside (hour.js).
@@ -20,7 +20,7 @@ export const GAMES = [
     { id: 'lovers', art: 'encounter-town', name: 'Verliebte Zahlen', subjects: ['math'], fromGrade: 1, load: () => import('./lovers/lovers.js') },
     { id: 'articles', art: 'sort/meadow', sky: true, name: 'Wörter sortieren', parts: 'Wörter sor|tieren', subjects: ['german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./articles/articles.js') },
     { id: 'trio', art: 'encounter-desert', name: 'Rechen-Trio', subjects: ['math'], fromGrade: 1, load: () => import('./trio/trio.js') },
-    { id: 'clock', art: 'game-clock', sky: true, name: 'Uhrenturm', parts: 'Uhren|turm', subjects: ['math'], fromGrade: 1, load: () => import('./clock/clock.js') },
+    { id: 'clock', art: 'game-clock', end: 'encounter-town', sky: true, name: 'Uhrenturm', parts: 'Uhren|turm', subjects: ['math'], fromGrade: 1, load: () => import('./clock/clock.js') },
     { id: 'gems', art: 'ground-temple', end: 'cave-mountain', inside: true, name: 'Drachensteine', parts: 'Drachen|steine', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 2, load: () => import('./gems/gems.js') },
     { id: 'pairs', art: 'game-pairs', end: 'cave-play', inside: true, name: 'Drachen-Paare', subjects: ['math', 'german', 'english', 'italian'], fromGrade: 1, fromGradeFor: { english: 3, italian: 3 }, load: () => import('./pairs/pairs.js') },
     { id: 'path', art: 'game-path', end: 'encounter-water', name: 'Zahlenweg', parts: 'Zahlen|weg', subjects: ['math'], fromGrade: 1, load: () => import('./path/path.js') },
