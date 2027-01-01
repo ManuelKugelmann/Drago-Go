@@ -1,7 +1,7 @@
 // The shaders of a dragon as a 3D form (form.js): painting, light, relief of the skin, eyes and mouth. The eyes are drawn here, not painted, so they can look and blink.
 // OWN: a dragon with a look of its own (reshape.js, tint.js), not just the form of its kind.
 import { TABLE } from '../painted/colours.js';
-import { CELLS, EAR_ROWS, MATERIALS, ROWS } from '../../data/dragonGrowths.js';
+import { CELLS, EAR_ROWS, MATERIALS, ROWS, STIFF } from '../../data/dragonGrowths.js';
 import { FOOTING } from './footing.js';
 import { PLACED } from './grown.js';
 import { DABBED, LAID } from './dabbed.js';
@@ -34,6 +34,7 @@ varying vec4 vTone;
 #endif
 attribute float rough; // how much of its skin shows, -1: a painted card, cut out by the alpha of its painting, -2: a wing, -3: a card of the sheet of all that grows on dragons
 uniform vec2 size;
+uniform vec2 hair; // how far the tips of its mane and its feathers are behind it (trail.js): radians round its body, heights up
 uniform float line, open;
 uniform vec3 eyeSpot; uniform float eyeSize;
 varying vec2 vUv;
@@ -47,6 +48,8 @@ uniform vec3 armAt[3]; // its left arm as it was painted: shoulder, elbow, wrist
 uniform vec2 lifted; // how far the left and the right one are up
 float fromBone(vec3 p, vec3 a, vec3 b) { vec3 way = b - a; return distance(p, a + way * clamp(dot(p - a, way) / dot(way, way), 0., 1.)); }`}
 ${LIPS}${SMILED}${tongue ? TONGUE_PLACED : ''}
+// Whether a card of the sheet bends: no stone, horn or scale does. at: its column and its row there
+float limp(vec2 at) { float cell = at.x + at.y * ${CELLS}.; return ${STIFF.map((cell) => `step(.5, abs(cell - ${cell}.))`).join(' * ')}; }
 void main() {
     vUv = uv; vRough = rough;
 #ifdef OWN
@@ -66,7 +69,10 @@ void main() {
 #endif
     vec3 objectNormal = normal, transformed = position + smiled(vAt) * moves_;
     ${outline ? '' : 'if (abs(rough - 2.) < .5) transformed.z *= 1. - .14 * smoothstep(.70, 1., roundSnout(vAt) / (mouthEnd.x * SHORT)); // towards its middle there, or the far corner is seen over its snout'}
-${tongue ? '    if (abs(rough - 3.) < .5) transformed = tongued(vUv, objectNormal);\n' : ''}    #include <skinbase_vertex>
+${tongue ? '    if (abs(rough - 3.) < .5) transformed = tongued(vUv, objectNormal);\n' : ''}${outline ? '' : `#ifdef OWN
+    if (rough < -2.5) transformed += (hair.x * vec3(position.z, 0., -position.x) + vec3(0., hair.y, 0.)) * made.z * made.z * limp(floor(vUv * vec2(${CELLS}., ${ROWS}.)));
+#endif
+`}    #include <skinbase_vertex>
     #include <skinnormal_vertex>
     #include <skinning_vertex>
     ${outline ? '' : `if (rough < -2.5 && transformed.y < LAID_LOW) { // a beard, or fronds: what would hang through the ground lies on it, spread away from the middle of what it grows on
