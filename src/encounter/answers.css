@@ -68,6 +68,7 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
 .encounter-choices { width: 100%; max-width: 26em; display: grid; gap: 8px; }
 /* what the child can say, in balloons beside and under each other; three rows have their room, however few it takes, so that nothing moves from task to task */
 .encounter-task > .encounter-choices { display: flex; flex-wrap: wrap; justify-content: center; align-content: start; gap: 14px 8px; min-height: 202px; }
+.encounter-task.with-sums > .encounter-choices { min-height: 246px; } /* as much as the pebbles and what is written over them: most sums are typed */
 .encounter-task > .encounter-choices[hidden] { display: none; }
 .encounter-task > .encounter-choices > .reply { min-width: 72px; max-width: 100%; padding: 8px 22px; font-size: 21px; line-height: 1.2; }
 .encounter-task > .encounter-choices.short > .reply { min-width: 88px; min-height: 64px; font-size: 26px; }
@@ -89,6 +90,7 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
     .encounter-pad button, .encounter-choices button { min-height: 52px; }
     .encounter-choices { gap: 6px; }
     .encounter-task > .encounter-choices { min-height: 160px; }
+    .encounter-task.with-sums > .encounter-choices { min-height: 220px; }
     .encounter-task > .encounter-choices.short > .reply { min-width: 72px; min-height: 56px; }
     .encounter-task > .encounter-choices.short > .is-sign { font-size: 27px; }
 }
@@ -99,6 +101,7 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
     .encounter-pad { gap: 2px 6px; }
     .encounter-pad button, .encounter-choices button { min-height: 48px; }
     .encounter-task > .encounter-choices { gap: 8px 2px; min-height: 148px; }
+    .encounter-task.with-sums > .encounter-choices { min-height: 191px; }
     .encounter-task > .encounter-choices > .reply { min-width: 60px; padding: 5px 17px; font-size: 18px; }
     .encounter-task > .encounter-choices.short > .reply { min-width: 66px; min-height: 52px; font-size: 21px; }
 }
@@ -110,6 +113,7 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
     .encounter-task { inset: auto max(24px, 30vw - 220px) max(20px, 4vh) auto; width: min(400px, 40%); padding: 0; overflow: visible; animation-name: encounter-fade; } /* on the ground beside the dragon, not before trees and walls */
     .encounter-pad { grid-template-columns: repeat(4, minmax(48px, 80px)); }
     .encounter-pad button { min-height: 70px; }
+    .encounter-task.with-sums > .encounter-choices { min-height: 280px; }
     .encounter-task > .encounter-choices > .reply { font-size: 24px; }
     .encounter-task > .encounter-choices.short > .reply { min-width: 104px; min-height: 74px; font-size: 31px; }
     .encounter .encounter-on { min-height: 60px; font-size: 23px; }
@@ -124,6 +128,8 @@ button.encounter-number.on { background: rgb(255 246 222 / 0.8); box-shadow: 0 0
     .encounter-pad button { min-height: 78px; font-size: 38px; }
     .encounter-write > button { flex-basis: 68px; min-height: 60px; font-size: 36px; }
     .encounter-choices button { min-height: 74px; font-size: 26px; }
+    .encounter-task > .encounter-choices { min-height: 250px; }
+    .encounter-task.with-sums > .encounter-choices { min-height: 324px; }
     .encounter-task > .encounter-choices > .reply { font-size: 27px; }
     .encounter-task > .encounter-choices.short > .reply { min-width: 120px; min-height: 84px; font-size: 34px; }
     .encounter .encounter-on { min-height: 64px; font-size: 25px; }

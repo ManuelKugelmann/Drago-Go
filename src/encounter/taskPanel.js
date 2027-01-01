@@ -110,6 +110,7 @@ export function createTaskPanel({ subject, grade, only = null, onAnswer }) {
             // big type only for a short sum; a sentence to read is set smaller, a long one smaller still
             question.classList.toggle('long', task.input === 'choice' || task.question.length > 14);
             question.classList.toggle('wordy', task.question.length > 36);
+            node.classList.toggle('with-sums', about === 'math');
             $('.encounter-choices').hidden = !isChoice;
             $('.encounter-pad').hidden = isChoice;
             $('.encounter-write').hidden = isChoice;
