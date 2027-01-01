@@ -43,12 +43,12 @@ export const WHY = {
     },
     // German, Gymnasium
     tense: {
-        'Präsens': 'Präsens: ich gehe. So spricht man über jetzt.',
-        'Präteritum': 'Präteritum: ich ging. So erzählt man in Geschichten von früher.',
+        'Präsens': 'Präsens: ich gehe. So sagt man, was jetzt geschieht oder immer so ist.',
+        'Präteritum': 'Präteritum: ich ging. So erzählt und berichtet man von früher.',
         Perfekt: 'Perfekt: ich bin gegangen, ich habe gelacht. „Sein“ oder „haben“ steht im Präsens.',
         Plusquamperfekt: 'Plusquamperfekt: ich war gegangen, ich hatte gelacht. „Sein“ oder „haben“ steht im Präteritum.',
         'Futur I': 'Futur I: ich werde gehen. „Werden“ steht mit dem Infinitiv.',
-        'Futur II': 'Futur II: ich werde gegangen sein, ich werde gelacht haben. Dann ist es schon vorbei.'
+        'Futur II': 'Futur II: ich werde gegangen sein. Zu „werden“ gehören das Partizip und „sein“ oder „haben“.'
     },
     wordKindMore: {
         Pronomen: '„{text}“ ist ein Pronomen: Es steht für ein Nomen oder begleitet es.',
