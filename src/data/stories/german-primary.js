@@ -9,7 +9,7 @@ export const GERMAN_PRIMARY = [
     { id: 'mo-am-see', from: 1, to: 2, place: 'encounter-water', title: 'Mo am See', pages: [
         { say: ['Mo ist ein Drache.', 'Er wohnt am See.', 'Der See ist blau.'], asks: [
             ['Wo wohnt Mo?', 1, 'am See', ['im Wald', 'im Turm', 'im Garten', 'auf dem Dach']],
-            ['Was ist Mo?', 0, 'ein Drache', ['ein Hase', 'ein Fisch', 'ein Igel', 'ein Esel']],
+            ['Was ist Mo?', 0, 'ein Drache', ['ein See', 'ein Hase', 'ein Fisch', 'ein Igel']],
             ['Welcher Satz nennt eine Farbe?', 2],
         ] },
         { say: ['Mo hat ein Boot.', 'Das Boot ist rot.', 'Mo malt eine Sonne auf das Boot.'], asks: [
@@ -18,13 +18,13 @@ export const GERMAN_PRIMARY = [
             ['Welcher Satz sagt, was Mo hat?', 0],
         ] },
         { say: ['Da ruft eine Ente.', 'Sie hat ihr Nest verloren.', 'Mo hilft ihr suchen.'], asks: [
-            ['Wer ruft?', 0, 'eine Ente', ['ein Frosch', 'ein Hund', 'eine Maus', 'ein Kind']],
+            ['Wer ruft?', 0, 'eine Ente', ['Mo', 'ein Frosch', 'ein Hund', 'eine Maus']],
             ['Was ist weg?', 1, 'das Nest', ['der Hut', 'das Boot', 'der Ball', 'die Feder']],
             ['Was macht Mo?', 2, 'Er hilft.', ['Er schläft.', 'Er lacht.', 'Er fliegt weg.', 'Er isst.']],
         ] },
         { say: ['Das Nest liegt im Schilf.', 'Die Ente ist froh.', 'Sie schenkt Mo eine Feder.'], asks: [
             ['Wo liegt das Nest?', 0, 'im Schilf', ['im Boot', 'im Sand', 'unter dem Stein', 'im Baum']],
-            ['Was bekommt Mo?', 2, 'eine Feder', ['ein Ei', 'einen Fisch', 'eine Blume', 'ein Blatt']],
+            ['Was bekommt Mo?', 2, 'eine Feder', ['das Nest', 'ein Ei', 'einen Fisch', 'eine Blume']],
             ['Welcher Satz sagt, wie es der Ente geht?', 1],
         ] },
     ] },
@@ -35,9 +35,9 @@ export const GERMAN_PRIMARY = [
             ['Welcher Satz sagt, welche Farbe alles hat?', 2],
         ] },
         { say: ['Lia baut einen Drachen aus Schnee.', 'Als Nase nimmt sie eine Möhre.', 'Die Augen sind aus Nüssen.'], asks: [
-            ['Was baut Lia?', 0, 'einen Drachen', ['ein Haus', 'eine Burg', 'einen Turm', 'einen Bären']],
-            ['Woraus sind die Augen?', 2, 'aus Nüssen', ['aus Steinen', 'aus Kohle', 'aus Knöpfen', 'aus Eis']],
-            ['Was ist die Nase?', 1, 'eine Möhre', ['ein Ast', 'ein Apfel', 'eine Birne', 'ein Stein']],
+            ['Was baut Lia?', 0, 'einen Drachen', ['eine Möhre', 'ein Haus', 'eine Burg', 'einen Bären']],
+            ['Woraus sind die Augen?', 2, 'aus Nüssen', ['aus Schnee', 'aus Steinen', 'aus Kohle', 'aus Knöpfen']],
+            ['Was ist die Nase?', 1, 'eine Möhre', ['Schnee', 'ein Ast', 'ein Apfel', 'eine Birne']],
         ] },
         { say: ['In der Nacht kommt ein Hase.', 'Er hat Hunger.', 'Am Morgen ist die Nase weg.'], asks: [
             ['Wann kommt der Hase?', 0, 'in der Nacht', ['am Mittag', 'am Morgen', 'im Sommer', 'am Abend']],
@@ -45,14 +45,14 @@ export const GERMAN_PRIMARY = [
             ['Wer hat wohl die Nase gegessen?', [0, 1, 2], 'der Hase', ['Lia', 'der Schnee', 'ein Vogel', 'niemand']],
         ] },
         { say: ['Lia lacht.', 'Sie legt noch eine Möhre in den Schnee.', '„Die ist für dich, Hase!“'], asks: [
-            ['Was legt Lia hin?', 1, 'eine Möhre', ['eine Nuss', 'einen Ball', 'einen Hut', 'ein Blatt']],
+            ['Was legt Lia hin?', 1, 'eine Möhre', ['Schnee', 'eine Nuss', 'einen Ball', 'einen Hut']],
             ['Für wen ist das Geschenk?', 2, 'für den Hasen', ['für Lia', 'für den Bären', 'für das Kind', 'für die Maus']],
             ['Welcher Satz sagt, dass Lia fröhlich ist?', 0],
         ] },
     ] },
     { id: 'im-wald', from: 1, to: 2, place: 'encounter-forest', at: [0, 0, 0, 90], sky: ['lantern', 'lantern', 'lantern', 'dark'], title: 'Die Laterne im Wald', pages: [
         { say: ['Im Wald ist es dunkel.', 'Nur eine Laterne ist hell.', 'Sie hängt an einem Ast.'], asks: [
-            ['Wie ist es im Wald?', 0, 'dunkel', ['laut', 'heiß', 'bunt', 'nass']],
+            ['Wie ist es im Wald?', 0, 'dunkel', ['hell', 'laut', 'heiß', 'nass']],
             ['Woran hängt die Laterne?', 2, 'an einem Ast', ['an der Wand', 'an einem Haus', 'am Mond', 'an einem Seil']],
             ['Welcher Satz sagt, was hell ist?', 1],
         ] },
@@ -62,14 +62,14 @@ export const GERMAN_PRIMARY = [
             ['Was macht Tom dann?', 2, 'Er bleibt stehen.', ['Er rennt weg.', 'Er singt.', 'Er schläft ein.', 'Er klettert hoch.']],
         ] },
         { say: ['Da raschelt nur ein kleiner Drache.', 'Er sucht seine Mütze.', 'Die Mütze ist grün.'], asks: [
-            ['Wer raschelt da?', 0, 'ein kleiner Drache', ['ein großer Bär', 'der Wind', 'eine Maus', 'ein Vogel']],
+            ['Wer raschelt da?', 0, 'ein kleiner Drache', ['die Mütze', 'ein großer Bär', 'der Wind', 'eine Maus']],
             ['Was sucht er?', 1, 'seine Mütze', ['seinen Schuh', 'einen Weg', 'einen Pilz', 'die Laterne']],
             ['Welcher Satz nennt eine Farbe?', 2],
         ] },
         { say: ['Tom nimmt die Laterne.', 'Zusammen suchen sie im Moos.', 'Da liegt die Mütze!', 'In der Mütze schläft eine Maus.'], asks: [
             ['Was nimmt Tom mit?', 0, 'die Laterne', ['einen Korb', 'die Mütze', 'einen Stock', 'die Maus']],
             ['Wer schläft in der Mütze?', 3, 'eine Maus', ['Tom', 'der Drache', 'ein Käfer', 'ein Vogel']],
-            ['Wo suchen sie?', 1, 'im Moos', ['im Wasser', 'im Haus', 'im Sand', 'auf dem Baum']],
+            ['Wo suchen sie?', 1, 'im Moos', ['in der Mütze', 'im Wasser', 'im Haus', 'auf dem Baum']],
         ] },
     ] },
 
@@ -85,7 +85,7 @@ export const GERMAN_PRIMARY = [
             ['Was holt Frau Berg nicht?', 1, 'eine Pumpe', ['Öl', 'Flickzeug', 'einen Lappen']],
         ] },
         { say: ['Dann klebt Knox einen Flicken auf den Reifen.', 'Aber wie kommt die Luft hinein?', 'Es gibt keine Pumpe.', 'Knox holt tief Luft und pustet. Pfffff!'], asks: [
-            ['Wie kommt Luft in den Reifen?', 3, 'Knox pustet.', ['mit der Pumpe', 'mit dem Wind', 'Frau Berg pustet.', 'gar nicht']],
+            ['Wie kommt Luft in den Reifen?', 3, 'Knox pustet.', ['Knox klebt.', 'mit der Pumpe', 'mit dem Wind', 'Frau Berg pustet.']],
             ['Was fehlt ihnen?', 2, 'eine Pumpe', ['ein Flicken', 'Öl', 'ein Lappen', 'ein Reifen']],
             ['Welcher Satz ist eine Frage?', 1],
         ] },
@@ -103,16 +103,16 @@ export const GERMAN_PRIMARY = [
         ] },
         { say: ['„Meine Geige wird nass!“, jammert die Grille.', 'Da kommt Drache Bolle vorbei.', 'Er breitet seinen Flügel aus wie einen Schirm.', 'Nun sitzt die Grille im Trockenen.'], asks: [
             ['Worüber jammert die Grille?', 0, 'über die nasse Geige', ['über den Hunger', 'über Bolle', 'über die Schnecken', 'über die Kälte']],
-            ['Was benutzt Bolle als Schirm?', 2, 'seinen Flügel', ['ein Blatt', 'seinen Schwanz', 'einen Pilz', 'einen Hut']],
+            ['Was benutzt Bolle als Schirm?', 2, 'seinen Flügel', ['eine Geige', 'ein Blatt', 'seinen Schwanz', 'einen Pilz']],
             ['Welcher Satz sagt, dass es der Grille jetzt besser geht?', 3],
         ] },
         { say: ['Zum Dank spielt die Grille ein Lied.', 'Es klingt wie Tropfen: plitsch, platsch, plitsch.', 'Ein Frosch quakt den Takt dazu.', 'Bald tanzt die ganze Wiese.'], asks: [
             ['Warum spielt die Grille?', 0, 'Sie will danke sagen.', ['Sie will üben.', 'Ihr ist kalt.', 'Der Frosch will es.', 'Sie ist allein.']],
             ['Wer macht den Takt?', 2, 'ein Frosch', ['Bolle', 'der Regen', 'die Schnecke', 'die Grille']],
-            ['Wie klingt das Lied?', 1, 'wie Tropfen', ['wie Donner', 'wie Wind', 'wie Glocken', 'wie Schritte']],
+            ['Wie klingt das Lied?', 1, 'wie Tropfen', ['wie ein Frosch', 'wie Donner', 'wie Wind', 'wie Glocken']],
         ] },
         { say: ['Vor lauter Tanzen merkt niemand, dass der Regen aufhört.', 'Über dem Wald steht ein Regenbogen.', 'Die Grille schaut nach oben und ist fast traurig.', '„Morgen darf es gern wieder regnen“, sagt sie.'], asks: [
-            ['Was steht über dem Wald?', 1, 'ein Regenbogen', ['der Mond', 'eine Wolke', 'ein Stern', 'ein Drache']],
+            ['Was steht über dem Wald?', 1, 'ein Regenbogen', ['der Regen', 'der Mond', 'eine Wolke', 'ein Stern']],
             ['Was wünscht sich die Grille am Ende?', 3, 'neuen Regen', ['Sonne', 'eine neue Geige', 'einen Schirm', 'Schnee']],
             ['Warum merkt niemand, dass der Regen aufhört?', 0, 'Alle tanzen gerade.', ['Alle schlafen.', 'Es ist draußen viel zu dunkel.', 'Alle suchen im Wald nach Pilzen.', 'Es schneit.']],
         ] },
@@ -130,8 +130,8 @@ export const GERMAN_PRIMARY = [
         ] },
         { say: ['Ida kocht Tee aus Salbei und Honig.', 'Sie stellt den Becher an den Rand der Schlucht.', 'Am nächsten Tag ist der Becher leer.', 'Daneben liegt ein glatter weißer Stein.'], asks: [
             ['Was ist im Tee?', 0, 'Salbei und Honig', ['Milch und Zucker', 'Minze und Eis', 'Beeren und Honig', 'Salbei und Salz']],
-            ['Was liegt neben dem Becher?', 3, 'ein Stein', ['ein Brief', 'eine Feder', 'eine Blume', 'ein Löffel']],
-            ['Woran merkt Ida, dass jemand getrunken hat?', 2, 'Der Becher ist leer.', ['Der Tee ist kalt.', 'Der Stein ist weg.', 'Sie hört es.', 'Der Becher ist kaputt.']],
+            ['Was liegt neben dem Becher?', 3, 'ein Stein', ['Honig', 'ein Brief', 'eine Feder', 'eine Blume']],
+            ['Woran merkt Ida, dass jemand getrunken hat?', 2, 'Der Becher ist leer.', ['Der Becher ist glatt.', 'Der Tee ist kalt.', 'Der Stein ist weg.', 'Sie hört es.']],
         ] },
         { say: ['Ida nimmt den leeren Teebecher und ruft vorsichtig: „Hallo!“', '„Hallo!“, ruft der Berg, klar wie eine Glocke.', 'Und dann ruft er noch etwas, das Ida gar nicht gerufen hat.', '„Danke!“'], asks: [
             ['Wie klingt der Berg jetzt?', 1, 'wie eine Glocke', ['heiser', 'wie ein Bär', 'traurig', 'wie Donner']],
@@ -254,18 +254,18 @@ export const GERMAN_PRIMARY = [
     { id: 'lu-und-wind', from: 1, to: 2, place: 'encounter-field', title: 'Lu und der Wind', pages: [
         { say: ['Lu ist ein kleiner Drache.', 'Er sitzt auf dem Zaun.', 'Der Wind ist stark.'], asks: [
             ['Wo sitzt Lu?', 1, 'auf dem Zaun', ['auf dem Dach', 'im Gras', 'im Nest', 'auf dem Stein']],
-            ['Wie ist der Wind?', 2, 'stark', ['müde', 'leise', 'nass', 'bunt']],
+            ['Wie ist der Wind?', 2, 'stark', ['klein', 'müde', 'leise', 'nass']],
             ['Welcher Satz sagt, wer Lu ist?', 0],
         ] },
         { say: ['Lu hat einen roten Hut.', 'Der Wind nimmt den Hut mit.', 'Der Hut fliegt über das Feld.'], asks: [
             ['Welche Farbe hat der Hut?', 0, 'rot', ['blau', 'grün', 'gelb', 'weiß']],
-            ['Wer nimmt den Hut mit?', 1, 'der Wind', ['ein Vogel', 'ein Hund', 'ein Kind', 'der Regen']],
+            ['Wer nimmt den Hut mit?', 1, 'der Wind', ['Lu', 'ein Vogel', 'ein Hund', 'der Regen']],
             ['Welcher Satz sagt, wohin der Hut fliegt?', 2],
         ] },
         { say: ['Lu rennt hinterher.', 'Am Bach hüpft ein Frosch.', 'Er trägt den Hut auf dem Kopf.'], asks: [
             ['Wo trägt der Frosch den Hut?', 2, 'auf dem Kopf', ['auf dem Rücken', 'am Fuß', 'im Maul', 'in der Hand']],
-            ['Wo ist der Frosch?', 1, 'am Bach', ['im Haus', 'auf dem Baum', 'am Zaun', 'im Wald']],
-            ['Was macht Lu?', 0, 'Er rennt.', ['Er schläft.', 'Er singt.', 'Er weint.', 'Er isst.']],
+            ['Wo ist der Frosch?', 1, 'am Bach', ['auf dem Kopf', 'im Haus', 'auf dem Baum', 'am Zaun']],
+            ['Was macht Lu?', 0, 'Er rennt.', ['Er hüpft.', 'Er schläft.', 'Er singt.', 'Er weint.']],
         ] },
         { say: ['Der Hut passt dem Frosch gut.', 'Da lacht Lu.', 'Er schenkt ihm den Hut.', 'Morgen kommt Lu wieder.'], asks: [
             ['Was schenkt Lu dem Frosch?', 2, 'den Hut', ['einen Ball', 'eine Blume', 'ein Blatt', 'ein Boot']],

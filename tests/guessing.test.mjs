@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LANGUAGE_BY_GRADE, MATHS_BY_GRADE } from '../src/data/curriculum.js';
 import { NATURE } from '../src/data/nature.js';
-import { storiesFor } from '../src/games/story/rules.js';
+import { newRound as newStory, standsOn, storiesFor } from '../src/games/story/rules.js';
 import { newTask } from '../src/tasks/tasks.js';
 import { seeded } from './seeded.mjs';
 
@@ -57,4 +57,20 @@ test('stories and questions about nature: the longest answer is not the right on
     }
     for (const [work, bands] of Object.entries(NATURE)) for (const questions of Object.values(bands)) for (const [, right, wrong] of questions) put(work, right, wrong);
     for (const [name, longest] of Object.entries(rows)) if (longest.length >= 20) assert.ok(longest.filter(Boolean).length / longest.length < 0.6, `${name}: ${longest.filter(Boolean).length} of ${longest.length}`);
+});
+
+test('stories: the answer that can be found on the page is not the right one most of the time', () => {
+    // What is asked stands on the page, so the right answer does. Where no wrong one does, whoever looks which answer's words are there needs no question;
+    // so one wrong answer of a row is taken from the same page wherever the page has something of that kind, and it is always on offer (story/rules.js question()).
+    const found = [];
+    for (const subject of ['german', 'english', 'italian']) for (let grade = 1; grade <= 13; grade++) {
+        let asked = 0, right = 0;
+        for (let round = 0; round < 150; round++) for (const { say, asks } of newStory({ subject, grade, random: seeded(round * 17 + grade) }).pages) for (const ask of asks.filter(({ tap }) => !tap)) {
+            const there = ask.answers.filter((one) => standsOn(say, one));
+            asked++;
+            right += there.length ? there.includes(ask.right) / there.length : 1 / ask.answers.length;
+        }
+        if (right / asked >= MOST) found.push(`${subject} ${grade}: right in ${Math.round((100 * right) / asked)} of 100`);
+    }
+    assert.deepEqual(found, []);
 });

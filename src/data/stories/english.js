@@ -3,8 +3,8 @@
 export const ENGLISH = [
     { id: 'pip', from: 3, to: 5, place: 'encounter-meadow', title: 'Pip and the Apple', pages: [
         { say: ['This is Pip.', 'Pip is a small green dragon.', 'He is hungry.'], asks: [
-            ['What colour is Pip?', 1, 'green', ['red', 'blue', 'yellow', 'black']],
-            ['How does Pip feel?', 2, 'hungry', ['happy', 'tired', 'cold', 'sad']],
+            ['What colour is Pip?', 1, 'green', ['small', 'red', 'blue', 'yellow']],
+            ['How does Pip feel?', 2, 'hungry', ['green', 'happy', 'tired', 'sad']],
             ['Which sentence says that Pip is not big?', 1],
         ] },
         { say: ['There is an apple in the tree.', 'The apple is red.', 'But the tree is very tall.', 'Pip can’t fly.'], asks: [
@@ -19,19 +19,19 @@ export const ENGLISH = [
         ] },
         { say: ['The apple falls down.', 'Pip cuts it into two parts.', 'One part is for Pip.', 'One part is for the bird.'], asks: [
             ['How many parts are there?', 1, 'two', ['one', 'three', 'four', 'ten']],
-            ['Who gets the other part?', 3, 'the bird', ['the tree', 'the cat', 'nobody', 'a friend at school']],
+            ['Who gets the other part?', 3, 'the bird', ['the apple', 'the tree', 'nobody', 'a friend at school']],
             ['What is Pip like?', [2, 3], 'He is nice.', ['He is angry.', 'He is old.', 'He is scary.']],
         ] },
     ] },
     { id: 'rain-school', from: 3, to: 5, place: 'encounter-town', sky: ['rain', 'rain', 'rain', 'rain'], title: 'The Yellow Umbrella', pages: [
         { say: ['It is Monday morning.', 'It is raining.', 'Ella has got a yellow umbrella.', 'She goes to school.'], asks: [
-            ['What day is it?', 0, 'Monday', ['Sunday', 'Friday', 'Saturday', 'Wednesday']],
-            ['What is the weather like?', 1, 'It is raining.', ['It is sunny.', 'It is snowing.', 'It is windy.']],
+            ['What day is it?', 0, 'Monday', ['morning', 'Sunday', 'Friday', 'Saturday']],
+            ['What is the weather like?', 1, 'It is raining.', ['It is Monday.', 'It is sunny.', 'It is snowing.']],
             ['What has Ella got?', 2, 'an umbrella', ['a bike', 'a hat', 'a dog', 'a book']],
         ] },
         { say: ['At the bus stop there is a little dragon.', 'He is wet and cold.', 'He has got no umbrella.', '“Come here!” says Ella.'], asks: [
             ['Where is the dragon?', 0, 'at the bus stop', ['at school', 'on the bus', 'in the park', 'at home']],
-            ['How does the dragon feel?', 1, 'cold', ['hot', 'hungry', 'happy', 'angry']],
+            ['How does the dragon feel?', 1, 'cold', ['little', 'hot', 'hungry', 'happy']],
             ['Which sentence says why he is wet?', 2],
         ] },
         { say: ['Now they walk together.', 'The dragon breathes a little fire.', 'It is warm under the umbrella.', 'Ella’s hands are not cold any more.'], asks: [
@@ -119,19 +119,19 @@ export const ENGLISH = [
             ['Which sentence says that the night is coming?', 3],
         ] },
         { say: ['Tom hears a noise.', '“What is that?” he asks.', 'Two green eyes look into the tent.', 'Mia takes the torch.'], asks: [
-            ['What does Tom hear?', 0, 'a noise', ['a song', 'a bell', 'a dog', 'the rain']],
+            ['What does Tom hear?', 0, 'a noise', ['the torch', 'a song', 'a bell', 'a dog']],
             ['What does Mia take?', 3, 'the torch', ['the tent', 'a book', 'an apple', 'her shoes']],
             ['How many eyes are there?', 2, 'two', ['one', 'three', 'four', 'eight']],
             ['Which sentence is a question?', 1],
         ] },
         { say: ['It is a little dragon!', 'He is cold and hungry.', 'Mia gives him her blanket.', 'Tom gives him a sandwich.'], asks: [
             ['What is the dragon like?', 0, 'He is little.', ['He is big.', 'He is loud.', 'He is fast.']],
-            ['What does Tom give the dragon?', 3, 'a sandwich', ['a blanket', 'an apple', 'some milk', 'a torch']],
-            ['Why does Mia give him a blanket?', [1, 2], 'He is cold.', ['He is big.', 'He is angry.', 'He is green.', 'He is old.']],
+            ['What does Tom give the dragon?', 3, 'a sandwich', ['her blanket', 'an apple', 'some milk', 'a torch']],
+            ['Why does Mia give him a blanket?', [1, 2], 'He is cold.', ['He is hungry.', 'He is angry.', 'He is green.', 'He is old.']],
         ] },
         { say: ['They all sleep in the tent.', 'In the morning the dragon is not there.', 'But there is a green stone on the blanket.', 'It is still warm.'], asks: [
             ['Where do they sleep?', 0, 'in the tent', ['in the house', 'under a tree', 'in the car', 'on the stone']],
-            ['What is on the blanket?', 2, 'a stone', ['an egg', 'a letter', 'a sandwich', 'a flower']],
+            ['What is on the blanket?', 2, 'a stone', ['the dragon', 'an egg', 'a letter', 'a sandwich']],
             ['Which sentence says that something is not cold?', 3],
         ] },
     ] },
@@ -159,22 +159,22 @@ export const ENGLISH = [
     ] },
     { id: 'cold-egg', from: 3, to: 5, place: 'base/view-nests', title: 'The Cold Egg', pages: [
         { say: ['Sam is a dragon.', 'He has got a nest in a big cave.', 'There is an egg in the nest.', 'It is white and brown.'], asks: [
-            ['Where is the nest?', 1, 'in a cave', ['in a tree', 'in the garden', 'at school', 'under the bed']],
-            ['What is in the nest?', 2, 'an egg', ['a cat', 'a ball', 'a bird', 'an apple']],
+            ['Where is the nest?', 1, 'in a cave', ['in an egg', 'in a tree', 'in the garden', 'at school']],
+            ['What is in the nest?', 2, 'an egg', ['a big cave', 'a cat', 'a ball', 'a bird']],
             ['Which sentence tells you the colours?', 3],
         ] },
         { say: ['It is cold today.', 'Sam puts a blanket on the egg.', 'He sings a song.', 'But the egg is still cold.'], asks: [
-            ['What does Sam put on the egg?', 1, 'a blanket', ['a hat', 'a stone', 'snow', 'a book']],
+            ['What does Sam put on the egg?', 1, 'a blanket', ['a song', 'a hat', 'a stone', 'snow']],
             ['What does Sam do?', 2, 'He sings.', ['He sleeps.', 'He eats.', 'He runs away.', 'He reads.']],
             ['Which sentence says that the egg is not warm?', 3],
         ] },
         { say: ['Sam has got an idea.', 'He sits down next to the egg.', 'His tummy is very warm.', 'Listen! Knock, knock!'], asks: [
             ['Where does Sam sit?', 1, 'next to the egg', ['behind the door', 'in the water', 'on a chair', 'under a tree']],
-            ['What is warm?', 2, 'his tummy', ['the blanket', 'the cave', 'his nose', 'the song']],
+            ['What is warm?', 2, 'his tummy', ['an idea', 'the blanket', 'the cave', 'his nose']],
             ['Which sentence tells you about a sound?', 3],
         ] },
         { say: ['The egg breaks.', 'Two green eyes look at Sam.', '“Hello, little one,” he says.', '“Mum?” asks the baby dragon.'], asks: [
-            ['What colour are the eyes?', 1, 'green', ['blue', 'brown', 'yellow', 'red']],
+            ['What colour are the eyes?', 1, 'green', ['little', 'blue', 'brown', 'yellow']],
             ['Who says hello?', 2, 'Sam', ['the baby dragon', 'a friend', 'the egg', 'nobody']],
             ['What does the baby think?', 3, 'Sam is its mum.', ['Sam is hungry.', 'Sam is very old.', 'Sam is a bird.', 'Sam is its brother.']],
         ] },
@@ -191,12 +191,12 @@ export const ENGLISH = [
             ['Which sentence tells you how they feel?', 3],
         ] },
         { say: ['Then they make a dragon out of snow.', 'It has got a long tail and wings.', 'Its eyes are two black stones.', '“It needs a horn,” says Tom.'], asks: [
-            ['What do they make?', 0, 'a snow dragon', ['a snowman', 'a house', 'a snowball', 'a cake']],
-            ['What are the eyes?', 2, 'stones', ['carrots', 'apples', 'buttons', 'balls']],
+            ['What do they make?', 0, 'a snow dragon', ['two black stones', 'a snowman', 'a house', 'a snowball']],
+            ['What are the eyes?', 2, 'stones', ['wings', 'carrots', 'apples', 'buttons']],
             ['Which sentence says that something is missing?', 3],
         ] },
         { say: ['Amy has got a carrot in her bag.', 'Now the dragon has got an orange horn.', 'And what else is in the bag?', 'Tom’s gloves!'], asks: [
-            ['What is the horn?', [0, 1], 'a carrot', ['a stone', 'a banana', 'a stick', 'a pencil']],
+            ['What is the horn?', [0, 1], 'a carrot', ['Tom’s gloves', 'a stone', 'a banana', 'a stick']],
             ['What colour is the horn?', 1, 'orange', ['red', 'black', 'white', 'brown']],
             ['Where are the gloves?', [2, 3], 'in Amy’s bag', ['on the hill', 'in the house', 'in the snow', 'on the sledge']],
         ] },

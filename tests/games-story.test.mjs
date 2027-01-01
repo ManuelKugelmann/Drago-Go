@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { STORIES } from '../src/data/stories.js';
 import { GAMES } from '../src/games/games.js';
-import { EACH, NEEDED, isRight, isWon, newRound, storiesFor } from '../src/games/story/rules.js';
+import { EACH, NEEDED, isRight, isWon, newRound, standsOn, storiesFor } from '../src/games/story/rules.js';
 import { createFresh } from '../src/games/fresh.js';
 import { sentencesOf } from '../src/voice/reading.js';
 
@@ -71,6 +71,24 @@ test('a round: eight questions, two to five answers, the right one among them', 
     }
     assert.equal(isWon(NEEDED), true);
     assert.equal(isWon(NEEDED - 1), false);
+});
+
+test('a wrong answer that can be found on the page is always on offer', () => {
+    const say = ['Seit drei Tagen regnet es.', 'Die Grille sitzt unter einem Blatt.'];
+    assert.ok(standsOn(say, 'drei Tage') && standsOn(say, 'die Grille') && standsOn(say, 'Ein Blatt.'), 'word by word, endings and capitals aside');
+    assert.ok(!standsOn(say, 'zwei Tage') && !standsOn(say, 'der Grill') && !standsOn(say, 'Tag drei Wochen'));
+    let rows = 0;
+    for (const { subject, story } of all) for (let seed = 1; seed <= 12; seed++) {
+        const round = newRound({ subject, grade: story.from, random: dice(seed * 31 + story.from), fresh: { one: () => story, take: (random, list, many) => list.slice(0, many) } });
+        round.pages.forEach(({ say: told, asks }, number) => asks.forEach((ask) => {
+            if (ask.tap) return;
+            const wrong = story.pages[number].asks.find((row) => row[0] === ask.ask)[3].filter((one) => standsOn(told, one));
+            if (!wrong.length) return;
+            rows++;
+            assert.ok(ask.answers.some((one) => wrong.includes(one)), `${story.id}: ${ask.ask} ${ask.answers.join(' | ')}`);
+        }));
+    }
+    assert.ok(rows > 300, rows);
 });
 
 test('the same story does not come twice in a row, and when it comes again it asks something else', () => {
