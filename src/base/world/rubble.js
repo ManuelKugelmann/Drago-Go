@@ -134,6 +134,8 @@ export function createRubble({ node, stage, colours = null, onPick }) {
         boxOf,
         spotOf: (id) => (shown.has(id) ? spotOf(shown.get(id)) : null),
         /** What nobody walks through. */
+        /** The other pieces that still lie there, as things somebody may stand behind: [{ at, tall, wide: as a share of that }]. */
+        heaps: (but) => [...shown].filter(([id, one]) => one.spot && id !== but && one.state !== 'gone').map(([, { spot }]) => ({ at: spot.at, tall: spot.high, wide: spot.width / spot.high })),
         solids: (but = null) => [...shown].filter(([id, one]) => one.spot && id !== but && one.state !== 'gone').map(([, { spot }]) => solidOf(spot)),
         buttonOf: (id) => shown.get(id)?.button ?? null,
         first: () => [...shown.values()].find((one) => one.state !== 'gone')?.button ?? null,

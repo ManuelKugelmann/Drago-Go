@@ -32,10 +32,10 @@ export function createDigger({ node, stage, friend, look, from, quiet, onSeen })
     const outOfSight = () => { const { x, height } = stage.seen({ at, tall: high }, null), half = (height * long) / tall / 2; return x + half < 0 || x - half > node.clientWidth; };
 
     return {
-        /** Beside a piece (pieceIn of room.js), where it is seen well, behind nothing that stands in the room, and none of its mates stands behind or before it; resolves when it is there. */
-        goTo(piece, others, mates) {
+        /** Beside a piece (pieceIn of room.js), where it is seen well, behind nothing that stands in the room, none of the other pieces (heaps: { at, tall, wide } of them), and none of its mates stands behind or before it; resolves when it is there. */
+        goTo(piece, others, mates, heaps) {
             const there = mates.map((mate) => stage.seen(mate, INSIDE)), crowded = (at) => Math.max(0, ...there.map((mate) => sharedBy(stage.seen({ at, tall }, INSIDE), mate, long / tall)));
-            const things = standing(stage.stands), covered = (at) => coveredBy(stage.seen({ at, tall }, INSIDE), things.filter((thing) => thing.at[2] > at[2]).map((thing) => stage.seen(thing, INSIDE)), long / tall, 2 * THICK);
+            const things = [...standing(stage.stands), ...heaps], covered = (at) => coveredBy(stage.seen({ at, tall }, INSIDE), things.filter((thing) => thing.at[2] > at[2]).map((thing) => ({ ...stage.seen(thing, INSIDE), wide: thing.wide })), long / tall, 2 * THICK);
             const { at: spot, side } = besideOf(piece, long, tall, [...others, ...bodiesOf(stage.stands)], (at) => stage.unseen(at, long, tall) + covered(at) + CROWDED * crowded(at));
             return this.goAt(spot, side);
         },
