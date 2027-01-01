@@ -53,14 +53,14 @@ export const GARDEN_NATURE = {
     pond: {
         primary: [
             ['Wer atmet unter Wasser?', 'der Fisch', ['die Ente', 'der Schwan', 'der Biber'], 'Er hat Kiemen. Die anderen müssen zum Luftholen auftauchen.'],
-            ['Was hat die Ente zwischen den Zehen?', 'Schwimmhäute', ['Federn', 'Haare', 'Schuppen'], 'Damit paddelt sie wie mit Flossen.'],
+            ['Was hat die Ente zwischen den Zehen?', 'Schwimmhäute', ['Federn', 'Haare', 'kleine Saugnäpfe'], 'Damit paddelt sie wie mit Flossen.'],
             ['Welche Pflanze wächst im Teich?', 'die Seerose', ['die Sonnenblume', 'der Klee', 'die Tulpe'], 'Ihre Blätter schwimmen oben, die Wurzeln stecken im Schlamm.'],
-            ['Was frisst der Frosch?', 'Fliegen', ['Gras', 'Äpfel', 'Brot'], 'Er fängt sie mit seiner klebrigen Zunge.'],
-            ['Wie heißt das Kind vom Frosch?', 'die Kaulquappe', ['das Küken', 'das Kalb', 'das Fohlen'], 'Sie hat einen Schwanz und lebt nur im Wasser.'],
-            ['Welches Tier trägt sein Haus auf dem Rücken?', 'die Teichschnecke', ['der Frosch', 'die Ente', 'die Libelle'], 'Bei Gefahr zieht sie sich ganz hinein.'],
+            ['Was frisst der Frosch?', 'Fliegen', ['Gras', 'Seerosen', 'Brot'], 'Er fängt sie mit seiner klebrigen Zunge.'],
+            ['Wie heißt das Kind vom Frosch?', 'die Kaulquappe', ['das Küken', 'das Kalb', 'der Wasserläufer'], 'Sie hat einen Schwanz und lebt nur im Wasser.'],
+            ['Welches Tier trägt sein Haus auf dem Rücken?', 'die Teichschnecke', ['der Frosch', 'die Ente', 'die Wasserfledermaus'], 'Bei Gefahr zieht sie sich ganz hinein.'],
             ['Wo brütet die Ente?', 'im Nest am Ufer', ['am Grund vom Teich', 'im tiefen Wasser', 'unter dem Eis'], 'Sie versteckt ihr Nest gern im hohen Gras.'],
             ['Was hat ein Fisch auf der Haut?', 'Schuppen', ['Federn', 'Fell', 'Borsten'], 'Sie schützen ihn wie viele kleine Schilde.'],
-            ['Was sucht der Storch am Teich?', 'Frösche', ['Äpfel', 'Honig', 'Nüsse'], 'Er frisst auch Mäuse, Würmer und große Insekten.'],
+            ['Was sucht der Storch am Teich?', 'Frösche', ['Äpfel', 'Honig', 'Seerosen'], 'Er frisst auch Mäuse, Würmer und große Insekten.'],
             ['Wer hat vier Flügel und jagt über dem Wasser?', 'die Libelle', ['die Fledermaus', 'die Schwalbe', 'der Reiher'], 'Als Larve hat sie lange im Wasser gelebt.'],
         ],
         middle: [
@@ -77,14 +77,14 @@ export const GARDEN_NATURE = {
         ],
         five: [
             ['Was fressen junge Kaulquappen?', 'Algen', ['Fliegen', 'Fische', 'Frösche'], 'Sie raspeln sie von Steinen ab. Erst der Frosch jagt Insekten.'],
-            ['Wer macht im Teich Sauerstoff?', 'die Wasserpflanzen', ['die Fische', 'die Steine', 'der Schlamm'], 'Bei Licht betreiben sie Fotosynthese.'],
+            ['Wer macht im Teich Sauerstoff?', 'die Wasserpflanzen', ['die Fische', 'die Steine', 'der Schlamm am Grund'], 'Bei Licht betreiben sie Fotosynthese.'],
             ['Womit weist man Sauerstoff nach?', 'mit einem glimmenden Span', ['mit Kalkwasser', 'mit Zucker', 'mit einem Magneten'], 'Er flammt auf. Kalkwasser zeigt Kohlenstoffdioxid.'],
             ['Was passiert, wenn viel Dünger in den Teich kommt?', 'Algen wuchern.', ['Er gefriert.', 'Er wird klar.', 'Er wird salzig.'], 'Sterben sie ab, fehlt den Fischen bald der Sauerstoff.'],
             ['Bei welcher Temperatur ist Wasser am dichtesten?', 'bei etwa 4 °C', ['bei 0 °C', 'bei 20 °C', 'bei 100 °C'], 'Dieses Wasser sinkt zum Grund. Darum friert der Teich von oben zu.'],
             ['Wie trennst du Schlamm und Wasser am einfachsten?', 'warten und abgießen', ['kräftig umrühren', 'Salz dazugeben', 'Luft hineinblasen'], 'Der Schlamm setzt sich unten ab. Das heißt Sedimentieren.'],
-            ['Was ist ein Teich mit allen Lebewesen darin?', 'ein Ökosystem', ['ein Organ', 'eine Zelle', 'eine Art'], 'Lebensraum und Lebewesen gehören darin zusammen.'],
+            ['Was ist ein Teich mit allen Lebewesen darin?', 'ein Ökosystem', ['ein Organ', 'eine Zelle', 'eine Nahrungskette'], 'Lebensraum und Lebewesen gehören darin zusammen.'],
             ['Wer steht im Teich am Anfang der Nahrungskette?', 'die Algen', ['die Wasserflöhe', 'der Hecht', 'der Reiher'], 'Sie sind Erzeuger: Mit Licht bauen sie ihre Nährstoffe selbst auf.'],
-            ['Welches Organ lässt viele Fische schweben?', 'die Schwimmblase', ['die Leber', 'die Kiemen', 'der Magen'], 'Je nachdem, wie viel Gas darin ist, steigt oder sinkt der Fisch.'],
+            ['Welches Organ lässt viele Fische schweben?', 'die Schwimmblase', ['die Leber', 'die Schwanzflosse', 'der Magen'], 'Je nachdem, wie viel Gas darin ist, steigt oder sinkt der Fisch.'],
             ['Zu welcher Gruppe gehört der Teichmolch?', 'zu den Amphibien', ['zu den Reptilien', 'zu den Fischen', 'zu den Säugetieren'], 'Er lebt als Larve im Wasser und später auch an Land.'],
         ],
         older: [

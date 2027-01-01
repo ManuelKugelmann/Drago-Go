@@ -56,7 +56,7 @@ test('stories and questions about nature: the longest answer is not the right on
         for (const { from, pages = [] } of told.values()) for (const { asks } of pages) for (const [, , right, wrong] of asks) if (right !== undefined) put(`${subject} ${from}`, right, wrong);
     }
     for (const [work, bands] of Object.entries(NATURE)) for (const questions of Object.values(bands)) for (const [, right, wrong] of questions) put(work, right, wrong);
-    for (const [name, longest] of Object.entries(rows)) if (longest.length >= 20) assert.ok(longest.filter(Boolean).length / longest.length < 0.6, `${name}: ${longest.filter(Boolean).length} of ${longest.length}`);
+    for (const [name, longest] of Object.entries(rows)) if (longest.length >= 20) assert.ok(longest.filter(Boolean).length / longest.length < 0.42, `${name}: ${longest.filter(Boolean).length} of ${longest.length}`);
 });
 
 test('stories: the answer that can be found on the page is not the right one most of the time', () => {
