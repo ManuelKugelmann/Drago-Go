@@ -2,6 +2,7 @@
 import { element } from '../base/dom.js';
 import { thingPicture } from '../clear/material.js';
 import { MARKET, WEIGHED } from '../data/market.js';
+import { reply } from '../kit/reply.js';
 import { createScales, fill } from '../kit/scales.js';
 import { MOST_LAID, laidText, tiltOf, weightName } from './weights.js';
 
@@ -25,6 +26,7 @@ export function createBalance({ level, onLay, onDone }) {
         button.addEventListener('click', () => { if (now.open && now.laid.length < MOST_LAID) change([...now.laid, one]); });
         return button;
     }));
+    reply(done);
     done.addEventListener('click', () => { if (now.open && now.laid.length) onDone(now.laid); });
     box.append(scales.node);
     node.append(box, said, row, done);

@@ -106,20 +106,9 @@
     justify-self: end;
 }
 
-.photo .photo-controls .photo-shutter {
-    grid-column: 2;
-    display: grid;
-    place-content: center;
-    width: 72px;
-    height: 72px;
-    min-height: 72px;
-    padding: 0;
-    border: 0 solid transparent;
-    border-image: url(/art/kit/main.webp) 110 fill / 36px / 2px;
-    background: var(--accent) padding-box;
-    font-size: 34px;
-    line-height: 1;
-}
+/* the camera stands there itself and is what one taps to take the picture */
+.photo .photo-controls .photo-shutter { grid-column: 2; display: grid; place-items: center; width: 84px; height: 76px; min-height: 76px; padding: 0; border: 0; border-image: none; border-radius: 12px; background: none; box-shadow: none; font-size: 56px; line-height: 1; }
+.photo-shutter img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 2px rgb(30 20 12 / 0.45)); }
 
 /* the finished picture, a print lying before the place it was taken in */
 .photo-result {
@@ -131,7 +120,7 @@
     align-items: center;
     justify-content: center;
     gap: 14px;
-    padding: 16px;
+    padding: 16px 6px;
     background: rgb(44 32 23 / 0.62);
 }
 .photo:has(.photo-result) > :is(.photo-header, .photo-say, .photo-tools) { visibility: hidden; }
@@ -152,20 +141,10 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 10px;
+    gap: 14px;
 }
 
-.photo .photo-save {
-    display: inline-flex;
-    align-items: center;
-    background: var(--under-main) padding-box;
-    color: var(--accent-text, #2a1a00);
-    font-family: var(--lettering);
-    font-weight: 700;
-    text-decoration: none;
-    border: 0 solid transparent;
-    border-image: var(--frame-main);
-}
+.photo .photo-save { display: inline-flex; align-items: center; font-weight: 700; text-decoration: none; }
 
 /* a small phone with large writing */
 @media (max-width: 300px) {
@@ -173,7 +152,7 @@
     .photo-tools { gap: 7px; bottom: 7px; }
     .photo-controls { gap: 3px; padding: 0 6px; }
     .photo :is(.photo-controls button, .photo-other) { padding: 0 2px; font-size: 13px; }
-    .photo .photo-controls .photo-shutter { width: 60px; height: 60px; min-height: 60px; }
+    .photo .photo-controls .photo-shutter { width: 62px; height: 60px; min-height: 60px; }
     .photo-result { gap: 9px; padding: 8px; }
     .photo-result img { max-height: 56%; }
 }

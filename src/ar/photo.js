@@ -9,6 +9,7 @@ import { dragonImage, mountDragon } from '../dragons/canvas.js';
 import { createHand, goOver } from '../games/hand.js';
 import { zoomOf } from '../games/zoom.js';
 import { kitMark } from '../kit/kit.js';
+import { reply } from '../kit/reply.js';
 import { asSignpost } from '../signpost.js';
 import { cameraBackdrop, FRONT, hasCamera } from './camera.js';
 import { moved, pinched, START_PLACE, startPlace, turnedOver } from './frame.js';
@@ -62,12 +63,15 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
         cameraButton.hidden = !hasCamera();
         const shutter = button('photo-shutter', '');
         shutter.setAttribute('aria-label', 'Foto machen');
-        shutter.innerHTML = kitMark('camera', '📷');
-        const turn = button('photo-turn secondary', 'Umdrehen');
+        const thing = Object.assign(new Image(), { alt: '', src: artPath('things/camera') });
+        thing.addEventListener('error', () => { shutter.innerHTML = kitMark('camera', '📷'); });
+        shutter.append(thing);
+        const turn = button('photo-turn secondary', 'Dreh dich!');
         controls.append(cameraButton, shutter, turn);
         tools.append(other, controls);
         screen.append(stage, header, say, tools);
         asSignpost(back);
+        for (const each of [other, cameraButton, turn]) reply(each);
 
         let place = { ...START_PLACE }, own = null /* where the child has put it, and in how large a window */, camera = null, shown = null, facing = 'right';
         const live = mountDragon(holder, dragon, { mood: PHOTO_LOOKS[0].mood, pose: PHOTO_LOOKS[0].pose, facing, growth, patient: true }); // looked at closely: never first with the face of another age
@@ -195,6 +199,7 @@ export function openPhoto(dragon, { growth = 1 } = {}) {
                 row.append(share);
             }
             row.append(again);
+            for (const each of row.children) reply(each);
             const note = element('p', 'photo-result-note sheet', PHOTO_TEXT.taken);
             note.setAttribute('role', 'status');
             panel.append(picture, note, row);

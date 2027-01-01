@@ -105,7 +105,7 @@
 .market-till { left: 50%; top: 47cqh; height: 36cqh; width: min(96cqw, 430px); translate: -50% 0; display: grid; grid-template-columns: repeat(var(--columns), 1fr); grid-auto-rows: 1fr; }
 .market .market-coin { min-width: 48px; min-height: 0; border-radius: 14px; }
 .market-coin:active > .money { scale: 0.92; }
-.market .market-pay { left: 50%; bottom: 1.5cqh; height: 15cqh; min-height: 40px; max-height: 66px; min-width: 150px; translate: -50% 0; padding: 2px 22px 5px; border: 20px solid transparent; border-width: 0; border-image: var(--frame-main); color: var(--accent-text); font: 700 20px/1 var(--lettering); }
+.market .market-pay { left: 50%; bottom: 3.5cqh; height: 15cqh; min-height: 40px; max-height: 66px; min-width: 150px; translate: -50% 0; padding: 0; font: 700 18px/1 var(--lettering); }
 .market-pay:disabled { opacity: 0.55; }
 .market-table[data-shows='count'] > .market-tray { top: 4cqh; height: 40cqh; }
 
@@ -138,7 +138,8 @@
 .market.across .market-table { --coin: min(8cqw, 24cqh); }
 .market.across .market-table .market-lies { --coin: min(7.5cqw, 20cqh); }
 .market.across .market-till { left: auto; right: 0; top: 20cqh; height: 57cqh; width: 55cqw; translate: none; }
-.market.across .market-table .market-pay { left: 72cqw; bottom: 2cqh; height: 22cqh; }
+.market.across .market-table .market-pay { left: 72cqw; bottom: 3cqh; height: 22cqh; }
+.market.across .market-scales > .market-pay.market-pay { left: 58cqw; } /* between what was laid and the money */
 .market.across .market-table[data-shows='count'] > .market-tray { left: 0; top: 23cqh; width: 33cqw; height: auto; }
 .market.across .market-table[data-shows='count'] .market-lies { --coin: min(6cqw, 18cqh); }
 .market.across .market-basket { --creel-left: 17cqw; --creel-top: -40cqh; --creel-high: 66cqh; inset: 0 -3cqw; justify-content: flex-start; padding: 0 37cqw 31cqh 2cqw; }
@@ -151,7 +152,7 @@
 .market.across .market-money { right: 2cqw; top: -14cqh; }
 .market.across .market-table[data-shows='weigh'] > .market-money { top: auto; bottom: 1cqh; }
 .market.across .market-balance { --size: min(34cqw, 108cqh); left: 17cqw; top: calc(62cqh - 0.855 * var(--size)); }
-.market.across .market-laid-text { right: 66cqw; top: 81cqh; font-size: clamp(14px, 9cqh, 27px); }
+.market.across .market-laid-text { left: -2cqw; right: 57cqw; top: 79cqh; font-size: clamp(12px, min(7cqh, 2.9cqw), 21px); text-wrap: balance; } /* eight weights are two rows */
 .market.across .market-weights { --row: 54cqw; left: 72cqw; top: 8cqh; height: 66cqh; }
 .market.across .market-weight > b { font-size: clamp(14px, 2.7cqw, 24px); }
 .market.across .market-weight > img { width: calc(var(--wide) * min(var(--row) / 410, 0.42cqh)); }
@@ -161,7 +162,7 @@
     .market > .clear-ask { bottom: 7vh; width: 560px; padding: 16px 18px 20px; }
     .market-table { --coin: 78px; }
 }
-@media (max-width: 300px) { .market .market-scales > .market-pay { left: 38%; } .market .market-pay { bottom: 0; min-height: 34px; } .market-table > .market-till { height: 34cqh; } .market > .market-says { font-size: 14px; min-height: 44px; } }
+@media (max-width: 300px) { .market .market-scales > .market-pay { left: 38%; } .market .market-pay { bottom: 4px; min-height: 34px; font-size: 15px; } .market-table > .market-till { height: 34cqh; } .market > .market-says { font-size: 14px; min-height: 44px; } }
 @media (max-height: 420px) { .market .market-scales > .market-pay { left: 40%; } .market > .market-says { font-size: 15px; min-height: 0; padding: 5px 12px 7px; } }
 /* a phone lying on its side: with the help after a miss there are up to six lines over the keys, and all of it stays in the window */
 @media (max-height: 360px) {
