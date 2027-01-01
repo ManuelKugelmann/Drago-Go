@@ -20,6 +20,7 @@
 // nod() is its small yes for a right step.
 // A screen may export `options`: ownDragon – the game shows the dragon itself in its scene, and the bubble in the head points down to it; the selector of its box (placeDragon in standing.js) instead of true: the bubble comes down to it where it can;
 //   stands – [{ on, x, y, high }]: the dragon stands there in the game's picture (company.js, stand.js); a game with neither, as its board is seen from above, shows it at the end of the round only;
+//   flies – things to be read fly through its whole picture: the bubble stays at the top, where none of them is hidden behind it;
 //   quiet – nothing moves in the painting behind it (data/ambient.js): it paints its own place, or needs quick eyes;
 //   homeLand – it plays in the home of the dragon's kind, behind a portal in the land of the valley there (map/outdoors.js): the painting of that land (data/scenes.js) hangs behind it and behind the end of the round, instead of the game's own;
 //   water – its painting is water where the dragon stands at the end of the round: it gets a flat stone there (shell.css); in a homeLand the land says so itself (`stone`);
@@ -139,7 +140,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         // high as what stands in it) takes the words along then; else they would lie on its head where the new shelf is higher.
         let down = 0, downFor = null; // downFor: the size of the window and the place of the speaker's head it was found for
         const speaker = () => {
-            if (asking || overlay.classList.contains('game-over')) return null;
+            if (options.flies || asking || overlay.classList.contains('game-over')) return null;
             if (!options.ownDragon) return company.head();
             const box = typeof options.ownDragon === 'string' ? $(options.ownDragon) : null, at = box && boxOf(box);
             return at?.width ? { x: at.left + at.width / 2, top: at.top + at.height * OWN_HEAD.top, size: at.width * OWN_HEAD.size } : null;
