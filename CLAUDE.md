@@ -36,7 +36,7 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 - **Tasks first** (owner, 2026-12-27): three quarters of the time in the game belong to tasks. They come in runs (one sheet, the next by itself), maths answers
   are typed instead of picked, a wrong answer is explained, and berries are only had for tasks, never for walking or driving alone.
 - **Offline**: after the first visit everything works without a network, with the map around Fürstenfeldbruck built in
-  (`public/map/town.bin`, made by `scripts/area/pack.mjs`, and in the middle of it the houses with their real roofs: `houses.bin`, made by `scripts/area/houses.mjs` after it). Whatever a screen needs is in the precache (`vite.config.js`). The location
+  (`public/map/town.bin`, made by `scripts/area/pack.mjs`, and all its houses with their real roofs: `houses.bin`, made by `scripts/area/houses.mjs` after it). Whatever a screen needs is in the precache (`vite.config.js`). The location
   comes from GPS, offline too; only a device that has no location lets the child walk by tapping the map. In the hollow world, an invented land on the
   same map (`public/map/hollow.bin`), everybody walks by tapping; nothing there counts as walked, and nothing is fetched for it.
 - **Privacy**: no accounts, no personal data, no free-text chat. Location is never stored, logged,
@@ -169,7 +169,7 @@ src/lessons/            "Schulheft", the exercise book at the slate in the libra
                         src/data/units.js), and tasks of just one chapter; right answers are counted wherever a dragon asks (src/storage/chapters.js);
                         lesson.js: a chapter shown step by step, the child writes along ("Zeig es mir"; plan.js: how a lesson goes, pure; scripts/: the lessons made by hand; the dragon's words: src/data/lessonText.js); times-table.js: the table on the pages of the times tables, which fills in with every sum typed right at the first try (src/tasks/known.js), and "Üben" asks what is missing there;
                         its fifth book is about nature (src/data/natureLessons.js): the questions of garden, farm and egg by chapters; at its end the chapters on growing up (src/data/growing.js, quiet.js): only to be read, no dragon beside them, asked nowhere else, no answer is counted or stored; the first is open for everybody, each of the others opens with one harder question about nature
-src/voice/              the child's voice while it reads aloud, as pace, pauses and melody: measured on the device, never recorded
+src/voice/              the child's voice while it reads aloud, as pace, pauses and melody: measured on the device, never recorded; the other way round aloud.js reads a question aloud with a voice built into the device, only such that speak on the device itself (spoken.js: what is said of what is written; so far only tried on the page ?voice)
 src/adventure/          adventure places, story and finale; island/: the map where one is chosen, one painted island with a path (data in src/data/island.js, made by
                         scripts/build-island.py); the places themselves as painted landscapes: src/data/landscapes.js, made by scripts/build-place.py out of the rows of
                         src/data/islands.js; view.js shows a level as a painting in depth (painted/), the same painting lying still where a device cannot do that (painted/still.js);
@@ -184,7 +184,7 @@ tests/                  node --test; guessing.test.mjs: no trick (the longest an
 
 ```bash
 npm ci
-npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &dark=0..2 for day, dusk, night and all between them, &season=winter|spring|summer|autumn for another season on the start hill, the meadow of the first questions, the map and in meetings, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions, ?order to go through what opens one after the other, with any save)
+npm run dev        # http://localhost:8080  (add ?test to skip GPS and walk by tapping the map, &weather=rain|fog|snow|white|grey for another weather, &dark=0..2 for day, dusk, night and all between them, &season=winter|spring|summer|autumn for another season on the start hill, the meadow of the first questions, the map and in meetings, &detail=0..3 for a step of detail, &still for an adventure place whose painting lies still, as slow devices see it, &slant for one at a slant instead of its painting, &place=forest&solids for a meeting place with the room every thing in it takes, ?games for all games on one page, ?dragons for all dragons, ?questions for all questions, ?voice to hear the voices of the device, ?order to go through what opens one after the other, with any save)
 npm test
 npm run build      # -> dist/
 npm run preview    # serves dist/ on :8080 (real service worker)
