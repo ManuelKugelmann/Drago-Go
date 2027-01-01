@@ -10,5 +10,7 @@ export const DRAWN_AT_ONCE = [3, 2, 1, 1];
 export const BUSY_MOST = [3, 2, 2, 1];
 /** ms between two pictures of one: while it does something, and while only its eyes or its head go somewhere. */
 export const ALIVE_GAP = { does: 40, looks: 80 };
+/** How those that stand in the page breathe (enliven.js): seconds in, and the same out again, and how much taller they are then. */
+export const BREATHES = { awake: { seconds: 1.5, much: 0.018 }, asleep: { seconds: 2.6, much: 0.03 } };
 /** Seconds one that is out of sight keeps its place among those that are alive, if another one waits for it. */
 export const KEEPS_PLACE = 6;

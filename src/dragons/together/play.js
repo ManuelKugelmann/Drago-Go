@@ -1,5 +1,5 @@
 // Lets live dragons that stand side by side play with each other now and then (games.js): the moving part.
-import { heightsIn, walkOf } from '../canvas.js';
+import { walkOf } from '../canvas.js';
 import { extentsOf, standOf } from '../extents.js';
 import { LIVE } from '../painted/canvas.js';
 import { beatsOf, longOf, nearOf, nextGame, pauseOf } from './games.js';
@@ -7,15 +7,18 @@ import { beatsOf, longOf, nearOf, nextGame, pauseOf } from './games.js';
 const TURNING = 250; // ms it takes to face the other way before it walks
 const AT_EACH_OTHER = 0.6; // how far to the side the other one is, for its eyes
 
+/** px a grown one is high in its box. */
+const highOf = ({ high, node }) => high ?? LIVE.height * node.clientHeight;
 /** px a second it walks, as its feet go. */
-const paceOf = ({ friend, growth, node }) => { const { seconds, stride } = walkOf(friend, { mood: 'happy', growth }); return (stride * LIVE.height * node.clientHeight) / seconds; };
+const paceOf = (mate) => { const { seconds, stride } = walkOf(mate.friend, { mood: 'happy', growth: mate.growth }); return (stride * highOf(mate)) / seconds; };
 /** px from its middle to its snout or to the tip of its tail, whichever is farther: it turns round right beside the other one. */
-const reachOf = ({ reach, growth, node, friend }) => { const { ahead, behind } = extentsOf(growth ?? 1, standOf(friend?.look)); return reach ?? Math.max(ahead, behind) * LIVE.height * node.clientHeight; };
+const reachOf = (mate) => { const { ahead, behind } = extentsOf(mate.growth ?? 1, standOf(mate.friend?.look)); return mate.reach ?? Math.max(ahead, behind) * highOf(mate); };
 /** A box may be shown larger or smaller than it is laid out: what is measured on the screen, in its own px. */
 const laidOut = ({ node }, seen) => seen * (node.offsetWidth / node.getBoundingClientRect().width || 1);
 
 /**
  * row() -> those who could play now: [{ live: of mountDragon or like it, node: its box, facing, pose, look: where it looks when nobody plays, and friend, growth or pace: px a second }] from left to right, those that are well.
+ * high: px a grown one is high, where its box is not that of a live picture.
  * growth (else a grown one) or reach: px from its middle to its snout: they come no nearer to each other than that, and run only where there is room for it.
  * They stand up for a game and are as before when it is over. Nothing happens with "reduce motion" or while the page is hidden.
  * -> { breakOff(): they stop at once and play again later, stop() }
@@ -34,7 +37,7 @@ export function playTogether(row, chance = Math.random) {
         mate.faces = facing;
         mate.live.set({ facing });
         const delay = turns ? TURNING : 0, motion = mate.node.animate([{ translate: `${from}px 0` }, { translate: `${to}px 0` }], { delay, duration: seconds * 1000, fill: 'both' });
-        mate.live.setsOff(heightsIn(Math.abs(way), mate.node.clientWidth), seconds, { wait: delay / 1000 });
+        mate.live.setsOff(Math.abs(way) / highOf(mate), seconds, { wait: delay / 1000 });
         going.push(motion);
         motion.onfinish = () => { mate.live.setsOff(0, 0); face(mate); };
     }

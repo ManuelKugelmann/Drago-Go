@@ -7,7 +7,8 @@ import { solidOf } from './canvas.js';
 import { LIVE, LIVE_ASPECT } from './painted/canvas.js';
 import { bodyOf } from './painted/body.js';
 import { fitting, leapIn } from './painted/headroom.js';
-import { cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, leave, setBody, setQuiet, step, stillFrame } from './painted/motion.js';
+import { setOff } from './painted/going.js';
+import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, leave, setBody, setLook, setQuiet, step, stillFrame } from './painted/motion.js';
 import { littleRoom } from './painted/sheets.js';
 import { stirs } from './painted/stir.js';
 import { hashText, seeded } from './random.js';
@@ -28,9 +29,11 @@ function createOne({ dragon, size, options, after }, beside) {
     letTurn(motion); letPose(motion, true); letMorph(motion, true); letLookAhead(motion); letPuff(motion, dragon.species, beside);
     let figures = null, figure = null, spare = 0, shown = null, at = 0, flow = 0, frame = null, gone = false, work = null, wag = 0;
     let solid = solidOf(dragon, { ...options, small: true });
-    function* made(got) { ({ figure, spare } = yield* fitting((height) => got.make({ height, growth: options.growth, fed: options.fed }), LIVE.height * high, LIVE.floor * high)); }
+    function* made(got) { ({ figure, spare } = yield* fitting((height) => got.make({ height, growth: options.growth, fed: options.fed, fills: Boolean(options.compact) }), LIVE.height * high, LIVE.floor * high)); }
     return {
         canvas,
+        /** What a place may do with it, as with one of mountDragon(). */
+        live: { set(changes) { setLook(motion, changes); }, action(name, how) { act(motion, name, how); }, setsOff(...how) { setOff(motion.going, ...how); } },
         get can() { return Boolean(solid); },
         /** There is a picture of it. */
         get there() { return Boolean(shown); },
@@ -47,8 +50,8 @@ function createOne({ dragon, size, options, after }, beside) {
         step(seconds) {
             if (work?.next) { if (work.next().done) work = null; return 0; }
             if (!figure) return 0;
-            if (shown) { setQuiet(motion, calm(), detail('scene') >= PLAIN_FROM); step(motion, seconds); }
-            const own = frameOf(motion), does = this.does || Boolean(own.posture && shown?.frame.posture?.much !== own.posture.much);
+            if (shown) { setQuiet(motion, calm(), detail('scene') >= PLAIN_FROM); step(motion, seconds, figure.stride?.()); }
+            const own = frameOf(motion), does = this.does || own.walk > 0 || own.joy > 0 || Boolean(motion.turn) || Boolean(own.posture && shown?.frame.posture?.much !== own.posture.much);
             flow = Math.max(0, Math.min(1, flow + (this.does ? seconds : -seconds) / FLOWS));
             wag += flow ? own.mood.wag * Math.PI * 2 * seconds : 0;
             frame = shown ? { ...own, breath: 0, wag, swing: own.swing * flow, tail: 0, lean: own.lean * flow, hop: leapIn(own.hop, spare) } : stillFrame(options);
@@ -70,7 +73,7 @@ function createOne({ dragon, size, options, after }, beside) {
 }
 
 /**
- * -> { show(list), round(ms) -> Set of ids whose picture is another one now, pictureOf(id) -> its canvas (of the shape LIVELY) once it is alive, or null, busy() -> whether one of them does something just now, leave() }
+ * -> { show(list), round(ms) -> Set of ids whose picture is another one now, pictureOf(id) -> its canvas (of the shape LIVELY) once it is alive, or null, liveOf(id), can(id), busy() -> whether one of them does something just now, leave() }
  * list: [{ id, dragon, size: px of the screen that its picture is high, options: as for dragonImage(), key: changes when it has to look different, near: 0..1, how near it is, asleep, ready(): whether its body may be made now (left out: at once), after(canvas): what its place does to each of its pictures }]
  * sees(id): whether it is in sight
  */
@@ -105,6 +108,10 @@ export function createLively(sees = () => true) {
             return fresh;
         },
         pictureOf(id) { const one = ones.get(id)?.one; return one?.there ? one.canvas : null; },
+        /** Whether it will come alive, or is it already. */
+        can: (id) => Boolean(ones.get(id)?.one.can),
+        /** -> { set, action, setsOff } as of mountDragon(), or null: there is none of it. */
+        liveOf: (id) => ones.get(id)?.one.live ?? null,
         busy: () => alive.some((id) => ones.get(id)?.one.does),
         leave() { for (const { one } of ones.values()) one.drop(); ones.clear(); alive = []; },
     };
