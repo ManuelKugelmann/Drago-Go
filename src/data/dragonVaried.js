@@ -2,7 +2,7 @@
 // Moosrücken wears moss in every way moss can grow, but never feathers. So each of them is known for what it is.
 
 /** Of a hundred, so many have it in another way than their kind, or have it at all where their kind has nothing. */
-export const OFTEN = { ridge: 35, crest: 30, plume: 30, spurs: 22, skirt: 16, coat: 10, ears: 40, pupils: 20, pupilSize: 25, irisSize: 25, eyeCut: 35, teeth: 25, tongue: 25 };
+export const OFTEN = { ridge: 42, crest: 38, plume: 38, spurs: 28, skirt: 22, coat: 16, ears: 46, pupils: 20, pupilSize: 25, irisSize: 25, eyeCut: 35, teeth: 25, tongue: 25 };
 
 /** The ways things of one sort can grow, by what they are made of (GROWTHS in dragonGrowths.js). What is not named here does not grow of that. */
 const SOFT = { ridge: ['low', 'high', 'triple'], crest: ['tuft', 'comb', 'mane'], plume: ['tuft', 'fan', 'brush'], spurs: ['heels', 'fringe'], skirt: ['ruff', 'ruffs', 'cuffs'], coat: ['mane', 'thighs'] };

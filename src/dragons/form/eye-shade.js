@@ -5,7 +5,7 @@ import { LASHES_DECLARED } from '../painted/lashes.js';
 /** So many places its brow is drawn through. */
 export const BROW = 6;
 
-const ARCH = 0.34; // how high the bow of a lid is that is half shut, in halves of an eye
+const ARCH = 0.62, CHEEK = 0.42; // how high the bow of a lid is that is half shut, and how high the lower one comes up to it meanwhile, as in a smile, in halves of an eye
 
 /** What an eye is drawn by, and its lids: two bows. */
 export const EYE = `
@@ -29,7 +29,7 @@ float edged(float d) { return smoothstep(point, -point, d); }
 // The opening between the lids, x: -1 at the nose .. 1 at the ear: two bows from corner to corner (data/dragonEyeCuts.js). All that is drawn on the lids goes along them.
 uniform vec4 cutTop, cutLow; // how each leaves the corner at the nose and at the ear, how high it is; how much higher the corner at the ear is
 float bow(float x, vec2 ends) { float t = clamp(x * .4902 + .5, 1e-4, .9999); vec2 much = pow(vec2(t, 1. - t), ends); float high = ends.x / (ends.x + ends.y); return much.x * much.y / (pow(high, ends.x) * pow(1. - high, ends.y)); }
-float corners(float x) { return cutTop.w * .5 * x; }
+float corners(float x) { return cutTop.w * .5 * x * (1. - min(1., 2.5 * shut)); } // on their way down its lids lie level, whatever the eye is like: higher at the ear, it looks cross
 float upperLid(float x) { float high = bow(x, cutTop.xy + eyeForm.y * vec2(.14, .20)); return corners(x) + cutTop.z * high - eyeLook.y * .62 * smoothstep(.7, -1., x) * min(1., high * 2.); }
 float lowerLid(float x) { return corners(x) - cutLow.z * bow(x, cutLow.xy + eyeForm.y * vec2(.14, .16)) * (1. - 1.6 * eyeForm.x); }
 float closed(float x) { return mix(-.34 - .30 * (1. - x * x), -.52 + .66 * (1. - x * x), glad); } // a sleeping eye is one calm bow, a laughing one a bow upwards
@@ -56,7 +56,7 @@ bool eyed(bool within, vec3 d) {
     p = vec2(-dot(ball_, across), dot(ball_, up)) * mix(far, ${LIDS.toFixed(2)}, smoothstep(.8, 1., lid_)); // halves of an eye; p.x grows towards the ear
     if (lid_ < .999) { float out_ = length(p), beside = smoothstep(.92, 1.10, out_); near_ *= beside; p *= max(1., (1.10 + .15 * (1. - lid_)) / max(out_, .01)); lid_ = smoothstep(.0, .55, lid_) * beside; if (near_ < .01) return false; } // skin round the lids is never open, though it may lie in the same direction
     p.y = (p.y - eyeLook.x * p.x) * eyeForm.z;
-    low = mix(lowerLid(p.x), closed(p.x), shut); lid = upperAt(p.x);
+    low = mix(lowerLid(p.x), closed(p.x), shut) + ${CHEEK.toFixed(2)} * 4. * shut * (1. - shut) * bow(p.x, vec2(.5)); lid = upperAt(p.x);
     return true;
 }
 `;

@@ -132,11 +132,17 @@ export function letLookAhead(motion) {
     motion.heads = true;
 }
 
-/** It is a 3D form: its breath can be seen (form/wake.js), and it stands at every angle (turned.js). */
-export function letPuff(motion) {
+/** It is a 3D form: its breath can be seen (form/wake.js), and it stands at every angle (turned.js). species: its kind, beside: as of createAlive() */
+export function letPuff(motion, species, beside) {
     motion.puffs = true;
-    motion.alive ??= createAlive(motion.chance);
+    motion.alive ??= createAlive(motion.chance, species, beside);
+    motion.alive.beside.add(motion.alive);
     motion.postured ??= createPostured(motion.chance);
+}
+
+/** It is not in the picture any more. */
+export function leave({ alive }) {
+    alive?.beside.delete(alive);
 }
 
 // Standing sideways it turns its face to the child, but not while it walks, eats or yawns, nor while it looks at something else.
@@ -190,7 +196,7 @@ function stepAlive(motion, dt) {
     stepHeading(alive, headingFor(view, side, turned), dt, turn === 'spin' ? spunTo(motion) : null);
     stepOver(alive, { behind, child, calls: child && (speaks || turn === 'wave'), may: (still || turn === 'wave') && (child || !look.look) && !motion.target, side, spared: motion.spared }, dt);
     stepAskew(alive, { may: still && !motion.walking, mood: look.mood }, dt);
-    stepSmall(alive, { may: still && !motion.walking && !motion.treads && !speaks && !motion.nod && !motion.lick && !motion.target && !alive.over && CONTENT.has(look.mood), lively: look.lively && !motion.postured.now, sits: cell === 'sit', spared: motion.spared }, dt);
+    stepSmall(alive, { may: still && !motion.walking && !motion.treads && !speaks && !motion.nod && !motion.lick && !motion.target && !alive.over, lively: look.lively, posed: Boolean(motion.postured.now), sits: cell === 'sit', fours: motion.body.fours, mood: look.mood, spared: motion.spared }, dt);
     const spins = turn === 'spin' ? motion.spun : 0, seen = view !== 'side' ? view + side : spins ? 'spins' : Math.sign(Math.cos(alive.heading));
     stepCarry(alive, seen, { view, flip: side, spins, ahead: smooth(motion.ahead), over: smooth(alive.over), to: alive.to }, () => frameOf(motion).gaze, dt);
 }

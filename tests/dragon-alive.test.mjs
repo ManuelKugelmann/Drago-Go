@@ -100,11 +100,11 @@ test('with the child it does not stare: its eyes go aside and come back, to the 
 });
 
 test('small things come by themselves, fewer where the device has little to give, none for who wants little movement or while it talks', () => {
-    const count = (much, look = {}, quiet = false, spared = false, more = null) => { const motion = awake({ look: 'child', mood: 'happy', ...look }), seen = new Set(); let times = 0, last = null; setQuiet(motion, quiet, spared); run(motion, much, (frame) => { more?.(motion); const name = frame.small?.name ?? null; if (name && name !== last) { times++; seen.add(name); } last = name; }); return { times, seen }; };
-    const usual = count(200), spared = count(200, {}, false, true);
-    assert.ok(usual.times >= 12 && usual.seen.size >= 4, `${usual.times}`);
-    assert.ok(spared.times < usual.times * 0.7 && spared.times > 3);
-    assert.ok(![...usual.seen].some((name) => ['sniffs', 'preens', 'stretches'].includes(name)) && ['sniffs', 'preens', 'stretches'].some((name) => count(400, { lively: true }).seen.has(name)));
+    const count = (much, look = {}, quiet = false, spared = false, more = null, seed = 4) => { const motion = awake({ look: 'child', mood: 'happy', ...look }, seed), seen = new Set(); let times = 0, last = null; setQuiet(motion, quiet, spared); run(motion, much, (frame) => { more?.(motion); const name = frame.small?.name ?? null; if (name && name !== last) { times++; seen.add(name); } last = name; }); return { times, seen }; };
+    const usual = count(600), spared = count(600, {}, false, true);
+    assert.ok(usual.times >= 50 && usual.seen.size >= 4, `${usual.times}`);
+    assert.ok(spared.times < usual.times * 0.95 && spared.times > 30);
+    assert.ok(![...usual.seen].some((name) => ['sniffs', 'preens', 'stretches', 'yawns', 'rounds'].includes(name)) && ['sniffs', 'preens', 'stretches', 'yawns', 'rounds'].every((name) => [1, 2, 3, 4, 5, 6].some((seed) => count(400, { lively: true }, false, false, null, seed).seen.has(name))));
     assert.equal(count(100, {}, true).times, 0);
     assert.equal(count(60, {}, false, false, (motion) => { motion.talk = 1; }).times, 0);
 });

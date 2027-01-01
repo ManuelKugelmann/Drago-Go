@@ -35,19 +35,20 @@ export const KIND_BUILDS = {
  * four: so many of a hundred go on four legs, neck: so many have a neck of another kind.
  */
 export const BORN = {
-    shown: true, typical: 60,
+    shown: true, typical: 45,
     four: { others: 35, felsenpurzel: 60, kieselkopf: 60, kohlebauch: 60, moosruecken: 60, zapfenzahn: 60, sandschnauz: 60, gipfelgucker: 60, kaktuskralle: 20, duenenhuepfer: 20 },
     neck: 60,
 };
 /** The kinds that may be born with these wings; all others keep the painted ones. */
 export const OTHER_WINGS = {
-    butterfly: ['blattwedel', 'pilzhuetchen', 'seerosenschweif', 'sonnenschuppe', 'skymoon'],
-    dragonfly: ['plitschling', 'duenenhuepfer', 'glitzerfirn', 'funkenfloh', 'skystars'],
-    feathers: ['schneeflitz', 'gipfelgucker', 'echohorn', 'glitzerfirn', 'sonnenschuppe', 'frostling', 'skystorm', 'skyrainbow'],
-    fingers: ['glutnase', 'kohlebauch', 'flackerschweif', 'felsenpurzel', 'sandschnauz', 'zapfenzahn', 'echohorn', 'kaktuskralle', 'kieselkopf', 'frostling'],
+    butterfly: ['blattwedel', 'pilzhuetchen', 'seerosenschweif', 'sonnenschuppe', 'skymoon', 'farnfluegel', 'perlenauge', 'skyrainbow'],
+    dragonfly: ['plitschling', 'duenenhuepfer', 'glitzerfirn', 'funkenfloh', 'skystars', 'perlenauge', 'sonnenschuppe'],
+    feathers: ['schneeflitz', 'gipfelgucker', 'echohorn', 'glitzerfirn', 'sonnenschuppe', 'frostling', 'skystorm', 'skyrainbow', 'skymoon', 'skystars', 'duenenhuepfer'],
+    fingers: ['glutnase', 'kohlebauch', 'flackerschweif', 'felsenpurzel', 'sandschnauz', 'zapfenzahn', 'echohorn', 'kaktuskralle', 'kieselkopf', 'frostling', 'moosruecken', 'gipfelgucker', 'skystorm'],
     fins: ['wellenwusel', 'perlenauge', 'plitschling', 'seerosenschweif'],
     leaves: ['blattwedel', 'moosruecken'],
-    crystal: ['felsenpurzel', 'kieselkopf'],
+    fronds: ['farnfluegel'],
+    crystal: ['felsenpurzel', 'kieselkopf', 'gipfelgucker'],
     shards: ['glitzerfirn', 'schneeflitz'],
     rose: ['sandschnauz', 'duenenhuepfer'],
     stubs: ['kaktuskralle', 'kieselkopf', 'moosruecken', 'zapfenzahn'],

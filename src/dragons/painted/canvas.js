@@ -19,7 +19,7 @@ import { fitted, fitting, leapIn } from './headroom.js';
 import { fartherAt } from '../form/gait.js';
 import { goes, goOn, setOff } from './going.js';
 import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
-import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
+import { act, cellFor, createMotion, frameOf, leave, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
 import { isMet, keepMet, metStill } from './met-stills.js';
 import { drawnAtRest, isOwn, isWanted, keepStill, ownStill } from './own-stills.js';
 import { createStandIn, isLikeItsKind, standInsOf, wayOf } from './stand-in.js';
@@ -53,6 +53,7 @@ const desk = { at: 0, spent: 0 }; // all dragons share that time: several that c
 const FORM_MS = 900; // so long an empty place waits for a 3D form: in a new browser its shader has to be made first, and that takes seconds. Then a picture stands in for it
 const OWN_MS = 250, KEEP_MS = 3000; // one that shows the dragon itself does so earlier, before the first form of a page at once; so long a form is there before a picture is made for the next visit
 const breath = createBreath(); // of all live dragons together
+const company = new Set(); // all live dragons, so that no two do the same at once (form/alive.js)
 let formSeen = false; // whether there has been a form in this page: the next ones are there soon
 const KEEP_APART = 1500, KEEP_WIDE = 400; // ms between two such pictures, for each takes a moment; px: one that is seen larger than that is kept as it rests here, too, not only standing
 const PATIENT_MS = 5000; // `patient`, one nobody has seen yet: that rather comes a little later than as another one of its kind, without its own horns, wings and colours, that changes a moment later
@@ -300,7 +301,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
             const all = Boolean(made.figures); // a form can do all of it
             letMorph(motion, all || canMorph(dragon.species, made.parts));
             letPose(motion, all || Boolean(made.poses || made.still?.[wayOf(cellFor(current)).in])); // asleep in its picture, its form is asleep, too
-            if (all) letPuff(motion);
+            if (all) letPuff(motion, dragon.species, company);
             if (all || made.turns) letTurn(motion);
             if (all || made.still) letLookAhead(motion); // in a still picture it does so already: its form goes on from there
             if (again) { again = false; renew(); }
@@ -518,6 +519,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         setsOff(...how) { setOff(motion.going, ...how); loop.wake(); },
         destroy() {
             gone = true;
+            leave(motion);
             run();
             watcher.disconnect();
             resizer.disconnect();

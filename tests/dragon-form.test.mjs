@@ -483,12 +483,12 @@ test('some kinds may be born with other wings, all others keep theirs', () => {
         for (const id of kinds) {
             const born = asPainted({ species: id, seed: 5, look: { wingType: name } });
             assert.ok(ids.includes(id), id);
-            assert.ok(wingTypesOf(id).includes(name) && wingTypesOf(id).length <= 3, id);
+            assert.ok(wingTypesOf(id).includes(name) && wingTypesOf(id).length <= 4, id);
             assert.equal(born.look.wingType, name, `${id} keeps it under the name of its painting`);
             assert.ok(formFor(born), `${id} has a form to show it`);
         }
     }
-    assert.deepEqual(wingTypesOf('farnfluegel'), []);
+    assert.deepEqual(wingTypesOf('wellenwusel'), ['fins']);
     for (const [sort, name] of Object.entries(WINGS_OF_SORT)) assert.ok(SORTS.includes(sort) && WING_TYPES[name].grows, sort);
 });
 

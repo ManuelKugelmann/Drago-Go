@@ -106,10 +106,12 @@ export const HEAD_SHAPES = {
 /** Owner, 29 Dec 2026, about the first sample: "mute their animal head shape" (iguana and newt), "Mute others a bit, too". */
 export const MUCH = 0.7;
 
-/** The other head a dragon of these kinds may be born with (owner, 29 Dec 2026: "The existing were also good. Mix."); so many out of a hundred have it, all others the head of their kind. */
+/** The other head a dragon of these kinds may be born with (owner, 29 Dec 2026: "The existing were also good. Mix.", for the first ten; 1 Jan 2027: the full variety); so many out of a hundred have it, all others the head of their kind. */
 export const BORN_HEADS = {
     zapfenzahn: 'crocodile', sandschnauz: 'monitor', kieselkopf: 'turtle', kaktuskralle: 'iguana', plitschling: 'newt',
     flackerschweif: 'fox', glitzerfirn: 'deer', frostling: 'lynx', felsenpurzel: 'marmot', echohorn: 'bat',
+    duenenhuepfer: 'gecko', farnfluegel: 'chameleon', seerosenschweif: 'viper', sonnenschuppe: 'agama', kohlebauch: 'badger', gipfelgucker: 'ibex', wellenwusel: 'otter', perlenauge: 'seal',
+    moosruecken: 'bear', schneeflitz: 'ermine', blattwedel: 'hare', glutnase: 'bull', pilzhuetchen: 'mouse', funkenfloh: 'hedgehog',
 };
 export const OTHER_HEADED = 50;
 
