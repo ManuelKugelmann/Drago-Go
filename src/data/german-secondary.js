@@ -211,7 +211,7 @@ export const COMMAS = [
         ['Es klingelt niemand macht auf.', 'klingelt', 'niemand', 'macht'],
     ]),
     ...comma(7, 13, 'addition', [
-        ['Das ist Rom die Hauptstadt Italiens.', 'Rom', 'Hauptstadt', 'die'], ['Sie mag Obst besonders Äpfel.', 'Obst', 'mag', 'Sie'],
+        ['Das ist Rom die Hauptstadt Italiens.', 'Rom', 'ist', 'Das'], ['Sie mag Obst besonders Äpfel.', 'Obst', 'mag', 'Sie'],
         ['Er liest viel vor allem Krimis.', 'viel', 'allem', 'vor'], ['Das ist Frau Berg unsere Nachbarin.', 'Berg', 'Frau', 'ist'],
         ['Wir treffen Max den Sohn des Bäckers.', 'Max', 'treffen', 'Sohn'], ['Hier wohnt Lena meine beste Freundin.', 'Lena', 'wohnt', 'meine'],
         ['Ich mag Wien Österreichs Hauptstadt.', 'Wien', 'mag', 'Ich'], ['Sie mag Gemüse zum Beispiel Lauch.', 'Gemüse', 'mag', 'zum'],
