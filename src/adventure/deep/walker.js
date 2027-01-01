@@ -2,7 +2,8 @@
 // It paints itself unseen; deep.js stands its picture on the ground.
 import { calm } from '../../calm.js';
 import { RIGGED } from '../../data/dragonArt.js';
-import { LIVE, LIVE_ASPECT, TURN_SECONDS, mountDragon } from '../../dragons/canvas.js';
+import { TURN_SECONDS, mountDragon } from '../../dragons/canvas.js';
+import { LIVE, LIVE_ASPECT } from '../../dragons/painted/canvas.js';
 import { boxAt } from '../../dragons/painted/seen.js';
 import { touched } from '../../dragons/touched.js';
 import { facingOn } from '../../scene3d/facing.js';
