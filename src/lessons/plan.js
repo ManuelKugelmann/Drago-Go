@@ -47,11 +47,24 @@ function drawnAt(steps) {
     return steps.map((step) => ({ ...step, draw: step.draw === undefined ? now : (now = step.draw) }));
 }
 
+const lastAsked = ({ steps }) => steps.findLast(({ answer }) => answer !== undefined), aloneOf = (one) => one.alone ?? lastAsked(one);
+/** The last task is one the child has not just solved. -> 2: its line has stood there with the answer in it, 1: with another answer (often what is asked lies in the drawing beside it), 0: it is new, or about another sum at the head of the page */
+function stoodThere(rounds, one) {
+    const { line, answer, given = one.given } = aloneOf(one), asked = rounds.filter((each) => each.given === given).flatMap(({ steps }) => steps).filter((step) => step.answer !== undefined && step.line);
+    return asked.some((step) => filled(step.line, step.answer) === filled(line, answer)) ? 2 : asked.some((step) => step.line === line) ? 1 : 0;
+}
+
 /** script(random, grade) -> { steps, given: the sum, function or equation all its steps are about (the last task has it too if it says something of its own), alone: { line, answer, wrong, draw: a drawing of its own, helped: what is drawn after a miss (else its own drawing, else the last one of the steps; null: none), … }, key: what tells it from another one } */
 function taught(random, grade, script) {
     const rounds = [];
-    for (let tries = 0; rounds.length < 3 && tries < DRAWS; tries++) { const one = script(random, grade); if (tries > DRAWS / 2 || !rounds.some(({ key }) => key === one.key)) rounds.push(one); }
-    const [first, second, last] = rounds, asked = drawnAt(second.steps).filter(({ answer, once }) => answer !== undefined && !once), end = last.steps.findLast(({ answer }) => answer !== undefined), alone = last.alone ?? end;
+    let spare = null;
+    for (let tries = 0; rounds.length < 3 && tries < DRAWS; tries++) {
+        const one = script(random, grade);
+        if (tries <= DRAWS / 2 && rounds.some(({ key }) => key === one.key)) continue;
+        const stood = rounds.length < 2 ? 0 : stoodThere(rounds, one);
+        if (!stood) rounds.push(one); else if (!spare || stood < spare.stood) spare = { one, stood };
+    }
+    const [first, second, last = spare.one] = rounds, asked = drawnAt(second.steps).filter(({ answer, once }) => answer !== undefined && !once), end = lastAsked(last), alone = aloneOf(last);
     asked[0] = { ...asked[0], say: `${TEXT.again} ${asked[0].say}` };
     return [...round(random, first.steps, first.given, first.keep), ...round(random, asked, second.given, second.keep), made({ say: alone.say ?? TEXT.alone, given: alone.given ?? (alone.say ? last.given : null), line: cut(alone.line), draw: alone.draw ?? null, ask: askOf(random, { ...alone, help: alone.help ?? end.help, helped: alone.helped !== undefined ? alone.helped : alone.draw ?? last.steps.findLast(({ draw }) => draw)?.draw ?? null }), alone: true })];
 }

@@ -55,6 +55,9 @@ test('the lessons with a script of their own: right sums, short lines, no help t
         for (const grade of grades) for (const script of scriptsOf({ subject, kind }, grade)) for (let seed = 1; seed <= 25; seed++) {
             const where = `${id} ${script.name}, class ${grade}, seed ${seed}`, steps = lesson({ subject, kind }, grade, seeded(seed), [script]);
             checked(steps, where);
+            const last = steps.at(-1), whole = ({ given, line, ask }) => `${given ?? ''} ${line?.before}${ask.answer}${line?.after}`;
+            assert.ok(last.draw || !steps.slice(0, -1).some((step) => step.ask && whole(step) === whole(last)), // what has a drawing or a table of its own is asked about that
+                `${where}: just solved, and asked again alone: ${whole(last)}`);
             for (const step of steps) {
                 assert.ok(step.say.length <= SAID, `${where}: ${step.say.length} letters: ${step.say}`);
                 assert.ok(!step.given || (step.given.length <= LINE && !/undefined|NaN/.test(step.given)), `${where}: at the head: ${step.given}`);
