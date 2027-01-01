@@ -11,6 +11,7 @@ import { seeded } from '../src/dragons/random.js';
 import { createTouch, lift, move, partAt, press } from '../src/dragons/touch.js';
 
 const SPOTS = { ...PAINTED_SPOTS, head: [0.18, -0.78], nose: [0.36, -0.72] }, PLACE = { floor: 0.91, height: 0.85 }, ASPECT = 1.5;
+const TURNING = { wave: 1.7, startle: 0.8, peek: 2.2, bow: 2, spin: 2.8, pounce: 2.3, hatch: 2.4, sneeze: 1.5, giggle: 1.3, flutter: 1.2, happy: 1.5 }; // seconds
 const run = (motion, seconds, each) => { let last = null; for (let t = 0; t < seconds; t += 1 / 30) { step(motion, 1 / 30); each?.(motion, t); last = frameOf(motion); } return last; };
 
 test('every part of a dragon can be found, poked and stroked', () => {
@@ -83,6 +84,52 @@ test('stroked it shuts its eyes and smiles, longer than a while it is glad, then
     assert.ok(run(motion, 0.8).joy > 0 && motion.cheer > 0);
     const after = run(motion, 4);
     assert.ok(after.joy === 0 && motion.felt.much === 0);
+});
+
+const HELD = ['hop', 'bow', 'squash', 'lean', 'joy', 'wave', 'draws', 'puff', 'walk', 'swing', 'lid'], heldIn = ({ gaze, ...frame }) => [...HELD.map((key) => frame[key] ?? 0), ...gaze.head, ...gaze.eye];
+const apart = (a, b) => Math.max(...a.map((value, i) => Math.abs(value - b[i])));
+
+test('poked in the middle of something, no part of its pose is gone with the next picture', () => {
+    for (const first of Object.keys(TURNING)) for (const part of ['belly', 'paw', 'nose', 'wing']) for (const at of [0.5, 0.75, 0.9]) {
+        const motion = createMotion({ mood: 'calm' }, seeded(4));
+        run(motion, 0.5);
+        act(motion, first);
+        run(motion, TURNING[first] * at);
+        const before = heldIn(frameOf(motion));
+        poke(motion, part);
+        assert.ok(apart(before, heldIn(frameOf(motion))) < 1e-6, `${first}, ${part}`);
+        assert.ok(run(motion, 0.3) && motion.fades.left === 0, 'and soon nothing is left of it');
+    }
+});
+
+test('whatever it does, it begins and ends with how it stands', () => {
+    const tiny = 1 / 2000;
+    for (const [name, seconds] of Object.entries(TURNING)) {
+        const motion = createMotion({ mood: 'calm' }, seeded(4));
+        run(motion, 0.5);
+        act(motion, name);
+        let before = heldIn(frameOf(motion));
+        for (let t = 0; t < seconds + 0.3; t += tiny) {
+            step(motion, tiny);
+            const now = heldIn(frameOf(motion));
+            assert.ok(apart(before, now) < 0.1, `${name} after ${t.toFixed(3)} s`);
+            before = now;
+        }
+    }
+});
+
+test('one that sets off gets up from its bow first, and may wave on its way', () => {
+    for (const name of ['bow', 'pounce', 'spin', 'peek', 'giggle', 'wave']) {
+        const motion = createMotion({ mood: 'calm' }, seeded(4));
+        run(motion, 0.5);
+        act(motion, name);
+        run(motion, 0.6);
+        setOff(motion.going, 3, 3);
+        const { bow, hop, walk, wave } = run(motion, 0.35);
+        assert.ok(walk > 0.9 && !bow && !hop, name);
+        assert.equal(motion.turn, name === 'wave' ? 'wave' : null);
+        assert.equal(wave > 0.9, name === 'wave');
+    }
 });
 
 test('a sleeping one sleeps on, and one that eats or walks goes on with it', () => {
