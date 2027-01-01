@@ -1,6 +1,7 @@
 // "Uhrenturm" from grade 5 on: times that are reckoned instead of read. A journey has a time to leave, a time to arrive and a length; two of them are told and the third is asked for.
 // Pure; chance comes from the injected `random`.
 import { integer, pick, shuffled } from '../../tasks/chance.js';
+import { fromBothSides } from '../both-sides.js';
 
 const HOUR = 60, DAY = 1440, STEP = 5; // minutes; every time and length in steps of five
 const EARLIEST = 5 * HOUR, LATEST = 21 * HOUR; // of the time that is told
@@ -40,11 +41,14 @@ export function journeyToSet(random, level, write) {
 export function journeyToRead(random, level, write, many) {
     const start = integer(random, EARLIEST / STEP, LATEST / STEP) * STEP, length = lengthTo(random, Math.min(level.longest, 3 * HOUR));
     const sign = random() < (level.back ?? 0) ? -1 : 1, end = day(start + sign * length);
-    // what comes out when it is reckoned with a hundred minutes to the hour, the wrong way round, or an hour or a little off
+    // what comes out when it is reckoned with a hundred minutes to the hour, the wrong way round, or an hour, half an hour or a little off
     const hundred = Math.floor(start / HOUR) * 100 + (start % HOUR) + sign * (Math.floor(length / HOUR) * 100 + (length % HOUR)), asDecimal = Math.floor(hundred / 100) * HOUR + Math.min(55, hundred % 100);
-    const wrong = [...new Set([asDecimal, ...shuffled(random, [end + HOUR, end - HOUR, start - sign * length, end + 10, end - 10])].map(day))].filter((time) => (time - end) % (DAY / 2) !== 0);
+    const wrong = [...new Set([asDecimal, ...shuffled(random, [start - sign * length, ...[HOUR, HOUR / 2, 10, STEP].flatMap((off) => [end + off, end - off])])].map(day))].filter((time) => [end, start].every((told) => (time - told) % (DAY / 2) !== 0)); // never the time the clock itself shows
+    // The two slips fall short of the right time, seen from the clock. With the first of them on offer every time, the time farthest on was the right one in four of five; so it is drawn how many fall short (both-sides.js).
+    const short = (time) => sign * (((time - end + 1.5 * DAY) % DAY) - DAY / 2) < 0;
+    const others = fromBothSides(wrong.filter(short), wrong.filter((time) => !short(time)), many - 1, integer(random, 0, many - 1));
     return {
         ask: sign > 0 ? `Wie spät ist es in ${lengthOf(length)}?` : `Wie spät war es vor ${lengthOf(length)}?`,
-        start, end, how: steps(start, length, sign, write), choices: shuffled(random, [end, ...wrong.slice(0, many - 1)]),
+        start, end, how: steps(start, length, sign, write), choices: shuffled(random, [end, ...others]),
     };
 }
