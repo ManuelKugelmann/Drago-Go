@@ -5,6 +5,7 @@ import { SLOPED } from './house.js';
 import { TERRACE, dressOf, isTower, storeyed } from './houses.js';
 import { signedArea } from './rings.js';
 import { roofRise } from './roof.js';
+import { ridgeOf } from './survey.js';
 import { templeAfar } from './temple.js';
 
 /** What is smaller is not seen from there. */
@@ -15,17 +16,23 @@ const STEEP = Math.tan((SLOPED.pitch * Math.PI) / 180), NAVE_STEEP = 1.19, NAVE_
 const HALL = { wide: 22, high: 7.5 };
 const KEEP = { share: 0.36, least: 7, most: 14, above: 7, roof: 7.5 }, TURRET = { wide: 4.6, above: 3.5, roof: 6, from: 420 };
 
-/** The box around an outline that lies along its longest wall, made smaller until it covers as much as the outline does. */
-function boxOf(outline, area) {
-    let along = [1, 0], most = 0;
-    outline.forEach(([x, y], i) => {
+/** The box around an outline that lies along its longest wall, or along its ridge where that is known, made smaller until it covers as much as the outline does. */
+function boxOf(outline, area, ridge = null) {
+    let along = ridge ?? [1, 0], most = 0;
+    if (!ridge) outline.forEach(([x, y], i) => {
         const [nx, ny] = outline[(i + 1) % outline.length], long = Math.hypot(nx - x, ny - y);
         if (long > most) { most = long; along = [(nx - x) / long, (ny - y) / long]; }
     });
     const spans = [along, [along[1], -along[0]]].map(([ax, ay]) => { const at = outline.map(([x, y]) => x * ax + y * ay); return [Math.min(...at), Math.max(...at)]; });
     const [[a0, a1], [b0, b1]] = spans, a = (a0 + a1) / 2, b = (b0 + b1) / 2, full = Math.sqrt(area / Math.max(1, (a1 - a0) * (b1 - b0))), sizes = [(a1 - a0) * full, (b1 - b0) * full];
     const [x, y] = [along[0] * a + along[1] * b, along[1] * a - along[0] * b], turn = Math.atan2(along[1], along[0]);
-    return sizes[0] >= sizes[1] ? { x, y, turn, long: sizes[0], wide: sizes[1] } : { x, y, turn: turn + Math.PI / 2, long: sizes[1], wide: sizes[0] };
+    return ridge || sizes[0] >= sizes[1] ? { x, y, turn, long: sizes[0], wide: sizes[1] } : { x, y, turn: turn + Math.PI / 2, long: sizes[1], wide: sizes[0] };
+}
+
+/** With its own ridge; one that leans to one side only is as high as the middle of its roof. */
+function surveyedHouse(roof, { outline, area, wall, tone, walls }) {
+    const ridge = ridgeOf(roof), box = boxOf(outline, area, ridge?.along);
+    return { ...box, walls, tone, tall: false, ...(ridge ? { wall, roof: roof.rise, ridge: Math.min(1, ridge.long / box.long) } : { wall: wall + roof.rise / 2, roof: 0, ridge: 1 }) };
 }
 
 /**
@@ -33,14 +40,15 @@ function boxOf(outline, area) {
  * length the ridge has, 0 for a tip, tone, walls: colours, tall: a landmark }], none for a shed
  */
 export function simpleHouse(house, frame) {
-    const { rings: [ring], height, base, modern, church } = house, outline = cleanRing(ring), area = Math.abs(signedArea(outline)), tower = isTower(house.top);
+    const { rings: [ring], height, base, survey, modern, church } = house, outline = cleanRing(ring), area = Math.abs(signedArea(outline)), tower = isTower(house.top);
     if (outline.length < 3 || (base && !tower) || (area < LEAST_M2 && !tower)) return [];
     const { kind, tone, top, spire, castle, face, lid } = dressOf(house, frame), box = { ...boxOf(outline, area), walls: face.wall };
     if (top === 'temple') return templeAfar(box, base, height, spire);
     if (tower) { const rise = roofRise(area, height - base, base > 0); return [{ ...box, wall: height - rise, roof: rise, ridge: 0, tone: spire, tall: true }]; }
     if (church) { const rise = Math.min(height * NAVE_SHARE, (box.wide / 2) * NAVE_STEEP); return [{ ...box, wall: height - rise, roof: rise, ridge: 1, tone, tall: true }]; }
     const wall = storeyed(height);
-    if (wall <= SLOPED.maxHeight && !(modern && area > SLOPED.large) && !(box.wide >= HALL.wide && wall < HALL.high)) {
+    if (survey?.roof) return [surveyedHouse(survey.roof, { outline, area, wall, tone, walls: face.wall })];
+    if (!survey && wall <= SLOPED.maxHeight && !(modern && area > SLOPED.large) && !(box.wide >= HALL.wide && wall < HALL.high)) {
         return [{ ...box, wall, roof: Math.min(6, Math.max(2.2, wall * 0.6), (box.wide / 2) * STEEP), ridge: kind === 'gabled' ? 1 : Math.max(0, 1 - box.wide / box.long), tone, tall: false }];
     }
     const flat = { ...box, wall: wall + 1, roof: 0, ridge: 1, tone: castle ? TERRACE : lid, tall: false };

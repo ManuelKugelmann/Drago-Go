@@ -38,7 +38,7 @@ export function decodeTile(bytes, tile, frame, wanted) {
     return things;
 }
 
-function boxOf(points) {
+export function boxOf(points) {
     const box = [Infinity, Infinity, -Infinity, -Infinity];
     for (const [x, y] of points) {
         if (x < box[0]) box[0] = x;

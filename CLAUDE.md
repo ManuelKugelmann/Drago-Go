@@ -36,7 +36,7 @@ are ideas only and lose against the brief. Open decisions are listed in [`docs/b
 - **Tasks first** (owner, 2026-12-27): three quarters of the time in the game belong to tasks. They come in runs (one sheet, the next by itself), maths answers
   are typed instead of picked, a wrong answer is explained, and berries are only had for tasks, never for walking or driving alone.
 - **Offline**: after the first visit everything works without a network, with the map around Fürstenfeldbruck built in
-  (`public/map/town.bin`, made by `scripts/area/pack.mjs`). Whatever a screen needs is in the precache (`vite.config.js`). The location
+  (`public/map/town.bin`, made by `scripts/area/pack.mjs`, and in the middle of it the houses with their real roofs: `houses.bin`, made by `scripts/area/houses.mjs` after it). Whatever a screen needs is in the precache (`vite.config.js`). The location
   comes from GPS, offline too; only a device that has no location lets the child walk by tapping the map. In the hollow world, an invented land on the
   same map (`public/map/hollow.bin`), everybody walks by tapping; nothing there counts as walked, and nothing is fetched for it.
 - **Privacy**: no accounts, no personal data, no free-text chat. Location is never stored, logged,
@@ -110,7 +110,7 @@ src/map/lands.js        the two lands on the map: outside, and the hollow world:
                         invented by scripts/area/invent.mjs + invent/: run it again when data/hollowWorld.js changes; found-valleys.js: which ones the child has come to, ids only); the great gates in the home lead from one
                         into the other, through the dark (src/kit/darkness.js)
 src/map/view/           what draws the map: solid.js + solid/ (three.js, one 3D scene; workers fetch, build and paint it; shaders.js: compiled on the start screen already, so nothing that changes from day to day may stand in their text: the sun and the way of the shadows are uniforms); blank.js where nothing can be drawn
-src/map/tiles/          map pieces: out of the map that comes with the game (area.js) or fetched, decode to metres, what lies under a point
+src/map/tiles/          map pieces: out of the map that comes with the game (area.js) or fetched, decode to metres, what lies under a point; house-rows.js: the surveyed houses put in the place of those on the map (their roofs: three/survey.js)
 src/map/three/          the 3D map as numbers: ground, heights, light on the hills, houses, plants, the eye (pure, no three.js in here)
 src/map/three/seasons.js   what the season does to all that grows on the real map: tones of meadows and leaves, bare trees in winter (view/solid/season.js: the same for the shaders, as a uniform; twigs.js draws the bare crowns into the sheet of plants); the hollow world has none
 src/map/three/lanterns.js  the lamps of the streets, with a cone of light, stronger in fog (view/solid/lanterns.js draws them)

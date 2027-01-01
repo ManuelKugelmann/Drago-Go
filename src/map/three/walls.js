@@ -17,7 +17,7 @@ export const windows = (metres, each = WINDOW_M) => (metres < each * 0.6 ? 0 : M
 export function walls(builder, points, base, top, { wall, church, facade, trim, stones, shift, bay = CHURCH.bay }, storeys) {
     const foot = base === 0 ? FOOT : 1;
     const from = base === 0 || church ? 0 : WINDOW_M, to = from + (church ? storeys * 4 : windows(top - base)) * WINDOW_M;
-    builder.paint(church ? SURFACE.church : facade);
+    builder.paint(church ? SURFACE.church : to > from ? facade : SURFACE.plain); // too low for a window: no painting to be squeezed
     const high = Math.min(STONES - 1, Math.round(to / WINDOW_M)) + (stones ? STONES : 0);
     let run = shift * WINDOW_M;
     for (let i = 0; i < points.length; i++) {

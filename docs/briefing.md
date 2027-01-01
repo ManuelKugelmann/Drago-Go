@@ -27,7 +27,7 @@ State: 2026-12-31. **Code is English** (identifiers, file names, comments); **UI
 | Dragons that live | "Wing flappin, blinking, looking around, breathjng, idling, scratching..." | techartist (`src/dragons/`; lent: `src/base/world/homes.js`, `src/base/hollow/hollow.js`, `src/garden/dragons.js`) | films first, then the rest; who sleeps lies still, a touch or an answer goes before an idle |
 | All dragons live in 3D, full variety | "All dragons live 3d rendering please. Roll out full ragkn variety" | techartist | begun: the spread of looks and the thirteen postures first (told to the owner, who may still say no to them), then caverns and ledges, garden, map and adventure, book and boards |
 | Dev pages | "Foldable dev menus to better view dragons. Smaller dev buttons" | map session (`src/dev/`) | built: `menu.js`; folded at first on a phone |
-| Real roofs on the map | "Pull lod2 data for better building shapes." | techartist fetches the tiles, map session builds (`scripts/area/`, `src/map/three/`, `src/map/view/solid/`) | begun |
+| Real roofs on the map | "Pull lod2 data for better building shapes." | techartist (data), map session (map) | built for the 16 tiles around the town (`public/map/houses.bin`, 386 KB: 14,633 houses); the other 128 tiles of the built-in map (about 2 GB to download, about 4 MB more in the game) only after the owner has said so |
 
 ## Wishes of the evening of 2026-12-31
 

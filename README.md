@@ -125,7 +125,7 @@ Rechnen und Sprache
 - Nach dem ersten Besuch läuft alles ohne Internet. Die Karte rund um Fürstenfeldbruck (22 × 22 km) ist im Spiel enthalten.
 - Der Standort wird nirgends gespeichert und nicht an uns geschickt. Nur außerhalb davon werden Kartendaten für die
   Umgebung geladen: von OpenFreeMap (Karte), Mapterhorn (Geländerelief) und der Bayerischen
-  Vermessungsverwaltung (Bäume, Grundstücksgrenzen). Das echte Wetter kommt von Open-Meteo; dort wird für alle
+  Vermessungsverwaltung (Bäume, Grundstücksgrenzen, Häuser). Das echte Wetter kommt von Open-Meteo; dort wird für alle
   Kinder nach denselben Punkten in ganz Bayern gefragt. Es gibt kein Konto, keinen Chat und keine Werbung.
 
 ## Entwickeln

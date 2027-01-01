@@ -16,6 +16,7 @@
 | Relief shading, hills of the 3D map | [Mapterhorn](https://mapterhorn.com/attribution) terrain tiles (in Bavaria from the land survey's DGM1, elsewhere Copernicus GLO-30) | Free to use with attribution; CC BY 4.0 for the Bavarian part |
 | Property lines in Bavaria (zoomed in) | [Bayerische Vermessungsverwaltung – www.geodaten.bayern.de](https://www.geodaten.bayern.de), ALKIS-Parzellarkarte (WMS) | CC BY 4.0 |
 | Single trees in Bavaria | [Bayerische Vermessungsverwaltung – www.geodaten.bayern.de](https://www.geodaten.bayern.de), vector tiles "Bäume" | CC BY 4.0 |
+| Shapes of the houses in the middle of the map that comes with the game, `public/map/houses.bin` | [Bayerische Vermessungsverwaltung – www.geodaten.bayern.de](https://www.geodaten.bayern.de), "3D-Gebäudemodelle (LoD2)"; changed: only outlines, heights and roofs, rounded to 20 cm, without numbers, names or dates (`scripts/area/houses.mjs`) | CC BY 4.0 |
 | Weather on the map | [Weather data by Open-Meteo.com](https://open-meteo.com/), free for non-commercial use without advertising; read as clouds, fog, rain and snow by `src/map/weather.js` | CC BY 4.0 |
 | Roof geometry | [straight-skeleton](https://www.npmjs.com/package/straight-skeleton) 1.1.0; method after [Streets GL](https://github.com/StrandedKitty/streets-gl) | MIT |
 | Build tooling | [Vite](https://vite.dev/), [vite-plugin-pwa](https://vite-pwa-org.netlify.app/) | MIT |
