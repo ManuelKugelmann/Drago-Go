@@ -1,12 +1,7 @@
-// Whether a touch in a meeting means a berry bush of the place: on its picture, and not on the dragon where that stands in front of it. Pure.
-
-const BODY = 0.3; // of its height: so far to each side of its feet a dragon covers what stands behind it
+// Whether a touch in a meeting means a berry bush of the place: it lies on the bush's picture, and not on the dragon where that stands in front of it. Pure.
 
 /**
- * bushes: [{ x, y, width, height, z }] the middle of each foot and the size as seen, px, and how far back it stands (larger: nearer);
- * dragon: { x, y, height, z } the same; without z (while it walks) it counts as in front of everything. x, y: the touch, px.
+ * bushes: [{ z, hit }] how far back each stands (larger: nearer) and whether the touch lies on its picture; dragon: the same for the dragon,
+ * which without a z (while it walks) counts as in front of everything.
  */
-export function onBush(bushes, dragon, x, y) {
-    const on = (thing, half) => Math.abs(x - thing.x) <= half && y <= thing.y && y >= thing.y - thing.height;
-    return bushes.some((bush) => on(bush, bush.width / 2) && !((dragon.z ?? Infinity) >= bush.z && on(dragon, dragon.height * BODY)));
-}
+export const meansBush = (bushes, dragon) => bushes.some((bush) => bush.hit && !(dragon.hit && (dragon.z ?? Infinity) >= bush.z));
