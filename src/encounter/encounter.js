@@ -47,6 +47,7 @@ import { TALL, closeFrame, frameFor, isWide, overFace } from './frame.js';
 import { TAIL, TO_HEAD, faceOf, floorOf, hangBeside, hangBubble, standLive } from './lay.js';
 import { letFall } from './falling.js';
 import { lightOf, weathered } from './light.js';
+import { onBush } from './bush.js';
 import { nearPlace } from './near.js';
 import { NEEDED, applyAnswer, startProgress } from './progress.js';
 import { begin, next } from './roam.js';
@@ -62,6 +63,7 @@ const GOES_ON = ['Und die nächste!', 'Weiter geht es!', 'Gleich noch eine!']; /
 const PRAISE_MS = 900; // the right answer is seen before the next task comes
 // it hops for joy before the eye comes near, ms; how long that takes; sharp: so many times the points it has at rest are painted of it then, by step of detail (fidelity.js), scarce: from this step on where there is little memory; off: world units its head may be from where it was looked for, looks: ms from one look to the next; patient: ms it waits at most for a quiet moment to find its head
 const CLOSE_UP = { after: 1100, seconds: 1, sharp: [1.8, 1.5, 1.2, 1], scarce: 2, off: 0.15, looks: 300, patient: 1500 };
+const SLIPS = 12; // px a finger that taps may slip
 const EAT_MS = 3400, WIDE = 0.9; // how far it opens its mouth for a berry
 const PEEK_EVERY_MS = 4600; // a hidden dragon stretches and looks about
 const MOVES = { hello: 'wave', found: 'happy', played: 'play' }; // what it does with its body when it says that
@@ -246,7 +248,17 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
             if (treat && !joined) { const thing = treat; treat = null; feed(middleOf(row.querySelector('.world-basket svg') ?? row.querySelector('.world-basket')), thing); }
         }
         const found = () => { if (!busy && state.peeps) follow(next(state, 'found')); };
+        // A berry bush of the place is the basket, where berries are on offer and the dragon does not stand in front of it. (A finger that has stroked the dragon ends in a click, too: that is none.)
+        let downAt = null;
+        sheet.addEventListener('pointerdown', (event) => { downAt = [event.clientX, event.clientY]; });
+        const picksBerry = (event) => {
+            const basket = row.querySelector('.world-basket');
+            if (!basket || busy || !stage || !event.detail || !downAt || Math.hypot(event.clientX - downAt[0], event.clientY - downAt[1]) > SLIPS) return;
+            const box = sheet.getBoundingClientRect(), seen = (thing) => { const now = near.seenAt(thing); return { ...thing, ...now, width: (thing.width * now.height) / thing.height }; }; // brought nearer, all is larger
+            if (onBush(stage.bushes().map(seen), seen(standing()), event.clientX - box.left, event.clientY - box.top)) feed(middleOf(basket.querySelector('svg') ?? basket));
+        };
         tap.addEventListener('click', () => { if (state?.peeps) found(); }); // else it feels the finger itself: live.feel()
+        sheet.addEventListener('click', (event) => { const thing = event.target.closest?.('button, a, input'); if (!thing || thing === tap) picksBerry(event); }); // a bush reaches farther than the dragon's own area; what lies over it is left to itself
         // No depth (any longer), or the camera picture is the place: it stands with the child.
         function still() {
             if (!state) return;
