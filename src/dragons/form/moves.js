@@ -54,6 +54,9 @@ export function carriedBy(rest, down, share, flaps, own, roll = 0) {
     return blended(down, { ...air, hip: [air.hip[0], down.hip[1] + CLEARS, air.hip[2]] }, share);
 }
 
+/** near: how much its left side is seen where that foot stands, and not where its body is by now: so it stands as far ahead as it was put down. */
+const pivoting = (pivot, heads) => pivot && Object.fromEntries(Object.entries(pivot).map(([side, foot]) => [side, { ...foot, near: Math.cos(heads + foot.turned) }]));
+
 /** In flight, seen from behind: the horns stand up, the tail swings from side to side. */
 function fromBehind(turns, stride) {
     turns.head[2] -= NOSE;
@@ -71,7 +74,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     const look = lookOf({ ...frame, view }, heads) + carry, child = lookOf({ view: 'side', ahead: true, gaze: { head: [HOME] } }, heads);
     const up = SAME[morph ? morph.to : cell] === 'lie' ? 0 : 1; // one that lies does so on the ground, whatever its mood
     const { posture: takes } = frame, taken = takes?.kind, posture = takes ? postureOf(takes.name, taken, takes.side, takes.much) : null, { own: natural } = posture ?? { own: 1 };
-    const own = { look: sideways ? mix(look, child, wave) : look, nod: -headY * UP * (1 - 0.5 * ahead) - (mood.nod ?? 0) * 0.7 * up + lifts * (1 - Math.max(0, Math.sin(heads))) * up, breath, wag, swing, near, arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side, behind: !sideways && view !== 'front' };
+    const own = { look: sideways ? mix(look, child, wave) : look, nod: -headY * UP * (1 - 0.5 * ahead) - (mood.nod ?? 0) * 0.7 * up + lifts * (1 - Math.max(0, Math.sin(heads))) * up, breath, wag, swing, near, pivot: pivoting(frame.pivot, heads), arms: stance.arms, lean: -0.52 * bow + 0.13 * draws - 0.12 * puff, spread: joy, side, behind: !sideways && view !== 'front' };
     if (frame.slide !== undefined) { // on its belly .. in the air, for a slider (slider.js): its belly stays where it is
         const down = poseOf(rest, 'slide', 0, { ...own, spread: 0.35 * frame.wing }), up = poseOf(rest, 'fly', Math.asin(frame.wing) / TAU, own);
         up.turns.hip[0] += ROLL;
@@ -91,6 +94,7 @@ export function movesOf(rest, frame, near = Math.cos(headingOf(frame)), nature =
     add('tail1', 0, 0, -(mood.tailUp ?? 0) * 0.8 * up);
     const onFeet = mix(...[morph?.from ?? cell, morph?.to ?? cell].map((kind) => Number(SAME[kind] === 'stand')), morph?.t ?? 1), away = Math.max(0, Math.sin(heads)) * Math.max(OTHER[1], 1 - OTHER[0] * Math.max(0, Math.cos(heads))), towards = Math.max(0, -Math.sin(heads)) * Math.max(0, 1 - TOWARDS * Math.abs(Math.cos(heads))), aside = (away + towards) * onFeet;
     if (aside) SWEEPS.forEach((much, i) => add(`tail${i + 1}`, 0, much * aside, 0));
+    frame.trail?.forEach((much, i) => add(`tail${i + 1}`, 0, much * onFeet, 0));
     if (mood.slack) SAGS.tail.forEach((more, i) => add(`tail${i + 1}`, 0, 0, more * mood.slack * up));
     const angle = Math.atan2(-Math.sin(heads), Math.abs(Math.cos(heads))), back = LAID_BACK.much * smooth(...LAID_BACK.from, angle) * (1 - smooth(...LAID_BACK.to, angle)) * onFeet;
     for (const [key, sign] of [['L', 1], ['R', -1]]) {
