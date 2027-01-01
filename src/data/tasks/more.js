@@ -90,7 +90,7 @@ export const MORE = {
         ['Der Drache ___ ein Schloss. (finden)', 'finde', 'findest'], ['Er ___ nach dem Weg. (fragen)', 'frage', 'fragst'], ['Lena ___ ihre Tante. (besuchen)', 'besuche', 'besuch'],
         ['Du ___ recht. (haben)', 'habe', 'haben'], ['Die Kinder ___ Ferien. (haben)', 'habe', 'hast'], ['Meine Schuhe ___ nass. (sein)', 'bin', 'sein'],
         ['Ich ___ den Weg. (wissen)', 'wissen', 'wisst'],
-        ['Das Eis auf dem See ___ leicht. (brechen)', 'breche', 'brichst'], ['Du ___ auf die Leiter. (treten)', 'trete', 'tritt'],
+        ['Das Eis auf dem See ___ leicht. (brechen)', 'breche', 'brichst'], ['Du ___ in die Pfütze. (treten)', 'trete', 'tritt'],
         ['Der Hund ___ einen Knochen. (fressen)', 'fresse', 'fress'], ['Tom ___ seine Mütze. (vergessen)', 'vergesse', 'vergess'],
         ['Die Biene ___ nur selten. (stechen)', 'steche', 'stichst'], ['Opa ___ den Kindern. (helfen)', 'helfe', 'hilfst'], ['Lena ___ den Ball. (werfen)', 'werfe', 'wirfst'],
         ['Mama ___ am Telefon. (sprechen)', 'spreche', 'sprichst'], ['Du ___ deinen Freund. (treffen)', 'treffe', 'trifft'],

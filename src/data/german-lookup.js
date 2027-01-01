@@ -30,7 +30,7 @@ const LISTS = [
         'Schall Scherz Schiene Schlitten Schmied Schnur Schotter Schraube Schulter Schwan', 'Strahl Streit Strick Stroh Strudel', 'Steg Stein Stelle Stempel Stern Steuer',
         'Beratung Berg Bericht Bernstein Beruf', 'Papagei Papier Pappe Paprika Papst', 'Krabbe Kraft Kragen Kralle Kran Kratzer Kraut', 'Mandel Mangel Mann Mantel', 'Museum Musik Muskel Muster',
         'Material Mathe Matratze Matsch', 'Plakat Planet Plastik Platz', 'Trab Tracht Traktor Trampolin Transport Traube', 'Brei Bremse Brennnessel Brett', 'Fladen Flagge Flamme Flasche Flaum',
-        'Frechheit Freitag Fremder Freude', 'Gesang Geschenk Gesetz Gesicht Gespenst Gestalt', 'Graben Grad Graf Gramm Granit Gras', 'Halle Halm Hals Haltestelle', 'Heide Heilung Heimat Heizung',
+        'Frechheit Freitag Frettchen Freude', 'Gesang Geschenk Gesetz Gesicht Gespenst Gestalt', 'Graben Grad Graf Gramm Granit Gras', 'Halle Halm Hals Haltestelle', 'Heide Heilung Heimat Heizung',
         'Kamel Kamin Kamm Kampf', 'Klammer Klang Klasse Klavier', 'Knoblauch Knochen Knolle Knopf Knospe Knoten', 'Komet Komiker Komma Kompass', 'Koralle Korb Kork Korn',
         'Leim Leine Leiste Leiter', 'Probe Produkt Profi Programm Projekt Propeller Prospekt Protest', 'Reifen Reihe Reim Reis Reiter', 'Seide Seife Seil Seite', 'Spiegel Spinne Spirale Spitze',
         'Stachel Stadt Stall Stamm Stapel Start Staub', 'Stock Stoff Stollen Storch', 'Verband Verein Verkehr Verlag Versteck Vertrag', 'Vorhang Vorrat Vorsicht Vorteil',
