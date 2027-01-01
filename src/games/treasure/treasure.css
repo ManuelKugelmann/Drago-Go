@@ -19,7 +19,7 @@
     padding: 8px 18px 10px;
     text-align: left;
 }
-.treasure:not(.treasure-points) .treasure-note { width: min(100%, 290px); } /* one width for every clue */
+.treasure:not(.treasure-points) .treasure-note { width: min(100%, 290px); justify-content: flex-start; } /* one width for every clue, and its writing begins at the top: a clue with fewer steps leaves the start and the first steps where they stood */
 
 .treasure-title {
     margin: 0;
