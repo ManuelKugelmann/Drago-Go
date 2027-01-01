@@ -22,7 +22,7 @@ test('called it comes from its place, which is empty until it is back there', as
     assert.deepEqual([told[0], away.helper, button.hidden], [HOME, 'mila', true]);
     await arrives();
     helper.rest();
-    assert.ok(told.at(-1) === HOME && away.helper === 'mila' && helper.now() === null, 'on its way it asks nothing');
+    assert.ok(told.at(-1) === HOME && away.helper === 'mila' && helper.now() === null && helper.who() === null, 'on its way it asks nothing');
     await arrives();
     assert.deepEqual([told.at(-1), away.helper, button.hidden], ['dropped', null, false]);
 });
@@ -75,6 +75,16 @@ test('called for something else it waits where it is until its other picture is 
     assert.equal(told.at(-1), 'stops', 'it does not run home meanwhile');
     helper.drop();
     assert.equal(told.at(-1), 'dropped');
+});
+
+test('called on its way home it waits there, and the way it was on ends nothing', async () => {
+    const { helper, told, arrives } = cavern();
+    helper.come(MILA).goTo();
+    assert.equal(helper.who(), 'mila');
+    helper.rest();
+    helper.holds('mila');
+    await arrives();
+    assert.ok(told.at(-1) === 'stops' && !told.includes('dropped'));
 });
 
 test('another one that helps takes its place, and when the cavern is left nobody is there', () => {

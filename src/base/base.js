@@ -883,7 +883,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
 
         /** What lies about in the cavern the child is in: before it is discovered all that shuts it, later what falls down or grows there from day to day. helped: the dragon stands before the child already. */
         function tidy(helped = false) {
-            const id = inside, room = roomOf(id), work = room.state === 'work' ? workOf(room) : null, who = helper();
+            const id = inside, room = roomOf(id), work = room.state === 'work' ? workOf(room) : null, who = residentOf(cavern?.helps()) ?? helper(); // who helps already goes on, even where another one lives now
             if (broods && hatchery.lies()) { clearing = tend(who); return; }
             const { pieces, hits: before } = work ? { pieces: HEAPS_IN[work.id], hits: home.dug[work.id] ?? {} } : rubble.lies(id, room.view);
             if (!who || (!work && !helped && !hitsLeft(pieces, before))) { clearing = cavern.clear(null); return; } // who has helped to clear it up is there, too, when it gets its light
