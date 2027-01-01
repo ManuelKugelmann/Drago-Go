@@ -7,7 +7,7 @@ import { solidOf } from './canvas.js';
 import { LIVE, LIVE_ASPECT } from './painted/canvas.js';
 import { bodyOf } from './painted/body.js';
 import { fitting, leapIn } from './painted/headroom.js';
-import { cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, leave, setBody, setQuiet, step, stillFrame } from './painted/motion.js';
+import { cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, leave, lookingOut, setBody, setQuiet, step, stillFrame } from './painted/motion.js';
 import { littleRoom } from './painted/sheets.js';
 import { stirs } from './painted/stir.js';
 import { hashText, seeded } from './random.js';
@@ -25,7 +25,7 @@ function createOne({ dragon, size, options, after }, beside) {
     const canvas = document.createElement('canvas'), high = Math.round(size * Math.min(window.devicePixelRatio || 1, SHARPEST[littleRoom() ? 1 : 0])), wide = Math.round(high * LIVE_ASPECT);
     const motion = createMotion({ ...options, look: 'child' }, seeded((dragon.seed ^ hashText('lively')) >>> 0));
     setBody(motion, bodyOf(dragon, options));
-    letTurn(motion); letPose(motion, true); letMorph(motion, true); letLookAhead(motion); letPuff(motion, dragon.species, beside);
+    letTurn(motion); letPose(motion, true); letMorph(motion, true); letLookAhead(motion, true); letPuff(motion, dragon.species, beside);
     let figures = null, figure = null, spare = 0, shown = null, at = 0, flow = 0, frame = null, gone = false, work = null, wag = 0;
     let solid = solidOf(dragon, { ...options, small: true });
     function* made(got) { ({ figure, spare } = yield* fitting((height) => got.make({ height, growth: options.growth, fed: options.fed }), LIVE.height * high, LIVE.floor * high)); }
@@ -51,7 +51,7 @@ function createOne({ dragon, size, options, after }, beside) {
             const own = frameOf(motion), does = this.does || Boolean(own.posture && shown?.frame.posture?.much !== own.posture.much);
             flow = Math.max(0, Math.min(1, flow + (this.does ? seconds : -seconds) / FLOWS));
             wag += flow ? own.mood.wag * Math.PI * 2 * seconds : 0;
-            frame = shown ? { ...own, breath: 0, wag, swing: own.swing * flow, tail: 0, lean: own.lean * flow, hop: leapIn(own.hop, spare) } : stillFrame(options);
+            frame = shown ? { ...own, breath: 0, wag, swing: own.swing * flow, tail: 0, lean: own.lean * flow, hop: leapIn(own.hop, spare) } : lookingOut(stillFrame(options));
             if (!shown) return 1;
             return flow > 0 || stirs(shown.frame, frame) ? (does || flow ? ALIVE_GAP.does : ALIVE_GAP.looks) : 0;
         },

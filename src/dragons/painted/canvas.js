@@ -19,7 +19,7 @@ import { fitted, fitting, leapIn } from './headroom.js';
 import { fartherAt } from '../form/gait.js';
 import { goes, goOn, setOff } from './going.js';
 import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
-import { act, cellFor, createMotion, frameOf, leave, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
+import { act, cellFor, createMotion, frameOf, leave, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, lookingOut, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
 import { isMet, keepMet, metStill } from './met-stills.js';
 import { drawnAtRest, isOwn, isWanted, keepStill, ownStill } from './own-stills.js';
 import { createStandIn, isLikeItsKind, standInsOf, wayOf } from './stand-in.js';
@@ -142,7 +142,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         formed = true;
         if (stands) standing -= 1;
         canvas.getContext('2d').clearRect(0, 0, pixels, pixels);
-        try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above, lit: options.sun && { sun: options.sun, lights: [] } }); } catch (error) { figures.drop(); throw error; }
+        try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), lookingOut(stillFrame(options)), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above, lit: options.sun && { sun: options.sun, lights: [] } }); } catch (error) { figures.drop(); throw error; }
         if (isMissing()) inTurn(() => { try { remember(figures).catch(console.warn); } finally { figures.drop(); } }); else figures.drop();
     })).catch((error) => { clearTimeout(late); formed = false; console.warn(error); return meanwhile(); }) : flat();
     /** A wild one on the map may be met next, and is to be seen as itself there at once: whether there is no picture of it yet that stands in for its form. */
@@ -191,7 +191,8 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
         ctx.rect(i * pixels, 0, pixels, pixels);
         ctx.clip();
         ctx.clearRect(i * pixels, 0, pixels, pixels);
-        shape(ctx, loopFrame(i / frames, { ...options, action }, body), (i + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above });
+        const frame = loopFrame(i / frames, { ...options, action }, body);
+        shape(ctx, solid && rests ? lookingOut(frame) : frame, (i + 0.5) * pixels, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above });
         ctx.restore();
         if (shape.chest) marks.push([shape.chest[0] / pixels - i, shape.chest[1] / pixels]);
     };
@@ -303,7 +304,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
             letPose(motion, all || Boolean(made.poses || made.still?.[wayOf(cellFor(current)).in])); // asleep in its picture, its form is asleep, too
             if (all) letPuff(motion, dragon.species, company);
             if (all || made.turns) letTurn(motion);
-            if (all || made.still) letLookAhead(motion); // in a still picture it does so already: its form goes on from there
+            if (all || made.still) letLookAhead(motion, Boolean(made.still)); // in a still picture it does so already: its form goes on from there
             if (again) { again = false; renew(); }
         };
     }

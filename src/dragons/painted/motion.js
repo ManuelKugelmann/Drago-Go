@@ -6,6 +6,7 @@ import { MOODS } from '../../data/dragonMoods.js';
 import { POKES, TEASED } from '../../data/dragonTouches.js';
 import { aliveIn, createAlive, stepAskew, stepCarry, stepHeading, stepOver, stepSmall } from '../form/alive.js';
 import { faceOf } from '../form/idle.js';
+import { HOME } from '../form/neck.js';
 import { createPostured, posturedIn, stepPostured } from '../form/postured.js';
 import { bodyOf, gaitOf } from './body.js';
 import { talkAt, yawnAt } from './mouth.js';
@@ -93,6 +94,9 @@ function loopOf(at, look, body) {
 /** The dragon at rest, for a picture that does not move. */
 export const stillFrame = (look) => ({ ...still(cellFor(look), moodOf(look?.mood)), ...viewOf({ view: look?.view === 'halfFront' ? 'halfFront' : 'side' }) });
 
+/** A frame of a 3D form at rest: awake and seen from the side it looks at the child, as in the pictures of its kind (stand-in.js). */
+export const lookingOut = (frame) => (frame.cell === 'sleep' || frame.view !== 'side' ? frame : { ...frame, ahead: true, gaze: { eye: [HOME, 0], head: [HOME, 0] } });
+
 /** look: { mood, pose, facing, look: 'child', { x, y } or null, sights: things it glances at, lively: it plays by itself now and then }. chance: () => 0..1, decides when it blinks. */
 export function createMotion(look, chance) {
     const cell = cellFor(look);
@@ -127,8 +131,9 @@ export function letTurn(motion) {
     motion.views = true;
 }
 
-/** It is a 3D form, or a still picture of one: its head looks out of the picture. */
-export function letLookAhead(motion) {
+/** It is a 3D form, or a still picture of one: its head looks out of the picture. already: it was seen like that before, and goes on from there */
+export function letLookAhead(motion, already = false) {
+    if (already && !motion.heads && motion.cell !== 'sleep') motion.ahead = 1;
     motion.heads = true;
 }
 
@@ -145,9 +150,9 @@ export function leave({ alive }) {
     alive?.beside.delete(alive);
 }
 
-// Standing sideways it turns its face to the child, but not while it walks, eats or yawns, nor while it looks at something else.
+// Standing sideways, and as a form sitting, too, it turns its face to the child, but not while it walks, eats or yawns, nor while it looks at something else.
 function stepAhead(motion, dt) {
-    const wants = motion.heads && motion.look.look === 'child' && !motion.target && motion.view === 'side' && motion.cell === 'stand' && !morphAt(motion.line ?? 0) && cellFor(motion.look) === 'stand'
+    const wants = motion.heads && motion.look.look === 'child' && !motion.target && motion.view === 'side' && (motion.puffs ? motion.cell !== 'sleep' : motion.cell === 'stand') && !morphAt(motion.line ?? 0) && cellFor(motion.look) === motion.cell
         && !motion.walking && !motion.eat && !(motion.yawn > 0) && !motion.turn && !motion.postured?.now?.aside;
     motion.ahead = towards(motion.ahead, wants ? 1 : 0, dt / AHEAD_SECONDS);
 }
