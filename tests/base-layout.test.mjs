@@ -332,7 +332,6 @@ test('nobody before an opening stands in the rock; a visitor goes where a place 
     assert.deepEqual(ids.filter((id) => hasRoom(id, 3) && id.startsWith('nest')), []);
     for (const [id, place] of ids.flatMap((one) => [0, 1, 2, ...(hasRoom(one, 3) ? [3] : [])].map((place) => [one, place]))) {
         const { at: [x, y, z], tall } = placeBefore(id, place), share = HOLLOW.away / (HOLLOW.away - z), spots = [-1, 0, 1].flatMap((i) => [0.35, 0.6, 0.85].map((j) => [0.5 + ((x + 0.3 * i * tall) * share) / wide, 0.5 - ((y + 0.85 * j * tall) * share) / high]));
-        if (spots.some(([u]) => u < 0 || u > 1)) continue; // in a wing, whose rock is a net of its own
         assert.ok(spots.filter(([u, v]) => farAt(relief, u, v) < HOLLOW.away - z - 2).length <= 2, `${id}, place ${place}: in the rock`);
     }
 });

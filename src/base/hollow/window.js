@@ -28,6 +28,9 @@ const ON_THE_LEDGE = {
     play: { 2: [33, 6, 68] },
     sea: { 0: [33, -11, 119], 1: [-24, -8, 120], 2: [84, -8, 83] },
     gate: { 0: [-15, -14, 74], 1: [-75, -8, 72], 2: [50, -9, 52] },
+    nest5: { 0: [-8, 3, 42], 1: [-85, 2, 22], 2: [38, 6, 35] },
+    station: { 2: [49, 6, 11] },
+    sky: { 0: [88, -16, 90], 1: [26, -28, 103], 2: [148, -7, 61] },
 };
 /** Where the first, second, third dragon stands before an opening. -> { at, tall } */
 export function placeBefore(id, place) {
