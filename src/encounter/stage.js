@@ -106,7 +106,7 @@ export async function createMeetingStage(canvas, { id, vaulted = false, frame, l
     if (!backdrop) { stage.dispose(); return null; }
     // a painting with depth has its own trees; those that stand in front of a flat one would cover them
     const listed = (list) => place[list].filter((card) => growsThere(card, list, place.ground)).map((card) => ({ ...card, role: roleOf(card, list) })); // what each is there for decides who gives way (room.js)
-    const winter = isWinter(light), dark = winter ? PLACES.ice.dark : place.dark, cards = [...listed('hides'), ...listed('cards'), ...(backdrop.deep ? [] : listed('flat'))].map((card) => (winter ? inSnow(card) : season[1] + season[2] >= 0.5 ? pastBloom(card) : card)).filter(Boolean), stones = place.stones ?? [];
+    const winter = isWinter(light), dark = winter ? PLACES.ice.dark : place.dark, cards = [...listed('hides'), ...listed('cards'), ...(backdrop.deep ? [] : listed('flat'))].map((card) => (winter ? inSnow(card) : season[1] + season[2] >= 0.5 ? pastBloom(card, season[2] >= 0.5) : card)).filter(Boolean), stones = place.stones ?? [];
     const dry = winter ? 0 : season[2] + season[1] / 2; // so much of the reeds is straw
     const names = [...new Set([...cards.map((card) => card.art), ...stones.map((stone) => stone.art), place.drift?.art, light.lamps, light.lamps && `${light.lamps}-wide`].filter(Boolean))];
     const pictures = new Map(await orLeft(Promise.all(names.map(async (name) => [name, await loadPicture(name)]))));

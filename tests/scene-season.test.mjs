@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PLACES } from '../src/data/meetings.js';
-import { pastBloom } from '../src/encounter/room.js';
+import { inSnow, pastBloom } from '../src/encounter/room.js';
 import { SUMMER } from '../src/map/three/seasons.js';
 import { TURNING, inSeason, turning } from '../src/scene3d/season.js';
 
@@ -50,4 +50,9 @@ test('where something was in blossom there is grass in autumn and winter, and a 
     const cards = Object.values(PLACES).flatMap(({ hides, cards }) => [...hides, ...cards]), changed = cards.filter((card) => pastBloom(card) !== card);
     assert.ok(changed.some(({ art }) => art === 'encounter/flowers'));
     for (const card of changed) assert.deepEqual(pastBloom(card), { ...card, art: card.art === 'encounter/barley' ? 'encounter/bush' : 'encounter/grass' });
+});
+
+test('a tree that has a picture without leaves stands bare in winter, with snow and without, and keeps them in autumn', () => {
+    const oak = { art: 'sprites/tree-oak', x: 1, z: -8, height: 6 }, bare = { ...oak, art: 'sprites/tree-oak-bare' };
+    assert.deepEqual([pastBloom(oak), pastBloom(oak, true), inSnow(oak)], [oak, bare, { ...bare, tone: undefined }]);
 });

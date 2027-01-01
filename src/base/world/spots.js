@@ -54,6 +54,12 @@ export function sharedBy(a, b, wide) {
     return (Math.max(0, across) * Math.max(0, up)) / (wide * Math.min(a.height, b.height) ** 2);
 }
 
+/** How much of who is seen there is behind things that stand before it, 0 .. 1, as in sharedBy. wide, slim: how wide it is, and such a thing, as a share of the height */
+export function coveredBy(who, things, wide, slim) {
+    const box = ({ x, y, height }, share) => [x - (height * share) / 2, y - height, x + (height * share) / 2, y], [left, top, right, foot] = box(who, wide);
+    return Math.max(0, ...things.map((thing) => box(thing, slim)).map(([l, t, r, f]) => Math.max(0, Math.min(right, r) - Math.max(left, l)) * Math.max(0, Math.min(foot, f) - Math.max(top, t)))) / (wide * who.height ** 2);
+}
+
 /** How much of somebody who stands at that point of the world is behind what is painted there, 0 .. 1: of its body and its head, wings do not count. long, tall: in world units. */
 export function hiddenShare({ eye, fov, horizon }, depth, [x, y, z], long, tall) {
     const away = eye[2] - z, seen = reach({ fov }) * away;

@@ -58,6 +58,7 @@ Grundlagen oder Erweitert.
 
 **Zu Hause bei den Drachen**
 - Drachenhöhle mit Nestern, Küche, Bücherei, Spielwiese und einer eigenen Höhle für jede Drachenart. Die Drachen wachsen und schlafen nachts.
+- Umsehen wie in einem Point-and-Click-Abenteuer: Ein Tipp an den Bildrand führt weiter, mit zwei Fingern kommt alles näher. In Küche und Bücherei läuft ein Drache dorthin, wohin man tippt.
 - Im Nest liegt manchmal ein Drachenei. Glut aus Kristallen wärmt es, bis das Kleine mit dem Eizahn die Schale aufbricht.
 - 32 Drachenarten, vom Frostling bis zu den vieren mit Mähne: Wogenlocke, Flammenlocke, Sandlocke und Laubschopf. Keiner sieht aus wie der andere, und jeder Name passt zu seinem Drachen.
 - Drachenbuch mit allen Arten, gemalt wie eine alte Handschrift, und ein Glutkristall, der mit jedem Lerntag wächst.
@@ -66,7 +67,7 @@ Grundlagen oder Erweitert.
 **Arbeiten rund ums Haus** – sie hängen zusammen, und zu jeder gehört eine Aufgabe
 - *Füttern*: Beeren und Essen für hungrige Drachen
 - *Einkaufszettel*: ausrechnen, was für alle fehlt
-- *Weg zum Markt*: zu Fuß, mit dem Karren oder mit dem Zug – Uhr und Fahrplan lesen, Fahrkarte bezahlen, Wagen zählen
+- *Weg zum Markt*: zu Fuß, über die Rutsche, mit dem Karren oder mit dem Zug – Uhr und Fahrplan lesen, Fahrkarte bezahlen, Wagen zählen
 - *Markt*: Ernte verkaufen, Baustoffe kaufen, wiegen, an der Kasse helfen, mit Münzen bezahlen
 - *Kochen*: Holz und Wasser abmessen, dann gerecht austeilen
 - *Wasser holen*: so viele Eimer aus dem Brunnen, wie die Beete brauchen
@@ -119,7 +120,7 @@ Rechnen und Sprache
 - Mit der Kamera: einen Drachen im eigenen Zimmer treffen, Fotos mit ihm machen, zusammen aufräumen. Die Bilder bleiben auf dem Gerät.
 
 **Technik**
-- Die Karte zeigt in Bayern echte Bäume, Hausdächer, Gärten und Grundstücksgrenzen; Töne lassen sich abschalten.
+- Die Karte zeigt in Bayern echte Bäume, Hausdächer, Gärten und Grundstücksgrenzen; rund um Fürstenfeldbruck steht jedes der 128.000 vermessenen Häuser mit seinem echten Dach. Töne lassen sich abschalten.
 - „Über das Spiel“ auf dem Startbildschirm nennt alle Quellen und zeigt, wie flüssig das Spiel auf diesem Gerät läuft.
 - Das Spiel passt sich dem Gerät an: Kommt ein Handy nicht mit, malt es in vier Stufen weniger fein. Regen, Schnee und Drachen bleiben.
 - Nach dem ersten Besuch läuft alles ohne Internet. Die Karte rund um Fürstenfeldbruck (22 × 22 km) ist im Spiel enthalten.
