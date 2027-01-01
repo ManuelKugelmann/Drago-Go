@@ -48,7 +48,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     root.className = 'ride';
     stage.append(root);
     const land = landInside(friend.category), theme = themeFor(land), hour = forQuickEyes(hourOfPlace(placeOf(land), time, true), time); // one light on hill, plants and the painting behind
-    const painting = createPainter(theme, hour), ratio = pixelsPerUnit(stage.closest('.game') ?? stage), around = placeOfLand(placeOf(land), time), slider = createSlider(friend, tallFor(friend), { ratio, place: around });
+    const painting = createPainter(theme, hour).catch((error) => { console.warn(error); return null; }), ratio = pixelsPerUnit(stage.closest('.game') ?? stage), around = placeOfLand(placeOf(land), time), slider = createSlider(friend, tallFor(friend), { ratio, place: around });
     const walker = createWalker(friend, tallFor(friend), ratio, around);
     const warm = () => { if (root.isConnected && (slider.next() || walker.next())) requestAnimationFrame(warm); }; // one of its pictures a frame, so nothing stops
     requestAnimationFrame(warm);
@@ -204,8 +204,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, memory
     canvas.focus({ preventScroll: true });
     if (leg) { // the dragon says which row it is, waits a moment at the top, and off it goes
         say(`Sammle ${wordsOf(row).all}!`);
-        return void setTimeout(() => { if (root.isConnected) begin(); }, LEG.ride.waits);
+        painting.then(() => setTimeout(() => { if (root.isConnected) begin(); }, LEG.ride.waits));
+        return painting;
     }
     say(`Sammle mindestens ${NEEDED} Zahlen aus deiner Reihe. Lass die anderen liegen!`);
     explain();
+    return painting; // the game comes into sight with its painted hill
 }
