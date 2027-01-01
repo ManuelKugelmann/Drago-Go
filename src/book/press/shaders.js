@@ -37,6 +37,10 @@ vec4 soft(vec2 p, float wide) { // a wide blur out of small copies: six places r
 }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float cloud(vec2 p) { vec2 i = floor(p), f = fract(p); f *= f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float brushed(vec2 p) { // how a broad brush leaves a colour: long soft marks at a slant that waver, and the grain of the paper between them. An upright grid of spots would show in a calm sky
+    vec2 drawn = vec2(dot(p, vec2(0.95, -0.31)), dot(p, vec2(0.31, 0.95)) + 7.0 * cloud(mat2(0.6, 0.8, -0.8, 0.6) * p / 37.0));
+    return mix(cloud(drawn / vec2(26.0, 5.5)), cloud(mat2(0.5, 0.87, -0.87, 0.5) * p / 4.3), 0.35);
+}
 vec4 flattened(vec2 p) { // one colour for each small patch and sharp edges between them: of eight wedges round about the calm ones count
     vec4 all = vec4(0.0); float much = 0.0, lod = max(0.0, log2(px * 0.9));
     for (int q = 0; q < 8; q++) {
@@ -72,11 +76,10 @@ void main() {
     float cuts = max(stroke(spot, 1.15, high, (0.54 - tone) / 0.6 * (1.0 - 0.24 * whole), 4.4), stroke(spot, -0.62, high * 0.6, (0.2 - tone) / 0.34 * (1.0 - 0.45 * whole), 4.4)) * engraved; // in a painting the colour still shows in the darkest corner
     // the brush: few steps of a flat colour, thinner here and there
     vec4 flat4 = flattened(at); vec3 pigment = flat4.rgb / max(flat4.a, 0.05); float b = brightness(pigment);
-    float tones = clamp((b - range.x) / (range.y - range.x), 0.0, 1.0) * 2.6 + (cloud(spot / 7.0) - 0.5) * 0.1, step4 = (floor(tones) + smoothstep(0.32, 0.68, fract(tones)) + 0.35) / 3.0;
+    float tones = clamp((b - range.x) / (range.y - range.x), 0.0, 1.0) * 2.6 + (brushed(spot) - 0.5) * 0.12, step4 = (floor(tones) + smoothstep(0.32, 0.68, fract(tones)) + 0.35) / 3.0;
     vec3 hue = pigment / max(b, 0.04); hue = 1.0 + (hue - 1.0) * 0.86; // earths and plants, no light of a screen
     vec3 laid = clamp(hue * mix(mix(range.x, range.y, step4), mix(0.24, 0.8, step4), 0.55), 0.0, 1.0);
-    vec2 turned = mat2(0.8, 0.6, -0.6, 0.8) * spot;
-    laid *= 1.0 - 0.05 * cloud(spot / 31.0) - 0.05 * cloud(turned / 13.0);
+    laid *= 1.0 - 0.05 * cloud(mat2(0.8, 0.6, -0.6, 0.8) * spot / 31.0) - 0.05 * brushed(spot + 90.0);
     vec3 own = here.rgb / max(here.a, 0.05); // small bright and dark things, an eye above all, are painted with the finest brush
     laid = mix(laid, own, smoothstep(0.17, 0.3, abs(brightness(own) - b)) * body);
     vec3 under = mix(paper, laid * mix(vec3(1.0), paper * 1.08, 0.55), wash);
