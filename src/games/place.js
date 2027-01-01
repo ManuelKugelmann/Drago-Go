@@ -57,6 +57,8 @@ const SNOWED = {
     'encounter-water': { art: 'deep/water-behind', near: 'deep/water-near', how: 'land' }, 'deep/water-wide-behind': { how: 'land' },
     'deep/field-behind': { how: 'land' }, 'deep/field-wide-behind': { how: 'land' },
     'sort/meadow': { how: 'far' }, 'sort/meadow-wide': { how: 'far' },
+    'bridge/far': { how: 'vista' },
+    start: { art: 'deep/start-winter-behind', near: 'deep/start-winter-near', how: null }, // painted with snow already (data/hills.js)
     'game-path': { how: 'above' }, 'game-path-wide': { how: 'above' }, 'ground-moss': { how: 'floor' }, 'ground-moss-wide': { how: 'floor' },
 };
 const SNOW_MS = 1500; // a game waits so long for it; later the green picture stays

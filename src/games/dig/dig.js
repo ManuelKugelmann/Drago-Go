@@ -17,6 +17,8 @@ import { drawCut } from './cut.js';
 import { findSvg } from './finds.js';
 import { paintPit } from './pit.js';
 import { openShelf } from './shelf.js';
+import { isWinter } from '../../kit/winter.js';
+import { skyInside } from '../../map/outdoors.js';
 import { boxOf } from '../zoom.js';
 import { fidelity } from '../../fidelity.js';
 import { answered as counted } from '../counted.js';
@@ -215,7 +217,7 @@ export function start(stage, { friend, grade, random, fresh, say, nod, finish, t
         const now = JSON.stringify(place);
         if (now === painted) return;
         painted = now;
-        await paintPit($('.dig-pit'), place, cut.layers, { time, hour, most: SHARP[fidelity()] });
+        await paintPit($('.dig-pit'), place, cut.layers, { time, hour, white: isWinter(skyInside()), most: SHARP[fidelity()] });
     }
 
     stage.append(screen);

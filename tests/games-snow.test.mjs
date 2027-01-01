@@ -19,7 +19,7 @@ test('every picture that is white in winter is there, and land has its form', ()
         assert.ok(GAMES.some((game) => game.id === id), id);
         for (const [art, how] of Object.values({ ...dress.always, ...dress.upright, ...dress.across }).filter(Boolean)) {
             assert.ok(there(art), art);
-            assert.ok(['land', 'far', 'thing', 'cap', 'straw', 'swept'].includes(how), how);
+            assert.ok(['land', 'far', 'vista', 'thing', 'cap', 'straw', 'swept'].includes(how), how);
             if (how === 'land') assert.ok(there(`${art}-shape`), art);
         }
     }
@@ -35,7 +35,7 @@ test('all games lie in the hollow world: snow from outside does not get in there
 test('behind the portals of the ice dragons snow lies wherever it can, but not in the other valleys and not in the home', () => {
     tellValley('ice');
     const white = GAMES.filter(snowLies).map(({ id }) => id);
-    for (const id of ['pyramid', 'compare', 'lovers', 'articles', 'sentence', 'path', 'sudoku', 'hike']) assert.ok(white.includes(id), id);
+    for (const id of ['pyramid', 'compare', 'lovers', 'articles', 'sentence', 'path', 'sudoku', 'hike', 'bridge', 'dig']) assert.ok(white.includes(id), id);
     for (const id of ['trio', 'maze', 'kitchen', 'gems']) assert.ok(!white.includes(id), id);
     tellHome(true);
     assert.deepEqual(GAMES.filter(snowLies), []);
@@ -60,6 +60,12 @@ test('where a game that is white ends in another picture, that one is white, too
     tellValley('ice');
     for (const { id, end } of GAMES.filter((game) => game.end && snowLies(game))) assert.ok(snowedOf({ art: end }), id);
     tellValley(null);
+});
+
+test('what is painted with snow already is there, and lies where the green one lies', () => {
+    const { art, near, how } = snowedOf({ art: 'start' });
+    assert.equal(how, null);
+    assert.ok(there(art) && there(near));
 });
 
 test('snow in a game has the cool light of a winter evening, not golden light that would make sand of it', () => {

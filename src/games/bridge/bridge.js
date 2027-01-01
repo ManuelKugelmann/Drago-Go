@@ -13,6 +13,7 @@ import { pictureOf } from '../../kit/task-picture.js';
 import { again, arrive, fly, land, right } from '../../motion.js';
 import { showFitted } from '../fit.js';
 import { magicAt } from '../hour.js';
+import { snowFor } from '../in-snow.js';
 import { sunOver } from '../place.js';
 import { placeDragon } from '../standing.js';
 import { COUNTED_WOBBLES, WOBBLES_ALLOWED, isWon, newGame, newRound, stoneFor, tap } from './rules.js';
@@ -56,6 +57,7 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     const gorge = element('div', 'bridge-gorge');
     for (const [name, value] of Object.entries({ high: GORGE.high, 'deck-at': GORGE.deck, 'left-wide': GORGE.left.wide, 'left-end': GORGE.left.end, 'right-wide': GORGE.right.wide, 'right-end': GORGE.right.end, shore: GORGE.shore, aside: GORGE.aside })) gorge.style.setProperty(`--${name}`, value);
     for (const [name, art] of Object.entries(PICTURES)) gorge.style.setProperty(`--${name}`, artUrl(art));
+    const hangSnow = snowFor(gorge, 'bridge', false);
     const clue = element('p', 'bridge-clue');
     const deck = element('div', 'bridge-deck');
     deck.innerHTML = `${ropes(twisted(rope(...HAND)) + twisted(rope(...FOOT)) + cords)}<div class="bridge-planks" aria-live="polite"></div>${ropes(twisted(rope(...FRONT)))}`;
@@ -198,5 +200,5 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
     sizes.observe(spot);
     sizes.observe(deck);
     show();
-    return pictures([...Object.values(PICTURES), ...game.round.words.flatMap((word) => word.picture ?? [])]).then(drawn); // the gorge is there with its bridge when the game comes into sight, and what its riddles show
+    return pictures([...Object.values(PICTURES), ...game.round.words.flatMap((word) => word.picture ?? [])]).then(hangSnow).then(drawn); // the gorge is there with its bridge when the game comes into sight, and what its riddles show
 }

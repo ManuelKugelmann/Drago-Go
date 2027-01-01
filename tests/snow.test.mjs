@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LIGHTS } from '../src/data/light.js';
-import { floorPoint, footSnow, groundPoint, isWinter, roofSnow, snowPoint, strawPoint, whitenPoint, winterLight } from '../src/kit/winter.js';
+import { floorPoint, footSnow, groundPoint, vistaPoint, isWinter, roofSnow, snowPoint, strawPoint, whitenPoint, winterLight } from '../src/kit/winter.js';
 import { FAIR, WEATHERS } from '../src/map/weather.js';
 
 test('snow that lies makes a winter', () => {
@@ -44,6 +44,12 @@ test('a floor of moss, earth and slabs is white, whatever its colour; its gaps s
     const after = (...point) => { const points = [...point, 255]; floorPoint(points, 0); return points.slice(0, 3); };
     for (const point of [[110, 120, 66], [120, 102, 84], [165, 165, 176]]) assert.ok(Math.min(...after(...point)) > 180, `${point} -> ${after(...point)}`); // moss, earth, a slab
     assert.ok(Math.max(...after(38, 40, 30)) < 60);
+});
+
+test('under a warm sky the meadow is white, and the sky keeps its light', () => {
+    const after = (down, ...point) => { const points = [...point, 255]; vistaPoint(points, 0, down); return points.slice(0, 3); };
+    assert.deepEqual(after(0.2, 246, 241, 218), [246, 241, 218]);
+    for (const [down, ...point] of [[0.5, 190, 200, 90], [0.62, 219, 211, 138], [0.8, 246, 241, 218]]) { const [red, , blue] = after(down, ...point); assert.ok(blue >= red - 4, `${point} -> ${red}, ${blue}`); } // meadows, and nothing low down is sky
 });
 
 test('no red or pink blossom looks out of the snow, a wooden fence keeps its colour', () => {
