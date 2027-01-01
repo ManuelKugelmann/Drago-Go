@@ -41,6 +41,7 @@ import { SAVE_VERSION, approach, complete, crystalsBrought, levelChoices, readIs
 import { finaleChoice, mapPieces, mapPlaces, withKeepsake } from './story.js';
 import { appear, drawn } from '../kit/appear.js';
 import { reply } from '../kit/reply.js';
+import { onDragon } from './poked.js';
 import { createScene, drawScene, isPainted, joyScene, leaveScene, notePace, resizeScene, spotOf, stirScene, tileAt, useArt, wakeDragon } from './view.js';
 
 
@@ -385,13 +386,15 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         if (opened) onDo();
         const box = canvas.getBoundingClientRect();
         const tile = tileAt(scene, event.clientX - box.left, event.clientY - box.top);
+        const thing = tile.sight ? null : thingAt(island, tile.x, tile.y);
+        // the dragon itself: it is glad and stays where it is, with its words; a thing it half covers is still that thing
+        if (!thing && !walking.busy() && onDragon(spotOf(scene, state), event.clientX - box.left, event.clientY - box.top)) { if (!opened) scene.walker?.cheer(); return; }
         if (tile.sight) {
             if (opened) return; // that only ended the opening
             const stands = spotOf(scene, state), side = stands ? Math.sign(event.clientX - box.left - stands.x) : 0;
             if (side && !walking.busy()) { walking.face(side); scene.walker?.stay(side > 0 ? 'right' : 'left'); draw(); }
             return discovery.tap(tile.sight);
         }
-        const thing = thingAt(island, tile.x, tile.y);
         const open = thing && pathTo(island, state, tile.x, tile.y); // an open gate or the finished bridge is walked over
         if (thing && !open) {
             const way = pathNextTo(island, state, thing);
