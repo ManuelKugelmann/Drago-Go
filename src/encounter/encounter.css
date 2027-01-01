@@ -24,6 +24,8 @@
 
 /* the vault of the hollow world where the painting shows the sky, and before it what stands near (vault.js) */
 .encounter-vault, .encounter-overcast, .encounter-near { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 100% 100%; }
+/* While snow lies there the green picture is under hoar from the first moment: the one with snow on it, or the place in depth, comes over it later. */
+.encounter-backdrop[data-hoar] .encounter-sheets::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(226 233 243 / 0.3), rgb(226 233 243 / 0.45) 45%, rgb(226 233 243 / 0.78) 62%); }
 /* the same picture with snow on it or in another season (dressed.js) */
 .encounter-dressed { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 100% 100%; opacity: 0; transition: opacity 0.5s; }
 .encounter-dressed.is-there { opacity: 1; }

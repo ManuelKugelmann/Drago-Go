@@ -6,6 +6,7 @@ import { PLACES } from '../data/meetings.js';
 import { SCENES } from '../data/scenes.js';
 import { VAULT_SKY } from '../data/vault.js';
 import { pictures } from '../kit/appear.js';
+import { isWinter } from '../kit/winter.js';
 import { dressPlace } from './dressed.js';
 import { hang, isWide } from './frame.js';
 import { floatingMotes } from './motes.js';
@@ -49,6 +50,7 @@ export function buildScene(id, light = LIGHTS.day, vaulted = false) {
     const backdrop = document.createElement('div');
     backdrop.className = 'encounter-backdrop';
     backdrop.append(Object.assign(document.createElement('div'), { className: 'encounter-sheets' })); // what lies over the painting: the vault or grey clouds, and what stands near
+    if (isWinter(light)) backdrop.dataset.hoar = '';
     if (vaulted) box.dataset.vaulted = '';
     else if (light.sky) box.dataset.sky = JSON.stringify(light.sky);
     if (scene.stone) backdrop.append(flatStone(scene.washed));

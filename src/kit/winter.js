@@ -44,6 +44,15 @@ export function whitenPoint(points, i) {
     for (let c = 0; c < 3; c++) points[i + c] += (Math.min(255, SNOW[c] * white * 255) - points[i + c]) * much;
 }
 
+const SKY = { bright: [0.72, 0.8], yellow: [66, 50], ends: [0.6, 0.56] }; // a warm sky: so bright, by so much at most redder than blue, and no lower than there, as a share of the picture's height
+/** The same under a warm, pale sky, which keeps its light and its sun. down: how far down in the picture the point is, 0..1. */
+export function vistaPoint(points, i, down) {
+    const own = [points[i], points[i + 1], points[i + 2]], sky = share(...SKY.bright, brightness(points, i)) * share(...SKY.yellow, own[0] - own[2]) * share(...SKY.ends, down);
+    if (sky === 1) return;
+    whitenPoint(points, i);
+    for (let c = 0; c < 3; c++) points[i + c] += (own[c] - points[i + c]) * sky;
+}
+
 const LIT = [0.5, 0.66]; // how bright a stone is where snow begins to lie on it, and where it lies wholly: its top is bright, its sides are dark
 /** The same for ground seen straight from above: grass is white, and snow lies on the tops of the stones; water stays. */
 export function groundPoint(points, i) {

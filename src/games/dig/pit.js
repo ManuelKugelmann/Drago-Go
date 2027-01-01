@@ -1,6 +1,8 @@
 // "Steinschatz": the pit as one painting behind the whole game. Above the ground the land of the start screen at this hour, with the hill the dragon
 // stands on; below it the layers over the whole width, lit from the upper left, with stones that stick out of the walls. Painted once for a round and a size.
 import { artPath } from '../../art.js';
+import { HILLS } from '../../data/hills.js';
+import { snowOn } from '../../kit/snow.js';
 import { nameOf } from '../../map/three/sunlit.js';
 import { inHour } from '../hour.js';
 import { sharpnessOf } from '../zoom.js';
@@ -13,7 +15,7 @@ const LEAST = 0.45; // the land is never shown smaller than this
 const WAVE = 4.5; // px a layer's edge goes up and down
 const STONES = [[1, 0.24, 62, 20], [0, 0.56, 46, 70], [1, 0.8, 76, -30], [0, 0.96, 66, 10]]; // side, share of the depth, width in px, turned by
 const IN_EARTH = [0.62, 0.62, 0.62, 0.3]; // the light on them, as hourOf gives it. Not as the context's `filter`: with one the whole painting takes four times as long
-const TIMES = { day: 'start', dusk: 'start-dusk', night: 'start-night' };
+const SNOW = { colour: '#e9eff9', shade: '#b9c8de', high: 7, tufts: 3 }; // what lies on the turf: px; only one tuft in so many looks out of it
 
 const chance = (n) => { const wild = Math.sin(n * 127.1 + 11.7) * 43758.5453; return wild - Math.floor(wild); };
 const soft = (t) => t * t * (3 - 2 * t);
@@ -38,7 +40,7 @@ function sheet({ width, height, ratio }) {
 const trace = (ctx, width, edge, by = 0) => { ctx.beginPath(); for (let x = -4; x <= width + 4; x += 3) ctx.lineTo(x, edge(x) + by); };
 
 /** The layers from the ground down, each a little behind the one above it. */
-function wall(ctx, { width, height, ground, foot, layers }, art) {
+function wall(ctx, { width, height, ground, foot, layers, white }, art) {
     const at = (share) => ground + (foot - ground) * share, turf = edgeOf(ground, 1, 2.5);
     ctx.lineJoin = 'round';
     for (const [i, { id, from }] of layers.entries()) {
@@ -96,10 +98,19 @@ function wall(ctx, { width, height, ground, foot, layers }, art) {
     }
     const grass = art.get('grass');
     if (grass) for (let x = -4, n = 0; x < width + 10; x += 7.5, n++) {
+        if (white && n % SNOW.tufts) continue;
         const wide = 13 + 10 * chance(n), high = (wide * grass.height) / grass.width, at = x + 5 * chance(n + 70) - 2.5;
         ctx.drawImage(grass, at - wide / 2, turf(at) + 5 - high, wide, high);
     }
-    else { trace(ctx, width, turf); ctx.strokeStyle = '#5f8a3c'; ctx.lineWidth = 7; ctx.stroke(); }
+    else if (!white) { trace(ctx, width, turf); ctx.strokeStyle = '#5f8a3c'; ctx.lineWidth = 7; ctx.stroke(); }
+    if (!white) return;
+    const drift = edgeOf(ground - SNOW.high, 4, 3);
+    for (const [fill, by] of [[SNOW.shade, 3], [SNOW.colour, 0]]) { // its lower edge lies in the shade
+        trace(ctx, width, drift);
+        for (let x = width + 4; x >= -4; x -= 3) ctx.lineTo(x, turf(x) + by);
+        ctx.fillStyle = fill;
+        ctx.fill();
+    }
 }
 
 /** The land and the hill, from the top of the window down to the ground. top: where the hill on the left has its top, [x, y]. */
@@ -118,13 +129,15 @@ function land(ctx, { width, ground, top }, far, near) {
 
 /**
  * Paints the pit. place: { width, height, ground, foot, top }: px of the game's frame, where the ground and the cut's lowest depth lie in it.
- * layers: [{ id, from }], from: the share of the depth it begins at. time, hour: of the shell. Through when it is painted.
+ * layers: [{ id, from }], from: the share of the depth it begins at. time, hour: of the shell. white: snow lies there. Through when it is painted.
  */
-export async function paintPit(canvas, place, layers, { time = 'day', hour = null, most = 2 } = {}) {
-    const look = TIMES[nameOf(time)], names = [...layers.map(({ id }) => [id, `dig/${id}`]), ['stone', 'encounter/rock'], ['grass', 'encounter/grass']];
+export async function paintPit(canvas, place, layers, { time = 'day', hour = null, white = false, most = 2 } = {}) {
+    const look = HILLS[white ? 'winter' : 'summer'][nameOf(time)].art, names = [...layers.map(({ id }) => [id, `dig/${id}`]), ['stone', 'encounter/rock'], ['grass', 'encounter/grass']];
     const [far, near, ...rest] = await Promise.all([`deep/${look}-behind`, `deep/${look}-near`, ...names.map(([, name]) => name)].map(picture));
-    const size = { ...place, layers, ratio: sharpnessOf(canvas, most) }, cut = sheet(size);
-    wall(cut.ctx, size, new Map(names.map(([key], i) => [key, rest[i]])));
+    const size = { ...place, layers, white, ratio: sharpnessOf(canvas, most) }, cut = sheet(size);
+    const art = new Map(names.map(([key], i) => [key, rest[i]])), grass = art.get('grass');
+    if (white && grass) art.set('grass', snowOn(grass, true, true));
+    wall(cut.ctx, size, art);
     canvas.width = cut.canvas.width;
     canvas.height = cut.canvas.height;
     const ctx = canvas.getContext('2d');
