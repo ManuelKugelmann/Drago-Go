@@ -105,6 +105,14 @@ test('no piece lies in a dragon, in a thing or in another piece, and every one i
     }
 });
 
+test('who stands right before a rock counts as hidden by it, with a little room behind it does not, and the ground under its feet hides nobody', () => {
+    const picture = { eye: [0, 2.6, 4.4], fov: 58, horizon: 0.5 }, at = [0, 0, -2], away = 6.4, tall = TALL * 0.68, share = (behind) => hiddenShare(picture, () => away + behind, at, 1, tall);
+    assert.ok(share(0.1) > 0.6 && share(0.4) === 0);
+    assert.equal(hiddenShare(picture, (x, y) => (y > 0.82 ? away - 0.1 : 20), at, 1, tall), 0);
+    const ice = WORLDS['cave-ice'], depth = depthIn(numbersOf(`${ice.picture.deep}-wide`), ice.picture);
+    assert.ok(hiddenShare(ice.picture, depth, [-1.05, 0.33, -2.25], 1.1, tall) > 0.15, 'at the foot of a nest\'s rock only its head and its feet were seen');
+});
+
 test('the front rim of a nest hides who stands behind it, its opening and what is beside it do not; who stands beside a mate covers nothing of it', () => {
     const nest = { x: 0.5, lip: 0.7, half: 0.1 }, far = () => 10, rimmed = withRims(far, [nest]);
     assert.ok(rimmed(0.5, 0.72) < 10 && rimmed(0.5, 0.69) === 10 && rimmed(0.7, 0.72) === 10 && rimmed(0.5, 0.9) === 10);
