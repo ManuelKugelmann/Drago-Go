@@ -52,8 +52,8 @@ export async function createHill(screen, { art, arts = [art], part = 0, relief =
     function lay() {
         const { clientWidth: width, clientHeight: height } = canvas;
         if (!stage || !width || !height) return;
-        const first = !hung;
-        hung = windowOn(numbers, top / 100, width, height);
+        const first = !hung, stand = parseFloat(getComputedStyle(screen).getPropertyValue('--stand')) || top; // where the page has it, by the shape of the window
+        hung = windowOn(numbers, top / 100, width, height, stand / 100);
         if (first) {
             hangBody(stage, numbers, pictures, { hung: hung.hung, eye: EYE });
             letBodyGo(pictures); // the graphics card has them now: 20 MB the page need not hold a second time, here and behind every screen that opens over this one
@@ -62,7 +62,7 @@ export async function createHill(screen, { art, arts = [art], part = 0, relief =
         const { left, top: above } = canvas.getBoundingClientRect(), floor = parseFloat(dragon.style.getPropertyValue('--dragon-floor')) / 100 || 0.91;
         stands = standing.map((one) => {
             const box = (one.querySelector('img') ?? one).getBoundingClientRect(), whole = one.getBoundingClientRect(); // the sign with its name lies below a thing
-            return { one, room: [Math.min(0, left + EDGE - whole.left), Math.max(0, left + width - EDGE - whole.right)], distance: distanceAt(numbers, near, top / 100, width, height, { x: box.left + box.width / 2 - left, y: box.top + box.height * (one === dragon ? floor : 1) - above }) };
+            return { one, room: [Math.min(0, left + EDGE - whole.left), Math.max(0, left + width - EDGE - whole.right)], distance: distanceAt(numbers, near, top / 100, width, height, { x: box.left + box.width / 2 - left, y: box.top + box.height * (one === dragon ? floor : 1) - above }, stand / 100) };
         });
         drawnFor = null;
     }

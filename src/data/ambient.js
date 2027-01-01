@@ -91,7 +91,7 @@ export const AMBIENT = {
     'start-winter': [
         { kind: 'flake', at: [[0.2, 0.42], [0.72, 0.4], [0.46, 0.46]], way: [0.12, 0.34], every: 8.4, takes: 8.1, size: 0.02, away: 7 },
         { kind: 'flake', at: [[0.34, 0.36], [0.6, 0.34], [0.86, 0.42]], way: [0.09, 0.26], every: 9.6, takes: 9, size: 0.012, away: 14, seed: 3 },
-        { ...GLINT, at: [[0.3, 0.72], [0.7, 0.7], [0.42, 0.66], [0.62, 0.8]], size: 0.04, away: 6 },
+        { ...GLINT, at: [[0.3, 0.78], [0.7, 0.77], [0.42, 0.72], [0.62, 0.86]], size: 0.04, away: 6 },
     ],
     'start-winter-dusk': [
         { kind: 'flake', at: [[0.2, 0.42], [0.72, 0.4], [0.46, 0.46]], way: [0.12, 0.34], every: 8.4, takes: 8.1, size: 0.02, away: 7 },
