@@ -30,4 +30,4 @@ export const SORTS_BY_GRADE = [
 ];
 
 /** A sign has room for so many letters in a row: groups with longer names are not asked here. */
-export const LONGEST_ON_A_SIGN = 13;
+export const LONGEST_ON_A_SIGN = 15;
