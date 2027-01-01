@@ -563,7 +563,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             const next = await visitCavern({
                 host: screen, overview: hollow, from: hollow.camera, to: () => nearShot(doors[id], ...size()),
                 sign, world: keeps ? brooding(WORLDS[room.view], EGG_PLACE) : WORLDS[room.inside ?? room.view], name: room.name, dark, onPick: (friend) => tapDragon(friend), onThing: useThing,
-                onLook: () => learnt('look'), onLeave: stepBack,
+                onLook: () => learnt('look'), onLeave: stepBack, walker: () => { const who = helper(); return who && { friend: who.friend, look: upOf(who) }; },
             });
             if (!next) { way.hidden = false; showLedge(); return false; }
             inside = id;

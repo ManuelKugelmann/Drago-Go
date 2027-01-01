@@ -36,8 +36,8 @@ const EDGED_FROM_M2 = 20;
 /** A hut in a garden has no chimney. */
 const HEATED_FROM_M2 = 45;
 const LID_FROM_M2 = 2500;
-/** A house with a flat roof is a small castle from this area on, where its roof has been measured as flat only a large one (SLOPED in house.js), with pointed roofs in one of these colours. */
-const CASTLE_FROM_M2 = 160, POINTED = ['#5f809a', '#c9683f', '#5b8f82', '#7d6d8f', '#c98246'].map(rgbOf);
+/** A house with a flat roof is a small castle from this area on, a measured part of one only if it is larger and no low hall (that leaves about as many as before), with pointed roofs in one of these colours. */
+const CASTLE_FROM_M2 = 160, MEASURED_CASTLE = { area: 400, wall: 4 }, POINTED = ['#5f809a', '#c9683f', '#5b8f82', '#7d6d8f', '#c98246'].map(rgbOf);
 export const TERRACE = rgbOf('#cdbf9f');
 
 /** The colours mappers write as words. */
@@ -51,6 +51,9 @@ export function wallOf(colour, plain) {
 
 /** Walls are whole storeys high, or their painted windows would be stretched. Only what is lower than a door stays as it is. */
 export const storeyed = (metres) => (metres < WINDOW_M * 0.6 ? metres : Math.max(1, Math.round(metres / WINDOW_M)) * WINDOW_M);
+
+/** height: as built, of the walls. */
+const floorsOf = (height) => Math.round(storeyed(height) / WINDOW_M);
 
 /** What the map says of a building whose height nobody has told. */
 const HEIGHT_UNKNOWN_M = 5;
@@ -187,23 +190,32 @@ export const isTower = (top) => top === 'spire' || top === 'dome' || top === 'te
  * How a house of a block is dressed: drawn from a number made of its place on earth, so it looks the same every time and from every distance.
  * -> { pick: that number, area, kind and tone: its roof, top: what its tower ends in, spire, castle: the colour of its pointed roofs or null, face: its walls (facades.js), lid: the colour of a flat roof, deck }
  */
-export function dressOf({ rings: [ring], base, colour, survey, top: told, church, guessed }, frame) {
+export function dressOf({ rings: [ring], height, base, colour, survey, top: told, church, guessed }, frame) {
     // the parts of a church look alike, and those of a surveyed house
     const numberAt = ({ lat, lon }) => hash(Math.round(lon * 1e5), Math.round(lat * 1e5), 31), place = frame.toPlace(...(church ?? survey?.like ?? ring[0])), { lat, lon } = place, pick = numberAt(place);
     // a row of houses has one roof
     const { kind, tone } = roofChoice(survey ? numberAt(frame.toPlace(...survey.row)) : pick, ROOFS);
     // more than half of the churches have a tower as of an old temple
     const top = church && (told === 'spire' || told === 'dome') && (pick >>> 4) % 5 < 3 ? 'temple' : guessed && pick % 2 ? 'dome' : told, area = Math.abs(signedArea(ring));
-    const face = church ? { wall: WALLS[(pick >>> 16) % WALLS.length] } : facadeOf(pick, { lat, area, colour }), deck = LIDS[(pick >>> 20) % LIDS.length];
+    const face = church ? { wall: WALLS[(pick >>> 16) % WALLS.length] } : facadeOf(pick, { lat, colour, ...(survey ? { area: survey.area, floors: floorsOf(survey.high) } : { area, floors: floorsOf(height) }) }), pale = LIDS[(pick >>> 20) % LIDS.length];
     return {
-        pick, area, kind, tone, top, deck,
+        // the flat middle of a measured roof is tiled like its slopes
+        pick, area, kind, tone, top, deck: survey ? tone : pale,
         // two towers side by side have the same roof
         spire: top === 'dome' ? COPPER : SPIRES[(church ? pick >>> 12 : hash(Math.round(lon * 700), Math.round(lat * 1000), 37)) % SPIRES.length],
-        castle: !church && !top && !base && area >= (survey ? SLOPED.large : CASTLE_FROM_M2) ? POINTED[(pick >>> 9) % POINTED.length] : null,
+        castle: !church && !top && !base && (survey ? area >= MEASURED_CASTLE.area && survey.wall >= MEASURED_CASTLE.wall : area >= CASTLE_FROM_M2) ? POINTED[(pick >>> 9) % POINTED.length] : null,
         face: { ...face, wall: wallOf(colour, face.wall) },
         // a flat roof is tiled like the sloped ones, only a hall gets a light lid
-        lid: church ? tone : area > LID_FROM_M2 ? deck : ROOFS[(pick >>> 20) % TILES]
+        lid: church ? tone : area > LID_FROM_M2 ? pale : ROOFS[(pick >>> 20) % TILES]
     };
+}
+
+/** So far from its wall another part of the same house leaves no room for a gutter, metres. */
+const TIGHT_M = 1;
+/** -> tight(a, b, out): does another part of this house stand close before the middle of this wall? */
+function tightAt({ survey }, houses) {
+    const others = survey ? houses.filter((one) => one.survey?.like === survey.like) : [];
+    return others.length > 1 ? ([ax, ay], [bx, by], [ox, oy]) => others.some(({ rings: [ring] }) => inside((ax + bx) / 2 + ox * TIGHT_M, (ay + by) / 2 + oy * TIGHT_M, ring)) : () => false;
 }
 
 /**
@@ -221,7 +233,7 @@ export function raiseBlock(block, frame) {
         if (roof && !church && area >= HEATED_FROM_M2) addChimneys(builder, roof, pick);
         while (stands.length < builder.count * 2) stands.push(...stand);
         const outline = wound(cleanRing(ring), true);
-        if (outline.length >= 3 && area >= EDGED_FROM_M2) addEdging(edging, { outline, roof, tone, wall: foot ? 0 : wall, floor: stand, pick }, under);
+        if (outline.length >= 3 && area >= EDGED_FROM_M2) addEdging(edging, { outline, tight: tightAt(house, block.houses), roof, tone, wall: foot ? 0 : wall, floor: stand, pick }, under);
         hang(vines, stand);
     }
     for (const { thing, at, turn, pick } of block.furniture ?? []) {

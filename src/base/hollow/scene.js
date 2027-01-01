@@ -6,6 +6,7 @@ import { ROOM, shineOf as lampLight } from '../../ambient/shine.js';
 import { artPath, numbersPath } from '../../art.js';
 import { SUNS_BEHIND } from '../../data/backdrops.js';
 import { EGG_PLACE } from '../../data/egg.js';
+import { GLIMPSES } from '../../data/glimpse.js';
 import { FEET } from '../../data/heaps.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { SHADES } from '../../data/hollowShade.js';
@@ -117,22 +118,31 @@ export async function createHollowScene(canvas) {
         for (const { picture } of one.wings ?? []) keepPlace(picture); // between the rock and the boards that lie on it
         letGo(rock); // the graphics card has it now
         world = one;
+        for (const wing of one.wings ?? []) glimpsed.set(wing.picture, glimpse(wing).catch(() => null)); // without it the painting hangs all the same
         const [wide, tall] = one.unit, { away: eye } = one;
         ambient = hangInDepth(stage, `deep/${one.picture}`, { pointAt: (x, y, away) => [((x - 0.5) * wide * away) / eye, ((0.5 - y) * tall * away) / eye, eye - away], across: wide / eye });
         await furnish();
         await hangSigns();
     }
 
-    const wings = new Set(); // the pictures of those that hang, or are on their way
+    const wings = new Set(), glimpsed = new Map(); // the pictures of those that hang, or are on their way; picture -> when its glimpse hangs
+    const wingMesh = ({ across }) => netMesh(world, relief, across.map((share) => Math.round(share * relief.columns)), OVERLAP);
+    /** Who is at the side sooner than its painting sees a soft glimpse of it there. */
+    async function glimpse(wing) {
+        const soft = await unpacked(GLIMPSES[`deep/${wing.picture}`]);
+        if (stage) stage.mesh(wing.picture, wingMesh(wing), soft, { edges: true });
+        letGo(soft);
+    }
     /** The cavern goes on to both sides: what lies there is fetched when it nearly comes into sight. window: what is seen of the plane z = 0, units */
     function hangWings({ left, right }) {
-        for (const { picture: name, across: [from, to] } of world.wings ?? []) {
+        for (const wing of world.wings ?? []) {
+            const { picture: name, across: [from, to] } = wing;
             const [first, last] = [from, to].map((share) => (share - 0.5) * world.unit[0]);
             if (wings.has(name) || right + SOON < first || left - SOON > last) continue;
             wings.add(name);
             const most = pixelsAcross(world.unit, canvas.clientWidth, canvas.clientHeight, sceneRatio(), SHARP) * (to - from);
-            Promise.all([loadPicture(`deep/${name}`, most), shapeOf(name, most)]).then(([painting, shape]) => {
-                if (stage && painting) stage.mesh(name, netMesh(world, relief, [from, to].map((share) => Math.round(share * relief.columns)), OVERLAP), painting, { edges: true, shape });
+            Promise.all([loadPicture(`deep/${name}`, most), shapeOf(name, most), glimpsed.get(name)]).then(([painting, shape]) => {
+                if (stage && painting) stage.mesh(name, wingMesh(wing), painting, { edges: true, shape });
                 news += 1;
                 letGo(painting);
                 letGo(shape);

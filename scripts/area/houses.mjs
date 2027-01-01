@@ -1,4 +1,4 @@
-// The houses around the middle of the town with the roofs the land survey has measured, for the map that comes with the game:
+// The houses with the roofs the land survey has measured, for the map that comes with the game:
 //   node scripts/area/houses.mjs <folder with the tiles>        -> public/map/houses.bin
 // The tiles are "3D-Gebäudemodelle (LoD2)" of the Bavarian land survey (geodaten.bayern.de, CC BY 4.0), 2 km wide, named <east>_<north>.gml after their lower left corner in kilometres. Only what can be
 // seen of a house is taken from them, no number, name or date. Run it again after pack.mjs: which houses of the map they take the place of is told by their order in town.bin.

@@ -56,9 +56,9 @@ export function roofLines(triangles) {
 
 /**
  * Adds the strips of one house. outline: its walls, the outside to the right of the way round; roof: { triangles, lid: how high the walls are }, or null when it
- * is flat; tone: the colour of its tiles; wall: how high its walls are, 0 when it stands on another part; floor: [x, y] the place it stands at; pick: its number.
+ * is flat; tone: the colour of its tiles; wall: how high its walls are, 0 when it stands on another part; floor: [x, y] the place it stands at; pick: its number; tight(a, b, out): whether there is no room for a gutter before a wall.
  */
-export function addEdging(builder, { outline, roof, tone, wall, floor, pick }, stand) {
+export function addEdging(builder, { outline, roof, tone, wall, floor, pick, tight = () => false }, stand) {
     const strip = strips(builder, stand), at = (i) => ((pick >>> 3) % 7) * 1.3 + i * 2.7;
     const lit = (color, light) => color.map((part) => part * light), own = (light) => [0.5 * light, 0.5 * light, 0.5 * light];
     if (roof) {
@@ -84,8 +84,9 @@ export function addEdging(builder, { outline, roof, tone, wall, floor, pick }, s
             const inner = (p, on) => [p[0] - out[0] * on, p[1] - out[1] * on, lid + on * steep], outer = (p) => { const [x, y] = over(p, out); return [p[0] + x, p[1] + y, lid - (x * out[0] + y * out[1]) * steep]; };
             strip('eaves', [inner(a, EAVES.on), inner(b, EAVES.on)], [outer(a), outer(b)], long, at(i), lit(tone, shade(...up)), floor);
             const low = lid - EAVES.over * steep, beside = (p, by, z) => { const [x, y] = over(p, out, by); return [p[0] + x, p[1] + y, z]; };
-            addGutter(strip, [a, b], out, { low, long, at: at(i), pick, floor }, beside);
-            if (wall && long > PIPE_FROM_M && (i === 0 || ((pick >>> (i % 11)) & 1))) addPipe(strip, a, unit([b[0] - a[0], b[1] - a[1], 0]), out, { low, at: at(i), pick, floor });
+            const open = !tight(a, b, out);
+            if (open) addGutter(strip, [a, b], out, { low, long, at: at(i), pick, floor }, beside);
+            if (open && wall && long > PIPE_FROM_M && (i === 0 || ((pick >>> (i % 11)) & 1))) addPipe(strip, a, unit([b[0] - a[0], b[1] - a[1], 0]), out, { low, at: at(i), pick, floor });
             if (mossy && long > 4 && i % 2 === 0) strip('moss', [inner(a, MOSS.from), inner(b, MOSS.from)], [inner(a, MOSS.to), inner(b, MOSS.to)], long, at(i), own(0.92 * shade(...up)), floor);
         });
         verges.forEach(({ a, b, up, out }, i) => {

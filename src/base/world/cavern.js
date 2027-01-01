@@ -19,9 +19,10 @@ import { cameraBetween, gripped, pointAt, shiftOf, within } from '../../kit/pan.
 import { sharesOf } from '../hollow/lamps.js';
 import { dimmed, hourIn, withLantern } from './hours.js';
 import { createHelper } from './helper.js';
+import { createStroll } from './stroll.js';
 import { createHomes } from './homes.js';
 import { atRest } from '../../scene3d/crop.js';
-import { goesOn, leaning, spanOf } from './looking.js';
+import { goesOn, leaning, movedTo, onward, spanOf } from './looking.js';
 import { createPartner } from './partner.js';
 import { METRE, looksFrom } from './room.js';
 import { TALL } from './spots.js';
@@ -32,8 +33,10 @@ const BACK_SECONDS = 0.8; // for each piece of the way back
 const MAKES_ROOM = 2.5; // in this part of the way to the front (1 / so many) what lies behind it gets out of sight
 const SWAY_SECONDS = 9; // the camera drifts slowly to and fro, so the depth is felt
 const FLIGHT_GAP = 14, CALM_GAP = 30; // ms from picture to picture at least: while the camera flies, and afterwards, when it only drifts and the dragon is painted as seldom
-const LOOKS_BACK = 500, LAYERS = '.world-homes, .world-things'; // ms the view takes back to the middle; what of the page goes along with the picture
+const LOOKS_BACK = 500, GLIDES = { least: 450, most: 1100, far: 1 }, LAYERS = '.world-homes, .world-things'; // ms the view takes back to the middle, and to where the child has tapped (most: so many windows far); what of the page goes along with the picture
 const ON_PURPOSE = 0.58; // in the calm the judge of slow devices is told less: 33 to 42 ms are meant there, 50 are slow
+const IN_SIGHT = 0.34; // so far from the middle of the window, a share of its width, a dragon may stop that walks there
+const LOWEST = 0.95; // of the window's height: lower than that a finger means the floor just above
 const SIGNS_LIGHT = '--light-signs'; // kit/grounded.js
 const FADE_MS = 300; // as .world in world.css
 const SEEN_MS = 1500; // so long the one that came out of its egg is waited for at the most, until it is painted anew
@@ -42,7 +45,7 @@ const SEEN_MS = 1500; // so long the one that came out of its egg is waited for 
  * host: the screen it lies in, sign: what hangs at its upper left. world: of data/worlds.js. dark: how dark it is outside, of darkNow() in sunset.js.
  * near: resolves when the camera has come up to the opening and the world may show. onCover(): from now on the world hides all that lies under it.
  * onPick(id): a dragon was tapped. onThing(id, button, from): a thing of the cavern (from: where a berry was let go that was taken out of the basket).
- * onLook(): the child has moved the view.
+ * onLook(): the child has moved the view. walker(): { friend, look } who walks where the child taps the floor (rooms with `walks` in data/worlds.js), or null: nobody can just now.
  * onLeave(): the way out was tapped, or the ground beside the dragon that has come; another dragon there comes in its place.
  * -> null where no world can be drawn, else {
  *    node,
@@ -56,7 +59,7 @@ const SEEN_MS = 1500; // so long the one that came out of its egg is waited for 
  *    look(dark), pause(on) while a task or a game lies over the world nothing here moves
  *    leave()               resolves outside again; drop() takes everything away at once }
  */
-export async function openCavern({ host, sign, world, name, dark = 0, near = null, onCover, onPick, onThing, onLook, onLeave }) {
+export async function openCavern({ host, sign, world, name, dark = 0, near = null, onCover, onPick, onThing, onLook, onLeave, walker = () => null }) {
     const node = element('div', 'world'), canvas = element('canvas', 'world-stage');
     const out = Object.assign(element('button', 'world-out', 'Zurück'), { type: 'button', ariaLabel: 'Zurück' });
     out.dataset.wayOut = '';
@@ -70,14 +73,14 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
     if (!stage) { node.remove(); return null; }
 
     const size = () => [node.clientWidth, node.clientHeight], span = () => spanOf(stage.flight(), ...size(), world.ends);
-    let look = null, back = null, moved = 0; // where the child looks (null: all as at rest), on its way back to the middle, when it was moved last
+    let look = null, glide = null, moved = 0; // where the child looks (null: all as at rest), on its way by itself (to: null is the middle), when it was moved last
     /** What the page has laid over the picture goes along with it. */
     function shift(to = look) {
         for (const layer of node.querySelectorAll(LAYERS)) Object.assign(layer.style, to ? { transformOrigin: `${-layer.offsetLeft}px ${-layer.offsetTop}px`, transform: shiftOf(to, ...size()) } : { transformOrigin: '', transform: '' });
     }
     /** work() measures the page as it lies at rest. */
     const level = (work) => { shift(null); work(); shift(); };
-    const homes = createHomes({ node, stage, world, level, onPick, onThing }), helper = createHelper({ node, stage, homes }), light = () => { groundSigns(node, world.picture.art, hourIn(world, dark)); sign.style.setProperty(SIGNS_LIGHT, node.style.getPropertyValue(SIGNS_LIGHT)); };
+    const homes = createHomes({ node, stage, world, level, onPick, onThing }), helper = createHelper({ node, stage, homes }), stroll = createStroll({ world, stage, homes, helper }), light = () => { groundSigns(node, world.picture.art, hourIn(world, dark)); sign.style.setProperty(SIGNS_LIGHT, node.style.getPropertyValue(SIGNS_LIGHT)); };
     let clearing = null, share = 1, lamp = null, hour = hourIn(world, dark), at = 0, goal = INSIDE, last = performance.now(), paused = false, arrived = null, partner = null, guest = null, facing = 'right';
     const hourNow = () => withLantern(dimmed(hourIn(world, dark), share), lamp, dark);
     const pacer = createPacer(), pace = createPace(), lean = createLean(), noteGap = watchSpeed('visit');
@@ -88,7 +91,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         if (at === INSIDE) { homes.place(); clearing?.place(); } else if (at === CLOSE) partner?.place();
     };
     const loop = createLoop((now, anew) => {
-        const flies = at !== goal, looks = back || now - moved < 200;
+        const flies = at !== goal, looks = glide || now - moved < 200 || helper.moves();
         if (pacer.due(now, flies || looks ? FLIGHT_GAP : CALM_GAP) === null) return 0;
         if (anew) last = now;
         if (pace.add((now - last) * (flies ? 1 : ON_PURPOSE), stepsSoon())) stepDown();
@@ -99,11 +102,11 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
             const step = calm() ? 1 : seconds / (inward ? WAY_SECONDS : BACK_SECONDS);
             at = inward ? Math.min(goal, at + step) : Math.max(goal, at - step);
         }
-        if (look && !back && (goal !== INSIDE || clearing?.asks())) back = { from: look, since: now }; // where something happens is the middle
-        if (back) {
-            const t = calm() ? 1 : Math.min(1, (now - back.since) / LOOKS_BACK);
-            look = t < 1 ? cameraBetween(back.from, atRest(span()), t) : null;
-            if (t === 1) back = null;
+        if (look && (goal !== INSIDE || clearing?.asks()) && !(glide && !glide.to)) glide = { from: look, to: null, since: now, lasts: LOOKS_BACK }; // where something happens is the middle
+        if (glide) {
+            const t = calm() ? 1 : Math.min(1, (now - glide.since) / glide.lasts);
+            look = t < 1 ? cameraBetween(glide.from, glide.to ?? atRest(span()), t) : glide.to;
+            if (t === 1) glide = null;
             shift();
         }
         if (partner) {
@@ -144,7 +147,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         if (!home) stage.comeTo(null);
     }
     light();
-    const resized = new ResizeObserver(() => { look = back = null; shift(); if (at === goal) { stage.draw(at, [0, 0], { hour }); settle(); } });
+    const resized = new ResizeObserver(() => { look = glide = null; shift(); if (at === goal) { stage.draw(at, [0, 0], { hour }); settle(); } });
     resized.observe(node);
     out.addEventListener('click', onLeave);
     /** Beside the dragon that has come: another one is meant, or the child has done with this one. */
@@ -152,11 +155,28 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         const { left, top } = node.getBoundingClientRect(), other = homes.at(clientX - left, clientY - top, CLOSE);
         if (other !== null && other !== guest?.id) onPick(other); else onLeave();
     }
-    canvas.addEventListener('click', (event) => { if (partner) beside(event); else if (!helper.meant(event)) clearing?.rest(); });
+    const mayLook = () => at === INSIDE && goal === INSIDE && !clearing?.asks();
+    /** As in a game to point and click in: near the edge of the window the view goes on to that side, and on the floor a dragon walks to where the child has tapped. */
+    function goThere({ clientX, clientY }) {
+        const box = node.getBoundingClientRect(), [width, height] = size(), here = look ?? atRest(span()), tap = [clientX - box.left, Math.min(height * LOWEST, clientY - box.top)];
+        const on = onward(span(), here, tap[0], width, height), xOf = (at) => stage.seen({ at, tall: TALL }, INSIDE).x, lookTo = (at) => on ?? movedTo(span(), here, xOf(at), width, height);
+        const seen = (at) => { const { x, zoom } = lookTo(at) ?? here; return Math.abs(xOf(at) - x) * zoom < width * IN_SIGHT; };
+        const goal = stroll.to(walker, (x, y = tap[1]) => stage.groundAt(...pointAt(here, [x, y], width, height)), tap[0], width, { more: clearing?.solids(), seen }), next = goal ? lookTo(goal) : on;
+        if (next) glide = { from: here, to: next, since: performance.now(), lasts: GLIDES.least + (GLIDES.most - GLIDES.least) * Math.min(GLIDES.far, (Math.abs(next.x - here.x) * here.zoom) / width) };
+        if (next || goal) { onLook?.(); loop.wake(); }
+    }
+    canvas.addEventListener('click', (event) => {
+        if (partner) { beside(event); return; }
+        const free = mayLook();
+        if (free && stroll.out() && helper.hit(event)) { onPick(helper.who()); return; }
+        if (helper.meant(event)) return;
+        if (!free || !stroll.out()) clearing?.rest(); // who is out for a walk stays
+        if (free) goThere(event);
+    });
 
-    const lookAt = (next) => { look = next; back = null; moved = performance.now(); shift(); loop.wake(); };
+    const lookAt = (next) => { look = next; glide = null; moved = performance.now(); shift(); loop.wake(); };
     const letGrip = gripPicture(node, {
-        may: () => at === INSIDE && goal === INSIDE && !clearing?.asks(),
+        may: mayLook,
         move(from, to, times) { lookAt(gripped(span(), look ?? atRest(span()), from, to, times, ...size())); onLook?.(); },
     });
     // with the keys one comes to things that are out of the window
@@ -199,6 +219,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         lantern(tint) { const spot = tint && stage.stands.lantern; lamp = spot ? { at: [spot.at[0], spot.at[1] + spot.tall / 2, spot.at[2] - spot.tall * 0.3], color: sharesOf(tint) } : null; hour = hourNow(); },
         clear(options, make = createClearing) {
             clearing?.drop();
+            stroll.ends();
             clearing = options && make({ node, stage, homes, helper, front: world.flight.front, name: sign, head, watch, ...options });
             if (clearing && at === INSIDE) clearing.place();
             shift();
@@ -216,6 +237,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
         async come({ friend, kind, look, onWish, onTie, stays = false, from = null }) {
             const stands = from ? { at: from, tall: METRE } : helper.holds(friend.id); // it is not at its place: just out of the egg, or helping
             clearing?.rest();
+            stroll.ends();
             if (partner) await go(INSIDE); // who was here goes home first
             sendAway();
             const own = homes.placeOf(friend.id) ?? { at: world.flight.front, tall: TALL, nest: null }, home = stands ? { ...stands, nest: null } : own, bow = homes.bowOf(friend.id, clearing?.solids() ?? [], home);

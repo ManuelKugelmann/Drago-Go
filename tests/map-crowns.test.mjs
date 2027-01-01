@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { CARDS, TIERS, cutOf } from '../src/map/three/conifers.js';
-import { COMING_OUT, CROWN, CROWNS, FINE, FORMS, LEAN, LIMBS, MASSES, STEM, STEMS, TREES, TRUNK, treeSquares } from '../src/map/three/crowns.js';
+import { BOUGHS, COMING_OUT, CROWN, CROWNS, FINE, FORMS, LEAN, LIMBS, MASSES, STEM, STEMS, TREES, TRUNK, treeSquares } from '../src/map/three/crowns.js';
+import { bough, smooth } from '../src/map/three/boughs.js';
 import { STEPS } from '../src/map/quality.js';
 import { grovesOf } from '../src/map/three/plants.js';
 import { CELLS, FILES, HANGS_ON, HUNG, LEAVES, SHEET_SIDE, SPRIGS } from '../src/map/three/sheet-cells.js';
@@ -64,6 +65,44 @@ test('limbs leave the stem below the crown, to different sides, and end in their
             for (const [other] of held) if (other !== around) assert.ok(Math.abs(((around - other + 540) % 360) - 180) > 70, `${name}: two limbs to the same side`);
         }
     }
+});
+
+test('bare boughs: each begins in the wood, goes upward and reaches beyond its mass; the stem ends as thin as what goes on from it', () => {
+    const [{ at, half }] = STEMS;
+    assert.ok(BOUGHS.low > at[1] && BOUGHS.top < at.at(-1), 'on the stem, never above its end');
+    assert.ok(BOUGHS.end < half.at(-1) && BOUGHS.back > 0 && BOUGHS.back < 0.05);
+    for (const [name, form] of Object.entries(FORMS)) for (const [nth, [, out, up, size]] of form.entries()) {
+        if (nth < LIMBS.count && out >= LIMBS.out) continue; // that one begins at the tip of its limb
+        const h = 0.6 + up, from = Math.min(BOUGHS.top, Math.max(BOUGHS.low, h - BOUGHS.steep * out)), rise = Math.max(h, from + 0.12) - from;
+        assert.ok(rise > 0 && Math.atan2(rise, out) > 0.5, `${name} ${nth}: steeper than half a radian`);
+        assert.ok(Math.hypot(rise, out) + BOUGHS.beyond * size < 0.75 && BOUGHS.beyond * size > 0.04, `${name} ${nth}`);
+    }
+});
+
+test('bare boughs: from the middle of the lower edge, as large as the picture allows, every shoot grows out of another one and ends in a point', () => {
+    for (const [seed, form] of [[311, { turn: -0.1, wide: 0.05 }], [505, { wide: 0.05 }], [733, { wide: 0.075, open: 1.15, from: 2 }], [1126, { wide: 0.052, open: 0.45 }]]) {
+        const shoots = bough(seed, form), every = shoots.flatMap(({ points }) => points), [first] = shoots;
+        assert.deepEqual(bough(seed, form), shoots, 'the same one every time');
+        assert.deepEqual(first.points[0], [0.5, 0.995]);
+        assert.ok(every.every(([x, y]) => x > 0.029 && x < 0.971 && y > 0.029 && y <= 0.996), 'inside the picture');
+        assert.ok(every.some(([x, y]) => x < 0.031 || x > 0.969 || y < 0.031), 'and as large as that');
+        for (const { level, points, half } of shoots) {
+            assert.ok(half.every((one, i) => !i || one < half[i - 1]) && half.at(-1) < half[0] * 0.1, 'thinner all the way');
+            if (!level) continue;
+            const parent = shoots.find((one) => one.level === level - 1 && one.points.some(([x, y]) => x === points[0][0] && y === points[0][1]));
+            assert.ok(parent && half[0] < parent.half[0] * 0.8, 'rooted in a thicker one');
+        }
+        // no comb: the shoots of the leading one leave it to both sides in turn
+        const sides = first.points.slice(1).map(([x, y]) => shoots.find(({ level, points }) => level === 1 && points[0][0] === x && points[0][1] === y)).filter(Boolean).map(({ points: [[x], [to]] }) => Math.sign(to - x));
+        assert.ok(sides.length >= 5 && sides.filter((side, i) => i && side !== sides[i - 1]).length >= sides.length - 3, sides.join(' '));
+    }
+});
+
+test('bare boughs: the line through the bends goes through each of them, without corners', () => {
+    const [shoot] = bough(311, { wide: 0.05 }), line = smooth(shoot, 4);
+    assert.equal(line.length, (shoot.points.length - 1) * 4 + 1);
+    shoot.points.forEach((spot, i) => assert.ok(Math.hypot(line[i * 4].at[0] - spot[0], line[i * 4].at[1] - spot[1]) < 1e-9));
+    for (let i = 1; i < line.length; i++) assert.ok(line[i].way[0] * line[i - 1].way[0] + line[i].way[1] * line[i - 1].way[1] > 0.97);
 });
 
 test('a stem leans a little, and the crown stays over its foot', () => {

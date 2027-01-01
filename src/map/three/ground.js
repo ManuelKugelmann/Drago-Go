@@ -50,16 +50,6 @@ export const BEGINS_M = 16;
 /** So far from its line a river may still reach. */
 const RIVER_M = 300;
 
-/** The direction of the longest edge of a field. Where the map was cut into pieces its edge runs straight to the north or the east: that one only when there is no other. */
-function longestEdge(ring) {
-    let best = [1, 0], longest = 0;
-    ring.forEach(([x, y], i) => {
-        const [nx, ny] = ring[(i + 1) % ring.length], dx = nx - x, dy = ny - y, long = Math.hypot(dx, dy) * (Math.abs(dx) < 0.05 || Math.abs(dy) < 0.05 ? 0.01 : 1);
-        if (long > longest) { longest = long; best = [dx / Math.hypot(dx, dy), dy / Math.hypot(dx, dy)]; }
-    });
-    return best;
-}
-
 /** The direction of the current at a point, or null. The lines of the map run downstream. */
 function currentAt(x, y, streams) {
     let run = null, least = RIVER_M;
@@ -77,7 +67,6 @@ function currentAt(x, y, streams) {
 /**
  * things: of one map piece (tiles/decode.js). -> { positions, colors, surfaces, along, indices }; along: for every corner of a way the metres
  * along it and across it, so paving follows the street and water flows; of a painted strip what borders.js tells; for the corners of a river RUNS plus the direction of its current,
- * for those of a field RUNS plus the direction of its longest edge;
  * -1 for everything else.
  * The piece reaches a little over its edge into its neighbours; it is cut off there (squares.js), and with it the straight lines where shores and woods were cut.
  */
@@ -104,16 +93,10 @@ export function groundOf(things) {
     areas(of('landuse', 'area'), (one) => (one.class === 'pitch' || one.class === 'track' ? [COLORS.pitch, SURFACE.grass] : one.class === 'playground' ? [COLORS.sand, SURFACE.earth] : [COLORS.settled, SURFACE.grass]));
     areas(of('park', 'area'), () => [COLORS.grass, SURFACE.grass]);
     const cover = of('landcover', 'area');
-    // [first corner, the one after its last, direction]
-    const furrows = [];
     for (const { class: kind, parts } of cover) {
         if (kind === 'wood') continue;
         const [color, surface] = COVER[kind] ?? COVER.grass;
-        for (const rings of parts) {
-            const from = builder.count;
-            pour(surface, () => addArea(builder, rings, { color }));
-            if (kind === 'farmland') furrows.push([from, builder.count, longestEdge(rings[0])]);
-        }
+        for (const rings of parts) pour(surface, () => addArea(builder, rings, { color }));
     }
     const woods = cover.filter((one) => one.class === 'wood');
     // a strip of grass between the fields
@@ -193,7 +176,6 @@ export function groundOf(things) {
     for (const [from, to, width] of ribbons) for (let i = from; i < to; i++) { along[i * 2] = uvs[i * 2] + BEGINS_M; along[i * 2 + 1] = uvs[i * 2 + 1] * width; }
     along.set(stones, rounds[0] * 2);
     for (const [from, told] of strips) along.set(told, from * 2);
-    for (const [from, to, [dx, dy]] of furrows) for (let i = from; i < to; i++) { along[i * 2] = RUNS + dx; along[i * 2 + 1] = dy; }
     for (let i = river[0]; i < river[1]; i++) {
         const run = currentAt(positions[i * 3], positions[i * 3 + 1], streams);
         if (run) { along[i * 2] = RUNS + run[0]; along[i * 2 + 1] = run[1]; }

@@ -17,7 +17,7 @@ import { askSubjects, ensureSubjects } from '../storage/subjects.js';
 import { askTopics } from '../storage/topics.js';
 
 const line = ([value, name, about]) => ({ value, words: `${name}<small>${about}</small>` });
-const WORKSHOP = [['games', 'Alle Spiele', 'und Abenteuer'], ['dragons', 'Alle Drachen', 'nebeneinander'], ['questions', 'Alle Fragen', 'mit Antworten'], ['kit', 'Baukasten', 'ein Drache aus Teilen'], ['form', 'Drache in 3D', 'von allen Seiten'], ['tempo', 'So flüssig läuft es', 'misst alle Orte']];
+const WORKSHOP = [['games', 'Alle Spiele', 'und Abenteuer'], ['dragons', 'Alle Drachen', 'nebeneinander'], ['questions', 'Alle Fragen', 'mit Antworten'], ['kit', 'Baukasten', 'ein Drache aus Teilen'], ['form', 'Drache in 3D', 'von allen Seiten'], ['tempo', 'So flüssig läuft es', 'misst alle Orte'], ['voice', 'Vorlesen', 'mit der Stimme des Geräts']];
 
 /** Begin anew: asked once more, and "no" comes first. */
 async function askAnew(scene) {

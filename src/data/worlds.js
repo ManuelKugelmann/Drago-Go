@@ -15,6 +15,7 @@
 // stands: where the things of its room (ROOMS in data/base.js) have their places: the foot of each, as shares of the painting; they are as large as data/sizes.js says and as far away as what is
 //   painted there. hangs: it hangs before what is painted there, and throws no shadow on a floor; 'flat': it lies against that, with its shade close behind it;
 //   ledge: it stands on a step behind the dragons; aside: on a phone it is found by looking round, x may be left of 0 or right of 1; keeps: it is painted dark there, so much of the light reaches it. Without a place a thing lies in the row before the child.
+// walks: a dragon walks where the child taps the floor (base/world/stroll.js).
 // homes: where the dragons live in it, as many as have room, seen in the painting, as shares of its width and height (base/world/room.js):
 //   { x, tall } stands on the flat floor where a grown dragon is seen so tall; { x, lip, half } lies in a nest: the middle of its opening, its front edge, half its width. flight: the camera inside with all of the cavern in sight, and close up (how it comes in: framing.js); front: where the dragon stops that comes to the child.
 
@@ -141,7 +142,7 @@ export const WORLDS = {
     },
     // the kitchen: an oven at the far end, stores on both sides
     pantry: {
-        picture: { ...hollow('cave-pantry', 'cave-pantry', 0.53), wide: 3358 / 1344 },
+        picture: { ...hollow('cave-pantry', 'cave-pantry', 0.53), wide: 3358 / 1344 }, walks: true,
         light: { day: [1.05, 1.02, 1], dusk: [0.94, 0.9, 0.93], night: [0.85, 0.8, 0.87] }, // the fire goes on in the night
         glows: [{ at: [0, 1.5, -10], color: [1, 0.55, 0.2], strength: 1, reach: 8 }, lamp([4, 0.9, -4.4], STORE, 0.7, 7), lamp([-3.8, 0.9, -3.9], STORE, 0.8, 7)], // and a lantern in the stores to either side
         things: [lantern(4, -4.7, 0.6), lantern(-3.8, -4.2, 0.6)],
@@ -171,7 +172,7 @@ export const WORLDS = {
     },
     // the library in the rock: a hearth at its far end, cushions, a rug, a ladder
     nook: {
-        picture: { art: 'deep/library-behind', deep: 'library', eye: HOLLOWS, fov: 58, horizon: 0.6, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, wide: 3152 / 1344 },
+        picture: { art: 'deep/library-behind', deep: 'library', eye: HOLLOWS, fov: 58, horizon: 0.6, sides: [[12, 0], [18, 1], [24, 40]], wall: -34, wide: 3152 / 1344 }, walks: true,
         light: { day: [1.1, 1.05, 1], dusk: [0.96, 0.9, 0.9], night: [0.84, 0.78, 0.8], there: { night: { things: [0.94, 0.85, 0.8] } } }, // the fire goes on in the night
         glows: [{ at: [0, 1.1, -9], color: [1, 0.55, 0.2], strength: 0.8, reach: 7 }, lamp([-1.6, 3.2, -4.5], LANTERN, 0.5, 6), lamp([-5.1, 2.3, -4.6], LANTERN, 0.6, 5)], // the hearth, and the painted lamps on the shelf and in the niche
         things: [],

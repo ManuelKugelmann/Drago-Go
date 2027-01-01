@@ -10,10 +10,11 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 ART = ROOT / 'public/art'
-HOME = {name: [name] for name in ('deep/home', 'deep/home-left', 'deep/home-right')}
+WINGS = ('deep/home-left', 'deep/home-right')  # they run out softly over the painting they go on from, and what lies behind their openings is seen: so it is with their glimpses
+HOME = {name: [name] for name in ('deep/home', *WINGS)}
 # far layer and near layer in one
 START = {art: [f'deep/{art}-behind', f'deep/{art}-near'] for art in ('start' + season + hour for season in ('', '-winter', '-spring', '-autumn') for hour in ('', '-dusk', '-night'))}
-QUALITY = 80
+QUALITY, OPEN = 80, (70, 30)  # of one that runs out: of its colours, and of how much of it is there
 SOFT = 1.1  # points: so blurred that no squares are seen when it fills a screen
 
 
@@ -22,7 +23,12 @@ def glimpse(layers, wide):
     for name in layers[1:]:
         whole.alpha_composite(Image.open(ART / f'{name}.webp').convert('RGBA'))
     small, out = whole.convert('RGB').resize((wide, round(whole.height * wide / whole.width)), Image.LANCZOS), io.BytesIO()
-    small.filter(ImageFilter.GaussianBlur(SOFT)).save(out, 'webp', quality=QUALITY, method=6)
+    small = small.filter(ImageFilter.GaussianBlur(SOFT))
+    if layers[0] in WINGS:
+        small.putalpha(whole.getchannel('A').resize(small.size, Image.BOX))
+        small.save(out, 'webp', quality=OPEN[0], alpha_quality=OPEN[1], method=6)
+    else:
+        small.save(out, 'webp', quality=QUALITY, method=6)
     return base64.b64encode(out.getvalue()).decode()
 
 

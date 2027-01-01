@@ -24,6 +24,7 @@ import { appear, pictures } from '../kit/appear.js';
 import { glanceAt } from '../kit/glances.js';
 import { gripPicture } from '../kit/grip.js';
 import { createNearer } from '../kit/nearer.js';
+import { edgeAt } from '../kit/pan.js';
 import { SCALES_ART } from '../kit/scales.js';
 import { mouthIn, speaks } from '../kit/speaks.js';
 import { createLoop } from '../loop.js';
@@ -365,10 +366,11 @@ export async function openMarket({ friend, grade, list = null }) {
             pictures([...SCALES_ART, ...names.filter((one) => one !== name).flatMap(artOf)]); // what the other stalls show is there before the child comes to them
         });
         says.addEventListener('click', () => { if (!deal) says.hidden = true; });
-        // while something is reckoned on the table it is tapped to come near to it, and all that lies behind it to go back
-        scene.node.addEventListener('click', ({ target }) => {
+        // while something is reckoned on the table it is tapped to come near to it, and all that lies behind it to go back; else a tap near the window's edge leads to the stall there
+        scene.node.addEventListener('click', ({ target, clientX }) => {
             if (over || walk || target.closest('button')) return;
-            const near = till.node.contains(target);
+            const near = till.node.contains(target), beside = near || scene.on() ? null : besideOf(name, edgeAt(clientX - screen.getBoundingClientRect().left, screen.clientWidth));
+            if (beside && free()) return walkOver(beside);
             if (near !== scene.on() && (!near || till.node.dataset.shows !== 'basket')) goTo(near ? (ask.at() ? 'asks' : 'near') : 'around');
         });
 
