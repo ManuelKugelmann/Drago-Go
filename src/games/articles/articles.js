@@ -8,7 +8,7 @@ import { FORK_MEADOW } from '../../data/forkMeadow.js';
 import { drawn, pictures } from '../../kit/appear.js';
 import { placeDragon } from '../standing.js';
 import { LEGS, walkBack, walkTo } from './fork.js';
-import { showFitted } from '../fit.js';
+import { SMALLEST, showFitted } from '../fit.js';
 import { snowFor } from '../in-snow.js';
 import { lights } from '../../kit/lights.js';
 import { again, arrive, fly, hop, right as cheer } from '../../motion.js';
@@ -87,17 +87,20 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
             stand(button, (meadow) => meadow.ends[index]);
             return button;
         }));
-        const texts = [...item.bins], write = (index) => {
-            bins.children[index].style.setProperty('--len', Math.max(4, longestWord(texts[index])));
-            return showFitted(bins.children[index], texts[index]);
+        const texts = [...item.bins], write = (index, wide = false) => {
+            const sign = bins.children[index];
+            sign.classList.toggle('wide', wide);
+            sign.style.setProperty('--len', Math.max(4, longestWord(texts[index])));
+            return showFitted(sign, texts[index], SMALLEST, { inside: true }); // on the planks
         };
         const fits = texts.map((_, index) => write(index));
         // the second sign stands further away and is narrower: a word that has no room on it changes places with the shorter word of a near sign
         if (fits[1] === false) {
             const near = texts.length > 2 && texts[2].length < texts[0].length ? 2 : 0;
             [texts[1], texts[near]] = [texts[near], texts[1]];
-            for (const index of [1, near]) write(index);
+            for (const index of [1, near]) fits[index] = write(index);
         }
+        fits.forEach((fit, index) => { if (!fit) write(index, true); }); // "misunderstanding"
         arrive([...bins.children]);
         say(current === 0 ? `${prompt} Schaffst du ${NEEDED} von ${items.length}?` : `${prompt} (${current + 1} von ${items.length})`);
         teach.steps(() => [
