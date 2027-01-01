@@ -117,7 +117,7 @@ export async function createHollowScene(canvas) {
         for (const { picture } of one.wings ?? []) keepPlace(picture); // between the rock and the boards that lie on it
         letGo(rock); // the graphics card has it now
         world = one;
-        for (const wing of one.wings ?? []) glimpsed.set(wing.picture, glimpse(wing));
+        for (const wing of one.wings ?? []) glimpsed.set(wing.picture, glimpse(wing).catch(() => null)); // without it the painting hangs all the same
         const [wide, tall] = one.unit, { away: eye } = one;
         ambient = hangInDepth(stage, `deep/${one.picture}`, { pointAt: (x, y, away) => [((x - 0.5) * wide * away) / eye, ((0.5 - y) * tall * away) / eye, eye - away], across: wide / eye });
         await furnish();
@@ -128,8 +128,8 @@ export async function createHollowScene(canvas) {
     const wingMesh = ({ across }) => netMesh(world, relief, across.map((share) => Math.round(share * relief.columns)), OVERLAP);
     /** Who is at the side sooner than its painting sees a soft glimpse of it there. */
     async function glimpse(wing) {
-        const soft = await unpacked(GLIMPSES[`deep/${wing.picture}`]).catch(() => null);
-        if (stage && soft) stage.mesh(wing.picture, wingMesh(wing), soft, { edges: true });
+        const soft = await unpacked(GLIMPSES[`deep/${wing.picture}`]);
+        if (stage) stage.mesh(wing.picture, wingMesh(wing), soft, { edges: true });
         letGo(soft);
     }
     /** The cavern goes on to both sides: what lies there is fetched when it nearly comes into sight. window: what is seen of the plane z = 0, units */
