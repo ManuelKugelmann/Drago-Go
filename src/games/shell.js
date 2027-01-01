@@ -18,7 +18,7 @@
 // count(...things) lays what the game counts (the lamps of its rounds, a place) into the lower edge of the bubble: one thing to look at, not signs of their own.
 // watch(thing) lets the dragon look at a thing the child touches; glad() makes it happy (call it before say()),
 // nod() is its small yes for a right step.
-// A screen may export `options`: ownDragon – the game shows the dragon itself in its scene, and the bubble in the head points down to it;
+// A screen may export `options`: ownDragon – the game shows the dragon itself in its scene, and the bubble in the head points down to it; the selector of its box (placeDragon in standing.js) instead of true: the bubble comes down to it where it can;
 //   stands – [{ on, x, y, high }]: the dragon stands there in the game's picture (company.js, stand.js); a game with neither, as its board is seen from above, shows it at the end of the round only;
 //   quiet – nothing moves in the painting behind it (data/ambient.js): it paints its own place, or needs quick eyes;
 //   homeLand – it plays in the home of the dragon's kind: the painting of that land (data/scenes.js) hangs behind it and behind the end of the round, instead of the game's own;
@@ -50,12 +50,15 @@ import { hangLights } from '../parallax/light.js';
 import { createCompany } from './company.js';
 import { createFresh } from './fresh.js';
 import { createHand, tapOn } from './hand.js';
-import { growWithWindow } from './zoom.js';
+import { downTo } from './come-down.js';
+import { boxOf, growWithWindow } from './zoom.js';
 
 const END_WAIT_MS = 900; // the buttons at the end take no tap for so long
 const FEW = 12; // letters: a call as short as this ("Super!") is written large
 const READABLE = 14; // px: where a game gives shorter wordings, one of them is taken before the writing gets smaller than this
 const STEP_MS = 3800, STEP_HAND_MS = 400; // a step of the game's explanation: its line can be read and the hand shows its way once; the hand comes a moment after the ring
+const OWN_HEAD = { top: 0.2, size: 0.3 }; // of the square picture of a dragon that stands in a game's own scene (standing.js): where its head begins and how large it is, by eye, for every view
+const READ = 'button, input, [role="button"]'; // what is tapped in a game; what is read is every thing with writing of its own
 const IDLE_MS = 6000; // a first game is explained again when nothing has happened for so long
 
 // The frames an answer gets when it is right or wrong: fetched beforehand, or on the first visit the first answer stands without its edge.
@@ -127,7 +130,32 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         // its width changes with the window, with the game that moves in, and at the end of a round
         const refit = new ResizeObserver(() => fitWords(words));
         refit.observe(words);
-        const balloon = speaks(words, () => company.mouth()); // a game that shows the dragon itself says where in its style (--tail)
+        const resized = new ResizeObserver(() => requestAnimationFrame(() => requestAnimationFrame(() => { if (!gone) comeDown(true); }))); // after the game and its dragon have found their places anew
+        resized.observe(overlay);
+        // The words come down to whoever speaks in the picture, as far as nothing that is read or tapped lies between (come-down.js; --say-down in shell.css). That goes by the place of the
+        // speaker and the size of the window when a round begins, and stays so while it is played, whatever moves a little in it.
+        let down = 0, downFor = null; // downFor: the size of the window it was found for, with a speaker there
+        const speaker = () => {
+            if (asking || overlay.classList.contains('game-over')) return null;
+            if (!options.ownDragon) return company.head();
+            const box = typeof options.ownDragon === 'string' ? $(options.ownDragon) : null, at = box && boxOf(box);
+            return at?.width ? { x: at.left + at.width / 2, top: at.top + at.height * OWN_HEAD.top, size: at.width * OWN_HEAD.size } : null;
+        };
+        const comeDown = (anew = false) => { // anew: the round or the window is another one
+            const head = speaker(), size = `${overlay.clientWidth} ${overlay.clientHeight}`;
+            if (!anew && (!head || size === downFor)) return;
+            downFor = head ? size : null;
+            const row = boxOf($('.game-head')), wide = boxOf(words), written = (each) => [...each.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim());
+            const things = head ? [...$('.game-stage').querySelectorAll('*')].filter((each) => each.matches(READ) || written(each)).map(boxOf).filter((box) => box.width && box.height) : [];
+            down = head ? downTo([wide.left, row.top, wide.right, row.bottom], head, things.map(({ left, top, right, bottom }) => [left, top, right, bottom])) : 0;
+            overlay.style.setProperty('--say-down', `${down}px`);
+            balloon.again();
+        };
+        const mouth = () => { // a game that shows the dragon itself says where in its style (--tail), until the words have come down to it
+            const head = company.mouth() === undefined && down ? speaker() : null, from = head && boxOf(words);
+            return head ? [head.x - from.left, head.top + head.size / 2 - from.top] : company.mouth();
+        };
+        const balloon = speaks(words, mouth);
         const say = (text) => { said = text; if (!asking && !explaining) show(text); };
         const count = (...things) => { $('.game-count').replaceChildren(...things); overlay.classList.toggle('game-counts', things.length > 0); fitWords(words); };
         const hand = createHand(frame);
@@ -189,7 +217,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         asSignpost($('.game-close'));
 
         let inScene = null; // the live dragon of a game that shows its own (speaker): its mouth moves with the bubble
-        const company = createCompany(overlay, friend, options.stands, around, () => balloon.again()), { watch } = company;
+        const company = createCompany(overlay, friend, options.stands, around, () => { comeDown(); balloon.again(); }), { watch } = company;
         const glad = () => (company.live() ?? inScene)?.action('happy'); // before say(): any other action shuts a talking mouth
         const nod = () => (company.live() ?? inScene)?.action('nod'); // a small yes; it runs beside talking and cheering
 
@@ -220,6 +248,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             stopGrowing();
             painting.stop();
             refit.disconnect();
+            resized.disconnect();
             balloon.stop();
             for (const answer of answers) answer.stop();
             company.go();
@@ -295,7 +324,9 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             say('');
             inScene = null;
             $('.game-stage').inert = false;
-            return screen.start($('.game-stage'), { ...world, friend, grade, leg, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf({ ...game, white }, time), onDragon, around, speaker: (live) => { inScene = live; }, count });
+            const started = screen.start($('.game-stage'), { ...world, friend, grade, leg, random: Math.random, fresh, say, glad, nod, watch, finish, memory, teach, time, hour: hourOf({ ...game, white }, time), onDragon, around, speaker: (live) => { inScene = live; }, count });
+            Promise.resolve(started).then(() => comeDown(true)); // the round lies there now; a dragon of company.js comes a moment later and says so
+            return started;
         }
 
         // Asking hides the game, so nothing is played meanwhile; "Weiterspielen" shows it again as it was.

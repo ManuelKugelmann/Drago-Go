@@ -98,6 +98,8 @@
     background: inherit;
     transform: rotate(-45deg);
 }
+/* the words come down to whoever speaks in the picture, with what hangs on them (shell.js: comeDown); at the end of a round they stand over the large dragon */
+.game:not(.game-over, .game-asked) :is(.game-say, .game-count) { translate: 0 var(--say-down, 0px); }
 .game-say[data-narrow] { font-family: inherit; } /* fit-words.js: the lettering is a tenth wider than the writing of the game */
 .game-say:empty { visibility: hidden; }
 .game-say[data-few] { font-size: 26px; font-weight: 800; } /* a short call like "Super!" stands out (FEW in shell.js) */

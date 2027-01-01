@@ -23,7 +23,7 @@ const STONES = ['wall/stone-170', 'wall/stone-130b', 'wall/stone-170b', 'wall/st
 const ASKS = 'Welche Zahl fehlt?';
 const key = ([row, index]) => `${row}-${index}`;
 
-export const options = { ownDragon: true, quiet: true };
+export const options = { ownDragon: '.pyramid-dragon', quiet: true };
 
 export function start(stage, { friend, grade, random, fresh, say, finish, teach, onDragon = null, around }) {
     const pyramid = newPyramid({ grade, random, fresh, closed: closed() });
