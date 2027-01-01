@@ -41,7 +41,7 @@ function pictureOf(svg) {
     return pictures.get(drawing);
 }
 
-/** stood: how the page itself shifts a button onto its place (in a cavern by half its width and its height), as `translate` says it; x, y: px it goes from there. -> a `translate` with both: what is touched stays where the thing is painted */
+/** stood: how the page itself shifts a button onto its place (in a cavern by half its width and its height), as the browser works out its `translate`: two plain values, no `calc` with a share in it, as that has spaces of its own; x, y: px it goes from there. -> a `translate` with both: what is touched stays where the thing is painted */
 function shifted(stood, x, y) {
     const [across = '0px', down = '0px'] = stood && stood !== 'none' ? stood.split(' ') : [];
     return `calc(${across} + ${x}px) calc(${down} + ${y}px)`;
