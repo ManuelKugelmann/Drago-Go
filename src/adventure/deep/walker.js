@@ -44,7 +44,7 @@ export function createWalker(root, friend, paint, place, pace = 'full', above = 
     const turns = createTurning(TURN_SECONDS), views = RIGGED.includes(friend.species); // without pictures from the front and from behind it turns at once
     // The level is drawn again only for a new picture of the dragon. Nothing else in it moves by itself (a walk draws for itself), so the
     // dragon's loop may rest as long as the dragon likes: the answer is how long the level wants no picture.
-    const live = mountDragon(holder, friend, { growth: friend.growth, place, above, gap: gaps.stands, onPaint: (ms, fresh) => { if (fresh) paint(); return LEVEL_RESTS; } });
+    const live = mountDragon(holder, friend, { growth: friend.growth, place, above, fine: true, gap: gaps.stands, onPaint: (ms, fresh) => { if (fresh) paint(); return LEVEL_RESTS; } });
     const stir = (ms) => { // quick pictures while it moves
         clearTimeout(calms);
         live.set({ gap: gaps.moves });
