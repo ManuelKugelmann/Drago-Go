@@ -143,14 +143,14 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         if (stands) standing -= 1;
         canvas.getContext('2d').clearRect(0, 0, pixels, pixels);
         try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), lookingOut(stillFrame(options)), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above, lit: options.sun && { sun: options.sun, lights: [] } }); } catch (error) { figures.drop(); throw error; }
-        if (isMissing()) inTurn(() => { try { remember(figures).catch(console.warn); } finally { figures.drop(); } }); else figures.drop();
+        if (isMissing()) oneByOne(() => remember(figures).catch(console.warn).finally(figures.drop)); else figures.drop(); // that one is large: while much is still on its way to the graphics card the whole page would wait for it
     })).catch((error) => { clearTimeout(late); formed = false; console.warn(error); return meanwhile(); }) : flat();
     /** A wild one on the map may be met next, and is to be seen as itself there at once: whether there is no picture of it yet that stands in for its form. */
     function isMissing() {
         const { compact, growth } = options, way = wayOf(cellFor(options)).in;
         return compact && way === 'standing' && Number.isFinite(growth) && isStrange(dragon, growth) && !isMet(dragon, growth, way);
     }
-    function remember(figures) {
+    async function remember(figures) {
         const { growth, fed } = options, cell = cellFor(options);
         return keepMet(dragon, growth, wayOf(cell).in, drawnAtRest((height) => figures.make({ height, growth, fed }), cell));
     }

@@ -26,7 +26,7 @@ function createOne({ dragon, size, options, after }, beside) {
     const motion = createMotion({ ...options, look: 'child' }, seeded((dragon.seed ^ hashText('lively')) >>> 0));
     setBody(motion, bodyOf(dragon, options));
     letTurn(motion); letPose(motion, true); letMorph(motion, true); letLookAhead(motion, true); letPuff(motion, dragon.species, beside);
-    let figures = null, figure = null, spare = 0, shown = null, at = 0, flow = 0, frame = null, gone = false, work = null, wag = 0;
+    let figures = null, figure = null, spare = 0, shown = null, at = 0, owed = 0, flow = 0, frame = null, gone = false, work = null, wag = 0;
     let solid = solidOf(dragon, { ...options, small: true });
     function* made(got) { ({ figure, spare } = yield* fitting((height) => got.make({ height, growth: options.growth, fed: options.fed }), LIVE.height * high, LIVE.floor * high)); }
     return {
@@ -47,13 +47,17 @@ function createOne({ dragon, size, options, after }, beside) {
         step(seconds) {
             if (work?.next) { if (work.next().done) work = null; return 0; }
             if (!figure) return 0;
+            owed += seconds;
+            if (shown && owed * 1000 < now(this.does ? ALIVE_GAP.does : ALIVE_GAP.looks) / 2) return 0; // more often nobody would see it
+            seconds = Math.min(MAX_STEP, owed);
+            owed = 0;
             if (shown) { setQuiet(motion, calm(), detail('scene') >= PLAIN_FROM); step(motion, seconds); }
             const own = frameOf(motion), does = this.does || Boolean(own.posture && shown?.frame.posture?.much !== own.posture.much);
             flow = Math.max(0, Math.min(1, flow + (this.does ? seconds : -seconds) / FLOWS));
             wag += flow ? own.mood.wag * Math.PI * 2 * seconds : 0;
             frame = shown ? { ...own, breath: 0, wag, swing: own.swing * flow, tail: 0, lean: own.lean * flow, hop: leapIn(own.hop, spare) } : lookingOut(stillFrame(options));
             if (!shown) return 1;
-            return flow > 0 || stirs(shown.frame, frame) ? (does || flow ? ALIVE_GAP.does : ALIVE_GAP.looks) : 0;
+            return flow > 0 || stirs(shown.frame, frame) ? now(does || flow ? ALIVE_GAP.does : ALIVE_GAP.looks) : 0;
         },
         waits: (ms) => (shown ? ms - at : Infinity),
         draw(ms) {
