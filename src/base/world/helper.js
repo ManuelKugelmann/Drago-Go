@@ -28,6 +28,8 @@ export function createHelper({ node, stage, homes, make = createDigger }) {
         },
         /** Who helps just now; null: nobody, or it goes home. */
         now: () => (leaves ? null : digger),
+        /** The id of who helps just now, or null. */
+        who: () => (leaves ? null : id),
         /** It runs back to its place, or out of sight. */
         rest() {
             if (!digger || leaves || held) return;
@@ -39,6 +41,7 @@ export function createHelper({ node, stage, homes, make = createDigger }) {
         holds(wanted) {
             if (!digger || wanted !== id) return null;
             held = true;
+            leaves = false; // if it was on its way home, that way ends here
             return digger.stops();
         },
         /** Whether that click was on the dragon itself, or a finger that stroked: then nobody is done with it. */

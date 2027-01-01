@@ -51,6 +51,7 @@ const SEEN_MS = 1500; // so long the one that came out of its egg is waited for 
  *    come(guest)           a dragon comes to the front, or the camera goes to its bed: { friend, kind, look, onWish, stays, from: where it stands just now, fresh out of its egg } -> its partner (partner.js) when it is there, null where it cannot be shown
  *    back()                it goes back to its place; resolves when all of the cavern is in sight
  *    clear(options, make)  something lies about there: see clearing.js for the options, or egg.js if that is what makes it; null: no more. dim(share): so much of the light is there (1: all)
+ *    helps()               the id of who helps there just now, or null (helper.js)
  *    goesOn()              whether there is more of it than the window shows
  *    look(dark), pause(on) while a task or a game lies over the world nothing here moves
  *    leave()               resolves outside again; drop() takes everything away at once }
@@ -233,6 +234,7 @@ export async function openCavern({ host, sign, world, name, dark = 0, near = nul
             sendAway();
         },
         pause,
+        helps: helper.who,
         async leave() {
             pause(false);
             await go(0);
