@@ -41,6 +41,12 @@ function pictureOf(svg) {
     return pictures.get(drawing);
 }
 
+/** stood: how the page itself shifts a button onto its place (in a cavern by half its width and its height), as `translate` says it; x, y: px it goes from there. -> a `translate` with both: what is touched stays where the thing is painted */
+function shifted(stood, x, y) {
+    const [across = '0px', down = '0px'] = stood && stood !== 'none' ? stood.split(' ') : [];
+    return `calc(${across} + ${x}px) calc(${down} + ${y}px)`;
+}
+
 /** stage: of stage.js. canvas: where it draws. sun(): where the light comes from, as in shine.js. light(keeps): the light on the things themselves, as stage.light() takes it, for one that has only so much of it where it stands; without it the light of the place.
  * footing: where the ground carries nothing (water), the flat stone that lies under each of them, { picture, form, shape, top, eye } (slab.js).
  * dark: the tone of their shadows (shadow.js). */
@@ -74,7 +80,7 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
                 const word = button.textContent; // the page makes its buttons anew after every tap; what stood there before does not come again
                 // room: how far it may go to the left and to the right with a leaning eye before its word would leave the screen, px
                 const whole = button.getBoundingClientRect(), room = own?.aside ? [-Infinity, Infinity] : [Math.min(0, ROOM - (whole.left - screen.left) / near), Math.max(0, (screen.right - whole.right) / near - ROOM)];
-                return { button, index, word, foot, hangs: own?.hangs ?? false, keeps: own?.keeps, haze: own?.haze, rest: here, screen: lies, room, unit, slip: 0, off: '', height: box.height / near / unit, width: box.width / near / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
+                return { button, index, word, foot, hangs: own?.hangs ?? false, keeps: own?.keeps, haze: own?.haze, rest: here, screen: lies, room, unit, slip: 0, stood: getComputedStyle(button).translate, off: '', height: box.height / near / unit, width: box.width / near / unit, since: before.find((one) => one?.index === index && one.word === word)?.since ?? null };
             });
             for (const one of before) if (one && !things.some((each) => each?.index === one.index)) { taken = true; for (const key of ['prop', 'shadow']) stage.remove(`${key}-${one.index}`); if (footing) stage.mesh(`footing-${one.index}`, NOTHING, footing.picture); }
         },
@@ -86,7 +92,7 @@ export function createProps(stage, canvas, sun, light = () => null, footing = nu
             for (const one of things) {
                 if (!one?.button.isConnected) continue;
                 const { x, y } = project(view, one.foot), goes = ((x - one.rest.x) * one.screen.width) / 2, held = Math.max(one.room[0], Math.min(one.room[1], goes));
-                const off = `${Math.round(held * 2) / 2}px ${Math.round((one.rest.y - y) * one.screen.height) / 2}px`;
+                const off = shifted(one.stood, Math.round(held * 2) / 2, Math.round((one.rest.y - y) * one.screen.height) / 2);
                 one.slip = Math.round(((held - goes) / one.unit) * 1000) / 1000;
                 if (off !== one.off) one.button.style.translate = one.off = off;
             }
