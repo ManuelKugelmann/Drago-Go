@@ -7,6 +7,7 @@ import { onward } from '../src/base/world/looking.js';
 import { homesIn, standsIn } from '../src/base/world/room.js';
 import { depthIn, pointIn, reach } from '../src/base/world/spots.js';
 import { bodiesOf, isFloor, wayTo } from '../src/base/world/walk.js';
+import { edgeAt, onwardTo } from '../src/kit/pan.js';
 import { upright } from '../src/space/solids.js';
 import { gapBetween } from '../src/space/gap.js';
 
@@ -65,4 +66,13 @@ test('a tap near the edge goes on to that side, one in the middle does not, and 
     assert.equal(end.x, 540);
     assert.equal(onward(span, end, 350, 360, 640), null);
     assert.equal(onward(span, rest, 290, 360, 640), null, 'the zone is no wider than it is meant to be');
+});
+
+test('in a picture larger than the window to all sides the view goes on to each of them, and no farther than it is painted', () => {
+    const seen = { unit: 1, middle: [500, 300], size: [1600, 1200], sides: 0 }, rest = { x: 500, y: 300, zoom: 1 };
+    assert.deepEqual([[10, 300], [990, 300], [500, 10], [500, 590], [500, 300]].map(([x, y]) => [edgeAt(x, 1000), edgeAt(y, 600)]), [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]]);
+    assert.deepEqual(onwardTo(seen, rest, [1, 0], 1000, 600), { x: 800, y: 300, zoom: 1 });
+    assert.deepEqual(onwardTo(seen, rest, [0, 1], 1000, 600), { x: 500, y: 600, zoom: 1 });
+    assert.equal(onwardTo(seen, { x: 800, y: 300, zoom: 1 }, [1, 0], 1000, 600), null);
+    assert.equal(onwardTo(seen, rest, [0, 0], 1000, 600), null);
 });
