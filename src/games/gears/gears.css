@@ -1,7 +1,7 @@
 /* "Räderwerk": an old machine on a wall of boards that stands in the cavern. --u: px of one hundredth of the wall's width (gears.js); --x, --y: a place on the wall
    in that measure (places.js, the same numbers as in scripts/draw-gears.py). Below the wall lies what the child answers with; that strip is as high at every machine. */
 .gears { --below: 118px; display: flex; flex-direction: column; align-items: center; gap: 8px; width: calc(100% + 2 * var(--game-side) - 10px); margin-inline: calc(5px - var(--game-side)); flex: 1; min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
-.gears > .lights { flex: none; --lamp: 18px; }
+.gears > .lights { flex: none; --lamp: 18px; translate: 0 var(--say-down, 0px); } /* they come down with the words (shell.js) */
 /* the bubble leans down to the dragon at the left: the lamps hang at its right end, clear of its tail */
 @container game (max-width: 500px) { .gears > .lights { align-self: flex-end; margin-right: 21px; } }
 .gears-room { flex: 1; min-height: 0; width: 100%; display: grid; place-items: end center; }
