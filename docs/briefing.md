@@ -24,10 +24,10 @@ State: 2026-12-31. **Code is English** (identifiers, file names, comments); **UI
 
 | Wish | In the owner's words | Who | State |
 | --- | --- | --- | --- |
-| Dragons that live | "Wing flappin, blinking, looking around, breathjng, idling, scratching..." | techartist (`src/dragons/`; lent: `src/base/world/homes.js`, `src/base/hollow/hollow.js`, `src/garden/dragons.js`) | films first, then the rest; who sleeps lies still, a touch or an answer goes before an idle |
+| Dragons that live | "Wing flappin, blinking, looking around, breathjng, idling, scratching..." | techartist (`src/dragons/`; lent: `src/base/world/homes.js`, `src/base/hollow/hollow.js`, `src/garden/dragons.js`) | built for the live ones (wing beats, blinking, looking round, scratching, stronger breath); who sleeps lies still, a touch or an answer goes before an idle |
 | All dragons live in 3D, full variety | "All dragons live 3d rendering please. Roll out full ragkn variety" | techartist | begun: the spread of looks and the thirteen postures first (told to the owner, who may still say no to them), then caverns and ledges, garden, map and adventure, book and boards |
 | Dev pages | "Foldable dev menus to better view dragons. Smaller dev buttons" | map session (`src/dev/`) | built: `menu.js`; folded at first on a phone |
-| Real roofs on the map | "Pull lod2 data for better building shapes."; then "Yes, download the rest" | techartist (data), map session (map) | built for the whole map that comes with the game: 128,295 houses, `public/map/houses.bin`, 3,330 KB |
+| Real roofs on the map | "Pull lod2 data for better building shapes."; then "Yes, download the rest" | techartist (data), map session (map) | built for the whole map that comes with the game: 128,295 houses, `public/map/houses.bin`, 3,330 KB; at the densest place 17 % more triangles at step 2, as many draw calls as before; not measured on a phone yet |
 | Trees | "Properly root tree branches at trunks"; "Brances anime like" | map session | built (`src/map/three/boughs.js`) |
 | Dragons cost less | "Optimize dragons" | techartist | begun: cost of one live dragon first, measured in meeting, map and cavern before and after |
 | A voice | "Try the small one that runs on the phone. Try built in tts service ?" | map session (`src/voice/`) | page `?voice` with the voices built into a device (only such that speak on the device itself); a sample of the small one (57 MB, would be fetched once) is with the owner |
