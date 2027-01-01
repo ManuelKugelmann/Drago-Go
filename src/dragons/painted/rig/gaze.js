@@ -15,6 +15,13 @@ export function createGaze(chance) {
     return { chance, x: 0, y: 0, goal: [0.1, 0], headX: 0, headY: 0, rest: 0.6 + chance(), age: chance() * 9, leapt: false, homely: false, aside: true };
 }
 
+const BACK = 0.3; // so much of what the head has turned the eyes come back
+
+/** It has been looking there, so far to its front: eyes and head are turned already. */
+export function lookedAt(gaze, x) {
+    Object.assign(gaze, { x: x * (1 + BACK), headX: x, goal: [x, 0] });
+}
+
 const between = ([from, to], share) => from + (to - from) * share;
 const clip = (value) => Math.max(-1, Math.min(1, value));
 
@@ -53,5 +60,5 @@ export function stepGaze(gaze, dt, target = null, home = null, sights = [], calm
 /** -> { eye: [x, y], head: [x, y] }; once the head has followed, the eyes come back towards the middle. */
 export function gazeOf(gaze) {
     const drift = [Math.sin(gaze.age * 3.1) * DRIFT, Math.cos(gaze.age * 2.3) * DRIFT];
-    return { eye: [clip(gaze.x - 0.3 * gaze.headX + drift[0]), clip(gaze.y - 0.3 * gaze.headY + drift[1])], head: [gaze.headX, gaze.headY] };
+    return { eye: [clip(gaze.x - BACK * gaze.headX + drift[0]), clip(gaze.y - BACK * gaze.headY + drift[1])], head: [gaze.headX, gaze.headY] };
 }

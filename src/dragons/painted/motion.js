@@ -15,7 +15,7 @@ import { createFades, fadedInto, fadeFrom, stepFades } from './fades.js';
 import { createFelt, feltInto, stepFelt, strokeAt } from './felt.js';
 import { createGoing, goes, stepGoing } from './going.js';
 import { LINE, morphAt, towardsPose } from './morph.js';
-import { createGaze, gazeOf, stepGaze } from './rig/gaze.js';
+import { createGaze, gazeOf, lookedAt, stepGaze } from './rig/gaze.js';
 import { AT_REST, swayed } from './signs.js';
 import { HALF_FRONT, headingFor, STANDS, STANDS_FOR, turnedFor, wayTo } from './turned.js';
 
@@ -133,7 +133,7 @@ export function letTurn(motion) {
 
 /** It is a 3D form, or a still picture of one: its head looks out of the picture. already: it was seen like that before, and goes on from there */
 export function letLookAhead(motion, already = false) {
-    if (already && !motion.heads && motion.cell !== 'sleep') motion.ahead = 1;
+    if (already && !motion.heads && motion.cell !== 'sleep') { motion.ahead = 1; lookedAt(motion.gaze, HOME); }
     motion.heads = true;
 }
 
