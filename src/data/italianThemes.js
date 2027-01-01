@@ -9,6 +9,11 @@ export const THEMES_ITALIAN = [
         + 'Salat=insalata|Schinken=prosciutto|Pilz=fungo|Erbsen=piselli|Bohnen=fagioli|Walnuss=noce'),
     theme(5, 'house-it', 'Haus und Zimmer', 'Wohnung=appartamento|Bad=bagno|Schlafzimmer=camera da letto|Wohnzimmer=soggiorno|Treppe=scala|Dach=tetto|Balkon=balcone|Keller=cantina|Aufzug=ascensore|Teppich=tappeto|Vorhang=tenda|Kissen=cuscino|'
         + 'Wolldecke=coperta|Spiegel=specchio|Dusche=doccia|Handtuch=asciugamano|Wecker=sveglia|Heizung=riscaldamento|Licht=luce'),
+    theme(5, 'market-it', 'Auf dem Markt', 'Marktstand=bancarella|Waage=bilancia|Tüte=sacchetto|Kiste=cassetta/cassa|Münze=moneta|Geldschein=banconota|Geldbeutel=portafoglio|Wechselgeld=resto|Kasse=cassa|Dutzend=dozzina|Blumenstrauß=mazzo di fiori|'
+        + 'Artischocke=carciofo|Aubergine=melanzana|Paprika=peperone|Spinat=spinaci|Blumenkohl=cavolfiore|Petersilie=prezzemolo|Aprikose=albicocca|Himbeere=lampone|Feige=fico|Kastanie=castagna'),
+    theme(5, 'weather-it', 'Wetter und Himmel', 'Jahreszeit=stagione|Regenbogen=arcobaleno|Hagel=grandine|Sturm=tempesta|Brise=brezza|Frost=gelo|Raureif=brina|Schneeflocke=fiocco di neve|Schneemann=pupazzo di neve|Tropfen=goccia|'
+        + 'Pfütze=pozzanghera|Gummistiefel=stivali di gomma|Schatten=ombra|Sonnenstrahl=raggio di sole|Sonnenaufgang=alba|Sonnenuntergang=tramonto|Mondschein=chiaro di luna|Sternschnuppe=stella cadente|'
+        + 'Hitzewelle=ondata di caldo|Thermometer=termometro'),
     theme(6, 'sea-it', 'Am Meer', 'Strand=spiaggia|Küste=costa|Hafen=porto|Sonnenschirm=ombrellone|Liegestuhl=sedia a sdraio|Badeanzug=costume da bagno|Sonnencreme=crema solare|Sonnenbrille=occhiali da sole|Muschel=conchiglia|'
         + 'Strandkrabbe=granchio|Qualle=medusa|Möwe=gabbiano|Leuchtturm=faro|Segelboot=barca a vela|Taucher=subacqueo|Bademeister=bagnino|Felsen im Meer=scoglio|Anker=ancora|Ferien=vacanze'),
     theme(6, 'animals-it', 'Tiere und was sie haben', 'Esel=asino|Ziege=capra|Hahn=gallo|Küken=pulcino|Truthahn=tacchino|Igel=riccio|Eichhörnchen=scoiattolo|Hirsch=cervo|Adler=aquila|Schwan=cigno|Eidechse=lucertola|Delfin=delfino|Fliege=mosca|'
