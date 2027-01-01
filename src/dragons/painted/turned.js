@@ -21,6 +21,9 @@ export function wayTo({ x, z }) {
     return steep > STEEP ? ['back', side, 0] : ['halfBack', side, steep - AWAY];
 }
 
+/** Where its place moves it, as its heading is counted, whatever it is turned to. way: as of wayTo(), or none; side: 1 right, -1 left */
+export const goesTo = (way, view, side) => (way?.x || way?.z ? -Math.atan2(way.z, way.x) : view === 'back' || view === 'halfBack' ? HALF : view === 'front' ? -HALF : side < 0 ? Math.PI : 0);
+
 /**
  * Where it stands for the child: how far turned it wants to be.
  * greets: it waves or is glad; speaks: it talks; thing: { x } what it looks at, -1 behind it .. 1 before it; free: nobody said which way it is to look, or it looks at the child; own: one of STANDS

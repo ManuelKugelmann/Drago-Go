@@ -3,6 +3,8 @@ import { artPath } from '../art.js';
 import { growthOf } from '../care/growth.js';
 import { NAMELESS, NO_NAME } from '../data/players.js';
 import { dragonImage } from '../dragons/canvas.js';
+import { APART, breathe } from '../dragons/enliven.js';
+import { COMPACT } from '../dragons/painted/canvas.js';
 import { peek } from './idb.js';
 import { onShelf } from './players-value.js';
 
@@ -25,10 +27,11 @@ export function playerShelf(text, data, id = null) {
     else peek(id, ['friends', 'growth']).then(([friends, book]) => {
         const sizes = Object.fromEntries((friends ?? []).map((friend) => [friend.id, growthOf(book?.[friend.id]).growth]));
         if (!friends?.length) nest();
-        for (const friend of onShelf(friends ?? [], sizes)) {
+        for (const [index, friend] of onShelf(friends ?? [], sizes).entries()) {
             const picture = dragonImage(friend, PX, { mood: 'happy', growth: sizes[friend.id], compact: true });
             picture.style.cssText = ''; // as large as the shelf allows, not as it was asked for
             stands.append(picture);
+            breathe(picture, { late: index * APART, floor: COMPACT.floor });
         }
     }).catch((error) => console.warn(error));
     return shelf;
