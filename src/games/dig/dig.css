@@ -24,7 +24,7 @@
 
 /* the staff stands in the pit, a little out of the ground */
 .dig-scale { position: relative; }
-.dig-scale::before { content: ''; position: absolute; inset: -9px 0 -13px 8px; border: solid transparent; border-width: 22px 10px; border-image: url(/art/dig/staff.webp) 44 20 fill / 22px 10px; }
+.dig-scale::before { content: ''; position: absolute; inset: -9px 0 -13px 8px; border: solid transparent; border-width: 22px 10px; border-image: url(/art/dig/staff.webp) 44 20 fill / 22px 10px; background: url(/art/dig/staff.webp) border-box center / calc(100% - 4px) calc(100% - 4px) no-repeat; /* the same once more, whole: it closes the thin lines where the pieces of the picture meet */ }
 .dig-scale.long::before { left: -3px; } /* numbers with a sign or four digits */
 .dig-mark, .dig-flag, .dig-pole { font-style: normal; }
 .dig-mark { position: absolute; right: 4px; width: 7px; height: 0; border-top: 2px solid #5a3a24; translate: 0 -1px; }
@@ -60,6 +60,7 @@
     position: absolute; right: -4px; top: 50%; translate: 0 -50%;
     min-width: 34px; padding: 6px 10px 8px; text-align: center;
     border: 1px solid transparent; border-image: url(/art/dig/flag.webp) 16 16 fill / 8px / 2px;
+    background: linear-gradient(#ab4d38 0 0) center / calc(100% - 8px) calc(100% - 8px) no-repeat; /* closes the thin lines where the pieces of the picture meet */
     color: #fff3df; font-size: 15px; line-height: 1; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 1px rgb(60 20 12 / 0.7); text-size-adjust: none;
 }
 .dig-flag.read b { font-size: 18px; }
@@ -126,7 +127,7 @@
 }
 /* a compartment: planks between two posts */
 .dig-rack section { position: relative; margin: 0 -10px; padding: 0 10px; }
-.dig-rack section::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 0 solid transparent; border-image: url(/art/boards/crate.webp) 14 30 14 30 fill / 4px 10px stretch; filter: brightness(0.56) saturate(0.85); }
+.dig-rack section::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 0 solid transparent; border-image: url(/art/boards/crate.webp) 14 30 14 30 fill / 4px 10px stretch; background: url(/art/boards/crate.webp) center / calc(100% - 2px) calc(100% - 2px) no-repeat; filter: brightness(0.56) saturate(0.85); }
 .dig-boards { grid-area: 1 / 1; min-width: 0; }
 .dig-rack .spare { visibility: hidden; }
 .dig-rack h4 { margin: 0; padding: 4px 6px 0; font-size: 14px; line-height: 1.2; font-weight: 700; color: #f6ead6; text-align: left; }

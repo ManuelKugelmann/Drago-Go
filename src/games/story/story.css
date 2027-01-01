@@ -50,9 +50,9 @@
 .story-field:not(.open) { visibility: hidden; }
 .story-question { margin: 0; padding-top: 8px; width: 100%; border-top: 1.5px solid rgb(90 60 35 / 0.28); font-size: clamp(16px, 4.7 * var(--vw), 20px); font-weight: 700; line-height: 1.25; text-align: center; text-wrap: balance; }
 .story-answers { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 7px 8px; }
-.game .story-answer { min-height: 48px; min-width: 30%; padding: 6px 16px; border: 0 solid transparent; border-image: url(/art/boards/strip-1.webp) 30 40 30 40 fill / 13px 16px stretch; background: none; box-shadow: none; color: var(--page-ink); font-size: clamp(15px, 4.2 * var(--vw), 18px); font-weight: 600; line-height: 1.2; filter: drop-shadow(0 2px 2px rgb(60 38 18 / 0.35)); }
+.game .story-answer { min-height: 48px; min-width: 30%; padding: 6px 16px; border: 0 solid transparent; border-image: url(/art/boards/strip-1.webp) 30 40 30 40 fill / 13px 16px stretch; background: linear-gradient(#f2e9cf 0 0) center / calc(100% - 20px) calc(100% - 10px) no-repeat; /* closes the thin lines where the pieces of the picture meet */ box-shadow: none; color: var(--page-ink); font-size: clamp(15px, 4.2 * var(--vw), 18px); font-weight: 600; line-height: 1.2; filter: drop-shadow(0 2px 2px rgb(60 38 18 / 0.35)); }
 .settled .story-answer { opacity: 0.55; }
-.settled .story-answer.right { opacity: 1; border-image-source: url(/art/boards/strip-good.webp); }
+.settled .story-answer.right { opacity: 1; border-image-source: url(/art/boards/strip-good.webp); background-image: linear-gradient(#c4cea0 0 0); }
 .story-begin { flex-direction: row; justify-content: center; gap: 10px; position: relative; }
 .game .story-begin button { flex: 0 1 150px; min-width: 0; min-height: 52px; padding-inline: 4px; white-space: nowrap; }
 
