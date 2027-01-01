@@ -5,7 +5,7 @@ import { artPath } from '../art.js';
 import { FOODS } from '../data/foods.js';
 import { NATURE_THINGS } from '../data/base.js';
 import { WELL } from '../data/well.js';
-import { berriesIn } from './basketful.js';
+import { lyingIn } from './basketful.js';
 import { crystalRow } from './crystals.js';
 import { hearth } from './hearth.js';
 import { NOTICES, written } from './notices.js';
@@ -53,8 +53,6 @@ function caveWell() {
 const put = (name, width, x = 0, up = 0, extra = '') =>
     `<image href="${arrived.get(name)}" x="${x - width / 2}" y="${-up - 400}" width="${width}" height="400" preserveAspectRatio="xMidYMax meet"${extra}/>`;
 
-const BY_RIM = [[2, 24], [-19, 27], [20, 27]]; // the first one lies in front
-
 // the ember lantern's cord up to the rock, and its glow
 const EMBER_LIGHT = `<path d="M0 -46V-83" fill="none" stroke="#3a2418" stroke-width="2.6" stroke-linecap="round"/><path d="M0 -46V-82" fill="none" stroke="#c98f4e" stroke-width="1" stroke-linecap="round"/>
     <radialGradient id="base-emberlight"><stop offset="0.2" stop-color="#ffd890" stop-opacity="0.8"/><stop offset="1" stop-color="#ff9c4a" stop-opacity="0"/></radialGradient><circle class="base-emberglow" cx="0" cy="-17" r="40" fill="url(#base-emberlight)" opacity="0.5"/>`;
@@ -68,8 +66,7 @@ const PAINTED = {
     basket: {
         needs: ['basket', 'basket-front', 'berry'],
         // what a dragon likes best leans at the rim, before the berries
-        svg: ({ food = 0, treats = [] } = {}) => put('basket', 78) + berriesIn(food).map(([x, y]) => put('berry', 15, x, y - 12)).join('')
-            + treats.slice(0, BY_RIM.length).map((id, i) => (arrived.has(`food-${id}`) ? put(`food-${id}`, 20, ...BY_RIM[i]) : '')).reverse().join('') + put('basket-front', 78),
+        svg: ({ food = 0, treats = [] } = {}) => put('basket', 78) + lyingIn(food, treats).filter(([name]) => arrived.has(name)).map((one) => put(...one)).join('') + put('basket-front', 78),
     },
     well: { needs: ['well', 'bucket-full'], svg: caveWell },
     pot: { needs: ['hearth', 'copper-pot', 'spoon'], svg: () => hearth(put) },
