@@ -170,7 +170,7 @@ soundButton.addEventListener('click', async () => {
 
 opens(document.getElementById('about'), () => import('./about.js'), ({ openAbout }) => openAbout());
 
-const pages = { field: () => import('./farm/free/free.js').then((made) => () => made.openFreeField({ grade: Number(new URLSearchParams(location.search).get('grade')) || 3 })), games: () => import('./dev/lineup.js').then((made) => made.openLineup), dragons: () => import('./dev/dragons.js').then((made) => made.openDragons), questions: () => import('./dev/questions.js').then((made) => made.openQuestions), kit: () => import('./dev/kit.js').then((made) => made.openKit), form: () => import('./dev/form.js').then((made) => made.openForm), tempo: () => import('./dev/tempo.js').then((made) => made.openTempo), voice: () => import('./dev/voice.js').then((made) => made.openVoice) };
+const pages = { field: () => import('./farm/free/free.js').then((made) => () => made.openFreeField({ grade: Number(new URLSearchParams(location.search).get('grade')) })), games: () => import('./dev/lineup.js').then((made) => made.openLineup), dragons: () => import('./dev/dragons.js').then((made) => made.openDragons), questions: () => import('./dev/questions.js').then((made) => made.openQuestions), kit: () => import('./dev/kit.js').then((made) => made.openKit), form: () => import('./dev/form.js').then((made) => made.openForm), tempo: () => import('./dev/tempo.js').then((made) => made.openTempo), voice: () => import('./dev/voice.js').then((made) => made.openVoice) };
 const openPage = async (name) => {
     (await pages[name]())();
 };

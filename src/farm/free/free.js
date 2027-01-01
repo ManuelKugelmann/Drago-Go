@@ -30,15 +30,16 @@ import { DOWN, broughtTo, farthest, gripped, heldView } from './eye.js';
 import { flagOf } from './meshes.js';
 import { createFreeField } from './place.js';
 
-const GLIDES_MS = 700, FEET = { upright: 0.66, wide: 0.74 }; // the eye goes along with the dragon; so far down in the window it stands when it asks something: the question hangs over it, the bed lies before it
+const GLIDES_MS = 700, FEET = { upright: [0.5, 0.66], wide: [0.5, 0.74], low: [0.27, 0.66] }, LOW = 480; // the eye goes along with the dragon; there in the window it stands when it asks something: the question hangs over it, in a low window beside it, and the bed lies before it
 const PACE = 2.3, REACH = 30, EDGE = 46, SHIFTS = 0.006, STILL_MS = 66, QUICK_MS = 16; // metres a second; px round a peg the finger finds it; px from the window's edge the view goes along, and how much of it each picture
 const NEXT = { bare: 'sown', sown: 'leaves', leaves: 'tall', tall: 'ripe', ripe: 'bare' }; // what a right answer makes of a bed
 const SEED = [{ id: 'a', crop: 'carrot', stage: 'ripe' }, { id: 'b', crop: 'wheat', stage: 'tall' }, { id: 'c', crop: null, stage: 'bare' }]; // a field that was never laid out
 const KEY = 'freeField';
 const seenNature = []; // questions asked lately
 
-export async function openFreeField({ grade = 3 } = {}) {
-    const [stored, friend] = await Promise.all([load(KEY, null), helper()]), first = FIRST.filter(({ id }) => SEED.some((one) => one.id === id));
+/** grade: of the child; without one, as it is stored. */
+export async function openFreeField({ grade: asked = 0 } = {}) {
+    const [stored, friend, grade] = await Promise.all([load(KEY, null), helper(), asked || load('grade', 3)]), first = FIRST.filter(({ id }) => SEED.some((one) => one.id === id));
     let plots = validPlots(stored?.plots ?? first), grows = new Map((stored?.grows ?? SEED).filter(({ id }) => plots.some((plot) => plot.id === id)).map((one) => [one.id, one])), dug = stored?.dug ?? 0;
 
     return new Promise((done) => {
@@ -94,7 +95,7 @@ export async function openFreeField({ grade = 3 } = {}) {
         const say = (text, ways = []) => { seeds.hidden = true; ask.offer(text, ways, mouth()); live?.action('talk', { seconds: 1.4 }); };
 
         /** The eye goes to where the dragon will stand. */
-        function follow(to) { const [wide, high] = size(), from = at; glide = { from, to: broughtTo(at, to, [wide * 0.5, high * FEET[wide > high ? 'wide' : 'upright']], [wide, high]), since: performance.now() }; }
+        function follow(to) { const [wide, high] = size(), from = at, [across, down] = FEET[high <= LOW ? 'low' : wide > high ? 'wide' : 'upright']; glide = { from, to: broughtTo(at, to, [wide * across, high * down], [wide, high]), since: performance.now() }; }
         /** The dragon walks to a place of the field, round the beds. asks: the eye goes along, for something will be asked there */
         function goTo(to, asks = false) {
             walk?.done();
