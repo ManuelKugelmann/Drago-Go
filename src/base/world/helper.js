@@ -46,6 +46,9 @@ export function createHelper({ node, stage, homes, make = createDigger }) {
         },
         /** Whether that click was on the dragon itself, or a finger that stroked: then nobody is done with it. */
         meant: (event) => Boolean(digger && !leaves && digger.meant(event)),
+        moves: () => Boolean(digger?.moves()),
+        /** Whether that click was a tap on the dragon itself. */
+        hit: (event) => Boolean(digger && !leaves && digger.hit(event)),
         paint(now) { digger?.paint(now); },
         pause(on) { digger?.pause(on); },
         drop,

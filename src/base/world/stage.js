@@ -1,7 +1,7 @@
 // The picture of a cavern's world: planes, plants and dragons at real depths, seen by one camera.
 import { artPath } from '../../art.js';
 import { fitted } from '../../scene3d/fitted.js';
-import { camera, project } from '../../scene3d/maths.js';
+import { camera, groundAt, project } from '../../scene3d/maths.js';
 import { inShade, tonedFor } from '../../kit/grounded.js';
 import { createProps } from '../../scene3d/props.js';
 import { formOfPicture } from '../../scene3d/form.js';
@@ -23,9 +23,11 @@ import { bedOf, homesIn, looksFrom, pieceIn, standsIn } from './room.js';
 import { PAINTED, TALL, hiddenShare, pointIn, reach, withRims } from './spots.js';
 import { loadDeep } from './deep.js';
 import { letGo, sizeOf, unpacked } from '../../unpacked.js';
+import { isFloor } from './walk.js';
 
 const LIVE_ASPECT = 1.5, FIGURE = 0.85; // the live dragon's canvas and how much of its height the dragon fills
 const BY_LAMPS = 0.6; // where a fire burns at every hour its light falls on the dragon by itself (lights()): so much of the painting's colours comes on top of it, else brown skin turns orange
+const LOWEST = 0.97; // of the window's height: so far down its feet may be, where a dragon walks
 const STILL = { floor: 0.86, figure: 0.8 }; // where a dragon stands in its still picture, and how much of the picture it fills
 const BREATH = { seconds: 3.1, share: 0.014 }; // those that live there breathe
 const ROCK = 'base-rock'; // the home's own
@@ -250,6 +252,10 @@ export async function createWorldStage(canvas, world, arrival) {
         front: world.flight.front, // where a dragon stands that has come to the child
         /** Where a piece of rubble lies in this cavern (room.js). */
         pieceIn: (piece, high, shape) => pieceIn(world, piece, high, shape, deep?.depth),
+        /** Whether one can stand there: the painting shows its floor, and its feet are in the window. */
+        floor: (at) => Boolean(deep) && isFloor(world.picture, rimmed, at) && seen(cameraAt(INSIDE), { at, tall: TALL }).y < onScreen.size()[1] * LOWEST,
+        /** The point of the ground that is seen at that place of the window at rest, px; null: there is none. */
+        groundAt(x, y) { const [wide, high] = onScreen.size(); return groundAt(cameraAt(INSIDE), (2 * x) / wide - 1, 1 - (2 * y) / high); },
         /** How much of a dragon that stands there the child would not see, 0 .. 1: behind what is painted, or below the window. */
         unseen(at, long, tall) { return seen(cameraAt(INSIDE), { at, tall }).y > canvas.clientHeight * 1.04 ? 1 : deep ? hiddenShare(world.picture, rimmed, at, long, tall) : 0; },
         /** Something lies or flies there, as deep in the dark as who sleeps there; shade: it lies on the ground and throws a shadow; art: the name of its picture, if light shall fall on its form; glow: it is light, so strong. The picture never changes, unless it is live. */
@@ -266,11 +272,11 @@ export async function createWorldStage(canvas, world, arrival) {
         /** How far to each side one sees at that distance, units. */
         halfWide(z) { const flight = flightNow(), { eye, fov } = cameraOn(flight, INSIDE); return Math.tan((fov * Math.PI) / 360) * (eye[2] - z) * flight.aspect; },
         flight: flightNow,
-        /** A live dragon at work: its own canvas, painted anew before every drawing; null: nobody. */
-        digs(canvasOfIt, floor, at, tall) {
+        /** A live dragon at work: its own canvas, painted anew before every drawing; null: nobody. free: it walks on the free floor, before and behind the things that stand there. */
+        digs(canvasOfIt, floor, at, tall, free = false) {
             if (!canvasOfIt?.width) { stage.remove('digger'); return; }
             const high = tall / FIGURE;
-            stage.sheet('digger', { at, width: high * LIVE_ASPECT, height: high, below: 1 - floor, picture: canvasOfIt, light: light.dragon, onTop: !deep, turns: true, form: deep ? tintFor(canvasOfIt) : null });
+            stage.sheet('digger', { at, width: high * LIVE_ASPECT, height: high, below: 1 - floor, picture: canvasOfIt, light: light.dragon, onTop: !deep, over: free, turns: true, form: deep ? tintFor(canvasOfIt) : null });
             stage.repaint('digger');
         },
         sun: FROM_ABOVE,
