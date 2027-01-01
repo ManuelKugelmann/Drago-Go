@@ -440,7 +440,7 @@ export function houseMaterial(skins, opens = false) {
                     vec3 paint = skin(surface, vUv, vec2(-0.03, 0.06), near), c = vColor * paint;
                     // a roof is darker towards the eaves, and its ridge catches the light
                     if (surface == ${SURFACE.tiles}.0 || surface == ${SURFACE.shingles}.0) { float up = vMark.w / 255.0; c *= 0.86 + 0.2 * smoothstep(0.0, 0.5, up) + 0.3 * near * smoothstep(0.94, 0.99, up); c = drawnLine(snowed(c, paint.g, 0.1), min(up, 1.0 - up)); }
-                    else if (surface == ${SURFACE.paving}.0 || surface == ${SURFACE.lid}.0 || surface == ${SURFACE.terrace}.0) c = snowed(c, paint.g, 0.3);
+                    else if (surface == ${SURFACE.paving}.0 || surface == ${SURFACE.lid}.0 || surface == ${SURFACE.terrace}.0) c = snowed(c, paint.g, surface == ${SURFACE.lid}.0 ? 0.05 : 0.3);
                     gl_FragColor = vec4(hazed(c * clouds(vAt)), there); return;
                 }
                 // the painting has four floors; above them the upper three come again, for there is only one ground floor
