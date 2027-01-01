@@ -16,16 +16,17 @@ const towards = (value, goal, by) => (value < goal ? Math.min(goal, value + by) 
 const smooth = (t) => t * t * (3 - 2 * t);
 
 /** beside: a set all dragons of one picture are in, so that no two do the same at once; its `most`, where it has one: so many of them do something at the same time */
-export const createAlive = (chance, species, beside = new Set()) => ({ chance, beside, likes: likingsOf(species, chance), pace: some(IDLE_PACE, chance), heading: null, pivot: createPivot(), trail: createTrail(), looked: null, carry: 0, over: 0, looks: false, overIn: 0.8 + chance(), to: 1, askew: 0, tips: 0, tipsIn: some(ASKEW.off, chance), small: null, last: null, smallIn: some(IDLE_AFTER, chance) });
+export const createAlive = (chance, species, beside = new Set()) => ({ chance, beside, likes: likingsOf(species, chance), pace: some(IDLE_PACE, chance), heading: null, pivot: createPivot(), trail: createTrail(), high: 0, looked: null, carry: 0, over: 0, looks: false, overIn: 0.8 + chance(), to: 1, askew: 0, tips: 0, tipsIn: some(ASKEW.off, chance), small: null, last: null, smallIn: some(IDLE_AFTER, chance) });
 
-/** goal: where it is to stand (headingFor), spin: null, or where it is on its way round and round; free: it stands on its feet and goes nowhere, hangs: its tail hangs free, fours: it goes on four legs */
-export function stepHeading(alive, goal, dt, { spin = null, free = false, hangs = false, fours = false } = {}) {
+/** goal: where it is to stand (headingFor), spin: null, or where it is on its way round and round; free: it stands on its feet and goes nowhere, hangs: what hangs on it may swing, high: how high it is over the ground, heights, fours: it goes on four legs */
+export function stepHeading(alive, goal, dt, { spin = null, free = false, hangs = false, high = 0, fours = false } = {}) {
     const from = alive.heading ?? goal;
     if (alive.heading === null) alive.heading = goal;
     else if (spin !== null) alive.heading = spin;
     else { const most = TURNS[fours ? 'four' : 'two'] * dt; alive.heading += Math.max(-most, Math.min(most, wayRound(alive.heading, goal))); }
     stepPivot(alive.pivot, { from, to: alive.heading, goal: spin === null ? goal : null, free }, dt);
-    stepTrail(alive.trail, dt > 0 ? (alive.heading - from) / dt : 0, hangs, dt);
+    stepTrail(alive.trail, dt > 0 ? [(alive.heading - from) / dt, (high - alive.high) / dt] : [0, 0], hangs, dt);
+    alive.high = high;
 }
 
 /** Its feet are still on their way. */

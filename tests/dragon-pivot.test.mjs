@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { KIND_FORMS } from '../src/data/dragonForms.js';
+import { MATERIALS, STIFF } from '../src/data/dragonGrowths.js';
 import { pivotIn, createPivot, stepPivot } from '../src/dragons/form/pivot.js';
 import { poseOf } from '../src/dragons/form/poses.js';
 import { bonesOf } from '../src/dragons/form/rig.js';
@@ -69,14 +70,14 @@ test('one foot after the other goes up, and at the end both are under it', () =>
 test('however seldom it is asked, its feet and its tail do the same', () => {
     const often = turned(2.2, { dt: 1 / 60, seconds: 0.6 }).at(-1), seldom = turned(2.2, { dt: 0.2, seconds: 0.6 }).at(-1);
     for (const side of ['L', 'R']) assert.ok(Math.abs((often.pivot?.[side].turned ?? 0) - (seldom.pivot?.[side].turned ?? 0)) < 0.06, side);
-    const tails = [1 / 60, 0.2].map((dt) => { const trail = createTrail(); for (let t = 0; t < 0.6 - 1e-9; t += dt) stepTrail(trail, 3, true, dt); return trailIn(trail); });
-    tails[0].forEach((much, i) => assert.ok(Math.abs(much - tails[1][i]) < 1e-6, `tail${i + 1}`));
+    const tails = [1 / 60, 0.2].map((dt) => { const trail = createTrail(); for (let t = 0; t < 0.6 - 1e-9; t += dt) stepTrail(trail, [3, 0], true, dt); return trailIn(trail).tail; });
+    tails[0].forEach(([much], i) => assert.ok(Math.abs(much - tails[1][i][0]) < 1e-6, `tail${i + 1}`));
 });
 
 test('its tail comes after, goes on a little and rests', () => {
     const trail = createTrail(), seen = [];
-    for (let i = 0; i < 180; i++) { stepTrail(trail, i < 30 ? 5 : 0, true, 1 / 60); seen.push(trailIn(trail)); }
-    const all = seen.map((bones) => bones?.reduce((sum, much) => sum + much, 0) ?? 0);
+    for (let i = 0; i < 180; i++) { stepTrail(trail, [i < 30 ? 5 : 0, 0], true, 1 / 60); seen.push(trailIn(trail)); }
+    const all = seen.map((bones) => bones?.tail.reduce((sum, [much]) => sum + much, 0) ?? 0);
     assert.ok(Math.min(...all.slice(0, 30)) < -0.15, 'it lags behind');
     assert.ok(Math.max(...all.slice(30)) > 0.1, 'it goes on');
     assert.ok(all.every((much) => Math.abs(much) < 1.1));
@@ -98,4 +99,19 @@ test('whoever turns is painted anew until its feet and its tail are at rest, and
         assert.equal(now.walk, 0, 'it goes nowhere');
     }
     assert.ok(stepped && rested > 20, `${rested}`);
+});
+
+test('what hangs on it is thrown about by a leap and rests again; no stone bends', () => {
+    const trail = createTrail(), seen = [];
+    let before = 0;
+    for (let i = 0; i < 120; i++) {
+        const high = i < 30 ? 0.08 * Math.abs(Math.sin((Math.PI * i) / 30)) : 0;
+        stepTrail(trail, [0, (high - before) * 60], true, 1 / 60);
+        before = high;
+        seen.push(trailIn(trail));
+    }
+    const highs = seen.map((one) => one?.hair[1] ?? 0);
+    assert.ok(Math.min(...highs) < -0.005 && Math.max(...highs) > 0.005 && highs.every((high) => Math.abs(high) <= 0.07), `${Math.min(...highs)} ${Math.max(...highs)}`);
+    assert.equal(seen.at(-1), null);
+    assert.ok(STIFF.length >= 9 && ['fur', 'feather', 'wave', 'leaf'].every((name) => !STIFF.includes(MATERIALS[name].cell)), 'stones and scales do not bend, hair does');
 });

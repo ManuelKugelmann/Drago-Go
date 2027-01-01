@@ -196,7 +196,7 @@ function stepAlive(motion, dt) {
     if (!motion.alive) return;
     const { alive, look, view, side, turned, turn, quiet, cell } = motion, up = cell === 'stand' || cell === 'sit', child = look.look === 'child', speaks = motion.talk > 0 || motion.voice !== null, behind = view === 'halfBack' || view === 'back';
     const busy = motion.eat > 0 || motion.cheer > 0 || Boolean(turn) || motion.yawn > 0 || motion.felt.much > 0 || Boolean(morphAt(motion.line ?? 0)), still = up && !busy && !quiet;
-    stepHeading(alive, headingFor(view, side, turned), dt, { spin: turn === 'spin' ? spunTo(motion) : null, free: cell === 'stand' && !quiet && !motion.walking && !motion.walk && !(motion.cheer > 0) && turn !== 'pounce', hangs: cell === 'stand' && !quiet, fours: motion.body.fours });
+    stepHeading(alive, headingFor(view, side, turned), dt, { spin: turn === 'spin' ? spunTo(motion) : null, free: cell === 'stand' && !quiet && !motion.walking && !motion.walk && !(motion.cheer > 0) && turn !== 'pounce', hangs: cell === 'stand' && !quiet && !motion.spared, high: hopOf(motion) * HOP, fours: motion.body.fours });
     stepOver(alive, { behind, child, calls: child && (speaks || turn === 'wave'), may: (still || turn === 'wave') && (child || !look.look) && !motion.target, side, spared: motion.spared }, dt);
     stepAskew(alive, { may: still && !motion.walking, mood: look.mood }, dt);
     stepSmall(alive, { may: still && !motion.walking && !turning(alive) && !speaks && !motion.nod && !motion.lick && !motion.target && !alive.over, lively: look.lively, posed: Boolean(motion.postured.now), sits: cell === 'sit', fours: motion.body.fours, mood: look.mood, spared: motion.spared }, dt);
@@ -502,6 +502,10 @@ function playTurn(frame, turn, at) {
  */
 export const frameOf = (motion) => fadedInto(posed(motion), motion.fades);
 
+// While it hops for joy: 0 on the ground .. 1 as high as it goes; and how high that is, every time a little less.
+const airOf = ({ cheer }) => Math.abs(Math.sin((Math.PI * (CHEER_SECONDS - cheer)) / HOP_SECONDS));
+const hopOf = (motion) => (motion.cheer > 0 && motion.cell === 'stand' ? airOf(motion) * Math.min(1, motion.cheer / HOP_SECONDS + 0.35) : 0);
+
 function posed(motion) {
     const { mood } = motion;
     const frame = { ...still(motion.cell, mood), gait: gaitOf(mood, motion.body), breath: Math.sin(motion.breath), wag: motion.wag, swing: mood.tail, tail: mood.tail * Math.sin(motion.wag), lean: mood.lean * Math.sin(motion.sway), flip: motion.side, view: motion.view, turned: motion.turned, gaze: gazeOf(motion.gaze), averted: motion.averted, morph: morphAt(motion.line ?? 0), sign: motion.sign };
@@ -512,8 +516,8 @@ function posed(motion) {
     if (motion.alive?.heading != null) Object.assign(frame, aliveIn(motion.alive), { spins: motion.turn === 'spin' ? motion.spun : 0, posture: posturedIn(motion.postured) });
     if (motion.swap < 1) frame.squash = 0.2 * Math.sin(Math.PI * motion.swap);
     if (motion.cheer > 0 && motion.cell === 'stand') {
-        const air = Math.abs(Math.sin((Math.PI * (CHEER_SECONDS - motion.cheer)) / HOP_SECONDS));
-        frame.hop = HOP * air * Math.min(1, motion.cheer / HOP_SECONDS + 0.35);
+        const air = airOf(motion);
+        frame.hop = HOP * hopOf(motion);
         frame.squash += 0.1 * (1 - air) ** 3 * Math.min(1, (CHEER_SECONDS - motion.cheer) / 0.04, motion.cheer / 0.1) - 0.03 * air;
     }
     if (motion.cheer > 0) {
