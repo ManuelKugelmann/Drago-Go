@@ -1,4 +1,6 @@
 // Ink and paper of the dragon book's prints, and how dark and bright a picture is. Pure.
+/** How far what lies behind a dragon sinks into the paper, and how much of its shade is cut into strokes: the dragon has the stronger lines and colours on every page. */
+export const BEHIND = { far: 0.4, engraved: 0.55 };
 export const PAPER = [0.93, 0.86, 0.71], INK = [0.17, 0.1, 0.07];
 const LEAST = 0.25; // so far apart its darkest and its brightest are taken at least: mist stays mist
 

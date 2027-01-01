@@ -4,6 +4,7 @@ import { element } from '../element.js';
 import { pictures } from '../leaf/leaf.js';
 import { sharp } from './picture.js';
 import { pressReady, printOn } from './press.js';
+import { BEHIND } from './tones.js';
 
 const KEPT = 3;
 const prints = new Map(); // what was asked for last stands last
@@ -13,7 +14,7 @@ async function print(layers, [width, height], px) {
     if (!there.length) return null;
     const [whole, canvas] = ['', 'book-print'].map((name) => Object.assign(element('canvas', name), { width, height }));
     for (const layer of there.reverse()) { whole.getContext('2d').drawImage(layer, 0, 0, width, height); letGo(layer); }
-    printOn(canvas, whole, { px, whole: true });
+    printOn(canvas, whole, { px, whole: true, ...BEHIND });
     return canvas;
 }
 

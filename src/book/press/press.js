@@ -83,11 +83,11 @@ export function toneOfPicture(picture) {
 
 /**
  * Prints `picture` onto `canvas`, which has its size already (points of the screen).
- * px: so many of its points are one px; range: of toneOfPicture; engraved: 0 .. 1, how much of the shade is cut into strokes; whole: a painting that fills its room; wash: how strong the colours are.
+ * px: so many of its points are one px; range: of toneOfPicture; engraved: 0 .. 1, how much of the shade is cut into strokes; whole: a painting that fills its room; wash: how strong the colours are; far: 0 .. 1, how far it sinks into the paper.
  * shade: only its shape, in strokes of ink with nothing between them.
  * -> whether it did; if not, the canvas has the picture as it was.
  */
-export function printOn(canvas, picture, { px, range = toneOfPicture(picture), engraved = 1, whole = false, wash = 0.94, shade = false }) {
+export function printOn(canvas, picture, { px, range = toneOfPicture(picture), engraved = 1, whole = false, wash = 0.94, shade = false, far = 0 }) {
     const { width, height } = canvas, ctx = canvas.getContext('2d');
     ctx.globalCompositeOperation = 'copy';
     if (!press || press.gl.isContextLost()) { ctx.drawImage(picture, 0, 0, width, height); return false; }
@@ -110,7 +110,7 @@ export function printOn(canvas, picture, { px, range = toneOfPicture(picture), e
     gl.useProgram(print.program);
     print.sampler('art', 0); print.sampler('lines', down.unit);
     print.set('size', width, height); print.set('range', ...range); print.set('paper', ...PAPER); print.set('ink', ...INK);
-    print.set('up', -1); print.set('px', px); print.set('fine', PEN * px); print.set('engraved', engraved); print.set('whole', whole ? 1 : 0); print.set('wash', wash); print.set('shade', shade ? 1 : 0);
+    print.set('up', -1); print.set('px', px); print.set('fine', PEN * px); print.set('engraved', engraved); print.set('whole', whole ? 1 : 0); print.set('wash', wash); print.set('shade', shade ? 1 : 0); print.set('far', far);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     ctx.drawImage(press.canvas, 0, 0);
     return true;

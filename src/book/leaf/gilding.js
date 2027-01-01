@@ -74,8 +74,8 @@ export function drawField(ctx, { left, top, right, bottom }, colour, pitch) {
     ctx.fillStyle = glow; ctx.fillRect(left, top, broad, high);
     const far = Math.max(broad, high) * 2, many = Math.ceil(far / pitch), lines = new Path2D();
     for (let n = -many; n <= many; n++) for (const way of [1, -1]) { lines.moveTo(middle + n * pitch, top); lines.lineTo(middle + n * pitch + way * far, top + far); }
-    for (const [ink, wide] of [['rgb(40 18 8 / 0.45)', 2], ['rgb(226 180 92 / 0.62)', 0.9]]) { ctx.strokeStyle = ink; ctx.lineWidth = wide; ctx.stroke(lines); }
-    ctx.fillStyle = 'rgb(232 192 108 / 0.7)';
+    for (const [ink, wide] of [['rgb(40 18 8 / 0.28)', 2], ['rgb(226 180 92 / 0.36)', 0.9]]) { ctx.strokeStyle = ink; ctx.lineWidth = wide; ctx.stroke(lines); }
+    ctx.fillStyle = 'rgb(232 192 108 / 0.42)'; // pale: the dragon stands before it
     for (let row = 0; top + row * half <= bottom + half; row++) for (let n = -many; n <= many; n++) {
         const x = middle + (n + (row % 2 ? 0 : 0.5)) * pitch, y = top + row * half;
         if (x < left - half || x > right + half) continue;

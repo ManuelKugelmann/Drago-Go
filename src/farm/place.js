@@ -26,7 +26,7 @@ import { WALL_ARTS, layWalls, stonesOf } from './walls.js';
 
 const EARTH = { dry: [1.12, 1.12, 1.1], wet: [0.72, 0.68, 0.7] }, UNDUG = { heap: 0.2, part: 0.86 }, STONES = 0.4; // colours over the painted earth; the earth of a bed that is not cleared yet: shares of its heap and size; how high what lies on it stands, units
 const EDGE = { art: 'farm/edging', tall: 0.36 }, NET = 0.36, GRASS = 0.3; // pictures of field stones, units high; how fine the net of the ground is; how high the grass round a bed stands
-const WELL = 'farm/well'; // of FIELD_PLANTS
+const WELL = 'farm/well-far'; // of FIELD_PLANTS
 const FINGER = 48, LOW_PX = 480, SPROUT = 0.42; // px; units high
 const RISING_MS = 900, SPRING_MS = 720, APART_MS = 45, SETTLED_MS = GONE_AFTER * 1000 + 60; // a plant shoots up, one after the other; until everything at a bed stands still again
 const LOOKS = { whole: '', cracked: '-cracked', gone: '-rest' };

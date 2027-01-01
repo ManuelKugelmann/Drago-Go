@@ -3,6 +3,7 @@ import { seeded } from '../../dragons/random.js';
 import { element } from '../element.js';
 import { sharp } from '../press/picture.js';
 import { printOn } from '../press/press.js';
+import { BEHIND } from '../press/tones.js';
 import { shade } from './gilding.js';
 
 /** box: of the picture; floor: y where the dragon stands; colours: of the hills, the ones behind first */
@@ -26,6 +27,6 @@ export function drawHills(to, { left, right, bottom }, floor, colours, seed) {
             hill(1); ctx.fillStyle = body; ctx.fill(); ctx.strokeStyle = shade(tone, -0.62); ctx.lineWidth = 1; ctx.stroke();
         }
     });
-    printOn(print, drawn, { px: ratio });
+    printOn(print, drawn, { px: ratio, ...BEHIND });
     to.drawImage(print, left, top, wide, bottom - top);
 }
