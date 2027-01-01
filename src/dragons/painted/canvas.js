@@ -20,6 +20,7 @@ import { fartherAt } from '../form/gait.js';
 import { goes, goOn, setOff } from './going.js';
 import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
 import { act, cellFor, createMotion, frameOf, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
+import { isMet, keepMet, metStill } from './met-stills.js';
 import { drawnAtRest, isOwn, isWanted, keepStill, ownStill } from './own-stills.js';
 import { createStandIn, isLikeItsKind, standInsOf, wayOf } from './stand-in.js';
 import { createBreath } from './breath.js';
@@ -55,6 +56,7 @@ const breath = createBreath(); // of all live dragons together
 let formSeen = false; // whether there has been a form in this page: the next ones are there soon
 const KEEP_APART = 1500, KEEP_WIDE = 400; // ms between two such pictures, for each takes a moment; px: one that is seen larger than that is kept as it rests here, too, not only standing
 const PATIENT_MS = 5000; // `patient`, one nobody has seen yet: that rather comes a little later than as another one of its kind, without its own horns, wings and colours, that changes a moment later
+const STRANGE_MS = 15000; // and on the map, where the picture of its kind would show quite another dragon that then turns into this one: so late only where a form takes that long
 const STRIP_MS = { rests: 2500, moves: 10000 }; // so long moving pictures wait for it: then the still picture of the form stands in for one that rests, and for one that moves or is seen from behind its painting, which looks like another dragon: that has more time. One loop is never of two kinds. When the form is there after all, they are all painted anew and changed in one go
 const PATIENCE_MS = 1500; // so long the painting waits for its parts before it is shown without them
 const SCENE_GAP = 14, ALONE_GAP = 30; // ms between two pictures at least: in a scene that moves with it, and standing on its own
@@ -79,6 +81,10 @@ const meantime = new WeakMap(); // canvas of a still picture -> a promise of a c
 /** Resolves with the first there is to show of it: another canvas with what stands in for its 3D form until stillPainted(), or, as nearly always, this one. */
 export const soonestStill = (canvas) => Promise.race([stillPainted(canvas).then(() => canvas), meantime.get(canvas)].filter(Boolean));
 const ratioOf = (most) => Math.min(window.devicePixelRatio || 1, most);
+/** Pictures of this very dragon, kept since it was drawn from its form: of one that lives with the child, or that stands on the map. -> a promise of them or null */
+const itsStill = async (dragon, growth, cell) => await ownStill(dragon, growth, wayOf(cell).in) ?? metStill(dragon, growth, wayOf(cell).in);
+/** Neither one that lives with the child nor like the picture of its kind. */
+const isStrange = (dragon, growth) => !isOwn(dragon, growth) && !isLikeItsKind(dragon, growth);
 const whenIdle = (run) => (window.requestIdleCallback ?? ((later) => setTimeout(later, 60)))(run);
 let line = Promise.resolve();
 let standing = 0; // so many still pictures have something standing in for their form just now: then the next one waits for its own not as long
@@ -117,7 +123,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         return null;
     };
     const meanwhile = async () => {
-        const pictures = await ownStill(dragon, options.growth, wayOf(cellFor(options)).in) ?? await standInsOf(dragon, cellFor(options));
+        const pictures = await itsStill(dragon, options.growth, cellFor(options)) ?? await standInsOf(dragon, cellFor(options));
         if (formed || stands) return null;
         if (!pictures) return flat();
         stands = true;
@@ -129,14 +135,24 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         tell(copy);
         return null;
     };
-    const late = solid && setTimeout(meanwhile, options.patient ? PATIENT_MS : standing ? OWN_MS : FORM_MS);
+    const late = solid && setTimeout(meanwhile, options.patient ? (isStrange(dragon, options.growth) ? STRANGE_MS : PATIENT_MS) : standing ? OWN_MS : FORM_MS);
     const drawn = solid ? solid().then((figures) => inTurn(() => {
         clearTimeout(late);
         formed = true;
         if (stands) standing -= 1;
         canvas.getContext('2d').clearRect(0, 0, pixels, pixels);
-        try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above, lit: options.sun && { sun: options.sun, lights: [] } }); } finally { figures.drop(); }
+        try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), stillFrame(options), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above, lit: options.sun && { sun: options.sun, lights: [] } }); } catch (error) { figures.drop(); throw error; }
+        if (isMissing()) inTurn(() => { try { remember(figures).catch(console.warn); } finally { figures.drop(); } }); else figures.drop();
     })).catch((error) => { clearTimeout(late); formed = false; console.warn(error); return meanwhile(); }) : flat();
+    /** A wild one on the map may be met next, and is to be seen as itself there at once: whether there is no picture of it yet that stands in for its form. */
+    function isMissing() {
+        const { compact, growth } = options, way = wayOf(cellFor(options)).in;
+        return compact && way === 'standing' && Number.isFinite(growth) && isStrange(dragon, growth) && !isMet(dragon, growth, way);
+    }
+    function remember(figures) {
+        const { growth, fed } = options, cell = cellFor(options);
+        return keepMet(dragon, growth, wayOf(cell).in, drawnAtRest((height) => figures.make({ height, growth, fed }), cell));
+    }
     if (drawn) stills.set(canvas, drawn);
     return canvas;
 }
@@ -160,13 +176,13 @@ export function paintedStripSteps(dragon, size, { frames = 8, action, seconds, l
     let figure = null, at = 0, instead = null, found = null, still = null, dressing = [], dressed = 0, waits = true, figures = null, chests = [], told = null, stride = walk ? walk.stride * place.height * (options.compact ? 1 : tallOf(options.growth)) : 0;
     const flat = (last = true) => Promise.all([paintingsOf(dragon, { pose: cellFor(options), view, cell }), dressingOf(dragon, options.growth)]).then(([paintings, grown]) => { if (figures || (!paintings && !last)) return; found = paintings; dressing = grown; waits = false; });
     const meanwhile = async (last = false) => {
-        const pictures = rests ? await ownStill(dragon, options.growth, wayOf(cellFor(options)).in) ?? await standInsOf(dragon, cellFor(options)) : null;
+        const pictures = rests ? await itsStill(dragon, options.growth, cellFor(options)) ?? await standInsOf(dragon, cellFor(options)) : null;
         if (figures) return;
         if (!pictures) { await flat(last); return; }
         still = pictures;
         waits = false;
     };
-    const late = solid && !solid.alone && setTimeout(meanwhile, patient ?? STRIP_MS[rests ? 'rests' : 'moves']);
+    const late = solid && !solid.alone && setTimeout(meanwhile, patient ?? (options.compact && isStrange(dragon, options.growth) ? STRANGE_MS : STRIP_MS[rests ? 'rests' : 'moves'])); // on the map its still picture stands there meanwhile
     const paint = (onto, shape, i, marks) => {
         const ctx = onto.getContext('2d');
         ctx.save();
@@ -406,7 +422,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
     /** Until its form is there: a still picture of that; without one as it is painted, from the side, and if it sits or lies it needs the sheet with its poses for that, too. */
     const meanwhile = async () => {
         if (still) return;
-        const pictures = await standInsOf(dragon, cellFor(current));
+        const pictures = await itself ?? await standInsOf(dragon, cellFor(current));
         if (pictures) standsIn(pictures); else if (!gone && !figures && solid && !still) asPainted();
     };
     const standsIn = (pictures) => {
@@ -440,9 +456,9 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         waits = false;
         show();
     };
+    const own = isOwn(dragon, current.growth), itself = solid && (own || isStrange(dragon, current.growth) ? itsStill(dragon, current.growth, cellFor(current)) : standInsOf(dragon, cellFor(current))); // a promise of pictures that show the dragon itself, or of null
     if (solid) {
-        const own = isOwn(dragon, current.growth), itself = own ? ownStill(dragon, current.growth, wayOf(cellFor(current)).in) : isLikeItsKind(dragon, current.growth) && standInsOf(dragon, cellFor(current)); // a promise
-        const waiting = [setTimeout(meanwhile, options.patient ? PATIENT_MS : FORM_MS), itself && setTimeout(async () => { const pictures = await itself; if (pictures) standsIn(pictures); }, formSeen ? OWN_MS : 0)];
+        const waiting = [setTimeout(meanwhile, options.patient ? PATIENT_MS : FORM_MS), setTimeout(async () => { const pictures = await itself; if (pictures) standsIn(pictures); }, formSeen ? OWN_MS : 0)];
         solid().then((made) => {
             formSeen = true;
             waiting.forEach(clearTimeout);
