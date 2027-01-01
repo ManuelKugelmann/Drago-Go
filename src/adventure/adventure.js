@@ -380,18 +380,22 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         coming = setTimeout(() => { if (root.isConnected && !finished && !walking.busy()) solveFor(thing); }, ARRIVED_MS);
     }
 
+    /** What a finger on the picture means: { tile, thing, itself: the dragon }. A thing it half covers is still that thing. */
+    function meant({ clientX, clientY }) {
+        const box = canvas.getBoundingClientRect(), x = clientX - box.left, y = clientY - box.top, tile = tileAt(scene, x, y), thing = tile.sight ? null : thingAt(island, tile.x, tile.y);
+        return { tile, thing, itself: !thing && !walking.busy() && onDragon(spotOf(scene, state), x, y) };
+    }
+
     canvas.addEventListener('click', (event) => {
-        if (asking || finished) return;
+        if (asking || finished || scene.walker?.stroked()) return;
         const opened = story; // a tap on the picture while the opening waits is a "Los!" itself: nobody is stuck who does not read the button
         if (opened) onDo();
-        const box = canvas.getBoundingClientRect();
-        const tile = tileAt(scene, event.clientX - box.left, event.clientY - box.top);
-        const thing = tile.sight ? null : thingAt(island, tile.x, tile.y);
-        // the dragon itself: it is glad and stays where it is, with its words; a thing it half covers is still that thing
-        if (!thing && !walking.busy() && onDragon(spotOf(scene, state), event.clientX - box.left, event.clientY - box.top)) { if (!opened) scene.walker?.cheer(); return; }
+        const { tile, thing, itself } = meant(event);
+        // the dragon itself: it has felt the finger, or else is glad, and stays where it is, with its words
+        if (itself) { if (!opened && !scene.walker?.felt()) scene.walker?.cheer(); return; }
         if (tile.sight) {
             if (opened) return; // that only ended the opening
-            const stands = spotOf(scene, state), side = stands ? Math.sign(event.clientX - box.left - stands.x) : 0;
+            const stands = spotOf(scene, state), side = stands ? Math.sign(event.clientX - canvas.getBoundingClientRect().left - stands.x) : 0;
             if (side && !walking.busy()) { walking.face(side); scene.walker?.stay(side > 0 ? 'right' : 'left'); draw(); }
             return discovery.tap(tile.sight);
         }
@@ -458,6 +462,7 @@ async function playLevel({ friend, grade, level, came, stays = false }) {
         offer('Los!', () => { story = false; say(hello); offer('', null); canvas.focus({ preventScroll: true }); });
     } else say(hello);
     wakeDragon(scene, root, friend, place, () => { if (!walking.busy()) draw(); }); // on the way the level is drawn anyway
+    scene.walker?.feel(canvas, () => spotOf(scene, state), (event) => !story && !asking && !finished && meant(event).itself);
     sizes.observe(canvas);
     (opening ? doButton : canvas).focus({ preventScroll: true });
     // the level is drawn only when something moves: once more when the dragon has been painted

@@ -396,7 +396,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
         for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, lifted);
         canvas.addEventListener('click', tapped, true);
         const letGrip = gripPicture(canvas, {
-            may: () => Boolean(look && size) && !scene.ending,
+            may: () => Boolean(look && size) && !scene.ending && !(pressed && scene.walker?.felt()), // a finger on the dragon strokes it
             move(from, to, times) {
                 look = gripped(seen, look, from, to, times, size.width, size.height);
                 byHand = true;
