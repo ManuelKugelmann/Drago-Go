@@ -15,7 +15,7 @@ import { kitMark } from '../../kit/kit.js';
 import { needMark } from '../../kit/outlines.js';
 import { thinksOf } from '../../kit/thinks.js';
 import { speaks as inBalloon } from '../../kit/speaks.js';
-import { asideOf, gripped, pointAt, within } from '../../kit/pan.js';
+import { asideOf, cameraBetween, edgeAt, gripped, onwardTo, pointAt, within } from '../../kit/pan.js';
 import { OVER_HEAD, wordsAt } from '../../kit/words-at.js';
 import { isWinter } from '../../kit/winter.js';
 import { createLoop } from '../../loop.js';
@@ -37,6 +37,7 @@ const NEEDS = { at: 0.06, under: 80, over: 52 }; // what they need is shown at t
 const HEAD = { up: { aside: 0.1, high: 1 }, lies: { aside: 0.27, high: 0.36 } }; // shares of a dragon's height: how far before the middle of its picture its head is, and how high it reaches
 const BESIDE = 6, LEAN = 60; // px that stay free beside what one calls, and that its words may hang aside of its head to leave a name free
 const SHARP = 160; // px: a small dragon is painted no larger
+const GOES_MS = 620; // the view to where the edge was tapped
 const GAP = 83, ON_THE_WAY = 42; // ms from picture to picture: it moves on twos, as a drawn film does; twice as often while a dragon is on its way
 const TRAVELLERS = [2, 2, 1, 0]; // so many are on the way at once at most, for each step of detail
 const TAPPED = 26; // px round a dragon on its way that a finger finds
@@ -59,7 +60,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
     const lean = createLean(), pacer = createPacer(), travellers = createTravellers();
     /** The caverns with dragons at home when one came in, the neediest first; null: nobody has told yet. */
     let homes = null;
-    let now = null, scene = null, camera = null, look = null, held = 0, resting = false, gone = false, time = 'day', shown = '', turn = 0, away = new Map(); // camera: in flight; look: where the child has it
+    let now = null, scene = null, camera = null, look = null, goes = null, held = 0, resting = false, gone = false, time = 'day', shown = '', turn = 0, away = new Map(); // camera: in flight; goes: { from, to, since } on its way to where the child tapped the edge; look: where the child has it
     const size = () => [node.clientWidth, node.clientHeight];
 
     const paintings = [...HOLLOW.wings.map((one) => [`deep/${one.picture}`, one.across]), [`deep/${HOLLOW.picture}`, [0, 1]]];
@@ -101,6 +102,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
 
     const walkOf = (view) => (calm() ? [0, 0, HOLLOW.away] : walkIn(now, view, ...size()));
     const loop = createLoop((at, anew) => {
+        if (goes) goOn(at);
         if (!scene || !now) return GAP;
         const moves = camera || at - held < 200, seconds = pacer.due(at, moves ? 0 : away.size && detail('scene') < PLAIN_FROM ? ON_THE_WAY : GAP);
         if (seconds === null) return undefined;
@@ -137,6 +139,22 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
         if (id !== null) { event.stopPropagation(); onDragon(id); }
     }, true);
 
+    // a tap on the rock near the window's edge: the view goes on there
+    node.addEventListener('click', ({ clientX, clientY, detail: taps }) => {
+        if (!taps || !now || camera || resting) return;
+        const box = node.getBoundingClientRect(), [width, height] = size(), to = onwardTo(now, look, [edgeAt(clientX - box.left, width), edgeAt(clientY - box.top, height)], width, height);
+        if (!to) return;
+        onMoved();
+        goes = { from: look, to, since: performance.now() };
+        if (scene) loop.wake(); else goOn(Infinity); // without depth no loop runs
+    });
+    function goOn(at) {
+        const share = calm() ? 1 : Math.max(0, Math.min(1, (at - goes.since) / GOES_MS));
+        look = cameraBetween(goes.from, goes.to, share);
+        if (share === 1) goes = null;
+        follow();
+    }
+
     /** The child has moved it: the signs go with the picture. */
     function follow() {
         const { x, y, zoom } = look, [width, height] = size();
@@ -160,7 +178,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
     }
     const letGrip = gripPicture(node, {
         may: () => Boolean(now) && !camera && !resting,
-        move(from, to, times) { look = gripped(now, look, from, to, times, ...size()); follow(); onMoved(); },
+        move(from, to, times) { goes = null; look = gripped(now, look, from, to, times, ...size()); follow(); onMoved(); },
     });
 
     function build(room) {
@@ -298,6 +316,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
         measure(width, height) {
             const before = now && look ? [(look.x - now.middle[0]) / now.unit, (look.y - now.middle[1]) / now.unit] : null;
             now = hollowOn(width, height);
+            goes = null;
             look = before ? within(now, { x: now.middle[0] + before[0] * now.unit, y: now.middle[1] + before[1] * now.unit, zoom: look.zoom }, width, height) : lookFor(homes ?? [], now, width, height);
             follow();
             if (doors.size) place();
@@ -359,7 +378,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
         hour(next) { time = next; scene?.hour(next); if (look && isFlat()) flat(); turn += 1; },
         /** The egg in the opening of its cavern: a picture of hatch/far.js, or null. */
         egg(picture) { opening.then(() => { scene?.egg(picture); loop.wake(); }); },
-        fly(to) { camera = to; host.classList.toggle('base-flying', Boolean(to)); if (to) loop.wake(); },
+        fly(to) { goes = null; camera = to; host.classList.toggle('base-flying', Boolean(to)); if (to) loop.wake(); },
         camera: () => look,
         /** Where the view is when whoever stands before this opening is seen; and from now on it is there. */
         viewOf: (id) => lookFor([id], now, ...size()),

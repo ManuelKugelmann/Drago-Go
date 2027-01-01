@@ -19,7 +19,7 @@ const SMALLER = 0.68, FACE = 0.3, CROWDED = 0.5; // it is no grown dragon's size
 export function createDigger({ node, stage, friend, look, from, quiet, onSeen }) {
     const holder = element('div', 'world-live'), tall = TALL * SMALLER, long = extentsOf(1, 'stand').long * tall, world = node.querySelector(':scope > canvas');
     let at = from?.at ?? null, start = null, goal = null, since = 0, seconds = 0, facing = 'right', then = null, live = null;
-    let high = from?.tall ?? tall, grows = [high, high], leaves = false, called = 0, shown = false; // as tall as it is now: at its place as it lives there; it goes away for good; when it was called, and whether there is a picture of it
+    let high = from?.tall ?? tall, grows = [high, high], leaves = false, called = 0, shown = false, free = false; // as tall as it is now: at its place as it lives there; it goes away for good; when it was called, and whether there is a picture of it
     node.prepend(holder);
     holder.style.width = `${Math.round((MOST * ASPECT) / sceneRatio())}px`;
     try { live = mountDragon(holder, friend, { ...look, ground: true, look: 'child', lively: true, inScene: true, sun: stage.sun, place: stage.place }); } catch (error) { console.warn(error); }
@@ -37,23 +37,26 @@ export function createDigger({ node, stage, friend, look, from, quiet, onSeen })
             const { at: spot, side } = besideOf(piece, long, tall, others, (at) => stage.unseen(at, long, tall) + CROWDED * crowded(at));
             return this.goAt(spot, side);
         },
-        /** To that place; side: 1 when what it works at is at its left. size: as tall as it is there. */
-        goAt(spot, side, size = tall, speed = SPEED) {
+        /** To that place; side: 1 when what it works at is at its left, 0: nothing, it looks to the side it went to. size: as tall as it is there. most: seconds it takes at most */
+        goAt(spot, side, size = tall, speed = SPEED, most = MOST_SECONDS) {
             leaves = false;
+            free = side === 0;
             grows = [high, size];
             start = at ?? [-stage.halfWide(spot[2]) - long, spot[1], spot[2]];
             goal = spot;
             const way = Math.hypot(goal[0] - start[0], goal[2] - start[2]);
-            seconds = calm() ? 0 : Math.min(MOST_SECONDS, Math.max(LEAST_SECONDS, way / speed));
+            seconds = calm() ? 0 : Math.min(most, Math.max(LEAST_SECONDS, way / speed));
             since = 0;
             turn(facingOn(start, goal));
+            const ends = (side || start[0] - goal[0]) < 0 ? 'right' : 'left';
             live.set({ way: way > NEAR ? { x: goal[0] - start[0], z: goal[2] - start[2] } : null });
-            return new Promise((done) => { then?.(); then = () => { live.set({ way: null }); turn(side < 0 ? 'right' : 'left'); done(); }; });
+            return new Promise((done) => { then?.(); then = () => { live.set({ way: null }); turn(ends); done(); }; });
         },
         /** Back to its place, or as far as it can be seen; without one the way it came. */
         leave(home) {
-            const [, y, z] = at ?? start, there = this.goAt(home?.at ?? [-stage.halfWide(z) - long, y, z], 1, home?.tall, HOMEWARD);
+            const [, y, z] = at ?? start, was = free, there = this.goAt(home?.at ?? [-stage.halfWide(z) - long, y, z], 1, home?.tall, HOMEWARD);
             leaves = true;
+            free = was;
             return there;
         },
         /** It stays where it is. -> { at, tall } there */
@@ -63,6 +66,11 @@ export function createDigger({ node, stage, friend, look, from, quiet, onSeen })
             live.set({ way: null });
             return { at, tall: high };
         },
+        /** Where it is now, or null: it has not come in yet. */
+        where: () => at,
+        moves: () => goal !== null,
+        /** Whether that click was a tap on it, not the end of a stroke. */
+        hit(event) { return live.tapped() && this.meant(event); },
         /** Whether that click was on it, or the end of a stroke. */
         meant({ clientX, clientY }) {
             const picture = holder.querySelector('canvas'), { x, y, height } = seen(), size = height / FIGURE;
@@ -86,7 +94,7 @@ export function createDigger({ node, stage, friend, look, from, quiet, onSeen })
                 live.went(Math.hypot(at[0] - before[0], at[2] - before[2]) / high);
                 if (t === 1 || (leaves && outOfSight())) { goal = null; const arrived = then; then = null; arrived?.(); }
             }
-            if (at) stage.digs(holder.querySelector('canvas'), floor(), at, high);
+            if (at) stage.digs(holder.querySelector('canvas'), floor(), at, high, free);
         },
         /** Where it is, or will be, on the screen: { x: of its face, y: of its feet, height }, px. */
         box() { const { x, y, height } = stage.seen({ at: goal ?? at, tall }, INSIDE); return { x: x + (facing === 'left' ? -FACE : FACE) * (long / tall) * height, y, height }; },
