@@ -125,9 +125,11 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
         }
         if (!gap.missed) answered(chapter(), false);
         gap.missed = true;
-        stands.classList.add(it.places > shelf().boards[gap.board].crates[gap.crate].places ? 'wide' : 'narrow');
-        // what is too wide stands before its neighbours, and its board keeps its places
-        stands.style.marginRight = `calc(var(--unit) * ${shelf().boards[gap.board].crates[gap.crate].places - it.places})`;
+        const { places } = shelf().boards[gap.board].crates[gap.crate];
+        stands.classList.add(it.places > places ? 'wide' : 'narrow');
+        // what is too wide stands before its neighbours, and its board keeps its places; its number stays over the gap (tidy.css)
+        stands.style.marginRight = `calc(var(--unit) * ${places - it.places})`;
+        stands.style.setProperty('--gap', places);
         say(kind === 'rows' ? TEXT.offRows(it.says) : TEXT.offWhole(it.says));
         again(stands, { delay: 260 });
         pause(root, READ_MISSED, () => {
