@@ -113,6 +113,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
     draw.reaches = [() => whole * Math.max(REACH, tailOf(bodyNow().form) * TAILS)];
     draw.stride = () => { const { form } = bodyNow(); return form.stride * form.drawn * SIZE * tall; }; // of `height`, in one round of steps
     draw.glows = [];
+    draw.sparks = false; // whether something floats round it that never rests
     draw.head = { x: 0, y: 0, size: 0 };
     return draw;
 
@@ -183,7 +184,9 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         const around = element && !frame.bare ? signsAt(element, frame.sign) : null, high = frame.cell === 'sleep' ? 0.5 : 1;
         draw.glows = lit && around ? glowOf(element, around, high) : [];
         form.light({ width: side, height: side, line: Math.max(LEAST, whole * INK * (1 - FINER * behind)), view: towards, sun: lit?.sun ?? SUN, lamps: lit ? nearest(lit.lights, draw.glows, flip, whole) : [], place });
-        form.floats(small || frame.bare || whole < CLEAR_FROM ? null : frame.sign, { blows: frame.puff ?? 0, wind: fly ? WIND : 0 }); // on the map and in small pictures nothing is seen of it but noise
+        const near = !(small || frame.bare || whole < CLEAR_FROM);
+        draw.sparks = near && Boolean(element);
+        form.floats(near ? frame.sign : null, { blows: frame.puff ?? 0, wind: fly ? WIND : 0 }); // on the map and in small pictures nothing is seen of it but noise
         const food = meal && serve(bodyNow(), frame.meal, meal, facing);
         scene.add(group);
         renderer.render(scene, camera);
