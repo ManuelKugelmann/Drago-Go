@@ -1,5 +1,5 @@
 // Beams from point to point in the land, beside what is built in cells: where one may lie, what it costs, whether all that hangs together holds,
-// what comes away with one, and where the dragon walks on them. Pure. Beams are stored in land.beams (joints.js).
+// what comes away with one, where the dragon walks on them, and where a piece that is built in a cell holds on one. Pure. Beams are stored in land.beams (joints.js).
 // Whether they hold is tried out with the weights and springs of the bridges (games/builder/truss.js): nothing is built that would fall.
 import { MATERIALS } from '../care/materials.js';
 import { BEAMS } from '../data/land.js';
@@ -115,7 +115,7 @@ export function beamNear(beams, [x, y]) {
     return best;
 }
 
-const floors = new WeakMap(), feet = new WeakMap(); // of a list of beams: every cell on whose floor a flat one lies, every cell of ground under a joint
+const floors = new WeakMap(), feet = new WeakMap(), ways = new WeakMap(); // of a list of beams: every cell on whose floor a flat one lies, every cell of ground under a joint, every cell one goes through
 function listed(kept, beams, cellsOf) {
     let cells = kept.get(beams);
     if (!cells) { cells = new Set(beams.flatMap(cellsOf).map(name)); kept.set(beams, cells); }
@@ -126,5 +126,16 @@ const floorOf = (beam) => (isFlat(beam) ? Array.from({ length: beam.b[0] - beam.
 export const beamUnder = (beams, x, y) => listed(floors, beams, floorOf).has(name([x, y]));
 /** Whether a cell of ground bears a joint: it is not dug away from under it. */
 export const bearsBeam = (beams, x, y) => listed(feet, beams, (beam) => ends(beam).map(([u, v]) => [u, v + 1])).has(name([x, y]));
+/** The cells a beam goes through, and those on whose floor it lies: tried a little over its line, as in blocked(). */
+function wayOf(beam) {
+    const [from, to] = ends(beam).map(pointOf), steps = Math.ceil(longOf(beam) * 8), cells = new Map();
+    for (let n = 0; n <= steps; n++) {
+        const cell = [Math.floor(from[0] + ((to[0] - from[0]) * n) / steps), Math.floor(from[1] + ((to[1] - from[1]) * n) / steps - 0.05)];
+        cells.set(name(cell), cell);
+    }
+    return [...cells.values()];
+}
+/** Whether a beam goes through a cell, or lies on its floor: a piece that is set there holds on the beam. */
+export const beamHolds = (beams, x, y) => listed(ways, beams, wayOf).has(name([x, y]));
 /** How many cells higher than the floor a foot stands at x in the row y: on a beam that lies there. */
 export const beamRise = (beams, x, y) => (beamUnder(beams, Math.floor(x), y) ? BEAMS.wide / 2 : 0);

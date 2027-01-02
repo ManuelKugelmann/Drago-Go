@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BEAMS, BEAM_WORDS, HELD_PAGES } from '../src/data/land.js';
 import { beamQuestion, beamSums } from '../src/land/beam-sums.js';
-import { beamNear, beamPlan, beamPrice, beamRise, beamUnder, bearsBeam, holds, jointAt, rests, withBeam, withoutBeam } from '../src/land/beams.js';
-import { digPlan } from '../src/land/build.js';
+import { beamHolds, beamNear, beamPlan, beamPrice, beamRise, beamUnder, bearsBeam, holds, jointAt, rests, withBeam, withoutBeam } from '../src/land/beams.js';
+import { afterBuild, buildPlan, digPlan } from '../src/land/build.js';
 import { validLand, withCell } from '../src/land/cells.js';
 import { walkerSees } from '../src/land/garden.js';
 import { createGround } from '../src/land/ground.js';
@@ -96,6 +96,22 @@ test('the ground under a joint is not dug away, and the dragon walks on a beam t
     const over = wayTo((x, y) => walkerSees(ground, land, x, y, field), { x: -1, y: top }, 5, 2), down = wayTo((x, y) => walkerSees(ground, ditch(fresh(), 1, 3), x, y, field), { x: -1, y: top }, 5, 2);
     assert.ok(over.every(({ y, flies }) => y === top && !flies), 'it walks over the ditch on the beam, without a flutter');
     assert.ok(down.some(({ y, flies }) => y !== top || flies), 'without the beam it has to go down or flutter');
+});
+
+test('what is built in cells holds on a beam: straw on two rafters, boards on a beam over a ditch', () => {
+    const bare = fresh(), frame = lay(lay(lay(bare, [-4, top], [-4, top - 2]), [-6, top], [-4, top - 2]), [-4, top - 2], [-2, top]);
+    const onRafters = [[-5, top], [-5, top - 1], [-4, top - 1], [-3, top - 1], [-3, top]]; // cells the two rafters go through, from the lawn up to the ridge and down again
+    for (const [x, y] of onRafters) assert.ok(beamHolds(frame.beams, x, y), `${x},${y - top} over the lawn`);
+    assert.ok(!beamHolds(frame.beams, -6, top - 2) && !beamHolds(frame.beams, -5, top - 2) && !beamHolds(frame.beams, 0, top - 1), 'not beside them');
+    const plan = buildPlan(ground, frame, 'thatch', onRafters);
+    assert.equal(plan.sets.length, onRafters.length, 'straw lies in all of them');
+    assert.equal(buildPlan(ground, bare, 'thatch', onRafters.filter(([, y]) => y < top - 1)).sets.length, 0, 'without the rafters it would hang in the air');
+    const bridged = lay(ditch(fresh(), 1, 3), [0, top], [4, top]), wall = [[2, top], [2, top - 1]];
+    assert.equal(buildPlan(ground, bridged, 'plank', wall).sets.length, 2, 'a board stands on the beam, and the next one on it');
+    assert.equal(buildPlan(ground, ditch(fresh(), 1, 3), 'plank', wall).sets.length, 0);
+    const walled = afterBuild(ground, bridged, 'plank', { sets: wall });
+    assert.equal(walled.beams, bridged.beams, 'the beams stay as they are');
+    assert.equal(beamPlan(ground, walled, [1, top - 1], [3, top - 1]).why, 'through', 'no beam goes through what was built');
 });
 
 test('stored beams: junk is thrown away, old lands have none, and a land keeps its beams', () => {

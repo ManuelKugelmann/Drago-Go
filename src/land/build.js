@@ -1,7 +1,7 @@
 // What a tap or a drag does in the land: which cells it covers, what comes away, what is set and what it costs, and the sum of a wall. Pure.
 import { LAND, LAND_WORDS, PIECES, SUM_FROM, SUM_KINDS, SUM_MOST } from '../data/land.js';
 import { MATERIALS, validMaterials } from '../care/materials.js';
-import { bearsBeam } from './beams.js';
+import { beamHolds, bearsBeam } from './beams.js';
 import { cellAt, isFree, isGround, withCell } from './cells.js';
 import { bears, pricesOf, thingAt, withoutThings } from './garden.js';
 
@@ -41,12 +41,12 @@ export function digPlan(ground, land, cells) {
 }
 
 /**
- * A piece over these cells: it is set where nothing is and no garden thing stands, and only where it holds: beside ground, a ladder or a piece that holds.
+ * A piece over these cells: it is set where nothing is and no garden thing stands, and only where it holds: beside ground, a ladder or a piece that holds, or on a beam.
  * -> { sets: [[x, y]] in the order they are set, price: materials for all of them, loose: free cells that would hang in the air }
  */
 export function buildPlan(ground, land, piece, cells) {
     const free = cells.filter((cell) => inLand(cell) && isFree(cellAt(ground, land, ...cell)) && !thingAt(land.things, ...cell)), name = ([x, y]) => `${x},${y}`;
-    const wanted = new Map(free.map((cell) => [name(cell), cell])), holds = ([x, y]) => BESIDE.some(([stepX, stepY]) => {
+    const wanted = new Map(free.map((cell) => [name(cell), cell])), holds = ([x, y]) => beamHolds(land.beams, x, y) || BESIDE.some(([stepX, stepY]) => {
         const beside = cellAt(ground, land, x + stepX, y + stepY);
         return isGround(beside) || beside.kind === 'ladder';
     });
