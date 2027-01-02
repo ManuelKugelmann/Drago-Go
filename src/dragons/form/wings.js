@@ -12,6 +12,7 @@ const PALE = [0.95, 0.93, 0.89], LIT = 1.12;
 const QUARTZ = { much: 0.4, dark: 0.62 }; // so much of clear quartz is in the crystals of a dragon that has none but in its wings, and how dark that is at the root
 const ROWS = [0, 0.4, 0.74, 1], FLAP = [0, 0.55, 1], BETWEEN = [1 / 3, 2 / 3], HALFWAY = [1 / 2]; // of a skin from its root to its edge, between two rays, and between two where there are many or where it is only a flap at the body
 const VANE = [0, 0.4, 0.75, 1]; // of a sheet of feathers from their roots to their tips
+const LEANS = 0.3; // how much a leaf, a shard or an insect's wing is turned about its own length, each one the other way than the one before: seen from the edge they are not all gone at once
 const SLIM = 0.8, DOWN = 22; // the bone of a feathered wing, and how many rows of small feathers or scales go round one as long as the wing
 const FOLDED = -20; // degrees: folded, the claws at its wrist point up and ahead
 const SHOULDER = { from: -0.12, ends: [0.12, 0.27], wide: [0.05, 0.088, 0.058, 0.02], flat: 0.62, sinks: [0.075, 0.025, 0, 0] }; // the muscle a wing grows out of, shares of its length; spread, its near end goes down into the back
@@ -127,7 +128,7 @@ function shaped({ arm: open, fans = [], blades, over, short, claws, grain: drawn
         const middle = middleOf(list.map((one) => one[2])), { shares, wide: widths, edges } = CUTS[cut], [lit, dark] = [colours[of].lit, colours[of].dark].map((tone) => mix(tone, PALE, pale));
         list.forEach(([out, behind, angle, far, broad], i) => {
             const seat = folds && typeof rest.from === 'number' ? [out * rest.from, behind * rest.from + (1 - rest.from) * 0.06] : folds ? rest.arm[2] : [out, behind], turn = turned(angle, middle), ends_ = [place(seat), place(go(seat, turn, reach(far)))], over_ = aside + (folds && rest.over ? rest.over : 0.003) * i;
-            const across = unit([ends_[1][1] - ends_[0][1], ends_[0][0] - ends_[1][0], 0]), deeper = i % 2 ? 0.12 : 0, line = shares.map((share) => place(go(seat, turn, reach(far) * share), over_));
+            const [side, high] = unit([ends_[1][1] - ends_[0][1], ends_[0][0] - ends_[1][0], 0]), across = unit([side, high, Boolean(i % 2) === folds ? LEANS : -LEANS]), deeper = i % 2 ? 0.12 : 0, line = shares.map((share) => place(go(seat, turn, reach(far) * share), over_));
             const one = tube(line, widths.map((value) => value * broad * long), { flat: thin, across, tones: shares.map((share) => mix(dark, lit, Math.max(0, (cut === 'sharp' ? 0.15 : 0.35) + 0.65 * share - deeper))), around: 4 });
             if (edges) shares.forEach((_, j) => [0, 2].forEach((k, side) => { for (let n = 0; n < 3; n++) { const at = (j * 4 + k) * 3 + n; one.at[at] = line[j][n] + (one.at[at] - line[j][n]) * edges[(side + i) % 2][j]; } }));
             if (grain) one.grain = shares.flatMap((share) => Array.from({ length: 4 }, (_, k) => [Math.cos((k / 4) * Math.PI * 2), GRAIN[grain] + share + (grain === 'crystal' ? 1.5 * i : 0)]));
