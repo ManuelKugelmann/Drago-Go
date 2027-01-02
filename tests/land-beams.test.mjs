@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BEAMS, BEAM_WORDS, HELD_PAGES } from '../src/data/land.js';
 import { beamQuestion, beamSums } from '../src/land/beam-sums.js';
-import { beamHolds, beamNear, beamPlan, beamPrice, beamRise, beamUnder, bearsBeam, holds, jointAt, rests, withBeam, withoutBeam } from '../src/land/beams.js';
+import { beamHolds, beamNear, beamPlan, beamPrice, beamRise, beamTapped, beamUnder, bearsBeam, holds, jointAt, rests, withBeam, withoutBeam } from '../src/land/beams.js';
 import { afterBuild, buildPlan, digPlan } from '../src/land/build.js';
 import { validLand, withCell } from '../src/land/cells.js';
 import { walkerSees } from '../src/land/garden.js';
@@ -111,6 +111,12 @@ test('what is built in cells holds on a beam: straw on two rafters, boards on a 
     assert.equal(buildPlan(ground, ditch(fresh(), 1, 3), 'plank', wall).sets.length, 0);
     const walled = afterBuild(ground, bridged, 'plank', { sets: wall });
     assert.equal(walled.beams, bridged.beams, 'the beams stay as they are');
+    const [beam] = bridged.beams;
+    assert.equal(beamTapped(ground, bridged, [2, top]), beam, 'the shovel on the free cell over the beam means the beam');
+    assert.equal(beamTapped(ground, bridged, [2, lawn]), beam, 'and so does one on the ditch under it');
+    assert.equal(beamTapped(ground, walled, [2, top]), null, 'what is built on it goes first');
+    assert.equal(beamTapped(ground, bridged, [-1, lawn]), null, 'and the ground beside it is dug, not the beam taken');
+    assert.equal(beamTapped(ground, bridged, [2, top - 1]), null, 'a cell farther away means no beam');
     assert.equal(beamPlan(ground, walled, [1, top - 1], [3, top - 1]).why, 'through', 'no beam goes through what was built');
 });
 

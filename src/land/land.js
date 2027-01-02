@@ -25,7 +25,7 @@ import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
 import { beamQuestion } from './beam-sums.js';
-import { beamNear, beamPlan, beamRise, withBeam, withoutBeam } from './beams.js';
+import { beamPlan, beamRise, beamTapped, withBeam, withoutBeam } from './beams.js';
 import { afterBuild, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
 import { createShovel } from './carve.js';
 import { cellAt, hitLump, isGround, isSoil, lumpGone, validLand } from './cells.js';
@@ -338,9 +338,10 @@ export async function openLand({ friend, grade }) {
             land = next;
             keep();
             emit('land:dig');
+            comes(gone.flatMap(({ a, b }) => [a, b])); // where a beam bore the dragon, it flutters aside
             purseTo(gather(have, back), back, gone[0].a);
         }
-        const tapped = (cells) => (cells.length === 1 ? beamNear(land.beams, [cells[0][0] + 0.5, cells[0][1] + 0.5]) : null); // the beam a tap of the shovel means
+        const tapped = (cells) => (cells.length === 1 ? beamTapped(ground, land, cells[0]) : null); // the beam a tap of the shovel means
         /** What the held thing would do over the cells between two cells, shown pale. */
         function preview(from, to) {
             const thing = held.at(), span = spanOf(from, to);

@@ -4,7 +4,7 @@
 import { MATERIALS } from '../care/materials.js';
 import { BEAMS } from '../data/land.js';
 import { STEP, createTruss, stepTruss } from '../games/builder/truss.js';
-import { cellAt, isGround } from './cells.js';
+import { cellAt, isFree, isGround } from './cells.js';
 import { beamOf, longOf, pointOf, sameJoint } from './joints.js';
 
 const name = ([x, y]) => `${x},${y}`;
@@ -104,7 +104,9 @@ export function withoutBeam(ground, land, beam) {
     return { land: { ...land, beams: left }, gone, back };
 }
 
-/** The beam that lies nearest to a point of the land (cells), nearer than BEAMS.grip; or null. The shovel taps a cell: its middle is that point. */
+/** The beam a tap of the shovel on a cell means: only where the cell holds nothing else, so what is built on a beam, and the ground beside one, go first. */
+export const beamTapped = (ground, land, [x, y]) => (isFree(cellAt(ground, land, x, y)) ? beamNear(land.beams, [x + 0.5, y + 0.5]) : null);
+/** The beam that lies nearest to a point of the land (cells), nearer than BEAMS.grip; or null. */
 export function beamNear(beams, [x, y]) {
     let best = null, least = BEAMS.grip;
     for (const beam of beams) {
