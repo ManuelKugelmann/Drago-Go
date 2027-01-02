@@ -22,7 +22,7 @@ import { ribbonTone } from './ribbon.js';
 import { createShelf } from './shelf.js';
 import { coloursReady } from './tint.js';
 import { inTurn, takePlace } from './turns.js';
-import { wingsWithin } from './wing-room.js';
+import { aheadIn, wingsWithin } from './wing-room.js';
 
 const FAR = 4000; // px the eye is away
 const SIZE = 0.86; // how large it is against a painted one, which was painted without its long horns
@@ -159,7 +159,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         air.uniforms.fresh.value = FRESH + (frame.mood.colour ?? 0) * 0.6;
         air.uniforms.bright.value = clear + (frame.mood.light ?? 0);
         form.shadow(shadowed && !frame.fly);
-        group.position.set(fly ? aloft.ahead * px * Math.sin(moves.heading + Math.PI / 2) : 0, (fly ? -FLYING.lower * px : frame.slide === undefined ? SOLES * eye.sinks * height : 0) + frame.hop * height, 0);
+        group.position.set(fly ? aloft.ahead * px * Math.sin(moves.heading + Math.PI / 2) : alone ? aheadIn(frame.leap ?? 0, facing) * px : 0, (fly ? -FLYING.lower * px : frame.slide === undefined ? SOLES * eye.sinks * height : 0) + frame.hop * height, 0);
         group.scale.set(px * (1 + 0.3 * moves.squash), px * (1 - moves.squash), px * (1 + 0.3 * moves.squash));
         group.rotation.y = facing;
         const behind = fly ? Math.max(0, Math.sin(facing)) : 0;
@@ -176,7 +176,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         camera.updateMatrixWorld();
         camera.updateProjectionMatrix();
         if (alone && !(frame.fly >= 1)) { // in flight it has a place of its own where all of it has room
-            const within = wingsWithin(form.wings(moves.pose, facing, eye.up, { aside: Math.min(x, ctx.canvas.width - x, side / 2) / px, high: (floor - group.position.y) / px }));
+            const within = wingsWithin(form.wings(moves, facing, eye.up, { aside: Math.min(x + group.position.x, ctx.canvas.width - x - group.position.x, side / 2) / group.scale.x, high: (floor - group.position.y) / group.scale.y }));
             moves.pose.wide *= within + (1 - within) * (frame.fly ?? 0);
         }
         form.pose(moves);

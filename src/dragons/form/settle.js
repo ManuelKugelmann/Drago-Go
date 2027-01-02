@@ -74,8 +74,8 @@ export function measureOf(list, { positions, held, weights, rough, index }, larg
         return room;
     };
     /** Looked for once as it is at rest, in all directions: whatever its wings do, one of these is the farthest, or as good as that. */
-    function endsOf() {
-        const found = { corners: new Set(), roots: {} }, moving = new Set(), ways = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => [x, y, z])));
+    function endsOf(known) {
+        const found = known ?? { corners: new Set(), roots: {} }, moving = new Set(), ways = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => [x, y, z])));
         for (const side of ['L', 'R']) {
             const root = list.findIndex(({ key }) => key === `wing1${side}`), from = list[root]?.at, mine = from ? all.filter((i) => strongest(i) === 'wings' && (positions[i * 3 + 2] > 0) === (from[2] > 0)) : [];
             if (!mine.length) continue;
@@ -85,8 +85,10 @@ export function measureOf(list, { positions, held, weights, rough, index }, larg
         for (const i of found.corners) for (let k = i * 4; k < i * 4 + 4; k++) if (weights[k]) for (let bone = held[k]; bone >= 0; bone = up[bone]) moving.add(bone);
         return { ...found, bones: numbers.filter((i) => moving.has(i)) };
     }
+    /** Looks for the outermost corners of its wings as they are just now, besides those that were found before: folded others are. */
+    lowest.findWings = () => { ends = endsOf(ends); };
     lowest.wings = (pose, heading, way, { aside, high }) => {
-        ends ??= endsOf();
+        if (!ends) lowest.findWings();
         let most = 0;
         each(ends.corners, pose, heading, (_, { x, y, z }, i) => {
             const [rootX, rootY, rootZ] = world[ends.roots[i]].elements.slice(12), up = rootX * way[0] + rootY * way[1] + rootZ * way[2];
