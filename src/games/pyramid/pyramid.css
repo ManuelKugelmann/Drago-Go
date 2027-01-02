@@ -181,9 +181,9 @@
 }
 
 /* A window wider than high: the wide painting, its lower part. The wall stands at the left, the small wall with the digits at the
-   right, both on one line in the grass; the dragon's words keep to the upper left. */
+   right, both on one line in the grass; the dragon's words keep to the upper left, as far as the digits begin. */
 @container game (min-aspect-ratio: 1 / 1) {
-    .game:has(.pyramid-game) > .game-head { align-self: flex-start; max-width: min(300px, 40 * var(--vw)); padding-right: 0; }
+    .game:has(.pyramid-game) > .game-head { align-self: flex-start; max-width: min(400px, 54 * var(--vw)); padding-right: 0; }
     .game:has(.pyramid-game) > .game-stage { max-width: none; }
     .pyramid-site {
         --place: var(--place-across);
