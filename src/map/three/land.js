@@ -18,8 +18,8 @@ import { shadowsOf } from './shadows.js';
 import { SQUARE_M, cutSquare, squaresOf } from './squares.js';
 
 export const PIECE_ZOOM = 14, TREE_ZOOM = 15;
-/** Added to the distance: ground comes before the houses on it, plants after the houses close by. */
-const LATER = { ground: -2000, small: 60, trees: 150, lanterns: 200 };
+/** Added to the distance: ground comes before the houses on it (so far a block reaches from its middle, with a large house at its edge), but those close by do not wait for fields far away; plants after the houses close by. */
+const LATER = { ground: -140, small: 60, trees: 150, lanterns: 200 };
 /** Plants that follow the child are planted anew when it has walked this far. */
 const REPLANT_M = { small: SMALL_PLANTS_M - COMING_UP_M[1], strewn: TREES_M / 5 };
 /** After so many metres it is asked anew which street signs are near. */

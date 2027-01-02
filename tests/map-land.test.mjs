@@ -29,7 +29,7 @@ function made(options = { counted: true }) {
 /** The middle of a block of houses, from the child. */
 const middle = ({ mesh: { positions } }) => { let x = 0, y = 0; for (let i = 0; i < positions.length; i += 3) { x += positions[i]; y += positions[i + 1]; } return Math.hypot(x, y) / (positions.length / 3); };
 
-test('land: one thing at a time, the ground from near to far, then the houses likewise', () => {
+test('land: one thing at a time, from near to far, and no house before the ground under it', () => {
     const { land, sent, all } = made();
     assert.equal(sent.length, 0, 'nothing is built before its turn');
     // first the piece is prepared, then its squares follow
@@ -39,7 +39,15 @@ test('land: one thing at a time, the ground from near to far, then the houses li
     assert.ok(sent[0].x <= 0 && sent[0].x + SQUARE_M > 0 && sent[0].y <= 0 && sent[0].y + SQUARE_M > 0, 'the square under the child comes first');
     all();
     const order = sent.map((one) => one.what);
-    assert.ok(order.lastIndexOf('ground') < order.indexOf('block'));
+    assert.ok(order.indexOf('block') < order.lastIndexOf('ground'), 'the houses close by do not wait for fields far away');
+    sent.forEach((one, n) => {
+        if (one.what !== 'block') return;
+        const there = new Set(sent.slice(0, n).filter(({ what }) => what === 'ground').map(({ x, y }) => `${x} ${y}`)), { positions } = one.mesh;
+        for (let i = 0; i < positions.length; i += 3) {
+            const [x, y] = [positions[i], positions[i + 1]].map((value) => Math.floor(value / SQUARE_M) * SQUARE_M);
+            if (sent.some((other) => other.what === 'ground' && other.x === x && other.y === y)) assert.ok(there.has(`${x} ${y}`), 'the ground under a house is there first');
+        }
+    });
     assert.ok(sent.filter((one) => one.what === 'ground').every((one) => Math.hypot(Math.max(one.x, 0, -one.x - SQUARE_M), Math.max(one.y, 0, -one.y - SQUARE_M)) <= FETCH_M));
     const blocks = sent.filter((one) => one.what === 'block'), far = blocks.map(middle);
     assert.ok(blocks.length > 5);
