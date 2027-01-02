@@ -22,8 +22,9 @@
 /* everybody's bowl, before its feet on the side where it looks: the soup lies in the opening of the painted one and goes down while it is eaten */
 .errand-bowl { position: absolute; left: 62%; bottom: 1%; width: 24%; }
 .errand-bowl.left { left: 14%; }
-.errand-bowl > img { display: block; width: 100%; filter: drop-shadow(0 3px 2px rgb(20 12 8 / 0.5)); }
-.errand-bowl > i { position: absolute; left: 11%; right: 11%; top: 9%; height: 23%; border-radius: 50%; background: radial-gradient(farthest-side at 42% 36%, rgb(255 244 214 / 0.4), transparent 70%), var(--soup, #8c3b2c); box-shadow: inset 0 1px 2px rgb(40 18 8 / 0.55); transition: scale 1.9s ease-in, translate 1.9s ease-in, opacity 0.5s ease-in 1.6s; }
+.errand-bowl::before { content: ''; position: absolute; left: 4%; right: -4%; bottom: -9%; height: 34%; background: radial-gradient(farthest-side, rgb(20 12 8 / 0.62) 30%, transparent); } /* its shadow on the floor, as the dragons have one */
+.errand-bowl > img { position: relative; display: block; width: 100%; filter: brightness(0.9); } /* no brighter than what is painted there */
+.errand-bowl > i { position: absolute; left: 11%; right: 11%; top: 9%; height: 23%; border-radius: 50%; background: radial-gradient(farthest-side at 42% 36%, rgb(255 244 214 / 0.4), transparent 70%), var(--soup, #80382a); box-shadow: inset 0 1px 2px rgb(40 18 8 / 0.55); transition: scale 1.9s ease-in, translate 1.9s ease-in, opacity 0.5s ease-in 1.6s; }
 .errand-bowl.empty > i { scale: 0.72 0.6; translate: 0 22%; opacity: 0; }
 .cook-pot > .cook-water { left: 11%; right: 11%; bottom: 79%; height: 13%; border-radius: 50%; background: radial-gradient(farthest-side, #b7d4d6, #6f9ba4); opacity: 0; }
 .cook.filled .cook-pot > .cook-water { opacity: 1; }
