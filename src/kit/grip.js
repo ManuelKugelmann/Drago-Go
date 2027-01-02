@@ -5,12 +5,13 @@ import { topScreen } from '../back.js';
 const DRAG_START = 8; // px a finger moves before a tap becomes a drag
 const WHEEL = 0.0016, KEY_SHARE = 0.4, KEYS = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], '+': 1.25, '-': 0.8 };
 const GLIDE = 0.94, STOPS = 0.02; // it glides on when it is let go: what is left of the speed after a 60th of a second; px a millisecond
+const STILL_MS = 60, PAIR_MS = 150; // whose finger has rested so long lets go without a push, and so has who held it with two fingers just now: that was no throw
 
 /** node: what is gripped. move(from, to, times): points of the window (px), see gripped() of pan.js. may(): false while the camera flies.
  *  released(speed), if it is wanted: [x, y] px a millisecond when it is let go, or moved by a key; then nothing glides. -> leave() */
 export function gripPicture(node, { move, may, released = null }) {
     const down = new Map(); // pointer id -> [x, y]
-    let dragging = false, speed = [0, 0], last = 0, gliding = 0;
+    let dragging = false, speed = [0, 0], last = 0, paired = -Infinity, gliding = 0; // paired: when two fingers held it last
     const middle = () => { const all = [...down.values()]; return [0, 1].map((i) => all.reduce((sum, at) => sum + at[i], 0) / all.length); };
     const spread = () => { const [a, b] = [...down.values()]; return b ? Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])) : 1; };
     const at = (event) => { const box = node.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
@@ -19,6 +20,7 @@ export function gripPicture(node, { move, may, released = null }) {
     function pressed(event) {
         if (event.pointerType === 'mouse' && event.button) return;
         halt();
+        if (event.isPrimary) down.clear(); // no other finger is there: one whose lifting nobody has told would count as the second of two
         down.set(event.pointerId, at(event));
         if (down.size === 1) { dragging = false; speed = [0, 0]; last = event.timeStamp; }
     }
@@ -34,13 +36,15 @@ export function gripPicture(node, { move, may, released = null }) {
         const from = middle(), wide = spread();
         down.set(event.pointerId, now);
         const to = middle(), took = Math.max(1, event.timeStamp - last);
-        speed = speed.map((old, i) => old * 0.6 + ((to[i] - from[i]) / took) * 0.4);
+        // two fingers tell their moves one after the other at the same moment: no speed can be had from that
+        if (down.size > 1) { speed = [0, 0]; paired = event.timeStamp; } else speed = speed.map((old, i) => old * 0.6 + ((to[i] - from[i]) / took) * 0.4);
         last = event.timeStamp;
         move(from, to, spread() / wide);
     }
     function lifted(event) {
+        if (down.size > 1 && down.has(event.pointerId)) paired = event.timeStamp;
         if (!down.delete(event.pointerId) || down.size || !dragging) return;
-        if (event.timeStamp - last > 60) speed = [0, 0];
+        if (event.timeStamp - last > STILL_MS || event.timeStamp - paired < PAIR_MS) speed = [0, 0];
         setTimeout(() => { dragging = false; }, 0); // after the click that ends the drag
         if (released) return released(speed);
         let before = performance.now();
