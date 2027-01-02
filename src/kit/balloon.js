@@ -96,5 +96,5 @@ export function thought(wide, high, { seed = 1, line = 0.9 } = {}) {
     return inked([`${cloud}Z`, ...BUBBLES.map(ball)], line, 'thought', wide, high);
 }
 
-/** Where the mouth of a live dragon is that looks to the right, shares of its picture. tall: how tall it is beside a grown one; its feet stay where they are. */
-export const mouthAt = (tall = 1) => [0.5 + 0.12 * tall, 0.91 - 0.49 * tall];
+/** Where the mouth of a live dragon is, shares of its picture. tall: how tall it is beside a grown one; its feet stay where they are. faces: 1 it looks to the right, -1 to the left, 0 out of the picture. */
+export const mouthAt = (tall = 1, faces = 1) => [0.5 + 0.12 * tall * faces, 0.91 - 0.49 * tall];

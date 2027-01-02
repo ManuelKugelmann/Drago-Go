@@ -70,6 +70,8 @@ export function cellFor({ pose = 'stand', mood = 'calm' } = {}) {
 // facing -> which picture shows it (views.js), which way that looks, and how far it is turned to the child then (turned.js; left out: as it likes)
 const FACINGS = { right: ['side', 1], left: ['side', -1], front: ['front', 1], back: ['back', 1], backRight: ['halfBack', 1], backLeft: ['halfBack', -1], frontRight: ['side', 1, HALF_FRONT], frontLeft: ['side', -1, HALF_FRONT] };
 const facingOf = ({ facing, way }) => (way && wayTo(way)) ?? FACINGS[facing] ?? FACINGS.right;
+/** To which side its head is, as `facing` or `way` of its look want it: 1 right, -1 left, 0 in the middle. */
+export const sideFaced = (look) => { const [view, side] = facingOf(look); return view === 'front' || view === 'back' ? 0 : side; };
 const viewOf = (look) => (look?.view === 'halfFront' ? { view: 'side', turned: HALF_FRONT } : { view: look?.view ?? 'side', turned: 0 });
 
 const still = (cell, mood = MOODS.calm) => ({ cell, mood, gait: MOODS.calm, breath: 0, wag: 0, swing: 0, joy: 0, walk: 0, stride: 0, run: 0, leap: 0, flaps: 0, wave: 0, bow: 0, nod: 0, fly: 0, level: 0, lid: cell === 'blink' ? 1 : mood.lid, gaze: AHEAD, tail: 0, lean: 0, squash: 0, mouth: 0, hop: 0, flip: 1, view: 'side', turned: 0, berry: null, morph: null, sign: AT_REST });

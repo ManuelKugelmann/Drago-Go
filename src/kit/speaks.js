@@ -40,12 +40,14 @@ function linesOf(node, wide) {
 
 /** How tall the dragon in this box is beside a grown one (dragons/painted/canvas.js); 1: it has none, or only a still picture. */
 export const tallIn = (box) => Number(box?.querySelector('canvas[data-tall]')?.dataset.tall) || 1;
+const facesIn = (box) => Number(box.querySelector('canvas[data-faces]')?.dataset.faces ?? 1);
 
 /** Where the mouth of the dragon in this box is, [x, y] px from the upper left corner of its words; undefined while there is no picture of it. */
 export function mouthIn(box, words) {
     const dragon = box?.querySelector('canvas')?.getBoundingClientRect(), from = words.getBoundingClientRect();
-    const [x, y] = mouthAt(tallIn(box));
-    return dragon && [dragon.left + dragon.width * x - from.left, dragon.top + dragon.height * y - from.top];
+    if (!dragon) return undefined;
+    const [x, y] = mouthAt(tallIn(box), facesIn(box));
+    return [dragon.left + dragon.width * x - from.left, dragon.top + dragon.height * y - from.top];
 }
 
 /** node: a placed box with its words in a child. mouthOf(): where the mouth is, [x, y] px from the box's upper left corner, null: no tail; without it, or where it says undefined, the tail goes where the style sheet has one.

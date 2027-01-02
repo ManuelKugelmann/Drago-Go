@@ -19,7 +19,7 @@ import { fitted, fitting, leapIn } from './headroom.js';
 import { fartherAt } from '../form/gait.js';
 import { goes, goOn, setOff } from './going.js';
 import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
-import { act, atRest, cellFor, createMotion, frameOf, leave, letLookAhead, letMorph, letPose, letPuff, letRest, letTurn, lookAt, lookingOut, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
+import { act, atRest, cellFor, createMotion, frameOf, leave, letLookAhead, letMorph, letPose, letPuff, letRest, letTurn, lookAt, lookingOut, loopFrame, poke, setBody, setLook, setQuiet, setVoice, sideFaced, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
 import { isMet, keepMet, metStill } from './met-stills.js';
 import { drawnAtRest, isOwn, isWanted, keepStill, ownStill } from './own-stills.js';
 import { plateFrame } from './plate.js';
@@ -262,8 +262,9 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
-    const tellTall = () => { canvas.dataset.tall = tallOf(current.growth).toFixed(3); }; // beside a grown one: the balloon of its words points at its mouth (kit/speaks.js)
-    tellTall();
+    /** How tall it is beside a grown one and to which side it looks: the balloon of its words points at its mouth (kit/speaks.js). Asked at every step of a walk. */
+    const tellMouth = () => { for (const [name, value] of [['tall', tallOf(current.growth).toFixed(3)], ['faces', String(sideFaced(motion.look))]]) if (canvas.dataset[name] !== value) canvas.dataset[name] = value; };
+    tellMouth();
     container.append(canvas);
 
     const make = (made, tall) => (made.figures ? made.figures.make({ ...made, height: tall }) : made.still ? createStandIn(made.still, { ...made, height: tall }) : createFigure(made.poses, dragon, { ...made, height: tall }));
@@ -517,7 +518,8 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
             setLook(motion, changes);
             if (changes.mouth !== undefined) setVoice(motion, changes.mouth);
             if (changes.ribbon !== undefined) { figures?.tie(changes.ribbon); loop.wake(); }
-            if (grown) { tellTall(); layout(); }
+            tellMouth();
+            if (grown) layout();
             if (sooner && running) { loop.stop(); loop.start(); } // it may sleep for as long as the old gap
             fetchTurns();
             fetchPoses();

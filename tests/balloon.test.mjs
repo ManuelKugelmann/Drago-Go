@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { around, balloon, mouthAt, notches, outline, thought, towards } from '../src/kit/balloon.js';
+import { sideFaced } from '../src/dragons/painted/motion.js';
 
 test('the outline keeps to its box, a hand\'s breadth uneven', () => {
     for (const [wide, high] of [[300, 80], [140, 120], [60, 40]]) for (const [x, y] of outline(wide, high)) assert.ok(x > -2 && x < wide + 2 && y > -2 && y < high + 2);
@@ -67,5 +68,11 @@ test('the mouth of a small dragon is lower than that of a grown one', () => {
         const [mouthX, mouthY] = mouthAt(tall);
         assert.ok(mouthX > x && mouthX < x + size / 2, `${tall}: ${mouthX}`);
         assert.ok(mouthY > y && mouthY < y + size, `${tall}: ${mouthY}`);
+        assert.ok(Math.abs(mouthAt(tall, -1)[0] - (1 - mouthX)) < 1e-9 && mouthAt(tall, -1)[1] === mouthY, 'one that looks to the left has it on the other side');
+        assert.equal(mouthAt(tall, 0)[0], 0.5);
     }
+});
+
+test('the side a dragon looks to', () => {
+    for (const [facing, side] of [[undefined, 1], ['right', 1], ['frontRight', 1], ['left', -1], ['frontLeft', -1], ['backLeft', -1], ['front', 0], ['back', 0]]) assert.equal(sideFaced({ facing }), side, facing);
 });
