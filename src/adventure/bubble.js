@@ -25,6 +25,13 @@ export const hangsAtDragon = (width, height) => width > height && height > 480;
 /** Whether a window is a phone held sideways: there the words lie in a lower corner (adventure.css has the same numbers). */
 export const liesInCorner = (width, height) => width >= 560 && height <= 480;
 
+const MOUTH_UP = 0.8; // tiles from the middle of the dragon's tile up to its mouth
+/**
+ * Where the tail of words in a lower corner aims: at the dragon's mouth, over them or beside them. A dragon that stands lower, or is not in the window yet, is
+ * shown by its side alone: a tail never goes down, over the button. at: as in bubblePlace; words: { left, top, height } in px. -> [x, y], px from their upper left corner
+ */
+export const mouthFrom = (at, words) => [at.x - words.left, Math.min(at.y - at.unit * MOUTH_UP - words.top, words.height / 2)];
+
 const STAND = { half: 0.6, up: 1.1, down: 0.4, least: 0.2 }; // tiles a thing takes in the picture, from the middle of its tile; so much of it under the words counts
 
 /**

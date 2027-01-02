@@ -1,7 +1,7 @@
 // Where the dragon's words hang in a wide window (src/adventure/bubble.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bubblePlace, cornerFor, hangsAtDragon, liesInCorner } from '../src/adventure/bubble.js';
+import { bubblePlace, cornerFor, hangsAtDragon, liesInCorner, mouthFrom } from '../src/adventure/bubble.js';
 
 const window = { width: 1180, height: 800 }, bubble = { width: 560, height: 120, words: 430 }, head = 64;
 const place = (x, y, lift = 150) => bubblePlace({ at: { x, y, unit: 100 }, window, bubble, head, lift });
@@ -64,6 +64,13 @@ test('on a phone held sideways the words lie in a lower corner, in no other wind
     assert.equal(liesInCorner(411, 750), false);
     assert.equal(liesInCorner(1180, 800), false);
     assert.ok(![[780, 360], [568, 320], [411, 750], [1180, 800]].some(([width, height]) => liesInCorner(width, height) && hangsAtDragon(width, height)), 'never both ways at once');
+});
+
+test('the tail of words in a corner aims at the mouth of the dragon, over or beside them, and never down over the button', () => {
+    const words = { left: 448, top: 230, height: 60 }, from = (x, y) => mouthFrom(thing(x, y), words);
+    assert.deepEqual(from(600, 182), [152, -80], 'over them');
+    assert.deepEqual(from(200, 282), [-248, 20], 'beside them, as high as its mouth is');
+    assert.deepEqual(from(200, 900), [-248, 30], 'not in the window yet: to its side');
 });
 
 test('the words take the right corner, at the thumb, while nothing of the picture lies there', () => {
