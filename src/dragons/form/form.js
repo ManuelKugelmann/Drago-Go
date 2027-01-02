@@ -295,6 +295,8 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
         },
         /** How much room it takes in this pose of moves.js, turned like that, up: what is up in the picture -> { left, right, top }, heights from where it is put */
         room: (pose, heading, up) => lowest.room(pose, heading, up),
+        /** How much of the room that is left for them its wings take in this pose (settle.js); room: { aside, high }, heights from where it is put */
+        wings: (pose, heading, up, room) => lowest.wings(pose, heading, up, room),
         /** How high its tail reaches in this pose, seen like that, heights. */
         tailTop: (pose, heading, up) => lowest.tailTop(pose, heading, up),
         /** place: from the bone of its head, heights -> the same Vector3, in the world, after light() */

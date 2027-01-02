@@ -19,6 +19,7 @@ function cornersOf(index, many) {
 /**
  * list: [{ key, up, at }], net: { positions, held, weights, index: only corners in there are seen } with four bones to a corner, large: how much larger its head is than at rest.
  * -> lowest(pose, up = [0, 1, 0], heading = 0, only: 'tail', with all that grows on it) -> { head, chin: the front half of that, arms, wings, feet, tail, chest, rump, trunk: the lower one of these two }: the lowest corner of each part along that way, heights;
+ *    lowest.wings(pose, heading, up, { aside, high }) -> how much its wings take of the room that is left from their roots to there, as far to its sides and as high over where it stands: 1 is all of it;
  *    lowest.room(pose, heading, up = [0, 1, 0]) -> { left, right, top }: how much room it takes with all that grows on it, from where it stands; top: along that way, wherever it turns to
  */
 export function measureOf(list, { positions, held, weights, rough, index }, large = 1) {
@@ -33,19 +34,20 @@ export function measureOf(list, { positions, held, weights, rough, index }, larg
     };
     const [nape, neckEnds] = ['neck2', 'head'].map((name) => list.find(({ key }) => key === name).at[0]), front = (neckEnds + all.reduce((most, i) => (rough[i] === 1 || rough[i] === 0 ? Math.max(most, positions[i * 3]) : most), 0)) / 2, onNape = (i) => rough[i] < 0 && positions[i * 3] < nape && strongest(i) === 'head';
     const body = all.filter((i) => i % EVERY === 0 && !(rough[i] <= CARD) && !onNape(i)); // hair and fins bend where it lies on them; spikes on its nape go into its back, its head does not lie on those
-    let tails = null; // the corners of its tail
+    let tails = null, ends = null; // the corners of its tail; the outermost ones of its wings: { corners, roots: { corner: number of the bone its wing hangs on }, bones: numbers of those that move them }
 
-    /** visit(part, corner) for each of these corners as it is in this pose. */
-    function each(corners, { hip, wide = 1, neck = 1, turns }, heading, visit) {
+    /** visit(part, corner) for each of these corners as it is in this pose. bones: numbers of those that move them, each after the one it hangs on */
+    function each(corners, { hip, wide = 1, neck = 1, turns }, heading, visit, bones = numbers) {
         list.forEach(({ key }, i) => { if (key.startsWith('wing1')) size[i].setScalar(wide); });
-        const rows = numbers.map((i) => {
+        const rows = [];
+        for (const i of bones) {
             const { key, at } = list[i], from = up[i] < 0 ? null : list[up[i]].at, [x, y, z, order = 'XYZ'] = turns[key] ?? [0, 0, 0];
             place.set(...(from ? at.map((value, k) => value - from[k]) : hip));
             if (NECK.includes(key)) place.multiplyScalar(neck);
             step.compose(place, turn.setFromEuler(euler.set(x, y, z, order)), size[i]);
             if (from) world[i].multiplyMatrices(world[up[i]], step); else world[i].makeRotationY(heading).multiply(step);
-            return world[i].clone().multiply(step.makeTranslation(...at.map((value) => -value))).elements;
-        });
+            rows[i] = world[i].clone().multiply(step.makeTranslation(...at.map((value) => -value))).elements;
+        }
         for (const i of corners) { // thousands of them, several times before a dragon is seen: in numbers, without a vector for each
             const x = positions[i * 3], y = positions[i * 3 + 1], z = positions[i * 3 + 2];
             let ahead = 0, high = 0, aside = 0;
@@ -70,6 +72,27 @@ export function measureOf(list, { positions, held, weights, rough, index }, larg
         const room = { left: 0, right: 0, top: 0 };
         each(all, pose, heading, (_, { x, y, z }) => { room.left = Math.max(room.left, -x); room.right = Math.max(room.right, x); room.top = Math.max(room.top, y * way[1] + (way[2] && Math.hypot(x, z) * Math.abs(way[2]))); });
         return room;
+    };
+    /** Looked for once as it is at rest, in all directions: whatever its wings do, one of these is the farthest, or as good as that. */
+    function endsOf() {
+        const found = { corners: new Set(), roots: {} }, moving = new Set(), ways = [-1, 0, 1].flatMap((x) => [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((z) => [x, y, z])));
+        for (const side of ['L', 'R']) {
+            const root = list.findIndex(({ key }) => key === `wing1${side}`), from = list[root]?.at, mine = from ? all.filter((i) => strongest(i) === 'wings' && (positions[i * 3 + 2] > 0) === (from[2] > 0)) : [];
+            if (!mine.length) continue;
+            const off = (i, k) => positions[i * 3 + k] - from[k];
+            for (const way of ways) { const corner = mine.reduce((best, i) => { const far = off(i, 0) * way[0] + off(i, 1) * way[1] + off(i, 2) * way[2]; return far > best[0] ? [far, i] : best; }, [-Infinity])[1]; found.corners.add(corner); found.roots[corner] = root; }
+        }
+        for (const i of found.corners) for (let k = i * 4; k < i * 4 + 4; k++) if (weights[k]) for (let bone = held[k]; bone >= 0; bone = up[bone]) moving.add(bone);
+        return { ...found, bones: numbers.filter((i) => moving.has(i)) };
+    }
+    lowest.wings = (pose, heading, way, { aside, high }) => {
+        ends ??= endsOf();
+        let most = 0;
+        each(ends.corners, pose, heading, (_, { x, y, z }, i) => {
+            const [rootX, rootY, rootZ] = world[ends.roots[i]].elements.slice(12), up = rootX * way[0] + rootY * way[1] + rootZ * way[2];
+            most = Math.max(most, (x - rootX) / (aside - rootX), (rootX - x) / (aside + rootX), (x * way[0] + y * way[1] + z * way[2] - up) / (high - up));
+        }, ends.bones);
+        return most;
     };
     /** How high its tail is seen, up: what is up in the picture. */
     lowest.tailTop = (pose, heading, up) => -lowest(pose, up.map((value) => -value), heading, 'tail').tail;
