@@ -21,7 +21,7 @@ import { appear, drawn } from '../kit/appear.js';
 import { glanceAt } from '../kit/glances.js';
 import { lights } from '../kit/lights.js';
 import { reply } from '../kit/reply.js';
-import { speaks } from '../kit/speaks.js';
+import { mouthIn, speaks } from '../kit/speaks.js';
 import { goalNews } from '../quests/telling-now.js';
 import { asSignpost, lightSigns, signLine } from '../signpost.js';
 import { likes } from '../storage/learned.js';
@@ -78,7 +78,7 @@ export function askTask(friend, grade, { many = 1, onward = false, solved = null
         sheet.prepend(place);
         sheet.append(panel.node, onwards);
         bubble.append(panel.question);
-        speaks(bubble);
+        speaks(bubble, () => mouthIn(holder, bubble));
         panel.node.hidden = false;
         asSignpost($('.encounter-close'));
         lightSigns(sheet, time);
