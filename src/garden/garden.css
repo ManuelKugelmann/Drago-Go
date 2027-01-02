@@ -15,15 +15,25 @@
 /* the wooden sign of the home */
 .garden-sign {
     border: 1px solid transparent;
-    border-image: var(--frame-label);
-    background: #c79f69 padding-box;
+    border-image: none;
+    background: none;
     color: #2f1c10;
     font-family: var(--lettering);
     font-variant-numeric: lining-nums;
     font-weight: 700;
     white-space: nowrap;
     text-shadow: var(--worn);
-    filter: brightness(calc(0.2 + 0.8 * var(--light, 1))) drop-shadow(0 2px 2px var(--cast)); /* in the light of the hour: lightSigns in signpost.js */
+    filter: drop-shadow(0 2px 2px var(--cast));
+}
+.garden-sign::before { /* its board, in the light of the hour; what is written on it is always read */
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -1px;
+    border: 1px solid transparent;
+    border-image: var(--frame-label);
+    background: #c79f69 padding-box;
+    filter: var(--light-things, none);
 }
 
 /* the landscape: layers behind the scrolling lawn and plants in front of it, sized and moved by stage.js. --unit: px of a scene unit */
@@ -113,12 +123,13 @@
         radial-gradient(closest-side, rgb(var(--shade, 28 52 34) / 0.45), transparent) 50% 100% / 44px 11px no-repeat;
 }
 /* the signposts at both ends of the garden: to the farm and to the endless land */
-.garden-post { position: absolute; z-index: 3; width: calc(var(--unit) * 104); min-width: 84px; min-height: 0; padding: 0; border: 0; border-image: none; background: none; box-shadow: none; translate: -50% -96%; filter: var(--light-signs, none); }
+.garden-post { position: absolute; z-index: 3; width: calc(var(--unit) * 104); min-width: 84px; min-height: 0; padding: 0; border: 0; border-image: none; background: none; box-shadow: none; translate: -50% -96%; }
 .garden-post::before { content: ''; position: absolute; z-index: -1; inset: 84% 18% 0; background: radial-gradient(closest-side, rgb(var(--shade, 28 52 34) / 0.45), transparent); }
-.garden-post img { display: block; width: 100%; }
+.garden-post img { display: block; width: 100%; filter: var(--light-things, none); }
 .garden-points-left > img { scale: -1 1; }
 .garden-post > span { position: absolute; inset: 13% 16% auto 8%; color: #2f1c10; font: 700 calc(var(--unit) * 17)/1.1 var(--lettering); font-size: max(14px, calc(var(--unit) * 17)); text-shadow: var(--worn); rotate: 2deg; }
 .garden-points-left > span { inset: 13% 8% auto 16%; rotate: -2deg; }
+[data-time='night'] :is(.garden-post > span, .garden-sign) { color: #ffe9b0; text-shadow: var(--breath); } /* the letters gleam a little, as on the signs of the home (base/hollow/signs.js) */
 .garden-later { filter: saturate(0.45) brightness(0.93); }
 
 /* more to do beyond the edge of the screen */
