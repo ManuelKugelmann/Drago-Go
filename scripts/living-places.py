@@ -29,8 +29,8 @@ PLACES = {
     'meadow': 'wind sky', 'meadow-wide': 'wind sky crowns',
     'field': 'wind sky', 'field-wide': 'wind sky crowns',  # the upright paintings of these three have only a far row of trees, too small to be seen swaying
     # the meadows put together by code (build-meadows.py): one painting each. Their far blue hills are no falling water, and crowns and slopes that face the eye are as flat as sky;
-    # the rock faces under the peaks are as rough as crowns, and under the small crowns of the great trees rock, slope and trunks count as leaves (UPRIGHT is taller than they are): in those two only the grass sways
-    'meadow-valley-wide': 'wind sky crowns above', 'meadow-trees-wide': 'wind sky above', 'meadow-peaks-wide': 'wind sky above',
+    # the rock faces under the peaks are as rough as crowns: there only the grass sways. Among the great trees trunks, boughs and rock are as rough, too, but they have not the colour of leaves (held())
+    'meadow-valley-wide': 'wind sky crowns above', 'meadow-trees-wide': 'wind sky boughs above', 'meadow-peaks-wide': 'wind sky above',
     'mountain': 'wind sky', 'mountain-wide': 'wind sky',
     'town': 'sky', 'town-wide': 'sky',  # the roses on its walls hang on stone
     'water': 'water fall', 'water-wide': 'water fall',
@@ -49,7 +49,7 @@ FALLS = {
     'forest': [(.468, .354, .516, .392), (.446, .424, .480, .455), (.443, .500, .489, .571), (.466, .681, .516, .716), (.471, .776, .532, .824), (.446, .876, .509, .915)],
     'snow': [(.487, .310, .529, .345), (.510, .376, .552, .405), (.525, .448, .575, .505), (.696, .619, .743, .678), (.807, .571, .848, .690)],
 }
-CHANNELS = ('water', 'wind', 'sky', 'fall')  # 'leaves' or 'crowns' beside them: the leaves of the place sway with the wind, and its trunks hold (leafy(), ROUGH); 'above': sky is only what hangs together with the upper edge
+CHANNELS = ('water', 'wind', 'sky', 'fall')  # 'leaves', 'crowns' or 'boughs' beside them: the leaves of the place sway with the wind, and its trunks hold (leafy(), ROUGH); 'above': sky is only what hangs together with the upper edge
 STANDS = ('water', 'water-wide', 'forest')  # places whose near layer does not sway: lily pads lie on water, the forest's is a mossy trunk with its boughs
 
 FLAT = 5               # of 255: a spot that faces neither right nor up is sky
@@ -66,8 +66,11 @@ PLANT_HUES = (36, 150) # degrees of what grows, from ripe grain to dark leaves
 PLANT_SAT = 0.22
 BLADE = 0.05           # of the height: a blade or a stalk moves most so far above where it stands
 UPRIGHT = 0.1          # of the height: so far up a trunk is looked along
-ROUGH = {'leaves': (5, 11), 'crowns': (2.5, 6)}  # of 255 a row: where the facing changes less along the upright, a trunk, a rock or a hill stands; where it changes more, all is leaves.
-                       # leaves: a forest, where trunks are mossy and rough themselves; crowns: single trees before smooth hills
+ROUGH = {'leaves': (5, 11), 'crowns': (2.5, 6), 'boughs': (2.5, 6)}  # of 255 a row: where the facing changes less along the upright, a trunk, a rock or a hill stands; where it changes more, all is leaves.
+                       # leaves: a forest, where trunks are mossy and rough themselves; crowns: single trees before smooth hills; boughs: the same, with great trees that show their boughs, and rock between them
+WOOD = (0.2, 0.55)     # a trunk or a bough has at most so much colour and is at most so light
+STONE = (45, 0.12)     # degrees, and at least so much colour: bare rock is redder than any leaf, lit ones begin at 55
+HOLD = 15              # px of the faces' picture: so far around wood and stone the leaves rest; with 7 a thin trunk under its crown swung 5 px on one edge (filmed by the artist)
 DRAWN = (3, 9)         # of 255: so much the light changes from stroke to stroke where leaves are drawn; in haze and inside a dark trunk less
 FADE = 9               # px of the faces' picture: so far before a trunk the leaves come to rest
 LEAVES_MOST = 0.5      # so much of the most a crown of the far layer moves: all of it goes at once, not blade by blade
@@ -129,6 +132,13 @@ def leafy(shape, grey, rough):
     return cv2.blur(cv2.erode(drawn, np.ones((FADE, FADE), np.uint8)), (FADE, FADE))
 
 
+def held(colour):
+    """Wood and bare rock by their colour: they face as many ways as leaves where a great tree shows its boughs. -> 0 (leaves may move) .. 1 (it holds)"""
+    firm = ((colour[..., 1] < WOOD[0]) & (colour[..., 2] < WOOD[1])) | ((colour[..., 0] < STONE[0]) & (colour[..., 1] > STONE[1]))
+    firm = cv2.morphologyEx(firm.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))  # a dark dot between leaves is no bough
+    return cv2.blur(cv2.dilate(firm, np.ones((HOLD, HOLD), np.uint8)).astype(np.float32), (HOLD, HOLD))
+
+
 def far_layer(picture, shape, horizon, trees=None, above=False):
     height, width = picture.shape[:2]
     rows = np.arange(height)[:, None] / height
@@ -155,6 +165,7 @@ def far_layer(picture, shape, horizon, trees=None, above=False):
     if trees:
         rough = leafy(shape, grey, ROUGH[trees])
         if trees == 'leaves': wind *= np.clip(rough * 3, 0, 1)  # in a forest the edge of a trunk is a thin upright stroke, too
+        if trees == 'boughs': rough *= 1 - held(colour)
         wind = np.maximum(wind, rough * (rows < horizon) * ~sky * LEAVES_MOST)
     pale = between(colour[..., 0], *FALL_HUES) & (colour[..., 1] < FALL_PALE) & (colour[..., 2] > FALL_LIGHT) & ~sky & (water == 0)
     fall = cv2.morphologyEx(cv2.morphologyEx(pale.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8)), cv2.MORPH_OPEN, np.ones((max(3, int(height * FALL_RUN)), 1), np.uint8))

@@ -30,12 +30,14 @@ ART = Path(__file__).parent.parent / 'public' / 'art'
 SUN = np.float32((-0.45, 0.6, 0.66)) / np.linalg.norm((-0.45, 0.6, 0.66))     # PAINTED_SUN of data/meetings.js
 TONES = np.float32([(40, 78, 58), (96, 136, 70), (166, 190, 96), (212, 216, 124)])  # grass from deep shade to full sun, as in the paintings that lie behind
 MIST = np.float32((216, 229, 214))
+SHADED = np.float32(((0.89, 1.12, 0.64), (1.0, 1.07, 0.62)))  # grass in deep shade and in a pale one, to be as light as what lay there: green enough to go over into straw in winter (src/scene3d/season.js)
 KNOTS = (184, 84)            # of the relief: pieces across and down
 FAINT = (WIDE * 3 // 8, HIGH * 3 // 8)  # px of the picture that says which way everything faces
 YONDER, BEYOND = 90, 23      # how far away sky and blue hills lie, farther than the scene in depth goes, and how far the trees and slopes right behind the meadow: in fog those stay as pale shapes
 
 # behind: the painting, how much larger it lies here, the px of it that lies at the left edge, its row that lies at the row `at` here; lower: above this row of it all is this much lower, so that mountains stay in the picture;
 # skyline: where its land ends before the sky, px of it.
+# shade: where the shade that trees throw on far grass is painted as blue as water: left, top, right, low, px of the picture it becomes.
 # edge: how far away the near land ends, [x, far]; knolls: x, far, how high, how wide, how deep; way: [x, far]; tracks: how far beside it each rut lies; sunny: where the sun falls through the clouds, x, far, how wide, how deep, how much
 MEADOWS = {
     'valley': dict(seed=3,
@@ -52,6 +54,7 @@ MEADOWS = {
         sunny=((-5, 15, 6, 3, 1.0), (6, 14.5, 5, 2.2, 0.8), (2.4, 9.6, 2.8, 1.3, 0.5), (-10, 9.5, 4, 1.6, 0.6))),
     'trees': dict(seed=21,
         behind=dict(painting='open-forest-11', size=1.47, left=8, row=1046, at=752, lower=(800, 0.66), skyline=((0, 560), (30, 545), (70, 575), (125, 590), (160, 540), (210, 515), (270, 515), (330, 520), (400, 560), (470, 590), (540, 640), (610, 690), (660, 715), (740, 720), (830, 752), (885, 742), (960, 760), (1045, 790), (1110, 768), (1170, 757), (1275, 795), (1340, 740), (1450, 690), (1560, 625), (1640, 590), (1690, 540), (1730, 535), (1790, 560), (1850, 595), (1905, 590), (1960, 540), (2016, 545))),
+        shade=((0, 692, 600, 730), (600, 712, 860, 765), (880, 640, 1000, 720), (990, 572, 1240, 720), (1426, 636, 1620, 702), (1636, 616, 1762, 650)),
         edge=((-22, 21), (-13, 19), (-9, 16.6), (-4, 17.6), (-1, 18.2), (2, 20.5), (5, 23), (10, 25), (22, 27)),
         knolls=((7.0, 19.5, 1.35, 4.2, 4.5), (14, 20, 1.3, 5, 6), (-2.9, 15.6, 0.3, 1.8, 2.5), (-12, 15, 0.4, 5, 4)),
         way=((-2.6, 3.0), (-1.7, 4.4), (-0.8, 6.0), (-0.1, 7.8), (0.26, 9.8), (0.2, 12), (-0.35, 14.2), (-1.5, 16.4), (-3.2, 18.6)), tracks=(0,),
@@ -212,6 +215,18 @@ def far_land(behind, folder):
     return laid.clip(0, 255), 1 - lay(np.float32(hills), cv2.INTER_LINEAR)
 
 
+def grass_in_shade(picture, boxes):
+    """Blue-green on the ground becomes the green of grass, as light as it was; wood, stone and what is green already stay. Without it a shadow looks like a pond as soon as the grass is straw."""
+    inside = np.zeros((HIGH, WIDE), np.float32)
+    for left, top, right, low in boxes:
+        inside[top:low, left:right] = 1
+    red, green, blue = np.moveaxis(picture, -1, 0) / np.maximum(picture[..., 1:2], 1).transpose(2, 0, 1)
+    blueish = step(0.04, 0.11, green - red) * step(0.01, 0.06, green - blue) * (1 - step(0.3, 0.42, green - blue))
+    much = (soft(inside, 3) * soft(blueish, 0.7))[..., None]
+    light = (picture @ np.float32((0.3, 0.59, 0.11)))[..., None]
+    return picture * (1 - much) + light * (SHADED[0] + (SHADED[1] - SHADED[0]) * step(110, 180, light)) * much
+
+
 def meadow_of(name, folder, bare, quick):
     meadow, chance = MEADOWS[name], Chance(MEADOWS[name]['seed'])
     land = land_of(meadow, chance)
@@ -224,7 +239,7 @@ def meadow_of(name, folder, bare, quick):
     top = np.argmax(land.ground, 0)
     over = np.clip(soft(np.float32(top)[None], 40)[0] - np.arange(HIGH)[:, None], 0, None)          # px over the edge of the land
     mist = (0.42 * np.exp(-over / 55) * (1 - sky))[..., None]
-    behind = behind * (1 - mist) + MIST * mist
+    behind = grass_in_shade(behind * (1 - mist) + MIST * mist, meadow.get('shade', ()))
     seen = soft(np.float32(land.ground), 0.7)[..., None]
     rgb = behind * (1 - seen) + rgb * seen
     rgb, leaves = grown(land, rgb, plan, inside, on, chance)
