@@ -36,7 +36,7 @@ test('far meadows turn white and keep their light and shade; sky, clouds and tru
 
 test('seen from above, grass and the tops of stones are white; their dark sides and the water stay', () => {
     const after = (...point) => { const points = [...point, 255]; groundPoint(points, 0); return points.slice(0, 3); };
-    for (const point of [[120, 165, 100], [178, 170, 158], [172, 172, 182]]) assert.ok(Math.min(...after(...point)) > 180, `${point} -> ${after(...point)}`); // grass, a warm stone, a cool one
+    for (const point of [[120, 165, 100], [178, 170, 158], [156, 147, 132], [172, 172, 182]]) assert.ok(Math.min(...after(...point)) > 180, `${point} -> ${after(...point)}`); // grass, a warm stone, a browner one beside it, a cool one
     for (const point of [[96, 88, 80], [95, 150, 172], [70, 115, 140]]) assert.deepEqual(after(...point), point);
 });
 

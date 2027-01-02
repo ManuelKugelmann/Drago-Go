@@ -53,7 +53,7 @@ export function vistaPoint(points, i, down) {
     for (let c = 0; c < 3; c++) points[i + c] += (own[c] - points[i + c]) * sky;
 }
 
-const LIT = [0.5, 0.66]; // how bright a stone is where snow begins to lie on it, and where it lies wholly: its top is bright, its sides are dark
+const LIT = [0.44, 0.58]; // how bright a stone is where snow begins to lie on it, and where it lies wholly: its top is bright, its sides are dark
 /** The same for ground seen straight from above: grass is white, and snow lies on the tops of the stones; water stays. */
 export function groundPoint(points, i) {
     const [red, green, blue] = [points[i], points[i + 1], points[i + 2]], stone = share(-24, -14, red - blue) * share(-9, -3, red - green) * share(26, 16, red - green);
