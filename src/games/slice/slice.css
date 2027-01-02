@@ -23,5 +23,5 @@
 
 /* a phone held sideways: the four lamps lie beside the words, the strip is too low for a row under them */
 @container game (min-width: 560px) and (max-height: 480px) {
-    .game-strips.game-counts:has(.slice) { --count-high: 0px; --count-wide: 60px; --count-side: 68px; --count-foot: auto; }
+    .game-strips.game-counts:has(.slice) { --count-high: 0px; --count-wide: 60px; --count-side: 78px; --count-foot: auto; }
 }

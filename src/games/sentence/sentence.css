@@ -209,8 +209,8 @@
 }
 /* A window wider than high and wider than a phone: the lamps lie beside the words, at the bubble's right end, so the bubble is no higher over the dragon's head. */
 @container game (min-aspect-ratio: 1 / 1) and (min-width: 521px) {
-    .game.game-counts:has(.sentence) { --count-high: 0px; --count-wide: 116px; --count-side: 124px; --count-foot: auto; }
-    .game.game-counts:has(.sentence) > .game-head { max-width: calc(min(300px, 40 * var(--vw)) + 132px); }
+    .game.game-counts:has(.sentence) { --count-high: 0px; --count-wide: 116px; --count-side: 134px; --count-foot: auto; }
+    .game.game-counts:has(.sentence) > .game-head { max-width: calc(min(300px, 40 * var(--vw)) + 142px); }
     .game .game-count .lights.sentence-dots { --lamp: 12px; }
 }
 @container game (min-aspect-ratio: 1 / 1) and (max-width: 520px) and (min-height: 370px) {
