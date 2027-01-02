@@ -85,15 +85,15 @@
     .world-wishes .world-wish { min-height: 88px; background-position: 50% 50px; font-size: 15px; }
     .world-wish svg { height: 60px; }
 }
-/* a small phone on its side: beside the dragon four things in a row would be too narrow for a finger and for their words, so they lie two and two */
-@media (max-height: 480px) and (max-width: 700px) {
+/* a phone on its side: beside the dragon four things in a row would be too narrow for a finger and for their words, so they lie two and two */
+@media (max-height: 480px) and (max-width: 860px) {
     .world-low > .world-wishes { flex-wrap: wrap; justify-content: flex-end; gap: 2px 6px; }
     .world-low > .world-wishes.at-bed { justify-content: center; }
     .world-low > .world-wishes .world-wish { flex: 0 0 calc(50% - 3px); min-height: 78px; margin-top: 0; background-position: 50% 42px; font-size: 14px; }
     .world-low > .world-wishes .world-wish svg { height: 50px; }
 }
-/* any other phone on its side: the chest and the gaps give their room to the things and their words */
-@media (max-height: 480px) and (min-width: 700.1px) {
+/* a wide phone on its side: the chest and the gaps give their room to the things and their words */
+@media (max-height: 480px) and (min-width: 860.1px) {
     .world-low > .world-wishes { gap: 4px; }
     .world-low > .world-wishes .world-other { flex: 0 0 56px; }
 }
