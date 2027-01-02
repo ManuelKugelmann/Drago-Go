@@ -60,15 +60,23 @@ export const PIECES = {
     ladder: { name: 'Leiter', price: { wood: 1 }, open: true }, // open: a dragon walks through it, and it is no ground
     lamp: { name: 'Kristalllampe', price: { crystal: 1 }, open: true, glows: 2.6 }, // glows: so many cells far it shines in the evening and at night
 };
+/**
+ * Beams from point to point, beside what is built in cells (land/beams.js): one runs from the middle of one cell's floor to the middle of another's.
+ * price: as the row of things shows it: a piece of wood for every `each` cells that were begun; most: cells one is long at the most; wide: cells it is thick.
+ * Whether all that hangs together holds is tried out (games/builder/truss.js): settle: seconds under its own weight and the dragon's; sag: cells a joint may give way and still hold.
+ * grip: so far from the middle of a cell the shovel taps a beam may lie and is taken, cells. asks: from which class on the dragon asks each of its sums (land/beam-sums.js), from: pieces of wood from which one is asked about.
+ */
+export const BEAMS = { name: 'Balken', price: { wood: 1 }, most: 6, each: 2, wide: 0.2, settle: 2, sag: 0.12, grip: 0.75, asks: { wood: 2, rest: 3, slant: 9 }, from: 2 };
 export const HELD = ['hand', 'shovel']; // always in the row at the lower edge, first
 /** What else lies in the row, a page at a time: pieces of PIECES and the garden's things (data/landThings.js). The last place of the row turns the page. */
 export const HELD_PAGES = [
     ['earth', 'stone', 'plank', 'thatch', 'ladder'],
+    ['beam', 'bridge'],
     ['lamp', 'lantern', 'bench', 'basket', 'nest'],
     ['flowers', 'bush', 'berrybush', 'reeds', 'tree'],
-    ['fence', 'arch', 'fountain', 'flag', 'house'], ['bridge'],
+    ['fence', 'arch', 'fountain', 'flag', 'house'],
 ];
-export const HELD_NAMES = { hand: 'Handschuh: das Land verschieben', spyglass: 'Fernrohr: das Land von weitem ansehen', shovel: 'Schaufel: graben und abbauen', turn: 'Blättern: andere Dinge' };
+export const HELD_NAMES = { hand: 'Handschuh: das Land verschieben', spyglass: 'Fernrohr: das Land von weitem ansehen', shovel: 'Schaufel: graben und abbauen', beam: 'Balken: von Punkt zu Punkt ziehen', turn: 'Blättern: andere Dinge' };
 /** The step back that only shows: the glove's place holds a spyglass too. near: how large the land is seen with it; ms: the flight there and back;
  *  pinch: two fingers that come so much nearer to one another (or as much apart) do the same. Seen from far there is always land in the window:
  *  lawn: the lawn's level lies no lower than this share of the free height (down to the row of things); rock: the rock nobody digs fills no more than this share of it. */
@@ -158,4 +166,17 @@ export const LAND_WORDS = {
     loose: 'Das hängt in der Luft. Fang am Boden an!',
     stands: 'Darauf steht noch etwas.',
     deep: 'Tiefer geht es nicht.',
+};
+/** Why a beam cannot lie where the child drew it (land/beams.js), and what the dragon asks about one (land/beam-sums.js). */
+export const BEAM_WORDS = {
+    drag: 'Zieh den Balken von einem Punkt zum anderen.',
+    far: 'So lang ist kein Balken.',
+    twice: 'Da liegt schon ein Balken.',
+    through: 'Da ist etwas im Weg.',
+    loose: 'Ein Balken braucht Halt: am Boden, auf einer Mauer oder an einem Balken.',
+    falls: 'Das hält nicht. Stütz es ab!',
+    sums: {
+        wood: ({ long, each }) => `Der Balken wird ${long} lang. Ein Holz reicht für ${each}. Wie viel Holz brauchst du?`,
+        slant: ({ across, up }) => `Der Balken geht ${across} zur Seite und ${up} nach oben. Wie lang wird er?`,
+    },
 };

@@ -87,7 +87,7 @@ test('lumps: three to eight cells in one piece, under the lawn, never touching a
 test('what the child changes is all that is kept, and a broken store does no harm', () => {
     const ground = createGround(777);
     let land = validLand(null, 777);
-    assert.deepEqual(land, { seed: 777, cells: {}, dug: {}, hits: {}, things: [] });
+    assert.deepEqual(land, { seed: 777, cells: {}, dug: {}, hits: {}, things: [], beams: [] });
     const lawn = ground.lawnAt(40);
     land = withCell(ground, land, 40, lawn, 'air');
     assert.equal(cellAt(ground, land, 40, lawn).kind, 'air');
@@ -101,7 +101,7 @@ test('what the child changes is all that is kept, and a broken store does no har
     land = withCell(ground, land, 40, lawn, 'earth');
     assert.deepEqual(land.cells, {}, 'earth filled back where earth was is not kept');
     const broken = validLand({ seed: 'x', cells: { a: { '1,1': 'stone' }, 0: { '99,1': 'stone', '3,2': 'gold', '4,-2': 'plank' }, 2: null }, hits: { '1,2': 2, x: 1, '3,3': -1 } }, 9);
-    assert.deepEqual(broken, { seed: 9, cells: { 0: { '4,-2': 'plank' } }, dug: {}, hits: { '1,2': 2 }, things: [] });
+    assert.deepEqual(broken, { seed: 9, cells: { 0: { '4,-2': 'plank' } }, dug: {}, hits: { '1,2': 2 }, things: [], beams: [] });
     assert.ok(isFree({ kind: 'air' }) && !isGround({ kind: 'air' }) && !isGround({ kind: 'ladder' }) && isGround({ kind: 'plank' }) && isGround({ kind: 'clay' }));
 });
 
@@ -178,7 +178,7 @@ test('every material of the purse can be spent on a piece, and every piece and m
     for (const kind of [...Object.keys(PIECES), 'deep', 'clay', 'back', 'lawn', ...LUMPS.kinds.map(({ look }) => look)]) assert.ok(LOOKS[kind]?.fill, kind);
     assert.deepEqual(HELD, ['hand', 'shovel']);
     assert.ok(HELD_PAGES.every((page) => page.length && page.length <= HELD_PAGES[0].length), 'no page holds more than the places of the row');
-    assert.deepEqual(HELD_PAGES.flat().sort(), [...Object.keys(PIECES), ...Object.keys(LAND_THINGS)].sort(), 'every piece and every garden thing lies in the row once');
+    assert.deepEqual(HELD_PAGES.flat().sort(), [...Object.keys(PIECES), ...Object.keys(LAND_THINGS), 'beam'].sort(), 'every piece, every garden thing and the beam lie in the row once');
 });
 
 test('the push that makes the land uneven is small, smooth and the same every time', () => {

@@ -3,7 +3,7 @@
 import { element } from '../base/dom.js';
 import { MATERIALS } from '../care/materials.js';
 import { materialPicture } from '../clear/material.js';
-import { HELD, HELD_NAMES, HELD_PAGES, PIECES } from '../data/land.js';
+import { BEAMS, HELD, HELD_NAMES, HELD_PAGES, PIECES } from '../data/land.js';
 import { LAND_THINGS } from '../data/landThings.js';
 import { smallThing } from './stood.js';
 import { drawTurn, pictureOf } from './things.js';
@@ -20,7 +20,7 @@ export function createHeld(host, chosen) {
     const node = element('div', 'land-held');
     const place = () => { const button = element('button', 'land-thing'); button.type = 'button'; node.append(button); return button; };
     const fixed = HELD.map(place), places = HELD_PAGES[0].map(place), turn = place(), leaf = element('canvas', '');
-    const priceOf = (name) => PIECES[name]?.price ?? LAND_THINGS[name]?.price ?? {};
+    const priceOf = (name) => PIECES[name]?.price ?? LAND_THINGS[name]?.price ?? (name === 'beam' ? BEAMS.price : {});
     let held = null, page = -1;
     node.setAttribute('role', 'toolbar');
 

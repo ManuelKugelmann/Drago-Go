@@ -1,6 +1,7 @@
 // The shovel cuts along the finger: a round blade that takes away what it goes over. The same stroke makes the same hole from whichever end it is drawn, in one go or in many steps:
 // a point remembers only how near the blade came. Lumps, the deep rock and the ground that bears something stay whole, with their own edges. Pure.
 import { DIG } from '../data/land.js';
+import { bearsBeam } from './beams.js';
 import { cellAt, dugIn, isGround, withCut } from './cells.js';
 import { NET, alike, openShare, remembered, written } from './field.js';
 import { bears } from './garden.js';
@@ -22,7 +23,7 @@ export function createShovel({ field, ground, soil, seed }) {
         return DIG.blade * (1 + DIG.uneven * ((one(0, 0) * (1 - across) + one(1, 0) * across) * (1 - down) + (one(0, 1) * (1 - across) + one(1, 1) * across) * down));
     }
     /** Whether the blade takes ground away there; false: it glides off; null: there is no ground. */
-    const gives = remembered((land, x, y) => { const cell = cellAt(ground, land, x, y); return soil(cell) ? !cell.lump && cell.kind !== 'deep' && !bears(land.things, x, y) : null; });
+    const gives = remembered((land, x, y) => { const cell = cellAt(ground, land, x, y); return soil(cell) ? !cell.lump && cell.kind !== 'deep' && !bears(land.things, x, y) && !bearsBeam(land.beams, x, y) : null; });
 
     /** The cells the blade reaches on the way from a to b. */
     function* reached(a, b) {

@@ -1,6 +1,7 @@
 // What a tap or a drag does in the land: which cells it covers, what comes away, what is set and what it costs, and the sum of a wall. Pure.
 import { LAND, LAND_WORDS, PIECES, SUM_FROM, SUM_KINDS, SUM_MOST } from '../data/land.js';
 import { MATERIALS, validMaterials } from '../care/materials.js';
+import { bearsBeam } from './beams.js';
 import { cellAt, isFree, isGround, withCell } from './cells.js';
 import { bears, pricesOf, thingAt, withoutThings } from './garden.js';
 
@@ -18,7 +19,7 @@ export function spanOf([ax, ay], [bx, by]) {
 /**
  * The shovel over these cells: earth and clay come away for nothing, what was built comes away and its price comes back whole.
  * Lumps stay (they come away by a right answer, as a whole), and so does the deep rock. A garden thing under it comes away whole, and its price comes back;
- * the ground that bears one stays.
+ * the ground that bears one stays, and so does what bears the end of a beam.
  * -> { takes: [[x, y]], things: the garden things that come away, back: materials, lump: the lump under the first cell, or null }
  */
 export function digPlan(ground, land, cells) {
@@ -32,7 +33,7 @@ export function digPlan(ground, land, cells) {
             continue;
         }
         const { kind, built, lump } = cellAt(ground, land, x, y);
-        if (lump || kind === 'air' || kind === 'deep' || bears(land.things, x, y)) continue;
+        if (lump || kind === 'air' || kind === 'deep' || bears(land.things, x, y) || bearsBeam(land.beams, x, y)) continue;
         takes.push([x, y]);
         if (built) for (const material of MATERIALS) back[material] += validMaterials(PIECES[kind].price)[material];
     }

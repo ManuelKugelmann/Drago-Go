@@ -1,9 +1,10 @@
 // Draws the land: what lies behind it (behind.js), the wall of earth that stays where something was dug away, the natural ground as clods (clods.js): one
 // outline round all cells of a material, rounded; what is built as stones on the net of cells (corners.js); all of it a little uneven (sway.js); then what
-// stands in single cells, the garden's things (stood.js), and what the finger is about to do. Canvas 2D: one path and one fill for a material.
+// stands in single cells, the beams from point to point (beam-drawn.js), the garden's things (stood.js), and what the finger is about to do. Canvas 2D: one path and one fill for a material.
 import { CELL_PX as CELL, DEPTH, LOOKS, LUMPS, PIECES } from '../data/land.js';
 import { fidelity } from '../fidelity.js';
 import { bladeOn } from '../kit/grass.js';
+import { drawBeam } from './beam-drawn.js';
 import { createBehind } from './behind.js';
 import { createBuilt } from './built/draw.js';
 import { cellAt, isGround, isSoil } from './cells.js';
@@ -50,7 +51,7 @@ const rgb = (colour) => `rgb(${colour.map(Math.round).join(' ')})`;
  * -> { paint(scene), cellOf(x, y): the cell under a point of the canvas, pointOf(x, y): the point of the land there, in cells, spotOf(x, y): where a point of the land is, px, footOf(x, y): where somebody's feet are
  *      who stands there, on the ground as it is drawn, floorOf(x, y): the same for who goes about, in a hole on its floor, leave() }
  * scene: { land, view: { x, y, near }: the point of the land in the middle of the window, in cells, and how large the land is seen (1, or less from far),
- *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top }, { things, not: garden things held over their places } (stood.js) or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }], digs: whether the shovel is at work: only the hole changes from picture to picture }
+ *          ghost: { cells, kind: 'dig' or a piece, wide, high, left, top }, { things, not: garden things held over their places } (stood.js), { beam, meant } (beam-drawn.js) or null, frame: [x, y] of the cell the keys are at, or null, counts: [{ x, y, text }], digs: whether the shovel is at work: only the hole changes from picture to picture }
  */
 export function createPainter(canvas, { ground, field, seed, time, light, changed }) {
     const pen = canvas.getContext('2d'), push = swayOf(seed), clods = createClods(seed), knots = new Map(), grown = new Map();
@@ -378,6 +379,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
                 if (!painted.ladder(pen, first === y, spot)) drawLadder(pen, looks.ladder, spot);
             }
             for (const [x, y] of of.lamp) { const spot = (u, v) => spotOf(x + u, y + v); if (!painted.lamp(pen, spot)) drawLamp(pen, looks.lamp, spot); }
+            for (const beam of land.beams) drawBeam(pen, beam, spotOf, looks.plank);
             stood.draw(pen, land.things, footOf, { wide, high });
             if (time !== 'day') {
                 for (const [x, y] of of.lamp) glow(pen, looks.lamp.glow, spotOf(x + 0.5, y + 0.45), PIECES.lamp.glows * CELL);
@@ -391,7 +393,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
                 if (isLawn(column, row)) drawTurf(pen, { looks, seed, at: [spotOf(lip.x, row)[0], footOf(beside, row)[1]], lip });
             }
         }
-        const layers = [under, whole, over], still = digs && sheets.steady([land.cells, land.hits, land.things, left, top, near, canvas.width, canvas.height, pictures]);
+        const layers = [under, whole, over], still = digs && sheets.steady([land.cells, land.hits, land.things, land.beams, left, top, near, canvas.width, canvas.height, pictures]);
         if (still) sheets.make(layers); else if (!digs) sheets.drop();
         const lay = (n) => (still ? sheets.lay(n) : layers[n]());
         lay(0);
@@ -412,6 +414,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
 
         if (ghost?.things) stood.held(pen, ghost, footOf, { wide, high });
         if (ghost?.cells) showGhost(ghost, at);
+        if (ghost?.beam) drawBeam(pen, ghost.beam, spotOf, looks.plank, ghost.meant);
         if (frame) {
             pen.beginPath();
             frameOf(...frame, 0.03);

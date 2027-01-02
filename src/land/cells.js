@@ -2,10 +2,11 @@
 // Stored under the key `land` as { seed, cells: { [chunk]: { 'x,y': kind } }, hits: { [lump id]: right answers so far } }: only what differs from the
 // land as the seed makes it (ground.js). kind: 'air' (dug away) or a piece of PIECES (data/land.js). x in a chunk counts from the chunk's first column.
 // dug: { [chunk]: { 'x,y': its points } }: the cells the shovel cut through, as field.js writes them; without that a cell that is gone has the shape of its clod.
-// things: the garden's things that stand in it (room.js).
+// things: the garden's things that stand in it (room.js). beams: what runs from point to point (joints.js).
 import { DIG, LAND, PIECES } from '../data/land.js';
 import { RUBBLE } from '../data/rubble.js';
 import { strike } from '../clear/heap.js';
+import { validBeams } from './joints.js';
 import { validThings } from './room.js';
 
 const STORED = ['air', ...Object.keys(PIECES)];
@@ -22,7 +23,7 @@ export function validLand(value, seed) {
     }));
     const cells = chunks(value?.cells, (kind) => STORED.includes(kind)), dug = chunks(value?.dug, (cut) => typeof cut === 'string' && CUT.test(cut));
     for (const [id, count] of Object.entries(value?.hits ?? {})) if (/^-?\d+,-?\d+$/.test(id) && whole(count) && count > 0) hits[id] = count;
-    return { seed: whole(value?.seed) ? value.seed : seed, cells, dug, hits, things: validThings(value?.things) };
+    return { seed: whole(value?.seed) ? value.seed : seed, cells, dug, hits, things: validThings(value?.things), beams: validBeams(value?.beams) };
 }
 
 /** Whether a lump has come away. */

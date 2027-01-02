@@ -2,6 +2,7 @@
 // spot(u, v): where a point of the cell is on the canvas, u and v from 0 to 1.
 import { artPath } from '../art.js';
 import { LOOKS, PICTURES, PIECES } from '../data/land.js';
+import { drawTimber } from './beam-drawn.js';
 import { drawPiece } from './built/small.js';
 
 function line(pen, spot, points) {
@@ -132,6 +133,7 @@ export function pictureOf(name, size = 44) {
     else if (name === 'shovel') shovel(pen, spot);
     else if (name === 'ladder') drawLadder(pen, LOOKS.ladder, (u, v) => spot(0.14 + u * 0.72, 0.06 + v * 0.88));
     else if (name === 'lamp') drawLamp(pen, LOOKS.lamp, (u, v) => spot(0.1 + u * 0.8, 0.04 + v * 0.9));
+    else if (name === 'beam') drawTimber(pen, spot(0.2, 0.78), spot(0.8, 0.24), size * 0.2, LOOKS.plank);
     else if (PIECES[name]) drawPiece(pen, name, null, size);
     const art = PICTURES[name] ?? LOOKS[name]?.tile?.art;
     if (!art) return canvas;

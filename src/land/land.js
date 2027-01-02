@@ -1,6 +1,6 @@
 // "Drachenland": the endless land behind the garden, the earth cut open and seen from the side. The child digs and builds freely with what it holds.
 // Earth and clay come away at a tap; rock, roots and crystal in lumps by right answers (clear/ask.js), all of a lump at once; a wall is a sum.
-// The garden's things stand in it wherever the child likes, in their true size (garden.js, data/landThings.js).
+// The garden's things stand in it wherever the child likes, in their true size (garden.js, data/landThings.js). Beams run from point to point and lie where they hold (beams.js).
 // Rules: ground.js, cells.js, build.js. The picture: paint.js. What it costs comes out of the one purse (care/materials.js) and comes back whole.
 import './land.css';
 import { topScreenLately } from '../back.js';
@@ -9,7 +9,7 @@ import { calm } from '../calm.js';
 import { MATERIALS, enough, gather, spend, validMaterials } from '../care/materials.js';
 import { createAsk } from '../clear/ask.js';
 import { createPurse } from '../clear/purse.js';
-import { CELL_PX as CELL, FAR, HELD, LAND, LAND_WORDS, PIECES, SEEN_IN, SUM_GRADE } from '../data/land.js';
+import { BEAM_WORDS, CELL_PX as CELL, FAR, HELD, LAND, LAND_WORDS, PIECES, SEEN_IN, SUM_GRADE } from '../data/land.js';
 import { CANNOT, LAND_THINGS } from '../data/landThings.js';
 import { LIGHTS } from '../data/light.js';
 import { emit } from '../events.js';
@@ -24,6 +24,8 @@ import { darkNow } from '../sunset.js';
 import { hangLights } from '../parallax/light.js';
 import { asSignpost, lightSigns, titleSign } from '../signpost.js';
 import { load, update } from '../storage/storage.js';
+import { beamQuestion } from './beam-sums.js';
+import { beamNear, beamPlan, beamRise, withBeam, withoutBeam } from './beams.js';
 import { afterBuild, buildPlan, digPlan, nextKind, spanOf, sumOf, sumQuestion } from './build.js';
 import { createShovel } from './carve.js';
 import { cellAt, hitLump, isGround, isSoil, lumpGone, validLand } from './cells.js';
@@ -83,13 +85,13 @@ export async function openLand({ friend, grade }) {
         const grow = () => { view.grow = landGrowth(window.innerWidth, window.innerHeight); screen.style.setProperty('--grow', view.grow); screen.style.setProperty('--row', 'currentCSSZoom' in screen ? view.grow : 1); }; // the row grows by css zoom: only where its box is then measured on the glass
         grow();
         const painter = createPainter(canvas, { ground, field, seed: land.seed, time, light, changed: () => show() });
-        const companion = createCompanion(screen, goes, { what: (x, y) => walkerSees(ground, land, x, y, field), rise: (x, y) => deckRise(land.things, x, y), spotOf: painter.floorOf, nearOf: () => view.near * view.grow, far: () => view.near < 1, start: { x: START, y: ground.lawnAt(START) - 1 },
+        const companion = createCompanion(screen, goes, { what: (x, y) => walkerSees(ground, land, x, y, field), rise: (x, y) => deckRise(land.things, x, y) || beamRise(land.beams, x, y), spotOf: painter.floorOf, nearOf: () => view.near * view.grow, far: () => view.near < 1, start: { x: START, y: ground.lawnAt(START) - 1 },
             seenIn: (x, y) => (y >= ground.lawnAt(x) ? { name: SEEN_IN.below, much: 1 } : { name: SEEN_IN.above, much: light.thrown }) });
         const purse = createPurse({ host: screen, sign }), signs = () => sign.getBoundingClientRect(); // the name, and the purse under it
         purse.show(have);
         const price = createPrice(screen);
         let ghost = null, frame = null, anchor = null, counts = [], fresh = true, over = false, counting = false; // frame, anchor: the cell the keys are at, and where their drag began
-        let asked = null, lastKind = null, lastSum = null, sums = 0, quiet = 0, fade = 0, looks = 0; // asked: { id, lump }, { id, thing, plan, sum, kind } or { id, things, price, question, plan }
+        let asked = null, lastKind = null, lastSum = null, sums = 0, quiet = 0, fade = 0, looks = 0; // asked: { id, lump }, { id, thing, plan, sum, kind }, { id, things, price, question, plan } or { id, beam, price, question, plan }
         let stroke = null; // of the shovel, while the finger draws it (stroke.js)
         let hint = null, flight = null, place = null, before = null; // flight: { from, to, began } while the land steps back or comes near; place: { x, y } it comes near to, or null: its middle; before: what two fingers took out of the hand
 
@@ -172,6 +174,11 @@ export async function openLand({ friend, grade }) {
                     solved();
                     show();
                     return;
+                }
+                if (asked.beam) { // a beam lies whatever the answer was; after a wrong one the dragon says the sum
+                    const { beam, price, question } = asked;
+                    if (right) { companion.feel('happy'); solved(); } else { leaveAsk(); say(question.line); }
+                    return setBeam(beam, price);
                 }
                 if (asked.things) { // garden things: they stand whatever the answer was; after a wrong one the dragon says the sum
                     const { things, price, question } = asked;
@@ -304,13 +311,46 @@ export async function openLand({ friend, grade }) {
             ghost = { things: plan.things, not: [], price: null }; // they stay pale until the answer, without their price: it may be what is asked
             open({ id: `things ${sums++}`, things: plan.things, price: plan.price, question, plan: { sets: plan.things.flatMap(roomOf) } });
         }
+        /** A beam lies, and is paid. */
+        function setBeam(beam, price) {
+            ghost = null;
+            purseTo(spend(have, price));
+            land = withBeam(land, beam);
+            keep();
+            emit('land:set');
+            comes([beam.a, beam.b]);
+            show();
+        }
+        /** A beam from the cell where the finger came down to the one where it was lifted: it lies if it holds. One that takes several pieces of wood is a sum the dragon asks for. */
+        function raise(from, to) {
+            const { beam, price, why } = beamPlan(ground, land, from, to);
+            if (why) return say(BEAM_WORDS[why]);
+            if (!enough(have, price)) return say(LAND_WORDS.poor);
+            const question = beamQuestion({ beam, have, grade }, lastSum, Math.random);
+            if (!question) return setBeam(beam, price);
+            lastSum = question.kind;
+            ghost = { beam, meant: 'set' }; // it stays pale until the answer
+            open({ id: `beam ${sums++}`, beam, price, question, plan: { sets: [beam.a, beam.b] } });
+        }
+        /** The shovel takes a beam down, and with it what then holds no longer: all the wood comes back. */
+        function lower(beam) {
+            const { land: next, gone, back } = withoutBeam(ground, land, beam);
+            land = next;
+            keep();
+            emit('land:dig');
+            purseTo(gather(have, back), back, gone[0].a);
+        }
+        const tapped = (cells) => (cells.length === 1 ? beamNear(land.beams, [cells[0][0] + 0.5, cells[0][1] + 0.5]) : null); // the beam a tap of the shovel means
         /** What the held thing would do over the cells between two cells, shown pale. */
         function preview(from, to) {
             const thing = held.at(), span = spanOf(from, to);
             leaveAsk();
             if (thing === 'shovel') {
-                const dug = digPlan(ground, land, span.cells), lump = span.cells.length === 1 && dug.lump;
-                ghost = { kind: 'dig', cells: lump ? lump.cells : [...dug.takes, ...dug.things.flatMap(roomOf)] };
+                const dug = digPlan(ground, land, span.cells), lump = span.cells.length === 1 && dug.lump, beam = tapped(span.cells);
+                ghost = beam ? { beam, meant: 'dig' } : { kind: 'dig', cells: lump ? lump.cells : [...dug.takes, ...dug.things.flatMap(roomOf)] };
+            } else if (thing === 'beam') {
+                const plan = beamPlan(ground, land, from, to, false); // whether it holds is tried out when the finger lets go
+                ghost = plan.beam ? { beam: plan.beam, meant: plan.why ? 'not' : 'set' } : null;
             } else if (LAND_THINGS[thing]) {
                 const plan = planOf(thing, from, to); // they go along with the finger, and their price beside them: of one, or of the bridge as long as it would be
                 const same = from[0] === to[0] && thingAt(land.things, ...to)?.kind === thing; // a tap would change that one's look
@@ -327,7 +367,7 @@ export async function openLand({ friend, grade }) {
             ghost = null;
             if (counting) return show();
             if (counts.length) counts = [];
-            if (thing === 'shovel') dig(cells); else if (PIECES[thing]) build(thing, cells); else if (LAND_THINGS[thing]) stand(thing, from, to);
+            if (thing === 'shovel') { const beam = tapped(cells); if (beam) lower(beam); else dig(cells); } else if (thing === 'beam') raise(from, to); else if (PIECES[thing]) build(thing, cells); else if (LAND_THINGS[thing]) stand(thing, from, to);
             show();
         }
         /** How far up and down the land may be moved: near, as far as can be built; from far, so that there is always land in the window. */
