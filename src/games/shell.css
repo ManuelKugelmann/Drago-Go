@@ -111,7 +111,7 @@
    The row (--count-high) is there from the start: the lower bubble of a game that shows the dragon itself is higher by it (--count-more), the
    other has the room. The row is the head's last part, drawn back over the bubble.
    Where a bubble must not be higher (a low window) a game lays the row beside the words instead, at the bubble's right end:
-   --count-high: 0px; --count-wide: the row's width; --count-side: that and 8 px; --count-foot: auto. Where the bubble is too narrow for the row
+   --count-high: 0px; --count-wide: the row's width; --count-side: that and 18 px (the row's margin and what the balloon may stand out); --count-foot: auto. Where the bubble is too narrow for the row
    it hangs under the whole head: --count-high: 0px; --count-wide: 100%; --count-foot: minus the row's height. */
 .game-count { display: none; }
 .game-counts { --count-high: 22px; --count-more: var(--count-high); --count-wide: calc(100% - 20px); }
