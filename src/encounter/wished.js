@@ -19,8 +19,11 @@ const BEYOND = 0.2, DEEP = 0.25; // a drawing reaches over its button by this sh
 
 const SMALLEST = 10; // px: letters are never written smaller for the row's sake (a single long word still is, by fitWords)
 const LOW = { ...SHORT, other: 56, gap: 4 }; // beside the dragon (encounter.css): the chest and the gaps are smaller, so that every thing stays wide enough for a finger
+// From this width on (the smallest phone on its side is 780 px wide) the words have room to stand apart: the chest is as wide as its word at 14 px
+// ("Anderes", 60 px), and the gaps are so wide that the longest word of a game beside it ("Geschichte", 80 px) stays 5 px away.
+const LOW_WIDE = { ...LOW, other: 60, gap: 9, width: 740 };
 const NARROW = { ...LOW, gap: 2, inset: 3, width: 300 }; // up to this width, as encounter.css lays them there
-const sizesFor = (width, height) => (isLow(width, height) ? LOW : width <= NARROW.width && height <= SHORT.below ? NARROW : width >= ROOMY.width && height >= ROOMY.height ? ROOMY : height <= SHORT.below ? SHORT : PLAIN);
+const sizesFor = (width, height) => (isLow(width, height) ? (width >= LOW_WIDE.width ? LOW_WIDE : LOW) : width <= NARROW.width && height <= SHORT.below ? NARROW : width >= ROOMY.width && height >= ROOMY.height ? ROOMY : height <= SHORT.below ? SHORT : PLAIN);
 
 /**
  * width, height: of the screen; feet: where the dragon's feet are (frame.y of frameFor). All px.

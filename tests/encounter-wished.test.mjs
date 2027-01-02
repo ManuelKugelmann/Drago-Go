@@ -33,6 +33,13 @@ test('the row lies under the dragon\'s feet, in a low window beside it, and nowh
     assert.match(css, /\.encounter\.encounter-low \.world-wishes \.world-other \{ flex: 0 0 56px; \}/);
     assert.match(css, /grid-template-rows: var\(--wished-words\) var\(--wished-picture\);/);
     assert.ok((tight.right - tight.left - 56 - 3 * 4) / 3 >= 48 && tight.picture >= 48, 'a finger finds each of them');
+    // on the smallest phone on its side two long words side by side read as two: measured at 14 px, "Geschichte" is 79.5 px wide and "Anderes" 60
+    assert.match(css, /@media \(min-width: 740px\) \{\s*\.encounter\.encounter-low \.world-wishes \{ gap: 9px; \}\s*\.encounter\.encounter-low \.world-wishes \.world-other \{ flex: 0 0 60px; \}/);
+    for (const [width, height] of [[740, 360], [780, 360], [800, 360], [915, 412]]) {
+        const wide = wishedRow({ width, height, feet: height - 14 }), thing = (wide.right - wide.left - 60 - 3 * 9) / 3;
+        assert.ok(thing >= 48 && (width < 780 || 9 - Math.max(0, (79.5 - thing) / 2) >= 5), `${width}x${height}: a thing is ${thing.toFixed(1)} px wide`);
+    }
+    assert.equal(wishedRow({ width: 780, height: 360, feet: 346 }).letters, 15);
     // and all their words are written at one size: the longest word of the task fills its line, three lines have room over the things
     assert.match(css, /font-size: var\(--wished-letters\);/);
     assert.match(css, /padding: 0 3px;/, 'two planks side by side never touch');
