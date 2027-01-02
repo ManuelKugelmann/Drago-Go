@@ -84,7 +84,7 @@
 /* the first-play ring: the field does not grow over the glass. The ring is a thing of its own whose opacity moves, which is the
    graphics card's work; the colour of an outline would be painted anew by the page with every picture. */
 .game .double-board.game-point { outline: none; box-shadow: none; animation: none; }
-.double-board.game-point::after { content: ''; position: absolute; inset: 0; border: 3px solid #fff4dc; border-radius: 9%; box-shadow: 0 0 0 1.5px #26150c, inset 0 0 0 1.5px #26150c; pointer-events: none; animation: double-open 1.1s ease-in-out infinite alternate; }
+.double-board.game-point::after { content: ''; position: absolute; inset: 0; border: 3px solid #fff4dc; border-radius: 9%; box-shadow: 0 0 0 1.5px #26150c, inset 0 0 0 1.5px #26150c; pointer-events: none; animation: double-open 1.1s steps(11, end) infinite alternate; }
 .double-balls { --out: calc(-1 * (var(--rim) + var(--gap) / 2)); position: absolute; inset: calc(var(--rim) + var(--gap) / 2); transform-style: preserve-3d; pointer-events: none; }
 /* the hour's colour on the field, in the painted field's own outline */
 .double-balls::before { content: ''; position: absolute; inset: var(--out); background: var(--dusk); -webkit-mask: url(/art/boards/snow-field.webp) center / 100% 100% no-repeat; mask: url(/art/boards/snow-field.webp) center / 100% 100% no-repeat; }
@@ -144,7 +144,7 @@
 .double-ball[data-tone="3"] { --snow: #d5d3ea; --ball: url(/art/kit/snow-3.webp); }
 .double-ball[data-tone="4"] { --snow: #f3e4ce; --ball: url(/art/kit/snow-4.webp); }
 .double-ball[data-tone="5"] { --snow: #f3dca5; --ball: url(/art/kit/snow-5.webp); }
-.double-ball.open::after { content: ''; position: absolute; inset: -3px; border: 3px solid var(--ring); border-radius: 50%; animation: double-open 0.9s ease-in-out infinite alternate; }
+.double-ball.open::after { content: ''; position: absolute; inset: -3px; border: 3px solid var(--ring); border-radius: 50%; animation: double-open 0.9s steps(9, end) infinite alternate; }
 .double-ball.new { animation: double-new 0.18s ease-out; }
 .double-ball.grown { animation: double-grown 0.22s ease-out; }
 .double-ball.melting { transition: opacity 1.2s, scale 1.2s; opacity: 0; scale: 0.4 0.4 0.4; }

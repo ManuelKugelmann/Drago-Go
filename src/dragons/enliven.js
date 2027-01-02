@@ -1,8 +1,9 @@
 // Dragons that stand in the page as still pictures (dragonImage) come alive where they stand: lively.js draws them, here their pictures are laid in the place of the still ones. All of them breathe, asleep or not.
 import { calm } from '../calm.js';
-import { ALIVE_GAP, BREATHES } from '../data/dragonsAlive.js';
+import { ALIVE_GAP, BREATH_STEP, BREATHES } from '../data/dragonsAlive.js';
 import { detail } from '../fidelity.js';
 import { createLoop } from '../loop.js';
+import { begunAt, breathOf } from './breath.js';
 import { createLively } from './lively.js';
 import { COMPACT, covered, LIVE, LIVE_ASPECT, SQUARE, stillPainted } from './painted/canvas.js';
 
@@ -28,12 +29,12 @@ export function layBroad(picture) {
     return broad;
 }
 
-/** A picture of it, still or not, gets a little taller and shorter, which costs next to nothing: it is not drawn anew for that. late: seconds after the one beside it; floor: where its feet are, share of its height */
+/** A picture of it, still or not, gets a little taller and shorter, in steps: it is not drawn anew for that, but the page is put together anew for each of them. late: seconds after the one beside it; floor: where its feet are, share of its height */
 export function breathe(picture, { late = 0, asleep = false, floor }) {
     if (calm()) return;
-    const { seconds, much } = BREATHES[asleep ? 'asleep' : 'awake'];
+    const step = BREATH_STEP[detail('scene')], { keys, duration } = breathOf(BREATHES[asleep ? 'asleep' : 'awake'], step);
     picture.style.transformOrigin = `50% ${floor * 100}%`;
-    picture.animate([{ transform: 'scaleY(1)' }, { transform: `scaleY(${1 + much})` }], { duration: seconds * 1000, delay: -late * 1000, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out', composite: 'add' });
+    picture.animate(keys, { duration, iterations: Infinity }).startTime = begunAt(document.timeline.currentTime ?? 0, late, step);
 }
 
 /**
