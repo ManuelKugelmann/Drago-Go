@@ -5,9 +5,11 @@ const HELD = '\u00a0'; // a space where no line ends
 const NAMES = '(?:€|%|°C|ct|[cdkm]?m|k?g|t|m?l|h|min|s|Uhr|Liter|[JKNVW])', UNIT = `(?=${NAMES}(?![\\p{L}\\d]))`, UNITS = new RegExp(`(\\d) ${UNIT}`, 'gu'), UNIT_FIRST = new RegExp(`^ ${UNIT}`, 'u');
 /** A unit stays with its number, and with the gap for one, in whose place a line is cut in two; a scale ("1 : 50") is one thing. */
 export const withUnits = (text) => text.replace(UNITS, `$1${HELD}`).replace(UNIT_FIRST, HELD).replace(/(?<![\d,.])1 : (?=\d)/g, `1${HELD}:${HELD}`);
-/** What is said with a number in it: "5 richtig", "6 von 8" and "12 Zügen" stay in one piece; a long word may go to the next line. A sign stays with what comes after it: a sum is cut in two before a sign only. */
+const SUM = /[^ ]+(?: [-+−·:=]\u00a0[^ ]+)+/g, SHORT = 18; // letters
+/** What is said with a number in it: "5 richtig", "6 von 8" and "12 Zügen" stay in one piece; a long word may go to the next line. A short sum stays whole, "4 + 3 = 7"; a longer one is cut in two before a sign only. */
 export const heldNumbers = (text) => withUnits(text).replace(/(\d) (?=\p{L}{2,10}(?!\p{L}))/gu, `$1${HELD}`).replace(/( |\u00a0)(von|mal) (?=\d)/g, `$1$2${HELD}`)
-    .replace(/([ \u00a0][-+−·:=]) (?=[\d(−√]|\p{L}(?!\p{L}))/gu, `$1${HELD}`);
+    .replace(/([ \u00a0][-+−·:=]) (?=[\d(−√]|\p{L}(?!\p{L}))/gu, `$1${HELD}`)
+    .replace(SUM, (sum) => (sum.replace(/[.,;:!?]+$/, '').length <= SHORT ? sum.replaceAll(' ', HELD) : sum));
 /** "14 €", "8-mal", "7-Eck", "1-€-Münze", "y-Wert", "f′(x)", a point "(3 | −2)" or "(−5|−5|−3)", "p = 0,25" and a short bracket of a sum, "(5x − 15)", stay in one piece. */
 const kept = (text) => withUnits(text).replace(/(\d)-(?=mal |Eck\b)/g, '$1\u2011').replace(/(\d)-€-/g, '$1\u2011€\u2011').replace(/(^|[^\p{L}\d])([nxyz])-(?=\p{Lu})/gu, '$1$2\u2011').replace(/f′(?=\()/g, 'f′\u2060').replace(/\|(?=[\u00a0−\d])/g, '|\u2060').replace(/(^|[^\p{L}\d])(\p{L}) = (?=−?\d)/gu, `$1$2${HELD}=${HELD}`).replace(/\([\dxp²³ +·:−]{3,12}\)/g, (bracket) => bracket.replaceAll(' ', HELD))
     .replace(/(\p{L}) ([-+·:−]) (?=\d)/gu, `$1 $2${HELD}`).replace(/(\d) (?=\p{Lu}\p{Ll}{2,11}(?!\p{L}))/gu, `$1${HELD}`);
