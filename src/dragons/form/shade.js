@@ -48,6 +48,7 @@ uniform vec3 armAt[3]; // its left arm as it was painted: shoulder, elbow, wrist
 uniform vec2 lifted; // how far the left and the right one are up
 float fromBone(vec3 p, vec3 a, vec3 b) { vec3 way = b - a; return distance(p, a + way * clamp(dot(p - a, way) / dot(way, way), 0., 1.)); }`}
 ${LIPS}${SMILED}${tongue ? TONGUE_PLACED : ''}
+// Only what has a place between its root, 0, and its tip, 1, comes after: a part of the skin (1.5, grown.js) stays on that, and the feathers of a wing (9, reshape.js) stay at their arm.
 // Whether a card of the sheet bends: no stone, horn or scale does. at: its column and its row there
 float limp(vec2 at) { float cell = at.x + at.y * ${CELLS}.; return ${STIFF.map((cell) => `step(.5, abs(cell - ${cell}.))`).join(' * ')}; }
 void main() {
@@ -70,7 +71,7 @@ void main() {
     vec3 objectNormal = normal, transformed = position + smiled(vAt) * moves_;
     ${outline ? '' : 'if (abs(rough - 2.) < .5) transformed.z *= 1. - .14 * smoothstep(.70, 1., roundSnout(vAt) / (mouthEnd.x * SHORT)); // towards its middle there, or the far corner is seen over its snout'}
 ${tongue ? '    if (abs(rough - 3.) < .5) transformed = tongued(vUv, objectNormal);\n' : ''}${outline ? '' : `#ifdef OWN
-    if (rough < -2.5) transformed += (hair.x * vec3(position.z, 0., -position.x) + vec3(0., hair.y, 0.)) * made.z * made.z * limp(floor(vUv * vec2(${CELLS}., ${ROWS}.)));
+    if (rough < -2.5 && made.z < 1.01) transformed += (hair.x * vec3(position.z, 0., -position.x) + vec3(0., hair.y, 0.)) * made.z * made.z * limp(floor(vUv * vec2(${CELLS}., ${ROWS}.)));
 #endif
 `}    #include <skinbase_vertex>
     #include <skinnormal_vertex>
