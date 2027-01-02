@@ -1,0 +1,1 @@
+var e=.16,t=.01;function n(t=e){let n=Math.abs(t-.16)<.03?e:Math.min(.95,Math.max(0,t)),r=Math.sin(n),i=Math.cos(n);return{towards:[0,r,i],up:[0,i,-r],sinks:Math.tan(n)/Math.tan(e),further:Math.cos(e)/i,lifts:.55*Math.max(0,n-e)}}export{t as n,n as r,e as t};
