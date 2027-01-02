@@ -124,7 +124,7 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
         soup(next) {
             const pot = cooking.pour(), bowls = guests.map(({ spot }, nth) => {
                 const bowl = element('div', `errand-bowl${nth < (guests.length - 1) / 2 ? '' : ' left'}`);
-                if (cooking.tone) bowl.style.setProperty('--soup', `color-mix(in srgb, ${cooking.tone} 82%, #000)`); // as dark as it was in the pot (things/pot-soup)
+                if (cooking.tone) bowl.style.setProperty('--soup', cooking.tone);
                 bowl.append(thingPicture('things/bowl'), element('i', ''));
                 spot.append(bowl);
                 const to = bowl.getBoundingClientRect(), from = `${pot.x + pot.width / 2 - to.x - to.width / 2}px ${pot.y - to.y}px`;
