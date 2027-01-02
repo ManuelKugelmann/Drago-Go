@@ -1,0 +1,1 @@
+import{jc as e}from"./index-BO-vdyN1.js";import{a as t,i as n}from"./quality-eiaZjSJa.js";var r={tooSlow:!1},i=3e3;function a(){let r=[],a=0,o=0,s=i,c=!1;return{add(i,l=!1){return!(i>0)||i>=2e3||e()?!1:s>0?(s-=i,!1):(r.push(i),(a+=Math.min(i,400))<2500||r.length<8||(o=c&&n(r)?2:(l?t(r,28.5):t(r))?o+1:0,r=[],a=0,o<2)?!1:(o=0,c=!0,!0))}}}export{r as n,a as t};
