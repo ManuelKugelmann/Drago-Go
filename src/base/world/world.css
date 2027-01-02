@@ -1,6 +1,7 @@
 /* A cavern of the home, as large as the window. Everything but the picture waits until the camera has come to rest. */
 .world { position: absolute; inset: 0; z-index: 3; overflow: hidden; touch-action: none; background: #1d1512; color: #3a2418; opacity: 0; transition: opacity 0.3s; }
 .world-seen { opacity: 1; }
+.world:not(.world-seen) { pointer-events: none; } /* while it fades the home is seen already, and a finger means that */
 .base-inside > .base-world { visibility: hidden; } /* the cavern covers it */
 .base-inside > .base-world *, .base-inside > .base-world *::before, .base-inside > .base-world *::after { animation-play-state: paused !important; }
 .world-stage { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }

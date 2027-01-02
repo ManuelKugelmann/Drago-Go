@@ -150,6 +150,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
         let staying = new Map(); // friend id -> cavern: while the child is there nobody moves out of it
         let chosen = null, partner = null; // the dragon that has come to the child: its id, and world/partner.js, or ledge.js where no world can be drawn
         let wantsOut = false; // the child asked to go back while something was going on
+        let returns = false, meant = null; // the view is on its way out of a cavern, and where the child has asked to go meanwhile
         let dark = 0; // of darkNow()
         let crystals = keepsakes(adventureAtOpen, LEVELS); // the glitter crystals found in the adventures
         let doneToday = []; // what there is to do today: which of it is done
@@ -221,7 +222,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             return { friend: resident.friend, resident, needs: rests ? [] : [hungry && 'food', late === 'tired' ? 'energy' : slate && 'learning'].filter(Boolean), resting, asleep: rests, gone: id === gone, look: `${rests ? 'asleep' : isTired(resident) ? late : resident.mood}/${resident.level}/${resident.friend.fed}` };
         };
 
-        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => openRoom(room), onWay: (id) => takeWay(id), onDragon: (id) => { tell(''); learnt('tap'); if (id === ahead?.friend) follow(); else if (id === FIELD) goOut(visitFarm); else if (id === SHOP) shop(); else if (id === GOALS) openToday(); else if (id === EGG) openRoom(roomOf(EGG_PLACE.room)); else if (id === gone) tell(goneLine()); else call(id); }, onMoved: () => { learnt('move'); leanFront(); } });
+        const hollow = createHollow({ host: screen, optionsOf: lookOf, onOpen: (room) => andThen(() => openRoom(room)), onWay: (id) => andThen(() => takeWay(id)), onDragon: (id) => andThen(() => { tell(''); learnt('tap'); if (id === ahead?.friend) follow(); else if (id === FIELD) goOut(visitFarm); else if (id === SHOP) shop(); else if (id === GOALS) openToday(); else if (id === EGG) openRoom(roomOf(EGG_PLACE.room)); else if (id === gone) tell(goneLine()); else call(id); }), onMoved: () => { learnt('move'); leanFront(); } });
         screen.prepend(hollow.node);
 
         const workOf = (room) => DISCOVERIES.find((one) => one.room === room.id), mayWork = (work) => isOpen(home, work.id) && (!work.shown || known.includes(work.id));
@@ -550,7 +551,16 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             busy = true;
             leaveStones();
             try { await act(); } finally { busy = false; }
-            if (wantsOut) stepBack();
+            if (wantsOut) { stepBack(); return; }
+            const go = meant;
+            meant = null;
+            go?.();
+        }
+        /** What is tapped while the view still comes out of a cavern counts: it goes there as soon as it is out. */
+        function andThen(go) {
+            if (!returns) { go(); return; }
+            meant = go;
+            wantsOut = false;
         }
 
         /** The camera flies into the cavern. -> whether its world can be drawn */
@@ -618,9 +628,14 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
         // One step back: from the dragon to its cavern, from there to the overview, from there to the map. Asked for while something is going on, it waits until that is over.
         function stepBack() {
             wantsOut = busy;
+            meant = null;
             if (busy) return;
             if (partner) once(sendBack);
-            else if (cavern) once(async () => { await leaveCavern(); await showHow(); });
+            else if (cavern) once(async () => {
+                returns = true;
+                try { await leaveCavern(); } finally { returns = false; }
+                if (!meant) await showHow();
+            });
             else leave();
         }
         async function sendBack() {
