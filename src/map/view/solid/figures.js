@@ -253,6 +253,8 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
         },
         /** The dragons in the scene: [{ x, y, seen: it is on the screen }]. Trees and houses may cover them: they hide there. */
         dragons: () => [...all].filter((one) => one.kind === 'dragon' && one.mesh && !one.leaves),
+        /** Whether this is the button of a dragon in reach. */
+        inReach: (element) => [...all].some((one) => one.element === element && one.kind === 'dragon' && one.near),
         /** Before each picture: the dragons breathe, walk and hop, and the buttons follow. pixels(distance) -> CSS px per metre. share: how much of their size they have now (lessNear in scale.js). */
         update(seconds, camera, above, screen, pixels, share) {
             const dt = Math.min(0.2, Math.max(0, seconds - last));
