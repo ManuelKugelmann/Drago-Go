@@ -1,0 +1,1 @@
+function e(e,t,n,r){let i=e.slice(0,Math.max(r,n-t.length));return[...i,...t.slice(0,n-i.length)]}export{e as t};

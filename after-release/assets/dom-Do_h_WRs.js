@@ -1,0 +1,1 @@
+function e(e,t,n){let r=document.createElement(e);return r.className=t,n!=null&&(r.textContent=n),r}export{e as t};
