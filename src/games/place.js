@@ -6,8 +6,8 @@ import { AMBIENT } from '../data/ambient.js';
 import { BOOK_LANDS } from '../data/bookLands.js';
 import { GORGE } from '../data/gorge.js';
 import { PLACES } from '../data/meetings.js';
+import { inSnow } from '../encounter/bare-snow.js';
 import { pictures } from '../kit/appear.js';
-import { addressIn } from '../kit/snowy.js';
 import { SUMMERLY, isWinter } from '../kit/winter.js';
 import { skyInside } from '../map/outdoors.js';
 import { sunIn } from '../parallax/valleySun.js';
@@ -94,7 +94,7 @@ export function hangPainting(host, art, still, magic = 0) {
         shown = [hung, next.near].filter(Boolean);
         ready = pictures(shown);
         const snowed = isWinter(skyInside()) ? snowedOf(next) : null;
-        if (snowed) ready = inTime(Promise.all([snowed.art, snowed.near].map((layer) => layer && addressIn(layer, snowed.how))).then(async ([behind, near]) => {
+        if (snowed) ready = inTime(Promise.all([snowed.art, snowed.near].map((layer) => layer && inSnow(layer, snowed.how))).then(async ([behind, near]) => {
             await Promise.all([behind, near].map((src) => src && Object.assign(new Image(), { src }).decode()));
             return () => { if (hung !== next.art) return; host.style.setProperty('--art', `url("${behind}")`); host.style.setProperty('--art-near', near ? `url("${near}")` : 'none'); };
         })).then((lay) => lay?.()).catch(() => {});

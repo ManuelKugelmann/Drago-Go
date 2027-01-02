@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
+import { FORK_MEADOW } from '../src/data/forkMeadow.js';
+import { BARE, PICKED } from '../src/data/meetings.js';
 import { WINTER_GAMES } from '../src/data/winterGames.js';
 import { GAMES } from '../src/games/games.js';
 import { winterLight } from '../src/kit/winter.js';
@@ -23,6 +25,11 @@ test('every picture that is white in winter is there, and land has its form', ()
             if (how === 'land') assert.ok(there(`${art}-shape`), art);
         }
     }
+});
+
+test('no flowers stand in the snow: what is painted with blossoms has something to lie over them', () => {
+    const lake = ['encounter-water', 'deep/water-wide-behind'].map((art) => snowedOf({ art }));
+    for (const art of [FORK_MEADOW.upright.art, FORK_MEADOW.across.art, lake[0].near, lake[1].art]) assert.ok(BARE.includes(art) || PICKED[art], art);
 });
 
 test('all games lie in the hollow world: snow from outside does not get in there', () => {

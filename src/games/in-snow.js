@@ -1,19 +1,22 @@
 // The games in the land of the ice dragons (map/outdoors.js): their place is white there. Each picture is worked out once (kit/snowy.js), best before the game is opened: a game never waits for it.
 import { artPath } from '../art.js';
 import { WINTER_GAMES } from '../data/winterGames.js';
+import { inSnow } from '../encounter/bare-snow.js';
 import { copyOf, snowOn } from '../kit/snow.js';
-import { addressIn, madeOf, snowyAddress } from '../kit/snowy.js';
+import { madeOf, snowyAddress } from '../kit/snowy.js';
 import { isWinter, snowPoint } from '../kit/winter.js';
 import { skyInside } from '../map/outdoors.js';
 import { paintingFor, snowedOf } from './place.js';
 
 const loaded = async (src) => { const image = Object.assign(new Image(), { src }); await image.decode(); return image; };
 
+const THICK = 0.05; // of its length: so high at most is the snow on a wall, however high its stones are
 /** The crown of a wall, a band that goes on and on: a cap of snow, here thicker and there thinner, that meets itself at the ends. */
 function capped(picture) {
-    const { canvas, ctx, width, height, all } = copyOf(picture), round = (2 * Math.PI) / width;
+    const { canvas, ctx, width, height, all } = copyOf(picture), round = (2 * Math.PI) / width, thick = Math.min(height, width * THICK);
+    const over = all.data.findIndex((value, i) => i % 4 === 3 && value > 128), first = Math.floor(over / 4 / width); // the row where its highest stone begins
     for (let x = 0; x < width; x++) {
-        const deep = height * (0.56 + 0.13 * Math.sin(x * round * 7) + 0.09 * Math.sin(x * round * 17 + 2));
+        const deep = first + thick * (0.56 + 0.13 * Math.sin(x * round * 7) + 0.09 * Math.sin(x * round * 17 + 2));
         for (let y = 0; y < deep; y++) if (all.data[(y * width + x) * 4 + 3]) snowPoint(all.data, (y * width + x) * 4, -1, Math.min(1, (deep - y) / 3));
     }
     ctx.putImageData(all, 0, 0);
@@ -41,7 +44,7 @@ function swept(picture, art) {
 }
 /** cap, swept: see above; straw: grass at a foot, dry, with snow on its blades and round them; all others are of kit/snowy.js */
 const HERE = { cap: capped, swept, straw: (picture) => snowOn(picture, true, true) };
-const address = (art, how) => (HERE[how] ? snowyAddress(`${how} ${art}`, () => madeOf(art, (picture) => HERE[how](picture, art)), artPath(art)) : addressIn(art, how));
+const address = (art, how) => (HERE[how] ? snowyAddress(`${how} ${art}`, () => madeOf(art, (picture) => HERE[how](picture, art)), artPath(art)) : inSnow(art, how));
 
 /** things: as in data/winterGames.js. -> a promise of [[name, address or null], …] */
 const worked = (things) => Promise.all(Object.entries(things).map(async ([name, thing]) => [name, thing && await address(...thing)]));
@@ -59,7 +62,7 @@ export async function prepareSnow(game, friend = null) {
     if (game.id in WINTER_GAMES) await worked(seenIn(game.id, window.innerWidth > window.innerHeight));
     for (const art of [game.art, game.end].filter(Boolean)) { // the one behind the game first
         const behind = snowedOf(paintingFor(art, window.innerWidth, window.innerHeight));
-        if (behind) await Promise.all([behind.art, behind.near].map((layer) => layer && addressIn(layer, behind.how)));
+        if (behind) await Promise.all([behind.art, behind.near].map((layer) => layer && inSnow(layer, behind.how)));
     }
 }
 
