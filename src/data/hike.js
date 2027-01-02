@@ -138,6 +138,7 @@ export const HIKE_WHY = {
     after: (one, two) => `Schritt für Schritt: Erst nach ${one}, dann ${one === two ? 'noch einmal ' : ''}nach ${two}.`,
     sum: (one, two, all, sought) => `${one} + ${two} = ${all}. Wir suchen ${sought}.`,
     missing: (one, left) => `Bis dahin sind es ${one}. Es fehlen noch ${left}.`,
+    alone: (one) => `Dieser eine Weg ist schon ${one} lang. Wir gehen aber zwei Wege.`,
     rest: (whole, gone, left, there) => `${whole} − ${gone} = ${left}. Dieser Weg ist ${there} lang.`,
     longer: (one, two, all) => `Hier sind es ${one} + ${two} = ${all}. Es geht noch kürzer.`,
     goal: 'Tipp die Kreuzung an, über die wir gehen.',

@@ -236,7 +236,10 @@ export function whyNot(hike, { kind, from, to, spot }, given) {
     const reached = path.length === 2 && land.near.get(from).some(({ to: by }) => by === given || edgeOf(land, by, given));
     if (!edge && !reached) return none(WHY.noWay);
     if (kind === 'sum') {
-        if (edge) return miss(WHY.missing(much(hike, counts.of(edge.way)), much(hike, Math.abs(total(spot) - counts.of(edge.way)))));
+        if (edge) { // one way instead of two: what is missing, or that this one alone is as long as both are to be
+            const one = counts.of(edge.way), left = total(spot) - one;
+            return miss(left > 0 ? WHY.missing(much(hike, one), much(hike, left)) : WHY.alone(much(hike, one)));
+        }
         const [route] = routes(hike, from).filter((one) => one.path[1] === given).sort((a, b) => Math.abs(total(a) - total(spot)) - Math.abs(total(b) - total(spot)));
         return miss(WHY.sum(...route.parts.map((one) => part(hike, one)), part(hike, total(route)), part(hike, total(spot))));
     }

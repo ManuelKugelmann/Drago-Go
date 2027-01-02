@@ -134,12 +134,15 @@ test('the numbers at the ways are as long as the ways are, and none lies on anot
 });
 
 test('a wrong place is explained, and one no way leads to is no try', () => {
+    let alone = 0;
     all((hike, about) => {
         for (const task of hike.tasks) for (const id of hike.land.nodes.keys()) if (id !== task.to) {
             const { text, counts } = whyNot(hike, task, id), clue = `${JSON.stringify(about)} ${task.kind}: ${task.text} -> ${text}`;
             assert.ok(text.length <= 110 && !/undefined|NaN|null/.test(text), clue);
             if (edgeOf(hike.land, task.from, id)) assert.ok(counts, clue);
             else if (id === task.from || (task.spot.path.length === 1 && !signAt(hike, id))) assert.ok(!counts, clue);
+            assert.doesNotMatch(text, /Es fehlen noch 0\s/, clue); // one way as long as the two asked for: nothing is missing there
+            if (text.startsWith('Dieser eine Weg ist schon ')) { alone += 1; assert.equal(task.kind, 'sum', clue); }
             const sum = text.match(/^(\d+) \+ (\d+) = (\d+)\./);
             if (sum) assert.equal(Number(sum[1]) + Number(sum[2]), Number(sum[3]), clue);
             const rise = text.match(/^Hier: (\d) \u00b7 20\sm = (\d+)\sm H\u00f6he auf (\d+)\sm Weg\. \2\s:\s\3 = ([\d,]+)\s%/);
@@ -150,6 +153,7 @@ test('a wrong place is explained, and one no way leads to is no try', () => {
             if (rise) { assert.equal(rise[1] * 20, Number(rise[2]), clue); assert.ok(Math.abs((rise[2] / rise[3]) * 100 - Number(rise[4].replace(',', '.'))) < 0.051, clue); }
         }
     });
+    assert.ok(alone > 0, 'some way is alone as long as the two that are asked for');
 });
 
 test('what is asked follows the class, and leaves out what it has not had yet', () => {

@@ -175,7 +175,12 @@ test('words: short lines for the dragon, the same round from the same numbers', 
             const line = said(band, clue);
             assert.ok(line.length <= 54, line);
             assert.doesNotMatch(line, /[+\u2212]\d/, 'a distance has no sign');
-            assert.ok(told(band, clue).length <= 56, told(band, clue));
+            const why = told(band, clue), sum = why.replaceAll('\u2212', '-').replace(/(\d)\u00a0(\d)/g, '$1$2').match(/^(-?\d+)\s([+-])\s(\d+)(?:\s([+-])\s(\d+))?\s=\s(-?\d+)\./);
+            assert.ok(why.length <= 56, why);
+            if (clue.flags.length === 1 && !clue.sum) { // from the flag on: the sum is said, and it is right
+                assert.ok(sum, why);
+                assert.equal(Number(sum[1]) + Number(sum[2] + sum[3]) + Number((sum[4] ?? '+') + (sum[5] ?? 0)), Number(sum[6]), why);
+            }
             if (clue.flags[0]?.read) assert.match(line, /^Lies die Fahne ab/);
             for (const flag of clue.flags) if (flag.read) assert.equal(flag.at % band.tick, 0, 'a flag that is read stands on a mark');
         }
@@ -185,6 +190,13 @@ test('words: short lines for the dragon, the same round from the same numbers', 
     assert.equal(said(DIG_BANDS[3], { kind: 'upDown', flags: [{ at: 700 }], steps: [-300, 120] }), 'Von der Fahne 300\u00a0m höher, dann 120\u00a0m tiefer.');
     const hundred = DIG_BANDS[2], words = (clue) => [said(hundred, clue), told(hundred, clue)].map((line) => line.replaceAll('\u00a0', ' '));
     assert.deepEqual(words({ kind: 'pair', at: 63, flags: [], steps: [-37] }), ['Unter dem Fund sind es noch 37 m bis ganz unten.', '100 \u2212 37 = 63. Der Fund lag bei 63 m.']);
+    assert.deepEqual(words({ kind: 'below', at: 63, flags: [{ at: 28 }], steps: [35] }), ['Der Fund liegt 35 m unter der Fahne.', '28 + 35 = 63. Der Fund lag bei 63 m.']);
+    assert.deepEqual(words({ kind: 'readAbove', at: 40, flags: [{ at: 70, read: true }], steps: [-30] }), ['Lies die Fahne ab. Der Fund liegt 30 m höher.', '70 \u2212 30 = 40. Der Fund lag bei 40 m.']);
+    assert.deepEqual(words({ kind: 'middle', at: 40, flags: [{ at: 30 }, { at: 50 }], steps: [] })[1], 'Hier ist nichts. Der Fund lag bei 40 m.');
+    const heights = DIG_BANDS.find((band) => band.heights), high = (clue) => told(heights, clue).replaceAll('\u00a0', ' ');
+    assert.equal(high({ kind: 'below', at: 60, flags: [{ at: -35 }], steps: [95] }), '35 \u2212 95 = \u221260. Der Fund lag bei \u221260 m.');
+    assert.equal(high({ kind: 'downUp', at: 180, flags: [{ at: -10 }], steps: [380, -190] }), '10 \u2212 380 + 190 = \u2212180. Der Fund lag bei \u2212180 m.');
+    assert.equal(high({ kind: 'above', at: 565, flags: [{ at: 670 }], steps: [-105] }), '\u2212670 + 105 = \u2212565. Der Fund lag bei \u2212565 m.');
     assert.deepEqual(words({ kind: 'row', at: 56, flags: [], steps: [56], sum: [7, 8] }), ['7 Leitern zu je 8 m reichen genau bis zum Fund.', '7 \u00b7 8 = 56. Der Fund lag bei 56 m.']);
     assert.deepEqual(words({ kind: 'shareAbove', at: 21, flags: [{ at: 30 }], steps: [-9], sum: [72, 8] }), ['Der Fund liegt 72 : 8 m über der Fahne.', '72 : 8 = 9. Der Fund lag bei 21 m.']);
     assert.deepEqual(newRound({ grade: 4, random: seeded(5) }), newRound({ grade: 4, random: seeded(5) }));
