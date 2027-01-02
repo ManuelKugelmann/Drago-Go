@@ -129,6 +129,11 @@
 @container game (min-width: 560px) and (max-width: 700px) and (max-height: 480px) {
     .gears > .lights { --lamp: 14px; }
 }
+/* where the window is high enough the wall leaves room for the dragon, which stands on it as in an upright one */
+@container game (min-width: 560px) and (min-height: 430px) and (max-height: 480px) {
+    .game:has(.gears) { --board: min((100 * var(--vh) - 16px - 96px) / 0.95, 100 * var(--vw) - 2 * var(--game-side) - 14px - var(--words)); }
+    .gears > .gears-room { place-items: end center; }
+}
 @media (prefers-reduced-motion: reduce) {
     .gears-machine, .gears-chalk svg { animation: none; }
     .gears-gate, .gears-down i, .gears-beam, .gears-sack, .gears-bag { transition: none; }
