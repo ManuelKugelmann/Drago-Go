@@ -201,9 +201,12 @@
     font-weight: 800;
     line-height: 1;
     white-space: nowrap;
+    translate: 0 calc(var(--lower, 0) * var(--u));
+    transition: translate 0.35s ease-in-out;
 }
+.maze-number.left { translate: calc(-100% - 76 * var(--u)) calc(var(--lower, 0) * var(--u)); } /* as far at its left as it floats at its right: at a sign it keeps off every sign (lampsAt in layout.js) */
 
-.maze-number::before { content: ''; position: absolute; z-index: -1; left: -28%; right: -28%; bottom: calc(-16 * var(--u)); height: calc(40 * var(--u)); background: radial-gradient(closest-side, rgb(255 206 120 / 0.42), transparent); } /* its light on the ground */
+.maze-number::before { content: ''; position: absolute; z-index: -1; left: -28%; right: -28%; bottom: calc(-16 * var(--u)); height: calc(40 * var(--u)); background: radial-gradient(closest-side, rgb(255 206 120 / 0.42), transparent); translate: 0 calc(-1 * min(var(--lower, 0), 0) * var(--u)); } /* its light on the ground: it stays there when the lamp floats higher */
 
 /* into the opening and out into the next cave */
 .maze-veil { position: absolute; inset: 0; background: #0d0f1f; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
