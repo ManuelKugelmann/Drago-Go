@@ -40,6 +40,19 @@ test('nothing tears: what lay in one place still does, both halves are alike, an
     }
 });
 
+test('no hole in the crown: every edge of the skin there belongs to two triangles', () => {
+    for (const { name, surface: { positions, pieces, index, ends }, eye } of KINDS) {
+        const edges = new Map(), onCrown = (i) => pieces[i] === PIECE.body && positions[i * 3 + 1] > eye.at[1] + 0.06 && Math.abs(positions[i * 3 + 2]) < 0.06; // farther aside its ears begin, which are open at their rims
+        const key = (i) => at(positions, i).map((value) => Math.round(value * 1e4)).join(' ');
+        for (let i = 0; i < ends[0]; i++) {
+            const [a, b] = [index[i], index[i % 3 === 2 ? i - 2 : i + 1]], edge = [key(a), key(b)].sort().join(' | ');
+            if (onCrown(a) && onCrown(b) && key(a) !== key(b)) edges.set(edge, (edges.get(edge) ?? 0) + 1);
+        }
+        assert.ok(edges.size > 20, name);
+        assert.deepEqual([...edges].filter(([, many]) => many < 2), [], name);
+    }
+});
+
 test('it is rounder than before: neighbours look more nearly the same way', () => {
     for (const { name, surface, positions, order, eye } of KINDS) {
         const bend = (points) => { // how far the triangles behind its eyes lean against each other
