@@ -8,8 +8,9 @@ import { WINGS } from '../src/data/dragonWears.js';
 import { createForm } from '../src/dragons/form/form.js';
 import { headingOf, movesOf } from '../src/dragons/form/moves.js';
 import { surfaceOf } from '../src/dragons/form/rig.js';
-import { wingsWithin } from '../src/dragons/form/wing-room.js';
+import { aheadIn, wingsWithin } from '../src/dragons/form/wing-room.js';
 import { natureOf } from '../src/dragons/painted/body.js';
+import { goOn } from '../src/dragons/painted/going.js';
 import { act, createMotion, frameOf, letLookAhead, letTurn, step } from '../src/dragons/painted/motion.js';
 import { seeded } from '../src/dragons/random.js';
 
@@ -19,31 +20,57 @@ function formOf(dragon, growth) {
     const name = KIND_FORMS[dragon.species], raw = readFileSync(file(`${name}-coarse.bin`)), rig = JSON.parse(readFileSync(file(`${name}-coarse.json`)));
     return createForm({ name, rig, surface: surfaceOf(rig, raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), fins: Infinity, lines: null, geometry: new BufferGeometry(), map: null, skins: null, growths: null, head: null }, { dragon, growth, fed: 0.65 });
 }
-/** How much of the room a dragon that stands and then cheers takes at the most with all it has: [as its wings want it, as they are drawn], and how much smaller its wings get. */
-function cheering(dragon) {
-    const form = formOf(dragon, 1), room = { aside: ROOM.aside / form.drawn, high: ROOM.high / form.drawn }, motion = createMotion({ mood: 'happy', facing: 'right', look: 'child' }, seeded(5)), most = [0, 0];
+/** How much of the room a dragon that stands and then cheers, or goes up over something, takes at the most with its wings: as they want it, as they are drawn, and how much smaller its wings get. */
+function most(dragon, over = false) {
+    const form = formOf(dragon, 1), motion = createMotion({ mood: 'happy', facing: 'right', look: 'child' }, seeded(5)), taken = [0, 0];
     let least = 1;
     letTurn(motion); letLookAhead(motion);
     for (let i = 0; i < 90; i++) {
-        if (i === 20) act(motion, 'happy');
+        if (i === 20 && !over) act(motion, 'happy');
+        if (i >= 20 && over) goOn(motion.going, 0.03, true);
         step(motion, 1 / 30);
-        if (i % 5) continue;
-        const frame = frameOf(motion), heading = headingOf(frame), { pose } = movesOf(form.rest, frame, Math.cos(heading), natureOf(dragon)), within = wingsWithin(form.wings(pose, heading, UP, room));
-        for (const k of [0, 1]) { const { left, right } = form.room({ ...pose, wide: pose.wide * (k ? within : 1) }, heading); most[k] = Math.max(most[k], Math.max(left, right) / room.aside); }
+        if (i % (over ? 2 : 5)) continue;
+        const frame = frameOf(motion), heading = headingOf(frame), moves = movesOf(form.rest, frame, Math.cos(heading), natureOf(dragon)), { pose, squash } = moves;
+        const ahead = aheadIn(frame.leap, heading), room = { aside: (ROOM.aside / form.drawn - Math.abs(ahead)) / (1 + 0.3 * squash), high: (ROOM.high / form.drawn - frame.hop / 0.86 / form.drawn) / (1 - squash) }, within = wingsWithin(form.wings(moves, heading, UP, room));
+        const of = (wide) => { const { left, right, top } = form.room({ ...pose, wide: pose.wide * wide }, heading, UP); return [left / room.aside, right / room.aside, top / room.high]; }, bare = of(0.01);
+        for (const k of [0, 1]) taken[k] = Math.max(taken[k], ...of(k ? within : 1).filter((share, i) => share > bare[i] + 1e-3)); // the rest of it is as large as it is
         least = Math.min(least, within);
     }
-    return { most, least };
+    return { wanted: taken[0], drawn: taken[1], least };
 }
 
 test('the widest wings stay in the picture while a dragon stands and while it cheers', () => {
     for (const [species, look] of [['gipfelgucker', { wings: 'large' }], ['farnfluegel', { wings: 'large' }], ['frostling', { wings: 'large' }], ['schneeflitz', { wings: 'large', wingType: 'feathers' }]]) {
-        const { most: [wanted, drawn], least } = cheering({ species, seed: 7, look });
-        assert.ok(wanted > 1 && drawn <= 1.005 && least < 1, `${species}: ${wanted.toFixed(2)} ${drawn.toFixed(3)}`);
+        const { wanted, drawn, least } = most({ species, seed: 7, look });
+        assert.ok(wanted > 1 && drawn <= 0.975 && least < 1, `${species}: ${wanted.toFixed(2)} ${drawn.toFixed(3)}`);
+    }
+});
+
+test('wings that were folded while it stood are known as they are open, too', () => {
+    for (const over of [false, true]) {
+        const { wanted, drawn } = most({ species: 'glutnase', seed: 7, look: { wingType: 'fingers', wingShape: 'narrow' } }, over);
+        assert.ok((wanted > 1 || !over) && drawn <= 0.975, `${over ? 'over something' : 'for joy'}: ${wanted.toFixed(2)} ${drawn.toFixed(3)}`);
+    }
+});
+
+test('over something it lies so far ahead that its tail has room, too, whichever way it looks', () => {
+    for (const species of ['farnfluegel', 'glutnase', 'frostling', 'kohlebauch']) for (const facing of ['right', 'left']) {
+        const dragon = { species, seed: 7, look: {} }, form = formOf(dragon, 1), aside = ROOM.aside / form.drawn, motion = createMotion({ mood: 'happy', facing, look: 'child' }, seeded(5));
+        let most = 0;
+        letTurn(motion); letLookAhead(motion);
+        for (let i = 0; i < 60; i++) {
+            goOn(motion.going, 0.03, true);
+            step(motion, 1 / 30);
+            if (i % 5) continue;
+            const frame = frameOf(motion), heading = headingOf(frame), { pose } = movesOf(form.rest, frame, Math.cos(heading), natureOf(dragon)), { left, right } = form.room({ ...pose, wide: 0.5 }, heading), ahead = aheadIn(frame.leap, heading);
+            most = Math.max(most, (left - ahead) / aside, (right + ahead) / aside);
+        }
+        assert.ok(motion.going.air === 1 && most <= 1, `${species} ${facing}: ${most.toFixed(3)}`);
     }
 });
 
 test('whoever has room keeps its wings as they are', () => {
-    for (const species of ['frostling', 'moosruecken']) assert.equal(cheering({ species, seed: 7, look: { wings: 'small' } }).least, 1);
+    for (const species of ['frostling', 'moosruecken']) assert.equal(most({ species, seed: 7, look: { wings: 'small' } }).least, 1);
     assert.ok(WINGS.small < 1);
 });
 
@@ -51,7 +78,7 @@ test('near the edge they come ever closer to it, without a jerk and never over i
     let before = 0;
     for (let taken = 0; taken < 4; taken += 0.01) {
         const drawn = taken * wingsWithin(taken);
-        assert.ok(drawn <= 1 && drawn >= before && drawn - before < 0.0101, `${taken}`);
+        assert.ok(drawn <= 0.95 + 1e-9 && drawn >= before && drawn - before < 0.0101, `${taken}`);
         before = drawn;
     }
 });
