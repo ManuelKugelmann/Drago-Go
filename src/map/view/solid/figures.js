@@ -285,8 +285,8 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                     if (away < GONE_M || away > BACK_M) one.gone = away < GONE_M && !one.thrown;
                     one.thrown?.put(spot, one.tall * share, one.rests);
                     if (one.body) {
-                        const toChild = [child.x - one.x, child.y - one.y], alone = !one.mesh.visible; // it turns as soon as its picture is gone
-                        one.body.update({ spot, deck, camera, size: one.tall * share, seconds: t, dt: still ? 1 : dt, goes: goes ?? null, gone: one.stroll?.gone ?? 0, faces: alone && one.near ? toChild : null, watches: alone && Math.hypot(...toChild) < WATCHES_M ? toChild : null, hop: one.hop, hidden: one.gone || one.leaves, screen });
+                        const toChild = [child.x - one.x, child.y - one.y], alone = !one.mesh.visible, looker = [camera.position.x - one.x, camera.position.y - one.y]; // as long as its picture is there it stands as in that, its face to who looks at the map
+                        one.body.update({ spot, deck, camera, size: one.tall * share, seconds: t, dt: still ? 1 : dt, goes: goes ?? null, gone: one.stroll?.gone ?? 0, faces: alone && one.near ? toChild : null, watches: !alone && !goes ? looker : Math.hypot(...toChild) < WATCHES_M ? toChild : null, hop: one.hop, hidden: one.gone || one.leaves, screen });
                         one.heads = one.body.heading;
                     }
                     const flat = !one.gone && !one.leaves && !(one.body?.shown === 1); // its picture stays until its body is all there
