@@ -246,7 +246,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
         pen.lineWidth = LINE;
         pen.strokeStyle = looks.lawn.rim;
         for (const [x, y] of cells) {
-            const key = [x, y, ...[-1, 0, 1].map((aside) => isSoil(cellAt(ground, shown, x + aside, y)))].join(' ');
+            const key = [x, y, ...[-1, 0, 1].map((aside) => isSoil(cellAt(ground, shown, x + aside, y))), slope.sloped(x, x + 1)].join(' '); // on a slope it grows along the line
             let paths = grown.get(key);
             if (!paths) {
                 paths = looks.lawn.blades.map(() => new Path2D());
@@ -344,8 +344,8 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
         const natural = (x, y) => y >= ground.lawnAt(x);
         const rank = (x, y) => { const { kind, lump } = at(x, y); return RANKS[lump || natural(x, y) && !RANKS[kind] ? ground.plainAt(x, y) : kind] ?? 0; }; // the ground is drawn whole, and cut off at the edges of the holes
         hollows.look(land, box);
-        const sloped = slope.sloped(box.left - 1, box.right + 2); // where a step becomes a slope or gets its edge back, the ground and its grass lie elsewhere
-        if (sloped !== slopes) { slopes = sloped; grown.clear(); earthly = null; }
+        const sloped = slope.sloped(box.left - 1, box.right + 2); // where a step becomes a slope or gets its edge back, the ground lies elsewhere
+        if (sloped !== slopes) { slopes = sloped; earthly = null; }
         const isLawn = (x, y) => y === ground.lawnAt(x) && at(x, y).kind === 'earth' && !at(x, y).built && !isGround(at(x, y - 1)); // under a wall or a block there is no grass
         // earth lies over clay as one slow wave (ground.clayLine): where nothing but clay meets a corner of it, the corner lies on the wave, not on the clod's own edge
         const onWave = ([x], beside) => (beside.every(([u, v]) => rank(u, v) === RANKS.clay) ? [x, ground.clayLine(x - 0.5)] : null);

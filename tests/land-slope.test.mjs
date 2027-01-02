@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validLand, withCell, withCut } from '../src/land/cells.js';
+import { createClods } from '../src/land/clods.js';
 import { standPlan, withThing } from '../src/land/garden.js';
 import { createGround } from '../src/land/ground.js';
 import { createSlope, keepsEdge } from '../src/land/slope.js';
@@ -62,6 +63,31 @@ test('the corners of the clods: both ends of a step\'s upright edge come to lie 
     assert.equal(slope.corner([2.03, 0.04]), null, 'and so does one on level lawn');
     const [, begun] = slope.corner([5.05, 0.06]);
     assert.ok(begun < 0.06 && begun > -0.05, 'where the slope begins a corner moves a little, and keeps most of its own unevenness');
+});
+
+test('the clods as they really are, on every land: at a slope all corners of the step\'s upright edge lie on the line, and the other corners of its lawn stay near it', () => {
+    const CORNER = { '-1,-1': [0, 0], '0,-1': [0, 0], '1,-1': [1, 0], '1,0': [1, 0], '1,1': [1, 1], '0,1': [1, 1], '-1,1': [0, 1], '-1,0': [0, 1] }; // the corner of its cell a clod's point belongs to, by the cell beside its edge
+    let steps = 0, ends = 0;
+    for (const seed of SEEDS) {
+        const ground = createGround(seed), slope = createSlope(ground.lawnAt, () => false), clods = createClods(seed);
+        for (let b = -200; b < 200; b++) {
+            const before = ground.lawnAt(b - 1), after = ground.lawnAt(b);
+            if (before === after) continue;
+            steps++;
+            for (const [x, y] of [[b - 1, before], [b, after]]) {
+                const { points, beside } = clods.shapeOf(x, y);
+                points.forEach((point, n) => {
+                    const [dx, dy] = CORNER[`${beside[n][0] - x},${beside[n][1] - y}`], i = x + dx, row = y + dy, where = `seed ${seed}, step ${b}, the corner ${i},${row} of the cell ${x},${y}`;
+                    assert.ok(Math.round(point[0]) === i && Math.round(point[1]) === row, `${where} lies nearest to its own corner of the grid`);
+                    const drawn = (slope.corner(point) ?? point)[1], off = Math.abs(drawn - slope.lineAt(point[0]));
+                    if (i === b && (row === before || row === after)) { ends++; assert.ok(off < 0.06, `${where} lies on the line: ${off.toFixed(3)} off`); }
+                    else if (row === y) assert.ok(off < 0.3, `${where} stays near the line: ${off.toFixed(3)} off`);
+                    else if (row !== ground.lawnAt(i - 1) && row !== ground.lawnAt(i)) assert.equal(slope.corner(point), null, `${where} lies under the lawn and stays`);
+                });
+            }
+        }
+    }
+    assert.ok(steps > 300 && ends > steps * 3, `${steps} steps and ${ends} ends of their edges were looked at`);
 });
 
 test('a step keeps its edge where something was dug, built or set down at it, and only there', () => {
