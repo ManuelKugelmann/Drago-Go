@@ -75,6 +75,7 @@ test('only what fits: where somebody waits for it nothing that takes room, while
 
 test('whoever is hungry, asleep, cross or wants no movement takes none', () => {
     for (const look of [{ mood: 'hungry' }, { mood: 'grumpy' }, { mood: 'sleepy' }, { mood: 'happy', pose: 'lie' }, { mood: 'tired' }]) assert.deepEqual(seenIn(awake({ look: 'child', lively: true, ...look }), 40), [], JSON.stringify(look));
+    assert.deepEqual(seenIn(awake({ look: 'child', mood: 'happy', posed: false }), 40), [], 'its face fills the picture: its head stays in its place');
     const quiet = awake({ look: 'child', lively: true, mood: 'happy' });
     setQuiet(quiet, true);
     assert.deepEqual(seenIn(quiet, 40), []);

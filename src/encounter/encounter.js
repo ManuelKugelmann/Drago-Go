@@ -388,7 +388,7 @@ export async function startEncounter(dragon, { first = false, scene = dragon.cat
                 }
             };
             sheet.classList.add('encounter-moving'); // until then nothing is said
-            live?.set({ way: null, facing: 'frontRight', lively: false }); // half to the child, not as it likes; and no sniffing at the ground: that needs room
+            live?.set({ way: null, facing: 'frontRight', lively: false, posed: false }); // half to the child, not as it likes; no sniffing at the ground, that needs room, and no posture: one that leans takes its face out of the picture
             await pause(CLOSE_UP.after);
             const before = live?.standingHead(); // it still hops
             for (let more = CLOSE_UP.patient; more > 0 && !closed && live?.standingHead() === before; more -= 50) await pause(50);
