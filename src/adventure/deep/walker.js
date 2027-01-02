@@ -16,6 +16,7 @@ const FIGURE = 0.85; // how much of its picture's height a grown one takes
 // ms between two pictures at least: standing still it costs little. calm: for a device that shows less (src/fidelity.js). Its steps go by
 // its way, so fewer pictures do not slow its legs: six or seven of a foot in the air are left. Under 100 ms, or its breath would slow down.
 const GAPS = { full: { stands: 50, moves: 14 }, calm: { stands: 90, moves: 50 }, least: { stands: 160, moves: 80 } };
+const restsAt = (gaps) => gaps === GAPS.least; // then it also holds still now and again, and the level with it
 const BUSY = { turn: 500, cheer: 1600, wave: 1800, felt: 4000 }; // ms it moves quickly for that
 const LEVEL_RESTS = 1000; // ms
 const NEAR = 14; // px: a finger that misses it by so much still means it
@@ -44,7 +45,7 @@ export function createWalker(root, friend, paint, place, pace = 'full', above = 
     const turns = createTurning(TURN_SECONDS), views = RIGGED.includes(friend.species); // without pictures from the front and from behind it turns at once
     // The level is drawn again only for a new picture of the dragon. Nothing else in it moves by itself (a walk draws for itself), so the
     // dragon's loop may rest as long as the dragon likes: the answer is how long the level wants no picture.
-    const live = mountDragon(holder, friend, { growth: friend.growth, place, above, fine: true, gap: gaps.stands, onPaint: (ms, fresh) => { if (fresh) paint(); return LEVEL_RESTS; } });
+    const live = mountDragon(holder, friend, { growth: friend.growth, place, above, fine: true, gap: gaps.stands, rests: restsAt(gaps), onPaint: (ms, fresh) => { if (fresh) paint(); return LEVEL_RESTS; } });
     const stir = (ms) => { // quick pictures while it moves
         clearTimeout(calms);
         live.set({ gap: gaps.moves });
@@ -88,7 +89,7 @@ export function createWalker(root, friend, paint, place, pace = 'full', above = 
         },
         felt: () => onIt,
         stroked: () => onIt && !live.tapped(),
-        slow(next) { gaps = GAPS[next]; live.set({ gap: walks ? gaps.moves : gaps.stands }); },
+        slow(next) { gaps = GAPS[next]; live.set({ gap: walks ? gaps.moves : gaps.stands, rests: restsAt(gaps) }); },
         picture,
         leave() { letFeel?.(); clearTimeout(calms); clearTimeout(turnsAt); live.destroy(); holder.remove(); },
     };

@@ -19,7 +19,7 @@ import { fitted, fitting, leapIn } from './headroom.js';
 import { fartherAt } from '../form/gait.js';
 import { goes, goOn, setOff } from './going.js';
 import { bodyOf, gaitOf, hatchlingOf, natureOf, tallOf, juvenileOf } from './body.js';
-import { act, cellFor, createMotion, frameOf, leave, letLookAhead, letMorph, letPose, letPuff, letTurn, lookAt, lookingOut, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
+import { act, atRest, cellFor, createMotion, frameOf, leave, letLookAhead, letMorph, letPose, letPuff, letRest, letTurn, lookAt, lookingOut, loopFrame, poke, setBody, setLook, setQuiet, setVoice, step, stillFrame, stroke, WINGBEAT_SECONDS } from './motion.js';
 import { isMet, keepMet, metStill } from './met-stills.js';
 import { drawnAtRest, isOwn, isWanted, keepStill, ownStill } from './own-stills.js';
 import { plateFrame } from './plate.js';
@@ -258,7 +258,7 @@ export function covered(canvas, top = topScreenLately()) {
 export function mountPainted(container, dragon, options, onFail, solid = null) {
     berryReady();
     const pacer = createPacer();
-    let current = { ...options }, figure = null, still = null, poses = null, asked = null, parts = null, turns = null, dressing = [], formed = false, glows = [], head = null, standing = null, spots = null, finger = null, where = null, rests = false, watched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, spare = 0, shown = null, figures = null, work = null, again = false, is = null, waits = true; // spare: room for a leap; shown: what was painted last; work: the pieces of its next figure, again: it is old before it is ready, is: what the one it has is made of; waits: for its parts
+    let current = { ...options }, figure = null, still = null, poses = null, asked = null, parts = null, turns = null, dressing = [], formed = false, glows = [], head = null, standing = null, spots = null, finger = null, where = null, rests = false, watched = 0, width = 0, height = 0, ratio = 1, last = 0, running = false, onScreen = true, gone = false, plays = false, settled = false, spare = 0, shown = null, figures = null, work = null, again = false, is = null, waits = true; // settled: it only breathed in its last picture; spare: room for a leap; shown: what was painted last; work: the pieces of its next figure, again: it is old before it is ready, is: what the one it has is made of; waits: for its parts
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
@@ -363,11 +363,17 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
         if (anew) last = ms;
         if (motion.target && ms - watched > WATCH_MS) lookAt(motion, null);
         setQuiet(motion, calm.matches, detail('scene') >= PLAIN_FROM);
+        letRest(motion, Boolean(current.rests && is.figures && !figure.sparks), settled);
         step(motion, Math.min(MAX_FRAME, Math.max(0, (ms - last) / 1000)), figure.stride?.() ?? walkOf(dragon, current).stride * tallOf(current.growth));
         last = ms;
         if (ratio !== ratioHere()) layout(); // a step down in the middle of the scene
         const own = frameOf(motion), aside = Math.max(-1, Math.min(1, current.aside ?? 0)) * own.flip;
         const still = !anew && shown?.figure === figure && !stirs(shown.frame, { ...own, aside }); // it only breathes
+        settled = still;
+        if (still && atRest(motion) && !work) { // and for some seconds not even that
+            shown.at = ms;
+            return Math.min(current.onPaint?.(ms, false) ?? usual, usual);
+        }
         // in a scene the place may move at every picture, a dragon that only breathes does at every second one
         if (current.onPaint && still && ms - shown.at < ALONE_GAP) return Math.min(current.onPaint(ms, false) || 0, shown.at + ALONE_GAP - ms);
         rests = !current.onPaint && still && usual > SCENE_GAP && (detail('scene') >= PLAIN_FROM || breath.short());

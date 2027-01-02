@@ -15,6 +15,7 @@ import { createFades, fadedInto, fadeFrom, stepFades } from './fades.js';
 import { createFelt, feltInto, stepFelt, strokeAt } from './felt.js';
 import { createGoing, goes, stepGoing } from './going.js';
 import { LINE, morphAt, towardsPose } from './morph.js';
+import { createRest, stepRest, wake } from './rest.js';
 import { createGaze, gazeOf, lookedAt, stepGaze } from './rig/gaze.js';
 import { AT_REST, swayed } from './signs.js';
 import { goesTo, HALF_FRONT, headingFor, STANDS, STANDS_FOR, turnedFor, wayTo } from './turned.js';
@@ -126,6 +127,13 @@ export function setQuiet(motion, quiet, spared = false) {
     motion.spared = spared;
 }
 
+/** can: now and then it holds still (rest.js); settled: see there */
+export function letRest(motion, can, settled) {
+    motion.rest = can ? Object.assign(motion.rest ?? createRest(), { settled }) : null;
+}
+/** It holds still: as long as its lids do not move, its next picture is the same. */
+export const atRest = ({ rest }) => Boolean(rest?.still);
+
 /** Its pictures from the front and from behind are there. */
 export function letTurn(motion) {
     motion.views = true;
@@ -222,6 +230,7 @@ function spunTo(motion) {
 
 export function setLook(motion, changes) {
     motion.look = { ...motion.look, ...changes };
+    if (motion.rest) wake(motion.rest);
 }
 
 // Where it looks now: at the thing the scene names, else where a finger is, else at the child if it is to, else around by itself.
@@ -349,18 +358,31 @@ function stepLick(motion, dt) {
     if (motion.licksIn <= 0) { motion.lick = LICK_SECONDS; motion.licksIn = null; }
 }
 
+const isFree = (motion) => motion.cell !== 'sleep' && !motion.walking && !motion.cheer && !motion.eat && !motion.turn && !motion.nod && !motion.talk && motion.voice === null && !motion.felt.much && !motion.target;
+
+function stepBlink(motion, dt) {
+    motion.blinkIn = motion.blinkIn > 0 ? Math.max(motion.blinkIn - dt, -0.5 * motion.blinkFor) : motion.blinkIn - dt; // with few pictures, too, one of them has its eyes shut
+    if (motion.blinkIn >= -motion.blinkFor) return;
+    const again = motion.blinkFor === BLINK_SECONDS && motion.chance() < KINDS.twice, soft = !again && motion.puffs && motion.gaze.homely && CONTENT.has(motion.look.mood) && motion.chance() < KINDS.soft;
+    motion.blinkIn = again ? 0.1 : 1.6 + motion.chance() * 3.4;
+    motion.blinkFor = BLINK_SECONDS * (again ? 1.01 : soft ? KINDS.longer : 1); // after the second one there is no third
+}
+
 /** stride: how far one round of its steps takes it, heights of a grown one */
 export function step(motion, dt, stride = STRIDE) {
     const rounds = stepGoing(motion.going, dt, stride), stood = !motion.walking;
     motion.walking = goes(motion.going);
+    if (motion.rest) stepRest(motion.rest, { free: isFree(motion), settled: motion.rest.settled }, motion.chance, dt);
+    if (atRest(motion)) { stepBlink(motion, dt); return; }
     stepFades(motion.fades, dt);
     if (stood && motion.walking && ON_THE_SPOT.has(motion.turn)) leaving(motion, () => { motion.turn = null; motion.turnLeft = 0; });
     const asks = (motion.talk > 0 || motion.voice !== null) && !motion.quiet && poseNow(motion) === 'hungry'; // for something to eat, and not crossly
     const { mood } = motion, goal = asks ? ASKING : moodOf(motion.look.mood), glide = 1 - Math.exp(-dt / MOOD_SECONDS);
     for (const key of Object.keys(goal)) mood[key] += (goal[key] - mood[key]) * glide;
-    motion.breath += TAU * mood.breath * dt;
-    motion.wag += TAU * (motion.cheer > 0 ? JOY_WAG : mood.wag) * dt;
-    motion.sway += TAU * 0.13 * dt;
+    const pace = motion.rest?.pace ?? 1;
+    motion.breath += TAU * mood.breath * pace * dt;
+    motion.wag += TAU * (motion.cheer > 0 ? JOY_WAG : mood.wag) * pace * dt;
+    motion.sway += TAU * 0.13 * pace * dt;
     if (!motion.quiet) motion.sign = (motion.sign + dt / SIGN_SECONDS) % 1;
     stepSide(motion, dt);
     stepTurned(motion, dt);
@@ -385,13 +407,8 @@ export function step(motion, dt, stride = STRIDE) {
     stepLook(motion, dt);
     stepPosture(motion, dt);
     stepAlive(motion, dt);
-    motion.blinkIn = motion.blinkIn > 0 ? Math.max(motion.blinkIn - dt, -0.5 * motion.blinkFor) : motion.blinkIn - dt; // with few pictures, too, one of them has its eyes shut
     if (motion.gaze.leapt && motion.blinkIn > 0.3 && motion.chance() < 0.5) motion.blinkIn = 0; // a wide look often comes with a blink
-    if (motion.blinkIn < -motion.blinkFor) {
-        const again = motion.blinkFor === BLINK_SECONDS && motion.chance() < KINDS.twice, soft = !again && motion.puffs && motion.gaze.homely && CONTENT.has(motion.look.mood) && motion.chance() < KINDS.soft;
-        motion.blinkIn = again ? 0.1 : 1.6 + motion.chance() * 3.4;
-        motion.blinkFor = BLINK_SECONDS * (again ? 1.01 : soft ? KINDS.longer : 1); // after the second one there is no third
-    }
+    stepBlink(motion, dt);
 
     const busy = motion.eat > 0 || motion.cheer > 0 || motion.turn || motion.walking || asks, pose = busy || motion.view !== 'side' ? 'stand' : poseNow(motion);
     stepYawn(motion, pose, dt);
