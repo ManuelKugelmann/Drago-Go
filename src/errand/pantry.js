@@ -3,6 +3,7 @@ import '../market/market.css';
 import './errand.css';
 import { hangAmbient } from '../ambient/hang.js';
 import { artPath } from '../art.js';
+import { calm } from '../calm.js';
 import { element } from '../base/dom.js';
 import { loadThings } from '../base/painted.js';
 import { thingSvg } from '../base/things.js';
@@ -27,7 +28,7 @@ import { layoutOf } from './layout.js';
 import { haveOf, potOf, questionsOf, shareOf } from './list.js';
 import { createSheet } from './sheet.js';
 
-const MOST_GUESTS = 4, PIECE = 0.3, CREEL = 0.66, EAT_MS = 2600, FULL_MS = 900, PAINTED_MS = 1500, NEXT_MS = 60; // metres: a piece, the basket; how long they eat, and until the next ones come; how long at most one of them is waited for, and from one to the next
+const MOST_GUESTS = 4, PIECE = 0.3, CREEL = 0.66, EAT_MS = 2600, FULL_MS = 900, BOWL_MS = 560, AFTER_MS = 150, PAINTED_MS = 1500, NEXT_MS = 60; // metres: a piece, the basket; how long they eat, and until the next ones come; how long at most one of them is waited for, and from one to the next
 const px = (node, { x, y, width, height }) => { node.style.cssText += `;left:${x}px;top:${y}px;width:${width}px;height:${height}px`; };
 
 /** friends: all that live here, each with its `growth`; friend: who came along; stock: what is in the basket. -> the place, see its end */
@@ -110,11 +111,32 @@ async function createPantry({ friends, friend, grade, stock, name = ERRAND.name 
         gone: () => over,
         /** questions one after the other, then next() */
         ask(questions, next) { asked = [...questions]; onSolved = next; if (asked.length) ask.open((turn += 1)); else next(); },
-        /** The soup is cooked, while up to four of them stand there; greens: a row whose vegetables go into it, or null. -> whether it is ready: the child may go before */
+        /** The soup is cooked, while up to four of those that will eat it stand there; greens: a row whose vegetables go into it, or null. -> whether it is ready: the child may go before */
         async cook(eaters, good, greens) {
             this.invite({ good, eaters: eaters.slice(0, MOST_GUESTS), each: 0 });
             cooking = createCooking({ screen, place: () => place, guests: Math.min(MOST_GUESTS, eaters.length), speaker: () => guests.at(-1)?.spot, good, greens, grade, onAnswer(right) { for (const { live } of guests) live.action(right ? 'happy' : 'think'); if (right) learned(); } });
-            return cooking.done; // the pot is gone from the floor before the food is shared out
+            const ready = await cooking.done;
+            if (!greens) this.cleared(); // what is shared out lies on the floor, where the pot stood
+            return ready;
+        },
+        cleared() { cooking?.clear(); },
+        /** Everybody gets a bowl out of the pot and eats it up. */
+        soup(next) {
+            const pot = cooking.pour(), bowls = guests.map(({ spot }, nth) => {
+                const bowl = element('div', `errand-bowl${nth < (guests.length - 1) / 2 ? '' : ' left'}`);
+                if (cooking.tone) bowl.style.setProperty('--soup', cooking.tone);
+                bowl.append(thingPicture('things/bowl'), element('i', ''));
+                spot.append(bowl);
+                const to = bowl.getBoundingClientRect(), from = `${pot.x + pot.width / 2 - to.x - to.width / 2}px ${pot.y - to.y}px`;
+                if (!calm()) bowl.animate([{ translate: from, scale: 0.5, opacity: 0 }, { opacity: 1, offset: 0.3 }, { translate: '0 0', scale: 1, opacity: 1 }], { duration: BOWL_MS, delay: nth * AFTER_MS, easing: 'ease-out', fill: 'backwards' });
+                return bowl;
+            });
+            emit('kitchen:right');
+            pause(screen, BOWL_MS + guests.length * AFTER_MS, () => {
+                if (over) return;
+                guests.forEach(({ live }, nth) => { bowls[nth].classList.add('empty'); live.action('bow'); });
+                pause(screen, EAT_MS, () => { if (over) return; for (const { live } of guests) live.action('happy'); pause(screen, FULL_MS, () => { if (!over) next(); }); });
+            });
         },
         /** Fruit is cut instead, by `cut` -> whether it was done. -> the same */
         async slice(eaters, good, cut) {
@@ -168,19 +190,19 @@ export async function writeList({ plan, closed, ...options }) {
     });
 }
 
-/** rows: [{ good, eaters, each }], of a list or out of the basket. The soup is cooked first, or the fruit cut where there is a `cut` (a game -> whether it was played to its end); then what is there is shared out and eaten, one good after the other. onServed(row): the guests of a row have eaten. -> nothing, when all are full or the child goes */
+/** rows: [{ good, eaters, each }], of a list or out of the basket. The soup is cooked first, or the fruit cut where there is a `cut` (a game -> whether it was played to its end); what was boiled is eaten out of bowls, then the rest is shared out and eaten, one good after the other. onServed(row): the guests of a row have eaten. -> nothing, when all are full or the child goes */
 export async function eatTogether({ rows, closed, line, onServed, cut = null, ...options }) {
     const pantry = await createPantry({ ...options, name: cut ? ERRAND.salad : ERRAND.cook });
     return new Promise((done) => {
         const finish = () => { if (pantry.gone()) return; pantry.close(); done(); };
         pantry.back.addEventListener('click', finish);
         pantry.sheet.node.remove(); // there is nothing to be written down
-        const boiled = cut ? null : potOf(rows); // everybody's share of it was reckoned at the pot
+        const boiled = cut ? null : potOf(rows), courses = boiled ? [boiled, ...rows.filter((row) => row !== boiled)] : rows; // everybody's share of it was reckoned at the pot
         let at = 0;
         function next() {
-            const row = rows[at], share = row === boiled ? null : shareOf(row, { grade: options.grade, random: Math.random, closed });
-            pantry.invite(share ? { ...row, each: 0 } : row);
-            pantry.show(row.good, row.eaters.length * row.each);
+            const row = courses[at], soup = row === boiled, share = soup ? null : shareOf(row, { grade: options.grade, random: Math.random, closed });
+            pantry.invite(share || soup ? { ...row, each: 0 } : row);
+            if (!soup) { pantry.cleared(); pantry.show(row.good, row.eaters.length * row.each); }
             pantry.say(at ? null : ERRAND.meal);
             pause(pantry.screen, at ? 300 : READ_RIGHT, () => {
                 if (pantry.gone()) return;
@@ -188,15 +210,16 @@ export async function eatTogether({ rows, closed, line, onServed, cut = null, ..
                 pantry.ask(share ? [share] : [], () => {
                     pantry.show(row.good, 0);
                     onServed(row);
-                    pantry.serve(row, () => {
-                        if ((at += 1) < rows.length) return next();
+                    const eaten = () => {
+                        if ((at += 1) < courses.length) return next();
                         pantry.say(line);
                         pause(pantry.screen, READ_RIGHT * 1.6, finish);
-                    });
+                    };
+                    if (soup) pantry.soup(eaten); else pantry.serve(row, eaten);
                 });
             });
         }
         const everybody = [...new Set(rows.flatMap(({ eaters }) => eaters))], [{ good }] = rows;
-        (cut ? pantry.slice(everybody, good, cut) : pantry.cook(everybody, good, boiled)).then((ready) => { if (!ready) finish(); else if (!pantry.gone()) next(); });
+        (cut ? pantry.slice(everybody, good, cut) : pantry.cook(boiled?.eaters ?? everybody, boiled?.good ?? good, boiled)).then((ready) => { if (!ready) finish(); else if (!pantry.gone()) next(); });
     });
 }

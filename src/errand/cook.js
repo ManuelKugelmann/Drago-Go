@@ -121,13 +121,13 @@ export function createCooking({ screen, place, guests, speaker, good, greens = n
         emit('meal:cooked');
         pause(screen, SEEN_MS, () => { if (!over) stop(true); });
     }
-    /** ready: the soup may be eaten; else the child has gone before. */
+    /** ready: the soup may be eaten, its pot stays until it is cleared away; else the child has gone before. */
     function stop(ready) {
         if (over) return;
         over = true;
         hand.stop();
         delete screen.dataset.cooks;
-        for (const node of [stage, says, go]) node.remove();
+        for (const node of [ready ? laid : stage, ...(ready ? Object.values(sources) : []), says, go]) node.remove();
         well?.leave();
         finish(ready);
     }
@@ -137,5 +137,9 @@ export function createCooking({ screen, place, guests, speaker, good, greens = n
         lay,
         done: new Promise((resolve) => { finish = resolve; begin('fire'); }),
         stop: () => stop(false),
+        /** What is in the pot goes into the bowls. -> where it was, on the page */
+        pour() { stage.classList.remove('cooked', 'filled'); return pot.getBoundingClientRect(); },
+        tone, // the colour of the soup, or nothing for the one that is painted
+        clear: () => stage.remove(),
     };
 }
