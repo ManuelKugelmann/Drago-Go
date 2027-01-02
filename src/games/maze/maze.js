@@ -18,7 +18,7 @@ import { chapterOf as chapterIn } from '../../tasks/chapters.js';
 import { pick } from '../../tasks/chance.js';
 import { boxOf } from '../zoom.js';
 import { whole } from '../../tasks/notation.js';
-import { EYE, GROUND, ROCK, SHEET, START, doorRoom, doorsAt, farOver, onGround, rocksAt, seenFrom, signsAt, sizeAt, stopsAt, trail, waysIn } from './layout.js';
+import { EYE, GROUND, ROCK, SHEET, START, doorRoom, doorsAt, farOver, lampsAt, onGround, rocksAt, seenFrom, signsAt, sizeAt, stopsAt, trail, waysIn } from './layout.js';
 import { seeded } from '../../dragons/random.js';
 import { dragOver, tapOn } from '../hand.js';
 import { drawMoss, drawShine } from './draw-ground.js';
@@ -150,6 +150,7 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         lamps.now(current);
         [place, leg] = [START, { ms: 0 }];
         walker.style.cssText = `${at(START)};--size:1;transition-duration:0ms`;
+        hang([false, 0]);
         walker.classList.remove('gone');
         live.set({ facing: facing = 'right' });
         stand();
@@ -166,11 +167,16 @@ export function start(stage, { friend, grade, random, say, finish, count, teach 
         ]);
     }
 
+    /** The lamp floats to its place beside the dragon (lampsAt). */
+    const hang = ([left, lower]) => { number.classList.toggle('left', left); number.style.setProperty('--lower', lower); };
+
     // Along the trail, sign by sign: what comes out stands on the sign and on what the dragon carries.
     function walk(pace, then) {
         const { signs: chain } = round[current], stops = stopsAt(chain.length), steps = reckoned(round[current]);
+        const lamps = lampsAt(chain.length);
         const pass = (index) => {
             if (index === chain.length) return go(stops[index], pace, then);
+            hang(lamps[index]); // as it sets out for the sign: the lamp is in its place when it gets there
             go(stops[index], pace, () => {
                 const sign = signs.children[index];
                 sign.classList.add('done');

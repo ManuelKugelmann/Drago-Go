@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { NEEDED, TUNNELS, apply, isWon, levelFor, newRound, reckoned, signText } from '../src/games/maze/rules.js';
-import { GROUND, SHEET, START, doorRoom, doorsAt, onGround, rocksAt, seenFrom, signsAt, sizeAt, stopsAt, trail, waysIn } from '../src/games/maze/layout.js';
+import { GROUND, SHEET, START, doorRoom, doorsAt, lampsAt, onGround, rocksAt, seenFrom, signsAt, sizeAt, stopsAt, trail, waysIn } from '../src/games/maze/layout.js';
 import { CAVES, MAZE_BY_GRADE, MAZE_TEXT, SHINE, seenBehind } from '../src/data/maze.js';
 import { WAYS_IN } from '../src/data/mazeWalls.js';
 import { seeded } from './seeded.mjs';
@@ -189,4 +189,32 @@ test('the caves use pictures that exist, and the words fit a phone', () => {
     for (const { things, foot } of CAVES) for (const art of [...things.map((thing) => thing.art), ...foot]) assert.ok(existsSync(new URL(`../public/art/${art}.webp`, import.meta.url)), art);
     const lines = [`${MAZE_TEXT.goal(NEEDED, TUNNELS)} ${MAZE_TEXT.start}`, `${MAZE_TEXT.count(2, TUNNELS)}. ${MAZE_TEXT.goal(NEEDED, TUNNELS)}`, MAZE_TEXT.then('−100'), ...MAZE_TEXT.right, ...MAZE_TEXT.dead];
     for (const line of lines) assert.ok(line.length <= 62, line);
+});
+
+test('at every sign the lamp floats where no sign is, in low, wide and tall windows', () => {
+    // as maze.css draws them, in the measure of the dragon (--u): the lamp with a number of four signs, a board with its longest words, the result under it
+    const LAMP = { off: 38, wide: 100, high: 89, up: 4 }, BOARD = { half: 58, high: 25 }, RESULT = { top: 19, high: 28, half: 42 };
+    const apart = (a, b) => Math.max(b.left - a.right, a.left - b.right, b.top - a.bottom, a.top - b.bottom);
+    // how far apart things stand for their size: --x and --y over --u in a low wide window, on a phone held upright, on a tall one, and between them
+    for (const [wide, tall] of [[1.5, 0.9], [1.25, 0.9], [1, 1.05], [1, 1.45]]) {
+        for (const count of new Set(MAZE_BY_GRADE.flatMap(({ steps }) => steps))) {
+            const signs = signsAt(count), stops = stopsAt(count), lamps = lampsAt(count);
+            assert.equal(lamps.length, count);
+            stops.forEach(([x, y], stop) => { // the last one: where the trail parts, the lamp still where it was at the last sign
+                const [left, lower] = lamps[Math.min(stop, count - 1)], size = sizeAt(y);
+                const bottom = y * tall + (lower - LAMP.up) * size, near = x * wide + (left ? -1 : 1) * LAMP.off * size, far = near + (left ? -1 : 1) * LAMP.wide * size;
+                const lamp = { left: Math.min(near, far), right: Math.max(near, far), top: bottom - LAMP.high * size, bottom };
+                assert.ok(lamp.left > 0 && lamp.right < SHEET.wide * wide, `the lamp at stop ${stop + 1} of ${count} stays on the sheet`);
+                signs.forEach(([signX, signY], index) => {
+                    const grown = 0.6 + 0.4 * sizeAt(signY), board = { left: signX * wide - BOARD.half * grown, right: signX * wide + BOARD.half * grown, top: signY * tall - BOARD.high * grown, bottom: signY * tall + BOARD.high * grown };
+                    assert.ok(apart(lamp, board) > 4, `stop ${stop + 1} of ${count}, ${wide} wide and ${tall} tall: the lamp keeps off sign ${index + 1}`);
+                    const result = { left: signX * wide - RESULT.half, right: signX * wide + RESULT.half, top: signY * tall + RESULT.top, bottom: signY * tall + RESULT.top + RESULT.high };
+                    if (index <= stop) assert.ok(apart(lamp, result) > 4, `stop ${stop + 1} of ${count}, ${wide} wide and ${tall} tall: the lamp keeps off the result of sign ${index + 1}`);
+                });
+            });
+        }
+    }
+    const css = readFileSync(new URL('../src/games/maze/maze.css', import.meta.url), 'utf8');
+    assert.match(css, /\.maze-number\.left \{ translate: calc\(-100% - 76 \* var\(--u\)\) calc\(var\(--lower, 0\) \* var\(--u\)\); \}/);
+    assert.match(css, /left: calc\(38 \* var\(--u\)\);\s+bottom: calc\(4 \* var\(--u\)\);/);
 });

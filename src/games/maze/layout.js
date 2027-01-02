@@ -15,6 +15,8 @@ const FORK = { x: 178, past: 14 }; // from here on the trail parts: so far up fr
 // Never two at one height, the outer ones first, and the trail does not run on up the very middle where it need not.
 const PARTS = { 2: [null, 0.35], 3: [0.18, null, 0.48], 4: [0.12, 0.5, null, 0.32], 5: [0.1, 0.34, 0.6, null, 0.46] };
 const SIGNS = { 1: [[238, 330]], 2: [[262, 368], [118, 288]], 3: [[272, 386], [116, 318], [240, 262]] };
+// The lamp floats at the dragon's right. At a sign it would lie on that sign or on the next one: there it floats where no sign is, in every window from 360x640 to 1920x1080.
+const LAMPS = { 1: [[true, 0]], 2: [[true, 45], [false, 0]], 3: [[true, 45], [true, -95], [true, -10]] };
 
 /** The middles of the signs, in the order they are reckoned. */
 export const signsAt = (count) => SIGNS[count];
@@ -38,6 +40,9 @@ export function stopsAt(count) {
     const stops = signsAt(count).map(([x, y]) => [x + (x > 180 ? -74 : 74), y + 26]);
     return [...stops, [FORK.x, stops.at(-1)[1] - FORK.past]];
 }
+
+/** Where the dragon's lamp floats at each sign: [at its left?, so far lower than else (higher: minus), in the measure of the dragon]. */
+export const lampsAt = (count) => LAMPS[count];
 
 /** A point of the sheet on the flat ground: [to the side, down from its far edge]. */
 export function onGround([x, y]) {
