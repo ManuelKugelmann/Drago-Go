@@ -1,0 +1,1 @@
+import{Pc as e,qi as t}from"./index-C9xFFCfR.js";function n(n,r,i=``){n&&e(r?`task:right`:`task:missed`,{chapter:n,fact:t(i)})}export{n as t};

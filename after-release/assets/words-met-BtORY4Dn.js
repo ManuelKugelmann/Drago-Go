@@ -1,0 +1,1 @@
+import{$a as e,Na as t,Oa as n,no as r,to as i}from"./index-C9xFFCfR.js";var a=[i,r,e],o={en:t,it:n.map(({words:e})=>e)},s=5,c=5;function l(e,t){let n=e===`it`||t<=c?a:[],r=t>=s?o[e].map(e=>e.filter(e=>(e.from??1)<=t)):[];return[...n,...r].map(t=>t.filter(t=>t[e])).filter(e=>e.length)}export{l as t};
