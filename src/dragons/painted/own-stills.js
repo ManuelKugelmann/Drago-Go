@@ -51,7 +51,7 @@ export async function isWanted(dragon, growth, way) {
 /** make: (height) -> a figure of its form that tall. -> a canvas with the dragon as it rests, without a shadow and without the light of a place, drawn like the pictures of its kind however small it stands there now */
 export function drawnAtRest(make, cell) {
     const { wide, high, floor, height } = DRAWN, canvas = Object.assign(document.createElement('canvas'), { width: wide, height: high });
-    fitted(make, height * high, floor * high).figure(canvas.getContext('2d'), restingFrame(cell), wide / 2, floor * high, { ground: true, shadowed: false });
+    fitted(make, height * high, floor * high).figure(canvas.getContext('2d'), restingFrame(cell), wide / 2, floor * high, { ground: true, shadowed: false, alone: true });
     return canvas;
 }
 

@@ -233,9 +233,9 @@ export async function createWorldStage(canvas, world, arrival) {
             settle();
             for (const [index, { id, home, picture: still, lies }] of living.entries()) {
                 if (hides(id)) continue;
-                const alive = lives(id), { floor, figure, aspect = 1 } = alive ? LIVELY : STILL, size = home.tall / figure, wide = size * aspect, haze = [...AIR, Math.min(0.25, Math.max(0, -home.at[2] / 60))];
+                const alive = lives(id), picture = alive ?? still, { floor, figure, aspect = 1 } = picture.width > picture.height ? LIVELY : STILL, size = home.tall / figure, wide = size * aspect, haze = [...AIR, Math.min(0.25, Math.max(0, -home.at[2] / 60))];
                 const breath = 1 + Math.sin((seconds / BREATH.seconds + index * 0.37) * Math.PI * 2) * BREATH.share;
-                stage.sheet(`home-${id}`, { at: lies ? bedOf(home) : home.at, width: looksFrom(home) === 'left' ? -wide : wide, height: size * breath, below: 1 - floor, onTop: !deep, lies: !home.nest, picture: alive ?? still, haze, light: lies ? light.mates : light.dragon, form: deep ? 'tint' : null });
+                stage.sheet(`home-${id}`, { at: lies ? bedOf(home) : home.at, width: looksFrom(home) === 'left' ? -wide : wide, height: size * breath, below: 1 - floor, onTop: !deep, lies: !home.nest, picture, haze, light: lies ? light.mates : light.dragon, form: deep ? 'tint' : null });
                 if (alive && fresh.has(id)) stage.repaint(`home-${id}`);
             }
             fresh.clear();

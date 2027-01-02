@@ -131,7 +131,7 @@ export function createHomes({ node, stage, world, level, onPick, onThing }) {
         for (const one of homes.values()) {
             const { friend, key } = one.now;
             if (one.shown === key || one.now.gone) continue;
-            const picture = dragonImage(friend, Math.min(SHARP, Math.ceil(highOf(one))), looksNow(one.now)), shaded = shadedIn(one);
+            const picture = dragonImage(friend, Math.min(SHARP, Math.ceil(highOf(one))), { ...looksNow(one.now), broad: true }), shaded = shadedIn(one);
             one.itself = false;
             stillPainted(picture).finally(() => { one.itself = true; });
             const first = await soonestStill(picture);

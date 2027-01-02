@@ -99,10 +99,10 @@ const sceneGap = () => (detail('scene') < PLAIN_FROM ? SCENE_GAP : ALONE_GAP);
 
 /** solid: () -> figuresOf() of form/figure.js, where this dragon is to be drawn from its 3D form (solid.alone: no painting shows it as it is); null: from its painting. The same for the two below. */
 export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
-    const canvas = document.createElement('canvas'), pixels = Math.round(size * ratioOf(littleRoom() ? STILL_IN_LITTLE : STILL_RATIO));
-    const place = options.compact ? COMPACT : options.roomy ? ROOMY : SQUARE, rests = { ...stillFrame(options), ...(options.facing === 'left' && { flip: -1 }) };
-    canvas.width = canvas.height = pixels;
-    canvas.style.width = canvas.style.height = `${size}px`;
+    const place = options.compact ? COMPACT : options.broad ? LIVE : options.roomy ? ROOMY : SQUARE, high = options.broad ? (size * SQUARE.height) / LIVE.height : size, wide = options.broad ? high * LIVE_ASPECT : size; // the dragon in it is as tall in the one as in the other
+    const canvas = document.createElement('canvas'), ratio = ratioOf(littleRoom() ? STILL_IN_LITTLE : STILL_RATIO), pixels = Math.round(high * ratio), middle = Math.round(wide * ratio) / 2, rests = { ...stillFrame(options), ...(options.facing === 'left' && { flip: -1 }) };
+    Object.assign(canvas, { width: 2 * middle, height: pixels });
+    Object.assign(canvas.style, { width: `${wide}px`, height: `${high}px` });
     const cell = (place.height * pixels) / STAND;
     let image = null, single = false, parts = null, dressing = []; // only the parts can grow up, take on another shape, have other wings and wear something, and other colours are put on them by the graphics card
     const make = (height) => createFigure(image, dragon, { single, height, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing });
@@ -110,8 +110,8 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
     let formed = false, stands = false, tell = null; // stands: a picture stands in for its form
     const isLetGo = () => !canvas.width; // whoever wanted it has turned the page meanwhile and given its room back
     if (solid) meantime.set(canvas, new Promise((go) => { tell = go; }));
-    const paint = () => formed || (canvas.getContext('2d').clearRect(0, 0, pixels, pixels), tall() ? fitted(make, place.height * pixels, place.floor * pixels).figure : make(place.height * pixels))(
-        canvas.getContext('2d'), rests, pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
+    const paint = () => formed || (canvas.getContext('2d').clearRect(0, 0, 2 * middle, pixels), tall() ? fitted(make, place.height * pixels, place.floor * pixels).figure : make(place.height * pixels))(
+        canvas.getContext('2d'), rests, middle, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
     const flat = () => {
         if (juvenileOf(options.growth) || hatchlingOf(options.growth, FIRST_SKULL.until) || recolours(dragon.look) || hasMarks(dragon.look) || dragon.look?.shape || dragon.look?.snout || dragon.look?.stature || dragon.look?.eyes || irisOf(dragon) || dragon.look?.wings || dragon.look?.wingShape || wornBy(dragon).length || grownOn(dragon) || finsOf(dragon) || backFinOf(dragon) || clawsOf(dragon) || tipOf(dragon)) stills.set(canvas, Promise.all([paintingsOf(dragon, { pose: cellFor(options), cell }), dressingOf(dragon, options.growth)]).then(([found, grown]) => {
             if (!found) return onFail(canvas);
@@ -135,8 +135,8 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         if (!pictures) return flat();
         stands = true;
         standing += 1;
-        fitted((height) => createStandIn(pictures, { height, growth: options.growth, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), rests, pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
-        const copy = Object.assign(document.createElement('canvas'), { width: pixels, height: pixels });
+        fitted((height) => createStandIn(pictures, { height, growth: options.growth, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), rests, middle, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
+        const copy = Object.assign(document.createElement('canvas'), { width: 2 * middle, height: pixels });
         copy.style.cssText = canvas.style.cssText;
         copy.getContext('2d').drawImage(canvas, 0, 0);
         tell(copy);
@@ -148,8 +148,8 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         formed = true;
         if (stands) standing -= 1;
         if (isLetGo()) return figures.drop();
-        canvas.getContext('2d').clearRect(0, 0, pixels, pixels);
-        try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), options.plate ? plateFrame(options, dragon.look?.gait === 'four') : lookingOut(rests), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above, lit: options.sun && { sun: options.sun, lights: [] } }); } catch (error) { figures.drop(); throw error; }
+        canvas.getContext('2d').clearRect(0, 0, 2 * middle, pixels);
+        try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), options.plate ? plateFrame(options, dragon.look?.gait === 'four') : lookingOut(rests), middle, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above, lit: options.sun && { sun: options.sun, lights: [] }, alone: !options.compact }); } catch (error) { figures.drop(); throw error; }
         themselves.add(canvas);
         if (isMissing()) oneByOne(() => remember(figures).catch(console.warn).finally(figures.drop)); else figures.drop(); // that one is large: while much is still on its way to the graphics card the whole page would wait for it
     })).catch((error) => { clearTimeout(late); formed = false; console.warn(error); return meanwhile(); }) : flat();
