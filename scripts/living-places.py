@@ -70,7 +70,7 @@ ROUGH = {'leaves': (5, 11), 'crowns': (2.5, 6), 'boughs': (2.5, 6)}  # of 255 a 
                        # leaves: a forest, where trunks are mossy and rough themselves; crowns: single trees before smooth hills; boughs: the same, with great trees that show their boughs, and rock between them
 WOOD = (0.2, 0.55)     # a trunk or a bough has at most so much colour and is at most so light
 STONE = (45, 0.12)     # degrees, and at least so much colour: bare rock is redder than any leaf, lit ones begin at 55
-HOLD = 7               # px of the faces' picture: so far around wood and stone the leaves rest
+HOLD = 15              # px of the faces' picture: so far around wood and stone the leaves rest; with 7 a thin trunk under its crown swung 5 px on one edge (filmed by the artist)
 DRAWN = (3, 9)         # of 255: so much the light changes from stroke to stroke where leaves are drawn; in haze and inside a dark trunk less
 FADE = 9               # px of the faces' picture: so far before a trunk the leaves come to rest
 LEAVES_MOST = 0.5      # so much of the most a crown of the far layer moves: all of it goes at once, not blade by blade
