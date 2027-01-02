@@ -4,6 +4,7 @@ const HALF = 0.45;  // of its height its head and neck reach to each side of its
 const HEAD = 0.5; // of its height its head is wide and high
 const AHEAD = 0.5; // of its height all of it reaches to the right, where it looks
 export const LEAST = 84; // px, its own height: a hatchling is shown as large as that, and where there is less room there is none until the round is over
+const SMALLER = 0.85; // so much smaller at the most it gets to stay where it is put and have room for its wing; where that is not enough it stands farther in
 const AIR = 12, EDGE = 4; // px between the words and its head, and to the edges of the window
 
 /** The box of a painting that covers this window from its middle; size: [width, height] of the painting. What stands on its floor keeps its place there in a window of any shape. */
@@ -18,10 +19,10 @@ export function paintedBox({ left, top, right, bottom }, [wide, high]) {
  * clear: the box of what the child picks up: it never stands before that.
  * -> { left, top, width of its picture, between: whether that hangs between it and the words, head: { x: its middle, top, size } while it stands still }, or null where it has no room
  */
-export function standOf(on, { x, y = 0, high, part = 0 }, words, room, grown = 1, hangs = null, behind = 0.55, clear = null) {
+export function standOf(on, { x, y = 0, high, part = 0 }, words, room, grown = 1, hangs = null, behind = 0.68, clear = null) {
     const middle = on.left + on.width * x, feet = on.top + on.height * y, wants = Math.max(LEAST, Math.max(high, on.height * part) * grown);
     const under = (box) => (box && middle + wants * HALF > box.left && middle - wants * HALF < box.right ? box.bottom : room.top);
-    const top = Math.max(under(words), under(hangs)) + AIR, tall = Math.min(wants, feet - top);
+    const top = Math.max(under(words), under(hangs)) + AIR, most = Math.min(wants, feet - top), fits = (middle - room.left - EDGE) / behind, tall = Math.min(most, Math.max(LEAST, most * SMALLER, fits));
     if (tall < LEAST || feet > room.bottom - EDGE) return null;
     const picture = tall / grown / HIGH, stands = Math.min(room.right - EDGE - tall * AHEAD, Math.max(room.left + EDGE + tall * behind, middle));
     if (clear && stands + tall * AHEAD > clear.left && stands - tall * behind < clear.right && feet > clear.top && feet - tall < clear.bottom) return null;
