@@ -37,6 +37,7 @@ import { sunnyFrom } from '../three/foliage.js';
 import { LIGHT, aimLight } from '../three/light.js';
 import { lightAt } from '../three/sun.js';
 import { eyeOf, firstLook, isFromAbove, overLand, pixelsPerMetre, sideways, turnTowards } from '../three/eye.js';
+import { drawnOneByOne } from '../../dragons/form/one-by-one.js';
 import { createCampThings } from './solid/camp.js';
 import { createClouds } from './solid/clouds.js';
 import { createFigures } from './solid/figures.js';
@@ -123,7 +124,7 @@ export function createView(container, { at, metres, on }) {
     sky.frustumCulled = false;
     scene.add(sky);
     const clouds = createClouds(scene, { order: LAYER.sky + 0.2, heaped: sky.material.uniforms.heaped, onChange: touch });
-    const figures = createFigures(scene, { hits, world, relief, still, onChange: touch, ready: (object) => renderer.compileAsync(object, camera, scene) });
+    const figures = createFigures(scene, { hits, world, relief, still, onChange: touch, ready: async (object) => { await renderer.compileAsync(object, camera, scene); await drawnOneByOne(renderer, object, touch); } });
 
     // Android takes the graphics away from a page that was out of sight for long: what the page did not keep is made anew
     canvas.addEventListener('webglcontextrestored', () => { skins.renew(); plants.renew(); figures.renew(); on.renewed(); touch(); });

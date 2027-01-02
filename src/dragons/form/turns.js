@@ -1,6 +1,6 @@
 // Bodies are made one after another, and between two of them the screen has time to move: each takes some hundredths of a second, on a slow phone some tenths.
-const REST_MS = 16;
-const rest = () => new Promise((done) => setTimeout(done, REST_MS));
+const REST_MS = [16, 250]; // at the least; and where others wait as long as the last one took, but no longer than that: so a slow phone shows something of its own half of the time
+const rest = (ms) => new Promise((done) => setTimeout(done, ms));
 const waiting = []; // [{ place, run }]
 let given = 0, busy = false;
 
@@ -13,8 +13,10 @@ async function work() {
     while (waiting.length) {
         const next = waiting.reduce((first, one) => (one.place < first.place ? one : first));
         waiting.splice(waiting.indexOf(next), 1);
+        const since = performance.now();
         await next.run();
-        await rest();
+        const took = waiting.length ? performance.now() - since : 0;
+        await rest(Math.min(REST_MS[1], Math.max(REST_MS[0], took)));
     }
     busy = false;
 }
