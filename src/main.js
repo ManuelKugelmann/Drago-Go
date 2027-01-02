@@ -87,12 +87,12 @@ if (painted.dragon.some((part) => part !== 1)) hangLights(app.querySelector('.st
 app.querySelectorAll('.start-thing img').forEach((picture) => { picture.onerror = () => picture.remove(); });
 
 // A live dragon greets the child (greeter.js). Until it is there its place on the hill is empty.
-Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js'), import('./data/evening.js'), import('./kit/zzz.js')]).then(([{ mountDragon }, { dragon, growth, mood, own, needs, late }, { needLine }, { EVENING }, { showSleep }]) => {
+Promise.all([import('./dragons/canvas.js'), greeter(), import('./map/needs.js'), import('./care/evening.js'), import('./kit/zzz.js')]).then(([{ mountDragon }, { dragon, growth, mood, own, needs, late }, { needLine }, { eveningWords }, { showSleep }]) => {
     const stage = app.querySelector('.start-dragon');
     if (!stage) return;
     if (own) {
         makeLasting(); // there is something to lose; the browser may have thought better of it since the last time
-        app.querySelector('.start-claim').textContent = EVENING.start[late]?.replace('{name}', dragon.name) ?? (needs ? needLine(dragon.name, needs) : sayTo(`${dragon.name} freut sich auf dich{name}!`));
+        app.querySelector('.start-claim').textContent = eveningWords().start[late]?.replace('{name}', dragon.name) ?? (needs ? needLine(dragon.name, needs) : sayTo(`${dragon.name} freut sich auf dich{name}!`));
     }
     const live = mountDragon(stage, dragon, { mood, growth, ground: true, look: 'child', lively: true, place: { name: painted.place, much: painted.thrown } });
     showSleep(stage, late === 'asleep');

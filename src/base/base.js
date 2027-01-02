@@ -59,10 +59,9 @@ import { element } from './dom.js';
 import { middleOf, showHearts, throwBerry } from './feeding.js';
 import { loadThings } from './painted.js';
 import { createHollow } from './hollow/hollow.js';
-import { bedtimeHint, sleepinessNow } from '../care/evening.js';
+import { bedtimeHint, eveningWords, sleepinessNow } from '../care/evening.js';
 import { awayId } from '../care/exploring.js';
 import { EGG_PLACE, EGG_TEXT } from '../data/egg.js';
-import { EVENING } from '../data/evening.js';
 import { exploreLine } from '../data/explore.js';
 import { WHICH_WAY } from '../data/ways.js';
 import { meetOnLedge } from './ledge.js';
@@ -210,9 +209,9 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
         // In the evening they yawn and want a story, nothing else, and then they fall asleep, the little ones first (care/bedtime.js). Who sleeps is left to sleep.
         const lateFor = ({ friend }) => sleepinessNow(keeper.grade, friend.growth), isTired = (resident) => lateFor(resident) !== 'awake';
         const asleep = (resident) => lateFor(resident) === 'asleep' || (readTo.has(resident.friend.id) && isTired(resident));
-        const sleeps = (id) => asleep(residentOf(id)), tellSleeps = (id) => tell(EVENING.asleep.replace('{name}', residentOf(id).friend.name));
+        const sleeps = (id) => asleep(residentOf(id)), tellSleeps = (id) => tell(eveningWords().asleep.replace('{name}', residentOf(id).friend.name));
         /** Why no dragon does anything with the child just now. */
-        const nobodyText = () => (!residents.length ? NO_FRIENDS_TEXT : residents.some((one) => !asleep(one)) ? EVENING.done : EVENING.home.late);
+        const nobodyText = () => (!residents.length ? NO_FRIENDS_TEXT : residents.some((one) => !asleep(one)) ? eveningWords().done : eveningWords().home.late);
         // A dragon that needs nothing is as it is by nature: proud, shy, curious ...
         const lookOf = (resident) => ({ growth: resident.friend.growth, fed: resident.friend.fed, mood: asleep(resident) ? 'sleepy' : isTired(resident) ? 'tired' : resident.mood === 'happy' ? natureOf(resident.friend) : RIG_MOOD[resident.mood] });
         /** Who comes to the child or lends a hand is awake: one that dozed in its nest because it lacks something only yawns. */
@@ -301,7 +300,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             if (work) { cavern.live([], tasksLeft(home, work.id) ? [] : lanternsOf(work)); return; }
             const room = roomOf(inside), places = roomsIn(room), list = room.friends.slice(part * places, (part + 1) * places).map((id) => {
                 const one = stateOf(id);
-                return { ...one, look: { mood: lookOf(one.resident).mood, pose: one.resting || isTired(one.resident) ? 'lie' : nextPose(id) }, label: one.gone ? goneLine() : one.asleep ? EVENING.asleep.replace('{name}', one.friend.name) : `${one.friend.name}: ${pastimeOf(one.resident)?.says ?? one.resident.says}` };
+                return { ...one, look: { mood: lookOf(one.resident).mood, pose: one.resting || isTired(one.resident) ? 'lie' : nextPose(id) }, label: one.gone ? goneLine() : one.asleep ? eveningWords().asleep.replace('{name}', one.friend.name) : `${one.friend.name}: ${pastimeOf(one.resident)?.says ?? one.resident.says}` };
             });
             if (relighting) { cavern.live(list, lanternsOf(workOf(room))); return; }
             const things = [...room.things.filter((id) => (id !== 'emberlamp' || emberLantern) && (id !== 'list' || may('market'))), ...(room.friends.length > places ? ['tunnel'] : [])];
@@ -531,7 +530,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
                 const only = room.friends.length === 1 && !room.things.length && !rubble.littered(room.id, room.view) && !(room.id === EGG_PLACE.room && hatchery.lies()) && room.friends[0] !== gone && !sleeps(room.friends[0]) ? room.friends[0] : null;
                 if (await enter(room.id)) { if (only !== null) await meet(only); return; }
                 const up = room.friends.filter((id) => !sleeps(id));
-                if (up.length) await meetInFront(nextOf(room.id, up)); else tell(room.friends.length ? EVENING.home.late : TEXTS.dark);
+                if (up.length) await meetInFront(nextOf(room.id, up)); else tell(room.friends.length ? eveningWords().home.late : TEXTS.dark);
             });
         }
 
@@ -751,7 +750,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
             const resident = residentOf(chosen);
             if (!resident || !partner) return;
             const well = cured.get(chosen), games = gamesOf(resident), late = isTired(resident), rests = asleep(resident), looks = { ...upOf(resident), pose: poseOf(resident) };
-            const bedtime = rests ? EVENING.asleep.replace('{name}', resident.friend.name) : late && EVENING.tired[today() % EVENING.tired.length];
+            const bedtime = rests ? eveningWords().asleep.replace('{name}', resident.friend.name) : late && eveningWords().tired[today() % eveningWords().tired.length];
             const pastime = pastimeOf(resident), own = rests ? [] : late ? [{ kind: 'game', id: STORY_GAME.id }] : wishes(resident, games.map((game) => game.id), today(), pastime?.games, { first: lacking ? 'errand' : posing === chosen ? 'photo' : null, shut: [!may('sea') && 'adventure', !may('photo') && 'photo'] });
             if (well) partner.action('happy');
             partner.show({
@@ -850,7 +849,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
                 readTo.add(id);
                 await readPurse(standOf(id));
                 settle();
-                answer(id, nextOf('read', EVENING.read));
+                answer(id, nextOf('read', eveningWords().read));
                 return;
             }
             if (won) { const says = await keeper.learned(id, 'game', now(), game.id); await cheer(id, (says === REPLIES.game && hatchery.wonIn(game.id)) || says); }
@@ -1049,7 +1048,7 @@ export async function openBase({ berry = false, to = null, todo = null } = {}) {
         // The last to yawn asks for the story, so it is one that is still up.
         async function hintAtBed() {
             const how = await bedtimeHint(keeper.grade), awake = residents.filter((one) => one.friend.id !== gone && !asleep(one)), asks = awake.find(isTired) ?? awake[0];
-            if (how && !closed) tell(how === 'soon' && asks ? `${asks.friend.name}: ${EVENING.home.soon}` : EVENING.home.late);
+            if (how && !closed) tell(how === 'soon' && asks ? `${asks.friend.name}: ${eveningWords().home.soon}` : eveningWords().home.late);
         }
 
         // Dragons come into the openings, and the child is greeted. A cavern that one kind has dug since the child was here last shows itself.

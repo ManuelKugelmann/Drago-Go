@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bedtimeOf, childsBedtime, childsEvening, eveningOf, hintDue, sleepiness } from '../src/care/bedtime.js';
+import { bedtimeOf, childsBedtime, childsEvening, eveningOf, hintDue, sleepiness, isEarly } from '../src/care/bedtime.js';
+import { EARLY, EVENING } from '../src/data/evening.js';
 
 const GRADES = Array.from({ length: 13 }, (_, i) => i + 1);
 
@@ -55,4 +56,13 @@ test('after midnight it is still the same evening', () => {
     assert.equal(eveningOf(night), eveningOf(after));
     assert.equal(eveningOf(night) + 1, eveningOf(next));
     assert.equal(eveningOf(Date.UTC(2026, 0, 10, 23, 30), -60), eveningOf(Date.UTC(2026, 0, 10, 19), -60));
+});
+
+test('who is up before the dragons is not told to wait until tomorrow', () => {
+    for (const hour of [20, 23.5, 0, 2, 3.9, 6.5, 12]) assert.ok(!isEarly(hour), `${hour}`);
+    for (const hour of [4, 5.5, 6.4]) assert.ok(isEarly(hour) && sleepiness(hour, 2, 0.5) === 'asleep', `${hour}`);
+    const said = (words) => [words.asleep, words.garden, words.home.late, words.start.asleep, words.map.late];
+    for (const line of said(EARLY)) assert.ok(/schlafen noch|schläft noch/.test(line) && !/morgen|Nacht|schon/.test(line), line);
+    assert.equal(said(EVENING).filter((line) => line.includes('morgen')).length, 4);
+    assert.deepEqual(Object.keys(EARLY).sort(), Object.keys(EVENING).sort());
 });

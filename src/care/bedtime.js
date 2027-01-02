@@ -7,7 +7,7 @@ import { isAdult } from '../tasks/school.js';
 /** Bedtime of a child in grade 1..13. */
 const CHILD = [19.5, 19.5, 20, 20, 20.5, 20.5, 21, 21, 21.5, 21.5, 22, 22, 22.5];
 const ADULTS = 23;
-const WAKES = 6.5;
+const WAKES = 6.5, EARLY = 4; // from then on it is no longer the night before but early in the morning
 const LITTLE = 1.25; // so many hours before the child a hatchling falls asleep
 const OLD = 0.5; // so long after the child the oldest one is still up
 const YAWNS = 0.75; // so long before it falls asleep it yawns
@@ -32,6 +32,9 @@ export function sleepiness(hour, grade, growth) {
     const own = howLate(hour, bedtimeOf(grade, growth), YAWNS);
     return own === 'awake' && childsEvening(hour, grade) !== 'day' ? 'tired' : own;
 }
+
+/** Is the child up before its dragons? */
+export const isEarly = (hour) => hour >= EARLY && hour < WAKES;
 
 /** How awake it is: 1 when it wakes up, 0 when it falls asleep. */
 export const energyAt = (hour, grade, growth) => (hour < WAKES ? 0 : within((bedtimeOf(grade, growth) - hour) / (bedtimeOf(grade, growth) - WAKES), 0, 1));

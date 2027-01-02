@@ -43,9 +43,8 @@ import { darken, lighten } from '../kit/darkness.js';
 import { seasonIn } from '../season.js';
 import { loadThings } from '../base/painted.js';
 import { besides, distanceMeters, offset } from './geo.js';
-import { childsEveningNow, sleepinessNow } from '../care/evening.js';
+import { childsEveningNow, eveningWords, sleepinessNow } from '../care/evening.js';
 import { awayNow, cameBack } from '../care/exploring.js';
-import { EVENING } from '../data/evening.js';
 import { TASK_TEXT } from '../data/taskWords.js';
 import { exploreLine } from '../data/explore.js';
 import { startLife } from './life.js';
@@ -304,7 +303,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
         if (!friends.length) return toast(alone);
         const { createKeeper } = await import('../home/keeper.js'), keeper = await createKeeper({ load, update, earnStars, emit });
         const who = keeper.residents(Date.now()).filter((one) => sleepinessNow(grade, one.growth) !== 'asleep').sort((a, b) => a.learning - b.learning)[0];
-        if (!who) return toast(EVENING.map.late);
+        if (!who) return toast(eveningWords().map.late);
         inEncounter = true;
         try {
             const { askTask } = await import('../home/task.js'), { id } = who.friend;
@@ -406,7 +405,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     /** 'never': this device cannot draw the map at all. */
     let mapMissing = false;
     function refreshHint() {
-        const evening = EVENING.map[friends.length ? childsEveningNow(grade) : 'day'];
+        const evening = eveningWords().map[friends.length ? childsEveningNow(grade) : 'day'];
         const text = evening && friends.length + shown.size ? evening
             : mapMissing === 'never' ? 'Dieses Gerät kann die Karte nicht zeichnen. Deine Drachen kannst du trotzdem besuchen!'
             : mapMissing ? `${land.whole ? 'Die Karte braucht noch einen Moment.' : 'Die Karte lädt nicht. Hast du gerade Internet?'} Deine Drachen kannst du trotzdem besuchen.`
@@ -542,7 +541,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
     async function meetExplorer(event) {
         if (inEncounter || !me || !explorer) return;
         const { dragon, friend } = explorer, here = explorer.stood.place();
-        if (explorer.asleep) { toast(EVENING.asleep.replace('{name}', dragon.name)); return; }
+        if (explorer.asleep) { toast(eveningWords().asleep.replace('{name}', dragon.name)); return; }
         const distance = distanceMeters(me, here);
         if (distance > reach) {
             if (walkTo(here, event, reach * WALK_UP_TO)) return;
@@ -814,7 +813,7 @@ export async function openMap(root, { test = false, weather = 'fair' } = {}) {
 
     async function meet(dragon, event, { treat = null } = {}) {
         if (inEncounter || !me) return;
-        if (shown.get(dragon.id)?.asleep) { toast(EVENING.asleep.replace('{name}', dragon.name)); return; }
+        if (shown.get(dragon.id)?.asleep) { toast(eveningWords().asleep.replace('{name}', dragon.name)); return; }
         // it strolls about: what counts is where it is now
         const here = shown.get(dragon.id)?.stood.place() ?? dragon, distance = distanceMeters(me, here);
         // for a berry it comes a part of the way

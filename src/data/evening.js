@@ -9,3 +9,13 @@ export const EVENING = {
     start: { tired: '{name} wird müde. Liest du noch eine Geschichte vor?', asleep: 'Psst, {name} schläft. Bis morgen!' },
     map: { soon: 'Die wilden Drachen schlafen schon.', late: 'Psst, die Drachen schlafen. Bis morgen!' },
 };
+
+/** The same early in the morning, when a child is up before its dragons: then they do not see each other tomorrow but soon. */
+export const EARLY = {
+    ...EVENING,
+    asleep: 'Psst, {name} schläft noch. Bis nachher!',
+    garden: 'Psst, deine Drachen schlafen noch.',
+    home: { ...EVENING.home, late: 'Psst, alle schlafen noch. Bis nachher!' },
+    start: { ...EVENING.start, asleep: 'Psst, {name} schläft noch. Bis nachher!' },
+    map: { ...EVENING.map, late: 'Psst, die Drachen schlafen noch. Bis nachher!' },
+};

@@ -9,7 +9,7 @@ import { spentOnBase, validBase } from '../base/rules.js';
 import { validFarm } from '../care/crops.js';
 import { createAsk } from '../clear/ask.js';
 import { AMBIENT_GARDEN } from '../data/ambientGarden.js';
-import { EVENING } from '../data/evening.js';
+import { eveningWords } from '../care/evening.js';
 import { POSTS, SCENE, STEPS } from '../data/garden.js';
 import { LIGHTS } from '../data/light.js';
 import { emit, on } from '../events.js';
@@ -62,7 +62,7 @@ const askedLately = async () => validFarm(await load('farm', null), Date.now()).
 /** Opens the garden over the map. Resolves when the child closes it. */
 export async function openGarden() {
     // when all have gone to bed, or none is there yet, another one shows the way (greeter.js)
-    const { grade, friends, up, here: awake } = await company(), [leader = null, ...others] = awake.slice(0, DRAGON_SPOTS.length + 1), quiet = friends.length && !up.length ? `${EVENING.garden} ` : '';
+    const { grade, friends, up, here: awake } = await company(), [leader = null, ...others] = awake.slice(0, DRAGON_SPOTS.length + 1), quiet = friends.length && !up.length ? `${eveningWords().garden} ` : '';
     const shows = leader ?? await helper();
     let stars = await gardenStars();
     let garden = validGarden(await load('garden', null)), seen = await askedLately();
