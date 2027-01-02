@@ -70,7 +70,7 @@ function createOne({ dragon, size, options, after }, beside) {
             if (canvas.width !== wide) Object.assign(canvas, { width: wide, height: high });
             const ctx = canvas.getContext('2d');
             ctx.clearRect(0, 0, wide, high);
-            figure(ctx, frame, wide / 2, LIVE.floor * high, { shadowed: options.shadow !== false, place: options.place, above: options.above, lit: options.sun && { sun: options.sun, lights: [] }, ms });
+            figure(ctx, frame, wide / 2, LIVE.floor * high, { shadowed: options.shadow !== false, place: options.place, above: options.above, lit: options.sun && { sun: options.sun, lights: [] }, ms, alone: true });
             after?.(canvas);
             shown = { frame };
             at = ms;
