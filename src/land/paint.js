@@ -15,6 +15,7 @@ import { lawnOn } from './lawn.js';
 import { lipsIn } from './lips.js';
 import { createPainted } from './painted.js';
 import { createSheets } from './sheets.js';
+import { createSlope, keepsEdge } from './slope.js';
 import { createStood } from './stood.js';
 import { createStrands, LINE } from './strands.js';
 import { swayOf, unswayed } from './sway.js';
@@ -63,6 +64,9 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
     const painted = createPainted({ light: light.things, changed: came }), stood = createStood({ light: light.things, changed: came });
     const corners = new WeakMap(); // a clod's corner -> where it is pushed to: the clods round it share it, and every picture asks for it again
     let shown = null; // the land of the last picture: what a point of the canvas means follows from what is drawn there
+    const edges = new Map(); // a step of the lawn -> whether it keeps its edge in that land (slope.js)
+    const slope = createSlope(ground.lawnAt, (b) => { if (!shown) return true; if (!edges.has(b)) edges.set(b, keepsEdge(ground, shown, b)); return edges.get(b); });
+    let slopes = ''; // the steps that were slopes in the last picture
     let wide = 0, high = 0, left = 0, top = 0, near = 1; // of the window, px as the land is drawn; where the land's nought lies in it; near: how large the land is seen: less than 1 from far, more in a large window
 
     /** Where a corner of the half grid is pushed to, in cells. */
@@ -94,7 +98,10 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
         const at = pushedTo(x, y);
         return [left + at[0] * CELL, top + at[1] * CELL];
     }
-    const pointOf = (x, y) => unswayed(push, (x - left) / CELL, (y - top) / CELL);
+    function pointOf(x, y) {
+        const at = unswayed(push, (x - left) / CELL, (y - top) / CELL);
+        return [at[0], slope.straight(...at)]; // on a slope the lawn is drawn off its row
+    }
     /** The cell that is drawn under a point of the canvas: back through the push, then the clod there; a built piece is its square of the net, and lies on top. */
     function cellOf(x, y) {
         const at = pointOf(x, y);
@@ -110,7 +117,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
     function footOf(x, y) {
         if (!shown) return spotOf(x, y);
         const row = Math.floor(y), down = y - row;
-        return spotOf(x, y + (down ? sunkAt(x, row) * (1 - down) + sunkAt(x, row + 1) * down : sunkAt(x, row)));
+        return spotOf(x, slope.bent(x, y) + (down ? sunkAt(x, row) * (1 - down) + sunkAt(x, row + 1) * down : sunkAt(x, row)));
     }
     /** The same for somebody who goes about: in a hole, on its floor. */
     const floorOf = (x, y) => { const floor = shown && field.floorAt(shown, x, y); return floor ? spotOf(x, floor) : footOf(x, y); };
@@ -325,6 +332,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
     let earthly = null; // the outline of all natural ground, as if nothing had been dug, and of what was set back
     function paint({ land, view, ghost, frame, counts, digs = false }) {
         fit(view);
+        if (shown !== land) edges.clear();
         shown = land;
         const span = { left: Math.floor(-left / CELL) - 1, right: Math.floor((wide - left) / CELL) + 1, top: Math.floor(-top / CELL) - 1, bottom: Math.floor((high - top) / CELL) + 1 };
         const box = { left: span.left - BEYOND, right: span.right + BEYOND, top: span.top - BEYOND, bottom: span.bottom + BEYOND }; // the clods that are drawn; one cell more is asked what it is
@@ -336,20 +344,23 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
         const natural = (x, y) => y >= ground.lawnAt(x);
         const rank = (x, y) => { const { kind, lump } = at(x, y); return RANKS[lump || natural(x, y) && !RANKS[kind] ? ground.plainAt(x, y) : kind] ?? 0; }; // the ground is drawn whole, and cut off at the edges of the holes
         hollows.look(land, box);
+        const sloped = slope.sloped(box.left - 1, box.right + 2); // where a step becomes a slope or gets its edge back, the ground and its grass lie elsewhere
+        if (sloped !== slopes) { slopes = sloped; grown.clear(); earthly = null; }
         const isLawn = (x, y) => y === ground.lawnAt(x) && at(x, y).kind === 'earth' && !at(x, y).built && !isGround(at(x, y - 1)); // under a wall or a block there is no grass
         // earth lies over clay as one slow wave (ground.clayLine): where nothing but clay meets a corner of it, the corner lies on the wave, not on the clod's own edge
         const onWave = ([x], beside) => (beside.every(([u, v]) => rank(u, v) === RANKS.clay) ? [x, ground.clayLine(x - 0.5)] : null);
+        const bent = (point, beside) => onWave(point, beside) ?? slope.corner(point);
 
         /** What lies behind, and the wall of earth that stays where something was dug away or built. */
         function under() {
             behind(pen, { wide, high, view, cell: CELL });
-            soil(box, natural, 'back', { rim: false });
+            soil(box, natural, 'back', { rim: false, bent: slope.corner });
         }
         /** The ground as if nothing had been dug, with its grass. */
         function whole() {
             for (const kind of ['deep', 'clay']) { soil(box, (x, y) => rank(x, y) >= RANKS[kind], kind, { rim: kind === 'clay' }); marks(of[kind], kind); }
-            soil(box, isLawn, 'lawn', { rim: false, rise: GRASS });
-            soil(box, (x, y) => rank(x, y) >= RANKS.earth, 'earth', { bent: onWave });
+            soil(box, isLawn, 'lawn', { rim: false, rise: GRASS, bent: slope.corner });
+            soil(box, (x, y) => rank(x, y) >= RANKS.earth, 'earth', { bent });
             marks(of.earth, 'earth');
             blades(of.earth.filter(([x, y]) => isLawn(x, y)));
         }
@@ -358,7 +369,7 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
             const deeper = pen.createLinearGradient(0, top, 0, top + DEPTH.rows * CELL); // the ground gets slowly darker with depth
             deeper.addColorStop(0, 'rgb(24 14 10 / 0)');
             deeper.addColorStop(1, `rgb(24 14 10 / ${DEPTH.dark})`);
-            soil(box, natural, 'back', { rim: false, fill: deeper });
+            soil(box, natural, 'back', { rim: false, fill: deeper, bent: slope.corner });
             for (const kind of LUMP_LOOKS) {
                 if (!of[kind].length) continue;
                 const here = (x, y) => at(x, y).kind === kind, grass = looks[kind].fringe === 'grass'; // it lies in a hollow and over its edge; roots come out from under theirs
@@ -391,11 +402,11 @@ export function createPainter(canvas, { ground, field, seed, time, light, change
                 if (isLawn(column, row)) drawTurf(pen, { looks, seed, at: [spotOf(lip.x, row)[0], footOf(beside, row)[1]], lip });
             }
         }
-        const layers = [under, whole, over], still = digs && sheets.steady([land.cells, land.hits, land.things, left, top, near, canvas.width, canvas.height, pictures]);
+        const layers = [under, whole, over], still = digs && sheets.steady([land.cells, land.hits, land.things, left, top, near, canvas.width, canvas.height, pictures, slopes]);
         if (still) sheets.make(layers); else if (!digs) sheets.drop();
         const lay = (n) => (still ? sheets.lay(n) : layers[n]());
         lay(0);
-        if (!still || !earthly) earthly = clodsPath(box, (x, y) => natural(x, y) || isSoil(at(x, y)), 0, null, new Path2D());
+        if (!still || !earthly) earthly = clodsPath(box, (x, y) => natural(x, y) || isSoil(at(x, y)), 0, slope.corner, new Path2D());
         hollows.beyond(pen, left, top, earthly);
         pen.save();
         pen.clip(earthly);
