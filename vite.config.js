@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -19,13 +20,16 @@ function commitStamp() {
         return BUILD;
     }
 }
+/** The maps that come with the game, each with its revision: the service worker stores it under that, and the map looks for it there (src/map/tiles/kept.js). */
+const MAPS = Object.fromEntries(['map/town.bin', 'map/houses.bin', 'map/hollow.bin'].map((file) => [file, createHash('md5').update(readFileSync(new URL(`./public/${file}`, import.meta.url))).digest('hex')]));
 const VERSION = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
 export default defineConfig(({ command }) => ({
     base: './',
     define: {
         __BUILD__: JSON.stringify(command === 'build' ? commitStamp() : 'dev'),
-        __VERSION__: JSON.stringify(VERSION)
+        __VERSION__: JSON.stringify(VERSION),
+        __MAPS__: JSON.stringify(MAPS)
     },
     // Other sessions work in worktrees inside this folder: their saves must not reload the page here. Only those below this
     // very folder: a server that is started in a worktree has to see its own.
@@ -42,7 +46,8 @@ export default defineConfig(({ command }) => ({
             srcDir: 'src',
             filename: 'sw.js', // src/sw.js: how the files are kept, and the pieces of the map
             injectManifest: {
-                globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json', 'art/dragons/form/*-coarse.{json,bin}', 'art/kit/kit.json', 'art/deep/*.json', 'map/{town,houses,hollow}.bin'],
+                globPatterns: ['**/*.{js,css,html,ico,png,jpg,webp,svg,woff2}', 'art/dragons/rig/*.json', 'art/dragons/form/*-coarse.{json,bin}', 'art/kit/kit.json', 'art/deep/*.json', ...Object.keys(MAPS)],
+                manifestTransforms: [(files) => ({ manifest: files.map((file) => ({ ...file, revision: MAPS[file.url] ?? file.revision })) })],
                 // the map of the area is one large file (scripts/area/), that of the hollow world a small one; everything else stays far below
                 maximumFileSizeToCacheInBytes: 10_000_000,
                 globIgnores: [

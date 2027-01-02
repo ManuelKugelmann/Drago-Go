@@ -1,7 +1,7 @@
 // The lanterns of the 3D map: along the streets where people live, on paved squares, before and behind bridges and at paths between the houses. They stand at the edge of the way, never on it, in a
 // house or in the water, always at the same places; and how brightly they shine, by the hour and the weather. Pure.
 import { hash } from '../spawn.js';
-import { distanceToLine, inPolygon } from '../tiles/ask.js';
+import { comesWithin, inPolygon } from '../tiles/ask.js';
 import { signedArea } from './rings.js';
 import { STREAM_M, WAY_M } from './scale.js';
 
@@ -32,8 +32,8 @@ function pointAt(line, metres) {
     }
     return null;
 }
-/** How far it is to the edge of an area, 0 inside of it. */
-const awayFrom = (x, y, rings) => (inPolygon(x, y, rings) ? 0 : Math.min(...rings.map((ring) => distanceToLine(x, y, [...ring, ring[0]]))));
+/** Whether a place lies in an area or nearer to its edge than so many metres. */
+const atArea = (x, y, rings, metres) => rings.some((ring) => comesWithin(x, y, ring, metres, true)) || inPolygon(x, y, rings);
 
 /** No way is so wide that its edge is farther away than this. */
 const BESIDE_M = 9;
@@ -42,13 +42,13 @@ function mayStand(there, x, y) {
     for (const thing of there) {
         const { layer, kind, class: type, parts } = thing;
         if (isTunnel(thing)) continue;
-        if (kind === 'line' && layer === 'transportation' && WAY_M[type] && parts.some((line) => distanceToLine(x, y, line) < WAY_M[type] / 2 + KERB_M - 0.05)) return false;
-        if (kind === 'line' && layer === 'waterway' && parts.some((line) => distanceToLine(x, y, line) < (STREAM_M[type] ?? 2) / 2 + KERB_M)) return false;
-        if (kind === 'area' && (layer === 'water' || layer === 'building') && parts.some((rings) => awayFrom(x, y, rings) < WALL_M)) return false;
+        if (kind === 'line' && layer === 'transportation' && WAY_M[type] && parts.some((line) => comesWithin(x, y, line, WAY_M[type] / 2 + KERB_M - 0.05))) return false;
+        if (kind === 'line' && layer === 'waterway' && parts.some((line) => comesWithin(x, y, line, (STREAM_M[type] ?? 2) / 2 + KERB_M))) return false;
+        if (kind === 'area' && (layer === 'water' || layer === 'building') && parts.some((rings) => atArea(x, y, rings, WALL_M))) return false;
     }
     return true;
 }
-const isHouse = ({ kind, class: type, parts }, x, y, most) => type !== 'thing' && kind === 'area' && parts.some((rings) => awayFrom(x, y, rings) <= most);
+const isHouse = ({ kind, class: type, parts }, x, y, most) => type !== 'thing' && kind === 'area' && parts.some((rings) => atArea(x, y, rings, most));
 
 /**
  * things: of one map piece (tiles/decode.js), around(layer, x, y, gap): those of a layer (null: of all) that may come so near to a place, edges: [x0, y0, x1, y1] of the piece.
@@ -59,7 +59,8 @@ export function lanternsOf(things, around, [x0, y0, x1, y1], lonely = 1) {
     const crowd = createCrowd();
     const stand = (x, y, dx, dy, house) => {
         if (!crowd.free(x, y)) return false;
-        if (!mayStand(around(null, x, y, BESIDE_M), x, y) || !around('building', x, y, house * lonely).some((one) => isHouse(one, x, y, house * lonely))) return false;
+        // most ways lead through fields: first whether there is a house at all
+        if (!around('building', x, y, house * lonely).some((one) => isHouse(one, x, y, house * lonely)) || !mayStand(around(null, x, y, BESIDE_M), x, y)) return false;
         crowd.add({ x, y, turn: Math.atan2(dy, dx) });
         return true;
     };
@@ -93,7 +94,7 @@ export function lanternsOf(things, around, [x0, y0, x1, y1], lonely = 1) {
                 const count = Math.max(2, Math.round(long / ROUND_M));
                 for (let i = 0; i < count; i++) for (const aside of ASIDE) {
                     const [ex, ey, dx, dy] = pointAt(round, Math.min(long, Math.max(0, (long / count) * (i + 0.5) + aside))), x = ex - dy * INSIDE_M * side, y = ey + dx * INSIDE_M * side;
-                    if (awayFrom(x, y, rings) === 0 && stand(x, y, -dy * side, dx * side, 40)) break;
+                    if (inPolygon(x, y, rings) && stand(x, y, -dy * side, dx * side, 40)) break;
                 }
             }
         }

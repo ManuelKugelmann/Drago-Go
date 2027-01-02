@@ -8,7 +8,7 @@ import { parseAst } from 'vite';
 const SRC = new URL('../src/', import.meta.url);
 const BROWSER = new Set(`AudioContext DOMMatrix FileReader HTMLCanvasElement Image ImageData IntersectionObserver MutationObserver Node NodeFilter OffscreenCanvas Option Path2D PointerEvent ResizeObserver
     ScrollTimeline WebGL2RenderingContext Worker XMLSerializer caches cancelAnimationFrame createImageBitmap document getComputedStyle getSelection history indexedDB localStorage location matchMedia onmessage
-    CSS postMessage requestAnimationFrame screen self sessionStorage window __BUILD__ __VERSION__`.split(/\s+/));
+    CSS postMessage requestAnimationFrame screen self sessionStorage window __BUILD__ __VERSION__ __MAPS__`.split(/\s+/));
 
 const isNode = (value) => value && typeof value === 'object';
 const parts = (node) => (Array.isArray(node) ? node : Object.keys(node).filter((key) => key !== 'type').map((key) => node[key])).filter(isNode);

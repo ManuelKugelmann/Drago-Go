@@ -4,8 +4,9 @@ import { PbfWriter } from 'pbf';
 import { distanceMeters, pointOfTile, tileAt } from '../src/map/geo.js';
 import { createFrame } from '../src/map/tiles/frame.js';
 import { decodeTile } from '../src/map/tiles/decode.js';
-import { distanceToLine, inPolygon, near, sortIntoSquares, thingsUnder } from '../src/map/tiles/ask.js';
+import { comesWithin, distanceToLine, inPolygon, near, sortIntoSquares, thingsUnder, touch } from '../src/map/tiles/ask.js';
 import { buffersOf, pack, unpack } from '../src/map/tiles/pack.js';
+import { seeded } from './seeded.mjs';
 
 const PLACE = { lat: 48.1517, lon: 11.5923 }; // the English Garden in Munich, a public park
 
@@ -123,4 +124,32 @@ test('a piece packed for the way from the worker to the page comes out as it wen
     assert.equal(back[0].props, back[1].props, 'the houses of one feature still share their properties');
     assert.equal(back[0].parts, back[0].parts, 'a shape is made once');
     assert.deepEqual(unpack(pack([])), []);
+});
+
+test('whether a line comes near is the same as measuring how far it is', () => {
+    const random = seeded(5), at = () => random() * 100;
+    let near = 0;
+    for (let n = 0; n < 3000; n++) {
+        const line = Array.from({ length: 2 + (n % 5) }, () => [at(), at()]), x = at(), y = at(), metres = random() * 30;
+        assert.equal(comesWithin(x, y, line, metres), distanceToLine(x, y, line) < metres);
+        assert.equal(comesWithin(x, y, line, metres, true), distanceToLine(x, y, [...line, line[0]]) < metres);
+        near += comesWithin(x, y, line, metres);
+    }
+    assert.ok(near > 300 && near < 2700, 'both answers come up');
+});
+
+test('what lies in a box: each thing once, of one layer or of all, and none is missed', () => {
+    const random = seeded(8), things = Array.from({ length: 300 }, (_, i) => {
+        const x = random() * 400, y = random() * 400, wide = random() * (i % 10 ? 20 : 250), high = random() * (i % 10 ? 20 : 250);
+        return { layer: i % 3 ? 'building' : 'transportation', class: 'path', kind: i % 3 ? 'area' : 'line', box: [x, y, x + wide, y + high], parts: [] };
+    });
+    const squares = sortIntoSquares(things, [0, 0, 400, 400]);
+    for (let n = 0; n < 300; n++) {
+        const x = random() * 400, y = random() * 400, box = [x, y, x + random() * 120, y + random() * 120], all = things.filter((one) => touch(one.box, box));
+        for (const layer of [null, 'building']) {
+            const found = squares.box(box, layer), wanted = all.filter((one) => !layer || one.layer === layer);
+            assert.equal(found.length, wanted.length);
+            assert.deepEqual(new Set(found), new Set(wanted));
+        }
+    }
 });

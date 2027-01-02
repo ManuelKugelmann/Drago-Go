@@ -8,7 +8,15 @@ export function createKnown(frame, zoom) {
     let all = null, byLayer = {};
     const pieceAt = (lat, lon) => { const at = tileAt(lat, lon, zoom); return pieces.get(`${Math.floor(at.x)}/${Math.floor(at.y)}`); };
     const squaresOf = (piece) => (piece.squares ??= sortIntoSquares(piece.things, piece.edges));
-    const inBox = (layer, box) => [...pieces.values()].filter(({ edges }) => touch(edges, box)).flatMap((piece) => squaresOf(piece).box(box).filter((thing) => (!layer || thing.layer === layer) && touch(thing.box, box)));
+    function inBox(layer, box) {
+        let found = null;
+        for (const piece of pieces.values()) {
+            if (!touch(piece.edges, box)) continue;
+            const more = squaresOf(piece).box(box, layer);
+            found = found ? [...found, ...more] : more;
+        }
+        return found ?? [];
+    }
     return {
         add(tile, things) { pieces.set(`${tile.x}/${tile.y}`, { tile, things, edges: edgesOf(tile, frame, zoom), squares: null }); all = null; byLayer = {}; },
         drop(tile) { if (pieces.delete(`${tile.x}/${tile.y}`)) { all = null; byLayer = {}; } },

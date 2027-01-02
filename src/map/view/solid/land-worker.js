@@ -25,6 +25,7 @@ import { decodeTile } from '../../tiles/decode.js';
 import { createFrame } from '../../tiles/frame.js';
 import { buffersOf, pack } from '../../tiles/pack.js';
 import { HEIGHTS_URL, MAP_URL, TREES_URL } from '../../tiles/sources.js';
+import { keptUnder } from '../../tiles/kept.js';
 import { edgesOf } from '../../tiles/known.js';
 import { withSurvey, withoutRoof } from '../../tiles/house-rows.js';
 import { createTileStore } from '../../tiles/store.js';
@@ -41,7 +42,7 @@ const areas = new Map(); // file -> the opened map, or that it is being looked f
 function areaThere({ file, whole }) {
     if (!areas.has(file)) {
         const look = async () => {
-            const at = files + file, kept = typeof caches === 'undefined' ? null : await caches.match(at, { ignoreSearch: true }), answer = kept ?? (whole ? await fetch(at) : null);
+            const at = files + file, kept = typeof caches === 'undefined' ? null : await caches.match(keptUnder(at, __MAPS__[file])), answer = kept ?? (whole ? await fetch(at) : null);
             return answer?.ok ? openArea(fromBlob(await answer.blob())) : null;
         };
         areas.set(file, look().catch((error) => { console.warn(error); return null; }).then((found) => { if (!found) areas.delete(file); return found; }));
@@ -57,6 +58,9 @@ const piecesOf = (own) => (set, read) => async (tile) => {
     // beyond the end of a whole land there is nothing
     return bytes || own.whole ? read(bytes ?? new Uint8Array(), tile) : undefined;
 };
+
+/** Pieces that belong together come one shortly after the other: what is worked out of all of them waits this long for the next one, or it would be done for each of them. */
+const TOGETHER_MS = 30;
 
 // one unit of work, then a look at what the page has said meanwhile
 const bell = new MessageChannel();
@@ -107,6 +111,8 @@ function layOut(turn, anchor) {
         onDrop(tile) { built.dropTrees(tile); ring(); }
     });
     const heights = createHeights(frame);
+    const together = (work) => { let waits = false; return () => { if (!waits) { waits = true; setTimeout(() => { waits = false; if (built === land) work(); }, TOGETHER_MS); } }; };
+    const nearSoon = together(() => { tell(...here); tellCountry(...here); }), farSoon = together(() => tellCountry(...here));
     let here = [0, 0];
     const tell = tellHeights = (x, y) => {
         here = [x, y];
@@ -115,7 +121,7 @@ function layOut(turn, anchor) {
     };
     const hills = createTileStore({
         template: () => HEIGHTS_URL, zoom: HEIGHT_ZOOM, decode: readHeights, own: ownPieces('heights', readHeights), frame, onTrouble,
-        onTile(tile, content) { if (content) { heights.add(tile, content); tell(...here); looked = null; tellCountry(...here); } },
+        onTile(tile, content) { if (content) { heights.add(tile, content); looked = null; nearSoon(); } },
         onDrop: heights.drop
     });
     const coarse = createHeights(frame, RIDGE_ZOOM);
@@ -156,7 +162,7 @@ function layOut(turn, anchor) {
         reach: RIDGE_FETCH_M,
         store: createTileStore({
             template: () => HEIGHTS_URL, zoom: RIDGE_ZOOM, decode: readHeights, own: ownPieces('ridges', readHeights), frame, onTrouble,
-            onTile(tile, content) { if (content) { coarse.add(tile, content); looked = drawn = null; tellCountry(...here); } },
+            onTile(tile, content) { if (content) { coarse.add(tile, content); looked = drawn = null; farSoon(); } },
             onDrop: coarse.drop
         })
     };
@@ -164,7 +170,7 @@ function layOut(turn, anchor) {
         reach: FAR_M,
         store: createTileStore({
             template, zoom: FAR_ZOOM, decode: things(WANTED_FAR), own: ownPieces('far', things(WANTED_FAR)), frame, onTrouble,
-            onTile(tile, content) { behind.set(`${tile.x}/${tile.y}`, coverPiece(content)); looked = null; tellCountry(...here); },
+            onTile(tile, content) { behind.set(`${tile.x}/${tile.y}`, coverPiece(content)); looked = null; farSoon(); },
             onDrop(tile) { behind.delete(`${tile.x}/${tile.y}`); }
         })
     };
