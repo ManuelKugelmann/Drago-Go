@@ -174,13 +174,21 @@ export function said(band, clue) {
     return DIG_TEXT[reads(clue.kind) ? 'read' : 'told'](far[0], clue.steps[0] > 0);
 }
 
-/** What it says where nothing was: how far down the find lay, and how that is worked out where it is a number pair, a product or a division. */
+/** A number in a sum: "1 250", "−85". */
+const inSum = (value) => `${value < 0 ? '\u2212' : ''}${String(Math.abs(value)).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}`;
+
+/**
+ * What it says where nothing was: how far down the find lay, and how that is worked out: as a number pair, a product or a division, or from
+ * the flag on, step by step ("14 + 5 = 19", with heights "35 − 95 = −60"). Between two flags the picture shows it.
+ */
 export function told(band, clue) {
-    const { kind, at, steps, sum = [] } = clue, depth = shown(band, at), space = '\u00a0';
-    if (kind === 'pair') return DIG_TEXT.solved([band.bottom, '\u2212', -steps[0], '=', at].join(space), depth);
-    if (kind === 'row') return DIG_TEXT.solved([sum[0], '\u00b7', sum[1], '=', at].join(space), depth);
+    const { kind, at, steps, sum = [], flags } = clue, depth = shown(band, at), space = '\u00a0';
+    if (kind === 'pair') return DIG_TEXT.solved([inSum(band.bottom), '\u2212', inSum(-steps[0]), '=', inSum(at)].join(space), depth);
+    if (kind === 'row') return DIG_TEXT.solved([sum[0], '\u00b7', sum[1], '=', inSum(at)].join(space), depth);
     if (shares(kind)) return DIG_TEXT.solved([sum[0], ':', sum[1], '=', Math.abs(steps[0])].join(space), depth);
-    return DIG_TEXT.wrong(depth);
+    if (kind === 'middle') return DIG_TEXT.wrong(depth);
+    const way = steps.flatMap((step) => [step > 0 === !band.heights ? '+' : '\u2212', inSum(Math.abs(step))]); // deeper is more as a depth and less as a height
+    return DIG_TEXT.solved([inSum(seen(band, flags[0].at)), ...way, '=', inSum(seen(band, at))].join(space), depth);
 }
 
 /** What the tag of a find says to a child of this grade. */
