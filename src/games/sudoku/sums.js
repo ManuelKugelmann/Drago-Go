@@ -30,9 +30,10 @@ export const SUMS = {
         const a = integer(random, 1, value - 1), b = value - a;
         return { text: `${a} + ${b}`, ask: 'sum', why: plusWhy(a, b) };
     },
+    // both numbers are about as large: of more than three digits they would only fit with the minus on a line of its own, and that looks like the line of a fraction
     minus(random, value, to) {
-        const b = integer(random, to > 100 ? to / 10 : 2, to - value), a = value + b;
-        return { text: `${whole(a)}| ${MINUS}¦ ${whole(b)}`, ask: 'sum', why: minusWhy(a, b) };
+        const most = Math.min(to, 1000), b = integer(random, most > 100 ? most / 10 : 2, most - value), a = value + b;
+        return { text: `${whole(a)}| ${MINUS} ${whole(b)}`, ask: 'sum', why: minusWhy(a, b) };
     },
     numberPairs(random, value, to) {
         const whole10 = to > 10 ? pick(random, [10, 20, 50, 100]) : 10, there = whole10 - value;
@@ -59,7 +60,7 @@ export const SUMS = {
     negativeSums(random, value) {
         if (random() < 0.5) { const a = -integer(random, 1, 12); return { text: `${whole(a)}| + ${value - a}`, ask: 'sum', why: signsWhy(a, value - a, true) }; }
         const b = -integer(random, 1, 12), a = value + b;
-        return { text: `${whole(a)}| ${MINUS}¦ ${bracketed(b)}`, ask: 'sum', why: signsWhy(a, b, false) };
+        return { text: `${whole(a)} ${MINUS}| ${bracketed(b)}`, ask: 'sum', why: signsWhy(a, b, false) };
     },
     negativeTimes(random, value) {
         const factors = [1, 2, 3, 4, 5, 6].filter((one) => value % one === 0), a = -pick(random, factors), b = value / a;

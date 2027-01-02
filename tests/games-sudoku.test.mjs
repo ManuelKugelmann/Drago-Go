@@ -112,6 +112,7 @@ test('every sum comes to its number, fits its field, and is explained rightly', 
                     assert.equal(ask === 'unknown', text.includes('x'));
                     const lines = sumLines(text);
                     assert.ok(lines.length <= 3 && lines.join('') === plainOf(text), `grade ${from}: "${text}" in ${lines.length} lines`);
+                    for (const line of lines) assert.ok(/[\p{N}x?a-z]/u.test(line), `grade ${from}: "${text}": a sign alone on a line looks like the line of a fraction`);
                     for (const line of lines) assert.ok(wideOf(line) <= 5.5, `grade ${from}: "${line}" is too long for a field: at 14 px it is wider than a field of 50 px`);
                     assert.ok(why.length <= 125 && !/undefined|NaN|null/.test(why), why);
                     const reckoned = why.split(/[.,?] |(?<=[a-zäöüß]|fehlt 1|fehlen \d+|durch \d): |\.$/).flatMap((part) => part.match(/(?:\dx|[^A-Za-zÄÖÜäöüß=])*(?:=(?:\dx|[^A-Za-zÄÖÜäöüß=])*)+$/) ?? []);
@@ -123,8 +124,6 @@ test('every sum comes to its number, fits its field, and is explained rightly', 
 });
 
 test('a sum goes on in a third line only where its second one would be too wide', () => {
-    assert.deepEqual(sumLines('439| −¦ 438'), ['439', ' − 438']);
-    assert.deepEqual(sumLines('10\u00a0000| −¦ 9\u00a0994'), ['10\u00a0000', ' −', ' 9\u00a0994']);
     assert.deepEqual(sumLines('25 %| von¦ 12'), ['25 %', ' von 12']);
     assert.deepEqual(sumLines('1 %| von¦ 400'), ['1 %', ' von', ' 400']);
     assert.deepEqual(sumLines('log₂¦ 8'), ['log₂ 8']);
