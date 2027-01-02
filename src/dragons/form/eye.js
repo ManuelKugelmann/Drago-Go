@@ -1,5 +1,6 @@
 // From how high a dragon is seen: as steeply as the place it stands in, or it would stand in another picture than its ground. Pure.
 export const LEVEL = 0.16; // radians from above, where nothing else is said: the height of the eye in front of it
+export const SOLES = 0.01; // of its height, seen from LEVEL: so much its near foot lies below the middle one, and in its picture that one stands on the line; from higher up `sinks` times as much
 const UNSEEN = 0.03; // so little higher or lower nobody sees, and it is drawn as always
 const STEEPEST = 0.95; // from higher up its face would be lost behind its horns
 const LIFTS = 0.55; // of what the eye is higher than LEVEL: so far it lifts its head to who looks at it

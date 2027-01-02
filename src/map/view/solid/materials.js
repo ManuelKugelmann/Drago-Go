@@ -627,11 +627,11 @@ export function houseShadowMaterial() {
 }
 
 const GLOWS = 4;
-/** One upright figure (a dragon). picture: a film strip of `frames` pictures side by side. landmark: it is a piece of the land, in its light and its haze, and when it gets dark up to GLOWS spots of it shine (glows: x, y from below, radius; shares of the picture). */
+/** One upright figure (a dragon). own: how colourful and how bright that is shown, 1: as it is. picture: a film strip of `frames` pictures side by side. landmark: it is a piece of the land, in its light and its haze, and when it gets dark up to GLOWS spots of it shine (glows: x, y from below, radius; shares of the picture). */
 export function figureMaterial(picture, landmark = false) {
     return new ShaderMaterial({
         defines: landmark ? { GLOWS } : {},
-        uniforms: { ...shared, ...(landmark && { glows: { value: Array.from({ length: GLOWS }, () => new Vector3()) } }), picture: { value: picture }, film: { value: new Vector2(0, 1) }, foot: { value: 0 }, bounce: { value: new Vector2(1, 0) }, side: { value: 1 }, seen: { value: 1 }, lies: { value: new Vector3() } },
+        uniforms: { ...shared, ...(landmark && { glows: { value: Array.from({ length: GLOWS }, () => new Vector3()) } }), picture: { value: picture }, film: { value: new Vector2(0, 1) }, foot: { value: 0 }, bounce: { value: new Vector2(1, 0) }, side: { value: 1 }, seen: { value: 1 }, own: { value: new Vector2(1, 1) }, lies: { value: new Vector3() } },
         vertexShader: `uniform vec2 right, film, bounce; uniform vec3 lies; uniform float foot, side; varying vec2 vUv; ${FAR} ${UPRIGHT}
             void main() {
                 // bounce: how high it is stretched, and how far it hops off the ground (share of its height); side: 1 looks to the right, -1 to the left
@@ -642,7 +642,7 @@ export function figureMaterial(picture, landmark = false) {
                 vUv = vec2((film.x + 0.5 + position.x) / film.y, position.y);
                 ${PLACE}
             }`,
-        fragmentShader: `uniform sampler2D picture; uniform float seen; varying vec2 vUv; ${HAZE}
+        fragmentShader: `uniform sampler2D picture; uniform float seen; uniform vec2 own; varying vec2 vUv; ${HAZE}
             #ifdef GLOWS
                 uniform vec3 glows[GLOWS]; uniform float lamps;
             #endif
@@ -656,6 +656,7 @@ export function figureMaterial(picture, landmark = false) {
                     for (int i = 0; i < GLOWS; i++) { float near = 1.0 - min(1.0, distance(vUv, glows[i].xy) / max(glows[i].z, 0.001)); glow += near * near; }
                     gl_FragColor = vec4(airy(mix(lit * light, vec3(1.0, 0.78, 0.42) * (0.55 + 0.6 * lit), min(glow, 1.0) * lamps), length(vSeen)), a);
                 #else
+                    lit = mix(vec3(dot(lit, vec3(0.3, 0.59, 0.11))), lit, own.x) * own.y;
                     // a dragon stays clear to see, also at night
                     gl_FragColor = vec4(airy(lit * mix(vec3(1.0), light, 0.4), 0.6 * length(vSeen) * (1.0 - weather.z)), a);
                 #endif

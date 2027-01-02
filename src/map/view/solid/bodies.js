@@ -3,11 +3,15 @@
 import { Group, SkinnedMesh, Vector3 } from 'three';
 import { calm } from '../../../calm.js';
 import { createAfoot } from '../../../dragons/form/afoot.js';
+import { eyeFrom } from '../../../dragons/form/eye.js';
 import { createForm, loadForm } from '../../../dragons/form/form.js';
+import { headingOf } from '../../../dragons/form/moves.js';
 import { netReady } from '../../../dragons/form/nets.js';
 import { coloursReady } from '../../../dragons/form/tint.js';
 import { inTurn, takePlace } from '../../../dragons/form/turns.js';
 import { formFor } from '../../../dragons/form/which.js';
+import { wingsInPicture } from '../../../dragons/form/wing-room.js';
+import { COMPACT } from '../../../dragons/painted/canvas.js';
 import { WINGBEAT_SECONDS } from '../../../dragons/painted/motion.js';
 import { PLAIN_FROM, detail } from '../../../fidelity.js';
 import { closer, glance } from '../../three/stance.js';
@@ -18,12 +22,14 @@ import { LAYER } from './world.js';
 /** px a side its painting is large at the most: on the map a dragon is a few hundred points high. */
 const SKIN_PX = 512;
 const FADE_SECONDS = 0.4;
-/** So large it is beside its picture, which holds horns and tail as well. */
+/** So large it is beside a painted one, which was painted without its long horns (dragons/form/figure.js). */
 const SIZE = 0.86;
 /** Radians a second it turns, on the spot and on its way. */
 const TURNS = 2.6;
 /** So high, of its own height, no hop of joy goes: there it flies. And seconds until its wings carry it. */
 const FLIES = 0.15, TAKES_OFF = 0.2;
+/** In its picture its wings are only as wide as there is room: it comes with them like that, and they open in so many seconds. */
+const OPENS = 1.2;
 /** Its contour, points of the screen, on one that is so many points high or more; thinner on smaller ones. */
 const LINE = 0.6, LINED = 120;
 /** The air before it, as before its picture, and the points of it that are there already while it comes. */
@@ -33,7 +39,7 @@ const AIR = `${VEIL} uniform vec3 light; uniform float shown, away;
         return airy(c * mix(vec3(1.0), light, 0.4), 0.6 * away * (1.0 - weather.z));
     }`;
 
-/** ready(object) -> Promise: the graphics card has the shaders of what is in it (solid.js). -> { embody(dragon) -> Promise of a body or null, drop(body) } */
+/** ready(object) -> Promise: the graphics card has the shaders of what is in it (solid.js). -> { embody(dragon, above: from how high its picture shows it, radians) -> Promise of a body or null, drop(body) } */
 export function createBodies(scene, ready) {
     const files = new Map(), beside = new Set(); // form -> { asked: Promise, used: by so many }; what they do just now (form/alive.js)
     const view = new Vector3();
@@ -52,7 +58,7 @@ export function createBodies(scene, ready) {
     }
 
     return {
-        async embody(dragon) {
+        async embody(dragon, above) {
             const place = takePlace(), wanted = formFor(dragon), got = wanted && await filesOf(wanted);
             if (!got) return null;
             await coloursReady(dragon, place);
@@ -71,18 +77,18 @@ export function createBodies(scene, ready) {
             scene.add(root);
             await ready(root); // its picture stands there meanwhile: drawn at once, the whole map would stand still for it
             const afoot = createAfoot(dragon, form, beside);
-            let head = 0, was = 0, wings = 0, moves = null;
+            let head = 0, was = 0, wings = 0, moves = null, pictured = 0, folded = 0; // so many times as large its wings are in its picture, and so much smaller than they are just now
             return {
                 /** Where it points, radians from the east, to the left. */
                 heading: 0,
                 /** 0: not there yet, 1: all of it is seen. */
                 get shown() { return air.uniforms.shown.value; },
                 /**
-                 * spot: where it stands; deck: how high over the land that is; size: its height, metres; dt: seconds since the last picture; goes: the direction it walks in, or null; gone: metres since it set off; faces: whom it turns to while it stands, or null; watches: whom it looks at;
+                 * spot: where it stands; deck: how high over the land that is; size: the height of its picture, metres; dt: seconds since the last picture; goes: the direction it walks in, or null; gone: metres since it set off; faces: whom it turns to while it stands, or null; watches: whom it looks at;
                  * hidden: it is not to be seen now; screen: { width, height, ratio }
                  */
                 update({ spot, deck, camera, size: tall, seconds, dt, goes, gone, faces, watches, hop, hidden, screen }) {
-                    const { shown, away } = air.uniforms, to = goes ?? faces, size = tall * SIZE * form.drawn;
+                    const { shown, away } = air.uniforms, to = goes ?? faces, own = SIZE * form.drawn, size = tall * COMPACT.height * own;
                     const comes = !shown.value;
                     shown.value = closer(shown.value, hidden ? 0 : 1, dt / FADE_SECONDS);
                     root.visible = shown.value > 0;
@@ -99,7 +105,10 @@ export function createBodies(scene, ready) {
                     const flew = wings > 0;
                     wings = closer(wings, hop > FLIES ? 1 : 0, dt / TAKES_OFF);
                     moves = next ?? moves;
-                    if (next || wings || flew) form.pose({ ...moves, air: wings, flaps: seconds / WINGBEAT_SECONDS });
+                    if (comes) folded = 1 - (pictured ||= wingsInPicture(form, moves, headingOf({ flip: 1 }), eyeFrom(above).up, own));
+                    const opens = folded > 0;
+                    folded = closer(folded, 0, dt / OPENS);
+                    if (next || wings || flew || opens) form.pose({ ...moves, pose: { ...moves.pose, wide: moves.pose.wide * (1 - folded) }, air: wings, flaps: seconds / WINGBEAT_SECONDS });
                     thrown.uniforms.foot.value = spot.z;
                     thrown.uniforms.deck.value = deck;
                     thrown.uniforms.there.value = shown.value;

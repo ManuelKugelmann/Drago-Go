@@ -9,5 +9,10 @@ export function wingsWithin(taken) {
     return taken > EASES ? (EASES + left * (1 - Math.exp(-(taken - EASES) / left))) / taken : 1;
 }
 
+/** Of the height it has there, in a picture it fills (COMPACT in painted/canvas.js): wings that are too wide for that are smaller there, and who has a long tail or a high cap is so as a whole. */
+export const COMPACT_ROOM = { aside: 0.57, up: 1.07, down: 0.055 };
+/** moves: how it stands there, heading and up as form.wings() wants them, size: its own of that height. -> so many times as large its wings are drawn in such a picture */
+export const wingsInPicture = (form, moves, heading, up, size) => wingsWithin(form.wings(moves, heading, up, { aside: COMPACT_ROOM.aside / size, high: COMPACT_ROOM.up / size }));
+
 /** leap: 0..1 how much it is in the air over something (motion.js), heading: of its body, radians. -> so far to the right of its place it is drawn, heights: then its tail has room, too */
 export const aheadIn = (leap, heading) => AHEAD * leap * Math.cos(heading);

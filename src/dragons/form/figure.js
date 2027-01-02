@@ -1,6 +1,5 @@
 // A dragon drawn from its 3D form where a painted one is drawn (createFigure in painted/figure.js): the same frames, the same place on the canvas.
 import { Vector3 } from 'three';
-import { COLOURS } from '../../data/dragonColours.js';
 import { ON_MAP } from '../../data/dragonSigns.js';
 import { FORM_SPOTS, FORM_SPOTS_NEAR } from '../../data/dragonTouches.js';
 import { FOODS } from '../../data/foods.js';
@@ -11,8 +10,9 @@ import { stillFrame } from '../painted/motion.js';
 import { mirrored, PAINTED_SUN, together } from '../painted/rig/light.js';
 import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
+import { brightOf, FRESH } from './bright.js';
 import { deskOf, drawable, filesOf, isFine, putAway, stay } from './desk.js';
-import { eyeFrom } from './eye.js';
+import { eyeFrom, SOLES } from './eye.js';
 import { createForm } from './form.js';
 import { FLYING, placeInFlight } from './flight.js';
 import { createMorsel } from './morsel.js';
@@ -22,13 +22,12 @@ import { ribbonTone } from './ribbon.js';
 import { createShelf } from './shelf.js';
 import { coloursReady } from './tint.js';
 import { inTurn, takePlace } from './turns.js';
-import { aheadIn, wingsWithin } from './wing-room.js';
+import { aheadIn, COMPACT_ROOM, wingsInPicture, wingsWithin } from './wing-room.js';
 
 const FAR = 4000; // px the eye is away
 const SIZE = 0.86; // how large it is against a painted one, which was painted without its long horns
 const ROOM = 2.3, FLOOR = 0.76; // side of its square in its own heights, and where its feet stand in there
 const ON_GROUND = 1.7; // on a painted ground its shadow is so much stronger
-const SOLES = 0.01; // of its height, seen from LEVEL (eye.js): seen from above its near foot lies so much below the middle one, and that one stands on the line
 const SUN = PAINTED_SUN, INK = 1 / 175, FINER = 0.3, LEAST = 0.55; // px of its contour: a share of its height, so much less where it flies away (it is seen shortened), and at least
 const SKULL = 0.34, HEAD = [0.07, 0.05, 0], CHEST = [0.03, 0.04, 0]; // size of its head; its middle from the bone of the head, and where a collar sits, from that of the neck, heights
 const MORSEL = 0.08, LANDS = 0.3, BOW = 0.16, TUMBLES = -2.4, ASKEW = -0.05, SHADED = 0.42; // heights: how large half of its food is, how far before its mouth that lies on the ground, how high it flies; radians it turns over on its way and is turned out of the picture; its shade
@@ -38,7 +37,6 @@ const WIND = 0.7; // heights in a second that the air goes by in flight
 const REACH = 1.04, TAILS = 0.98; // so high it stands with its horns; so much of what its tail reaches counts: of the room that is left for a leap (headroom.js) its swinging takes half
 const AIR = { small: { aside: 0.56, up: 1.05 }, large: { aside: 0.61, up: 1.05 } }, WINGS_UP = 0.25, WINGS_OUT = 0.75; // the same in flight, in square pictures (COMPACT and SQUARE there); when in a beat its wings are highest and reach farthest aside
 const BOBS = 0.03; // of `height`: so far it rises with every step, seen from above
-const COMPACT_ROOM = { aside: 0.57, up: 1.07, down: 0.055 }; // of `height`, in a picture it fills (COMPACT in painted/canvas.js): wings that are too wide for that are smaller there, and who has a long tail or a high cap is so as a whole
 const fits = new WeakMap(); // form -> { way to stand or rest: how much smaller it is drawn, and its wings }
 const towards = new Vector3(), spot = new Vector3();
 
@@ -46,10 +44,8 @@ let odd = '1.';
 /** For measuring (src/dev/tempo.js): from now on their programs differ by a hair nobody sees from all that were made before. So none comes out of a store of the browser or of the graphics driver, as on a first visit. share: 0..1, by chance */
 export const forgetPrograms = (share) => { odd = (1 + 1e-6 * Math.ceil(share * 999)).toFixed(6); };
 
-/** Small as it is here, the scales and hollows make a form duller than its painting: so much brighter and more colourful it is shown, and as its mood wants it. */
+/** So much brighter and more colourful it is shown (bright.js), and as its mood wants it. */
 export const airOf = () => ({ uniforms: { fresh: { value: 1 }, bright: { value: 1 } }, code: `uniform float fresh, bright; vec3 airOver(vec3 c) { return mix(vec3(dot(c, vec3(.3, .59, .11))), c, fresh) * bright * ${odd}; }` });
-const FRESH = 1.14, BRIGHT = 1.14, PALE = [0.78, 0.92]; // a hide so light is not made brighter any more, or snow would lose its shades
-const brightOf = (species) => { const [from, to] = PALE, light = COLOURS[species]?.body[0] ?? 0; return BRIGHT - (BRIGHT - 1) * Math.min(1, Math.max(0, (light - from) / (to - from))); };
 
 /** A dragon is asked for several times in a row: its still picture, its steps, its back, itself. Its body is made for the first of them and waits for the next one. */
 const bodies = createShelf({ most: 8, ms: 20_000 }); // with its copy on the graphics card one weighs 1.3 MB
@@ -122,7 +118,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         const way = actionOf(cell), known = fits.get(form) ?? fits.set(form, {}).get(form);
         return (known[eye.lifts ? `${way} ${eye.lifts}` : way] ??= (() => {
             const heading = headingOf({ flip }), size = SIZE * form.drawn, movesIn = (view, heads) => movesOf(form.rest, { ...stillFrame({ pose: way }), view, lifts: eye.lifts }, Math.cos(heads), nature);
-            const wide = wingsWithin(form.wings(movesIn('side', heading), heading, eye.up, { aside: COMPACT_ROOM.aside / size, high: COMPACT_ROOM.up / size }));
+            const wide = wingsInPicture(form, movesIn('side', heading), heading, eye.up, size);
             const roomOf = (view, heads) => { const moves = movesIn(view, heads); moves.pose.wide *= wide; return form.room(moves, heads, eye.lifts ? eye.up : undefined); };
             const { left, right, top: beside } = roomOf('side', heading), top = eye.lifts ? Math.max(beside, roomOf('back', headingOf({ view: 'back' })).top) : beside; // going away it holds its head higher
             return { fit: Math.min(1, COMPACT_ROOM.aside / (Math.max(left, right) * size), (COMPACT_ROOM.up - (eye.lifts && shortOf(form, heading, eye) + SOLES * eye.sinks + BOBS)) / (top * size)), wide };

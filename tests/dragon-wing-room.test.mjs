@@ -8,7 +8,7 @@ import { WINGS } from '../src/data/dragonWears.js';
 import { createForm } from '../src/dragons/form/form.js';
 import { headingOf, movesOf } from '../src/dragons/form/moves.js';
 import { surfaceOf } from '../src/dragons/form/rig.js';
-import { aheadIn, wingsWithin } from '../src/dragons/form/wing-room.js';
+import { aheadIn, COMPACT_ROOM, wingsInPicture, wingsWithin } from '../src/dragons/form/wing-room.js';
 import { natureOf } from '../src/dragons/painted/body.js';
 import { goOn } from '../src/dragons/painted/going.js';
 import { act, createMotion, frameOf, letLookAhead, letTurn, step, stillFrame } from '../src/dragons/painted/motion.js';
@@ -54,6 +54,18 @@ test('in the square of a still picture, too, they end before its edge', () => {
         moves.pose.wide *= wingsWithin(form.wings(moves, heading, UP, { aside: half / form.drawn, high: high / form.drawn }));
         assert.ok(wanted > half && reach() < half, `${species}: ${(wanted / half).toFixed(2)} ${(reach() / half).toFixed(2)}`);
     }
+});
+
+test('in a small picture which a dragon fills only too wide wings are smaller, and the body that takes its place on the map begins with them like that', () => {
+    const widthOf = (dragon) => {
+        const form = formOf(dragon, 1), frame = stillFrame({ pose: 'stand' }), heading = headingOf(frame), moves = movesOf(form.rest, frame, Math.cos(heading), natureOf(dragon)), size = 0.86 * form.drawn, wide = wingsInPicture(form, moves, heading, UP, size);
+        moves.pose.wide *= wide;
+        const { left, right } = form.room(moves, heading, UP);
+        return { wide, reach: Math.max(left, right) * size };
+    };
+    const { wide, reach } = widthOf({ species: 'farnfluegel', seed: 7, look: { wings: 'large' } });
+    assert.ok(wide < 0.95 && reach <= COMPACT_ROOM.aside, `${wide.toFixed(2)} ${reach.toFixed(2)}`);
+    assert.equal(widthOf({ species: 'glutnase', seed: 7, look: { wings: 'small' } }).wide, 1);
 });
 
 test('wings that were folded while it stood are known as they are open, too', () => {
