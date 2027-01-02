@@ -55,3 +55,14 @@ test('the shopping list hangs beside the name and covers nothing the dragons eat
         assert.ok(sheet.size >= 96 && sheet.x >= wide / 2 + 48 && sheet.x + sheet.size <= wide, where);
     }
 });
+
+test('one dragon alone is not spoken of as many, and its sum is not the answer itself', () => {
+    for (const grade of [1, 2, 3, 4, 5, 8]) for (const closed of [[], ['math:divide'], ['math:times', 'math:divide']]) for (let k = 0; k < 40; k++) {
+        const random = () => ((k * 7 + 3) % 40) / 40, both = [soupSum({ guests: 1, grade, closed, random }), greensSum({ good: 'carrot', guests: 1, each: 2 + (k % 2), grade, closed, random })];
+        for (const { text, how } of both) {
+            assert.doesNotMatch(text, /[Jj]eder?n? |kommen 1 /, text);
+            assert.match(how, /[+·:−-]/, `${text} ${how}`);
+            assert.doesNotMatch(how, /^1 · /, `${text} ${how}`);
+        }
+    }
+});
