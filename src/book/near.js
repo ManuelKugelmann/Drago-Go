@@ -1,4 +1,4 @@
-// A dragon of the book that was tapped has a page of its own: it stands there before a thin wash of colour, its name and what it likes are written under it. Its crystals lie there, those not
+// A dragon of the book that was tapped has a page of its own: it is drawn there before a thin wash of colour, its name and what it likes are written under it. Its crystals lie there, those not
 // found yet as shadows, and the camera to take its photo.
 import './near.css';
 import { openPhoto } from '../ar/photo.js';
@@ -10,7 +10,6 @@ import { BOOK_NATURE } from '../data/bookNature.js';
 import { discoveries } from '../data/explore.js';
 import { ROOM_TEXT } from '../data/room.js';
 import { hashText } from '../dragons/random.js';
-import { speak } from '../dragons/speech.js';
 import { flip } from '../page-turn.js';
 import { asSignpost } from '../signpost.js';
 import { element } from './element.js';
@@ -21,8 +20,9 @@ import { lay, LETTER, pictures, writing } from './leaf/leaf.js';
 import { nearLayout } from './leaf/near-layout.js';
 import { layParchment, sized } from './leaf/page.js';
 import { borderOf } from './leaf/vines.js';
-import { mountPrinted } from './press/living.js';
+import { standsIn } from './plates.js';
 import { hangPrint, SHARP } from './press/picture.js';
+import { createStill } from './press/still.js';
 
 const CRYSTALS = 5, FINE = 0.8, AIR = 1.75; // pictures of them; how fine the strokes on small things are; how high the wash behind the dragon goes, in heights of a dragon
 
@@ -43,12 +43,13 @@ const told = ({ name, subject, count, discoveries: many, away, dragon }) => [
 /** screen: the book; sheet: the page of its land, which is turned over; entry: of bookPages(); crystals: how many one dragon can find. onClose(): after the page has been turned back. */
 export function bringNear(screen, sheet, entry, crystals, onClose) {
     const { category } = entry.dragon, look = BOOK_LEAVES[category], seed = hashText(entry.dragon.species), art = pictures(look.art);
-    const near = element('div', 'book-near'), skin = element('canvas', 'leaf-skin'), border = element('canvas', 'leaf-border'), dragon = element('button', 'book-near-dragon'), stand = element('span', 'book-stand');
+    const near = element('div', 'book-near'), skin = element('canvas', 'leaf-skin'), border = element('canvas', 'leaf-border'), dragon = element('div', 'book-near-dragon'), drawn = createStill(entry.dragon, { growth: entry.growth, ...standsIn(entry.dragon), place: { name: category, much: 1 } });
     near.setAttribute('role', 'dialog');
     near.setAttribute('aria-modal', 'true');
     near.setAttribute('aria-label', entry.name);
+    dragon.setAttribute('role', 'img');
     dragon.setAttribute('aria-label', entry.name);
-    dragon.append(stand);
+    dragon.append(element('span', 'book-shade'), drawn.node);
     const title = element('h3', 'leaf-title', entry.name), { node: words, write } = writing(told(entry)), row = element('div', 'book-crystals'), things = element('div', 'book-things');
     title.append(' ', element('small', '', `Stufe ${entry.level}`));
     row.setAttribute('role', 'img');
@@ -63,7 +64,7 @@ export function bringNear(screen, sheet, entry, crystals, onClose) {
     asSignpost(close);
     screen.append(near);
 
-    let live = null, painted = null;
+    let painted = null;
     async function paint({ box, arch, dragon: { floor, size }, small, plan }, width, height) {
         const ctx = sized(border, width, height, SHARP);
         if (!ctx) return;
@@ -87,7 +88,7 @@ export function bringNear(screen, sheet, entry, crystals, onClose) {
     const place = () => {
         const { clientWidth: width, clientHeight: height } = near;
         if (!width) return;
-        const layout = nearLayout(width, height), { x, floor, size, holder } = layout.dragon;
+        const layout = nearLayout(width, height), { x, floor, size } = layout.dragon;
         near.classList.toggle('leaf-small', layout.small);
         layParchment(skin, width, height);
         paint(layout, width, height);
@@ -95,17 +96,13 @@ export function bringNear(screen, sheet, entry, crystals, onClose) {
         printThings();
         write(layout.small ? LETTER.small : LETTER.full, look.ground);
         lay(dragon, { left: x - size / 2, top: floor - size, width: size, height: size });
-        stand.style.width = `${holder}px`;
-        if (live) return;
-        live = mountPrinted(stand, entry.dragon, { growth: entry.growth, mood: 'happy', ground: true, lively: true, place: { name: category, much: 1 } });
-        live.feel(dragon); // poked and stroked
+        drawn.fit(size);
     };
     const sizes = new ResizeObserver(place);
     place();
     sizes.observe(near);
     const lies = calm() ? Promise.resolve() : flip(sheet, true);
     lies.then(() => { sheet.style.visibility = 'hidden'; });
-    speak(live, BOOK_TEXT.likes.replace('{subject}', entry.subject));
 
     let leaving = false;
     async function leave() {
@@ -115,7 +112,7 @@ export function bringNear(screen, sheet, entry, crystals, onClose) {
         sheet.style.visibility = '';
         if (!calm()) await flip(sheet, false);
         sizes.disconnect();
-        live?.destroy();
+        drawn.destroy();
         near.remove();
         onClose();
     }

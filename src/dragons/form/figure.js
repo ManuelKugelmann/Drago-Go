@@ -174,10 +174,10 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         camera.updateMatrixWorld();
         camera.updateProjectionMatrix();
         form.pose(moves);
-        const around = element ? signsAt(element, frame.sign) : null, high = frame.cell === 'sleep' ? 0.5 : 1;
-        draw.glows = lit && element ? glowOf(element, around, high) : [];
+        const around = element && !frame.bare ? signsAt(element, frame.sign) : null, high = frame.cell === 'sleep' ? 0.5 : 1;
+        draw.glows = lit && around ? glowOf(element, around, high) : [];
         form.light({ width: side, height: side, line: Math.max(LEAST, whole * INK * (1 - FINER * behind)), view: towards, sun: lit?.sun ?? SUN, lamps: lit ? nearest(lit.lights, draw.glows, flip, whole) : [], place });
-        form.floats(small || whole < CLEAR_FROM ? null : frame.sign, { blows: frame.puff ?? 0, wind: fly ? WIND : 0 }); // on the map and in small pictures nothing is seen of it but noise
+        form.floats(small || frame.bare || whole < CLEAR_FROM ? null : frame.sign, { blows: frame.puff ?? 0, wind: fly ? WIND : 0 }); // on the map and in small pictures nothing is seen of it but noise
         const food = meal && serve(bodyNow(), frame.meal, meal, facing);
         scene.add(group);
         renderer.render(scene, camera);

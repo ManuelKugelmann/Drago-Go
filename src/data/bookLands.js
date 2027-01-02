@@ -28,7 +28,6 @@ export const BOOK_TEXT = {
     lands: 'Zu welchen Drachen?',
     unknown: 'Noch nicht getroffen',
     hidden: ['Hier versteckt sich noch jemand!', 'Manchmal triffst du sie auch ganz woanders.'],
-    likes: 'Ich mag {subject}!',
     nature: '{name} mag {subject} und {nature}.', // data/bookNature.js
     many: '{n} solche Drachen kennst du schon.',
     away: 'Gerade auf Entdeckungsreise.',
