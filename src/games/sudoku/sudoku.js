@@ -13,7 +13,7 @@ import { pick } from '../../tasks/chance.js';
 import { everySecond } from '../../tasks/chapters.js';
 import { tapOn } from '../hand.js';
 import { chapterOf, clash, isWon, linesOf, neededOf, newRound, nextCell, reasonFor, toFill } from './rules.js';
-import { wideOf } from './sums.js';
+import { plainOf, sumLines, wideOf } from './sums.js';
 
 const SOLVED = 2000; // ms to look at a board that is done
 const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -45,8 +45,8 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
     }
     function question(cell) {
         const { sums, size } = now(), sum = sums[cell], reason = sum ? null : reasonFor(size, filled, cell);
-        if (sum?.ask === 'sum') return TEXT.sum(sum.text.replace('|', ''));
-        if (sum) return sum.ask === 'gap' ? TEXT.gap : TEXT.unknown(sum.text.replace('|', ''));
+        if (sum?.ask === 'sum') return TEXT.sum(plainOf(sum.text));
+        if (sum) return sum.ask === 'gap' ? TEXT.gap : TEXT.unknown(plainOf(sum.text));
         return reason?.by === 'last' ? TEXT.last[reason.line] : TEXT.empty;
     }
 
@@ -57,12 +57,13 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
             field.classList.toggle('chosen', open && cell === chosen);
             field.classList.toggle('near', lines.includes(cell));
             field.classList.toggle('own', given[cell] === null && value !== null);
-            field.setAttribute('aria-label', `Reihe ${Math.floor(cell / size) + 1}, Feld ${(cell % size) + 1}: ${value ?? sum?.text.replace('|', '') ?? 'leer'}`);
+            field.setAttribute('aria-label', `Reihe ${Math.floor(cell / size) + 1}, Feld ${(cell % size) + 1}: ${value ?? (sum ? plainOf(sum.text) : 'leer')}`);
             const text = value ?? sum?.text ?? '';
             if (field.dataset.text === String(text)) return;
             field.dataset.text = text;
-            const lined = String(text).split('|');
+            const lined = sum ? sumLines(text) : [String(text)];
             field.style.setProperty('--long', Math.max(...lined.map(wideOf)));
+            field.dataset.lines = lined.length;
             field.innerHTML = sum ? `<small>${lined.join('<br>')}</small>` : `<b>${text}</b>`;
         });
         for (const key of keys.querySelectorAll('[data-value]')) key.classList.toggle('used', filled.filter((value) => value === Number(key.dataset.value)).length === size);
@@ -161,13 +162,13 @@ export function start(stage, { friend, grade, random, say, glad, nod, finish, te
             choose(nextCell(now(), filled), null);
             return;
         }
-        if (sum && !before) answered(chapterOf(sum), false, sum.text.replace('|', ''));
+        if (sum && !before) answered(chapterOf(sum), false, plainOf(sum.text));
         slip(cell);
         if (before && why) { tell(cell, why); return; }
         if (line && !sum) {
             for (const one of linesOf(size, cell)[line]) if (filled[one] === value) again(board.children[one].firstElementChild);
             say(TEXT.there[line](value));
-        } else if (sum) say(sum.ask === 'sum' ? TEXT.missed(sum.text.replace('|', ''), value) : TEXT.missedGap(value));
+        } else if (sum) say(sum.ask === 'sum' ? TEXT.missed(plainOf(sum.text), value) : TEXT.missedGap(value));
         else say(TEXT.onlyHere[reasonFor(size, filled, cell).line]);
     }
 

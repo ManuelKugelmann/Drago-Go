@@ -22,6 +22,7 @@
 .sudoku-board .own b { color: var(--pen); } /* what the child wrote */
 /* a sum: --long is its widest line in digits (wideOf() of sums.js), a digit is 0.58 of the letters' size wide: the line takes nine tenths of the field at most */
 .sudoku-board small { font-size: min(calc(var(--cell) * 0.3), calc(var(--cell) * 1.56 / var(--long))); font-weight: 700; line-height: 1.12; white-space: nowrap; }
+.sudoku-board [data-lines='3'] small { line-height: 1.04; } /* three lines of the largest letters are as high as the field, less a hair */
 .game .sudoku-board .near { background: rgb(255 209 92 / 0.2); }
 .game .sudoku-board .chosen { background: rgb(255 201 70 / 0.72); }
 .game .sudoku-board button:focus-visible { outline: 3px solid var(--ring); outline-offset: -4px; }
