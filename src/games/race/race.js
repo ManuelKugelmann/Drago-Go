@@ -14,13 +14,14 @@ import { dayOf } from '../../quests/rules.js';
 import { emit } from '../../events.js';
 import { detail, lower } from '../../fidelity.js';
 import { goOver } from '../hand.js';
+import { boxOf } from '../zoom.js';
 import { watchSpeed } from '../../speed.js';
 
 const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell (a preview page) nothing is taught
 const MAX_FRAME = 0.05;             // a longer gap (the tab was hidden) counts as this many seconds
 const SLOW_FRAME = 0.0235, WATCH = 45; // when this many frames take longer than that on average, fewer pixels are drawn
 const WARMING_UP = 1.5;             // seconds at the start that say nothing: the dragons are still being painted
-const TAIL = 8;                     // css px the point of the speech bubble reaches below it
+const TAIL = 20;                    // px of the game under the speech bubble's box before the room of the question begins: the ink of its point reaches 23 (0.62 of its 32 and its line, kit/balloon.js), the question keeps 6 more (QUESTION.gap)
 const HOVER = 3000;                 // ms at most that they hover at the start while the dragons are painted: a slowed phone takes 1 to 1.8 s for it the first time, now and then 3
 const LETTERS = [34, 29, 25, 22, 19, 17]; // px: the question is written as large as its box allows
 const SAMPLE = 'Welches Wort? 1234567890 + − · : = äöüß'; // signs the questions are made of
@@ -65,10 +66,10 @@ export function start(stage, { friend, grade, random, fresh, say, finish, count,
         if (!scene) return;
         measure();
         // the question hangs under the point of the bubble
-        const game = root.closest('.game'), bubble = game?.querySelector('.game-say'), here = root.getBoundingClientRect();
-        const under = bubble ? bubble.getBoundingClientRect().bottom + TAIL : here.top;
+        const game = root.closest('.game'), bubble = game?.querySelector('.game-say'), here = boxOf(root); // px of the game, as the scene and the style sheet reckon: in a large window the glass has more
+        const under = bubble ? boxOf(bubble).bottom + TAIL : here.top;
         // where the phone is held sideways the sign with the "?" hangs lower than the bubble: a long question stays beside it
-        const help = game?.querySelector('.game-help')?.getBoundingClientRect(), clear = help && help.bottom > under ? Math.max(0, Math.round(help.right - here.left)) : 0;
+        const sign = game?.querySelector('.game-help'), help = sign && boxOf(sign), clear = help && help.bottom > under ? Math.max(0, Math.round(help.right - here.left)) : 0;
         if (clear !== box.clear) { box.clear = clear; root.style.setProperty('--race-clear', `${clear}px`); measure(); }
         resizeScene(scene, canvas, Math.round(under - here.top));
     };
