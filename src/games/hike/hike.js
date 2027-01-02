@@ -14,6 +14,7 @@ import { closed } from '../../storage/learned.js';
 import { pick } from '../../tasks/chance.js';
 import { chapterOf } from '../../tasks/chapters.js';
 import { whole } from '../../tasks/notation.js';
+import { boxOf } from '../zoom.js';
 import { edgeOf } from './land.js';
 import { newHike, signAt, whyNot } from './rules.js';
 import { barOf, loadSigns, paintMap, picturesOf, sizeOf } from './sheet.js';
@@ -177,7 +178,7 @@ export async function start(stage, { friend, grade, random, say, glad, nod, fini
     }
     lamps.now(0);
     ask();
-    const middle = (node) => () => { const box = node.getBoundingClientRect(); return { points: [[box.x + box.width / 2, box.y + box.height / 2]], taps: false }; };
+    const middle = (node) => () => { const box = boxOf(node); return { points: [[box.left + box.width / 2, box.top + box.height / 2]], taps: false }; };
     teach.steps(() => (busy ? [] : [
         { on: null, line: TEXT.steps.map, way: middle(self) },
         ...(band.kinds.some((kind) => kind.startsWith('way') || kind === 'told') ? [{ on: null, line: TEXT.steps.rose }] : []),
