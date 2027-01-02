@@ -293,8 +293,11 @@ export function createForm(shared, { air = CLEAR, dragon = null, growth, fed, fi
             const step = Math.floor(heading / TURNS), share = heading / TURNS - step;
             return at(step) * (1 - share) + (share && at(step + 1) * share);
         },
-        /** How much room it takes in this pose of moves.js, turned like that, up: what is up in the picture -> { left, right, top }, heights from where it is put */
-        room: (pose, heading, up) => lowest.room(pose, heading, up),
+        /** How much room it takes in this pose of moves.js, turned like that, pose, spread: as for pose() above, up: what is up in the picture -> { left, right, top }, heights from where it is put */
+        room({ pose, spread = 0 }, heading, up) {
+            if (own?.folds) foldTo(own, 1 - spread);
+            return lowest.room(pose, heading, up);
+        },
         /** How much of the room that is left for them its wings take (settle.js), pose, spread: as for pose() above; room: { aside, high }, heights from where it is put */
         wings({ pose, spread = 0 }, heading, up, room) {
             if (own?.folds) {
