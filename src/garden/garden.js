@@ -79,6 +79,7 @@ export async function openGarden() {
         asSignpost(back);
         const dark = darkNow(), time = nameOf(dark), light = blendLight(dark, (name) => LIGHTS[name]);
         lightSigns(screen, dark);
+        screen.dataset.time = time;
         screen.style.setProperty('--garden-far', artUrl(BACKDROP.far));
         const picture = element('div', 'garden-picture'), shining = element('div', 'garden-shining'), things = element('div', 'garden-things');
         let guide = null, offers = new Map(), open = [], choosing = null, here = null; // here: the step whose place the guide stands at
