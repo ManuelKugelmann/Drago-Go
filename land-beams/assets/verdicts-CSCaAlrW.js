@@ -1,0 +1,1 @@
+var e=[`richtig`,`falsch`];export{e as t};

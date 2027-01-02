@@ -1,0 +1,1 @@
+import{Ki as e,Nc as t}from"./index-2FWH_hiC.js";function n(n,r,i=``){n&&t(r?`task:right`:`task:missed`,{chapter:n,fact:e(i)})}export{n as t};

@@ -1,0 +1,1 @@
+function e(e,t,n,[r,i]){let a={left:0,right:0,up:0,down:0};for(let o=0;o<n;o++)for(let n=0;n<t;n++)e[(o*t+n)*4+3]<=8||(a.left=Math.max(a.left,r-n),a.right=Math.max(a.right,n+1-r),a.up=Math.max(a.up,i-o),a.down=Math.max(a.down,o+1-i));return a}export{e as t};
