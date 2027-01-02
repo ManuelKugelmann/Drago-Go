@@ -1,12 +1,12 @@
 """What stands where the flowers of the meeting places have faded: grass and leaves out of the same painting, as a picture that lies over it from autumn on.
-python scripts/after-bloom.py [name ...] [--look folder]   ->  public/art/deep/<name>-bare.webp, clear wherever nothing is covered (src/data/meetings.js: BARE)
+python scripts/after-bloom.py [name ...] [--look folder]   ->  public/art/deep/<name>-bare.webp (a name with a folder in it: there), clear wherever nothing is covered (src/data/meetings.js: BARE)
 Every blossom is found by its colour, the roses of the town by a list. Over it goes the piece of the painting near by, without a blossom in it, whose rim fits best round it."""
 import sys
 import cv2
 import numpy as np
 from PIL import Image
 
-ART = 'public/art/deep/'
+ART = 'public/art/'
 cv2.setNumThreads(2)
 
 
@@ -63,6 +63,15 @@ def poppies(paint, _):
 
 
 # spot: which points are blossoms. top: none above this row, or above this line [(x, y) ...]. ways: boxes in which nothing is one (a path, roofs). stones: boxes in which only what is much redder or lighter than a stone in the sun is one. large: a spot of more points is none. grow: so many px round it go with it. reach: so far to the sides and up or down a piece is looked for
+def trodden(paint):
+    """The ways of trodden earth, told by their colour: a piece of it larger than a petal of that colour."""
+    red, green, blue = [paint[..., n].astype(np.int16) for n in range(3)]
+    earth = (red > green + 3) & (red < green + 52) & (green > blue + 10) & (red < blue + 95) & (red > 120)
+    earth = cv2.morphologyEx(earth.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    many, of, about, _ = cv2.connectedComponentsWithStats(earth)
+    return cv2.dilate(np.isin(of, [n for n in range(1, many) if about[n, cv2.CC_STAT_AREA] > 260]).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
+
+
 PLACES = {
     'meadow-wide-behind': {'spot': lambda *of: meadow(*of, 20, 150, 158), 'top': 742, 'ways': [(1300, 700, 1620, 960)], 'least': 5, 'large': 9000, 'grow': 6, 'reach': (330, 44)},
     'mountain-wide-behind': {'spot': lambda *of: meadow(*of, 40, 150, 122, True), 'top': 760, 'ways': [(420, 700, 1420, 905), (1200, 700, 2048, 815)], 'least': 5, 'large': 9000, 'grow': 7, 'reach': (330, 60),
@@ -72,6 +81,8 @@ PLACES = {
     'town-behind': {'spot': roses('upright'), 'top': 300, 'ways': [], 'least': 1, 'large': 99999, 'grow': 2, 'rim': 9, 'part': 30, 'reach': (120, 90)},
     'field-wide-behind': {'spot': poppies, 'top': 760, 'ways': [], 'least': 5, 'large': 9000, 'grow': 6, 'reach': (120, 60)},
     'field-behind': {'spot': poppies, 'top': 760, 'ways': [], 'least': 3, 'large': 9000, 'grow': 4, 'reach': (80, 40)},
+    'sort/meadow': {'spot': lambda *of: meadow(*of, 20, 150, 158), 'top': 800, 'ways': [], 'trodden': True, 'least': 4, 'large': 9000, 'grow': 4, 'reach': (160, 30)},
+    'sort/meadow-wide': {'spot': lambda *of: meadow(*of, 20, 150, 158), 'top': 560, 'ways': [(440, 560, 960, 642)], 'trodden': True, 'least': 4, 'large': 9000, 'grow': 4, 'reach': (200, 30)},
 }
 PART, RIM, SOFT, FLOWS = 72, 7, 1.6, 11  # px: a larger group is covered in parts; as wide a rim has to fit (rim of a place: there it is wider, as beams have to meet); how softly a piece goes over into the painting; how far the shade of the rim reaches into it
 
@@ -81,6 +92,7 @@ def found(paint, place):
     line = np.atleast_2d(place['top'] if np.iterable(place['top']) else (0, place['top']))
     spots[np.arange(len(spots))[:, None] < np.interp(np.arange(spots.shape[1]), *line.T)] = False
     for left, top, right, low in place['ways']: spots[top:low, left:right] = False
+    if place.get('trodden'): spots[trodden(paint)] = False
     for left, top, right, low in place.get('stones', []):
         there = paint[top:low, left:right].astype(np.int16)
         spots[top:low, left:right] &= (there[..., 0] > there[..., 1] + 24) | (there.min(axis=2) > 196)
@@ -140,13 +152,14 @@ if __name__ == '__main__':
     words = sys.argv[1:]
     look = words[words.index('--look') + 1] if '--look' in words else None
     for name in [word for word in words if word in PLACES] or PLACES:
-        paint = np.asarray(Image.open(f'{ART}{name}.webp').convert('RGB'))
+        art = f"{ART}{'' if '/' in name else 'deep/'}{name}"
+        paint = np.asarray(Image.open(f'{art}.webp').convert('RGB'))
         now, over = bare(paint, PLACES[name])
         now[over == 0] = 0
-        file = f'{ART}{name}-bare.webp'
+        file = f'{art}-bare.webp'
         Image.fromarray(np.dstack([now, over])).save(file, quality=78, alpha_quality=70, method=6)
         if look:
-            marked = paint.copy(); marked[found(paint, PLACES[name]) > 0] = (255, 0, 255); Image.fromarray(marked).save(f'{look}/spots-{name}.png')
+            marked = paint.copy(); marked[found(paint, PLACES[name]) > 0] = (255, 0, 255); Image.fromarray(marked).save(f'{look}/spots-{name.replace('/', '-')}.png')
             done = Image.open(file).convert('RGBA')
-            seen = Image.fromarray(paint).convert('RGBA'); seen.alpha_composite(done); seen.convert('RGB').save(f'{look}/bare-{name}.png')
+            seen = Image.fromarray(paint).convert('RGBA'); seen.alpha_composite(done); seen.convert('RGB').save(f'{look}/bare-{name.replace('/', '-')}.png')
         print(name, f'{(over > 127).mean():.3f} covered')

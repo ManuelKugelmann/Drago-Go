@@ -8,6 +8,7 @@ const STEPS = Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`step-${n}`, [`boar
 
 export const WINTER_GAMES = {
     path: { always: { ...STEPS, goal: ['boards/step-goal', 'far'] } }, // the pond behind the stones: games/place.js
+    lovers: { always: { 'wall-top': ['boards/garden-wall-top', 'cap'] } }, // the town behind the wall: games/place.js
     bridge: { always: { far: ['bridge/far', 'vista'], 'rock-left': ['bridge/left', 'thing'], 'rock-right': ['bridge/right', 'thing'] } },
     pyramid: { always: WALL, upright: { 'place-upright': ['deep/field-behind', 'land'], 'place-near': ['deep/field-near', 'land'] }, across: { 'place-across': ['deep/field-wide-behind', 'land'] } },
     sentence: { always: { ...WALL, board: ['sort/word', 'thing'] }, upright: { 'place-upright': ['deep/mountain-behind', 'land'] }, across: { 'place-across': ['deep/mountain-wide-behind', 'land'] } },

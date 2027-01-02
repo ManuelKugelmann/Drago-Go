@@ -7,6 +7,8 @@ import { LOVERS_TEXT } from '../../data/lovers.js';
 import { answered as counted } from '../counted.js';
 import { closed } from '../../storage/learned.js';
 import { tapOn } from '../hand.js';
+import { snowFor } from '../in-snow.js';
+import { pictures } from '../../kit/appear.js';
 import { lights } from '../../kit/lights.js';
 import { strewnStyle } from '../../space/strewn.js';
 
@@ -24,7 +26,7 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
     root.className = 'lovers';
     root.innerHTML = '<p class="lovers-heart"><span></span></p><p class="lovers-misses" role="img" aria-live="polite"></p><div class="lovers-stones"></div>';
     const heart = root.querySelector('.lovers-heart span'), stones = root.querySelector('.lovers-stones'), misses = root.querySelector('.lovers-misses');
-    const tries = lights(WRONG_ALLOWED);
+    const tries = lights(WRONG_ALLOWED), hangSnow = snowFor(root, 'lovers', false);
     misses.append(tries.node);
     function showTries() {
         const left = Math.max(0, WRONG_ALLOWED - game.wrong);
@@ -124,4 +126,5 @@ export function start(stage, { friend, grade, random, fresh, say, glad, nod, wat
     stage.append(root);
     showTries(); // what is counted is in sight from the start
     show();
+    return pictures(['boards/garden-wall', 'boards/garden-wall-top']).then(hangSnow); // the wall is there when the game comes into sight
 }
