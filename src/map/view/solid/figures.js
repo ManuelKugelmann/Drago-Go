@@ -12,6 +12,7 @@ import { comesAt } from '../../curious.js';
 import { TURNED, setsOff, strollAt, viewOf } from '../../stroll.js';
 import { CELLS } from '../../three/sheet-cells.js';
 import { sizesOn } from '../../three/scale.js';
+import { asPictured, sideOf } from '../../three/stance.js';
 import { LAYER } from './world.js';
 
 /** Buttons are at least this large. */
@@ -127,9 +128,10 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
     function hush(one) {
         for (const kind of STRIPS) { one[kind]?.texture.dispose(); one[kind] = null; }
         one.view = 'side';
+        const { picture, film, side } = one.mesh.material.uniforms;
+        if (one.body) side.value = one.facing = sideOf(one.body.heading, shared.right.value.toArray());
         one.body?.drop();
         one.body = null;
-        const { picture, film } = one.mesh.material.uniforms;
         picture.value = one.still;
         film.value.set(0, 1);
         one.spots = one.stroll = one.comes = null;
@@ -203,8 +205,9 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                 },
                 /** It gets a body if its kind has one (bodies.js) and needs no strips then. -> whether it has one */
                 async embody() {
-                    const body = one.body ?? await bodies.embody(look.dragon, one.heads);
+                    const body = one.body ?? await bodies.embody(look.dragon);
                     if (one.body || !all.has(one)) { if (body !== one.body) body?.drop(); return Boolean(one.body); }
+                    if (body) body.heading = one.stroll?.goes ? one.heads : asPictured(one.facing, shared.right.value.toArray()); // or for a moment one would see it with two heads
                     one.body = body;
                     onChange();
                     return Boolean(body);
@@ -282,8 +285,8 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                     if (away < GONE_M || away > BACK_M) one.gone = away < GONE_M && !one.thrown;
                     one.thrown?.put(spot, one.tall * share, one.rests);
                     if (one.body) {
-                        const toChild = [child.x - one.x, child.y - one.y];
-                        one.body.update({ spot, deck, camera, size: one.tall * share, seconds: t, dt: still ? 1 : dt, goes: goes ?? null, gone: one.stroll?.gone ?? 0, faces: one.near ? toChild : null, watches: Math.hypot(...toChild) < WATCHES_M ? toChild : null, hop: one.hop, hidden: one.gone || one.leaves, screen });
+                        const toChild = [child.x - one.x, child.y - one.y], alone = !one.mesh.visible, looker = [camera.position.x - one.x, camera.position.y - one.y]; // as long as its picture is there it stands as in that, its face to who looks at the map
+                        one.body.update({ spot, deck, camera, size: one.tall * share, seconds: t, dt: still ? 1 : dt, goes: goes ?? null, gone: one.stroll?.gone ?? 0, faces: alone && one.near ? toChild : null, watches: !alone && !goes ? looker : Math.hypot(...toChild) < WATCHES_M ? toChild : null, hop: one.hop, hidden: one.gone || one.leaves, screen });
                         one.heads = one.body.heading;
                     }
                     const flat = !one.gone && !one.leaves && !(one.body?.shown === 1); // its picture stays until its body is all there

@@ -47,10 +47,10 @@ test('with little movement it still walks step by step, and then stands still', 
     assert.ok(one.step(SCREEN, { still: true, head: 0.5 }), 'but it looks where its place wants it to');
 });
 
-test('its head goes where its place wants it, to both sides', () => {
+test('its head goes where its place wants it, to both sides, and to the same one its body would turn', () => {
     const side = (head) => { const moves = stands().step(SCREEN, { head }); return ['neck1', 'neck2', 'head'].reduce((sum, bone) => sum + moves.pose.turns[bone][1], 0); };
     const turned = (head) => { const { turns } = poseOf(form.rest, 'stand', 0, { look: head }); return ['neck1', 'neck2', 'head'].reduce((sum, bone) => sum + turns[bone][1], 0); };
-    for (const head of [0.8, -0.8]) assert.ok(Math.abs(side(head) - turned(head)) < 0.1 && Math.abs(side(head) - side(0)) > 0.4, `${head}: ${side(head)} ${turned(head)} ${side(0)}`);
+    for (const head of [0.8, -0.8]) assert.ok(Math.abs(side(head) - turned(-head)) < 0.1 && (side(head) - side(0)) * Math.sign(head) > 0.4, `${head}: ${side(head)} ${turned(-head)} ${side(0)}`); // round the axis that points up, as its heading: to its left is more
 });
 
 test('where it turns on the spot its feet step there, and then it rests again', () => {

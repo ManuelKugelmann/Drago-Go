@@ -33,7 +33,7 @@ const AIR = `${VEIL} uniform vec3 light; uniform float shown, away;
         return airy(c * mix(vec3(1.0), light, 0.4), 0.6 * away * (1.0 - weather.z));
     }`;
 
-/** ready(object) -> Promise: the graphics card has the shaders of what is in it (solid.js). -> { embody(dragon, heading) -> Promise of a body or null, drop(body) } */
+/** ready(object) -> Promise: the graphics card has the shaders of what is in it (solid.js). -> { embody(dragon) -> Promise of a body or null, drop(body) } */
 export function createBodies(scene, ready) {
     const files = new Map(), beside = new Set(); // form -> { asked: Promise, used: by so many }; what they do just now (form/alive.js)
     const view = new Vector3();
@@ -52,7 +52,7 @@ export function createBodies(scene, ready) {
     }
 
     return {
-        async embody(dragon, heading) {
+        async embody(dragon) {
             const place = takePlace(), wanted = formFor(dragon), got = wanted && await filesOf(wanted);
             if (!got) return null;
             await coloursReady(dragon, place);
@@ -73,7 +73,8 @@ export function createBodies(scene, ready) {
             const afoot = createAfoot(dragon, form, beside);
             let head = 0, was = 0, wings = 0, moves = null;
             return {
-                heading,
+                /** Where it points, radians from the east, to the left. */
+                heading: 0,
                 /** 0: not there yet, 1: all of it is seen. */
                 get shown() { return air.uniforms.shown.value; },
                 /**
@@ -82,12 +83,13 @@ export function createBodies(scene, ready) {
                  */
                 update({ spot, deck, camera, size: tall, seconds, dt, goes, gone, faces, watches, hop, hidden, screen }) {
                     const { shown, away } = air.uniforms, to = goes ?? faces, size = tall * SIZE * form.drawn;
+                    const comes = !shown.value;
                     shown.value = closer(shown.value, hidden ? 0 : 1, dt / FADE_SECONDS);
                     root.visible = shown.value > 0;
                     if (!root.visible) return;
                     const before = this.heading;
                     if (to) this.heading = closer(this.heading, this.heading + glance(this.heading, to[0], to[1], Math.PI), TURNS * dt);
-                    head = closer(head, watches ? glance(this.heading, watches[0], watches[1]) : 0, TURNS * dt);
+                    head = closer(head, watches ? glance(this.heading, watches[0], watches[1]) : 0, comes ? Infinity : TURNS * dt);
                     root.position.copy(spot);
                     root.position.z += hop * size;
                     form.group.scale.setScalar(size);
