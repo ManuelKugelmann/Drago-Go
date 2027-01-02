@@ -4,6 +4,7 @@ import { detail } from '../../fidelity.js';
 import { littleRoom } from '../painted/sheets.js';
 import { createDeskRoom } from './desk-room.js';
 import { loadForm } from './form.js';
+import { drawnOneByOne } from './one-by-one.js';
 
 const PAINTING = { fine: 1024, plain: 512 }; // px of the painting of a form (with its smaller copies 5.6 MB and 1.4 MB): plain where there is little room, unless the device shows all there is
 const RIM = 2; // px around a picture that are cleared with it: a copy that falls between two pixels takes some of its neighbours along, and there may still lie a larger dragon
@@ -37,13 +38,24 @@ export function deskOf(pixels) {
 }
 
 /** The programs this body needs are made meanwhile: the first time that takes long, and nothing may stand still for it. Rejects where one of them does not work: the painting of a dragon is better than one without a skin. */
-export async function compiled(body) {
+async function compiled(body) {
     const { renderer, scene, camera, kept } = deskOf(0), gl = renderer.getContext();
     scene.add(body);
     const ready = renderer.compileAsync(body, camera, scene);
     scene.remove(body);
     await ready;
     if (!gl.isContextLost() && renderer.info.programs.some((one) => !kept.has(one) && one.isReady() && !gl.getProgramParameter(one.program, gl.LINK_STATUS))) throw new Error('A program for the dragons does not work here');
+}
+
+/** The same, and each of them was drawn with. */
+export async function drawable(body) {
+    await compiled(body);
+    await drawnOneByOne(desk.renderer, body, () => {
+        const { renderer, scene, camera } = deskOf(1);
+        scene.add(body);
+        renderer.render(scene, camera);
+        scene.remove(body);
+    });
 }
 
 /** Programs take longest to get ready, and dragons with other wings, skins or lights have others. three.js drops one with the last material that has it: so one of each is kept, without its pictures.

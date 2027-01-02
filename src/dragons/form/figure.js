@@ -11,7 +11,7 @@ import { stillFrame } from '../painted/motion.js';
 import { mirrored, PAINTED_SUN, together } from '../painted/rig/light.js';
 import { glowOf, signsAt } from '../painted/signs.js';
 import { paintSpecks } from '../painted/specks.js';
-import { compiled, deskOf, filesOf, isFine, putAway, stay } from './desk.js';
+import { deskOf, drawable, filesOf, isFine, putAway, stay } from './desk.js';
 import { eyeFrom } from './eye.js';
 import { createForm } from './form.js';
 import { FLYING, placeInFlight } from './flight.js';
@@ -78,7 +78,7 @@ export async function figuresOf(dragon, name, { growth, fed, small = false } = {
         await coloursReady(dragon, place);
         const net = await netReady(shared, dragon, { growth, fed, fine });
         const { group } = (await inTurn(() => formOf(growth, fed, net), place)).form, whole = performance.now();
-        await compiled(group);
+        await drawable(group);
         noteForm({ files: there - asked, body: whole - there, programs: performance.now() - whole });
     } catch (error) { leave(); throw error; }
     return {
@@ -86,7 +86,7 @@ export async function figuresOf(dragon, name, { growth, fed, small = false } = {
         async warm() {
             await berryReady();
             if (!made) return;
-            await compiled(morselOf(made, 'berry').group);
+            await drawable(morselOf(made, 'berry').group);
         },
         tie(on) { dragon = { ...dragon, ribbon: on }; made?.form.tie(ribbonTone(dragon)); },
         drop() {
