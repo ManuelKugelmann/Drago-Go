@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { CHORES_PER_DAY, FIRST_DAY, QUESTS, QUESTS_PER_DAY } from '../src/data/quests.js';
-import { VERSION, dayOf, drawGoals, today, count, board, glowOf, lightsOf, starsAt } from '../src/quests/rules.js';
+import { VERSION, atTheFire, dayOf, drawGoals, today, count, board, glowOf, lightsOf, starsAt } from '../src/quests/rules.js';
 import { QUEST_EVENTS, createQuestKeeper } from '../src/quests/keeper.js';
 import { createStore } from '../src/storage/store.js';
 
@@ -271,6 +271,15 @@ test('a lantern shows how near its goal is', () => {
     assert.equal(glowOf({ count: 0, target: 5, done: false }), 0);
     assert.ok(glowOf({ count: 4, target: 5, done: false }) < 0.6, 'nearly done is not done');
     assert.equal(glowOf({ count: 5, target: 5, done: true }), 1);
+});
+
+test('at the fire who is up comes first and who sleeps lies beside; while all sleep there is room for one on a visit', () => {
+    const late = { a: 'asleep', b: 'awake', c: 'asleep', d: 'tired' }, home = ['a', 'b', 'c', 'd'].map((id) => ({ friend: { id }, mood: 'happy' })), lateOf = ({ id }) => late[id];
+    const names = ({ here }) => here.map(({ friend, late: how }) => `${friend.id} ${how}`);
+    assert.deepEqual([atTheFire(home, lateOf, 3).visit, names(atTheFire(home, lateOf, 3))], [false, ['b awake', 'd tired', 'a asleep']]);
+    const night = atTheFire(home, () => 'asleep', 3);
+    assert.deepEqual([night.visit, names(night)], [true, ['a asleep', 'b asleep']]);
+    assert.deepEqual(atTheFire([], lateOf, 3), { visit: true, here: [] });
 });
 
 test('the stars of the full days keep their places and do not lie on each other', () => {

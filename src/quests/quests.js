@@ -3,6 +3,7 @@
 // little lights are the steps. Every day with all goals is a star in the sky. A tap on a lantern goes where its goal is reached. It only shows; counting happens in watch.js from app start.
 import './quests.css';
 import { artPath, setArt } from '../art.js';
+import { eveningWords, sleepinessNow } from '../care/evening.js';
 import { awayId } from '../care/exploring.js';
 import { growthOf } from '../care/growth.js';
 import { helper } from '../greeter.js';
@@ -23,9 +24,10 @@ import { appear, pictures } from '../kit/appear.js';
 import { glanceAt } from '../kit/glances.js';
 import { lights } from '../kit/lights.js';
 import { mouthIn, speaks } from '../kit/speaks.js';
+import { showSleep } from '../kit/zzz.js';
 import { drawing } from './drawing.js';
 import { hangLantern } from './lantern.js';
-import { colourOf, dayOf, glowOf, lightsOf, starsAt } from './rules.js';
+import { atTheFire, colourOf, dayOf, glowOf, lightsOf, starsAt } from './rules.js';
 import { createCrystal } from './crystal-view.js';
 import { learningCrystal, questKeeper } from './watch.js';
 
@@ -101,30 +103,39 @@ function lantern(goal, which, many, friends) {
 
 const EVENING = [0.62, 0.62, 0.8, 0.3]; // the light on the painted hill: what stands on it is seen in it (quests.css: .quests-dragon)
 
-/** The dragons that are at home, a few of them; without any there is another one (greeter.js). -> { node, start(), sees(things): what they glance at, stop(), cheer() } */
-async function company() {
+/** Who sits at the fire: a few of the dragons that are at home, who sleeps lies there; without any that is up another one is there first (greeter.js). -> { here: [{ friend, growth, mood, late }], allAsleep } */
+async function atHome() {
+    const [friends, records, book, grade, gone] = await Promise.all([load('friends', []), load('care', {}), load('growth', {}), load('grade', null), awayId().catch(() => null)]);
+    const growthNow = ({ id }) => growthOf(book[id]).growth, home = homeCards(friends, records, Date.now()).filter(({ friend }) => friend.id !== gone);
+    const { visit, here } = atTheFire(home, (friend) => sleepinessNow(grade, growthNow(friend)), COMPANY), own = here.map((one) => ({ ...one, growth: growthNow(one.friend) }));
+    if (!visit) return { here: own, allAsleep: false };
+    const visitor = await helper();
+    return { here: [{ friend: visitor, growth: visitor.growth, mood: 'happy', late: 'awake' }, ...own], allAsleep: own.length > 0 };
+}
+
+/** here: of atHome(). -> { node, start(), sees(things): what they glance at, stop(), cheer() } */
+function company(here) {
     const node = element('div', 'quests-company'), lives = [], mates = [];
     let game = null;
-    const [friends, records, book, gone] = await Promise.all([load('friends', []), load('care', {}), load('growth', {}), awayId().catch(() => null)]);
-    const home = homeCards(friends, records, Date.now()).filter(({ friend }) => friend.id !== gone).slice(0, COMPANY), visits = home.length ? null : await helper(), here = visits ? [{ friend: visits, mood: 'happy' }] : home;
     return {
         node,
         /** Only once it lies on the page: a dragon is painted as large as its place. */
         start() {
-            for (const [index, { friend, mood }] of here.entries()) {
+            for (const [index, { friend, growth, mood, late }] of here.entries()) {
                 const stand = element('div', 'quests-dragon');
                 node.append(stand);
                 try {
-                    const growth = visits ? visits.growth : growthOf(book[friend.id]).growth, sick = mood === 'sick', pose = index === 1 ? 'sit' : 'stand', facing = index === here.length - 1 && index > 0 ? 'left' : 'right';
-                    const live = mountDragon(stand, friend, { growth, mood: sick ? 'tired' : 'happy', pose, facing, look: 'child', ground: true, gap: COMPANY_GAP[detail('scene')], place: { name: 'start', much: LIGHTS.dusk.thrown } });
+                    const asleep = late === 'asleep', well = mood !== 'sick' && late === 'awake', pose = asleep ? 'lie' : index === 1 ? 'sit' : 'stand', facing = index > 0 && (asleep || index === here.length - 1) ? 'left' : 'right'; // who sleeps in the middle too: else the letters over two heads run into each other
+                    const live = mountDragon(stand, friend, { growth, mood: asleep ? 'sleepy' : well ? 'happy' : 'tired', pose, facing, look: 'child', ground: true, gap: COMPANY_GAP[detail('scene')], place: { name: 'start', much: LIGHTS.dusk.thrown } });
+                    showSleep(stand, asleep, facing === 'left');
                     lives.push(live);
-                    if (!sick) mates.push({ live, node: stand, friend, growth, facing, pose, look: 'child' });
+                    if (well) mates.push({ live, node: stand, friend, growth, facing, pose, look: 'child' });
                 } catch (error) { console.warn(error); }
             }
             game = playTogether(() => mates);
         },
         sees(things) { for (const { live, node: stand } of mates) glanceAt(live, stand, things); },
-        cheer: () => lives.forEach((live) => live.action('happy')),
+        cheer: () => mates.forEach(({ live }) => live.action('happy')),
         stop: () => { game?.stop(); lives.splice(0).forEach((live) => live.destroy()); },
     };
 }
@@ -166,6 +177,7 @@ export function openQuests() {
         });
 
         let lanterns = [], goals = [], friends = null, open = true;
+        const fire = atHome();
         const after = (ms, work) => setTimeout(() => { if (open) work(); }, ms), look = () => friends?.sees([hearth, ...lanterns.map(({ node }) => node)]);
         const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         function leave(to) {
@@ -183,7 +195,7 @@ export function openQuests() {
             leave(goal.at === 'map' ? 'map' : goal.go);
         }
         async function show() {
-            const [view, own, now] = await Promise.all([questKeeper.view(), load('friends', []), learningCrystal()]);
+            const [view, own, now, quiet] = await Promise.all([questKeeper.view(), load('friends', []), learningCrystal(), fire.then(({ allAsleep }) => allAsleep, () => false)]);
             if (!open) return;
             crystal.show(grown = now);
             camp.style.setProperty('--fire', now.charge ? ((0.4 + now.size / 10) * (0.5 + now.charge / 2)).toFixed(2) : 0); // so far its light reaches
@@ -212,6 +224,7 @@ export function openQuests() {
             }));
             const lines = view.full ? [TEXT.full] : view.first ? [sayTo(FIRST_DAY.welcome)] : [TEXT.gives(starsFor('quest')), TEXT.more];
             if (view.fullDays > 0) lines.push(TEXT.nights(view.fullDays));
+            if (quiet && !view.full) lines.unshift(eveningWords().garden);
             let line = 0;
             says.textContent = lines[0];
             camp.onclick = () => { says.textContent = lines[line = (line + 1) % lines.length]; friends?.cheer(); };
@@ -222,11 +235,11 @@ export function openQuests() {
         camp.append(hearth);
         crystal.start();
         show().catch((error) => { console.warn(error); hung(); });
-        company().then((here) => {
+        fire.then(({ here }) => {
             if (!open) return;
-            friends = here;
-            hearth.before(here.node);
-            here.start();
+            friends = company(here);
+            hearth.before(friends.node);
+            friends.start();
             look();
             balloon.again();
         }).catch((error) => console.warn(error));

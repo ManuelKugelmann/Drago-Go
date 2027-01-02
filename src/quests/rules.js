@@ -9,6 +9,15 @@ const DAY = 24 * 60 * 60 * 1000;
 /** The day the goals are of. */
 export const dayOf = (now) => Math.floor(now / DAY);
 
+/**
+ * Who sits at the fire on the evening hill. home: [{ friend, ... }], lateOf(friend) -> 'awake' | 'tired' | 'asleep'. Who is up comes first and does the
+ * talking; while all of them sleep that is one on a visit (`visit`), and a place less is left for the sleepers.
+ */
+export function atTheFire(home, lateOf, most) {
+    const all = home.map((one) => ({ ...one, late: lateOf(one.friend) })), up = all.filter(({ late }) => late !== 'asleep'), visit = !up.length;
+    return { visit, here: [...up, ...all.filter(({ late }) => late === 'asleep')].slice(0, visit ? most - 1 : most) };
+}
+
 /** A round of goals as it stands on a day: every day it goes on by `step`; what there was the day before comes last. */
 function roundOf(goals, day, step, before) {
     const from = goals.length ? (day * step) % goals.length : 0, turned = [...goals.slice(from), ...goals.slice(0, from)];
