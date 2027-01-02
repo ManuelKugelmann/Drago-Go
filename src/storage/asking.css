@@ -118,7 +118,7 @@
 @media (min-aspect-ratio: 5/4) and (min-height: 481px) {
     .asking > * { --wide: min(62cqw, 105cqh); --pen: clamp(18px, min(2.4cqw, 2.9cqh), 36px); }
     .asking > .asking-head, .asking:has(.asking-back) > .asking-head { top: 14cqh; height: 42cqh; } /* right above the dragon */
-    .asking-say { font-size: clamp(15px, min(2cqw, 3cqh), 36px); }
+    .asking-say { align-content: end; font-size: clamp(15px, min(2cqw, 3cqh), 36px); } /* down at whoever speaks, so that the tail comes to its mouth */
     .asking-world { left: calc(68cqw - 0.5 * var(--wide)); }
     .asking-wall { top: 5cqh; }
 }

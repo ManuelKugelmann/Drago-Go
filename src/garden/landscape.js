@@ -17,9 +17,9 @@ export const FRONT_SPEED = 1.3;
 export const PLANTS = [
     { art: 'garden/plant-1', x: 14, height: 170 },
     { art: 'garden/plant-4', x: 565, height: 96 },
-    { art: 'garden/plant-3', x: 1062, height: 92, turned: true },
-    { art: 'garden/plant-2', x: 1306, height: 118 },
-    { art: 'garden/plant-1', x: 1650, height: 104, turned: true },
+    { art: 'plants/fern', x: 1062, height: 46 }, // low ones where they pass before the dragons (DRAGON_SPOTS in dragons.js): they reach their feet, never a face
+    { art: 'plants/fern-2', x: 1306, height: 50, turned: true },
+    { art: 'garden/plant-2', x: 1630, height: 110 },
     { art: 'garden/plant-3', x: 2190, height: 165 },
 ];
 export const PLANT_SUNK = 0.14; // share of a plant that lies below the lower edge
