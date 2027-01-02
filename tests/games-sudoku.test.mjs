@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SUDOKU_BY_GRADE } from '../src/data/sudoku.js';
 import { clash, fullBoard, isWon, kindsFor, linesOf, neededOf, newRound, nextCell, reasonFor, solvable, toFill } from '../src/games/sudoku/rules.js';
-import { SUMS, wideOf } from '../src/games/sudoku/sums.js';
+import { plainOf, SUMS, sumLines, wideOf } from '../src/games/sudoku/sums.js';
 import { seeded } from './seeded.mjs';
 
 const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13];
@@ -87,7 +87,7 @@ test('a reason tells what is to be seen: the last of a line, the only number lef
 const NUMBER = { '½': 1 / 2, '¼': 1 / 4, '¾': 3 / 4, '⅓': 1 / 3, '⅔': 2 / 3, '⅕': 1 / 5 }, HIGH = { '²': 2, '³': 3, '⁴': 4 }, LOW = { '₂': 2, '₃': 3, '₅': 5 };
 /** The text of a sum worked out by itself; x and ? stand for `value`. */
 function worked(text, value) {
-    const plain = text.replaceAll('|', '').replaceAll('\u00a0', '').replaceAll('−', '-')
+    const plain = plainOf(text).replaceAll('\u00a0', '').replaceAll('−', '-')
         .replace(/log(.) (\d+)/g, (_, low, of) => `(Math.log(${of}) / Math.log(${LOW[low]}))`)
         .replace(/√(\d+)/g, 'Math.sqrt($1)').replace(/(\d+) % von (\d+)/g, '($1 / 100 * $2)').replace(/(.) von (\d+)/g, (_, part, of) => `(${NUMBER[part]} * ${of})`)
         .replace(/(\d+)([²³⁴])/g, (_, base, high) => `(${base} ** ${HIGH[high]})`)
@@ -110,7 +110,9 @@ test('every sum comes to its number, fits its field, and is explained rightly', 
                     else assert.ok(sides.length === 2 && close(sides[0], sides[1]), text);
                     assert.equal(ask === 'gap', text.includes('?'));
                     assert.equal(ask === 'unknown', text.includes('x'));
-                    for (const line of text.split('|')) assert.ok(line.trim().length <= 7 && wideOf(line) <= 6.5, `grade ${from}: "${line}" is too long for a field`);
+                    const lines = sumLines(text);
+                    assert.ok(lines.length <= 3 && lines.join('') === plainOf(text), `grade ${from}: "${text}" in ${lines.length} lines`);
+                    for (const line of lines) assert.ok(wideOf(line) <= 5.5, `grade ${from}: "${line}" is too long for a field: at 14 px it is wider than a field of 50 px`);
                     assert.ok(why.length <= 125 && !/undefined|NaN|null/.test(why), why);
                     const reckoned = why.split(/[.,?] |(?<=[a-zäöüß]|fehlt 1|fehlen \d+|durch \d): |\.$/).flatMap((part) => part.match(/(?:\dx|[^A-Za-zÄÖÜäöüß=])*(?:=(?:\dx|[^A-Za-zÄÖÜäöüß=])*)+$/) ?? []);
                     for (const part of reckoned) for (const side of worked(part.replace(/^ *= */, `${value} = `), value).slice(1)) assert.ok(close(side, worked(part.replace(/^ *= */, `${value} = `), value)[0]), `${why}: ${part}`);
@@ -118,6 +120,16 @@ test('every sum comes to its number, fits its field, and is explained rightly', 
             }
         }
     }
+});
+
+test('a sum goes on in a third line only where its second one would be too wide', () => {
+    assert.deepEqual(sumLines('439| −¦ 438'), ['439', ' − 438']);
+    assert.deepEqual(sumLines('10\u00a0000| −¦ 9\u00a0994'), ['10\u00a0000', ' −', ' 9\u00a0994']);
+    assert.deepEqual(sumLines('25 %| von¦ 12'), ['25 %', ' von 12']);
+    assert.deepEqual(sumLines('1 %| von¦ 400'), ['1 %', ' von', ' 400']);
+    assert.deepEqual(sumLines('log₂¦ 8'), ['log₂ 8']);
+    assert.deepEqual(sumLines('log₂¦ 64'), ['log₂', ' 64']);
+    assert.equal(plainOf('1 %| von¦ 400'), '1 % von 400');
 });
 
 test('a line of a sum is measured as it is written: gaps and points count half a digit, signs more than one', () => {

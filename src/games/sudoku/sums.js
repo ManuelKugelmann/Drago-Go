@@ -1,5 +1,6 @@
 // The sums on the fields of a Sudoku: each comes to a number from 1 to 6. Pure; chance comes from the injected `random`.
-// A sum: { text: as it stands on the field, | where it may go on in a second line; ask: 'sum', 'gap' (? stands for the number) or 'unknown' (x does); why }.
+// A sum: { text: as it stands on the field, | where it goes on in the next line, ¦ where it does so only if the line would be too wide (sumLines);
+// ask: 'sum', 'gap' (? stands for the number) or 'unknown' (x does); why }.
 import { integer, pick } from '../../tasks/chance.js';
 import { bracketed, decimal, MINUS, whole } from '../../tasks/notation.js';
 import { divideWhy, minusWhy, pairWhy, plusWhy, signedTimesWhy, signsWhy } from '../../tasks/why.js';
@@ -15,6 +16,13 @@ const NARROW = ' \u00a0,:·()', BROAD = `+${MINUS}=%`; // beside a digit: half a
 /** How wide a line of a sum is as it is written, in digits: its field makes the letters so large that the widest line just fits. */
 export const wideOf = (line) => [...line.trim()].reduce((wide, sign) => wide + (NARROW.includes(sign) ? 0.5 : BROAD.includes(sign) ? 1.3 : 1), 0);
 
+const WIDEST = 5.5; // digits: a wider line would be written smaller than 14 px on the field of a board of six on a phone 360 px wide
+
+/** The lines of a sum as they stand on its field, at most three. */
+export const sumLines = (text) => text.split('|').flatMap((line) => (wideOf(line.replace('¦', '')) > WIDEST ? line.split('¦') : [line.replace('¦', '')]));
+/** A sum as it is said in a sentence. */
+export const plainOf = (text) => text.replace(/[|¦]/g, '');
+
 /** kind -> (random, value, to) -> sum, or null where this kind cannot come to that number */
 export const SUMS = {
     plus(random, value) {
@@ -24,7 +32,7 @@ export const SUMS = {
     },
     minus(random, value, to) {
         const b = integer(random, to > 100 ? to / 10 : 2, to - value), a = value + b;
-        return { text: `${whole(a)}| ${MINUS} ${whole(b)}`, ask: 'sum', why: minusWhy(a, b) };
+        return { text: `${whole(a)}| ${MINUS}¦ ${whole(b)}`, ask: 'sum', why: minusWhy(a, b) };
     },
     numberPairs(random, value, to) {
         const whole10 = to > 10 ? pick(random, [10, 20, 50, 100]) : 10, there = whole10 - value;
@@ -51,7 +59,7 @@ export const SUMS = {
     negativeSums(random, value) {
         if (random() < 0.5) { const a = -integer(random, 1, 12); return { text: `${whole(a)}| + ${value - a}`, ask: 'sum', why: signsWhy(a, value - a, true) }; }
         const b = -integer(random, 1, 12), a = value + b;
-        return { text: `${whole(a)}| ${MINUS} ${bracketed(b)}`, ask: 'sum', why: signsWhy(a, b, false) };
+        return { text: `${whole(a)}| ${MINUS}¦ ${bracketed(b)}`, ask: 'sum', why: signsWhy(a, b, false) };
     },
     negativeTimes(random, value) {
         const factors = [1, 2, 3, 4, 5, 6].filter((one) => value % one === 0), a = -pick(random, factors), b = value / a;
@@ -67,7 +75,7 @@ export const SUMS = {
     },
     percent(random, value) {
         const [percent, part] = pick(random, PERCENTS), all = value * part;
-        return { text: `${percent} %| von ${all}`, ask: 'sum', why: `${percent} % ist ${PART[part]}: ${all} : ${part} = ${value}.` };
+        return { text: `${percent} %| von¦ ${all}`, ask: 'sum', why: `${percent} % ist ${PART[part]}: ${all} : ${part} = ${value}.` };
     },
     equation(random, value) {
         const by = integer(random, 2, 9), more = integer(random, 1, 9), minus = random() < 0.5, end = by * value + (minus ? -more : more);
@@ -80,6 +88,6 @@ export const SUMS = {
     },
     logValue(random, value) {
         const base = pick(random, value <= 2 ? [2, 3, 5] : value <= 4 ? [2, 3] : [2]), all = base ** value;
-        return { text: `log${LOW[base]} ${all}`, ask: 'sum', why: `${base} hoch wie viel ist ${all}? ${Array(value).fill(base).join(' · ')} = ${all}, also hoch ${value}.` };
+        return { text: `log${LOW[base]}¦ ${all}`, ask: 'sum', why: `${base} hoch wie viel ist ${all}? ${Array(value).fill(base).join(' · ')} = ${all}, also hoch ${value}.` };
     },
 };
