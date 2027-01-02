@@ -22,6 +22,7 @@ import { ribbonTone } from './ribbon.js';
 import { createShelf } from './shelf.js';
 import { coloursReady } from './tint.js';
 import { inTurn, takePlace } from './turns.js';
+import { wingsWithin } from './wing-room.js';
 
 const FAR = 4000; // px the eye is away
 const SIZE = 0.86; // how large it is against a painted one, which was painted without its long horns
@@ -150,7 +151,8 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         return { group: morsel.group, at };
     }
 
-    function draw(ctx, frame, x, floor, { ground = false, shadowed = true, lit = null, place = null, above, ms } = {}) {
+    /** alone: the canvas shows nothing but this picture, and it ends at its edges */
+    function draw(ctx, frame, x, floor, { ground = false, shadowed = true, lit = null, place = null, above, ms, alone = false } = {}) {
         const eye = eyeFrom(above);
         towards.set(...eye.towards);
         const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = headingOf(frame), meal = frame.meal && form.grasp(MORSEL), moves = movesOf(form.rest, eye.lifts ? { ...frame, lifts: eye.lifts } : frame, Math.cos(facing), nature, meal), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, aloft = fly ? flightOf(form, facing) : null, px = whole * SIZE * form.drawn * (fly ? FLYING.size * aloft.fit : small ? fitOf(form, frame, eye) : 1), flip = frame.flip < 0 ? -1 : 1;
@@ -173,6 +175,10 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
         camera.lookAt(0, middle, 0);
         camera.updateMatrixWorld();
         camera.updateProjectionMatrix();
+        if (alone && !(frame.fly >= 1)) { // in flight it has a place of its own where all of it has room
+            const within = wingsWithin(form.wings(moves.pose, facing, eye.up, { aside: Math.min(x, ctx.canvas.width - x, side / 2) / px, high: (floor - group.position.y) / px }));
+            moves.pose.wide *= within + (1 - within) * (frame.fly ?? 0);
+        }
         form.pose(moves);
         const around = element && !frame.bare ? signsAt(element, frame.sign) : null, high = frame.cell === 'sleep' ? 0.5 : 1;
         draw.glows = lit && around ? glowOf(element, around, high) : [];
