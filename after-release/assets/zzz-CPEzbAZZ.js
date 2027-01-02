@@ -1,0 +1,1 @@
+import{Yc as e}from"./index-bIQYYL7Y.js";var t=e({showSleep:()=>n});function n(e,t,n=!1){let r=e.querySelector(`:scope > .zzz`);t?(r||e.insertAdjacentHTML(`beforeend`,`<span class="zzz" aria-hidden="true"><i>z</i><i>Z</i><i>Z</i></span>`),e.lastElementChild.closest(`.zzz`)?.classList.toggle(`zzz-left`,n)):r?.remove()}export{t as n,n as t};
