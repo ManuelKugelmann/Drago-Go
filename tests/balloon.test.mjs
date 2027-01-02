@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { around, balloon, notches, outline, thought, towards } from '../src/kit/balloon.js';
+import { around, balloon, mouthAt, notches, outline, thought, towards } from '../src/kit/balloon.js';
 
 test('the outline keeps to its box, a hand\'s breadth uneven', () => {
     for (const [wide, high] of [[300, 80], [140, 120], [60, 40]]) for (const [x, y] of outline(wide, high)) assert.ok(x > -2 && x < wide + 2 && y > -2 && y < high + 2);
@@ -58,5 +58,14 @@ test('the cloud of a thought goes once round its box, has room for one mark and 
         const drawn = thought(wide, high);
         assert.ok(!/NaN|undefined/.test(drawn));
         assert.equal(drawn.match(/class="paper"/g).length, 3, 'the cloud and two bubbles');
+    }
+});
+
+test('the mouth of a small dragon is lower than that of a grown one', () => {
+    // the middle and the size of its head as the live picture tells them, by growth: how tall it is beside a grown one -> [x, y, size]
+    for (const [tall, [x, y, size]] of [[0.68, [0.55, 0.48, 0.17]], [0.85, [0.56, 0.38, 0.22]], [1, [0.57, 0.28, 0.26]]]) {
+        const [mouthX, mouthY] = mouthAt(tall);
+        assert.ok(mouthX > x && mouthX < x + size / 2, `${tall}: ${mouthX}`);
+        assert.ok(mouthY > y && mouthY < y + size, `${tall}: ${mouthY}`);
     }
 });

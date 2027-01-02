@@ -2,7 +2,7 @@
 // over its head.
 import { heightsIn, mountDragon } from '../dragons/canvas.js';
 import { SCENE } from '../data/garden.js';
-import { speaks } from '../kit/speaks.js';
+import { speaks, tallIn } from '../kit/speaks.js';
 import { bubbleLeft } from './view.js';
 
 /** How high the dragon is and how wide its picture, in scene units; the bubble keeps so far from the edges, px. */
@@ -28,7 +28,7 @@ export function createGuide({ scene, viewport, unit }, friend, below, thrown, ot
     function place() {
         const px = unit(), view = viewport.clientWidth, wide = SCENE.width * px, from = Math.max(0, Math.min(wide - view, middle * px - view / 2));
         const width = bubble.offsetWidth, high = bubble.offsetHeight, sky = viewport.clientHeight - SCENE.height * px;
-        const highest = below() + 4 - sky, usual = Math.max(highest, (at[1] - TALL * (live ? 1 : 0.8)) * px - high - 10);
+        const highest = below() + 4 - sky, usual = Math.max(highest, (at[1] - TALL * (live ? tallIn(node) : 0.8)) * px - high - 10);
         const near = others.filter(([, y]) => (y - FACE.up) * px < usual + high && (y - FACE.down) * px > usual).map(([x, y]) => ({ face: [(x - FACE.half) * px, (x + FACE.half) * px], over: (y - FACE.up) * px }));
         const left = bubbleLeft(at[0] * px, width, { from: from + AIR, to: from + view - AIR, faces: near.map(({ face }) => face) });
         const hidden = near.filter(({ face: [a, b] }) => a < left + width && b > left), top = Math.max(highest, Math.min(usual, ...hidden.map(({ over }) => over - high))); // no room aside: it rises over them

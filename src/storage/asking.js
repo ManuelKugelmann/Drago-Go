@@ -12,7 +12,8 @@ import { appear, pictures } from '../kit/appear.js';
 import { signsFor } from '../kit/grounded.js';
 import { addressIn } from '../kit/snowy.js';
 import { winterLight } from '../kit/winter.js';
-import { speaks } from '../kit/speaks.js';
+import { mouthAt } from '../kit/balloon.js';
+import { speaks, tallIn } from '../kit/speaks.js';
 import { seasonMix } from '../map/three/seasons.js';
 import { blendLight } from '../map/three/sunlit.js';
 import { hangLights } from '../parallax/light.js';
@@ -72,10 +73,10 @@ export function openAsking() {
 
     /** The balloon's tail points at its mouth: [x, y] px from the upper left corner of the bubble. */
     const balloon = speaks(bubble, () => {
-        const { offsetLeft: left, offsetTop: top } = bubble.parentElement;
-        if (!panel.classList.contains('deep')) return [spot.offsetLeft + spot.offsetWidth * 0.62 - left, spot.offsetTop + spot.offsetHeight * 0.42 - top];
+        const { offsetLeft: left, offsetTop: top } = bubble.parentElement, share = tallIn(spot);
+        if (!panel.classList.contains('deep')) { const [x, y] = mouthAt(share); return [spot.offsetLeft + spot.offsetWidth * x - left, spot.offsetTop + spot.offsetHeight * y - top]; }
         const [{ x, y, tall }] = home();
-        return [x + tall * 0.12 - left, y - tall * 0.62 - top];
+        return [x + tall * 0.12 * share - left, y - tall * 0.62 * share - top];
     });
 
     /** It stands there, painted as large as it is seen. */

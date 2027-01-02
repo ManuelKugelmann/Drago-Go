@@ -18,7 +18,7 @@ import { createHand } from '../games/hand.js';
 import { helper } from '../greeter.js';
 import { appear } from '../kit/appear.js';
 import { reply } from '../kit/reply.js';
-import { mouthIn, speaks } from '../kit/speaks.js';
+import { mouthIn, speaks, tallIn } from '../kit/speaks.js';
 import { overMouth } from '../kit/words-at.js';
 import { createLoop } from '../loop.js';
 import { blendLight } from '../map/three/sunlit.js';
@@ -121,7 +121,7 @@ export async function openWell({ friend, grade, thirsty }) {
             lay(out, { left, top, width: Math.max(...all.map((box) => box.left + box.width)) - left, height: Math.max(...all.map((box) => box.top + box.height)) - top });
         }
         /** Its feet, its height and its mouth in the yard as it is laid now, px. */
-        function dragonNow() { const [x, z] = yard.dragon, { x: left, y, unit } = place.land.pxOf([x, place.land.height(x, z), z]), tall = DRAGON * unit; return { x: left, y, tall, mouth: [left + MOUTH[0] * tall, y - MOUTH[1] * tall] }; }
+        function dragonNow() { const [x, z] = yard.dragon, { x: left, y, unit } = place.land.pxOf([x, place.land.height(x, z), z]), tall = DRAGON * unit, itself = tall * tallIn(spot); return { x: left, y, tall, mouth: [left + MOUTH[0] * itself, y - MOUTH[1] * itself] }; }
         function standDragon() { const { mouth: at, ...feet } = dragonNow(); place.stand(feet); spot.style.width = `${canvasWide(feet.tall)}px`; mouth = at; balloon.again(); }
         const placed = ({ left = '', right = '', top = '', bottom = '', translate = '' }) => Object.assign(says.style, { left, right, top, bottom, translate }); // {}: where the style sheet has them
         /** In a wide window the words hang over the dragon, not at the upper edge far above it, wherever there is room for them. */

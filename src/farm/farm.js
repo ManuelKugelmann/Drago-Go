@@ -19,7 +19,7 @@ import { createHand } from '../games/hand.js';
 import { earnStars } from '../garden/earn.js';
 import { createKeeper } from '../home/keeper.js';
 import { appear } from '../kit/appear.js';
-import { speaks } from '../kit/speaks.js';
+import { speaks, tallIn } from '../kit/speaks.js';
 import { helper } from '../greeter.js';
 import { createLoop } from '../loop.js';
 import { blendLight, nameOf } from '../map/three/sunlit.js';
@@ -59,7 +59,7 @@ export async function openFarm({ friend, grade }) {
         title.id = 'farm-title';
         back.type = says.type = 'button';
         says.setAttribute('aria-live', 'polite');
-        const balloon = speaks(says, () => { if (!place) return undefined; const { x, y, tall } = place.dragonAt(here); return [x + MOUTH[0] * tall - says.offsetLeft, y - MOUTH[1] * tall - says.offsetTop]; });
+        const balloon = speaks(says, () => { if (!place) return undefined; const { x, y, tall } = dragonNow(); return [x + MOUTH[0] * tall - says.offsetLeft, y - MOUTH[1] * tall - says.offsetTop]; }), dragonNow = () => { const at = place.dragonAt(here); return { ...at, tall: at.tall * tallIn(spot) }; }; // its feet and how tall it is itself: a young one is smaller than the room a grown one has here
         header.append(title, back);
         asSignpost(back);
         const dark = darkNow(), time = nameOf(dark), light = blendLight(dark, (name) => LIGHTS[name]);
@@ -168,7 +168,7 @@ export async function openFarm({ friend, grade }) {
         function point() {
             const wide = screen.clientWidth, bubble = parseFloat(getComputedStyle(screen).getPropertyValue('--bubble')), site = isSite(here);
             const told = wide > screen.clientHeight && !says.hidden, aside = told && !yard.hidden; // told: only said, in a wide window: no wider than its words, or they hang far from the dragon in the middle of an empty width
-            const at = bubbleAt({ wide, high: screen.clientHeight, bubble: told ? Math.min(bubble, wordsWide()) : bubble, aside, dragon: place?.dragonAt(here) ?? { x: wide / 2, y: 0, tall: 0 }, box: place?.boxOf(here ?? BEDS[0]) ?? { x: 0, width: wide } });
+            const at = bubbleAt({ wide, high: screen.clientHeight, bubble: told ? Math.min(bubble, wordsWide()) : bubble, aside, dragon: place ? dragonNow() : { x: wide / 2, y: 0, tall: 0 }, box: place?.boxOf(here ?? BEDS[0]) ?? { x: 0, width: wide } });
             screen.classList.toggle('behind', Boolean(place?.rear(here))); // what stands at the back would lie under the bubble
             if (place) screen.style.setProperty('--under', `${place.dragonAt(here).y + UNDER}px`);
             for (const [id, button] of sites) button.classList.toggle('quiet', (site || Boolean(place?.rear(here))) && id !== here); // the dragon stands before its sign
@@ -179,7 +179,7 @@ export async function openFarm({ friend, grade }) {
             screen.style.setProperty('--bubble-wide', `${at.width}px`);
             screen.style.setProperty(at.side ? '--mouth' : '--tail', `${at.side ? at.mouth : at.tail}px`);
             says.style.top = '';
-            if (place && !says.hidden && !at.side && !place.rear(here)) { const { y, tall } = place.dragonAt(here); const hidden = BEDS.map((id) => place.boxOf(id)).filter((bed) => bed.x < at.left + at.width && bed.x + bed.width > at.left); says.style.top = `${loweredTo(says.offsetTop, y - MOUTH[1] * tall, says.offsetHeight, hidden)}px`; }
+            if (place && !says.hidden && !at.side && !place.rear(here)) { const { y, tall } = dragonNow(); const hidden = BEDS.map((id) => place.boxOf(id)).filter((bed) => bed.x < at.left + at.width && bed.x + bed.width > at.left); says.style.top = `${loweredTo(says.offsetTop, y - MOUTH[1] * tall, says.offsetHeight, hidden)}px`; }
             says.classList.toggle('above', Boolean(at.side) && at.mouth > says.offsetTop + says.offsetHeight); // one short line ends higher than the mouth: its tip points down to it
             balloon.again();
         }

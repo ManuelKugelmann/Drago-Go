@@ -1,6 +1,6 @@
 // Lays an inked balloon (balloon.js) behind the words of a box and keeps it there when their number, or the place of whoever speaks, changes.
 import './speaks.css';
-import { around, balloon } from './balloon.js';
+import { around, balloon, mouthAt } from './balloon.js';
 
 const AWAY = 62; // px from the edge to the mouth, where only the side is known and the box does not say it (--mouth-far)
 
@@ -38,11 +38,14 @@ function linesOf(node, wide) {
     return lines;
 }
 
-const MOUTH = [0.62, 0.42]; // of a dragon that looks to the right, as shares of its picture
+/** How tall the dragon in this box is beside a grown one (dragons/painted/canvas.js); 1: it has none, or only a still picture. */
+export const tallIn = (box) => Number(box?.querySelector('canvas[data-tall]')?.dataset.tall) || 1;
+
 /** Where the mouth of the dragon in this box is, [x, y] px from the upper left corner of its words; undefined while there is no picture of it. */
 export function mouthIn(box, words) {
     const dragon = box?.querySelector('canvas')?.getBoundingClientRect(), from = words.getBoundingClientRect();
-    return dragon && [dragon.left + dragon.width * MOUTH[0] - from.left, dragon.top + dragon.height * MOUTH[1] - from.top];
+    const [x, y] = mouthAt(tallIn(box));
+    return dragon && [dragon.left + dragon.width * x - from.left, dragon.top + dragon.height * y - from.top];
 }
 
 /** node: a placed box with its words in a child. mouthOf(): where the mouth is, [x, y] px from the box's upper left corner, null: no tail; without it, or where it says undefined, the tail goes where the style sheet has one.

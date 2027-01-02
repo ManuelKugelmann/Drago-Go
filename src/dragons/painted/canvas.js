@@ -262,6 +262,8 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
     const motion = createMotion(current, seeded((dragon.seed ^ hashText('motion')) >>> 0));
     const canvas = document.createElement('canvas');
     canvas.style.cssText = `display:block;width:100%;aspect-ratio:${LIVE_ASPECT}`;
+    const tellTall = () => { canvas.dataset.tall = tallOf(current.growth).toFixed(3); }; // beside a grown one: the balloon of its words points at its mouth (kit/speaks.js)
+    tellTall();
     container.append(canvas);
 
     const make = (made, tall) => (made.figures ? made.figures.make({ ...made, height: tall }) : made.still ? createStandIn(made.still, { ...made, height: tall }) : createFigure(made.poses, dragon, { ...made, height: tall }));
@@ -515,7 +517,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
             setLook(motion, changes);
             if (changes.mouth !== undefined) setVoice(motion, changes.mouth);
             if (changes.ribbon !== undefined) { figures?.tie(changes.ribbon); loop.wake(); }
-            if (grown) layout();
+            if (grown) { tellTall(); layout(); }
             if (sooner && running) { loop.stop(); loop.start(); } // it may sleep for as long as the old gap
             fetchTurns();
             fetchPoses();
