@@ -32,7 +32,7 @@ function most(dragon, over = false) {
         if (i % (over ? 2 : 5)) continue;
         const frame = frameOf(motion), heading = headingOf(frame), moves = movesOf(form.rest, frame, Math.cos(heading), natureOf(dragon)), { pose, squash } = moves;
         const ahead = aheadIn(frame.leap, heading), room = { aside: (ROOM.aside / form.drawn - Math.abs(ahead)) / (1 + 0.3 * squash), high: (ROOM.high / form.drawn - frame.hop / 0.86 / form.drawn) / (1 - squash) }, within = wingsWithin(form.wings(moves, heading, UP, room));
-        const of = (wide) => { const { left, right, top } = form.room({ ...pose, wide: pose.wide * wide }, heading, UP); return [left / room.aside, right / room.aside, top / room.high]; }, bare = of(0.01);
+        const of = (wide) => { const { left, right, top } = form.room({ ...moves, pose: { ...pose, wide: pose.wide * wide } }, heading, UP); return [left / room.aside, right / room.aside, top / room.high]; }, bare = of(0.01);
         for (const k of [0, 1]) taken[k] = Math.max(taken[k], ...of(k ? within : 1).filter((share, i) => share > bare[i] + 1e-3)); // the rest of it is as large as it is
         least = Math.min(least, within);
     }
@@ -49,7 +49,7 @@ test('the widest wings stay in the picture while a dragon stands and while it ch
 test('in the square of a still picture, too, they end before its edge', () => {
     const half = 0.5 / 0.8 / 0.86, high = 1.07 / 0.86; // SQUARE of painted/canvas.js, in heights of a form
     for (const species of ['farnfluegel', 'frostling', 'gipfelgucker']) {
-        const dragon = { species, seed: 7, look: { wings: 'large' } }, form = formOf(dragon, 1), frame = stillFrame({ pose: 'stand' }), heading = headingOf(frame), moves = movesOf(form.rest, frame, Math.cos(heading), natureOf(dragon)), reach = () => { const { left, right } = form.room(moves.pose, heading, UP); return Math.max(left, right) * form.drawn; };
+        const dragon = { species, seed: 7, look: { wings: 'large' } }, form = formOf(dragon, 1), frame = stillFrame({ pose: 'stand' }), heading = headingOf(frame), moves = movesOf(form.rest, frame, Math.cos(heading), natureOf(dragon)), reach = () => { const { left, right } = form.room(moves, heading, UP); return Math.max(left, right) * form.drawn; };
         const wanted = reach();
         moves.pose.wide *= wingsWithin(form.wings(moves, heading, UP, { aside: half / form.drawn, high: high / form.drawn }));
         assert.ok(wanted > half && reach() < half, `${species}: ${(wanted / half).toFixed(2)} ${(reach() / half).toFixed(2)}`);
@@ -72,7 +72,7 @@ test('over something it lies so far ahead that its tail has room, too, whichever
             goOn(motion.going, 0.03, true);
             step(motion, 1 / 30);
             if (i % 5) continue;
-            const frame = frameOf(motion), heading = headingOf(frame), { pose } = movesOf(form.rest, frame, Math.cos(heading), natureOf(dragon)), { left, right } = form.room({ ...pose, wide: 0.5 }, heading), ahead = aheadIn(frame.leap, heading);
+            const frame = frameOf(motion), heading = headingOf(frame), moves = movesOf(form.rest, frame, Math.cos(heading), natureOf(dragon)), { left, right } = form.room({ ...moves, pose: { ...moves.pose, wide: 0.5 } }, heading), ahead = aheadIn(frame.leap, heading);
             most = Math.max(most, (left - ahead) / aside, (right + ahead) / aside);
         }
         assert.ok(motion.going.air === 1 && most <= 1, `${species} ${facing}: ${most.toFixed(3)}`);
@@ -91,4 +91,11 @@ test('near the edge they come ever closer to it, without a jerk and never over i
         assert.ok(drawn <= 0.95 + 1e-9 && drawn >= before && drawn - before < 0.0101, `${taken}`);
         before = drawn;
     }
+});
+
+test('folded wings are measured as they are folded, whatever was asked before', () => {
+    const dragon = { species: 'frostling', seed: 7, look: { wingType: 'feathers', wingShape: 'narrow' } }, form = formOf(dragon, 1), frame = stillFrame({ pose: 'stand' }), heading = headingOf(frame), moves = movesOf(form.rest, frame, Math.cos(heading), natureOf(dragon));
+    const fresh = form.room(moves, heading).top, open = form.room({ ...moves, spread: 1 }, heading).top;
+    assert.ok(open > fresh + 0.1, `${open.toFixed(2)} ${fresh.toFixed(2)}`);
+    assert.equal(form.room(moves, heading).top, fresh);
 });

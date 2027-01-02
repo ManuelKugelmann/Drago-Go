@@ -38,8 +38,8 @@ const WIND = 0.7; // heights in a second that the air goes by in flight
 const REACH = 1.04, TAILS = 0.98; // so high it stands with its horns; so much of what its tail reaches counts: of the room that is left for a leap (headroom.js) its swinging takes half
 const AIR = { small: { aside: 0.56, up: 1.05 }, large: { aside: 0.61, up: 1.05 } }, WINGS_UP = 0.25, WINGS_OUT = 0.75; // the same in flight, in square pictures (COMPACT and SQUARE there); when in a beat its wings are highest and reach farthest aside
 const BOBS = 0.03; // of `height`: so far it rises with every step, seen from above
-const COMPACT_ROOM = { aside: 0.57, up: 1.07, down: 0.055 }; // of `height`, in a picture it fills (COMPACT in painted/canvas.js): what has a long tail or a high cap is a little smaller there
-const fits = new WeakMap(); // form -> { way to stand or rest: how much smaller it is drawn }
+const COMPACT_ROOM = { aside: 0.57, up: 1.07, down: 0.055 }; // of `height`, in a picture it fills (COMPACT in painted/canvas.js): wings that are too wide for that are smaller there, and who has a long tail or a high cap is so as a whole
+const fits = new WeakMap(); // form -> { way to stand or rest: how much smaller it is drawn, and its wings }
 const towards = new Vector3(), spot = new Vector3();
 
 let odd = '1.';
@@ -117,13 +117,15 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
     draw.head = { x: 0, y: 0, size: 0 };
     return draw;
 
-    /** The same for every picture of a way to stand or rest, moving or not. */
+    /** The same for every picture of a way to stand or rest, moving or not. -> { fit: how much smaller all of it is drawn, wide: and its wings besides */
     function fitOf(form, { cell, flip }, eye) {
         const way = actionOf(cell), known = fits.get(form) ?? fits.set(form, {}).get(form);
         return (known[eye.lifts ? `${way} ${eye.lifts}` : way] ??= (() => {
-            const heading = headingOf({ flip }), size = SIZE * form.drawn, roomOf = (view, heads) => form.room(movesOf(form.rest, { ...stillFrame({ pose: way }), view, lifts: eye.lifts }, Math.cos(heads), nature).pose, heads, eye.lifts ? eye.up : undefined);
+            const heading = headingOf({ flip }), size = SIZE * form.drawn, movesIn = (view, heads) => movesOf(form.rest, { ...stillFrame({ pose: way }), view, lifts: eye.lifts }, Math.cos(heads), nature);
+            const wide = wingsWithin(form.wings(movesIn('side', heading), heading, eye.up, { aside: COMPACT_ROOM.aside / size, high: COMPACT_ROOM.up / size }));
+            const roomOf = (view, heads) => { const moves = movesIn(view, heads); moves.pose.wide *= wide; return form.room(moves, heads, eye.lifts ? eye.up : undefined); };
             const { left, right, top: beside } = roomOf('side', heading), top = eye.lifts ? Math.max(beside, roomOf('back', headingOf({ view: 'back' })).top) : beside; // going away it holds its head higher
-            return Math.min(1, COMPACT_ROOM.aside / (Math.max(left, right) * size), (COMPACT_ROOM.up - (eye.lifts && shortOf(form, heading, eye) + SOLES * eye.sinks + BOBS)) / (top * size));
+            return { fit: Math.min(1, COMPACT_ROOM.aside / (Math.max(left, right) * size), (COMPACT_ROOM.up - (eye.lifts && shortOf(form, heading, eye) + SOLES * eye.sinks + BOBS)) / (top * size)), wide };
         })());
     }
 
@@ -137,7 +139,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
     function flightOf(form, facing) {
         const known = fits.get(form) ?? fits.set(form, {}).get(form), { fit, spread, ahead } = (known.air ??= (() => {
             const size = SIZE * form.drawn * FLYING.size, { aside, up } = AIR[small ? 'small' : 'large'];
-            const room = (view, stride) => { const heading = headingOf({ view, flip: 1 }); return form.room(movesOf(form.rest, { ...stillFrame({ pose: 'stand' }), view, fly: 1, stride }, Math.cos(heading), nature).pose, heading); };
+            const room = (view, stride) => { const heading = headingOf({ view, flip: 1 }); return form.room(movesOf(form.rest, { ...stillFrame({ pose: 'stand' }), view, fly: 1, stride }, Math.cos(heading), nature), heading); };
             return placeInFlight(room('side', WINGS_UP), room('back', WINGS_OUT), { aside: aside / size, up: up / size });
         })());
         return { fit: Math.min(1 - (1 - fit) * Math.abs(Math.cos(facing)), 1 - (1 - spread) * Math.abs(Math.sin(facing))), ahead };
@@ -156,7 +158,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
     function draw(ctx, frame, x, floor, { ground = false, shadowed = true, lit = null, place = null, above, ms, alone = false } = {}) {
         const eye = eyeFrom(above);
         towards.set(...eye.towards);
-        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = headingOf(frame), meal = frame.meal && form.grasp(MORSEL), moves = movesOf(form.rest, eye.lifts ? { ...frame, lifts: eye.lifts } : frame, Math.cos(facing), nature, meal), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, aloft = fly ? flightOf(form, facing) : null, px = whole * SIZE * form.drawn * (fly ? FLYING.size * aloft.fit : small ? fitOf(form, frame, eye) : 1), flip = frame.flip < 0 ? -1 : 1;
+        const { form, air } = bodyNow(), { renderer, scene, camera } = deskOf(side), facing = headingOf(frame), meal = frame.meal && form.grasp(MORSEL), moves = movesOf(form.rest, eye.lifts ? { ...frame, lifts: eye.lifts } : frame, Math.cos(facing), nature, meal), { group } = form, fly = Boolean(frame.fly) && frame.slide === undefined, aloft = fly ? flightOf(form, facing) : null, filling = small && !fly ? fitOf(form, frame, eye) : null, px = whole * SIZE * form.drawn * (fly ? FLYING.size * aloft.fit : filling?.fit ?? 1), flip = frame.flip < 0 ? -1 : 1;
         air.uniforms.fresh.value = FRESH + (frame.mood.colour ?? 0) * 0.6;
         air.uniforms.bright.value = clear + (frame.mood.light ?? 0);
         form.shadow(shadowed && !frame.fly);
@@ -180,6 +182,7 @@ function figure(bodyNow, dragon, { height, tall, larger, small }) {
             const within = wingsWithin(form.wings(moves, facing, eye.up, { aside: Math.min(x + group.position.x, ctx.canvas.width - x - group.position.x, side / 2) / group.scale.x, high: (floor - group.position.y) / group.scale.y }));
             moves.pose.wide *= within + (1 - within) * (frame.fly ?? 0);
         }
+        if (filling) moves.pose.wide *= filling.wide;
         form.pose(moves);
         const around = element && !frame.bare ? signsAt(element, frame.sign) : null, high = frame.cell === 'sleep' ? 0.5 : 1;
         draw.glows = lit && around ? glowOf(element, around, high) : [];
