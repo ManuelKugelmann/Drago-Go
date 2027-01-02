@@ -33,7 +33,7 @@ const AIR = `${VEIL} uniform vec3 light; uniform float shown, away;
         return airy(c * mix(vec3(1.0), light, 0.4), 0.6 * away * (1.0 - weather.z));
     }`;
 
-/** ready(object) -> Promise: the graphics card has the shaders of what is in it (solid.js). -> { embody(dragon, heading) -> Promise of a body or null, drop(body) } */
+/** ready(object) -> Promise: the graphics card has the shaders of what is in it (solid.js). -> { embody(dragon) -> Promise of a body or null, drop(body) } */
 export function createBodies(scene, ready) {
     const files = new Map(), beside = new Set(); // form -> { asked: Promise, used: by so many }; what they do just now (form/alive.js)
     const view = new Vector3();
@@ -52,7 +52,7 @@ export function createBodies(scene, ready) {
     }
 
     return {
-        async embody(dragon, heading) {
+        async embody(dragon) {
             const place = takePlace(), wanted = formFor(dragon), got = wanted && await filesOf(wanted);
             if (!got) return null;
             await coloursReady(dragon, place);
@@ -73,7 +73,8 @@ export function createBodies(scene, ready) {
             const afoot = createAfoot(dragon, form, beside);
             let head = 0, was = 0, wings = 0, moves = null;
             return {
-                heading,
+                /** Where it points, radians from the east, to the left. */
+                heading: 0,
                 /** 0: not there yet, 1: all of it is seen. */
                 get shown() { return air.uniforms.shown.value; },
                 /**
