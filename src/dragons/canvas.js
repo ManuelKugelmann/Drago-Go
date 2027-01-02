@@ -1,7 +1,7 @@
 // A dragon on a canvas, for every screen: painted (painted/) where its species has a painting, drawn (rig/) otherwise
 // and whenever the painting cannot be loaded.
 import { asPainted } from './kinds.js';
-import { LIVE, LIVE_ASPECT, mountPainted, paintedImage, paintedStripSteps, walkOf as walkAsPainted } from './painted/canvas.js';
+import { LIVE, LIVE_ASPECT, mountPainted, paintedImage, paintedStripSteps, SQUARE, walkOf as walkAsPainted } from './painted/canvas.js';
 import { formFor, isUnpainted } from './form/which.js';
 import { isPainted } from './painted/sheets.js';
 import { drawnImage, drawnStripSteps, mountDrawn } from './rig/canvas.js';
@@ -22,18 +22,19 @@ export function solidOf(dragon, options) {
     return name ? Object.assign(() => import('./form/figure.js').then(({ figuresOf }) => figuresOf(shown, name, options)), { alone: isUnpainted(shown, options?.growth) }) : null;
 }
 
-// Puts the finished picture of one canvas onto another of about the same size.
-const copy = (from, to) => to.getContext('2d').drawImage(from, 0, 0, to.width, to.height);
+// Puts the finished picture of one canvas onto another of about the same size, into its middle where that one is broader.
+const copy = (from, to, high = to.height) => { const wide = (high * from.width) / from.height; to.getContext('2d').drawImage(from, (to.width - wide) / 2, 0, wide, high); };
 
 /**
- * A still picture of the dragon: a square canvas of `size` CSS px, transparent. Same dragon, same picture.
+ * A still picture of the dragon: a square canvas of `size` CSS px, transparent. Same dragon, same picture. Wings that are too wide for it are drawn smaller, as far as they have to be.
+ * options.broad: a canvas of the shape of a live one instead (LIVELY in lively.js), with the dragon as large in it as in the square: for a scene that shows both, the widest wings have room and nothing jumps when it comes alive.
  * It has its size at once and is painted when all pictures it needs are there: whoever takes a copy waits for stillPainted(canvas).
  * options: { mood?, pose?, view?: 'halfFront' (half to who looks at it), growth?, fed?, compact?: true, shadow?: false (the place has its own), place?, sun? (as for mountDragon), patient?: true or ms (nobody misses it yet: it comes when it can be seen as itself; so long it is waited for), facing?: 'left', roomy?: true (as for a strip), plate? (what it does just then, a row of data/bookPlates.js: for a 3D form, what stands in for that only rests) } – compact fills the square, for the map;
  * it has no shadow, the map lays one on its ground. In every other picture a young dragon is smaller than a grown one (tallOf).
  */
 export function dragonImage(dragon, size, options) {
     if (!hasPainting(dragon)) return drawnImage(dragon, size, options);
-    return paintedImage(asPainted(dragon), size, options, (canvas) => copy(drawnImage(dragon, size, options), canvas), solidOf(dragon, options));
+    return paintedImage(asPainted(dragon), size, options, (canvas) => copy(drawnImage(dragon, size, options), canvas, canvas.height * (options?.broad ? LIVE.height / SQUARE.height : 1)), solidOf(dragon, options));
 }
 
 /**

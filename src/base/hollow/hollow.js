@@ -6,6 +6,7 @@ import { DISCOVERIES } from '../../data/base.js';
 import { GLIMPSES } from '../../data/glimpse.js';
 import { HOLLOW } from '../../data/hollow.js';
 import { dragonImage, soonestStill, stillPainted } from '../../dragons/canvas.js';
+import { layBroad } from '../../dragons/enliven.js';
 import { createLively } from '../../dragons/lively.js';
 import { createLean } from '../../encounter/lean.js';
 import { detail, PLAIN_FROM } from '../../fidelity.js';
@@ -81,6 +82,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
     }
     function standFlat({ node: spot, picture }) {
         picture.style.cssText = ''; // as large as its place, not as it was asked for
+        layBroad(picture);
         spot.replaceChildren(picture);
     }
     function goFlat() {
@@ -253,7 +255,7 @@ export function createHollow({ host, optionsOf, onOpen, onDragon, onWay, onMoved
         for (const one of stands.values()) {
             const size = sizeOf(one), key = `${one.state.look}/${size}/${one.state.friend.ribbon ?? ''}`;
             if (one.key === key) continue;
-            const picture = dragonImage(one.state.friend, size, optionsOf(one.state.resident));
+            const picture = dragonImage(one.state.friend, size, { ...optionsOf(one.state.resident), broad: true });
             one.itself = false;
             stillPainted(picture).finally(() => { one.itself = true; });
             const seen = (shown) => { one.picture = shown; if (plain) standFlat(one); bringIn(); }, first = await soonestStill(picture);

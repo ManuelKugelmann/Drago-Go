@@ -11,7 +11,7 @@ import { surfaceOf } from '../src/dragons/form/rig.js';
 import { aheadIn, wingsWithin } from '../src/dragons/form/wing-room.js';
 import { natureOf } from '../src/dragons/painted/body.js';
 import { goOn } from '../src/dragons/painted/going.js';
-import { act, createMotion, frameOf, letLookAhead, letTurn, step } from '../src/dragons/painted/motion.js';
+import { act, createMotion, frameOf, letLookAhead, letTurn, step, stillFrame } from '../src/dragons/painted/motion.js';
 import { seeded } from '../src/dragons/random.js';
 
 const ROOM = { aside: 0.88 / 0.86, high: 1.07 / 0.86 }, UP = [0, 1, 0]; // of a live picture, in heights of a form
@@ -43,6 +43,16 @@ test('the widest wings stay in the picture while a dragon stands and while it ch
     for (const [species, look] of [['gipfelgucker', { wings: 'large' }], ['farnfluegel', { wings: 'large' }], ['frostling', { wings: 'large' }], ['schneeflitz', { wings: 'large', wingType: 'feathers' }]]) {
         const { wanted, drawn, least } = most({ species, seed: 7, look });
         assert.ok(wanted > 1 && drawn <= 0.975 && least < 1, `${species}: ${wanted.toFixed(2)} ${drawn.toFixed(3)}`);
+    }
+});
+
+test('in the square of a still picture, too, they end before its edge', () => {
+    const half = 0.5 / 0.8 / 0.86, high = 1.07 / 0.86; // SQUARE of painted/canvas.js, in heights of a form
+    for (const species of ['farnfluegel', 'frostling', 'gipfelgucker']) {
+        const dragon = { species, seed: 7, look: { wings: 'large' } }, form = formOf(dragon, 1), frame = stillFrame({ pose: 'stand' }), heading = headingOf(frame), moves = movesOf(form.rest, frame, Math.cos(heading), natureOf(dragon)), reach = () => { const { left, right } = form.room(moves.pose, heading, UP); return Math.max(left, right) * form.drawn; };
+        const wanted = reach();
+        moves.pose.wide *= wingsWithin(form.wings(moves, heading, UP, { aside: half / form.drawn, high: high / form.drawn }));
+        assert.ok(wanted > half && reach() < half, `${species}: ${(wanted / half).toFixed(2)} ${(reach() / half).toFixed(2)}`);
     }
 });
 

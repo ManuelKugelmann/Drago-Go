@@ -334,10 +334,10 @@ export async function createHollowScene(canvas) {
             stage.sheet('egg', { at, width: (size * VIEW.wide) / VIEW.high, height: size, below: 1 - VIEW.foot[1] / VIEW.high, picture: egg, haze: airAt(at[2]), light: light.mates });
         }
         for (const [index, { id, room, place, picture: drawn, asleep, lies }] of living.entries()) {
-            const way = ways.get(id), alive = way?.picture ? null : lives(id), { floor, figure, aspect = 1 } = alive ? LIVELY : STILL;
+            const way = ways.get(id), alive = way?.picture ? null : lives(id), picture = way?.picture ?? alive ?? drawn, { floor, figure, aspect = 1 } = picture.width > picture.height ? LIVELY : STILL;
             const { at: [x, y, z], tall } = way ?? placeBefore(room, place), moves = still || lies || way?.picture || alive ? null : idling(seconds, index), size = tall / figure, wide = size * aspect;
             const breath = still || way?.picture ? 1 : 1 + Math.sin(seconds * (asleep ? 1.2 : 2.1) + index * 1.7) * (asleep ? 0.03 : 0.016), left = way ? way.left : (place === 2) !== Boolean(moves?.turned), up = way ? 0 : (moves?.up ?? 0) * tall;
-            stage.sheet(`dragon-${id}`, { at: [x, y + up, z], width: left ? -wide : wide, height: size * breath, below: 1 - floor, picture: way?.picture ?? alive ?? drawn, haze: airAt(z), light: asleep ? light.mates : light.dragon }); // one that sleeps lies in the shade, not in the light that falls on who is awake
+            stage.sheet(`dragon-${id}`, { at: [x, y + up, z], width: left ? -wide : wide, height: size * breath, below: 1 - floor, picture, haze: airAt(z), light: asleep ? light.mates : light.dragon }); // one that sleeps lies in the shade, not in the light that falls on who is awake
             if (way?.changed || (alive && fresh.has(id))) stage.repaint(`dragon-${id}`);
             if (way && !way.grounded) stage.remove(`under-${id}`); else shadeUnder(`under-${id}`, [x, y, z], (tall / STILL.figure) * 0.62);
         }

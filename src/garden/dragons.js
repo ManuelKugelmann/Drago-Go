@@ -20,7 +20,7 @@ export function addDragons({ scene, viewport, unit }, friends, { awake, thrown }
         const node = Object.assign(document.createElement('div'), { className: 'garden-dragon' }), [x, y] = DRAGON_SPOTS[index];
         Object.assign(node.style, { left: share(x, SCENE.width), top: share(y, SCENE.height), width: share(SIZE, SCENE.width) });
         try {
-            const options = { shadow: false, growth: friend.growth, place: { name: 'meadow', much: thrown } }, picture = dragonImage(friend, PX, options);
+            const options = { shadow: false, broad: true, growth: friend.growth, place: { name: 'meadow', much: thrown } }, picture = dragonImage(friend, PX, options);
             node.append(picture);
             scene.append(node);
             stands.push({ id: friend.id, dragon: friend, picture, size: PX, options, near: 1 - index / DRAGON_SPOTS.length });

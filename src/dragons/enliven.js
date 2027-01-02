@@ -16,6 +16,18 @@ export function boxOver(compact) {
     return { left: (1 - wide) / 2, top: place.floor - LIVE.floor * high, wide, high };
 }
 
+/** Lays a picture into the square its dragon has on the page: where: of boxOver(). */
+function lay(picture, { left, top, wide, high }) {
+    const share = (value) => `${value * 100}%`;
+    picture.style.cssText = `position:absolute;left:${share(left)};top:${share(top)};width:${share(wide)} !important;height:${share(high)} !important;max-width:none`;
+}
+/** A still picture as broad as a live one (`broad` of dragonImage) lies where the live one will; any other fills its square by itself. -> whether it is such a one */
+export function layBroad(picture) {
+    const broad = picture.width > picture.height;
+    if (broad) lay(picture, boxOver(false));
+    return broad;
+}
+
 /** A picture of it, still or not, gets a little taller and shorter, which costs next to nothing: it is not drawn anew for that. late: seconds after the one beside it; floor: where its feet are, share of its height */
 export function breathe(picture, { late = 0, asleep = false, floor }) {
     if (calm()) return;
@@ -25,7 +37,7 @@ export function breathe(picture, { late = 0, asleep = false, floor }) {
 }
 
 /**
- * stands: [{ id, dragon, picture: its dragonImage(), alone in a box that is as large as it and is positioned, size: px of its side, options: as it was asked for, near: 0..1, asleep }]
+ * stands: [{ id, dragon, picture: its dragonImage(), alone in a square box that is positioned, and as large as that, size: px of its side, options: as it was asked for, near: 0..1, asleep }]
  * -> { add(stand): one more, liveOf(id): { set, action, setsOff } as of mountDragon, or null as long as its still picture is seen, can(id): whether it will come alive, leave() }
  * It ends by itself once all their pictures have left the page.
  */
@@ -49,7 +61,7 @@ export function enliven(stands = []) {
         if (gone) return; // whoever asked has waited too long
         const one = { picture, compact: Boolean(options.compact), late: ones.size * APART, seen: false, live: null, asleep };
         ones.set(id, one);
-        breathe(picture, { ...one, floor: (one.compact ? COMPACT : SQUARE).floor });
+        breathe(picture, { ...one, floor: (layBroad(picture) ? LIVE : one.compact ? COMPACT : SQUARE).floor });
         let itself = false;
         watcher.observe(picture);
         stillPainted(picture).finally(() => { itself = true; loop.wake(); });
@@ -58,9 +70,9 @@ export function enliven(stands = []) {
         loop.start();
     }
     function layOver(id) {
-        const one = ones.get(id), { left, top, wide, high } = boxOver(one.compact), share = (value) => `${value * 100}%`;
+        const one = ones.get(id);
         one.live = lively.pictureOf(id);
-        one.live.style.cssText = `position:absolute;left:${share(left)};top:${share(top)};width:${share(wide)} !important;height:${share(high)} !important;max-width:none`;
+        lay(one.live, boxOver(one.compact));
         one.picture.after(one.live);
         one.picture.style.visibility = 'hidden';
         breathe(one.live, { ...one, floor: LIVE.floor });
