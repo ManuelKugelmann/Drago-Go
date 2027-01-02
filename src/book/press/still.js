@@ -34,9 +34,10 @@ export function createStill(dragon, options) {
         await pressReady();
         if (first) show(first, size, mine);
         await stillPainted(mine);
+        if (drawn !== mine) return;
         if (flies && !showsForm(mine)) show(await painted(dragon, side, how), size, mine);
         else if (first !== mine) show(mine, size, mine);
-        if (drawn === mine) drop();
+        drop();
     }
     return {
         node,

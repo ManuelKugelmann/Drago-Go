@@ -108,6 +108,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
     const make = (height) => createFigure(image, dragon, { single, height, growth: options.growth, fed: options.fed, fills: !!options.compact, parts, dressing });
     const tall = () => !options.compact && parts && (dragon.look?.stature || grownOn(dragon)); // may reach over the edge
     let formed = false, stands = false, tell = null; // stands: a picture stands in for its form
+    const isLetGo = () => !canvas.width; // whoever wanted it has turned the page meanwhile and given its room back
     if (solid) meantime.set(canvas, new Promise((go) => { tell = go; }));
     const paint = () => formed || (canvas.getContext('2d').clearRect(0, 0, pixels, pixels), tall() ? fitted(make, place.height * pixels, place.floor * pixels).figure : make(place.height * pixels))(
         canvas.getContext('2d'), rests, pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false });
@@ -130,7 +131,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
     };
     const meanwhile = async () => {
         const pictures = await itsStill(dragon, options.growth, cellFor(options)) ?? await standInsOf(dragon, cellFor(options));
-        if (formed || stands) return null;
+        if (formed || stands || isLetGo()) return null;
         if (!pictures) return flat();
         stands = true;
         standing += 1;
@@ -146,6 +147,7 @@ export function paintedImage(dragon, size, options = {}, onFail, solid = null) {
         clearTimeout(late);
         formed = true;
         if (stands) standing -= 1;
+        if (isLetGo()) return figures.drop();
         canvas.getContext('2d').clearRect(0, 0, pixels, pixels);
         try { fitted((height) => figures.make({ height, growth: options.growth, fed: options.fed, fills: !!options.compact }), place.height * pixels, place.floor * pixels).figure(canvas.getContext('2d'), options.plate ? plateFrame(options, dragon.look?.gait === 'four') : lookingOut(rests), pixels / 2, place.floor * pixels, { shadowed: !options.compact && options.shadow !== false, place: options.place, above: options.above, lit: options.sun && { sun: options.sun, lights: [] } }); } catch (error) { figures.drop(); throw error; }
         themselves.add(canvas);
