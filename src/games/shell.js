@@ -108,7 +108,6 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
         const stopGrowing = growWithWindow(frame);
         let asking = false, explaining = false, said = ''; // while the child is asked about leaving, or the game explains itself, what the game says waits in `said`
         const words = $('.game-say');
-        overlay.classList.toggle('game-apart', Boolean(options.ownDragon));
         overlay.classList.toggle('game-sky', Boolean(game.sky)); // a wide window shows the picture's lower band (shell.css)
         overlay.classList.toggle('game-water', water);
         overlay.style.setProperty('--grown', tallOf(friend.growth).toFixed(2));
@@ -292,6 +291,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             calmDown();
             company.go();
             overlay.classList.add('game-over');
+            overlay.classList.remove('game-apart'); // the dragon stands large beside its words now, as in every game
             $('.game-stage').replaceChildren();
             count();
             $('.game-cheer').hidden = false;
@@ -320,6 +320,7 @@ export function openShell(game, screen, { friend, grade, seen = true, learned, f
             $('.game-cheer').hidden = true;
             calmDown();
             overlay.classList.remove('game-over');
+            overlay.classList.toggle('game-apart', Boolean(options.ownDragon));
             hang(board);
             company.come();
             $('.game-close').hidden = false;
