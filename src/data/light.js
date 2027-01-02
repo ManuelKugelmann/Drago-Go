@@ -22,9 +22,10 @@ export const LIGHTS = {
 
 /** Nights of their own: sand has no blue of its own, white takes all of it, lava glows by itself, and a dark wood would turn black. For meetings.js and worlds.js. */
 export const NIGHTS = { sand: [0.33, 0.48, 0.69, 0.75], white: [0.36, 0.44, 0.58, 0.45], lava: [0.8, 0.66, 0.84], wood: [0.58, 0.72, 0.84, 0.3] };
-/** Snow in golden light looks like sand: at dusk it is a cool rose. So is what is there (things, mates): a blue dragon in golden light turns green. */
-export const DUSKS = { snow: [0.9, 0.82, 0.9, 0.12] };
+/** Snow in golden light looks like sand: at dusk it is a cool rose. So is what is there (things, mates): a blue dragon in golden light turns green. Over the sand, which is golden by itself, that light makes the sky olive: there it is a little rosier. */
+export const DUSKS = { snow: [0.9, 0.82, 0.9, 0.12], sand: [1, 0.86, 0.81, 0.16] };
 export const DUSK_THINGS = {
+    sand: { things: [1, 0.9, 0.84, 0.08] },
     snow: { dragon: [1, 0.96, 0.98], things: [0.98, 0.92, 0.96, 0.06], mates: [0.96, 0.88, 0.94, 0.08] },
     cool: { dragon: [0.95, 0.98, 0.98], things: [0.9, 0.95, 0.96, 0.08], mates: [0.82, 0.9, 0.92, 0.1] }, // inside the earth, by water, moss and crystal
     ice: { dragon: [0.96, 0.97, 1], things: [0.96, 0.9, 0.98, 0.12], mates: [0.98, 1, 1.06, 0.1] }, // in ice below the earth, where no evening sun comes: with the rose of the snow blue dragons turned brown, with the cool light green
