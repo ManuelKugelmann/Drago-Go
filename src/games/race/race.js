@@ -21,7 +21,7 @@ const NO_TEACH = { active: false, point() {}, done() {} }; // without the shell 
 const MAX_FRAME = 0.05;             // a longer gap (the tab was hidden) counts as this many seconds
 const SLOW_FRAME = 0.0235, WATCH = 45; // when this many frames take longer than that on average, fewer pixels are drawn
 const WARMING_UP = 1.5;             // seconds at the start that say nothing: the dragons are still being painted
-const TAIL = 14;                    // px of the game under the speech bubble's box before the room of the question begins: its point reaches 20 at the most (0.62 of its 32, kit/balloon.js), and the question keeps 6 from that room's edge (QUESTION.gap)
+const TAIL = 20;                    // px of the game under the speech bubble's box before the room of the question begins: the ink of its point reaches 23 (0.62 of its 32 and its line, kit/balloon.js), the question keeps 6 more (QUESTION.gap)
 const HOVER = 3000;                 // ms at most that they hover at the start while the dragons are painted: a slowed phone takes 1 to 1.8 s for it the first time, now and then 3
 const LETTERS = [34, 29, 25, 22, 19, 17]; // px: the question is written as large as its box allows
 const SAMPLE = 'Welches Wort? 1234567890 + − · : = äöüß'; // signs the questions are made of
