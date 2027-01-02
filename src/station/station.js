@@ -13,6 +13,7 @@ import { STATION, TRAINS } from '../data/station.js';
 import { mountDragon } from '../dragons/canvas.js';
 import { createLean } from '../encounter/lean.js';
 import { emit } from '../events.js';
+import { helper } from '../greeter.js';
 import { createLearner } from '../home/learner.js';
 import { appear, pictures } from '../kit/appear.js';
 import { glanceAt } from '../kit/glances.js';
@@ -36,9 +37,9 @@ const HILLS = { art: 'deep/nests-wide-behind', near: 'station/cavern-near', wide
 const COUNTED_MS = 700, TICKET_MS = 1500, SPARKS_MS = 1900, ABOARD_MS = 1700, BOARD_SECONDS = 1.1, BACK_SECONDS = 1.6, STEP = 0.5, STILL_MS = 66, ASIDE = 0.09, SPARKS = 26; // STEP: so much of the window the eye goes on with a tap near its edge; ASIDE: metres the eye moves when the child looks aside
 const soft = (t) => t * t * (3 - 2 * t);
 
-/** friend: the dragon that comes along, with its `growth`, or null; grade: the child's; load: how many things are on the shopping list. Resolves when the train has left, or the child goes back, with { there: whether it goes to the market, dealt: right answers } */
+/** friend: the dragon that comes along, with its `growth`, or null: then another one does (greeter.js), and nothing is counted for it; grade: the child's; load: how many things are on the shopping list. Resolves when the train has left, or the child goes back, with { there: whether it goes to the market, dealt: right answers } */
 export async function openStation({ friend, grade, load = 0 }) {
-    const learned = await createLearner(friend), journey = newJourney({ random: Math.random, grade, closed: closed(), load }), stops = stopsOf(load);
+    const [learned, helps] = await Promise.all([createLearner(friend), friend ?? helper()]), journey = newJourney({ random: Math.random, grade, closed: closed(), load }), stops = stopsOf(load);
     return new Promise((done) => {
         const screen = element('div', 'market station'), hills = element('div', 'station-hills'), world = element('div', 'station-world');
         const header = element('header', 'market-header top-signs'), title = element('h2', 'hanging-sign', STATION.name), back = Object.assign(element('button', 'market-close secondary', 'Zurück'), { type: 'button' });
@@ -75,7 +76,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         screen.append(scene.node, header, says, ticket);
         document.body.append(screen);
         let above; // from how high the dragon is seen, as in the last picture
-        const live = friend ? mountDragon(spot, friend, { mood: 'curious', growth: friend.growth, ground: true, facing: 'right', look: 'child', above: () => above, place: { name: 'river', much: light.thrown } }) : null;
+        const live = mountDragon(spot, helps, { mood: 'curious', growth: helps.growth, ground: true, facing: 'right', look: 'child', above: () => above, place: { name: 'river', much: light.thrown } });
 
         // ---------- the stops ----------
         let stop = 0, turn = 0, dealt = 0, last = '', question = null, over = false;
@@ -89,7 +90,7 @@ export async function openStation({ friend, grade, load = 0 }) {
         const choices = () => [...screen.querySelectorAll('.clear-ask .encounter-choices button')];
         function picked(text) { choices().find((button) => button.textContent === text)?.click(); }
         function answered(_, right) {
-            live?.action(right ? 'happy' : 'think');
+            live.action(right ? 'happy' : 'think');
             if (!right) return;
             dealt += 1;
             learned();
@@ -125,7 +126,7 @@ export async function openStation({ friend, grade, load = 0 }) {
             emit('station:sparks');
             screen.classList.add('filled');
             sparks();
-            later(SPARKS_MS, () => { says.textContent = STATION.aboard; says.hidden = false; aboard = clock; live?.set({ facing: 'backLeft' }); });
+            later(SPARKS_MS, () => { says.textContent = STATION.aboard; says.hidden = false; aboard = clock; live.set({ facing: 'backLeft' }); });
             later(SPARKS_MS + ABOARD_MS, () => { emit('station:goes'); says.hidden = true; move.train('goes'); });
             later(SPARKS_MS + ABOARD_MS + (calm() ? 0 : GOES * 1000), () => leave(true));
             return true;
@@ -227,7 +228,7 @@ export async function openStation({ friend, grade, load = 0 }) {
             loop.stop();
             lean.stop();
             ask.drop();
-            live?.destroy();
+            live.destroy();
             screen.remove();
             done({ there, dealt });
         }
