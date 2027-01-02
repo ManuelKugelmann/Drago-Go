@@ -396,7 +396,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
         for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, lifted);
         canvas.addEventListener('click', tapped, true);
         const letGrip = gripPicture(canvas, {
-            may: () => Boolean(look && size) && !scene.ending,
+            may: () => Boolean(look && size) && !scene.ending && !(pressed && scene.walker?.felt()), // a finger on the dragon strokes it
             move(from, to, times) {
                 look = gripped(seen, look, from, to, times, size.width, size.height);
                 byHand = true;
@@ -451,7 +451,7 @@ export function createPainted(scene, { lost, ready, inSight, still = false }) {
             follow(dragon, gaze, now);
             if (!look) return;
             // the eye goes with the phone's tilt only where the place is drawn again and again anyway: for a dragon that lives
-            const sways = scene.walker && !still && !calm() ? 1 - gaze : 0, leant = sways ? lean.at(Math.min(0.25, (now - drawnAt) / 1000)) : 0;
+            const sways = scene.walker && !still && !calm() && detail('scene') < LAST_DETAIL ? 1 - gaze : 0, leant = sways ? lean.at(Math.min(0.25, (now - drawnAt) / 1000)) : 0;
             drawnAt = now;
             view = { camera: look, aside: [leant * SWAY.aside * place.away * sways, sways ? lean.up() * SWAY.up * place.away * sways : 0] };
             stepAside(state, target, now);

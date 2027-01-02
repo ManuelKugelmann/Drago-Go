@@ -30,16 +30,16 @@ export function createScene(refit, ...args) {
 /** The level is seen as a painted landscape: of its pictures only those of its things are shown. */
 export const isPainted = (scene) => Boolean(scene.deep && 'still' in scene.deep);
 
+const paceNow = () => (detail('scene') >= LAST_DETAIL ? 'least' : detail('scene') >= PLAIN_FROM ? 'calm' : 'full');
+
 /**
- * From now on the dragon in the level is alive: scene.walker (deep/walker.js). It stays a still picture in the flat view and at the
- * last step of detail, where a device lands only when all else was too much for it; a step before that it lives with fewer pictures
- * a second. root: the level's screen; place: what the painting throws back on it (light.js); draw(): draws the level again, with what hangs over it, unless somebody walks: then it is drawn anyway.
+ * From now on the dragon in the level is alive: scene.walker (deep/walker.js). It stays a still picture in the flat view and where even the
+ * last step of detail was too much for the device; on the last two steps it lives with fewer pictures a second. root: the level's screen; place: what the painting throws back on it (light.js); draw(): draws the level again, with what hangs over it, unless somebody walks: then it is drawn anyway.
  */
 export function wakeDragon(scene, root, friend, place, draw) {
     scene.redraw = draw;
-    const step = detail('scene');
-    if (!scene.deep || step >= LAST_DETAIL) return;
-    try { scene.walker = createWalker(root, friend, draw, place, step >= PLAIN_FROM, () => scene.deep?.seenFrom?.()); } catch (error) { console.warn(error); }
+    if (!scene.deep || (scene.deep.still && detail('scene') >= LAST_DETAIL)) return;
+    try { scene.walker = createWalker(root, friend, draw, place, paceNow(), () => scene.deep?.seenFrom?.()); } catch (error) { console.warn(error); }
 }
 
 function restWalker(scene) {
@@ -69,12 +69,12 @@ export function leaveScene(scene) {
 
 /**
  * ms between two pictures of a walk (only those: a level that stands is not drawn). Where the device cannot keep up the
- * picture gets coarser step by step: from the step without new light on there are fewer pictures of the dragon a second, at the
- * last step it is a still picture. Where the last step did not help, a painted place lies still from then on, and any other is flat.
+ * picture gets coarser step by step: from the step without new light on there are fewer pictures of the dragon a second, and fewer still at the
+ * last one. Where the last step did not help, a painted place lies still from then on, and any other is flat.
  */
 export function notePace(scene, gap) {
     if (!scene.deep || scene.deep.still || scene.next || !scene.pace.add(gap, stepsSoon())) return;
-    if (!stepDown()) { if (isPainted(scene)) return lieStill(scene); visit.tooSlow = true; leaveScene(scene); } else if (detail('scene') >= LAST_DETAIL) restWalker(scene); else if (detail('scene') >= PLAIN_FROM) scene.walker?.slow();
+    if (!stepDown()) { if (isPainted(scene)) return lieStill(scene); visit.tooSlow = true; leaveScene(scene); } else if (detail('scene') >= PLAIN_FROM) scene.walker?.slow(paceNow());
     scene.refit();
 }
 

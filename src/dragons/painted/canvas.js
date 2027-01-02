@@ -47,6 +47,7 @@ import { tipOf } from './tails/place.js';
 const MAX_FRAME = 0.35; // a longer gap (tab was hidden) counts as this many seconds
 const STILL_RATIO = 3, STILL_IN_LITTLE = 2, STRIP_RATIO = 2;
 const OWN_RATIO = [3, 2, 2, 1.5]; // a live one on a canvas of its own, by step of detail: that is small beside a scene and stays sharp. One that is shown in a scene gets as many pixels as that
+const FINE_RATIO = 2; // at least so many where it is small in there (`fine`): laid into a scene of no more pixels than itself it would be blurred twice
 const IDLE_SECONDS = 2.4, STRIDE = 0.268; // STRIDE: of its height, one round of plain steps (strideOf in rig/pose.js, about the same for all)
 export const LIVE_ASPECT = 1.5;
 const STEP_MS = 6; // getting a figure ready takes so much of one picture, or one piece of the work if that is longer
@@ -263,7 +264,7 @@ export function mountPainted(container, dragon, options, onFail, solid = null) {
 
     const make = (made, tall) => (made.figures ? made.figures.make({ ...made, height: tall }) : made.still ? createStandIn(made.still, { ...made, height: tall }) : createFigure(made.poses, dragon, { ...made, height: tall }));
     let larger = 1; // how many times its size it is shown: a game may be enlarged as a whole (games/zoom.js)
-    const ratioHere = () => { const step = detail('scene'), screen = larger * (window.devicePixelRatio || 1); return current.onPaint || current.inScene ? ratioOn(step, screen) : Math.min(OWN_RATIO[step], screen); };
+    const ratioHere = () => { const step = detail('scene'), screen = larger * (window.devicePixelRatio || 1); return current.fine ? Math.min(Math.max(FINE_RATIO, ratioOn(step, screen)), screen) : current.onPaint || current.inScene ? ratioOn(step, screen) : Math.min(OWN_RATIO[step], screen); };
     function layout() {
         width = canvas.clientWidth || 200;
         larger = canvas.currentCSSZoom ?? 1;

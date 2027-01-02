@@ -97,7 +97,7 @@ export function dragonStripSteps(dragon, size, options) {
  * options.shadow: false = no shadow is painted under it: the scene lays one on its own ground.
  * options.onPaint(ms, anew): for a scene that shows the canvas elsewhere, called at every picture of the scene; anew: whether the dragon has painted itself anew for it. It may give back for how many ms the place wants no new picture.
  * A live dragon gets fewer pixels the lower the step of detail of the scenes (fidelity.js), as many as those where it is shown in one (onPaint, or inScene: a scene takes its
- * canvas by itself) and never less than 1.5 for each px on a canvas of its own, and from step 2 on 30 pictures a second in a scene, too.
+ * canvas by itself; fine: at least two for each px, where it is small in there) and never less than 1.5 on a canvas of its own, and from step 2 on 30 pictures a second in a scene, too.
  * options.patient: its place rather stays empty a little longer than that a picture of its kind, of another age, stands in for it (as for dragonImage).
  * options.gap: ms between two pictures at least, for a scene that shows fewer of them while little happens.
  * A dragon with `ribbon: true` wears one round its neck, here and in every other picture; set({ ribbon: true | false }) ties it or takes it off (one that wears a thing on its head is painted, without).
