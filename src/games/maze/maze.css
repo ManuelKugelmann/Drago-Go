@@ -138,7 +138,7 @@
 /* light falls out of the opening on the ground before it */
 .maze-door::before { content: ''; position: absolute; left: -10%; right: -10%; bottom: calc(-16 * var(--x)); height: calc(44 * var(--x)); background: radial-gradient(closest-side, #ffe7a3, transparent); opacity: 0; transition: opacity 0.5s; }
 .maze-door.open::before { opacity: 0.6; }
-.maze-door.next { animation: maze-next 0.9s ease-in-out infinite alternate; }
+.maze-door.next { animation: maze-next 0.9s steps(9, end) infinite alternate; }
 @keyframes maze-next { to { scale: 1.07; } }
 
 .maze-signs { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }

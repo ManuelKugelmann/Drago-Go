@@ -12,5 +12,7 @@ export const BUSY_MOST = [3, 2, 2, 1];
 export const ALIVE_GAP = { does: [40, 40, 50, 66], looks: [80, 80, 100, 130] };
 /** How those that stand in the page breathe (enliven.js): seconds in, and the same out again, and how much taller they are then. */
 export const BREATHES = { awake: { seconds: 1.5, much: 0.018 }, asleep: { seconds: 2.6, much: 0.03 } };
+/** ms between two steps of such a breath (breath.js): of a dragon 150 px high a step is less than half a pixel of the page. The seconds of a breath are whole steps. */
+export const BREATH_STEP = [50, 50, 100, 100];
 /** Seconds one that is out of sight keeps its place among those that are alive, if another one waits for it. */
 export const KEEPS_PLACE = 6;
