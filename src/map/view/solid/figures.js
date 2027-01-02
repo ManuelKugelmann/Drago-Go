@@ -2,6 +2,9 @@
 // trees and houses. A see-through button of the page follows it, so it can be tapped and read out like any button.
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Mesh, PlaneGeometry, Vector3 } from 'three';
 import { soonestStill, stillPainted } from '../../../dragons/canvas.js';
+import { brightOf, FRESH } from '../../../dragons/form/bright.js';
+import { eyeFrom, SOLES } from '../../../dragons/form/eye.js';
+import { COMPACT } from '../../../dragons/painted/canvas.js';
 import { createBlobs } from './blobs.js';
 import { createBodies } from './bodies.js';
 import { figureMaterial, shared } from './materials.js';
@@ -11,7 +14,7 @@ import { createThrown } from './thrown.js';
 import { comesAt } from '../../curious.js';
 import { TURNED, setsOff, strollAt, viewOf } from '../../stroll.js';
 import { CELLS } from '../../three/sheet-cells.js';
-import { sizesOn } from '../../three/scale.js';
+import { VIEW, sizesOn } from '../../three/scale.js';
 import { asPictured, sideOf } from '../../three/stance.js';
 import { LAYER } from './world.js';
 
@@ -19,8 +22,10 @@ import { LAYER } from './world.js';
 const TAP_PX = 48;
 /** See-through ones are laid out this large and scaled, and follow their figures so often: with every picture the page spent more on their styles than on many a tree. */
 const HIT_PX = 100, FOLLOW_SECONDS = 0.1;
-/** The feet of a dragon stand this share above the lower edge of its picture (compact still and strip, dragons/canvas.js). */
-const DRAGON_FOOT = 0.07;
+/** What stands on the map stands this share above the lower edge of its picture (compact still and strip, dragons/canvas.js); with a dragon that is its near foot, which from so high up is seen lower than the middle of its feet. */
+const FOOT = 1 - COMPACT.floor, footOf = (above) => FOOT + COMPACT.height * SOLES * eyeFrom(above).sinks;
+/** From so high the picture of a dragon shows it, radians: as steeply as one looks at the map (lookOf in map.js). */
+const shownFrom = () => ((90 - (shared.vault.value.w ? VIEW.vaulted : VIEW.pitch)) * Math.PI) / 180;
 const HOP_SECONDS = 1.1;
 /** A hatchling stands so tall beside one that is half grown; a grown one is taller than that by as much. */
 const YOUNG = 0.85;
@@ -33,7 +38,7 @@ const GONE_M = 64, BACK_M = 70, FADE_SECONDS = 0.3;
 /** Seen from above it lies this high over the ground, as a share of its height, and turns by so many radians a second. */
 const LIES = 0.2, WHEELS = 2.5;
 /** From so near a dragon with a body looks at the child; its middle is this high, a share of its height. */
-const WATCHES_M = 90, MIDDLE = 0.42;
+const WATCHES_M = 90, MIDDLE = 0.36;
 
 /** A portal is a small crystal in the grass until the child is near enough to go through: then it opens so wide, in so many seconds. crystal: how large that is, a share of the portal; its button is a little larger. */
 const OPEN = { near: 1.06, seconds: 0.4, crystal: 0.36, button: 0.5 };
@@ -170,9 +175,10 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                 one.mesh = one.thrown?.mesh ?? new Mesh(upright, one.door ? doorMaterial(one.still) : figureMaterial(one.still, Boolean(look.lights)));
                 one.mesh.renderOrder = LAYER.figure;
                 one.mesh.frustumCulled = false;
-                if (one.door) one.mesh.material.uniforms.turn.value = look.turn; else if (!one.thrown) one.mesh.material.uniforms.foot.value = DRAGON_FOOT;
+                if (one.door) one.mesh.material.uniforms.turn.value = look.turn; else if (!one.thrown) one.mesh.material.uniforms.foot.value = look.dragon ? footOf(shownFrom()) : FOOT;
                 one.mesh.material.uniforms.seen.value = still || one.thrown ? 1 : 0; // it comes softly
-                one.tall = size[one.kind] * (look.dragon ? YOUNG + (1 - YOUNG) * 2 * Math.min(1, look.dragon.growth ?? 0) : 1);
+                if (look.dragon) one.mesh.material.uniforms.own.value.set(1 / FRESH, 1 / brightOf(look.dragon.species)); // on the map they are calmer than elsewhere, the near ones (bodies.js) and their pictures alike
+                one.tall = size[one.kind] * (look.dragon ? (YOUNG + (1 - YOUNG) * 2 * Math.min(1, look.dragon.growth ?? 0)) / COMPACT.height : 1); // of its picture: the dragon in it is that much smaller
                 scene.add(one.mesh);
                 // the still gets its painting a moment after it was made
                 (look.ready ?? stillPainted(look.canvas)).then(() => redrawn(one, look));
@@ -205,7 +211,7 @@ export function createFigures(scene, { hits, world, relief, still, onChange, rea
                 },
                 /** It gets a body if its kind has one (bodies.js) and needs no strips then. -> whether it has one */
                 async embody() {
-                    const body = one.body ?? await bodies.embody(look.dragon);
+                    const body = one.body ?? await bodies.embody(look.dragon, shownFrom());
                     if (one.body || !all.has(one)) { if (body !== one.body) body?.drop(); return Boolean(one.body); }
                     if (body) body.heading = one.stroll?.goes ? one.heads : asPictured(one.facing, shared.right.value.toArray()); // or for a moment one would see it with two heads
                     one.body = body;
