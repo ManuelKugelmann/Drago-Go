@@ -1,0 +1,1 @@
+import{Wc as e}from"./index-DSZbXXwc.js";import{f as t,x as n}from"./winter-BxDnIzj8.js";import{a as r,i,r as a,t as o}from"./snowy-M120EEUN.js";import{t as s}from"./blossoms-3-vnS9Yf.js";var c={light:{white:1},season:[0,0,1,1]};function l(l,u){return!t.includes(l)&&!n[l]?o(l,u):r(`bare ${u} ${l}`,()=>{let e=s(l,c);return a(l,async t=>i(await e(t),l,u))},e(l))}export{l as t};
